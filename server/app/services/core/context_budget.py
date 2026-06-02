@@ -65,8 +65,11 @@ class ContextBudgetManager:
         """
         budget = self.max_tokens
         
-        # Dành riêng cho query + system prompt (~500 tokens)
-        budget -= self._estimate_tokens(query) + 500
+        # Dành riêng cho query + system prompt. Với budget nhỏ trong test/dev,
+        # không dùng fixed 500 vì sẽ làm cạn toàn bộ context.
+        prompt_reserve = min(500, max(50, int(self.max_tokens * 0.1)))
+        budget -= self._estimate_tokens(query) + prompt_reserve
+        budget = max(0, budget)
         
         logger.debug(f"Tổng budget: {self.max_tokens}, khả dụng: {budget}")
         

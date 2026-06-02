@@ -10,6 +10,10 @@ interface MemoryStatsWidgetProps {
   loading?: boolean;
   onClick?: () => void;
   className?: string;
+  factsToday?: number;
+  graphCoveragePercent?: number;
+  storagePercent?: number;
+  qualityPercent?: number;
 }
 
 export function MemoryStatsWidget({
@@ -17,6 +21,10 @@ export function MemoryStatsWidget({
   loading,
   onClick,
   className = '',
+  factsToday,
+  graphCoveragePercent,
+  storagePercent,
+  qualityPercent,
 }: MemoryStatsWidgetProps) {
   const { t } = useI18n();
 
@@ -53,12 +61,12 @@ export function MemoryStatsWidget({
           <Brain className="w-4 h-4 text-primary-foreground" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold">{t.memory?.memorySystem || 'Memory System'}</h3>
+          <h2 className="text-[15px] font-semibold">{t.memory?.memorySystem || 'Memory System'}</h2>
           <p className="text-xs text-muted-foreground">{t.memory?.activeAndLearning || 'Active & Learning'}</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <div className="bg-background rounded-lg p-2 text-center">
           <div className="text-base font-bold text-primary">{displayStats.totalFacts}</div>
           <div className="text-xs text-muted-foreground">{t.memory?.facts || 'Facts'}</div>
@@ -71,7 +79,51 @@ export function MemoryStatsWidget({
           <div className="text-base font-bold text-green-600 dark:text-green-400">{displayStats.avgImportance.toFixed(1)}</div>
           <div className="text-xs text-muted-foreground">{t.memory?.avgScore || 'Avg Score'}</div>
         </div>
+        {factsToday !== undefined && (
+          <div className="bg-background rounded-lg p-2 text-center">
+            <div className="text-base font-bold text-cyan-600 dark:text-cyan-400">{factsToday}</div>
+            <div className="text-xs text-muted-foreground">{t.memory?.factsToday || 'Facts today'}</div>
+          </div>
+        )}
       </div>
+
+      {(storagePercent !== undefined || qualityPercent !== undefined || graphCoveragePercent !== undefined) && (
+        <div className="mt-2 space-y-1.5 text-xs">
+          {storagePercent !== undefined && (
+            <div>
+              <div className="mb-1 flex justify-between gap-2">
+                <span className="text-muted-foreground">{t.memory?.storageUsage || 'Storage Usage'}</span>
+                <span className="font-medium">{storagePercent.toFixed(1)}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-muted">
+                <div className="h-1.5 rounded-full bg-primary" style={{ width: `${storagePercent}%` }} />
+              </div>
+            </div>
+          )}
+          {qualityPercent !== undefined && (
+            <div>
+              <div className="mb-1 flex justify-between gap-2">
+                <span className="text-muted-foreground">{t.memory?.qualityScore || 'Quality Score'}</span>
+                <span className="font-medium">{qualityPercent.toFixed(0)}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-muted">
+                <div className="h-1.5 rounded-full bg-green-500" style={{ width: `${qualityPercent}%` }} />
+              </div>
+            </div>
+          )}
+          {graphCoveragePercent !== undefined && (
+            <div>
+              <div className="mb-1 flex justify-between gap-2">
+                <span className="text-muted-foreground">{t.memory?.graphCoverage || 'Graph Coverage'}</span>
+                <span className="font-medium">{graphCoveragePercent.toFixed(0)}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-muted">
+                <div className="h-1.5 rounded-full bg-blue-500" style={{ width: `${graphCoveragePercent}%` }} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {onClick && (
         <div className="mt-2 text-xs text-center text-primary font-medium">

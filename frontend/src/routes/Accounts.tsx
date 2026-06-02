@@ -1,8 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useOutletContext } from 'react-router-dom';
+import {
+  BarChart3,
+  Check,
+  Clock,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Server,
+  Star,
+  Trash2,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { useAuth } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
+import type { AppOutletContext } from '@/App';
 
 // Defined local interface to match API response
 // Adjusted based on actual API response structure observation
@@ -41,9 +55,11 @@ interface AccountStats {
 type AddTab = 'oauth' | 'token';
 type AddStatus = 'idle' | 'loading' | 'success' | 'error';
 
+const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 export default function Accounts() {
   const { t } = useI18n();
-  const { user } = useAuth();
+  const { pushToast } = useOutletContext<AppOutletContext>();
 
   // State
   const [accounts, setAccounts] = useState<CloudCodeAccount[]>([]);
@@ -55,17 +71,29 @@ export default function Accounts() {
   const [addMessage, setAddMessage] = useState('');
   const [newToken, setNewToken] = useState('');
   const [oauthUrl, setOauthUrl] = useState('');
-  const [refreshingId, setRefreshingId] = useState<string | null>(null);
+  const [refreshingIds, setRefreshingIds] = useState<string[]>([]);
   const [refreshingAll, setRefreshingAll] = useState(false);
+  const [defaultingId, setDefaultingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [selectedAccount, setSelectedAccount] = useState<CloudCodeAccount | null>(null);
+  const [pendingDeleteAccount, setPendingDeleteAccount] = useState<CloudCodeAccount | null>(null);
+  const oauthCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    loadAccounts();
+    void loadAccounts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadAccounts = async () => {
+  useEffect(() => {
+    return () => {
+      oauthCleanupRef.current?.();
+      oauthCleanupRef.current = null;
+    };
+  }, []);
+
+  const loadAccounts = async (reportError = true, showLoader = true) => {
     try {
-      setIsLoading(true);
+      if (showLoader) setIsLoading(true);
       const data = await apiClient.getCloudCodeAccounts();
 
       // Try to handle different response structures
@@ -104,33 +132,144 @@ export default function Accounts() {
         avgSuccessRate: normalizedAccounts.length > 0 ?
           Math.round(normalizedAccounts.reduce((sum, acc) => sum + (acc.successRate || acc.success_rate || 99), 0) / normalizedAccounts.length) : 0
       });
+      return true;
 
     } catch (error) {
       console.error('Failed to load accounts:', error);
       setAccounts([]);
+      if (reportError) {
+        pushToast({
+          type: 'error',
+          message: `${t.accounts?.loadFailed || 'Failed to load Cloud Code accounts'}: ${getErrorMessage(error)}`,
+        });
+      }
+      return false;
     } finally {
-      setIsLoading(false);
+      if (showLoader) setIsLoading(false);
     }
   };
 
-  const handleRefresh = async (accountId: string) => {
-    setRefreshingId(accountId);
+  const refreshAddedAccountQuota = async (accountId?: string) => {
+    if (!accountId) return;
+    setRefreshingIds(prev => prev.includes(accountId) ? prev : [...prev, accountId]);
     try {
       await apiClient.refreshCloudCodeAccount(accountId);
-      await loadAccounts();
-      // Update selected account details if open
-      if (selectedAccount && selectedAccount.id === accountId) {
+    } catch (error) {
+      console.error('Failed to refresh newly added account:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.accounts?.refreshFailed || 'Failed to refresh account'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setRefreshingIds(prev => prev.filter(id => id !== accountId));
+    }
+  };
+
+  const handleRefresh = async (accountId: string, syncDetails = false) => {
+    if (refreshingAll || refreshingIds.includes(accountId)) return;
+    setRefreshingIds(prev => prev.includes(accountId) ? prev : [...prev, accountId]);
+    try {
+      await apiClient.refreshCloudCodeAccount(accountId);
+      const loaded = await loadAccounts(false, false);
+      if (!loaded) throw new Error(t.accounts?.loadFailed || 'Failed to load Cloud Code accounts');
+      if (syncDetails && selectedAccount && selectedAccount.id === accountId) {
         const details = await apiClient.getCloudCodeAccountDetails(accountId);
         setSelectedAccount(prev => ({ ...prev!, ...details }));
       }
+      pushToast({
+        type: 'success',
+        message: t.accounts?.refreshSuccess || 'Account quota refreshed',
+      });
     } catch (error) {
       console.error('Failed to refresh account:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.accounts?.refreshFailed || 'Failed to refresh account'}: ${getErrorMessage(error)}`,
+      });
     } finally {
-      setRefreshingId(null);
+      setRefreshingIds(prev => prev.filter(id => id !== accountId));
+    }
+  };
+
+  const handleRefreshFromDetails = async (accountId: string) => {
+    setSelectedAccount(null);
+    await handleRefresh(accountId, false);
+  };
+
+  const handleRefreshAll = async () => {
+    if (refreshingAll || refreshingIds.length > 0) return;
+    setRefreshingAll(true);
+    try {
+      await apiClient.refreshAllCloudCodeAccounts();
+      const loaded = await loadAccounts(false, false);
+      if (!loaded) throw new Error(t.accounts?.loadFailed || 'Failed to load Cloud Code accounts');
+      pushToast({
+        type: 'success',
+        message: t.accounts?.refreshAllSuccess || 'All account quotas refreshed',
+      });
+    } catch (error) {
+      console.error('Failed to refresh all accounts:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.accounts?.refreshAllFailed || 'Failed to refresh all accounts'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setRefreshingAll(false);
+    }
+  };
+
+  const handleRemoveAccount = async (accountId: string) => {
+    if (deletingId === accountId) return;
+    setDeletingId(accountId);
+    try {
+      await apiClient.removeCloudCodeAccount(accountId);
+      if (selectedAccount?.id === accountId) setSelectedAccount(null);
+      setPendingDeleteAccount(null);
+      const loaded = await loadAccounts(false, false);
+      if (!loaded) throw new Error(t.accounts?.loadFailed || 'Failed to load Cloud Code accounts');
+      pushToast({
+        type: 'success',
+        message: t.accounts?.removeSuccess || 'Account removed',
+      });
+    } catch (error) {
+      console.error('Failed to remove account:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.accounts?.removeFailed || 'Failed to remove account'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleSetDefault = async (accountId: string) => {
+    if (defaultingId === accountId || refreshingAll) return;
+    setDefaultingId(accountId);
+    try {
+      await apiClient.setDefaultCloudCodeAccount(accountId);
+      const loaded = await loadAccounts(false, false);
+      if (!loaded) throw new Error(t.accounts?.loadFailed || 'Failed to load Cloud Code accounts');
+      setAccounts(prev => prev.map(acc => ({ ...acc, isDefault: acc.id === accountId })));
+      setSelectedAccount(prev => prev ? { ...prev, isDefault: prev.id === accountId } : prev);
+      pushToast({
+        type: 'success',
+        message: t.accounts?.setDefaultSuccess || 'Default account updated',
+      });
+    } catch (error) {
+      console.error('Failed to set default account:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.accounts?.setDefaultFailed || 'Failed to set default account'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setDefaultingId(null);
     }
   };
 
   const handleStartOAuth = async () => {
+    if (addStatus === 'loading') return;
+    oauthCleanupRef.current?.();
+    oauthCleanupRef.current = null;
     setAddStatus('loading');
     setAddMessage(t.accounts?.oauthStarting || 'Starting OAuth...');
 
@@ -138,62 +277,74 @@ export default function Accounts() {
       const response = await apiClient.startCloudCodeOAuth();
       setOauthUrl(response.authUrl);
       setAddMessage(t.accounts?.oauthOpenBrowser || 'Opening browser...');
+      let oauthCompleted = false;
 
       const authWindow = window.open(response.authUrl, '_blank', 'width=500,height=600');
+      let pollInterval: ReturnType<typeof setInterval> | null = null;
+      let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let messageHandler: ((event: MessageEvent) => void) | null = null;
 
-      const messageHandler = (event: MessageEvent) => {
+      const cleanup = (closeWindow = false) => {
+        if (messageHandler) window.removeEventListener('message', messageHandler);
+        if (pollInterval) clearInterval(pollInterval);
+        if (timeoutId) clearTimeout(timeoutId);
+        if (closeWindow) authWindow?.close();
+        oauthCleanupRef.current = null;
+      };
+
+      oauthCleanupRef.current = () => cleanup(true);
+
+      messageHandler = (event: MessageEvent) => {
         if (event.origin !== window.location.origin && !event.origin.includes('localhost:8000')) return;
 
         if (event.data?.type === 'oauth-success' && event.data?.sessionId === response.sessionId) {
-          cleanup();
-          setAddStatus('success');
-          setAddMessage(t.accounts?.oauthSuccess || 'Success!');
-          loadAccounts();
-          setTimeout(() => {
-            setShowAddDialog(false);
-            resetAddDialog();
-          }, 1500);
-          authWindow?.close();
+          oauthCompleted = true;
+          cleanup(true);
+          void (async () => {
+            setAddMessage(t.accounts?.refreshingAddedAccount || 'Refreshing account quota...');
+            await refreshAddedAccountQuota(event.data?.account?.id);
+            await loadAccounts(false, false);
+            setAddStatus('success');
+            setAddMessage(t.accounts?.oauthSuccess || 'Success!');
+            pushToast({ type: 'success', message: t.accounts?.oauthSuccess || 'Account added successfully!' });
+            setTimeout(closeAddDialog, 1500);
+          })();
         } else if (event.data?.type === 'oauth-error' && event.data?.sessionId === response.sessionId) {
-          cleanup();
+          oauthCompleted = true;
+          cleanup(true);
           setAddStatus('error');
           setAddMessage(event.data.error || 'OAuth failed');
-          authWindow?.close();
         }
       };
 
       window.addEventListener('message', messageHandler);
 
-      const pollInterval = setInterval(async () => {
+      pollInterval = setInterval(async () => {
         try {
           const status = await apiClient.checkCloudCodeOAuthStatus(response.sessionId);
           if (status.completed) {
-            cleanup(pollInterval);
+            oauthCompleted = true;
+            cleanup(true);
             if (status.success) {
+              setAddMessage(t.accounts?.refreshingAddedAccount || 'Refreshing account quota...');
+              await refreshAddedAccountQuota(status.account?.id);
+              await loadAccounts(false, false);
               setAddStatus('success');
               setAddMessage(t.accounts?.oauthSuccess || 'Success!');
-              loadAccounts();
-              setTimeout(() => {
-                setShowAddDialog(false);
-                resetAddDialog();
-              }, 1500);
+              pushToast({ type: 'success', message: t.accounts?.oauthSuccess || 'Account added successfully!' });
+              setTimeout(closeAddDialog, 1500);
             } else {
               setAddStatus('error');
               setAddMessage(status.error || 'OAuth failed');
             }
-            authWindow?.close();
           }
         } catch { }
       }, 2000);
 
-      const cleanup = (interval?: NodeJS.Timeout) => {
-        window.removeEventListener('message', messageHandler);
-        if (interval) clearInterval(interval);
-      };
-
-      setTimeout(() => {
-        cleanup(pollInterval);
-        if (addStatus === 'loading') {
+      timeoutId = setTimeout(() => {
+        if (!oauthCompleted) {
+          oauthCompleted = true;
+          cleanup(true);
           setAddStatus('error');
           setAddMessage(t.accounts?.oauthTimeout || 'Timeout');
         }
@@ -201,7 +352,7 @@ export default function Accounts() {
 
     } catch (error: any) {
       setAddStatus('error');
-      setAddMessage(error.message || 'Failed to start');
+      setAddMessage(error.message || t.accounts?.oauthStartFailed || 'Failed to start OAuth');
     }
   };
 
@@ -233,24 +384,36 @@ export default function Accounts() {
       if (uniqueTokens.length === 0) throw new Error(t.accounts?.invalidToken || 'Invalid token');
 
       let successCount = 0;
+      const addedAccounts: CloudCodeAccount[] = [];
       for (const token of uniqueTokens) {
         try {
-          await apiClient.addCloudCodeAccount('', token);
+          const account = await apiClient.addCloudCodeAccount('', token);
+          if (account) addedAccounts.push(account as CloudCodeAccount);
           successCount++;
         } catch { }
       }
 
       if (successCount > 0) {
+        setAddMessage(t.accounts?.refreshingAddedAccount || 'Refreshing account quota...');
+        for (const account of addedAccounts) {
+          await refreshAddedAccountQuota(account.id);
+        }
+        await loadAccounts(false, false);
         setAddStatus('success');
-        setAddMessage(`Added ${successCount}`);
-        loadAccounts();
+        const message = (t.accounts?.addedAccounts || 'Added {count} account(s)').replace('{count}', String(successCount));
+        setAddMessage(message);
+        pushToast({ type: 'success', message });
         setTimeout(() => { setShowAddDialog(false); resetAddDialog(); }, 1500);
       } else {
-        throw new Error('Failed to add');
+        throw new Error(t.accounts?.addFailed || 'Failed to add accounts');
       }
     } catch (error: any) {
       setAddStatus('error');
-      setAddMessage(error.message);
+      setAddMessage(error.message || t.accounts?.addFailed || 'Failed to add accounts');
+      pushToast({
+        type: 'error',
+        message: error.message || t.accounts?.addFailed || 'Failed to add accounts',
+      });
     }
   };
 
@@ -262,6 +425,13 @@ export default function Accounts() {
     setOauthUrl('');
   };
 
+  const closeAddDialog = () => {
+    oauthCleanupRef.current?.();
+    oauthCleanupRef.current = null;
+    setShowAddDialog(false);
+    resetAddDialog();
+  };
+
   // UI Helpers
   const getQuotaColor = (quota: number) => {
     if (quota >= 70) return 'bg-emerald-500';
@@ -271,11 +441,11 @@ export default function Accounts() {
 
   const QuotaBar = ({ label, value }: { label: string; value: number }) => (
     <div className="space-y-1.5">
-      <div className="flex justify-between text-[10px] items-center">
+      <div className="flex justify-between text-xs items-center">
         <span className="text-muted-foreground font-medium">{label}</span>
         <span className={`font-mono font-medium ${value < 20 ? 'text-rose-500' : 'text-foreground'}`}>{value}%</span>
       </div>
-      <div className="h-1 w-full overflow-hidden rounded-full bg-secondary">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div className={`h-full transition-all duration-500 ${getQuotaColor(value)}`} style={{ width: `${value}%` }} />
       </div>
     </div>
@@ -302,27 +472,23 @@ export default function Accounts() {
       <div className="flex-none space-y-1.5">
         <div className="flex items-center justify-between px-1">
           <div>
-            <h1 className="text-xl font-bold">{t.accounts?.title || 'Cloud Code'}</h1>
+          <h1 className="text-lg font-semibold tracking-tight">{t.accounts?.title || 'Cloud Code'}</h1>
             <p className="text-xs text-muted-foreground">{t.accounts?.subtitle || 'Manage API accounts'}</p>
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => { setRefreshingAll(true); apiClient.refreshAllCloudCodeAccounts().then(loadAccounts).finally(() => setRefreshingAll(false)); }}
-              disabled={refreshingAll || isLoading}
-              className="group flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-all disabled:opacity-50"
+              onClick={handleRefreshAll}
+              disabled={refreshingAll || isLoading || refreshingIds.length > 0}
+              className="group flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <svg className={`h-3.5 w-3.5 ${refreshingAll ? 'animate-spin' : 'text-muted-foreground group-hover:text-primary'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
+              <RefreshCw className={`h-4 w-4 ${refreshingAll ? 'animate-spin' : ''}`} />
               {refreshingAll ? (t.common?.processing || 'Refreshing') : (t.accounts?.refreshAll || 'Refresh All')}
             </button>
             <button
               onClick={() => setShowAddDialog(true)}
-              className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 shadow-sm transition-all"
+              className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary/90"
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
+              <Plus className="h-4 w-4" />
               {t.accounts?.addAccount || 'Add Account'}
             </button>
           </div>
@@ -333,41 +499,36 @@ export default function Accounts() {
           <StatCard
             title={t.accounts?.totalAccounts || "Total Accounts"}
             value={stats.totalAccounts}
-            icon={<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>}
+            icon={<Server className="h-4 w-4" />}
           />
           <StatCard
             title={t.accounts?.activeAccounts || "Active"}
             value={stats.activeAccounts}
-            icon={<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>}
+            icon={<Check className="h-4 w-4" />}
           />
           <StatCard
             title={t.accounts?.totalRequests || "Requests"}
             value={stats.totalRequests.toLocaleString()}
-            icon={<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>}
+            icon={<Zap className="h-4 w-4" />}
           />
           <StatCard
             title={t.accounts?.successRate || "Success Rate"}
             value={`${stats.avgSuccessRate}%`}
-            icon={<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>}
+            icon={<BarChart3 className="h-4 w-4" />}
           />
         </div>
       </div>
 
       {/* Main List - Scrollable */}
-      <div className="flex-1 overflow-y-auto pr-1 pt-1 pb-1">
+      <div className="flex-1 overflow-hidden rounded-xl border border-border bg-card/50 p-2">
         {isLoading ? (
           <div className="flex h-40 items-center justify-center">
-            <svg className="h-6 w-6 animate-spin text-primary/50" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
+            <Loader2 className="h-6 w-6 animate-spin text-primary/60" />
           </div>
         ) : accounts.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-border/60 bg-muted/10 text-center">
             <div className="rounded-full bg-muted p-4 mb-3">
-              <svg className="h-8 w-8 text-muted-foreground/50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
+              <Server className="h-8 w-8 text-muted-foreground/50" />
             </div>
             <p className="text-sm font-medium text-foreground">{t.accounts?.noAccounts || 'No accounts found'}</p>
             <p className="max-w-xs text-xs text-muted-foreground mt-1">{t.accounts?.noAccountsDesc || 'Add a Cloud Code account to start using AI models.'}</p>
@@ -376,32 +537,40 @@ export default function Accounts() {
             </button>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid h-full gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {accounts.map((acc) => (
               <div
                 key={acc.id}
                 onClick={() => {
                   setSelectedAccount(acc);
-                  apiClient.getCloudCodeAccountDetails(acc.id).then(details => setSelectedAccount(prev => ({ ...prev!, ...details })));
+                  apiClient.getCloudCodeAccountDetails(acc.id)
+                    .then(details => setSelectedAccount(prev => ({ ...prev!, ...details })))
+                    .catch((error) => {
+                      console.error('Failed to load account details:', error);
+                      pushToast({
+                        type: 'error',
+                        message: `${t.accounts?.loadDetailsFailed || 'Failed to load account details'}: ${getErrorMessage(error)}`,
+                      });
+                    });
                 }}
-                className="group relative flex flex-col justify-between rounded-xl border border-border bg-card p-4 transition-all hover:border-primary/50 hover:shadow-md cursor-pointer dark:bg-card/50"
+                className={`group relative flex flex-col justify-between rounded-xl border bg-card p-4 transition-all hover:border-primary/50 hover:shadow-md cursor-pointer dark:bg-card/50 ${acc.isDefault ? 'border-foreground/30 ring-1 ring-foreground/10' : refreshingIds.includes(acc.id) ? 'border-primary/40' : 'border-border'}`}
               >
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold uppercase ${acc.isDefault ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold uppercase ${acc.isDefault ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}>
                         {acc.email.substring(0, 2)}
                       </div>
                       <div>
-                        <h3 className="truncate text-xs font-semibold text-foreground">{acc.name || acc.email}</h3>
-                        <p className="truncate text-[10px] text-muted-foreground">{acc.email}</p>
+                        <h3 className="truncate text-sm font-semibold text-foreground">{acc.name || acc.email}</h3>
+                        <p className="truncate text-xs text-muted-foreground">{acc.email}</p>
                       </div>
                     </div>
                   </div>
                   {acc.isDefault && (
-                    <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold text-primary uppercase tracking-wide border border-primary/20">
-                      Default
+                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-foreground/20 bg-foreground text-background shadow-sm">
+                      <Star className="h-3 w-3 fill-current" />
                     </span>
                   )}
                 </div>
@@ -410,33 +579,56 @@ export default function Accounts() {
                 <div className="mt-4 space-y-3">
                   <QuotaBar label="Claude" value={acc.quotas?.claude || 0} />
                   <QuotaBar label="Gemini" value={acc.quotas?.gemini || 0} />
+                  {refreshingIds.includes(acc.id) && (
+                    <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      {t.accounts?.refreshingAccount || 'Refreshing account...'}
+                    </div>
+                  )}
                 </div>
 
                 {/* Footer */}
                 <div className="mt-4 flex items-center justify-between border-t border-border/40 pt-3">
-                  <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1">
-                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                  <span className="text-xs text-muted-foreground font-mono flex items-center gap-1">
+                    <Zap className="h-3 w-3" />
                     {acc.totalRequests}
                   </span>
 
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className={`flex gap-1 transition-opacity ${refreshingIds.includes(acc.id) || defaultingId === acc.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                    {acc.isDefault ? (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-1.5 text-xs font-semibold text-background"
+                        title={t.accounts?.defaultAccount || 'Default'}
+                      >
+                        <Star className="h-3.5 w-3.5 fill-current" />
+                        <span className="hidden 2xl:inline">{t.accounts?.defaultAccount || 'Default'}</span>
+                      </span>
+                    ) : (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); void handleSetDefault(acc.id); }}
+                        disabled={refreshingAll || defaultingId === acc.id}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+                        title={t.accounts?.setDefault || 'Set Default'}
+                      >
+                        <Star className="h-3.5 w-3.5" />
+                        <span className="hidden 2xl:inline">{t.accounts?.setDefault || 'Set Default'}</span>
+                      </button>
+                    )}
                     <button
-                      onClick={(e) => { e.stopPropagation(); setRefreshingId(acc.id); apiClient.refreshCloudCodeAccount(acc.id).then(loadAccounts).finally(() => setRefreshingId(null)); }}
-                      className={`rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition ${refreshingId === acc.id ? 'animate-spin' : ''}`}
-                      title="Refresh"
+                      onClick={(e) => { e.stopPropagation(); void handleRefresh(acc.id); }}
+                      disabled={refreshingIds.includes(acc.id) || refreshingAll}
+                      className={`rounded-md p-1.5 transition disabled:cursor-not-allowed disabled:opacity-70 ${refreshingIds.includes(acc.id) ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                      title={t.accounts?.refresh || 'Refresh'}
                     >
-                      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
+                      <RefreshCw className={`h-3.5 w-3.5 ${refreshingIds.includes(acc.id) ? 'animate-spin' : ''}`} />
                     </button>
                     <button
-                      onClick={(e) => { e.stopPropagation(); if (confirm(t.accounts?.confirmRemove || 'Delete?')) apiClient.removeCloudCodeAccount(acc.id).then(loadAccounts); }}
-                      className="rounded-md p-1.5 text-muted-foreground hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-900/30 transition"
-                      title="Remove"
+                      onClick={(e) => { e.stopPropagation(); setPendingDeleteAccount(acc); }}
+                      disabled={refreshingAll || deletingId === acc.id}
+                      className="rounded-md p-1.5 text-muted-foreground hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-900/30 transition disabled:cursor-not-allowed disabled:opacity-60"
+                      title={t.accounts?.remove || 'Remove'}
                     >
-                      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -448,12 +640,12 @@ export default function Accounts() {
 
       {/* Add Dialog */}
       {showAddDialog && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setShowAddDialog(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={closeAddDialog}>
           <div className="w-full max-w-sm rounded-xl border border-border bg-background shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
             <div className="border-b border-border p-4 bg-muted/20 flex justify-between items-center">
               <h3 className="text-sm font-semibold">{t.accounts?.addAccount || 'Add Account'}</h3>
-              <button onClick={() => setShowAddDialog(false)} className="text-muted-foreground hover:text-foreground">
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+              <button onClick={closeAddDialog} className="text-muted-foreground hover:text-foreground">
+                <X className="h-4 w-4" />
               </button>
             </div>
             <div className="p-4 space-y-4">
@@ -464,7 +656,7 @@ export default function Accounts() {
 
               {addMessage && (
                 <div className={`p-3 rounded-lg text-xs flex items-start gap-2 ${addStatus === 'error' ? 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'}`}>
-                  <span className="font-bold mt-0.5">{addStatus === 'error' ? '!' : '✓'}</span> <span className="leading-snug">{addMessage}</span>
+                  <span className="font-bold mt-0.5">{addStatus === 'error' ? '!' : <Check className="h-3.5 w-3.5" />}</span> <span className="leading-snug">{addMessage}</span>
                 </div>
               )}
 
@@ -476,8 +668,9 @@ export default function Accounts() {
                   <button
                     onClick={handleStartOAuth}
                     disabled={addStatus === 'loading'}
-                    className="w-full rounded-lg bg-primary py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-all shadow-sm"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 disabled:opacity-50"
                   >
+                    {addStatus === 'loading' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     {addStatus === 'loading' ? (t.accounts?.oauthWaiting || 'Waiting for authorization...') : (t.accounts?.oauthStart || 'Sign in with Google')}
                   </button>
                   <p className="text-[10px] text-muted-foreground mt-3 px-4">
@@ -497,11 +690,16 @@ export default function Accounts() {
                       <button onClick={() => setNewToken('')} className="absolute right-2 top-2 text-muted-foreground hover:text-foreground text-[10px] bg-muted px-1.5 py-0.5 rounded">{t.common?.clear || 'Clear'}</button>
                     )}
                   </div>
+                  <div className="rounded-lg border border-border/70 bg-muted/20 p-3 text-xs text-muted-foreground">
+                    <p className="font-semibold text-foreground">{t.accounts?.tokenGuideTitle || 'Where to get a refresh token'}</p>
+                    <p className="mt-1 leading-relaxed">{t.accounts?.tokenGuideDesc || 'Use a Cloud Code exported account JSON, then copy the refresh_token value.'}</p>
+                  </div>
                   <button
                     onClick={handleAddByToken}
                     disabled={!newToken.trim() || addStatus === 'loading'}
-                    className="w-full rounded-lg bg-primary py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-all shadow-sm"
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 disabled:opacity-50"
                   >
+                    {addStatus === 'loading' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     {addStatus === 'loading' ? (t.accounts?.addingAccount || 'Adding...') : (t.accounts?.add || 'Add Token')}
                   </button>
                 </div>
@@ -523,17 +721,17 @@ export default function Accounts() {
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">{selectedAccount.email}</h3>
-                  <p className="text-xs text-muted-foreground">Account Details</p>
+                  <p className="text-xs text-muted-foreground">{t.accounts?.accountDetails || 'Account Details'}</p>
                 </div>
               </div>
               <button onClick={() => setSelectedAccount(null)} className="rounded p-1.5 hover:bg-muted text-muted-foreground">
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                <X className="h-5 w-5" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-6 bg-muted/5">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Model Quotas</h4>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{t.accounts?.modelQuotas || 'Model Quotas'}</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {selectedAccount.models?.map(m => (
+                {selectedAccount.models?.length ? selectedAccount.models.map(m => (
                   <div key={m.name} className="rounded-xl border border-border bg-card p-4 shadow-sm hover:border-primary/30 transition-all">
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-sm font-medium">{m.name}</span>
@@ -546,21 +744,57 @@ export default function Accounts() {
                     </div>
                     {m.resetTime && (
                       <p className="mt-2 text-[10px] text-muted-foreground flex items-center gap-1 font-mono">
-                        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        Reset: {new Date(m.resetTime).toLocaleString()}
+                        <Clock className="h-3 w-3" />
+                        {t.accounts?.reset || 'Reset'}: {new Date(m.resetTime).toLocaleString()}
                       </p>
                     )}
                   </div>
-                ))}
+                )) : (
+                  <div className="col-span-full rounded-xl border border-dashed border-border bg-background/60 p-6 text-center text-sm text-muted-foreground">
+                    {t.accounts?.noModels || 'No quota data available'}
+                  </div>
+                )}
               </div>
             </div>
             <div className="p-4 border-t border-border bg-background flex justify-end gap-2">
-              <button onClick={() => setSelectedAccount(null)} className="px-4 py-2 border border-border rounded-lg text-xs font-medium hover:bg-muted transition">Close</button>
+              <button onClick={() => setSelectedAccount(null)} className="px-4 py-2 border border-border rounded-lg text-xs font-medium hover:bg-muted transition">{t.common?.close || 'Close'}</button>
               <button
-                onClick={() => { handleRefresh(selectedAccount.id); }}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition shadow-sm"
+                onClick={() => { void handleRefreshFromDetails(selectedAccount.id); }}
+                disabled={refreshingIds.includes(selectedAccount.id) || refreshingAll || defaultingId === selectedAccount.id}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Refresh Data
+                {refreshingIds.includes(selectedAccount.id) && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {t.accounts?.refreshData || 'Refresh Data'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {pendingDeleteAccount && createPortal(
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setPendingDeleteAccount(null)}>
+          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-semibold">{t.accounts?.removeAccountTitle || 'Remove account?'}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {(t.accounts?.removeAccountDesc || 'This Cloud Code account will be removed from this workspace.').replace(
+                '{email}',
+                pendingDeleteAccount.email
+              )}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => setPendingDeleteAccount(null)}
+                className="px-3 py-2 rounded-lg text-sm font-medium border border-border bg-background hover:bg-muted transition"
+              >
+                {t.common?.cancel || 'Cancel'}
+              </button>
+              <button
+                onClick={() => { void handleRemoveAccount(pendingDeleteAccount.id); }}
+                disabled={Boolean(deletingId)}
+                className="px-3 py-2 rounded-lg text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60 disabled:cursor-wait transition"
+              >
+                {t.accounts?.remove || 'Remove'}
               </button>
             </div>
           </div>

@@ -70,6 +70,10 @@ async def get_current_user(
             detail="User not found",
         )
     
+    # Set request-scoped user ID for AI providers key configuration
+    from app.services.infrastructure.ai_providers.manager import current_user_id
+    current_user_id.set(str(user.id))
+    
     return user
 
 

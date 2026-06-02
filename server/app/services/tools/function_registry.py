@@ -147,7 +147,7 @@ class FunctionRegistry:
     
     Cung cấp:
     - Đăng ký function với JSON schemas
-    - Thực thi function với error handling
+    - Thá»±c thi function vá»›i error handling
     - Hỗ trợ sequential tool use
     - Xử lý timeout
     
@@ -385,7 +385,7 @@ class FunctionRegistry:
                     if param.default is not None:
                         arguments[param.name] = param.default
             
-            # Thực thi với timeout
+            # Thá»±c thi vá»›i timeout
             handler = func_def.handler
             
             if asyncio.iscoroutinefunction(handler):
@@ -549,53 +549,7 @@ def register_builtin_functions(registry: FunctionRegistry) -> None:
     
     Các functions này cung cấp khả năng cơ bản mà LLMs có thể sử dụng.
     """
-    
-    # Search documents function
-    registry.register(
-        name="search_documents",
-        description="Tìm kiếm tài liệu trong knowledge base theo query. Trả về các document chunks liên quan với scores.",
-        parameters=[
-            FunctionParameter(
-                name="query",
-                type="string",
-                description="Search query to find relevant documents",
-                required=True,
-            ),
-            FunctionParameter(
-                name="limit",
-                type="number",
-                description="Maximum number of results to return (default: 5)",
-                required=False,
-                default=5,
-            ),
-            FunctionParameter(
-                name="tags",
-                type="array",
-                description="Filter by document tags",
-                required=False,
-                items={"type": "string"},
-            ),
-        ],
-        handler=_builtin_search_documents,
-        category="knowledge",
-    )
-    
-    # Get document info function
-    registry.register(
-        name="get_document_info",
-        description="Lấy thông tin chi tiết về một document cụ thể theo ID.",
-        parameters=[
-            FunctionParameter(
-                name="document_id",
-                type="string",
-                description="UUID of the document to retrieve",
-                required=True,
-            ),
-        ],
-        handler=_builtin_get_document_info,
-        category="knowledge",
-    )
-    
+    # Knowledge/document tools live in tools_service_v2.py and are not registered here.
     # Calculate function
     registry.register(
         name="calculate",
@@ -662,31 +616,6 @@ def register_builtin_functions(registry: FunctionRegistry) -> None:
 
 
 # Built-in function handlers
-
-async def _builtin_search_documents(
-    query: str,
-    limit: int = 5,
-    tags: Optional[List[str]] = None,
-) -> Dict[str, Any]:
-    """Tìm kiếm documents trong knowledge base."""
-    # Đây là placeholder - implementation thật sẽ dùng RetrieverService
-    return {
-        "query": query,
-        "limit": limit,
-        "tags": tags,
-        "results": [],
-        "message": "Search function placeholder - integrate with RetrieverService",
-    }
-
-
-async def _builtin_get_document_info(document_id: str) -> Dict[str, Any]:
-    """Lấy thông tin document."""
-    # Đây là placeholder - implementation thật sẽ dùng DocumentService
-    return {
-        "document_id": document_id,
-        "message": "Document info placeholder - integrate with DocumentService",
-    }
-
 
 def _builtin_calculate(expression: str) -> Dict[str, Any]:
     """Đánh giá biểu thức toán học một cách an toàn."""

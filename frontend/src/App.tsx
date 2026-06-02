@@ -6,6 +6,7 @@ import { queryClient } from '@/lib/queryClient';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import Toast from '@/components/common/Toast';
+import { FloatingChatBubble } from '@/components/chat/FloatingChatBubble';
 import Dashboard from '@/routes/Dashboard';
 import Extract from '@/routes/Extract';
 import BatchJobs from '@/routes/BatchJobs';
@@ -73,6 +74,7 @@ const AppLayout = () => {
         </main>
       </div>
       <Toast toasts={toasts} removeToast={removeToast} />
+      <FloatingChatBubble />
     </div>
   );
 };

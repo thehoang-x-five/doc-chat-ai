@@ -28,7 +28,7 @@
     
     /* Muted */
     --muted: 210 20% 94%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 20% 32%;
     
     /* Accent - Cyan/Teal */
     --accent: 187 85% 43%;
@@ -154,6 +154,17 @@
   body {
     @apply bg-background text-foreground antialiased overflow-x-hidden;
     font-family: var(--font-sans);
+  }
+
+  /* High contrast & bold typography enhancement for light mode */
+  body:not(.dark) strong,
+  body:not(.dark) b {
+    font-weight: 700;
+    color: hsl(var(--foreground));
+  }
+
+  body:not(.dark) .text-muted-foreground {
+    font-weight: 500;
   }
 }
 
@@ -354,3 +365,43 @@
     display: none; /* Chrome, Safari */
   }
 }
+
+/* Premium scrollbar for code blocks */
+pre, .pre-scrollbar {
+  scrollbar-width: thin !important;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent !important;
+  white-space: pre !important;
+  word-wrap: normal !important;
+  overflow-wrap: normal !important;
+}
+
+pre code {
+  background-color: transparent !important;
+  padding: 0 !important;
+  color: #f8fafc !important; /* slate-50 */
+  font-family: var(--font-mono) !important;
+}
+
+pre::-webkit-scrollbar, .pre-scrollbar::-webkit-scrollbar {
+  display: block !important;
+  height: 6px !important;
+  width: 6px !important;
+}
+
+pre::-webkit-scrollbar-track, .pre-scrollbar::-webkit-scrollbar-track {
+  background: transparent !important;
+}
+
+pre::-webkit-scrollbar-thumb, .pre-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3) !important;
+  border-radius: 9999px !important;
+  border: 1px solid transparent !important;
+  background-clip: padding-box !important;
+}
+
+pre::-webkit-scrollbar-thumb:hover, .pre-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.5) !important;
+  border: 1px solid transparent !important;
+  background-clip: padding-box !important;
+}
+

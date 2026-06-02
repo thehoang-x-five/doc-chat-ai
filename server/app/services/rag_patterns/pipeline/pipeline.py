@@ -855,6 +855,8 @@ class RAGPipeline:
         Returns:
             tuple: (processed prompt, number of images found)
         """
+        if not prompt or not isinstance(prompt, str):
+            return "", 0
         enhanced_prompt = prompt
         images_processed = 0
         self._current_images_base64 = []

@@ -12,7 +12,7 @@ note right
   - workspace_id
   - document_ids / tags
   - model
-  - combined_memory (memory+memori+graph)
+  - combined_memory (memory+memori+graph+rolling summary)
   - conversation_history (10 msgs)
 end note
 
@@ -93,6 +93,11 @@ partition "Step 4: Pattern Orchestration" #FCE4EC {
     :REVEAL (multimodal);
   case (semantic_highlight)
     :SemanticHighlight (source highlight);
+    note right
+      If NLTK punkt cache is invalid,
+      semantic highlight falls back to
+      regex sentence splitting.
+    end note
   endswitch
 }
 
@@ -155,6 +160,8 @@ note right
   - str chunks → TOKEN events
   - dict {citations: [...]} → citations
   - dict {stats: {...}} → model stats
+  - StreamManager persists assistant,
+    emits saved, then emits done
   
   **Quality checks happen
   OUTSIDE RAGService,
@@ -181,6 +188,7 @@ legend right
 
   **Important Notes:**
   - Memory context built in StreamManager ⑥
+  - Rolling summaries are part of memory context
   - Quality checks done in StreamManager ⑧
   - RAGService only handles retrieval + generation
   - query_stream() yields async chunks

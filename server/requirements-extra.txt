@@ -10,3 +10,4 @@ paddleocr>=3.0.0             # PaddleOCR PP-OCRv5 + PPStructureV3 (CPU-optimized
 llama-index-core>=0.10.0     # SentenceSplitter for sentence-aware chunking
 neo4j>=5.14.0                # Neo4j python driver for LightRAG graph storage
 pypdf>=3.17.0                # PDF text-layer inspection for scanned-vs-digital routing
+faster-whisper>=1.1.0        # Whisper STT engine for voice-to-text transcription (CPU)

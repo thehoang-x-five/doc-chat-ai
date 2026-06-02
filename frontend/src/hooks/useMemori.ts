@@ -12,6 +12,13 @@ export function useMemori(workspaceId?: string, entityId?: string) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setFacts([]);
+    setTriples([]);
+    setStats(null);
+    setError(null);
+  }, [workspaceId, entityId]);
+
   // Load memory statistics
   const loadStats = useCallback(async () => {
     if (!workspaceId || !entityId) {

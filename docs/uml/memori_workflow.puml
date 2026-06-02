@@ -65,6 +65,15 @@ partition "Parallel Execution (100-300ms)" #E3F2FD {
     
     :Search knowledge graph;
     :Format for prompt;
+  fork again
+    |#LightYellow|Rolling Summary|
+    :RollingSummaryService.get_summary_context;
+    note right
+      **Versioned conversation summary**
+      - Latest summary is always included
+      - Older versions are ranked semantically
+      - Falls back to lexical overlap
+    end note
   end fork
 }
 
@@ -82,6 +91,9 @@ partition "Combine All Contexts" #FFFDE7 {
     
     [Knowledge Graph Context]
     {graph_context}
+
+    [Rolling Summary Context]
+    {latest + relevant old summaries}
   end note
 }
 
@@ -93,6 +105,17 @@ partition "Cache Update" #FFF3E0 {
 :Return combined context;
 :RAG Service → LLM Generation;
 :Save Response;
+:Emit saved event to frontend;
+
+partition "Rolling Summary Update" #FFF8E1 {
+  :Check message count interval;
+  if (Should summarize?) then (yes)
+    :Create new ConversationSummary version
+    with fresh DB session;
+  else (no)
+    :Skip;
+  endif
+}
 
 == Post-Response: Auto-Cognify (NEW) ==
 
@@ -216,10 +239,11 @@ legend right
   | GraphSearchService | Every query | Search KG |
   | MemifyService | Scheduled | Enrich KG |
   
-  **Parallel Tasks (3)**
+  **Parallel Tasks (4)**
   1. Memory (short-term)
   2. Memori (long-term facts)
   3. Graph (knowledge graph)
+  4. Rolling summary (conversation)
 endlegend
 
 @enduml

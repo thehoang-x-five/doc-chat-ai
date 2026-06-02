@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from app.services.rag_patterns.pipeline.types import ContentType, ModalContent
 from app.services.rag_patterns.pipeline.config import RAGConfig
 from app.services.rag_patterns.pipeline.prompts import PROMPTS
+from app.services.rag_patterns.pipeline.utils import format_table_body
 
 logger = logging.getLogger(__name__)
 
@@ -630,7 +631,7 @@ class TableModalProcessor(BaseModalProcessor):
         try:
             table_img_path = content.get("img_path", "")
             table_caption = content.get("table_caption", [])
-            table_body = content.get("table_body", "")
+            table_body = format_table_body(content.get("table_body", ""))
             table_footnote = content.get("table_footnote", [])
             
             item_info = kwargs.get("item_info", {})
@@ -683,7 +684,7 @@ class TableModalProcessor(BaseModalProcessor):
         """Format table content as a chunk for storage."""
         table_img_path = content.get("img_path", "")
         table_caption = content.get("table_caption", [])
-        table_body = content.get("table_body", "")
+        table_body = format_table_body(content.get("table_body", ""))
         table_footnote = content.get("table_footnote", [])
         
         return PROMPTS["table_chunk"].format(

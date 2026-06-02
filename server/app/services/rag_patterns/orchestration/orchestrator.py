@@ -158,6 +158,8 @@ class PatternOrchestrator:
         start_time = time.time()
 
         try:
+            strategy = self._normalize_strategy(strategy)
+
             # Analyze query if patterns not specified
             if patterns is None:
                 characteristics = self.analyzer.analyze(query, context)
@@ -243,6 +245,20 @@ class PatternOrchestrator:
                 success=False,
                 metadata={"error": str(e)},
             )
+
+    def _normalize_strategy(self, strategy: Any) -> ExecutionStrategy:
+        """Accept analyzer/router strategy enums and normalize them to this module enum."""
+        if isinstance(strategy, ExecutionStrategy):
+            return strategy
+
+        value = getattr(strategy, "value", strategy)
+        if isinstance(value, str):
+            try:
+                return ExecutionStrategy(value)
+            except ValueError:
+                logger.warning("Unknown strategy value %s, falling back to sequential", value)
+
+        return ExecutionStrategy.SEQUENTIAL
 
     async def _execute_sequential(
         self,

@@ -413,6 +413,9 @@ class Conversation(Base):
         DateTime(timezone=True), onupdate=func.now()
     )
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     
     # Relationships
     workspace: Mapped["Workspace"] = relationship(back_populates="conversations")
@@ -446,6 +449,8 @@ class Message(Base):
     policy_mode: Mapped[Optional[str]] = mapped_column(String(20))
     best_retrieval_score: Mapped[Optional[float]] = mapped_column(Float)
     fallback_used: Mapped[bool] = mapped_column(Boolean, default=False)
+    attached_image: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    message_metadata: Mapped[Optional[dict]] = mapped_column("metadata", JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -734,7 +739,7 @@ class ExtractionResult(Base):
 # =============================================================================
 
 class ConversationSummary(Base):
-    """Long-term memory summary for a conversation."""
+    """Versioned rolling memory summary for a conversation."""
     __tablename__ = "conversation_summaries"
     
     id: Mapped[uuid_module.UUID] = mapped_column(
@@ -745,6 +750,12 @@ class ConversationSummary(Base):
     )
     summary_text: Mapped[str] = mapped_column(Text, nullable=False)
     messages_summarized: Mapped[int] = mapped_column(Integer, nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    parent_version: Mapped[Optional[int]] = mapped_column(Integer)
+    is_latest: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    summary_type: Mapped[str] = mapped_column(String(50), nullable=False, default="rolling")
+    token_count: Mapped[Optional[int]] = mapped_column(Integer)
+    meta_json: Mapped[Optional[dict]] = mapped_column(JSONB, default={})
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -754,6 +765,8 @@ class ConversationSummary(Base):
     
     __table_args__ = (
         Index("idx_conversation_summaries_conversation", "conversation_id"),
+        Index("idx_conversation_summaries_latest", "conversation_id", "is_latest"),
+        UniqueConstraint("conversation_id", "version", name="uq_conversation_summary_version"),
     )
 
 

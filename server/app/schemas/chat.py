@@ -2,7 +2,7 @@
 Pydantic schemas for chat/conversation endpoints.
 """
 from datetime import datetime
-from typing import List, Optional, Dict
+from typing import Any, List, Optional, Dict
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -40,8 +40,17 @@ class ConversationResponse(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime]
     message_count: int = 0
+    is_pinned: bool = False
+    is_archived: bool = False
+    note: Optional[str] = None
     
     model_config = {"from_attributes": True}
+
+
+class ConversationNoteUpdate(BaseModel):
+    """Request to update a conversation note."""
+    note: Optional[str] = Field(None, max_length=2000)
+
 
 
 class ConversationListResponse(BaseModel):
@@ -80,6 +89,11 @@ class MessageCreate(BaseModel):
     tags: Optional[List[str]] = Field(None, description="Filter by document tags (overrides conversation scope_tags)")
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-5')")
     has_image: bool = Field(False, description="Whether the request contains an image")
+    rag_only: bool = Field(False, description="If true, only answer from documents, no LLM fallback")
+    llm_only: bool = Field(False, description="If true, skip RAG entirely and use direct LLM response")
+    image_data: Optional[str] = Field(None, description="Base64 encoded image data")
+    image_mime_type: Optional[str] = Field("image/jpeg", description="MIME type of the image")
+    image_generation_mode: bool = Field(False, description="If true, image-generation requests may create images")
 
 
 class MessageResponse(BaseModel):
@@ -96,8 +110,12 @@ class MessageResponse(BaseModel):
     policy_mode: Optional[str]
     best_retrieval_score: Optional[float]
     fallback_used: bool = False
+    attached_image: Optional[str] = None
+    images: Optional[List[str]] = None
+    is_image_response: bool = False
     citations: List[CitationResponse] = []
     context_stats: Optional[Dict[str, int]] = None
+    message_metadata: Optional[Dict[str, Any]] = None
     created_at: datetime
     
     model_config = {"from_attributes": True}
@@ -116,11 +134,11 @@ class SendMessageResponse(BaseModel):
 
 
 # =============================================================================
-# STATELESS QUERY SCHEMAS
+# CHAT STREAM SCHEMAS
 # =============================================================================
 
-class StatelessQueryRequest(BaseModel):
-    """Request for stateless RAG query."""
+class ChatStreamRequest(BaseModel):
+    """Request for the main conversation-backed chat stream."""
     question: str = Field(..., min_length=1, max_length=10000)
     workspace_id: UUID
     document_ids: Optional[List[UUID]] = Field(None, description="Filter by document IDs")
@@ -129,75 +147,13 @@ class StatelessQueryRequest(BaseModel):
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-5')")
     has_image: bool = Field(False, description="Whether the request contains an image")
     rag_only: bool = Field(False, description="If true, only answer from documents, no LLM fallback")
+    llm_only: bool = Field(False, description="If true, skip RAG entirely and use direct LLM response")
     # Image input support
     image_data: Optional[str] = Field(None, description="Base64 encoded image data")
     image_mime_type: Optional[str] = Field("image/jpeg", description="MIME type of the image")
+    image_generation_mode: bool = Field(False, description="If true, image-generation requests may create images")
     # Contextual streaming support
-    conversation_id: Optional[UUID] = Field(None, description="Conversation ID for contextual streaming")
-
-
-class DirectChatRequest(BaseModel):
-    """Request for direct LLM chat without RAG."""
-    question: str = Field(..., min_length=1, max_length=10000)
-    model: Optional[str] = Field(None, description="Specific model to use")
-    system_prompt: Optional[str] = Field(None, description="Custom system prompt")
-    max_tokens: int = Field(2048, ge=1, le=8192)
-    temperature: float = Field(0.7, ge=0, le=2)
-    # Image input support
-    image_data: Optional[str] = Field(None, description="Base64 encoded image data")
-    image_mime_type: Optional[str] = Field("image/jpeg", description="MIME type of the image")
-
-
-class DirectChatResponse(BaseModel):
-    """Response for direct LLM chat."""
-    answer: str
-    model: str
-    provider: str
-    latency_ms: int
-    prompt_tokens: Optional[int]
-    completion_tokens: Optional[int]
-    # Image generation fields
-    images: Optional[List[str]] = Field(None, description="Base64 encoded images if image generation was requested")
-    is_image_response: bool = Field(False, description="Whether this response contains generated images")
-
-
-class StatelessQueryCitation(BaseModel):
-    """Citation in stateless query response."""
-    chunk_id: UUID
-    document_id: UUID
-    document_title: str
-    content: str
-    score: float
-    page: Optional[int]
-    quote: Optional[str]
-
-
-class PolicyEvaluationResponse(BaseModel):
-    """Policy evaluation details."""
-    policy: str
-    threshold: float
-    best_score: float
-    should_answer: bool
-    is_grounded: bool
-    is_fallback: bool
-    disclaimer: Optional[str]
-
-
-class StatelessQueryResponse(BaseModel):
-    """Response for stateless RAG query."""
-    answer: str
-    citations: List[StatelessQueryCitation]
-    policy_evaluation: PolicyEvaluationResponse
-    provider: Optional[str]
-    model: Optional[str]
-    prompt_tokens: Optional[int]
-    completion_tokens: Optional[int]
-    latency_ms: Optional[int]
-    # Image generation support
-    images: Optional[List[str]] = Field(None, description="Base64 encoded images if image generation was requested")
-    is_image_response: bool = Field(False, description="Whether this response contains generated images")
-    # Function calling support
-    tool_calls_made: Optional[List[Dict]] = Field(None, description="Tools that were called to answer the question")
+    conversation_id: UUID = Field(..., description="Conversation ID for contextual streaming")
 
 
 # =============================================================================

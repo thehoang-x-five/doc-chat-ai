@@ -472,7 +472,8 @@ Respond with ONLY a number between 0 and 1 (e.g., "0.8")."""
                 summary_query = (
                     select(ConversationSummary)
                     .where(ConversationSummary.conversation_id == conversation_id)
-                    .order_by(desc(ConversationSummary.created_at))
+                    .where(ConversationSummary.is_latest.is_(True))
+                    .order_by(desc(ConversationSummary.version), desc(ConversationSummary.created_at))
                     .limit(1)
                 )
                 summary_result = await self.session.execute(summary_query)
@@ -487,6 +488,8 @@ Respond with ONLY a number between 0 and 1 (e.g., "0.8")."""
                         metadata={
                             "summary_id": str(summary.id),
                             "messages_summarized": summary.messages_summarized,
+                            "version": summary.version,
+                            "summary_type": summary.summary_type,
                         }
                     )
             except Exception as e:
@@ -514,6 +517,14 @@ Respond with ONLY a number between 0 and 1 (e.g., "0.8")."""
         - Số lượng tin nhắn vượt quá ngưỡng
         - Không có tóm tắt gần đây tồn tại
         """
+        try:
+            from app.services.conversation.rolling_summary_service import RollingSummaryService
+
+            return await RollingSummaryService(self.session).should_create_new_version(conversation_id)
+        except Exception as e:
+            logger.warning(f"Error checking rolling summary status: {e}")
+            return False
+
         from app.db.models import Message
         
         try:
@@ -571,6 +582,16 @@ Respond with ONLY a number between 0 and 1 (e.g., "0.8")."""
         Returns:
             Văn bản tóm tắt hoặc None nếu không tóm tắt
         """
+        try:
+            from app.services.conversation.rolling_summary_service import RollingSummaryService
+
+            return await RollingSummaryService(self.session).create_new_version(
+                conversation_id,
+                force=force,
+            )
+        except Exception as e:
+            logger.warning(f"Rolling summary failed, falling back to legacy summary: {e}")
+
         from app.db.models import Message
         
         try:
@@ -738,9 +759,25 @@ SUMMARY (be concise but comprehensive):"""
         Returns:
             Chuỗi context để đưa vào prompt
         """
-        memory = await self.get_memory(conversation_id)
+        memory = await self.get_memory(conversation_id, include_summary=False)
         truncated = self.truncate_to_budget(memory, budget)
-        return truncated.to_context_string()
+        context = truncated.to_context_string()
+
+        try:
+            from app.services.conversation.rolling_summary_service import RollingSummaryService
+
+            rolling_context = await RollingSummaryService(self.session).get_summary_context(
+                conversation_id=conversation_id,
+                current_query="",
+                top_k_old=0,
+            )
+            rolling_text = rolling_context.to_context_string()
+            if rolling_text:
+                return f"{rolling_text}\n\n{context}" if context else rolling_text
+        except Exception as exc:
+            logger.debug(f"Could not load rolling summary context: {exc}")
+
+        return context
     
     async def clear_memory(self, conversation_id: UUID) -> bool:
         """

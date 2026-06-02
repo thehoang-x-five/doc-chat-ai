@@ -35,13 +35,13 @@ class AIProviderConfigLoader:
                 enabled=True,
                 api_key="",  # Not needed
                 base_url="",  # Not needed
-                model="claude-sonnet-4-5",  # Default to strongest
-                vision_model="gemini-3-pro-high",
-                priority=priorities.get(ProviderName.CLOUDCODE, 0),  # Highest priority
+                model=settings.CLOUDCODE_MODEL,
+                vision_model=settings.CLOUDCODE_VISION_MODEL,
+                priority=priorities.get(ProviderName.CLOUDCODE, 50),
                 timeout_seconds=settings.AI_ENHANCEMENT_TIMEOUT,
                 max_retries=settings.AI_ENHANCEMENT_MAX_RETRIES
             ))
-            logger.info(f"Loaded Cloud Code provider config with priority {priorities.get(ProviderName.CLOUDCODE, 0)}")
+            logger.info(f"Loaded Cloud Code provider config with priority {priorities.get(ProviderName.CLOUDCODE, 50)}")
         else:
             logger.info("Cloud Code accounts not found, skipping (add via /api/v1/cloudcode/accounts)")
         

@@ -24,6 +24,7 @@ from .search import router as search_router  # NEW: Progressive disclosure
 from .tools import router as tools_router  # NEW: Direct tools access
 from .dashboard import router as dashboard_router  # NEW: Pattern monitoring dashboards
 from .feedback import router as feedback_router  # NEW: User feedback collection
+from .voice import router as voice_router  # NEW: Voice input (STT)
 
 api_router = APIRouter()
 
@@ -51,3 +52,5 @@ api_router.include_router(search_router)  # NEW: Progressive disclosure
 api_router.include_router(tools_router)  # NEW: Direct tools access
 api_router.include_router(dashboard_router)  # NEW: Pattern monitoring dashboards
 api_router.include_router(feedback_router)  # NEW: User feedback collection
+api_router.include_router(voice_router)  # NEW: Voice input (STT)
+

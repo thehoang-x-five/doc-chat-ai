@@ -1,0 +1,353 @@
+import type { Citation as ApiCitation } from '@/lib/api';
+
+export interface Citation {
+  id?: string;
+  chunk_id?: string;
+  document_id?: string;
+  document_title: string;
+  page_number?: number;
+  relevance_score?: number;
+  quote?: string;
+}
+
+export interface ParsedCitation {
+  index: number;
+  originalText: string;
+  documentTitle: string;
+  pageNumber: number | null;
+  pageNumbers?: number[];
+  citationData: Citation | null;
+}
+
+export interface ParseResult {
+  parsedContent: string;
+  citationMap: Map<number, ParsedCitation>;
+}
+
+export function normalizeCitation(citation: ApiCitation | Citation): Citation {
+  const item = citation as any;
+  return {
+    id: item.id,
+    chunk_id: item.chunkId || item.chunk_id,
+    document_id: item.documentId || item.document_id,
+    document_title: item.documentTitle || item.document_title || 'Tài liệu không xác định',
+    page_number: item.page || item.pageNumber || item.page_number,
+    relevance_score: item.score || item.relevanceScore || item.relevance_score,
+    quote: item.quote || item.content,
+  };
+}
+
+export function normalizeCitations(citations?: (ApiCitation | Citation)[]): Citation[] {
+  return (citations || []).map(normalizeCitation);
+}
+
+function normalizeVietnamese(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function normalizeTitleForMatch(title: string): string {
+  return normalizeVietnamese(title)
+    .replace(/\.(pdf|docx?|xlsx?|pptx?|txt|csv|md|png|jpe?g|gif)$/i, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isValidPageNumber(pageNumber?: number | null): pageNumber is number {
+  return typeof pageNumber === 'number' && pageNumber > 0;
+}
+
+function isPlaceholderSourceTitle(title: string): boolean {
+  const normalized = normalizeVietnamese(title).trim();
+  return /^(image|img|figure|fig|hinh|anh|bang|table)\s*\d+$/i.test(normalized);
+}
+
+function titleMatchScore(left?: string | null, right?: string | null): number {
+  if (!left || !right) return 0;
+  const a = normalizeTitleForMatch(left);
+  const b = normalizeTitleForMatch(right);
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+  if (a.includes(b) || b.includes(a)) return 80;
+
+  const aTokens = new Set(a.split(' '));
+  const bTokens = new Set(b.split(' '));
+  let overlap = 0;
+  aTokens.forEach((token) => {
+    if (bTokens.has(token)) overlap += 1;
+  });
+  return overlap;
+}
+
+function pickBestCitationMatch(
+  title: string,
+  pageNumbers: number[],
+  citations: Citation[],
+  fallbackIndex = 0
+): Citation | null {
+  const ranked = citations
+    .map((citation) => {
+      if (isPlaceholderSourceTitle(citation.document_title)) return { citation, titleScore: 0, pageScore: 0, score: 0 };
+      const titleScore = titleMatchScore(title, citation.document_title);
+      const pageScore = pageNumbers.length > 0 && isValidPageNumber(citation.page_number) && pageNumbers.includes(citation.page_number) ? 20 : 0;
+      const relevanceScore = citation.relevance_score ?? 0;
+      return { citation, titleScore, pageScore, score: titleScore * 100 + pageScore + relevanceScore };
+    })
+    .filter((item) => item.titleScore > 0 || item.pageScore > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return ranked[0]?.citation || citations[fallbackIndex] || citations[0] || null;
+}
+
+export function stripGeneratedReferenceSection(content: string): string {
+  if (!content) return content;
+  const lines = content.split(/\r?\n/);
+  const minStartIndex = Math.floor(lines.length * 0.4);
+
+  for (let index = minStartIndex; index < lines.length; index += 1) {
+    const line = normalizeVietnamese(lines[index] || '')
+      .replace(/^[#>*\-\s]+/, '')
+      .trim();
+
+    const isReferenceHeader = /^(tai lieu tham khao|tham khao|nguon tham khao|nguon)(?:\s*\(\d+\)|\s*:)?$/.test(line);
+    const isLineInlineReference = /^(nguon|tai lieu tham khao|source|references|bibliography)\s*:/i.test(line) && (lines.length - index <= 2);
+
+    if (isReferenceHeader || isLineInlineReference) {
+      const trailing = lines.slice(index + 1).filter((item) => item.trim() !== '');
+      const looksLikeReferenceList = isLineInlineReference || trailing.length === 0 || trailing.slice(0, 8).every((item) => {
+        const normalized = normalizeVietnamese(item).trim();
+        return (
+          /^[\-\d[*•(]/.test(item.trim()) ||
+          /\.(pdf|docx?|xlsx?|pptx?|txt|csv|md|png|jpe?g|gif)\b/i.test(item) ||
+          /\b(trang|page)\b/.test(normalized) ||
+          /^\[[^\]]+\]$/.test(item.trim())
+        );
+      });
+
+      if (looksLikeReferenceList) {
+        return lines.slice(0, index).join('\n').trimEnd();
+      }
+    }
+  }
+
+  return content;
+}
+
+export function parseCitations(content: string, rawCitations: Citation[]): ParseResult {
+  const citations = normalizeCitations(rawCitations);
+  let cleanedContent = stripGeneratedReferenceSection(content)
+    .replace(/\[\.\.\.\]/g, '')
+    .replace(/\[(nguồn|tài liệu|xem thêm|tham khảo|chi tiết|thông tin)\]/gi, '');
+
+  const citationMap = new Map<number, ParsedCitation>();
+  let citationIndex = 0;
+
+  const citationPattern = /\[([^\]]+?)(?:,\s*|\s*-\s*)(?:trang|page)\s+([\d,\-\s]+)\]/gi;
+  let parsedContent = cleanedContent.replace(citationPattern, (match, title, pageStr) => {
+    citationIndex += 1;
+    const pageNumbers = parsePageNumbers(pageStr);
+    const matchingCitation = pickBestCitationMatch(title, pageNumbers, citations, citationIndex - 1);
+    citationMap.set(citationIndex, {
+      index: citationIndex,
+      originalText: match,
+      documentTitle: title.trim(),
+      pageNumber: pageNumbers[0] ?? null,
+      pageNumbers,
+      citationData: matchingCitation,
+    });
+    return `[${citationIndex}]`;
+  });
+
+  const fileExt = '(?:png|jpg|jpeg|gif|pdf|docx?|xlsx?|pptx?|txt|csv|md)';
+  const bracketWithFiles = new RegExp(`\\[([^\\]\\[]*?\\.${fileExt}(?:\\s*,\\s*[^\\]\\[]*?)*)\\]`, 'gi');
+  parsedContent = parsedContent.replace(bracketWithFiles, (match, inner) => {
+    if (/^\[\d+\]$/.test(match)) return match;
+    const parts = inner.split(',').map((part: string) => part.trim());
+    const fileExtRegex = new RegExp(`\\.${fileExt}$`, 'i');
+    const files = parts.filter((part: string) => fileExtRegex.test(part));
+    const pages = parsePageNumbers(inner);
+    if (files.length === 0) return match;
+
+    return files.map((file: string) => {
+      citationIndex += 1;
+      const matchingCitation = pickBestCitationMatch(file, pages, citations, citationIndex - 1);
+      citationMap.set(citationIndex, {
+        index: citationIndex,
+        originalText: match,
+        documentTitle: file,
+        pageNumber: isValidPageNumber(matchingCitation?.page_number) ? matchingCitation.page_number : (pages[0] ?? null),
+        pageNumbers: pages.length > 0 ? pages : undefined,
+        citationData: matchingCitation,
+      });
+      return `[${citationIndex}]`;
+    }).join(' ');
+  });
+
+  if (citationMap.size === 0 && citations.length > 0) {
+    return addHeuristicInlineCitations(parsedContent, citations);
+  }
+
+  return { parsedContent, citationMap };
+}
+
+function addHeuristicInlineCitations(content: string, citations: Citation[]): ParseResult {
+  const citationMap = new Map<number, ParsedCitation>();
+  const usedCitationKeys = new Set<string>();
+
+  const parsedContent = content
+    .split(/(\n+)/)
+    .map((part) => {
+      if (/^\n+$/.test(part) || !part.trim()) return part;
+
+      const best = pickBestParagraphCitation(part, citations, usedCitationKeys);
+      if (!best || best.score < 5) return part;
+
+      const displayIndex = citationMap.size + 1;
+      usedCitationKeys.add(getCitationKey(best.citation));
+      citationMap.set(displayIndex, {
+        index: displayIndex,
+        originalText: `[${displayIndex}]`,
+        documentTitle: best.citation.document_title,
+        pageNumber: best.citation.page_number ?? null,
+        citationData: best.citation,
+      });
+
+      return `${part.trimEnd()} [${displayIndex}]`;
+    })
+    .join('');
+
+  // Return whatever we matched — no aggressive fallback to citations[0]
+  return { parsedContent, citationMap };
+}
+
+function pickBestParagraphCitation(
+  paragraph: string,
+  citations: Citation[],
+  usedCitationKeys: Set<string>
+): { citation: Citation; score: number } | null {
+  const scored = citations
+    .filter((citation) => !usedCitationKeys.has(getCitationKey(citation)))
+    .map((citation) => ({ citation, score: citationOverlapScore(paragraph, citation) }))
+    .sort((a, b) => b.score - a.score || (b.citation.relevance_score || 0) - (a.citation.relevance_score || 0));
+
+  return scored[0] || null;
+}
+
+function citationOverlapScore(paragraph: string, citation: Citation): number {
+  const paragraphTokens = new Set(tokenizeForCitationMatch(paragraph));
+  if (paragraphTokens.size === 0) return 0;
+
+  const sourceTokens = tokenizeForCitationMatch([
+    citation.document_title,
+    citation.quote,
+  ].filter(Boolean).join(' '));
+
+  let overlap = 0;
+  sourceTokens.forEach((token) => {
+    if (paragraphTokens.has(token)) overlap += 1;
+  });
+
+  const titleBoost = tokenizeForCitationMatch(citation.document_title)
+    .some((token) => paragraphTokens.has(token)) ? 2 : 0;
+
+  return overlap + titleBoost;
+}
+
+function tokenizeForCitationMatch(text: string): string[] {
+  const stopWords = new Set([
+    'cua', 'cho', 'voi', 'cac', 'mot', 'nhung', 'trong', 'duoc', 'nay',
+    'the', 'and', 'for', 'that', 'this', 'from', 'with',
+  ]);
+  return normalizeVietnamese(text)
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((token) => token.length >= 3 && !stopWords.has(token));
+}
+
+function getCitationKey(citation: Citation): string {
+  return citation.chunk_id || citation.id || [
+    citation.document_id,
+    citation.document_title,
+    citation.page_number,
+    citation.quote?.slice(0, 80),
+  ].filter(Boolean).join(':');
+}
+
+function appendCitationToFirstParagraph(content: string, citationIndex: number): string {
+  let inserted = false;
+  return content
+    .split(/(\n+)/)
+    .map((part) => {
+      if (inserted || /^\n+$/.test(part) || !part.trim()) return part;
+      inserted = true;
+      return `${part.trimEnd()} [${citationIndex}]`;
+    })
+    .join('');
+}
+
+function parsePageNumbers(value: string): number[] {
+  const pageNumbers: number[] = [];
+  const normalized = value.replace(/(?:trang|page)/gi, '');
+  for (const part of normalized.split(',')) {
+    const trimmed = part.trim();
+    if (trimmed.includes('-')) {
+      const [start, end] = trimmed.split('-').map((item) => parseInt(item.trim(), 10));
+      if (!Number.isNaN(start) && !Number.isNaN(end) && start > 0 && end > 0) {
+        for (let page = start; page <= end; page += 1) pageNumbers.push(page);
+      }
+    } else {
+      const page = parseInt(trimmed, 10);
+      if (!Number.isNaN(page) && page > 0) pageNumbers.push(page);
+    }
+  }
+  return Array.from(new Set(pageNumbers));
+}
+
+export function groupCitationsByDocument(citations: Citation[]): Map<string, Citation[]> {
+  const grouped = new Map<string, Citation[]>();
+  citations.forEach((citation) => {
+    const title = citation.document_title || 'Tài liệu không xác định';
+    if (!grouped.has(title)) grouped.set(title, []);
+    grouped.get(title)!.push(citation);
+  });
+  grouped.forEach((items) => {
+    items.sort((a, b) => (b.relevance_score || 0) - (a.relevance_score || 0));
+  });
+  return grouped;
+}
+
+export function formatRelevance(score?: number | null): string {
+  if (score === undefined || score === null) return '-';
+  const numericScore = Number(score);
+  if (!Number.isFinite(numericScore)) return '-';
+  
+  let normalizedScore = numericScore;
+  if (numericScore > 1.0 || numericScore < 0.0) {
+    normalizedScore = 1 / (1 + Math.exp(-numericScore));
+  }
+  
+  return `${Math.round(normalizedScore * 100)}%`;
+}
+
+export function getRelevanceColor(score?: number | null): string {
+  if (score === undefined || score === null) return 'text-muted-foreground';
+  const numericScore = Number(score);
+  if (!Number.isFinite(numericScore)) return 'text-muted-foreground';
+  
+  let normalizedScore = numericScore;
+  if (numericScore > 1.0 || numericScore < 0.0) {
+    normalizedScore = 1 / (1 + Math.exp(-numericScore));
+  }
+  
+  if (normalizedScore >= 0.8) return 'text-green-600 dark:text-green-400';
+  if (normalizedScore >= 0.4) return 'text-yellow-600 dark:text-yellow-400';
+  return 'text-muted-foreground';
+}
+
+export function truncateText(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return `${text.substring(0, maxLength)}...`;
+}

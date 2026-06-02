@@ -1,0 +1,852 @@
+@startuml chat_workflow_v3_detailed
+!theme plain
+title TheDocAI — Chat Flow (Verified v3 — 2026-06-02)
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam activityBackgroundColor #E3F2FD
+skinparam activityBorderColor #1565C0
+skinparam partitionBorderColor #37474F
+skinparam noteBackgroundColor #FFF9C4
+skinparam noteBorderColor #FBC02D
+
+|#E3F2FD|Frontend (Chat.tsx)|
+start
+:User types message + selects **ChatMode**;
+note right
+  **3 Chat Modes (UI)**
+  📚 **rag_only** — Chỉ tài liệu nội bộ
+  🔄 **hybrid** (default) — Docs + AI
+  🤖 **llm_only** — Chỉ AI, không RAG
+end note
+
+note right
+  **Coverage matrix — không bỏ sót case**
+
+  Endpoint chính:
+  - POST /api/v1/chat/stream
+  - PUT /api/v1/chat/conversations/{id}/messages/{message_id}/edit
+  - /api/v1/chat/direct đã bị loại bỏ
+
+  Input cases:
+  1. Text thường
+  2. Text + ảnh upload
+  3. Prompt tạo ảnh
+  4. Prompt tạo ảnh + ảnh upload làm reference
+  5. Chỉ upload ảnh
+  6. document_ids=[] / chọn rỗng tài liệu
+  7. Edit/reprocess message cũ
+
+  Mode policy:
+  - RAG-only: docs là nguồn factual duy nhất, không tạo ảnh,
+    chỉ dùng internal document tools; history/memori chỉ giải ngữ cảnh.
+  - Hybrid: docs + AI + memori + graph + internal document tools,
+    tạo ảnh chỉ khi image_generation_mode=true.
+  - LLM-only: AI text/vision/image thuần; không RAG, không docs tools,
+    không Memori graph, không citations; vẫn dùng 10 messages gần nhất
+    + RollingSummary(top_k_old=0) để giữ mạch hội thoại.
+end note
+
+  |#E3F2FD|Frontend (Chat.tsx)|
+
+  :FE xác định conversation;
+  if (currentConversationId?) then (no)
+    :Tạo conversation mới;
+    note right
+      POST /api/v1/chat/workspaces/{ws}/conversations
+      { title: "Cuộc hội thoại mới" }
+    end note
+  endif
+
+  if (Đang edit message?) then (yes — regenerate)
+    :FE gọi **apiClient.editMessageStream()**;
+    note right
+      PUT /api/v1/chat/conversations/{id}
+          /messages/{msg_id}/edit
+      { content, model?, tags?, document_ids?,
+        rag_only, llm_only,
+        image_generation_mode,
+        **hasImage**, **imageData**, **imageMimeType** }
+      SSE streaming
+    end note
+    |#FFCDD2|BE — Edit/Rollback Path|
+    #EF9A9A:→ Đi đến "✚ Edit/Rollback";
+    detach
+  else (no — new message)
+    :FE gọi **apiClient.sendMessageStream()**;
+    note right
+      POST /api/v1/chat/stream
+      { question, workspace_id,
+        conversation_id, model?,
+        document_ids?, rag_only, llm_only,
+        image_generation_mode,
+        **hasImage**, **imageData**, **imageMimeType** }
+      SSE streaming
+    end note
+  endif
+
+== ✚ Edit/Rollback Path (PUT .../edit) ==
+
+|#FFCDD2|BE — Edit/Rollback Path|
+
+:Verify workspace access;
+:Verify target role == USER;
+:Update target USER message content in-place;
+:Delete only messages after target USER message;
+:Prune stale ConversationSummary versions;
+:Mark latest summary is_latest=True;
+:Rate limit check;
+if (Rate limited?) then (yes)
+  :Emit ERROR "RATE_LIMIT";
+  stop
+endif
+:ChatPipeline(db).stream_response(
+  query=new_content,
+  workspace_id=conversation.workspace_id,
+  conversation_id,
+  document_ids, tags, model,
+  rag_only, llm_only,
+  image_generation_mode,
+  has_image, image_data, image_mime_type,
+  user_message_id=target_message.id
+);
+note right
+  Edit/reprocess reuses the edited
+  USER message. Early-return paths
+  (guardrails, intent_direct,
+  function-calling, image generation,
+  llm_only, RAG) must not create
+  a second USER bubble.
+end note
+#BCAAA4:→ Đi đến "Pipeline Chính";
+detach
+
+== Pipeline Chính — SSE Streaming (ChatPipeline) ==
+
+|#C8E6C9|API Layer (chat.py — stream_query)|
+
+partition "Rate Limit + Auth" #E8F5E9 {
+  :check_workspace_access(user, workspace);
+  :_check_rate_limit(user_id, workspace_id, IP);
+  note right
+    3 layers:
+    • 3 concurrent streams / user
+    • 20 req/min / workspace
+    • 30 req/min / IP
+  end note
+  if (EXCEEDED?) then (yes)
+    :HTTP 429 Too Many Requests;
+    stop
+  endif
+}
+
+:ChatPipeline(db).stream_response(
+  query, workspace_id, conversation_id,
+  document_ids, tags, model, rag_only, llm_only,
+  image_generation_mode,
+  has_image, image_data, image_mime_type
+);
+
+|#FFF9C4|ChatPipeline.stream_response|
+
+:Generate trace_id = uuid4()[:12];
+:Emit PROGRESS "Đang khởi tạo..." (5%);
+
+if (conversation_id?) then (yes)
+  :_stream_with_context();
+else (no)
+  :Emit ERROR "CONVERSATION_REQUIRED";
+  stop
+endif
+
+|#FFE0B2|_stream_with_context — Full Pipeline|
+
+partition "⓪ Empty Document Filter" #FFF3E0 {
+  :requires_rag = rag_only AND NOT llm_only;
+  if (document_ids == []?) then (yes)
+    if (requires_rag?) then (yes)
+    :Save user msg only if not already saved;
+    :Save assistant msg to DB;
+    :Emit TOKEN "Không có tài liệu nào...";
+    :Emit METADATA;
+    :Emit SAVED;
+      stop
+    else (llm_only/hybrid)
+      :Normalize document_ids=[] to None;
+    endif
+  endif
+}
+
+partition "? Dedup Cache (Redis)" #FFF3E0 {
+  :ConversationService.get_conversation();
+  if (Not found?) then (yes)
+    :Emit ERROR "NOT_FOUND";
+    stop
+  endif
+  if (workspace_id mismatch?) then (yes)
+    :Emit ERROR "WORKSPACE_MISMATCH";
+    stop
+  endif
+  :user_id = conversation.created_by;
+  :Build privacy-safe cache_query with
+  [guardrails_version, policy_version, conversation_id,
+   rag_only, llm_only, image_generation_mode, has_image, image_hash,
+   model, documents, tags, query_hash];
+  :DedupCache.get(user_id, workspace_id, cache_query);
+
+  if (Cache HIT?) then (yes)
+    :Save user msg only if not already saved;
+    :Save assistant messages to DB;
+    :Restore cached citations to DB;
+    :Emit TOKEN (cached answer);
+    :Emit CITATIONS (if any);
+    :Run lightweight output safety check;
+    :Emit QUALITY_WARNING if needed;
+    :Emit METADATA (cached);
+    :Emit SAVED;
+    stop
+  else (no)
+    :dedup_cache.check_and_set_processing();
+  endif
+}
+
+partition "? Input Guardrails" #FFEBEE {
+  :GuardrailsService.check_input(
+    query, user_id, workspace_id
+  );
+  note right
+    **5 Rails:**
+    Jailbreak, Topic restriction,
+    Prompt injection, SQL injection,
+    Content policy
+  end note
+
+  if (BLOCKED?) then (yes)
+    :Save user message → DB
+    only if not already saved;
+    :Emit TOKEN: safe rejection;
+    :Save assistant (model: "guardrails");
+    :Run lightweight output safety check;
+    :Emit METADATA (input_blocked: true);
+    :Emit SAVED;
+    stop
+  endif
+}
+
+partition "?b PII Redaction" #FCE4EC {
+  :SafetyChecker.check_pii(query, redact=True);
+  if (Has PII?) then (yes)
+    :query = redacted_text;
+  endif
+}
+
+partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
+  note right
+    Intent is universal for all modes.
+    The classifier can detect:
+    has_image, image_generation_mode,
+    wants_image_generation, greeting,
+    conversational, document_query,
+    metadata_tool_query, code/image/other.
+
+    The mode policy then decides which
+    action is legal.
+  end note
+  if (has_image AND image_data?) then (yes)
+    :Save user message with attached image
+    only if not already saved;
+
+    :Detect image-generation intent
+    + document-context intent;
+    if (wants image generation
+    AND NOT image_generation_mode?) then (yes)
+      :Emit hint: enable Image Generation mode via +;
+      :Save assistant + Emit SAVED;
+      stop
+    endif
+
+    if (document context needed AND not llm_only?) then (yes)
+      :Retrieve document chunks for visual query;
+      if (rag_only AND no good citations?) then (yes)
+        :Emit no-source answer for document question;
+        :Save assistant + Emit SAVED;
+        stop
+      endif
+      :Build RAG context + citations;
+    else (image-only question)
+      note right
+        Uploaded chat image is user-provided
+        context. RAG-only may answer
+        "what is in this image" using vision.
+        Citations are required only when
+        the answer is factual about docs.
+      end note
+    endif
+
+    if (image_generation_mode AND empty prompt?) then (yes)
+      :Ask user for image prompt;
+      :Save assistant + Emit SAVED;
+      stop
+    endif
+
+    if (image_generation_mode AND rag_only?) then (yes)
+      :Emit RAG-only cannot generate image warning;
+      :Save assistant + Emit SAVED;
+      stop
+    endif
+
+    if (image_generation_mode?) then (yes)
+      :Use vision-text model (gemini-3-flash)
+      to analyze attached image + optional RAG context
+      and emit IMAGE_PROMPT;
+      note right
+        The image-generation model is not used
+        to read uploaded chat images.
+        It is used only by ImageGenerationService.
+      end note
+      :ImageGenerationService.generate(prompt, requested image model);
+      :Save assistant with generated images;
+      :Emit TOKEN + CITATIONS + METADATA(images);
+      :Emit SAVED;
+      stop
+    else (no)
+      :Stream CloudCode vision answer
+      with optional RAG context;
+      :Save assistant + citations;
+      :Run lightweight output safety check;
+      :Emit CITATIONS + METADATA;
+      :Emit SAVED;
+      stop
+    endif
+  endif
+
+  :IntentDetector.detect_with_caching(query);
+
+  if (**not rag_only** AND **not llm_only**
+  AND intent == GREETING/CHITCHAT?) then (yes)
+    :Save user msg → DB
+    only if not already saved;
+    :Generate direct response;
+    :Emit PROGRESS (90%);
+    :Emit TOKEN (response);
+    :Save assistant (model: "intent_direct");
+    :Run lightweight output safety check;
+    :Emit METADATA (no citations);
+    :Emit SAVED;
+    stop
+  elseif (**not rag_only** AND **not llm_only**
+  AND intent == CONVERSATIONAL?) then (yes)
+    :Save user msg → DB
+    only if not already saved;
+    :Emit PROGRESS "Đang xem lại cuộc trò chuyện..." (30%);
+    :Load History + Rolling Summary context;
+    :Query CloudCode / Fallback LLM directly (streaming);
+    while (Streaming?) is (chunk)
+      :Emit TOKEN;
+      :accumulator += chunk;
+    endwhile (done)
+    :Save assistant msg → DB;
+    :Run lightweight output safety check;
+    :Emit METADATA (citations=[]);
+    :Emit SAVED;
+    :Cache in Dedup;
+    stop
+  else (DOCUMENT_QUERY / CODE_GEN / IMAGE_GEN / OTHER)
+    :Continue;
+  endif
+}
+
+partition "④ Function Calling (router + executor)" #FFE0B2 {
+  if (**llm_only**?) then (yes)
+    :Skip tool layer entirely;
+    note right
+      LLM-only does not import,
+      initialize, or execute
+      FunctionCallingService.
+    end note
+  else (rag_only / hybrid)
+    :FunctionCallingService.process_question(query)
+    [route + LLM confirm + policy + execute, timeout: 5s];
+  note right
+    LLM confirmation is attempted.
+    If it fails/timeouts, the deterministic
+    read-only document route is kept.
+
+    Type A metadata tools:
+    count_documents, list_documents,
+    search_documents, get_document_info,
+    get_recent_documents, get_document_stats
+    -> answer immediately.
+
+    Type B context tools:
+    get_document_chunks,
+    search_document_content
+    -> return context + citations,
+    then continue through RAG.
+
+    RAG-only/hybrid:
+    internal document tools only.
+    No utility/external/web/calculator/time
+    tools in the chat policy.
+  end note
+
+  if (used_function_calling?) then (yes)
+    if (short_circuit metadata tool?) then (yes)
+      :Save user msg only if not already saved;
+      :Save assistant msg → DB;
+      :Emit PROGRESS (90%);
+      :Emit TOKEN (fc_answer);
+      :Run lightweight output safety check;
+      :Emit METADATA (tool_calls);
+      :Emit SAVED;
+      stop
+    else (context tool)
+      :Store tool_context_result;
+      :Emit PROGRESS tool_context (18%);
+      :Append tool context before prompt build;
+      :Merge tool citations before rerank/dedup;
+      :Continue RAG stream + citation UI;
+    endif
+  endif
+  endif
+}
+
+partition "④b Function Registry (deprecated)" #FFCC80 {
+  :Not used by ChatPipeline;
+  note right
+    function_registry.py remains as a generic
+    schema/call-history wrapper only.
+    Real chat tools live in tools_service_v2.py.
+  end note
+}
+partition "?c Image Generation" #E1BEE7 {
+  if (intent == IMAGE_GENERATION / IMAGE_GENERATION_RAG
+  AND **not image_generation_mode**?) then (yes)
+    :Emit hint: enable Image Generation mode via +;
+    :Save assistant + Emit SAVED;
+    stop
+  elseif (intent == IMAGE_GENERATION / IMAGE_GENERATION_RAG
+  AND **rag_only**?) then (yes)
+    :Emit RAG-only cannot generate image warning;
+    :Save assistant + Emit SAVED;
+    stop
+  elseif (intent == IMAGE_GENERATION / IMAGE_GENERATION_RAG
+  AND **image_generation_mode**?) then (yes)
+    if (intent == IMAGE_GENERATION_RAG AND not llm_only?) then (yes)
+      :Retrieve RAG document context;
+      :Enrich system prompt with retrieved context;
+    else (no)
+      :Standard image prompt optimization;
+    endif
+    :Save user msg → DB
+    only if not already saved;
+    :image_service.generate(prompt);
+    if (Success?) then (yes)
+      :Run lightweight output safety check;
+      :Emit TOKEN + METADATA (images);
+      :Emit SAVED;
+      stop
+    else (fail)
+      :Emit TOKEN with error;
+      :Run lightweight output safety check;
+      :Emit METADATA;
+      :Emit SAVED;
+      stop
+    endif
+  endif
+}
+
+partition "?d LLM Only Mode (Direct AI)" #E1BEE7 {
+  if (llm_only?) then (yes)
+    :Save user msg → DB
+    only if not already saved;
+    :Emit PROGRESS "Đang suy nghĩ..." (30%);
+    :Load 10 recent messages
+    + latest RollingSummary(top_k_old=0);
+    note right
+      Conversation history and rolling
+      summary keep chat continuity only.
+      No RAG docs, document tools,
+      Memori graph, or citations.
+    end note
+    :Call CloudCode / Fallback LLM directly (streaming);
+    while (Streaming?) is (chunk)
+      :Emit TOKEN;
+      :accumulator += chunk;
+    endwhile (done)
+    :Save assistant msg → DB;
+    :Run lightweight output safety check;
+    :Emit QUALITY_WARNING if needed;
+    :Emit METADATA (citations=[]);
+    :Emit SAVED;
+    :Cache in Dedup;
+    stop
+  else (no)
+  endif
+}
+
+|#E0F7FA|Full RAG Path|
+
+partition "⑤ Setup" #E3F2FD {
+  :RAGService.get_instance(session);
+  :Save user message only if not already saved / reuse user_message_id if provided;
+  :ConversationService.get_messages(limit=10);
+  :Build history_dicts;
+}
+
+partition "⑤a Memory Recall + Cache" #E0F7FA {
+  note right
+    Context layers:
+    - Conversation history: all modes
+    - Rolling summary: all modes can keep
+      conversational continuity
+    - MemoryManager: RAG/hybrid, light
+      conversational context only
+    - Memori facts/graph: hybrid source
+      context; RAG-only only resolves
+      references, not factual source
+    - GraphSearchService/docs: not LLM-only
+  end note
+  :Emit PROGRESS "Phân tích ngữ cảnh..." (10%);
+
+  :MemoryCacheManager.get_memory / get_memori;
+  if (Cache HIT?) then (yes)
+    :Use cached memory + memori;
+  else (no)
+    :ParallelMemoryExecutor (with RetryHandler);
+    fork
+      :MemoryManager (short-term);
+    fork again
+      :MemoriManager (long-term facts);
+    fork again
+      :GraphSearchService (knowledge graph);
+    end fork
+    :Cache results in Redis;
+  endif
+}
+
+partition "⑤b Context Budget" #B2EBF2 {
+  :ContextBudgetManager(max_tokens=8000);
+  :Allocate: query + memory + history;
+  :Trim memory + history to fit window;
+}
+
+partition "⑤c Rolling Summary + Latency Budget" #80DEEA {
+  :RollingSummaryService.get_summary_context(
+    conversation_id, current_query, top_k_old=2);
+  :Prepend summary to memory_context;
+  :LatencyBudgetManager.allocate_budget(
+    4 nodes: guardrails 10%, intent 10%,
+    rag 60%, quality 20%);
+}
+
+partition "⑤d Multi-RAG Pattern Orchestration" #B2DFDB {
+  :QueryAnalyzer.analyze_with_routing(query);
+  :SmartRouter.route(analysis_result);
+  if (No patterns OR confidence < 0.6?) then (yes)
+    :selected_patterns = ["adaptive_rag"];
+    :Record explicit fallback_reason;
+  endif
+  :Load pattern services dynamically;
+  note right
+    Required RAG backbone stage.
+    Patterns: corrective_rag, self_rag,
+    adaptive_rag, corag, semantic_highlight,
+    speculative_rag, code_rag, coral, reveal.
+    This stage is never silently skipped.
+  end note
+  :PatternOrchestrator.orchestrate(
+    generate_func, retrieve_func,
+    memory + memori + graph context);
+  :quality_scores["orchestration"] =
+    { mandatory: true, success, patterns,
+      strategy, router_confidence };
+  if (orchestration success?) then (yes)
+    :Continue to query rewrite + retrieval;
+  else (no)
+    :Emit ERROR "RAG_ORCHESTRATION_FAILED";
+    stop
+  endif
+  :orchestration_context = result if success;
+  :prebuilt_answer = final generated answer
+  if a pattern already produced one;
+}
+
+partition "?0 Query Rewrite" #FFFDE7 {
+  if (query word count > 5?) then (yes)
+    :QueryRewriterService.rewrite(
+      strategy=STEP_BACK) [timeout: 2s];
+    if (step_back_query available?) then (yes)
+      :retrieval_query = step_back_query;
+    elseif (rewritten_queries available?) then (yes)
+      :retrieval_query = rewritten_queries[0];
+    else (rewrite failed)
+      :retrieval_query = original query;
+    endif
+  else (short query)
+    :retrieval_query = original query;
+  endif
+}
+
+partition "⑥1 Retrieve — Hybrid Search" #FFF9C4 {
+  :Emit PROGRESS "Tìm kiếm tài liệu..." (20%);
+  :HybridRetriever.retrieve(
+    query=retrieval_query,
+    workspace_id, top_k=20,
+    document_ids, tags) [timeout: 8s];
+  note right
+    Graph + pgvector + BM25 via RRF.
+    Falls back to RetrieverService only
+    if HybridRetriever itself fails.
+    ACL prefilter at query-time
+    (workspace_id + document_ids scoped)
+  end note
+}
+
+partition "?1b Fallback Ladder" #FFF59D {
+  :Check: empty results OR top_score < 0.3;
+  if (Needs fallback?) then (yes)
+    :Step 1: Retry with original query
+    (if retrieval_query was rewritten);
+    if (Still empty/low?) then (yes)
+      :Step 2: Step-back rewrite
+      (remove constraints, expand synonyms);
+      if (Still empty/low?) then (yes)
+        :Step 3: Flag "exhausted" — refuse;
+        note right
+          **Prevents hallucination:**
+          refuses to answer rather than
+          fabricate from empty context
+        end note
+      endif
+    endif
+  endif
+
+  :Extract raw_citations from retrieval result;
+  :ACL postfilter (document_ids whitelist);
+}
+
+partition "⑥1c RAG Only — No Sources Check" #FFEB3B {
+  if (**rag_only** AND no good citations
+  (score >= 0.3)?) then (yes)
+    :answer = "Không tìm thấy thông tin...
+    Hãy chuyển sang Docs + AI.";
+    :Save assistant msg → DB;
+    :Emit TOKEN + METADATA;
+    :Emit SAVED;
+    stop
+  endif
+}
+
+partition "⑥2 Rerank top-20 → top-5" #FFF176 {
+  if (raw_citations > 3?) then (yes)
+    :Emit PROGRESS "Chọn tài liệu..." (30%);
+    :RerankerService.rerank(query, candidates, top_k=5);
+    note right
+      Cross-encoder scoring
+      BEFORE context packing
+    end note
+  else (≤ 3 citations)
+    :citations = raw_citations[:5];
+  endif
+}
+
+partition "?3 Context Pack + Prompt Build" #FFEE58 {
+  :Combine: memory + memori + graph
+  + orchestration + doc chunks → combined_context;
+  :PromptBuilder(language="vi")
+  .build_rag_prompt(question, context, memory);
+  :Citation map ready;
+}
+
+partition "?4 Stream Generate + Light QA" #FFD54F {
+  :Emit PROGRESS "Đang viết câu trả lời..." (40%);
+
+  if (RAG has pre-built answer?) then (yes)
+    :Use orchestrator/retrieval answer;
+    :Simulate streaming (chunk_size=8);
+  else (no — real streaming)
+    :rag_service.query_stream(
+      question, workspace_id, document_ids,
+      model, history, system_prompt);
+  endif
+
+  while (Streaming?) is (chunk)
+    :Emit TOKEN;
+    :answer_accumulator += chunk;
+    :Light QA checks every ~400 chars:;
+    note right
+      • Secrets regex (API keys)
+      • PII regex (email, phone)
+      • Length check (> 8000 chars)
+      **NOT:** hallucination check
+      (needs full response)
+    end note
+    if (Secret/PII detected?) then (yes)
+      :Emit QUALITY_WARNING;
+    endif
+  endwhile (done)
+}
+
+|#FFCDD2|Post-Stream Quality|
+
+partition "⑦ Hallucination + Grounding + Fact Check" #FCE4EC {
+  if (answer + context exist?) then (yes)
+    :Emit PROGRESS "Kiểm tra chất lượng..." (90%);
+    fork
+      :HallucinationChecker.check_faithfulness();
+    fork again
+      :GroundingVerifier.verify();
+    fork again
+      :FactChecker.verify_numerical_claims();
+    end fork
+  endif
+}
+
+partition "⑦f Corrective Loop (Self-RAG)" #E91E63 {
+  if (faithfulness < 0.5
+  AND **not rag_only**
+  AND retry_count < 2?) then (yes)
+    :Emit PROGRESS "Kiểm tra lại..." (92%);
+    :broadened_query = query + " giải thích chi tiết";
+    :rag_service.query(broadened_query) [timeout: 10s];
+    :Re-check faithfulness of corrective answer;
+    if (Corrective better?) then (yes)
+      :answer = corrective_answer;
+      :Emit REPLACE_RESPONSE {
+        content, reason, faithfulness,
+        fallback_mode: "revision_append" };
+      :Emit TOKEN revision note (safety net);
+    endif
+  elseif (faithfulness < 0.5 AND no corrective?) then (yes)
+    :Append disclaimer ⚠️;
+    :Emit TOKEN disclaimer;
+  elseif (faithfulness < 0.7?) then
+    :Log medium faithfulness (no UI action);
+  endif
+}
+
+partition "⑦c Confidence Scoring" #F8BBD0 {
+  :confidence_scorer.compute_confidence(
+    hallucination, grounding, safety,
+    fact_check, latency_ms);
+  :confidence_label = get_confidence_level(score);
+}
+
+partition "⑦d Policy Evaluation" #F48FB1 {
+  :PolicyService.evaluate_with_dynamic_thresholds(
+    workspace_id, grounding_score, relevance_score);
+  if (Not approved AND **not rag_only**?) then (yes)
+    :Append disclaimer "⚠️ Không đủ thông tin...";
+    :Emit TOKEN disclaimer;
+  endif
+}
+
+partition "⑦e Result Validation" #EC407A {
+  :result_validator.validate(
+    query, response, sources);
+  if (status == "fail"?) then (yes)
+    :Add validation warning;
+  endif
+}
+
+|#C8E6C9|Finalization|
+
+partition "Emit CITATIONS + METADATA" #E8F5E9 {
+  :Build paragraph_citations map;
+  note right
+    Span-match: 4+ word phrase
+    overlap between paragraphs
+    and citation chunks.
+  end note
+  :Flag unsupported paragraphs;
+  :metadata = { model, provider,
+    citations, trace_id, quality,
+    quality_warnings,
+    paragraph_citations };
+  :Emit CITATIONS event;
+  :Emit METADATA event;
+}
+
+partition "Save + Auto-title" #ECEFF1 {
+  :Save assistant message → DB;
+  :Save Citations → DB;
+  :Emit SAVED { message_id, conversation_id };
+  note right
+    FE records the saved assistant id,
+    then fetches server messages after
+    stream completion and replaces the
+    local message cache. It does not merge
+    old optimistic USER bubbles.
+  end note
+  :Schedule RollingSummaryService
+  .create_new_version (background);
+  :Auto-title conversation
+  (if title is default);
+}
+
+partition "? Background Post-Processing" #E0E0E0 {
+  fork
+    :?a AutoCognifyService.cognify_message;
+  fork again
+    :?b MemifyService.memify
+    (graph enrichment);
+  fork again
+    :?c AugmentationPipeline.process_all
+    (Fact + Preference + Attribute);
+  fork again
+    :DedupCache.set (cache response);
+  end fork
+}
+
+partition "⑨ Monitoring" #CFD8DC {
+  :PatternMonitor.record_query(latency, accuracy);
+  :LatencyBudgetManager.check_budget;
+  if (Budget exceeded?) then (yes)
+    :Log warning;
+  endif
+}
+
+:Emit DONE { total_time_ms, trace_id };
+stop
+
+legend right
+  **TheDocAI Chat Pipeline v3 — Verified Flow (2026-06-02)**
+  |= Mode |= Endpoint |= Key Behavior |
+  | 🤖 LLM Only | POST /api/v1/chat/stream (llm_only=true) | Direct AI text/vision/image; no RAG/tool/docs/citations; uses recent history + RollingSummary(top_k_old=0) only for continuity |
+  | 📚 RAG Only | POST /api/v1/chat/stream (rag_only=true) | Documents are the only factual source; history/memori only resolve context; internal document tools only; no image generation |
+  | 🔄 Hybrid | POST /api/v1/chat/stream (rag_only=false,llm_only=false) | Docs + AI + memori + graph + internal document tools + corrective loop |
+  | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Uploaded chat images are read by CloudCode vision; never OCR; generation requires image_generation_mode |
+  | ✏️ Edit | PUT .../messages/{id}/edit | Update target USER in-place, delete following messages, reuse user_message_id, replace FE cache from server |
+  | 🧹 Removed | /api/v1/chat/direct | Removed from API/FE; LLM-only also uses SSE stream endpoint |
+  ----
+  |= # |= Stage |= Key Detail |
+  | ⓪ | Empty Doc Filter | document_ids=[] + rag_only only → instant reply; llm_only/hybrid continue |
+  | ? | Dedup Cache | Privacy-safe key: guardrails/policy version + conversation_id + query_hash, no raw query |
+  | ? | Guardrails | 5 rails: jailbreak, topic, injection, SQL, content |
+  | ?b | PII Redaction | Before RAG/LLM touches query |
+  | ? | Intent | Universal detection for all modes; mode policy controls allowed action |
+  | ? | Function Calling | Internal document tools only; imported/executed only outside llm_only |
+  | ?b | Function Registry | Deprecated in chat; generic wrapper only, no placeholders |
+  | ?c | Image Generation | Requires image_generation_mode; rag_only blocks; llm_only can generate without RAG/tool |
+  | ?d | LLM Only Mode | Direct AI text/vision; image generation only with image_generation_mode; no docs/tool/citations; uses 10 recent messages + latest rolling summary |
+  | ⑤a | Memory Recall | History/summary keep continuity; memori/graph not factual source in rag_only and not source in llm_only |
+  | ⑤b | Context Budget | max_tokens=8000 |
+  | ⑤c | Rolling Summary | Semantic ranked old summaries |
+  | ⑤d | Multi-RAG | Mandatory stage, 9 patterns; prebuilt answer reused to avoid duplicate generation |
+  | ?0 | Query Rewrite | Step-back strategy (> 5 words) |
+  | ?1 | Retrieve | Graph + pgvector + BM25 via RRF, top-20, ACL prefilter |
+  | ⑥1b | Fallback Ladder | 3-step: retry → broaden → refuse |
+  | ⑥1c | RAG Only Check | rag_only + no good scores → refuse |
+  | ⑥2 | Rerank | Cross-encoder, top-20 → top-5 |
+  | ?3 | Context Pack | PromptBuilder(vi) + citation map |
+  | ?4 | Stream Generate | Light QA: secrets + PII + length |
+  | ⑦ | Post Quality | Parallel: hallucination + grounding + fact |
+  | ⑦f | Corrective Loop | Re-retrieve if faithfulness < 0.5 |
+  | ⑦c | Confidence | Composite score from all signals |
+  | ⑦d | Policy | STRICT/BALANCED/OPEN thresholds |
+  | ⑦e | Validation | Second-opinion result check |
+  | ? | Background | Cognify + Memify + Augmentation + Cache |
+  | ⑨ | Monitoring | Pattern + Latency budget |
+endlegend
+
+@enduml

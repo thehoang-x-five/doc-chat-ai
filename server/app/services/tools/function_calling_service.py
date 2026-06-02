@@ -1,38 +1,45 @@
 """
-Function Calling Service — Production Ready.
+Function calling router for chat.
 
-Routing: keyword fast-pass → LLM-confirm (hybrid).
-Permission: workspace policy allow_function_calling.
+Boundary:
+- This service only routes a user question to a concrete tool request.
+- Real execution and result rendering live in tools_service_v2.py.
+- ChatPipeline decides whether this router is allowed for the current mode.
 """
+
 import asyncio
 import logging
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services.tools.tools_service_v2 import execute_tool
+from app.services.tools.tools_service_v2 import execute_tool, format_tool_answer
 
 logger = logging.getLogger(__name__)
 
-# ── Keywords that strongly suggest tool use ────────────────────────────────
+
 _TOOL_KEYWORDS_VI = [
-    "bao nhiêu", "đếm", "số lượng", "tổng số",
-    "liệt kê", "danh sách", "có những", "có file nào",
-    "thống kê", "báo cáo nhanh",
+    "bao nhiêu", "bao nhieu", "đếm", "dem", "số lượng", "so luong",
+    "tổng số", "tong so", "liệt kê", "liet ke", "danh sách", "danh sach",
+    "có những", "co nhung", "có file", "co file", "thống kê", "thong ke",
+    "báo cáo nhanh", "bao cao nhanh", "mới nhất", "gan day", "gần đây",
+    "metadata", "thông tin tài liệu", "chi tiết tài liệu", "tìm tài liệu",
+    "tìm file", "đoạn", "trích đoạn", "nói về", "nội dung", "chunk",
 ]
 _TOOL_KEYWORDS_EN = [
-    "how many", "count", "list", "total", "enumerate",
-    "how much", "statistics",
+    "how many", "count", "list", "total", "enumerate", "how much", "statistics",
 ]
 _ALL_KEYWORDS = _TOOL_KEYWORDS_VI + _TOOL_KEYWORDS_EN
 
+_CONTEXT_TOOLS = {"get_document_chunks", "search_document_content"}
 
-async def _llm_confirm_tool_use(question: str, model: str = "gpt-4o-mini") -> bool:
+
+async def _llm_confirm_tool_use(question: str, model: Optional[str] = None) -> bool:
     """
-    Ask LLM whether a tool call is needed for this question.
-    Returns True = use tool, False = use RAG.
-    Timeout: 1.5s. On failure → False (safe default).
+    Ask the LLM whether this question should use a metadata tool.
+    If the LLM confirmation fails, keep the deterministic route. These tools are
+    read-only workspace document tools and still pass the workspace policy gate.
     """
     try:
         from app.services.infrastructure.ai_providers.manager import AIProviderManager
@@ -40,12 +47,13 @@ async def _llm_confirm_tool_use(question: str, model: str = "gpt-4o-mini") -> bo
         manager = AIProviderManager()
         prompt = (
             "You are a query router. Answer ONLY 'yes' or 'no'.\n"
-            "Should the following query be answered by a metadata tool "
-            "(count/list documents) rather than document search?\n\n"
+            "Should the following query use a workspace document tool before normal chat/RAG? "
+            "Tools can count/list/search document metadata, get recent documents, "
+            "get document stats, or retrieve document chunks/content as context.\n\n"
             f"Query: {question}\n\nAnswer (yes/no):"
         )
-        result = await asyncio.wait_for(
-            manager.generate(
+        content, _provider, _model = await asyncio.wait_for(
+            manager.generate_completion(
                 messages=[{"role": "user", "content": prompt}],
                 model=model,
                 max_tokens=3,
@@ -53,21 +61,18 @@ async def _llm_confirm_tool_use(question: str, model: str = "gpt-4o-mini") -> bo
             ),
             timeout=1.5,
         )
-        answer = (result.content or "").strip().lower()
+        answer = (content or "").strip().lower()
         return answer.startswith("yes")
     except Exception as e:
         logger.debug(f"LLM tool-routing confirm failed: {e}")
-        return False
+        return True
 
 
 async def _workspace_allows_tools(session: AsyncSession, workspace_id: UUID) -> bool:
-    """
-    Check workspace policy: allow_function_calling flag.
-    Defaults to True if flag not set.
-    """
+    """Check workspace policy. Defaults to allow if the flag is absent."""
     try:
-        from sqlalchemy import select, text
-        # If workspace has a settings JSON column with allow_function_calling
+        from sqlalchemy import text
+
         result = await session.execute(
             text(
                 "SELECT settings->>'allow_function_calling' "
@@ -77,46 +82,126 @@ async def _workspace_allows_tools(session: AsyncSession, workspace_id: UUID) -> 
         )
         row = result.scalar_one_or_none()
         if row is None:
-            return True  # No policy → allow
+            return True
         return str(row).lower() not in ("false", "0", "no")
     except Exception as e:
         logger.debug(f"Workspace tool policy check failed: {e}")
-        return True  # Default allow on error
+        return True
 
 
 class FunctionCallingService:
     """
-    Service xử lý function calling trong chat.
+    Router for chat tool calls.
 
-    Routing strategy:
-    1. Keyword fast-pass  (0 ms)
-    2. LLM confirm        (≤ 1.5s timeout, only when keyword matched)
-    3. Workspace ACL      (DB check)
+    Gates:
+    1. Keyword fast-pass.
+    2. Route to a supported tool.
+    3. LLM confirmation.
+    4. Workspace policy.
+    5. Execute through tools_service_v2.py.
     """
 
     def __init__(self, session: AsyncSession, workspace_id: UUID):
         self.session = session
         self.workspace_id = workspace_id
 
-    async def should_use_function_calling(self, question: str) -> bool:
-        """
-        Hybrid routing: keyword → LLM-confirm → workspace permission.
-        Returns True only when all three gates pass.
-        """
+    def _select_tool_call(self, question: str) -> Optional[Dict[str, Any]]:
+        """Map a metadata question to a real tools_service_v2 executor call."""
         question_lower = question.lower()
 
-        # ── Gate 1: keyword fast-pass ──────────────────────────────────────
-        keyword_hit = any(kw in question_lower for kw in _ALL_KEYWORDS)
-        if not keyword_hit:
-            return False  # Definitely not a tool query
+        def _extract_quoted_or_tail(markers: list[str]) -> str:
+            import re
 
-        # ── Gate 2: LLM confirm (runs only on keyword match) ───────────────
+            quoted = re.search(r'["“”\'`](.+?)["“”\'`]', question)
+            if quoted:
+                return quoted.group(1).strip()
+
+            for marker in markers:
+                if marker in question_lower:
+                    idx = question_lower.find(marker)
+                    tail = question[idx + len(marker):].strip(" :.-\n\t")
+                    return tail or question
+            return question
+
+        if any(kw in question_lower for kw in [
+            "thống kê", "thong ke", "stats", "statistics", "báo cáo nhanh", "bao cao nhanh",
+        ]):
+            return {"tool_name": "get_document_stats", "arguments": {}}
+
+        if any(kw in question_lower for kw in [
+            "bao nhiêu", "bao nhieu", "count", "đếm", "dem", "how many",
+            "số lượng", "so luong", "tổng số", "tong so",
+        ]):
+            return {"tool_name": "count_documents", "arguments": {"status": "READY"}}
+
+        if any(kw in question_lower for kw in [
+            "mới nhất", "gần đây", "gan day", "recent", "vừa upload", "mới upload",
+        ]):
+            return {"tool_name": "get_recent_documents", "arguments": {"limit": 10}}
+
+        if any(kw in question_lower for kw in [
+            "thông tin tài liệu", "thong tin tai lieu", "chi tiết tài liệu",
+            "chi tiet tai lieu", "metadata", "document info",
+        ]):
+            title = _extract_quoted_or_tail([
+                "thông tin tài liệu", "thong tin tai lieu", "chi tiết tài liệu",
+                "chi tiet tai lieu", "metadata", "document info",
+            ])
+            return {"tool_name": "get_document_info", "arguments": {"title": title}}
+
+        if any(kw in question_lower for kw in [
+            "tóm tắt tài liệu", "tom tat tai lieu", "đọc tài liệu", "doc tai lieu",
+            "mở tài liệu", "mo tai lieu", "chunks", "chunk",
+        ]):
+            title = _extract_quoted_or_tail([
+                "tóm tắt tài liệu", "tom tat tai lieu", "đọc tài liệu", "doc tai lieu",
+                "mở tài liệu", "mo tai lieu", "chunks", "chunk",
+            ])
+            return {"tool_name": "get_document_chunks", "arguments": {"title": title, "limit": 8}}
+
+        if any(kw in question_lower for kw in [
+            "tìm đoạn", "tim doan", "trích đoạn", "trich doan", "nói về",
+            "noi ve", "trong tài liệu nào", "trong tai lieu nao", "bảo mật",
+            "bao mat", "double booking", "transformer",
+        ]):
+            search_query = _extract_quoted_or_tail([
+                "tìm đoạn", "tim doan", "trích đoạn", "trich doan",
+                "nói về", "noi ve", "về", "ve",
+            ])
+            return {"tool_name": "search_document_content", "arguments": {"query": search_query, "limit": 8}}
+
+        if any(kw in question_lower for kw in [
+            "tìm tài liệu", "tim tai lieu", "tìm file", "tim file",
+            "tài liệu nào", "tai lieu nao", "file nào", "file nao",
+        ]):
+            search_query = _extract_quoted_or_tail([
+                "tìm tài liệu", "tim tai lieu", "tìm file", "tim file",
+                "tài liệu nào", "tai lieu nao", "file nào", "file nao",
+            ])
+            return {"tool_name": "search_documents", "arguments": {"query": search_query, "limit": 10}}
+
+        if any(kw in question_lower for kw in [
+            "liệt kê", "liet ke", "list", "danh sách", "danh sach",
+            "có những", "co nhung", "có file", "co file",
+        ]):
+            return {"tool_name": "list_documents", "arguments": {"limit": 10}}
+
+        return None
+
+    async def should_use_function_calling(self, question: str) -> bool:
+        """Return True only when routing, LLM confirmation, and policy all pass."""
+        question_lower = question.lower()
+        if not any(kw in question_lower for kw in _ALL_KEYWORDS):
+            return False
+
+        if not self._select_tool_call(question):
+            return False
+
         confirmed = await _llm_confirm_tool_use(question)
         if not confirmed:
             logger.debug("LLM declined tool routing despite keyword match")
             return False
 
-        # ── Gate 3: workspace policy ───────────────────────────────────────
         allowed = await _workspace_allows_tools(self.session, self.workspace_id)
         if not allowed:
             logger.info(f"Workspace {self.workspace_id} disallows function calling")
@@ -124,80 +209,47 @@ class FunctionCallingService:
 
         return True
 
-    async def process_question(
-        self,
-        question: str,
-        model: str = "gpt-4o-mini",
-    ) -> Dict[str, Any]:
+    async def process_question(self, question: str) -> Dict[str, Any]:
         """
-        Execute the appropriate tool for the question.
+        Route and execute a tool request.
 
-        Returns:
-            {
-                "answer": str | None,
-                "used_function_calling": bool,
-                "tool_calls": list,
-                "usage": dict | None,
-            }
+        Returns a no-op payload when the question should continue to normal chat/RAG.
         """
-        _no_op = {
+        no_op = {
             "answer": None,
             "used_function_calling": False,
             "tool_calls": [],
             "usage": None,
         }
 
-        if not await self.should_use_function_calling(question):
-            return _no_op
+        tool_call = self._select_tool_call(question)
+        if not tool_call:
+            return no_op
 
-        question_lower = question.lower()
+        if not await self.should_use_function_calling(question):
+            return no_op
 
         try:
-            # ── count_documents ───────────────────────────────────────────
-            if any(kw in question_lower for kw in ["bao nhiêu", "count", "đếm", "how many", "số lượng"]):
-                result = await execute_tool(
-                    tool_name="count_documents",
-                    arguments={"status": "READY"},
-                    session=self.session,
-                    workspace_id=self.workspace_id,
-                )
-                answer = (
-                    f"📊 Có tổng cộng **{result['total']} tài liệu** trong kho.\n\n"
-                    f"✅ Trạng thái: {result['status_filter']}\n"
-                    f"📁 Workspace: {result['workspace_id']}"
-                )
-                return {
-                    "answer": answer,
-                    "used_function_calling": True,
-                    "tool_calls": [{"tool": "count_documents", "result": result}],
-                    "usage": {"prompt_tokens": 0, "completion_tokens": 0},
-                }
-
-            # ── list_documents ────────────────────────────────────────────
-            if any(kw in question_lower for kw in ["liệt kê", "list", "danh sách", "có những", "có file"]):
-                result = await execute_tool(
-                    tool_name="list_documents",
-                    arguments={"limit": 10},
-                    session=self.session,
-                    workspace_id=self.workspace_id,
-                )
-                answer = f"📚 Danh sách {result['total']} tài liệu:\n\n"
-                for i, doc in enumerate(result["documents"], 1):
-                    answer += (
-                        f"{i}. **{doc['title']}**\n"
-                        f"   - Trạng thái: {doc['status']}\n"
-                        f"   - Chunks: {doc['chunk_count']}\n"
-                        f"   - Tags: {', '.join(doc['tags']) if doc['tags'] else 'Không có'}\n\n"
-                    )
-                return {
-                    "answer": answer,
-                    "used_function_calling": True,
-                    "tool_calls": [{"tool": "list_documents", "result": result}],
-                    "usage": {"prompt_tokens": 0, "completion_tokens": 0},
-                }
-
+            result = await execute_tool(
+                tool_name=tool_call["tool_name"],
+                arguments=tool_call["arguments"],
+                session=self.session,
+                workspace_id=self.workspace_id,
+            )
+            is_context_tool = tool_call["tool_name"] in _CONTEXT_TOOLS
+            return {
+                "answer": None if is_context_tool else format_tool_answer(tool_call["tool_name"], result),
+                "used_function_calling": True,
+                "short_circuit": not is_context_tool,
+                "context": result.get("context") if is_context_tool else None,
+                "citations": result.get("citations", []) if is_context_tool else [],
+                "tool_calls": [{
+                    "tool": tool_call["tool_name"],
+                    "arguments": tool_call["arguments"],
+                    "result": result,
+                }],
+                "usage": {"prompt_tokens": 0, "completion_tokens": 0},
+            }
         except Exception as e:
             logger.error(f"Function calling execution failed: {e}")
-            return _no_op
-
-        return _no_op
+            return no_op

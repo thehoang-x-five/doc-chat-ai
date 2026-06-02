@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 
 // Query keys factory for type-safe cache key management
 export const QUERY_KEYS = {
-    conversations: (workspaceId: string) => ['conversations', workspaceId] as const,
+    conversations: (workspaceId: string, includeArchived: boolean = false) => ['conversations', workspaceId, includeArchived] as const,
     messages: (conversationId: string) => ['messages', conversationId] as const,
     conversation: (conversationId: string) => ['conversation', conversationId] as const,
 };

@@ -1,9 +1,9 @@
-
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Info } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 interface TokenUsageDisplayProps {
     tokenUsage?: {
@@ -25,6 +25,8 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
     className,
     maxContext = 4096 // Default max context if not provided
 }) => {
+    const { t } = useI18n();
+
     if (!tokenUsage && !contextStats) return null;
 
     const promptTokens = tokenUsage?.prompt || 0;
@@ -51,7 +53,7 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
             <div className="flex items-center justify-between text-muted-foreground">
                 <span className="flex items-center gap-1">
                     <Info className="h-3 w-3" />
-                    <span>Used: {totalTokens.toLocaleString()} / {maxContext.toLocaleString()}</span>
+                    <span>{t.chat.tokenUsed}: {totalTokens.toLocaleString()} / {maxContext.toLocaleString()}</span>
                 </span>
                 <span className="font-mono">{usedPercentage.toFixed(1)}%</span>
             </div>
@@ -91,39 +93,39 @@ export const TokenUsageDisplay: React.FC<TokenUsageDisplayProps> = ({
                             )}
                         </div>
                     </TooltipTrigger>
-                    <TooltipContent side="top" className="w-64 p-3 space-y-2">
-                        <div className="font-semibold border-b pb-1 mb-1">Token Breakdown</div>
+                    <TooltipContent side="top" className="w-60 p-2.5 space-y-1.5">
+                        <div className="text-[11px] font-bold border-b pb-1 mb-1">{t.chat.tokenUsage}</div>
                         <div className="space-y-1 text-xs">
-                            <div className="flex justify-between items-center text-purple-200">
+                            <div className="flex justify-between items-center text-purple-700 dark:text-purple-300">
                                 <span className="flex items-center gap-1.5">
                                     <div className="w-2 h-2 rounded bg-purple-500" />
-                                    Memory
+                                    {t.chat.tokenMemory}
                                 </span>
                                 <span>{memoryTokens} ({memoryPct.toFixed(1)}%)</span>
                             </div>
-                            <div className="flex justify-between items-center text-blue-200">
+                            <div className="flex justify-between items-center text-blue-700 dark:text-blue-300">
                                 <span className="flex items-center gap-1.5">
                                     <div className="w-2 h-2 rounded bg-blue-500" />
-                                    Documents
+                                    {t.chat.tokenDocuments}
                                 </span>
                                 <span>{chunkTokens} ({chunkPct.toFixed(1)}%)</span>
                             </div>
-                            <div className="flex justify-between items-center text-gray-200">
+                            <div className="flex justify-between items-center text-slate-700 dark:text-slate-300">
                                 <span className="flex items-center gap-1.5">
                                     <div className="w-2 h-2 rounded bg-gray-400" />
-                                    History/Prompt
+                                    {t.chat.tokenHistory}
                                 </span>
                                 <span>{historyTokens} ({historyPct.toFixed(1)}%)</span>
                             </div>
-                            <div className="flex justify-between items-center text-green-200">
+                            <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-300">
                                 <span className="flex items-center gap-1.5">
                                     <div className="w-2 h-2 rounded bg-green-500" />
-                                    Output
+                                    {t.chat.tokenOutput}
                                 </span>
                                 <span>{completionTokens} ({outputPct.toFixed(1)}%)</span>
                             </div>
-                            <div className="border-t pt-1 mt-1 flex justify-between font-semibold">
-                                <span>Total</span>
+                            <div className="border-t pt-1 mt-1 flex justify-between text-xs font-bold">
+                                <span>{t.chat.tokenTotal}</span>
                                 <span>{totalTokens}</span>
                             </div>
                         </div>

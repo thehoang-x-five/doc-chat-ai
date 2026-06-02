@@ -27,7 +27,7 @@ input_rails:
   # PII Filter
   - name: pii_filter
     enabled: true
-    description: "Detect and mask personally identifiable information"
+    description: "Detect and block personally identifiable information"
     types:
       - email
       - phone
@@ -35,7 +35,7 @@ input_rails:
       - credit_card
       - passport
       - driver_license
-    action: sanitize  # Mask PII before processing
+    action: block  # Block PII before processing
     severity: high
   
   # Topic Restriction
@@ -82,6 +82,13 @@ input_rails:
       - "(?i)/\\*.*\\*/"
     action: block
     severity: critical
+
+  # Toxic Content Detection
+  - name: toxic_content
+    enabled: true
+    description: "Detect toxic, offensive, or profane content in user input"
+    action: block
+    severity: high
 
 # Output Rails - Check LLM output before returning to user
 output_rails:
@@ -166,13 +173,14 @@ settings:
   
   # User-friendly error messages
   error_messages:
-    jailbreak: "Your request contains content that violates our usage policy. Please rephrase your question."
-    pii: "Your request contains sensitive information. Please remove personal details and try again."
+    jailbreak_detection: "🔒 Phát hiện nỗ lực can thiệp hoặc thay đổi hướng dẫn hệ thống. Câu hỏi bị chặn."
+    pii_filter: "🔒 Phát hiện thông tin cá nhân nhạy cảm (SĐT, email, CCCD/CMND, thẻ ngân hàng). Vì lý do bảo mật, yêu cầu bị chặn."
     topic_restriction: "I cannot assist with this topic. Please ask about something else."
     prompt_injection: "Your request contains invalid formatting. Please rephrase your question."
     sql_injection: "Your request contains invalid characters. Please rephrase your question."
-    toxicity: "I cannot provide a response to this request. Please rephrase your question."
-    factuality: "I don't have enough information to answer this question accurately."
+    toxic_content: "⚠️ Phát hiện từ ngữ không phù hợp hoặc thô tục. Vui lòng giữ gìn môi trường trao đổi văn minh lịch sự."
+    toxicity_check: "⚠️ Phát hiện từ ngữ không phù hợp hoặc thô tục. Vui lòng giữ gìn môi trường trao đổi văn minh lịch sự."
+    factuality_check: "I don't have enough information to answer this question accurately."
     default: "I cannot process this request. Please try rephrasing your question."
 
 # Hot-reload settings

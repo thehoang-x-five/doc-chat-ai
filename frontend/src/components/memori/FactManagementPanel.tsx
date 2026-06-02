@@ -1,8 +1,8 @@
 /**
  * Fact Management Panel - View, add, edit, and delete facts
  */
-import { useState, useEffect } from 'react';
-import { Plus, Trash2, Search, TrendingUp, Pin, Star } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Loader2, Plus, Trash2, Search, TrendingUp, Pin, Star } from 'lucide-react';
 import { useMemori } from '@/hooks/useMemori';
 import { useI18n } from '@/lib/i18n';
 import { useOutletContext } from 'react-router-dom';
@@ -12,11 +12,15 @@ interface FactManagementPanelProps {
   workspaceId: string;
   entityId: string;
   onClose?: () => void;
+  onMemoryChanged?: () => void;
+  showStats?: boolean;
 }
 
 export function FactManagementPanel({
   workspaceId,
   entityId,
+  onMemoryChanged,
+  showStats = true,
 }: FactManagementPanelProps) {
   const { t } = useI18n();
   const { pushToast } = useOutletContext<AppOutletContext>();
@@ -27,16 +31,31 @@ export function FactManagementPanel({
   const [isAdding, setIsAdding] = useState(false);
   const [hasLoadedInitial, setHasLoadedInitial] = useState(false);
   const [isSearchMode, setIsSearchMode] = useState(false);
+  const [deleteConfirmFactId, setDeleteConfirmFactId] = useState<number | null>(null);
+  const [importanceDrafts, setImportanceDrafts] = useState<Record<number, number>>({});
+  const [savingImportanceIds, setSavingImportanceIds] = useState<Set<number>>(new Set());
+  const savingImportanceRef = useRef<Set<number>>(new Set());
 
-  // Auto-load all facts on mount
   useEffect(() => {
-    if (!hasLoadedInitial && !loading && stats && stats.totalFacts > 0) {
-      // Load all facts (no search)
-      listFacts(100).then(() => {
+    setSearchQuery('');
+    setNewFactContent('');
+    setNewFactImportance(1.0);
+    setHasLoadedInitial(false);
+    setIsSearchMode(false);
+    setDeleteConfirmFactId(null);
+    setImportanceDrafts({});
+    savingImportanceRef.current.clear();
+    setSavingImportanceIds(new Set());
+  }, [workspaceId, entityId]);
+
+  // Auto-load all facts on mount, including the empty state.
+  useEffect(() => {
+    if (!hasLoadedInitial && workspaceId && entityId && !loading) {
+      listFacts(100).finally(() => {
         setHasLoadedInitial(true);
       });
     }
-  }, [hasLoadedInitial, loading, stats, listFacts]);
+  }, [entityId, hasLoadedInitial, loading, listFacts, workspaceId]);
 
   const handleSearch = async () => {
     if (searchQuery.trim()) {
@@ -90,12 +109,11 @@ export function FactManagementPanel({
         setNewFactContent('');
         setNewFactImportance(1.0);
 
-        // Refresh the list
-        if (isSearchMode && searchQuery) {
-          await recallFacts(searchQuery, 50);
-        } else {
-          await listFacts(100);
-        }
+        // Show the newly added fact immediately instead of keeping a stale search result.
+        setSearchQuery('');
+        setIsSearchMode(false);
+        await listFacts(100);
+        onMemoryChanged?.();
       } else {
         // No IDs returned - might be duplicate or error
         pushToast({
@@ -127,6 +145,12 @@ export function FactManagementPanel({
     try {
       const success = await deleteFact(factId);
       if (success) {
+        if (isSearchMode && searchQuery) {
+          await recallFacts(searchQuery, 50);
+        } else {
+          await listFacts(100);
+        }
+        onMemoryChanged?.();
         pushToast({
           type: 'success',
           title: t.memory?.factDeleted || 'Fact deleted',
@@ -146,12 +170,57 @@ export function FactManagementPanel({
         message: err instanceof Error ? err.message : String(err),
       });
     }
+    setDeleteConfirmFactId(null);
+  };
+
+  const getDisplayImportance = (factId: number, currentScore?: number) => (
+    importanceDrafts[factId] ?? currentScore ?? 1.0
+  );
+
+  const clearImportanceDraft = (factId: number) => {
+    setImportanceDrafts(prev => {
+      const next = { ...prev };
+      delete next[factId];
+      return next;
+    });
+  };
+
+  const commitImportance = async (factId: number, currentScore?: number) => {
+    const nextScore = getDisplayImportance(factId, currentScore);
+    const savedScore = currentScore ?? 1.0;
+    if (Math.abs(nextScore - savedScore) < 0.001) {
+      clearImportanceDraft(factId);
+      return;
+    }
+
+    if (savingImportanceRef.current.has(factId)) return;
+    savingImportanceRef.current.add(factId);
+    setSavingImportanceIds(prev => new Set(prev).add(factId));
+
+    try {
+      const success = await updateFactImportance(factId, nextScore);
+      if (success) {
+        pushToast({
+          type: 'success',
+          title: t.memory?.updated || 'Updated',
+          message: `${t.memory?.importance || 'Importance'}: ${nextScore.toFixed(1)}`,
+        });
+      }
+    } finally {
+      clearImportanceDraft(factId);
+      savingImportanceRef.current.delete(factId);
+      setSavingImportanceIds(prev => {
+        const next = new Set(prev);
+        next.delete(factId);
+        return next;
+      });
+    }
   };
 
   return (
     <div className="flex flex-col h-full bg-card">
       {/* Stats */}
-      {stats && (
+      {showStats && stats && (
         <div className="p-3 border-b border-border">
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-primary/10 rounded-lg p-2">
@@ -203,7 +272,8 @@ export function FactManagementPanel({
             onChange={(e) => setNewFactContent(e.target.value)}
             placeholder={t.memory?.factPlaceholder || 'Enter a new fact to remember...'}
             rows={3}
-            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:border-primary focus:outline-none resize-none"
+            disabled={isAdding}
+            className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:border-primary focus:outline-none resize-none disabled:opacity-60 disabled:cursor-wait"
           />
           <div className="flex items-center gap-3">
             <div className="flex-1">
@@ -217,7 +287,8 @@ export function FactManagementPanel({
                 step="0.5"
                 value={newFactImportance}
                 onChange={(e) => setNewFactImportance(parseFloat(e.target.value))}
-                className="w-full"
+                disabled={isAdding}
+                className="w-full disabled:opacity-60 disabled:cursor-wait"
               />
               <div className="text-xs text-muted-foreground mt-1">
                 {newFactImportance.toFixed(1)}
@@ -226,10 +297,15 @@ export function FactManagementPanel({
             <button
               onClick={handleAddFact}
               disabled={isAdding || !newFactContent.trim()}
-              className="px-3 py-2 text-sm bg-green-600 dark:bg-green-500 text-white rounded-lg hover:bg-green-700 dark:hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+              aria-busy={isAdding}
+              className="min-w-[118px] px-3 py-2 text-sm bg-green-600 dark:bg-green-500 text-white rounded-lg hover:bg-green-700 dark:hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
-              <Plus className="w-4 h-4" />
-              {t.memory?.addFact || 'Add Fact'}
+              {isAdding ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Plus className="w-4 h-4" />
+              )}
+              {isAdding ? (t.memory?.addingFact || 'Adding...') : (t.memory?.addFact || 'Add Fact')}
             </button>
           </div>
         </div>
@@ -259,7 +335,9 @@ export function FactManagementPanel({
         {!loading && facts.length > 0 && (
           <div className="p-3 space-y-2">
             {facts.map((fact) => {
+              const displayImportance = getDisplayImportance(fact.id, fact.importanceScore);
               const isPinned = (fact.importanceScore || 1.0) >= 9.5;
+              const isSavingImportance = savingImportanceIds.has(fact.id);
               return (
                 <div
                   key={fact.id}
@@ -279,7 +357,7 @@ export function FactManagementPanel({
                           <div className="flex items-center gap-2 mb-1">
                             <Star className="w-3 h-3 text-yellow-600" />
                             <span className="text-xs font-medium text-muted-foreground">
-                              {t.memory?.importance || 'Importance'}: {(fact.importanceScore || 1.0).toFixed(1)}/10
+                              {t.memory?.importance || 'Importance'}: {displayImportance.toFixed(1)}/10
                             </span>
                           </div>
                           <input
@@ -287,21 +365,22 @@ export function FactManagementPanel({
                             min="0"
                             max="10"
                             step="0.5"
-                            value={fact.importanceScore || 1.0}
-                            onChange={async (e) => {
-                              const newScore = parseFloat(e.target.value);
-                              const success = await updateFactImportance(fact.id, newScore);
-                              if (success) {
-                                pushToast({
-                                  type: 'success',
-                                  title: t.memory?.updated || 'Updated',
-                                  message: `${t.memory?.importance || 'Importance'}: ${newScore.toFixed(1)}`,
-                                });
+                            value={displayImportance}
+                            disabled={isSavingImportance}
+                            onChange={(e) => {
+                              const nextScore = parseFloat(e.target.value);
+                              setImportanceDrafts(prev => ({ ...prev, [fact.id]: nextScore }));
+                            }}
+                            onPointerUp={() => commitImportance(fact.id, fact.importanceScore)}
+                            onBlur={() => commitImportance(fact.id, fact.importanceScore)}
+                            onKeyUp={(e) => {
+                              if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+                                commitImportance(fact.id, fact.importanceScore);
                               }
                             }}
-                            className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                            className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary disabled:opacity-60 disabled:cursor-wait"
                             style={{
-                              background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${((fact.importanceScore || 1.0) / 10) * 100}%, hsl(var(--muted)) ${((fact.importanceScore || 1.0) / 10) * 100}%, hsl(var(--muted)) 100%)`
+                              background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${(displayImportance / 10) * 100}%, hsl(var(--muted)) ${(displayImportance / 10) * 100}%, hsl(var(--muted)) 100%)`
                             }}
                           />
                         </div>
@@ -343,7 +422,7 @@ export function FactManagementPanel({
 
                     {/* Delete Button */}
                     <button
-                      onClick={() => handleDeleteFact(fact.id)}
+                      onClick={() => setDeleteConfirmFactId(fact.id)}
                       className="p-1 text-destructive hover:bg-destructive/10 rounded transition-colors"
                       title={t.memory?.deleteFact || 'Delete'}
                     >
@@ -356,6 +435,32 @@ export function FactManagementPanel({
           </div>
         )}
       </div>
+
+      {deleteConfirmFactId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-xl">
+            <h3 className="text-base font-semibold">{t.memory?.confirmDeleteFact || 'Delete fact?'}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {t.memory?.confirmDeleteFactDescription || 'This fact will be removed from memory. This action cannot be undone.'}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => setDeleteConfirmFactId(null)}
+                className="px-3 py-2 rounded-lg text-sm font-medium border border-border bg-background hover:bg-muted transition"
+              >
+                {t.common?.cancel || 'Cancel'}
+              </button>
+              <button
+                onClick={() => handleDeleteFact(deleteConfirmFactId)}
+                disabled={loading}
+                className="px-3 py-2 rounded-lg text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60 disabled:cursor-wait transition"
+              >
+                {t.memory?.confirmDeleteFactAction || t.memory?.deleteFact || 'Delete fact'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

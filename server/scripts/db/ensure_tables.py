@@ -78,6 +78,46 @@ BEGIN
 END $$;
 """
 
+# SQL to add is_pinned, is_archived, and note to conversations if not exists
+ADD_COLUMNS_TO_CONVERSATIONS = """
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'conversations' AND column_name = 'is_pinned'
+    ) THEN
+        ALTER TABLE conversations ADD COLUMN is_pinned BOOLEAN DEFAULT FALSE;
+    END IF;
+    
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'conversations' AND column_name = 'is_archived'
+    ) THEN
+        ALTER TABLE conversations ADD COLUMN is_archived BOOLEAN DEFAULT FALSE;
+    END IF;
+    
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'conversations' AND column_name = 'note'
+    ) THEN
+        ALTER TABLE conversations ADD COLUMN note TEXT;
+    END IF;
+END $$;
+"""
+
+# SQL to add attached_image to messages if not exists
+ADD_IMAGE_TO_MESSAGES = """
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns 
+        WHERE table_name = 'messages' AND column_name = 'attached_image'
+    ) THEN
+        ALTER TABLE messages ADD COLUMN attached_image TEXT;
+    END IF;
+END $$;
+"""
+
 
 async def check_table_exists(conn, table_name: str) -> bool:
     """Check if a table exists in the database."""
@@ -100,7 +140,7 @@ async def ensure_tables():
     from app.core.config import settings
     
     # Create engine
-    engine = create_async_engine(settings.DATABASE_URL, echo=False)
+    engine = create_async_engine(settings.database_url.replace("postgresql://", "postgresql+asyncpg://"), echo=False)
     
     async with engine.begin() as conn:
         # Check and create conversation_summaries
@@ -125,6 +165,16 @@ async def ensure_tables():
         logger.info("Ensuring documents table has category columns...")
         await conn.execute(text(ADD_CATEGORY_TO_DOCUMENTS))
         logger.info("✓ Documents table updated")
+        
+        # Add columns to conversations table
+        logger.info("Ensuring conversations table has is_pinned, is_archived, note columns...")
+        await conn.execute(text(ADD_COLUMNS_TO_CONVERSATIONS))
+        logger.info("✓ Conversations table updated")
+        
+        # Add attached_image to messages table
+        logger.info("Ensuring messages table has attached_image column...")
+        await conn.execute(text(ADD_IMAGE_TO_MESSAGES))
+        logger.info("✓ Messages table updated")
         
         # Commit changes
         await conn.commit()

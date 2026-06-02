@@ -1,15 +1,26 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { useAuthStore } from '@/lib/authStore';
-import { apiClient, type AIModel, type ChatQueryResponse, type Citation, type Workspace, type Conversation, type Category } from '@/lib/api';
+import { apiClient, type AIModel, type Citation, type Workspace, type Conversation, type Category, type Document, type ChatStreamOptions } from '@/lib/api';
 import { useMessages } from '@/lib/hooks/useMessages';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { queryClient, QUERY_KEYS } from '@/lib/queryClient';
 import { TokenUsageDisplay } from '@/components/chat/TokenUsageDisplay';
 import { MemorySidebar } from '@/components/memori/MemorySidebar';
 import { ProgressiveSearchUI } from '@/components/search/ProgressiveSearchUI';
-import { CitationNote, MessageActions, FeedbackButtons } from '@/components/chat/CitationNote';
-import { Search } from 'lucide-react';
+import { FeedbackButtons } from '@/components/chat/FeedbackButtons';
+import { SpeakerButton } from '@/components/chat/SpeakerButton';
+import { VoiceMicButton } from '@/components/chat/VoiceMicButton';
+import { CitationModal } from '@/components/chat/CitationModal';
+import { CollapsibleCitations } from '@/components/chat/CollapsibleCitations';
+import { MessageContent } from '@/components/chat/MessageContent';
+import { normalizeCitations, parseCitations, type ParsedCitation } from '@/utils/citationParser';
+import { globalAbortControllers, useChatStore } from '@/stores/chatStore';
+import { useBubbleStore } from '@/stores/bubbleStore';
+import { ImageLightbox } from '@/components/common/ImageLightbox';
+import { Square, RotateCcw, Pencil, Check, X, Copy, Pin, Archive, FolderArchive, MessageSquare, ChevronDown, Image as ImageIcon, Plus, FileText, Sparkles } from 'lucide-react';
+import type { AppOutletContext } from '@/App';
 
 interface ChatMessage {
   id: string;
@@ -17,6 +28,7 @@ interface ChatMessage {
   content: string;
   citations?: Citation[];
   model?: string;
+  displayModel?: string;
   latencyMs?: number;
   isGrounded?: boolean;
   evidenceScore?: number;
@@ -28,6 +40,14 @@ interface ChatMessage {
   attachedImage?: string;
   tokenUsage?: { prompt: number; completion: number };
   contextStats?: { memory_tokens: number; chunk_tokens: number; total_tokens: number };
+  status?: 'pending' | 'saved' | 'error';
+  paragraphCitations?: Record<string, number[]>;
+  messageMetadata?: Record<string, any>;
+  imageGenerationMode?: boolean;
+  isLocalStreaming?: boolean;
+  toolCalls?: any[];
+  quality?: Record<string, any>;
+  qualityWarnings?: any[];
 }
 
 interface ImageAttachment {
@@ -48,16 +68,136 @@ const CHAT_MODE_ICONS: Record<ChatMode, string> = {
   llm_only: '🤖',
 };
 
+const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
+const getLastConversationKey = (workspaceId: string) => `lastConversationId:${workspaceId}`;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function validPageNumber(pageNumber?: number | null): number | undefined {
+  return typeof pageNumber === 'number' && pageNumber > 0 ? pageNumber : undefined;
+}
+
+function getDisplayCitations(content: string, citations: ReturnType<typeof normalizeCitations>) {
+  const parsed = parseCitations(content, citations);
+  const parsedCitations = Array.from(parsed.citationMap.values()).sort((a, b) => a.index - b.index);
+  const displayCitations = parsedCitations.length > 0
+    ? parsedCitations.map((item) => ({
+      chunk_id: item.citationData?.chunk_id,
+      document_title: item.citationData?.document_title || item.documentTitle,
+      page_number: validPageNumber(item.citationData?.page_number) ?? validPageNumber(item.pageNumber),
+      relevance_score: item.citationData?.relevance_score,
+      quote: item.citationData?.quote,
+    }))
+    : citations.reduce<typeof citations>((acc, citation) => {
+      const exists = acc.some((item) =>
+        item.document_title === citation.document_title &&
+        item.page_number === citation.page_number
+      );
+      if (!exists) acc.push(citation);
+      return acc;
+    }, []);
+
+  return { parsedCitations, displayCitations };
+}
+
+function formatLatency(latencyMs?: number): string | null {
+  if (latencyMs === undefined || latencyMs === null) return null;
+  if (latencyMs >= 1000) return `${(latencyMs / 1000).toFixed(1)}s`;
+  return `${latencyMs}ms`;
+}
+
+function getTokenTotal(message: ChatMessage): number | null {
+  if (message.tokenUsage) {
+    return (message.tokenUsage.prompt || 0) + (message.tokenUsage.completion || 0);
+  }
+  const words = String(message.content || '').trim().split(/\s+/).filter(Boolean).length;
+  return words > 0 ? Math.ceil(words * 1.35) : null;
+}
+
+function getVisibleModel(message: ChatMessage): string | null {
+  if (message.displayModel) return message.displayModel;
+
+  const requestedModel = String(message.messageMetadata?.model_requested || '').trim();
+  if (requestedModel) {
+    return requestedModel === 'auto' ? 'Auto' : requestedModel;
+  }
+
+  const model = String(message.messageMetadata?.model_used || '').trim();
+  if (!model) return null;
+
+  return getInternalMetadata(message) ? null : model;
+}
+
+function getInternalMetadata(message: ChatMessage): { label: 'processing' | 'source' | 'route'; value: string } | null {
+  const model = String(message.messageMetadata?.model_used || message.model || '').trim();
+  if (!model) return null;
+
+  const lowerModel = model.toLowerCase();
+  if (lowerModel.includes('internal-docs')) {
+    return { label: 'source', value: 'Tài liệu nội bộ' };
+  }
+  if (lowerModel.includes('guardrails')) {
+    return { label: 'processing', value: 'Kiểm duyệt an toàn' };
+  }
+  if (lowerModel.includes('system')) {
+    return { label: 'processing', value: 'Hệ thống' };
+  }
+  if (lowerModel.includes('function-calling')) {
+    return { label: 'processing', value: 'Công cụ' };
+  }
+  if (lowerModel.includes('intent_direct')) {
+    return { label: 'route', value: 'Định tuyến tự động' };
+  }
+  if (lowerModel.includes('auto-image') || lowerModel.includes('image-gen')) {
+    return { label: 'route', value: 'Tạo ảnh' };
+  }
+  if (lowerModel.includes('gradual')) {
+    return { label: 'route', value: 'Sinh nội dung dần' };
+  }
+
+  return null;
+}
+
+function getModeLabel(message: ChatMessage): string | null {
+  if (message.imageGenerationMode || message.messageMetadata?.image_generation_mode) return 'Image Gen';
+  const mode = message.mode || message.messageMetadata?.mode;
+  if (mode === 'rag_only') return 'RAG-only';
+  if (mode === 'hybrid') return 'Hybrid';
+  if (mode === 'llm_only') return 'LLM-only';
+  if (message.citations && message.citations.length > 0) return 'RAG';
+  return null;
+}
+function formatChatDate(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  try {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  } catch (e) {
+    return '';
+  }
+}
+
+
 export default function Chat() {
   const { t } = useI18n();
+  const { pushToast } = useOutletContext<AppOutletContext>();
   const { user } = useAuthStore();
+  const navigate = useNavigate();
   // State declarations
 
   const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [localLoadingMap, setLocalLoadingMap] = useState<Record<string, boolean>>({});
   const [models, setModels] = useState<AIModel[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>('auto');
+  const [isImageGenMode, setIsImageGenMode] = useState(false);
+  const [showUploadPopover, setShowUploadPopover] = useState(false);
   const [availableCategories, setAvailableCategories] = useState<Category[]>([]);
+  const [workspaceDocuments, setWorkspaceDocuments] = useState<Document[]>([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [showCategorySelector, setShowCategorySelector] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -69,16 +209,36 @@ export default function Chat() {
   const [imageAttachment, setImageAttachment] = useState<ImageAttachment | null>(null);
   const [showMemorySidebar, setShowMemorySidebar] = useState(true);
   const [showSearchPanel, setShowSearchPanel] = useState(false); // New state for search panel
+  const [showImageGallery, setShowImageGallery] = useState(false);
+  const [galleryImages, setGalleryImages] = useState<any[]>([]);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [lastSentQuery, setLastSentQuery] = useState<string>('');
+  const [selectedCitation, setSelectedCitation] = useState<ParsedCitation | null>(null);
+  const [modalCitations, setModalCitations] = useState<any[]>([]);
+  const [editingMessage, setEditingMessage] = useState<{ id: string; content: string } | null>(null);
+  const [deleteConvPopoverId, setDeleteConvPopoverId] = useState<string | null>(null);
+  const [userCopiedId, setUserCopiedId] = useState<string | null>(null);
+
+  // Pin, Archive, and Note States
+  const [viewingArchived, setViewingArchived] = useState(false);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [noteInput, setNoteInput] = useState('');
+
+
+  const handleUserCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setUserCopiedId(id);
+      setTimeout(() => setUserCopiedId(null), 2000);
+    } catch (err) {
+      console.error('Failed to copy user message:', err);
+    }
+  };
 
   // Streaming state
-  const [streamingContent, setStreamingContent] = useState<string>('');
-  const [isStreaming, setIsStreaming] = useState(false);
-  const [streamProgress, setStreamProgress] = useState<{ step: string; progress: number; message?: string } | null>(null);
-  const [elapsedTime, setElapsedTime] = useState<number>(0);
-
-  const elapsedTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const currentStreamedContentRef = useRef<string>('');
+  const preVoiceInputRef = useRef<string>('');
 
   // Conversation management (using hook)
   const {
@@ -86,12 +246,31 @@ export default function Chat() {
     isLoading: loadingConversations,
     createConversation,
     deleteConversation: deleteConversationMutation
-  } = useConversations(selectedWorkspaceId);
+  } = useConversations(selectedWorkspaceId, viewingArchived);
 
   // Restore last conversation ID
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(() => {
-    return localStorage.getItem('lastConversationId');
+    const workspaceId = localStorage.getItem('currentWorkspaceId');
+    return workspaceId ? localStorage.getItem(getLastConversationKey(workspaceId)) : null;
   });
+
+  const {
+    sendingMap,
+    streamsMap,
+    progressMap,
+    elapsedMap,
+    setSending,
+    clearSending,
+    setStream,
+    clearStream,
+    setProgress,
+    clearProgress,
+    setElapsed,
+    clearElapsed,
+  } = useChatStore();
+  const isStreaming = currentConversationId ? Boolean(sendingMap[currentConversationId]) : false;
+  const streamProgress = currentConversationId ? progressMap[currentConversationId] || null : null;
+  const elapsedTime = currentConversationId ? elapsedMap[currentConversationId] || 0 : 0;
 
   // Message management with caching
   const {
@@ -105,6 +284,60 @@ export default function Chat() {
 
   // Cast raw messages to ChatMessage[] (types are compatible)
   const messages = rawMessages as any as ChatMessage[];
+  const selectedDisplayModel = selectedModel === 'auto' ? 'auto' : selectedModel;
+  const currentStreamContent = currentConversationId ? streamsMap[currentConversationId] || '' : '';
+  const displayedMessages = useMemo(() => {
+    if (!currentConversationId || !sendingMap[currentConversationId]) return messages;
+    const hasLocalStreamingBubble = messages.some((message) => message.isLocalStreaming);
+    if (hasLocalStreamingBubble) return messages;
+
+    const streamingMessage: ChatMessage = {
+      id: `streaming-${currentConversationId}`,
+      role: 'assistant',
+      content: currentStreamContent,
+      mode: chatMode,
+      displayModel: selectedDisplayModel,
+      status: 'pending',
+      isLocalStreaming: true,
+    };
+
+    return [...messages, streamingMessage];
+  }, [chatMode, currentConversationId, currentStreamContent, messages, selectedDisplayModel, sendingMap]);
+
+  const isCurrentLoading = currentConversationId
+    ? isMessageLoading || Boolean(localLoadingMap[currentConversationId]) || Boolean(sendingMap[currentConversationId])
+    : false;
+  const isLoading = isCurrentLoading;
+
+  const setIsLoading = (loading: boolean) => {
+    if (currentConversationId) {
+      setLocalLoadingMap(prev => {
+        if (loading) {
+          return { ...prev, [currentConversationId]: true };
+        } else {
+          const next = { ...prev };
+          delete next[currentConversationId];
+          return next;
+        }
+      });
+    }
+  };
+
+  const loadGalleryImages = async () => {
+    if (!selectedWorkspaceId) return;
+    try {
+      const data = await apiClient.getWorkspaceImages(selectedWorkspaceId);
+      setGalleryImages(data);
+    } catch (error) {
+      console.error('Failed to load workspace images:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (showImageGallery && selectedWorkspaceId) {
+      void loadGalleryImages();
+    }
+  }, [showImageGallery, selectedWorkspaceId]);
 
   // Sync isMessageLoading with local isLoading state
   useEffect(() => {
@@ -113,23 +346,69 @@ export default function Chat() {
 
   // Restore last conversation from list
   useEffect(() => {
+    if (!selectedWorkspaceId) return;
+    if (loadingConversations) return;
+
+    if (currentConversationId && !conversations.some(c => c.id === currentConversationId)) {
+      setCurrentConversationId(null);
+      setLastSentQuery('');
+      return;
+    }
+
     if (conversations.length > 0 && !currentConversationId) {
-      const lastConvId = localStorage.getItem('lastConversationId');
+      const lastConvId = localStorage.getItem(getLastConversationKey(selectedWorkspaceId));
       if (lastConvId && conversations.some(c => c.id === lastConvId)) {
         setCurrentConversationId(lastConvId);
       }
     }
-  }, [conversations, currentConversationId]);
+  }, [conversations, currentConversationId, loadingConversations, selectedWorkspaceId]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const modelSelectorRef = useRef<HTMLDivElement>(null);
+  const categorySelectorRef = useRef<HTMLDivElement>(null);
+  const modeSelectorRef = useRef<HTMLDivElement>(null);
+  const uploadPopoverRef = useRef<HTMLDivElement>(null);
+
+  // Global click outside listener to close all dropdowns/popovers
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      
+      // Close upload popover if click is outside
+      if (showUploadPopover && uploadPopoverRef.current && !uploadPopoverRef.current.contains(target)) {
+        setShowUploadPopover(false);
+      }
+      // Close model selector if click is outside
+      if (showModelSelector && modelSelectorRef.current && !modelSelectorRef.current.contains(target)) {
+        setShowModelSelector(false);
+      }
+      // Close category selector if click is outside
+      if (showCategorySelector && categorySelectorRef.current && !categorySelectorRef.current.contains(target)) {
+        setShowCategorySelector(false);
+      }
+      // Close mode selector if click is outside
+      if (showModeSelector && modeSelectorRef.current && !modeSelectorRef.current.contains(target)) {
+        setShowModeSelector(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [showUploadPopover, showModelSelector, showCategorySelector, showModeSelector]);
 
   // Close all dropdowns helper
   const closeAllDropdowns = () => {
     setShowModeSelector(false);
     setShowCategorySelector(false);
     setShowModelSelector(false);
+    setShowUploadPopover(false);
   };
+
+  // Reset selected model when toggling image generation mode
+  useEffect(() => {
+    setSelectedModel('auto');
+  }, [isImageGenMode]);
 
   // Toggle dropdown with mutual exclusion
   const toggleModeSelector = () => {
@@ -148,6 +427,12 @@ export default function Chat() {
     const newState = !showModelSelector;
     closeAllDropdowns();
     setShowModelSelector(newState);
+  };
+
+  const toggleUploadPopover = () => {
+    const newState = !showUploadPopover;
+    closeAllDropdowns();
+    setShowUploadPopover(newState);
   };
 
   // ... (rest of the file until rendering)
@@ -181,19 +466,23 @@ export default function Chat() {
     // Load models
     apiClient.getModels().then(setModels).catch(console.error);
 
-    // Load workspaces and select first one or create default
+    // Load workspaces and use the workspace selected from the topbar when available.
     apiClient.getWorkspaces().then(async (ws) => {
       if (ws.length > 0) {
         setWorkspaces(ws);
-        setSelectedWorkspaceId(ws[0].id);
-        // Load categories for this workspace
-        apiClient.getCategories(ws[0].id).then(setAvailableCategories).catch(() => setAvailableCategories([]));
+        const savedId = localStorage.getItem('currentWorkspaceId');
+        const selectedWorkspace = ws.find((workspace) => workspace.id === savedId) || ws[0];
+        localStorage.setItem('currentWorkspaceId', selectedWorkspace.id);
+        setSelectedWorkspaceId(selectedWorkspace.id);
+        apiClient.getCategories(selectedWorkspace.id).then(setAvailableCategories).catch(() => setAvailableCategories([]));
       } else {
         // Create default workspace
         try {
           const newWs = await apiClient.createWorkspace({ name: 'Default Workspace' });
           setWorkspaces([newWs]);
           setSelectedWorkspaceId(newWs.id);
+          localStorage.setItem('currentWorkspaceId', newWs.id);
+          window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT, { detail: { workspaceId: newWs.id } }));
         } catch (e) {
           console.error('Failed to create default workspace:', e);
         }
@@ -201,10 +490,51 @@ export default function Chat() {
     }).catch(console.error);
   }, []);
 
+  useEffect(() => {
+    const handleWorkspaceChanged = (event: Event) => {
+      const workspaceId = (event as CustomEvent<{ workspaceId?: string | null }>).detail?.workspaceId
+        || localStorage.getItem('currentWorkspaceId');
+      if (!workspaceId) return;
+
+      const applyWorkspace = (id: string) => {
+        setSelectedWorkspaceId(id);
+        const lastConvId = localStorage.getItem(getLastConversationKey(id));
+        setCurrentConversationId(lastConvId || null);
+        setLastSentQuery('');
+        setSelectedCategoryIds([]);
+        setSelectAllDocs(true);
+      };
+
+      if (workspaces.some((workspace) => workspace.id === workspaceId)) {
+        applyWorkspace(workspaceId);
+        return;
+      }
+
+      apiClient.getWorkspaces().then((ws) => {
+        setWorkspaces(ws);
+        if (ws.some((workspace) => workspace.id === workspaceId)) {
+          applyWorkspace(workspaceId);
+        }
+      }).catch(console.error);
+    };
+
+    window.addEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+    window.addEventListener('storage', handleWorkspaceChanged as EventListener);
+    return () => {
+      window.removeEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+      window.removeEventListener('storage', handleWorkspaceChanged as EventListener);
+    };
+  }, [workspaces]);
+
   // Load categories when workspace changes
   useEffect(() => {
     if (selectedWorkspaceId) {
       apiClient.getCategories(selectedWorkspaceId).then(setAvailableCategories).catch(() => setAvailableCategories([]));
+      apiClient.getDocuments(selectedWorkspaceId).then(setWorkspaceDocuments).catch(() => setWorkspaceDocuments([]));
+    } else {
+      setAvailableCategories([]);
+      setWorkspaceDocuments([]);
+      setCurrentConversationId(null);
     }
   }, [selectedWorkspaceId]);
 
@@ -245,8 +575,25 @@ export default function Chat() {
   // Select conversation
   const handleSelectConversation = async (convId: string) => {
     setCurrentConversationId(convId);
+    if (convId) {
+      apiClient.getConversation(convId)
+        .then((conv) => {
+          if (conv) {
+            setViewingArchived(Boolean(conv.isArchived));
+          }
+        })
+        .catch((err) => {
+          console.warn('Failed to fetch conversation archive status:', err);
+        });
+    }
     // Messages will be loaded from cache instantly if available via useMessages hook
-    localStorage.setItem('lastConversationId', convId);
+    if (selectedWorkspaceId) {
+      if (convId) {
+        localStorage.setItem(getLastConversationKey(selectedWorkspaceId), convId);
+      } else {
+        localStorage.removeItem(getLastConversationKey(selectedWorkspaceId));
+      }
+    }
 
     // Set lastSentQuery for memory recall if messages exist in cache
     // We use a small timeout to allow the hook to update its data if needed
@@ -263,10 +610,15 @@ export default function Chat() {
 
 
 
-  // Delete conversation
-  const handleDeleteConversation = async (convId: string, e: React.MouseEvent) => {
+  // Delete conversation — open popover
+  const handleDeleteConversation = (convId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm(t.chat?.confirmDelete || 'Delete this conversation?')) return;
+    setDeleteConvPopoverId(prev => prev === convId ? null : convId);
+  };
+
+  // Confirm delete conversation
+  const confirmDeleteConversation = (convId: string) => {
+    setDeleteConvPopoverId(null);
     deleteConversationMutation(convId, {
       onSuccess: () => {
         if (currentConversationId === convId) {
@@ -277,19 +629,225 @@ export default function Chat() {
     });
   };
 
+  // Pin Conversation
+  const handleTogglePin = async (conv: Conversation, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newPinState = !conv.isPinned;
+
+    // Optimistically update cache
+    queryClient.setQueryData(
+      QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived),
+      (old: any[] | undefined) =>
+        old?.map(c => c.id === conv.id ? { ...c, isPinned: newPinState } : c)
+          .sort((a, b) => {
+            const pinA = a.isPinned ? 1 : 0;
+            const pinB = b.isPinned ? 1 : 0;
+            if (pinA !== pinB) return pinB - pinA;
+            return new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime();
+          }) || []
+    );
+
+    try {
+      await apiClient.togglePinConversation(conv.id, newPinState);
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived) });
+    } catch (err) {
+      console.error('Failed to toggle pin:', err);
+    }
+  };
+
+  // Archive Conversation
+  const handleToggleArchive = async (conv: Conversation, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const newArchiveState = !conv.isArchived;
+
+    // Optimistically remove from current cache list
+    queryClient.setQueryData(
+      QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived),
+      (old: any[] | undefined) => old?.filter(c => c.id !== conv.id) || []
+    );
+
+    // If active conversation being archived was the current selection, deselect it
+    if (newArchiveState && currentConversationId === conv.id) {
+      handleSelectConversation('');
+    }
+
+    try {
+      await apiClient.toggleArchiveConversation(conv.id, newArchiveState);
+      // Invalidate both caches to ensure accurate sync
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || '', false) });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || '', true) });
+    } catch (err) {
+      console.error('Failed to toggle archive:', err);
+    }
+  };
+
+  // Start Note Editing
+  const startEditingNote = (conv: Conversation, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingNoteId(conv.id);
+    setNoteInput(conv.note || '');
+  };
+
+  // Save Note
+  const saveConversationNote = async (convId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setEditingNoteId(null);
+
+    // Optimistically update note in cache
+    queryClient.setQueryData(
+      QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived),
+      (old: any[] | undefined) =>
+        old?.map(c => c.id === convId ? { ...c, note: noteInput.trim() || null } : c) || []
+    );
+
+    try {
+      await apiClient.updateConversationNote(convId, noteInput.trim() || null);
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived) });
+    } catch (err) {
+      console.error('Failed to save note:', err);
+    }
+  };
+
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const scrollToId = localStorage.getItem('scrollToMessageId');
+    if (scrollToId && messages.some(m => m.id === scrollToId)) {
+      setTimeout(() => {
+        const el = document.getElementById(`message-${scrollToId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('animate-pulse', 'bg-primary/10', 'rounded-2xl', 'p-2', 'border', 'border-primary/20');
+          setTimeout(() => {
+            el.classList.remove('animate-pulse', 'bg-primary/10', 'p-2', 'border', 'border-primary/20');
+          }, 3000);
+        }
+      }, 300);
+      localStorage.removeItem('scrollToMessageId');
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages]);
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading || !selectedWorkspaceId) return;
+  const latestUserWithoutAssistant = (() => {
+    if (messages.length === 0 || isStreaming) return null;
+    const last = messages[messages.length - 1];
+    return last?.role === 'user' ? last : null;
+  })();
 
-    const currentInput = input.trim();
+  const stopGeneration = () => {
+    if (!currentConversationId) return;
+    globalAbortControllers.get(currentConversationId)?.abort();
+    globalAbortControllers.delete(currentConversationId);
+    clearSending(currentConversationId);
+    clearProgress(currentConversationId);
+    setIsLoading(false);
+  };
+
+  const handleRetryLastUserMessage = () => {
+    if (!latestUserWithoutAssistant) return;
+    setInput(latestUserWithoutAssistant.content);
+    setTimeout(() => {
+      void handleSend();
+    }, 0);
+  };
+
+  const resolveEditableMessageId = async (message: ChatMessage): Promise<string | null> => {
+    if (UUID_PATTERN.test(message.id)) return message.id;
+    if (!currentConversationId) return null;
+
+    try {
+      const serverMessages = await apiClient.getMessages(currentConversationId);
+      const localIndex = messages.findIndex((item) => item.id === message.id);
+      const indexedCandidate = localIndex >= 0 ? serverMessages[localIndex] : null;
+      if (
+        indexedCandidate?.id &&
+        indexedCandidate.role === 'user' &&
+        String(indexedCandidate.content || '').trim() === message.content.trim()
+      ) {
+        queryClient.setQueryData(
+          QUERY_KEYS.messages(currentConversationId),
+          (old: any[] | undefined) =>
+            old?.map((item) => item.id === message.id ? { ...item, id: String(indexedCandidate.id) } : item) || []
+        );
+        return String(indexedCandidate.id);
+      }
+
+      const localUserOrdinal = messages
+        .slice(0, localIndex + 1)
+        .filter((item) => item.role === 'user').length - 1;
+      const ordinalCandidate = serverMessages.filter((item: any) => item.role === 'user')[localUserOrdinal];
+      if (ordinalCandidate?.id && String(ordinalCandidate.content || '').trim() === message.content.trim()) {
+        queryClient.setQueryData(
+          QUERY_KEYS.messages(currentConversationId),
+          (old: any[] | undefined) =>
+            old?.map((item) => item.id === message.id ? { ...item, id: String(ordinalCandidate.id) } : item) || []
+        );
+        return String(ordinalCandidate.id);
+      }
+
+      const matched = [...serverMessages]
+        .reverse()
+        .find((serverMessage: any) =>
+          serverMessage.role === 'user' &&
+          String(serverMessage.content || '').trim() === message.content.trim()
+        );
+
+      if (!matched?.id) return null;
+
+      queryClient.setQueryData(
+        QUERY_KEYS.messages(currentConversationId),
+        (old: any[] | undefined) =>
+          old?.map((item) => item.id === message.id ? { ...item, id: String(matched.id) } : item) || []
+      );
+
+      return String(matched.id);
+    } catch (error) {
+      console.warn('Failed to resolve editable message id', error);
+      return null;
+    }
+  };
+
+  const handleEditUserMessage = async (message: ChatMessage) => {
+    if (isStreaming) stopGeneration();
+    const editableId = await resolveEditableMessageId(message);
+    if (!editableId) return;
+    setEditingMessage({ id: editableId, content: message.content });
+    setImageAttachment(null);
+  };
+
+  const cancelEditingMessage = () => {
+    setEditingMessage(null);
+  };
+
+  const submitEditedMessage = () => {
+    if (!editingMessage?.content.trim() || isLoading || isStreaming) return;
+    void handleSend(editingMessage.content);
+  };
+
+  const handleSend = async (overrideInput?: string) => {
+    const currentInput = (overrideInput ?? input).trim();
+    if (!currentInput || isLoading || !selectedWorkspaceId) return;
+
     const isFirstMessage = messages.length === 0;
+    const editTarget = editingMessage;
+    const isRegenerating = Boolean(
+      editTarget &&
+      currentConversationId &&
+      UUID_PATTERN.test(editTarget.id) &&
+      !imageAttachment
+    );
+
+    let streamingMsgId: string | null = null;
+    let finalModel = '';
+    const selectedDisplayModel = selectedModel === 'auto' ? 'auto' : selectedModel;
+    let finalCitations: any[] = [];
+    let savedConfirmed = false;
+    let confirmedMessageId: string | null = null;
 
     // Auto-create conversation if none selected
     let convId = currentConversationId;
-    if (!convId) {
+    if (isRegenerating && editTarget) {
+      convId = currentConversationId;
+    } else if (!convId) {
       try {
         // Generate title from first message
         const title = generateConversationTitle(currentInput);
@@ -301,7 +859,7 @@ export default function Chat() {
         );
         convId = conv.id;
         setCurrentConversationId(convId);
-        localStorage.setItem('lastConversationId', convId);
+        localStorage.setItem(getLastConversationKey(selectedWorkspaceId), convId);
       } catch (error) {
         console.error('Failed to create conversation:', error);
         return;
@@ -322,7 +880,7 @@ export default function Chat() {
     }
 
     const userMessage: ChatMessage = {
-      id: Date.now().toString(),
+      id: isRegenerating && editTarget ? editTarget.id : `temp-${Date.now()}`,
       role: 'user',
       content: currentInput,
       mode: chatMode,
@@ -332,13 +890,31 @@ export default function Chat() {
     // Cancel any outgoing refetches to prevent overwriting our optimistic data
     await queryClient.cancelQueries({ queryKey: QUERY_KEYS.messages(convId || '') });
 
-    // Optimistically add user message using direct queryClient access to avoid stale closures
+    // Optimistically add/update user message using direct queryClient access to avoid stale closures
     queryClient.setQueryData(
       QUERY_KEYS.messages(convId || ''),
-      (old: any[] | undefined) => [...(old || []), userMessage]
+      (old: any[] | undefined) => {
+        let merged = old || [];
+        if (!isRegenerating || !editTarget) {
+          merged = [...merged, userMessage];
+        } else {
+          const targetIndex = merged.findIndex((message) => message.id === editTarget.id);
+          if (targetIndex < 0) return [...merged, userMessage];
+          merged = [...merged.slice(0, targetIndex), userMessage];
+        }
+        return merged;
+      }
     );
     const currentImage = imageAttachment;
+    if (currentImage?.preview && convId) {
+      try {
+        sessionStorage.setItem(`msg_img_${convId}_${currentInput}`, currentImage.preview);
+      } catch (e) {
+        console.warn('Failed to save image to sessionStorage:', e);
+      }
+    }
     setInput('');
+    setEditingMessage(null);
     setImageAttachment(null);
     setIsLoading(true);
 
@@ -346,165 +922,276 @@ export default function Chat() {
     setLastSentQuery(currentInput);
 
     try {
-      // LLM only mode - direct chat without RAG and without saving to DB
-      if (chatMode === 'llm_only') {
-        const response = await apiClient.chatDirect({
-          question: currentInput,
-          model: selectedModel === 'auto' ? undefined : selectedModel,
-          imageData: currentImage?.data,
-          imageMimeType: currentImage?.mimeType,
-        });
+      // All modes (RAG, Hybrid, LLM-only) use streaming for real-time response
+      currentStreamedContentRef.current = '';
+      const streamController = new AbortController();
+      globalAbortControllers.set(convId!, streamController);
+      setSending(convId!, true);
+      setStream(convId!, '');
+      setProgress(convId!, { step: 'starting', progress: 0, message: 'Đang suy nghĩ...' });
+      setElapsed(convId!, 0);
 
-        const assistantMessage: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          role: 'assistant',
-          content: response.answer,
-          citations: response.citations,
-          model: response.model,
-          latencyMs: response.latencyMs,
-          isGrounded: response.isGrounded,
-          evidenceScore: response.evidenceScore,
-          mode: chatMode,
-          images: response.images,
-          isImageResponse: response.isImageResponse,
-          tokenUsage: response.tokenUsage,
-          contextStats: response.contextStats,
-        };
+      // Start elapsed timer
+      const startTime = Date.now();
+      elapsedTimerRef.current = setInterval(() => {
+        setElapsed(convId!, Math.floor((Date.now() - startTime) / 1000));
+      }, 1000);
 
-        // Optimistic update for LLM direct response
-        queryClient.setQueryData(
-          QUERY_KEYS.messages(convId || ''),
-          (old: any[] | undefined) => [...(old || []), assistantMessage]
-        );
-      } else {
-        // RAG or Hybrid mode - use streaming for real-time response
-        setIsStreaming(true);
-        setStreamingContent('');
-        currentStreamedContentRef.current = '';
-        setStreamProgress({ step: 'starting', progress: 0, message: '🤔 Đang suy nghĩ...' });
-        setElapsedTime(0);
+      // Add placeholder assistant message for streaming
+      streamingMsgId = `temp-${Date.now() + 1}`;
+      const placeholderMsg: ChatMessage = {
+        id: streamingMsgId,
+        role: 'assistant',
+        content: '',
+        mode: chatMode,
+        displayModel: selectedDisplayModel,
+        status: 'pending',
+        isLocalStreaming: true,
+      };
 
-        // Start elapsed timer
-        const startTime = Date.now();
-        elapsedTimerRef.current = setInterval(() => {
-          setElapsedTime(Math.floor((Date.now() - startTime) / 1000));
-        }, 1000);
+      queryClient.setQueryData(
+        QUERY_KEYS.messages(convId || ''),
+        (old: any[] | undefined) => [...(old || []), placeholderMsg]
+      );
+      const selectedDocumentIds = selectAllDocs || selectedCategoryIds.length === 0
+        ? undefined
+        : workspaceDocuments
+          .filter(doc => doc.categoryId && selectedCategoryIds.includes(doc.categoryId))
+          .map(doc => doc.id);
+      const hasEmptyCategoryFilter = !selectAllDocs && selectedCategoryIds.length > 0 && selectedDocumentIds?.length === 0;
 
-        // Add placeholder assistant message for streaming
-        const streamingMsgId = (Date.now() + 1).toString();
-        const placeholderMsg: ChatMessage = {
-          id: streamingMsgId,
-          role: 'assistant',
-          content: '',
-          mode: chatMode,
-        };
-
-        queryClient.setQueryData(
-          QUERY_KEYS.messages(convId || ''),
-          (old: any[] | undefined) => [...(old || []), placeholderMsg]
-        );
-
-        let finalModel = '';
-        let finalCitations: any[] = [];
-
-        try {
-          await apiClient.sendMessageStream(
-            convId!,
-            currentInput,
-            {
-              workspaceId: selectedWorkspaceId!,
-              model: selectedModel === 'auto' ? undefined : selectedModel,
-              tags: selectAllDocs ? undefined : (selectedCategoryIds.length > 0 ? selectedCategoryIds : undefined),
-              onProgress: (step, progress, message) => {
-                // Only show progress if we haven't received any content yet
-                if (!currentStreamedContentRef.current) {
-                  setStreamProgress({ step, progress, message: message || `${step}... ${progress}%` });
-                }
-              },
-              onToken: (token) => {
-                setStreamProgress(null); // Hide progress once tokens arrive
-                setStreamingContent(prev => prev + token);
-
-                currentStreamedContentRef.current += token;
-
-                // Debug log to verify token reception
-                // console.log('Token:', token, 'Total:', currentStreamedContentRef.current);
-
-                // Update the streaming message in real-time
-                queryClient.setQueryData(
-                  QUERY_KEYS.messages(convId || ''),
-                  (old: any[] | undefined) =>
-                    old?.map(m => m.id === streamingMsgId ? { ...m, content: currentStreamedContentRef.current } : m) || []
-                );
-              },
-              onMetadata: (metadata) => {
-                finalModel = metadata.model || '';
-                finalCitations = metadata.citations || [];
-                // Update message with metadata + quality scores
-                queryClient.setQueryData(
-                  QUERY_KEYS.messages(convId || ''),
-                  (old: any[] | undefined) =>
-                    old?.map(m => m.id === streamingMsgId ? {
-                      ...m,
-                      model: finalModel,
-                      citations: finalCitations,
-                      quality: metadata.quality,
-                      qualityWarnings: metadata.quality_warnings,
-                    } : m) || []
-                );
-              },
-              onError: (message, code) => {
-                queryClient.setQueryData(
-                  QUERY_KEYS.messages(convId || ''),
-                  (old: any[] | undefined) =>
-                    old?.map(m => m.id === streamingMsgId ? { ...m, content: `❌ Error: ${message}` } : m) || []
-                );
-              },
-              onDone: (totalTimeMs) => {
-                // Update message with final latency
-                queryClient.setQueryData(
-                  QUERY_KEYS.messages(convId || ''),
-                  (old: any[] | undefined) =>
-                    old?.map(m => m.id === streamingMsgId ? { ...m, latencyMs: totalTimeMs } : m) || []
-                );
-                console.log(`⏱️ Stream completed in ${totalTimeMs}ms`);
-              },
-              onQualityWarning: (warning) => {
-                console.warn('⚠️ Quality warning:', warning);
-                // Append warning indicator to the message
-                queryClient.setQueryData(
-                  QUERY_KEYS.messages(convId || ''),
-                  (old: any[] | undefined) =>
-                    old?.map(m => m.id === streamingMsgId ? {
-                      ...m,
-                      qualityWarnings: [...(m.qualityWarnings || []), warning],
-                    } : m) || []
-                );
-              },
-              onReplaceResponse: (newContent) => {
-                console.log('🔄 Replacing response with validated content');
-                currentStreamedContentRef.current = newContent;
-                queryClient.setQueryData(
-                  QUERY_KEYS.messages(convId || ''),
-                  (old: any[] | undefined) =>
-                    old?.map(m => m.id === streamingMsgId ? { ...m, content: newContent } : m) || []
-                );
-              },
-            }
+      try {
+        if (hasEmptyCategoryFilter) {
+          const emptyFilterMessage = 'Không có tài liệu nào trong nhóm đã chọn.';
+          currentStreamedContentRef.current = emptyFilterMessage;
+          setStream(convId!, emptyFilterMessage);
+          queryClient.setQueryData(
+            QUERY_KEYS.messages(convId || ''),
+            (old: any[] | undefined) =>
+              old?.map(m => m.id === streamingMsgId ? {
+                ...m,
+                content: emptyFilterMessage,
+                model: 'internal-docs',
+                displayModel: selectedDisplayModel,
+                status: 'saved',
+                isLocalStreaming: false,
+                messageMetadata: {
+                  mode: chatMode,
+                  model_requested: selectedModel === 'auto' ? 'auto' : selectedModel,
+                  model_used: 'internal-docs',
+                  provider: 'hybrid-rag',
+                  citations: [],
+                  quality: { filter: { reason: 'selected_categories_have_no_documents' } },
+                },
+                citations: [],
+                quality: { filter: { reason: 'selected_categories_have_no_documents' } },
+              } : m) || []
           );
-        } finally {
-          // Cleanup
-          if (elapsedTimerRef.current) {
-            clearInterval(elapsedTimerRef.current);
-            elapsedTimerRef.current = null;
+        } else {
+          const streamOptions: ChatStreamOptions & { workspaceId: string } = {
+            workspaceId: selectedWorkspaceId!,
+            model: selectedModel === 'auto' ? (isImageGenMode ? 'auto-image' : undefined) : selectedModel,
+            documentIds: selectedDocumentIds,
+            ragOnly: chatMode === 'rag_only',
+            llmOnly: chatMode === 'llm_only',
+            hasImage: !!currentImage,
+            imageData: currentImage?.data,
+            imageMimeType: currentImage?.mimeType,
+            imageGenerationMode: isImageGenMode,
+            onProgress: (step, progress, message) => {
+              // Only show progress if we haven't received any content yet
+              if (!currentStreamedContentRef.current) {
+                setProgress(convId!, { step, progress, message: message || `${step}... ${progress}%` });
+              }
+            },
+            onToken: (token) => {
+              clearProgress(convId!); // Hide progress once tokens arrive
+
+              currentStreamedContentRef.current += token;
+              setStream(convId!, currentStreamedContentRef.current);
+
+              // Debug log to verify token reception
+              // console.log('Token:', token, 'Total:', currentStreamedContentRef.current);
+
+              // Update the streaming message in real-time
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: any[] | undefined) =>
+                  old?.map(m => m.id === streamingMsgId ? { ...m, content: currentStreamedContentRef.current } : m) || []
+              );
+            },
+            onMetadata: (metadata) => {
+              finalModel = metadata.model || '';
+              finalCitations = metadata.citations || [];
+              // Update message with metadata + quality scores
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: any[] | undefined) =>
+                  old?.map(m => m.id === streamingMsgId ? {
+                    ...m,
+                    model: finalModel,
+                    displayModel: selectedDisplayModel,
+                    citations: finalCitations,
+                    paragraphCitations: metadata.paragraph_citations,
+                    messageMetadata: metadata,
+                    mode: metadata.mode || chatMode,
+                    imageGenerationMode: metadata.image_generation_mode,
+                    toolCalls: metadata.tool_calls,
+                    quality: metadata.quality,
+                    qualityWarnings: metadata.quality_warnings,
+                    images: metadata.images,
+                    isImageResponse: metadata.is_image_response,
+                  } : m) || []
+              );
+            },
+            onCitations: (citations) => {
+              finalCitations = citations || [];
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: any[] | undefined) =>
+                  old?.map(m => m.id === streamingMsgId ? { ...m, citations: finalCitations } : m) || []
+              );
+            },
+            onSaved: (messageId) => {
+              savedConfirmed = true;
+              confirmedMessageId = messageId;
+              // Keep the optimistic temp message untouched until getMessages()
+              // replaces it with the persisted server message. Updating id/status
+              // here makes the metadata footer render once, then get replaced.
+              void loadGalleryImages();
+            },
+            onError: (message, code) => {
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: any[] | undefined) =>
+                  old?.map(m => m.id === streamingMsgId ? { ...m, content: `Lỗi: ${message}`, status: 'error', isLocalStreaming: false } : m) || []
+              );
+            },
+            onDone: (totalTimeMs) => {
+              // Update message with final latency
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: any[] | undefined) =>
+                  old?.map(m => m.id === streamingMsgId ? { ...m, latencyMs: totalTimeMs } : m) || []
+              );
+              console.log(`⏱️ Stream completed in ${totalTimeMs}ms`);
+            },
+            onQualityWarning: (warning) => {
+              console.warn('⚠️ Quality warning:', warning);
+              // Append warning indicator to the message
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: any[] | undefined) =>
+                  old?.map(m => m.id === streamingMsgId ? {
+                    ...m,
+                    qualityWarnings: [...(m.qualityWarnings || []), warning],
+                  } : m) || []
+              );
+            },
+            onReplaceResponse: (newContent) => {
+              console.log('🔄 Replacing response with validated content');
+              currentStreamedContentRef.current = newContent;
+              setStream(convId!, newContent);
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: any[] | undefined) =>
+                  old?.map(m => m.id === streamingMsgId ? { ...m, content: newContent } : m) || []
+              );
+            },
+            signal: streamController.signal,
+          };
+
+          if (isRegenerating && editTarget) {
+            await apiClient.editMessageStream(convId!, editTarget.id, currentInput, streamOptions);
+          } else {
+            await apiClient.sendMessageStream(convId!, currentInput, streamOptions);
           }
-          setIsStreaming(false);
-          setStreamProgress(null);
-          setStreamingContent('');
-          currentStreamedContentRef.current = '';
+
+          try {
+            const serverMessages = await apiClient.getMessages(convId!);
+            const matchingAssistant = confirmedMessageId
+              ? serverMessages.find((message: any) => String(message.id) === String(confirmedMessageId))
+              : [...serverMessages]
+                .reverse()
+                .find((message: any) =>
+                  message.role === 'assistant' &&
+                  String(message.content || '').trim() === currentStreamedContentRef.current.trim()
+                );
+
+            if (matchingAssistant?.id) {
+              savedConfirmed = true;
+              confirmedMessageId = String(matchingAssistant.id);
+            } else if (!savedConfirmed) {
+              console.warn('Timed out waiting for saved chat message confirmation', { convId });
+            }
+
+            const syncedMessages = serverMessages.map((sm: any) => {
+              if (confirmedMessageId && String(sm.id) === String(confirmedMessageId)) {
+                return {
+                  ...sm,
+                  displayModel: selectedDisplayModel,
+                  status: 'saved' as const,
+                };
+              }
+              return sm;
+            });
+
+            // Replace, do not merge. After edit/regenerate the server is the source of truth;
+            // keeping local optimistic messages is what creates duplicate user bubbles.
+            queryClient.setQueryData(
+              QUERY_KEYS.messages(convId || ''),
+              syncedMessages
+            );
+          } catch (confirmationError) {
+            console.warn('Failed to synchronize saved chat messages', confirmationError);
+          }
+        }
+      } catch (error) {
+        if (streamController.signal.aborted || (error instanceof Error && (error.name === 'AbortError' || error.message.toLowerCase().includes('abort')))) {
+          console.log('Stream aborted by user');
+          queryClient.setQueryData(
+            QUERY_KEYS.messages(convId || ''),
+            (old: any[] | undefined) =>
+              old?.map(m => m.id === streamingMsgId ? {
+                ...m,
+                status: 'saved',
+                content: m.content || (t.chat?.stoppedGenerating || '⏹️ (Đã dừng)')
+              } : m) || []
+          );
+        } else {
+          console.error('Streaming error caught locally:', error);
+          queryClient.setQueryData(
+            QUERY_KEYS.messages(convId || ''),
+            (old: any[] | undefined) =>
+              old?.map(m => m.id === streamingMsgId ? {
+                ...m,
+                content: m.content ? `${m.content}\n\n⚠️ ${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}` : `${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                status: 'error'
+              } : m) || []
+          );
+        }
+      } finally {
+        if (savedConfirmed && confirmedMessageId) {
+          queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(convId || '') });
         }
 
-        // Update conversation message count in cache
+        // Cleanup
+        if (elapsedTimerRef.current) {
+          clearInterval(elapsedTimerRef.current);
+          elapsedTimerRef.current = null;
+        }
+        clearSending(convId!);
+        clearProgress(convId!);
+        clearStream(convId!);
+        clearElapsed(convId!);
+        currentStreamedContentRef.current = '';
+        globalAbortControllers.delete(convId!);
+      }
+
+      // Update conversation message count in cache
+      if (isRegenerating) {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || '') });
+      } else {
         queryClient.setQueryData(
           QUERY_KEYS.conversations(selectedWorkspaceId || ''),
           (old: Conversation[] | undefined) =>
@@ -512,26 +1199,58 @@ export default function Chat() {
         );
       }
     } catch (error) {
-      const errorMessage: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: `Error: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      };
-
-      queryClient.setQueryData(
-        QUERY_KEYS.messages(convId || ''),
-        (old: any[] | undefined) => [...(old || []), errorMessage]
+      const isAbort = (
+        (error instanceof Error && error.name === 'AbortError') ||
+        String(error).toLowerCase().includes('abort') ||
+        (convId && globalAbortControllers.get(convId)?.signal.aborted)
       );
+
+      if (isAbort) {
+        console.log('Outer catch: Stream aborted by user');
+        queryClient.setQueryData(
+          QUERY_KEYS.messages(convId || ''),
+          (old: any[] | undefined) =>
+            old?.map(m => (m.id === streamingMsgId || (confirmedMessageId && m.id === confirmedMessageId)) ? {
+              ...m,
+              status: 'saved',
+              content: m.content || (t.chat?.stoppedGenerating || '⏹️ (Đã dừng)')
+            } : m) || []
+        );
+      } else {
+        const errorMessage: ChatMessage = {
+          id: `temp-${Date.now() + 1}`,
+          role: 'assistant',
+          content: `Error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        };
+
+        queryClient.setQueryData(
+          QUERY_KEYS.messages(convId || ''),
+          (old: any[] | undefined) => [...(old || []), errorMessage]
+        );
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const groupedModels = Array.isArray(models) ? models.reduce((acc, model) => {
-    if (!acc[model.provider]) acc[model.provider] = [];
-    acc[model.provider].push(model);
-    return acc;
-  }, {} as Record<string, AIModel[]>) : {};
+  const filteredModelsForSelect = useMemo(() => {
+    if (!Array.isArray(models)) return [];
+    return models.filter((model) => {
+      if (isImageGenMode) {
+        return model.type === 'image';
+      } else {
+        return model.type === 'text' || model.type === 'thinking';
+      }
+    });
+  }, [models, isImageGenMode]);
+
+  const groupedModels = useMemo(() => {
+    return filteredModelsForSelect.reduce((acc, model) => {
+      if (!acc[model.provider]) acc[model.provider] = [];
+      acc[model.provider].push(model);
+      return acc;
+    }, {} as Record<string, AIModel[]>);
+  }, [filteredModelsForSelect]);
 
   const toggleCategory = (categoryId: string) => {
     setSelectAllDocs(false);
@@ -557,13 +1276,21 @@ export default function Chat() {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file');
+      pushToast({
+        type: 'error',
+        message: t.chat?.invalidImageType || 'Please select an image file',
+      });
+      e.target.value = '';
       return;
     }
 
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
-      alert('Image size must be less than 10MB');
+      pushToast({
+        type: 'error',
+        message: t.chat?.imageTooLarge || 'Image size must be less than 10MB',
+      });
+      e.target.value = '';
       return;
     }
 
@@ -596,60 +1323,104 @@ export default function Chat() {
       <div className="w-1/4 min-w-[180px] max-w-[260px] flex flex-col rounded-xl border border-border bg-card/50 overflow-hidden">
         {/* Sidebar Header */}
         <div className="p-2 border-b border-border bg-muted/30">
-          <div className="flex gap-2">
-            <button
-              onClick={handleNewConversation}
-              className="flex-1 flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
-              title={t.chat?.newChat || 'New Chat'}
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-              </svg>
-              <span className="hidden sm:inline">New Chat</span>
-            </button>
+          {viewingArchived ? (
+            <div className="flex items-center justify-between px-1.5 py-1">
+              <span className="text-sm font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 animate-pulse">
+                <Archive className="w-3.5 h-3.5" />
+                {t.chat?.archiveBox || 'Hộp lưu trữ'}
+              </span>
+              <button
+                onClick={() => setViewingArchived(false)}
+                className="text-xs font-semibold bg-background hover:bg-muted border border-border px-2 py-0.5 rounded transition shadow-sm"
+              >
+                {t.common?.back || 'Quay lại'}
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <button
+                onClick={handleNewConversation}
+                className="flex-1 h-8 flex items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 shadow-sm px-2.5"
+                title={t.chat?.newChat || 'New Chat'}
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                <span className="hidden sm:inline">New Chat</span>
+              </button>
 
-            {/* Search Toggle Button */}
-            <button
-              onClick={() => {
-                if (!selectedWorkspaceId) return;
-                setShowSearchPanel(!showSearchPanel);
-                if (showMemorySidebar) setShowMemorySidebar(false);
-              }}
-              disabled={!selectedWorkspaceId}
-              title={!selectedWorkspaceId ? "Select a conversation first" : "Search"}
-              className={`w-10 flex items-center justify-center rounded-lg border transition ${showSearchPanel
-                ? 'border-primary bg-primary/10 text-primary'
-                : !selectedWorkspaceId
-                  ? 'opacity-50 cursor-not-allowed bg-muted border-border'
-                  : 'border-border bg-background hover:bg-muted'
-                }`}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </button>
+              {/* Image Gallery Toggle Button */}
+              <button
+                onClick={() => {
+                  if (!selectedWorkspaceId) return;
+                  const nextVal = !showImageGallery;
+                  setShowImageGallery(nextVal);
+                  if (nextVal) {
+                    setShowSearchPanel(false);
+                    setShowMemorySidebar(false);
+                  }
+                }}
+                disabled={!selectedWorkspaceId}
+                title={t.chat?.imageGallery || "Thư viện ảnh"}
+                className={`w-8 h-8 flex items-center justify-center rounded-lg border transition ${showImageGallery
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border bg-background hover:bg-muted text-muted-foreground'
+                  }`}
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+              </button>
 
-            {/* Memory Toggle Button */}
-            <button
-              onClick={() => {
-                setShowMemorySidebar(!showMemorySidebar);
-                if (showSearchPanel) setShowSearchPanel(false);
-              }}
-              className={`w-10 flex items-center justify-center rounded-lg border transition ${showMemorySidebar
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border bg-background hover:bg-muted'
-                }`}
-              title="Memory"
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 2a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M12 15v7M8 22h8M15 9a5 5 0 0 1 5 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a5 5 0 0 1 5-5" />
-              </svg>
-            </button>
-          </div>
+              {/* Search Toggle Button */}
+              <button
+                onClick={() => {
+                  if (!selectedWorkspaceId) return;
+                  const nextVal = !showSearchPanel;
+                  setShowSearchPanel(nextVal);
+                  if (nextVal) {
+                    setShowImageGallery(false);
+                    setShowMemorySidebar(false);
+                  }
+                }}
+                disabled={!selectedWorkspaceId}
+                title={!selectedWorkspaceId ? "Select a conversation first" : "Search"}
+                className={`w-8 h-8 flex items-center justify-center rounded-lg border transition ${showSearchPanel
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : !selectedWorkspaceId
+                    ? 'opacity-50 cursor-not-allowed bg-muted border-border'
+                    : 'border-border bg-background hover:bg-muted text-muted-foreground'
+                  }`}
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </button>
+
+              {/* Memory Toggle Button */}
+              <button
+                onClick={() => {
+                  const nextVal = !showMemorySidebar;
+                  setShowMemorySidebar(nextVal);
+                  if (nextVal) {
+                    setShowImageGallery(false);
+                    setShowSearchPanel(false);
+                  }
+                }}
+                className={`w-8 h-8 flex items-center justify-center rounded-lg border transition ${showMemorySidebar
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border bg-background hover:bg-muted text-muted-foreground'
+                  }`}
+                title="Memory"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 2a3 3 0 0 0-3 3v4a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z M12 15v7M8 22h8M15 9a5 5 0 0 1 5 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a5 5 0 0 1 5-5" />
+                </svg>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Conversation List */}
-        <div className="flex-1 overflow-y-auto p-2 pr-1.5 space-y-1 conversation-scrollbar">
+        <div className="flex-1 overflow-y-auto p-2 pr-1.5 space-y-1.5 conversation-scrollbar">
           {loadingConversations ? (
             <div className="flex items-center justify-center py-8">
               <svg className="h-5 w-5 animate-spin text-muted-foreground" viewBox="0 0 24 24" fill="none">
@@ -658,39 +1429,165 @@ export default function Chat() {
               </svg>
             </div>
           ) : conversations.length === 0 ? (
-            <div className="text-center py-8 text-sm text-muted-foreground">
+            <div className="text-center py-8 text-xs text-muted-foreground">
               <svg className="mx-auto h-8 w-8 opacity-50 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
               </svg>
-              <p>{t.chat?.noConversations || 'No conversations yet'}</p>
+              <p>{viewingArchived ? 'Không có cuộc trò chuyện đã lưu trữ' : (t.chat?.noConversations || 'No conversations yet')}</p>
             </div>
           ) : (
             conversations.map(conv => (
               <div
                 key={conv.id}
                 onClick={() => handleSelectConversation(conv.id)}
-                className={`group flex items-center justify-between rounded-lg px-3 py-2 cursor-pointer transition ${currentConversationId === conv.id
+                className={`group relative flex flex-col rounded-lg px-3 py-2 cursor-pointer transition ${currentConversationId === conv.id
                   ? 'bg-primary/10 text-primary'
                   : 'hover:bg-muted'
-                  }`}
+                  } ${conv.isPinned ? 'border-l-2 border-primary/70 bg-primary/5' : ''}`}
               >
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{conv.title || 'Untitled'}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {conv.messageCount || 0} {t.chat?.messagesCount || 'messages'}
-                  </p>
+                <div className="flex items-start justify-between w-full">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold truncate leading-snug">{conv.title || 'Untitled'}</p>
+                    <p className="text-xs text-muted-foreground/80 mt-0.5">
+                      {conv.messageCount || 0} {t.chat?.messagesCount || 'messages'} · {formatChatDate(conv.updatedAt || conv.createdAt)}
+                    </p>
+                  </div>
+
+                  {/* Actions Toolbar */}
+                  <div className="flex items-center gap-0.5 ml-1" onClick={(e) => e.stopPropagation()}>
+                    {/* Pin/Unpin */}
+                    <button
+                      onClick={(e) => handleTogglePin(conv, e)}
+                      className={`p-1 rounded hover:bg-muted-foreground/10 transition ${conv.isPinned
+                        ? 'text-primary opacity-100'
+                        : 'opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary'
+                        }`}
+                      title={conv.isPinned ? (t.chat?.unpin || 'Bỏ ghim') : (t.chat?.pin || 'Ghim')}
+                    >
+                      <Pin className={`h-3 w-3 ${conv.isPinned ? 'fill-primary' : ''}`} />
+                    </button>
+
+                    {/* Archive/Unarchive */}
+                    <button
+                      onClick={(e) => handleToggleArchive(conv, e)}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 text-muted-foreground hover:text-amber-500 transition"
+                      title={conv.isArchived ? (t.chat?.unarchive || 'Hủy lưu trữ') : (t.chat?.archive || 'Lưu trữ')}
+                    >
+                      <Archive className="h-3 w-3" />
+                    </button>
+
+                    {/* Open in Bubble */}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        useBubbleStore.getState().openBubble({
+                          conversationId: conv.id,
+                          workspaceId: selectedWorkspaceId || '',
+                          title: conv.title || 'Chat',
+                          model: selectedModel,
+                          mode: chatMode,
+                        });
+                      }}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 text-muted-foreground hover:text-blue-500 transition"
+                      title={t.chat?.openInBubble || 'Mở trong bong bóng'}
+                    >
+                      <MessageSquare className="h-3 w-3" />
+                    </button>
+
+                    {/* Delete */}
+                    <button
+                      onClick={(e) => handleDeleteConversation(conv.id, e)}
+                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition"
+                      title={t.common?.delete || 'Xóa'}
+                    >
+                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
-                <button
-                  onClick={(e) => handleDeleteConversation(conv.id, e)}
-                  className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/20 hover:text-destructive transition"
-                >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
+
+                {/* Note Area */}
+                <div className="w-full mt-1.5 border-t border-border/20 pt-1">
+                  {editingNoteId === conv.id ? (
+                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="text"
+                        value={noteInput}
+                        onChange={(e) => setNoteInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') saveConversationNote(conv.id);
+                          if (e.key === 'Escape') setEditingNoteId(null);
+                        }}
+                        className="flex-1 rounded border border-primary/30 bg-background px-1.5 py-0.5 text-xs outline-none text-foreground"
+                        placeholder={t.chat?.addNotePlaceholder || 'Thêm ghi chú...'}
+                        autoFocus
+                      />
+                      <button
+                        onClick={() => saveConversationNote(conv.id)}
+                        className="p-0.5 text-green-600 hover:bg-green-100 rounded transition"
+                      >
+                        <Check className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => setEditingNoteId(null)}
+                        className="p-0.5 text-muted-foreground hover:bg-muted rounded transition"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <p
+                      onClick={(e) => startEditingNote(conv, e)}
+                      className="text-xs text-muted-foreground/65 truncate hover:text-foreground cursor-pointer flex items-center gap-1 transition"
+                      title={conv.note || (t.chat?.addNote || 'Thêm ghi chú')}
+                    >
+                      <span className="opacity-70">📝</span>
+                      <span className="italic truncate">{conv.note || `+ ${t.chat?.addNotePlaceholder || 'Thêm ghi chú...'}`}</span>
+                    </p>
+                  )}
+                </div>
+
+                {/* Delete Confirmation Popover */}
+                {deleteConvPopoverId === conv.id && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setDeleteConvPopoverId(null); }} />
+                    <div className="absolute left-0 right-0 top-full z-50 mt-1 p-2.5 rounded-xl border border-destructive/30 bg-card shadow-lg animate-in fade-in slide-in-from-top-1 duration-200" onClick={(e) => e.stopPropagation()}>
+                      <p className="text-xs text-muted-foreground mb-2">{t.chat?.confirmDelete || 'Delete this conversation?'}</p>
+                      <div className="flex gap-1.5">
+                        <button
+                          onClick={(e) => { e.stopPropagation(); confirmDeleteConversation(conv.id); }}
+                          className="flex-1 px-2 py-1 text-xs font-semibold rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 transition shadow-sm"
+                        >
+                          {t.common?.delete || 'Delete'}
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setDeleteConvPopoverId(null); }}
+                          className="flex-1 px-2 py-1 text-xs font-semibold rounded-lg border border-border bg-background hover:bg-muted transition"
+                        >
+                          {t.common?.cancel || 'Cancel'}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             ))
           )}
+        </div>
+
+        {/* Sidebar Footer - Archive toggle */}
+        <div className="p-2 border-t border-border bg-muted/20">
+          <button
+            onClick={() => setViewingArchived(!viewingArchived)}
+            className={`w-full flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold border transition shadow-sm ${viewingArchived
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20'
+              : 'bg-background border-border hover:bg-muted text-muted-foreground hover:text-foreground'
+              }`}
+          >
+            <FolderArchive className="w-3.5 h-3.5" />
+            <span>{viewingArchived ? (t.chat?.backToMessages || 'Quay lại tin nhắn') : (t.chat?.viewArchive || 'Xem lưu trữ')}</span>
+          </button>
         </div>
       </div>
 
@@ -700,15 +1597,15 @@ export default function Chat() {
         <div className="mb-2 flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold">{t.chat?.title || 'Chat'}</h1>
-            <p className="text-xs text-muted-foreground">{t.chat?.subtitle || 'Ask questions about your documents'}</p>
+            <p className="text-sm text-muted-foreground">{t.chat?.subtitle || 'Ask questions about your documents'}</p>
           </div>
 
           <div className="flex items-center gap-2">
             {/* Chat Mode Selector */}
-            <div className="relative">
+            <div className="relative" ref={modeSelectorRef}>
               <button
                 onClick={toggleModeSelector}
-                className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs transition hover:bg-muted"
+                className="flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-sm transition hover:bg-muted whitespace-nowrap"
               >
                 <span>{currentMode.icon}</span>
                 <span className="hidden sm:inline">{currentMode.label}</span>
@@ -718,18 +1615,33 @@ export default function Chat() {
               </button>
 
               {showModeSelector && (
-                <div className="absolute left-0 top-full z-20 mt-1 w-64 rounded-xl border border-border bg-background p-2 shadow-lg">
+                <div className="absolute left-0 top-full z-20 mt-1 w-56 rounded-xl border border-border bg-background p-1.5 shadow-lg">
                   {chatModes.map(mode => (
                     <button
                       key={mode.id}
-                      onClick={() => { setChatMode(mode.id); setShowModeSelector(false); }}
-                      className={`flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left transition ${chatMode === mode.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
+                      onClick={() => {
+                        setChatMode(mode.id);
+                        setShowModeSelector(false);
+                        if (mode.id === 'llm_only') {
+                          setCurrentConversationId(null);
+                        } else {
+                          const lastConvId = localStorage.getItem(getLastConversationKey(selectedWorkspaceId!));
+                          if (lastConvId && conversations.some(c => c.id === lastConvId)) {
+                            setCurrentConversationId(lastConvId);
+                          } else if (conversations.length > 0) {
+                            setCurrentConversationId(conversations[0].id);
+                          } else {
+                            setCurrentConversationId(null);
+                          }
+                        }
+                      }}
+                      className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-1.5 text-left transition ${chatMode === mode.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
                         }`}
                     >
-                      <span className="text-base">{mode.icon}</span>
+                      <span className="text-sm">{mode.icon}</span>
                       <div>
-                        <p className="text-sm font-medium">{mode.label}</p>
-                        <p className="text-xs text-muted-foreground">{mode.description}</p>
+                        <p className="text-sm font-semibold">{mode.label}</p>
+                        <p className="text-xs text-muted-foreground leading-tight">{mode.description}</p>
                       </div>
                     </button>
                   ))}
@@ -739,10 +1651,10 @@ export default function Chat() {
 
             {/* Category Filter - Only show when not in LLM only mode */}
             {chatMode !== 'llm_only' && (
-              <div className="relative">
+              <div className="relative" ref={categorySelectorRef}>
                 <button
                   onClick={toggleCategorySelector}
-                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${!selectAllDocs && selectedCategoryIds.length > 0
+                  className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-sm transition whitespace-nowrap ${!selectAllDocs && selectedCategoryIds.length > 0
                     ? 'border-primary bg-primary/10 text-primary'
                     : 'border-border bg-background hover:bg-muted'
                     }`}
@@ -762,18 +1674,26 @@ export default function Chat() {
                 {showCategorySelector && (
                   <div className="absolute right-0 top-full z-10 mt-1 w-72 rounded-xl border border-border bg-background p-3 shadow-lg">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {t.chat?.filterByCategory || 'Filter by category'}
+                      <span className="text-xs sm:text-sm font-semibold text-muted-foreground">
+                        {t.chat?.filterByCategory || 'Lọc theo danh mục'}
                       </span>
+                      {selectedCategoryIds.length > 0 && (
+                        <button
+                          onClick={() => setSelectedCategoryIds([])}
+                          className="text-xs text-primary hover:underline font-bold"
+                        >
+                          {t.chat?.clearFilters || 'Xóa bộ lọc'}
+                        </button>
+                      )}
                     </div>
 
                     {/* All Documents Option */}
                     <button
                       onClick={handleSelectAll}
-                      className={`mb-2 flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectAllDocs ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
+                      className={`mb-1.5 flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition ${selectAllDocs ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
                         }`}
                     >
-                      <span>{t.chat?.allDocuments || 'All documents'}</span>
+                      <span className="font-semibold">{t.chat?.allDocuments || 'Tất cả tài liệu'}</span>
                       {selectAllDocs && (
                         <svg className="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -789,14 +1709,14 @@ export default function Chat() {
                             <button
                               key={category.id}
                               onClick={() => toggleCategory(category.id)}
-                              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedCategoryIds.includes(category.id)
+                              className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition ${selectedCategoryIds.includes(category.id)
                                 ? 'bg-primary/10 text-primary'
                                 : 'hover:bg-muted'
                                 }`}
                             >
                               <span className="flex items-center gap-2">
                                 <span
-                                  className="w-3 h-3 rounded-sm flex-shrink-0"
+                                  className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
                                   style={{ backgroundColor: category.color || '#6366f1' }}
                                 />
                                 {category.name}
@@ -814,20 +1734,22 @@ export default function Chat() {
 
 
             {/* Model Selector */}
-            <div className="relative">
+            <div className="relative" ref={modelSelectorRef}>
               <button
-                onClick={toggleModelSelector}
-                className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs transition hover:bg-muted"
+                onClick={() => setShowModelSelector(!showModelSelector)}
+                className="flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-sm transition hover:bg-muted whitespace-nowrap min-w-0"
               >
-                <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-                <span className="hidden sm:inline max-w-[100px] truncate">
+                <span className="font-semibold truncate max-w-[120px] sm:max-w-[150px] block" title={
+                  selectedModel === 'auto'
+                    ? (t.chat?.modelAuto || 'Tự động (Auto)')
+                    : models.find(m => m.id === selectedModel)?.name || selectedModel
+                }>
                   {selectedModel === 'auto'
-                    ? 'Auto'
+                    ? (t.chat?.modelAuto || 'Tự động (Auto)')
                     : models.find(m => m.id === selectedModel)?.name || selectedModel
                   }
                 </span>
+                <ChevronDown className="h-3 w-3 opacity-60 flex-shrink-0" />
               </button>
 
               {showModelSelector && (
@@ -835,7 +1757,7 @@ export default function Chat() {
                   {/* Auto option */}
                   <button
                     onClick={() => { setSelectedModel('auto'); setShowModelSelector(false); }}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${selectedModel === 'auto' ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition ${selectedModel === 'auto' ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
                       }`}
                   >
                     <span>✨ Auto</span>
@@ -848,31 +1770,55 @@ export default function Chat() {
 
                   <div className="my-2 border-t border-border" />
 
-                  {/* Grouped models */}
+                  {/* Grouped models or Flat list based on Image Gen Mode */}
                   <div className="max-h-64 overflow-y-auto">
-                    {Object.entries(groupedModels).map(([provider, providerModels]) => (
-                      <div key={provider} className="mb-2">
-                        <div className="px-3 py-1 text-[10px] font-semibold text-muted-foreground uppercase">{provider}</div>
-                        {providerModels.map(model => (
-                          <button
-                            key={model.id}
-                            onClick={() => { if (model.available) { setSelectedModel(model.id); setShowModelSelector(false); } }}
-                            disabled={!model.available}
-                            className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-xs transition ${selectedModel === model.id
-                              ? 'bg-primary/10 text-primary'
-                              : model.available
-                                ? 'hover:bg-muted'
-                                : 'opacity-50 cursor-not-allowed'
-                              }`}
-                          >
-                            <span className="truncate">{model.name}</span>
-                            {model.quota !== undefined && (
-                              <span className="text-[10px] text-muted-foreground">{model.quota}%</span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    ))}
+                    {isImageGenMode ? (
+                      filteredModelsForSelect.map(model => (
+                        <button
+                          key={model.id}
+                          onClick={() => { if (model.available) { setSelectedModel(model.id); setShowModelSelector(false); } }}
+                          disabled={!model.available}
+                          className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm transition ${selectedModel === model.id
+                            ? 'bg-primary/10 text-primary'
+                            : model.available
+                              ? 'hover:bg-muted'
+                              : 'opacity-50 cursor-not-allowed'
+                            }`}
+                        >
+                          <div className="flex flex-col items-start text-left min-w-0">
+                            <span className="font-medium text-sm leading-normal truncate max-w-[170px]" title={model.name}>{model.name}</span>
+                            <span className="text-[10px] text-muted-foreground uppercase leading-none mt-0.5">{model.provider}</span>
+                          </div>
+                          {model.quota !== undefined && (
+                            <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{model.quota}%</span>
+                          )}
+                        </button>
+                      ))
+                    ) : (
+                      Object.entries(groupedModels).map(([provider, providerModels]) => (
+                        <div key={provider} className="mb-2">
+                          <div className="px-3 py-1 text-xs font-bold text-muted-foreground uppercase">{provider}</div>
+                          {providerModels.map(model => (
+                            <button
+                              key={model.id}
+                              onClick={() => { if (model.available) { setSelectedModel(model.id); setShowModelSelector(false); } }}
+                              disabled={!model.available}
+                              className={`flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm transition ${selectedModel === model.id
+                                ? 'bg-primary/10 text-primary'
+                                : model.available
+                                  ? 'hover:bg-muted'
+                                  : 'opacity-50 cursor-not-allowed'
+                                }`}
+                            >
+                              <span className="truncate max-w-[170px] font-medium text-sm" title={model.name}>{model.name}</span>
+                              {model.quota !== undefined && (
+                                <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{model.quota}%</span>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -883,7 +1829,7 @@ export default function Chat() {
 
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-card/50 p-3 pr-2 chat-scrollbar">
-          {messages.length === 0 ? (
+          {displayedMessages.length === 0 ? (
             <div className="flex h-full items-center justify-center text-muted-foreground">
               <div className="text-center">
                 <svg className="mx-auto h-12 w-12 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -894,119 +1840,248 @@ export default function Chat() {
             </div>
           ) : (
             <div className="space-y-4">
-              {messages.map((msg) => (
-                <div key={msg.id} className={`flex group ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} max-w-[85%]`}>
-                    <div className={`relative w-full rounded-2xl px-4 py-3 break-words ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`} style={{ wordWrap: 'break-word', overflowWrap: 'break-word' }}>
-                      {/* Copy button */}
-                      <MessageActions content={msg.content} role={msg.role} />
+              {displayedMessages.map((msg) => {
+                const editDraft = msg.role === 'user' && editingMessage?.id === msg.id ? editingMessage : null;
+                const isEditingThisMessage = Boolean(editDraft);
 
-                      {/* Display attached image for user messages */}
-                      {msg.role === 'user' && msg.attachedImage && (
-                        <div className="mb-2 overflow-hidden rounded-lg">
-                          <img
-                            src={msg.attachedImage}
-                            alt="Attached"
-                            className="max-w-full max-h-32 object-contain"
-                          />
-                        </div>
-                      )}
-
-                      {/* Thinking indicator for streaming - shown INSTEAD of content when empty */}
-                      {msg.role === 'assistant' && msg.content === '' && isStreaming ? (
-                        <div className="flex items-center gap-3 py-2">
-                          <div className="flex space-x-1">
-                            <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                            <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                            <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                return (
+                  <div id={`message-${msg.id}`} key={msg.id} className={`flex group ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    <div className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} max-w-[85%] min-w-0`}>
+                      <div className={`relative w-full rounded-2xl px-4 py-3 break-words ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'} min-w-0`} style={{ wordWrap: 'break-word', overflowWrap: 'break-word' }}>
+                        {/* Display attached image for user messages */}
+                        {msg.role === 'user' && (msg.attachedImage || (currentConversationId && sessionStorage.getItem(`msg_img_${currentConversationId}_${msg.content}`))) && (
+                          <div className="mb-2 overflow-hidden rounded-lg cursor-pointer" onClick={(e) => {
+                            e.stopPropagation();
+                            const src = msg.attachedImage || sessionStorage.getItem(`msg_img_${currentConversationId!}_${msg.content}`);
+                            if (src) setLightboxUrl(src);
+                          }}>
+                            <img
+                              src={msg.attachedImage || sessionStorage.getItem(`msg_img_${currentConversationId!}_${msg.content}`)!}
+                              alt="Attached"
+                              className="max-w-full max-h-32 object-contain hover:opacity-80 transition-opacity"
+                            />
                           </div>
-                          <span className="text-sm text-muted-foreground">
-                            {streamProgress?.message || '🤔 Đang suy nghĩ...'} ({elapsedTime}s)
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="text-sm space-y-1 w-full" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'break-word', wordBreak: 'normal' }}>
-                          {msg.content.split('\n').map((line, idx) => {
-                            // Bold text: **text**
-                            if (line.includes('**')) {
-                              const parts = line.split(/(\*\*.*?\*\*)/g);
-                              return (
-                                <p key={idx} className="leading-normal">
-                                  {parts.map((part, i) =>
-                                    part.startsWith('**') && part.endsWith('**') ? (
-                                      <strong key={i}>{part.slice(2, -2)}</strong>
-                                    ) : (
-                                      <span key={i}>{part}</span>
-                                    )
-                                  )}
-                                </p>
-                              );
-                            }
-                            // Bullet points: * text or - text
-                            if (line.match(/^\s*[\*\-]\s+/)) {
-                              return (
-                                <p key={idx} className="pl-4 leading-normal">
-                                  • {line.replace(/^\s*[\*\-]\s+/, '')}
-                                </p>
-                              );
-                            }
-                            // Numbered lists: 1. text
-                            if (line.match(/^\s*\d+\.\s+/)) {
-                              return <p key={idx} className="pl-4 leading-normal">{line}</p>;
-                            }
-                            // Headers: ## text
-                            if (line.startsWith('##')) {
-                              return <h3 key={idx} className="font-semibold mt-2 mb-1">{line.replace(/^#+\s*/, '')}</h3>;
-                            }
-                            // Regular text
-                            return line ? <p key={idx} className="leading-normal">{line}</p> : <br key={idx} />;
-                          })}
-                        </div>
-                      )}
+                        )}
 
-                      {/* Display generated images */}
-                      {msg.isImageResponse && msg.images && msg.images.length > 0 && (
-                        <div className="mt-3 grid gap-2">
-                          {msg.images.map((img, idx) => (
-                            <div key={idx} className="overflow-hidden rounded-lg">
-                              <img
-                                src={`data:image/png;base64,${img}`}
-                                alt={`Generated image ${idx + 1}`}
-                                className="max-w-full max-h-48 object-contain"
-                              />
+                        {/* Thinking indicator for streaming - shown INSTEAD of content when empty */}
+                        {msg.role === 'assistant' && msg.content === '' && isStreaming ? (
+                          <div className="flex items-center gap-3 py-2">
+                            <div className="flex space-x-1">
+                              <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                              <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                              <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
                             </div>
-                          ))}
+                            <span className="text-sm text-muted-foreground">
+                              {streamProgress?.message || 'Đang suy nghĩ...'} ({elapsedTime}s)
+                            </span>
+                          </div>
+                        ) : isEditingThisMessage ? (
+                          <div className="space-y-2">
+                            <textarea
+                              value={editDraft?.content || ''}
+                              onChange={(event) => editDraft && setEditingMessage({ id: editDraft.id, content: event.target.value })}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                                  event.preventDefault();
+                                  submitEditedMessage();
+                                }
+                                if (event.key === 'Escape') {
+                                  event.preventDefault();
+                                  cancelEditingMessage();
+                                }
+                              }}
+                              className="min-h-[88px] w-full resize-none rounded-xl border border-primary/30 bg-background px-3 py-2 text-sm leading-relaxed text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                              autoFocus
+                            />
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={cancelEditingMessage}
+                                className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                                {t.common?.cancel || 'Há»§y'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={submitEditedMessage}
+                                disabled={!editDraft?.content.trim() || isLoading}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50 shadow-sm"
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                                {t.common?.save || 'Lưu'}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          msg.role === 'assistant' ? (
+                            <MessageContent
+                              content={msg.content}
+                              citations={normalizeCitations(msg.citations)}
+                              paragraphCitations={msg.paragraphCitations}
+                              onCitationClick={(citation) => {
+                                setSelectedCitation(citation);
+                                setModalCitations(normalizeCitations(msg.citations));
+                              }}
+                            />
+                          ) : (
+                            <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                              {msg.content}
+                            </div>
+                          )
+                        )}
+
+                        {/* Display generated images */}
+                        {msg.isImageResponse && msg.images && msg.images.length > 0 && (
+                          <div className="mt-3 grid gap-2">
+                            {msg.images.map((img, idx) => {
+                              const fullImgUrl = img.startsWith('data:') || img.startsWith('http') ? img : `data:image/png;base64,${img}`;
+                              return (
+                                <div 
+                                  key={idx} 
+                                  className="overflow-hidden rounded-lg cursor-pointer"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLightboxUrl(fullImgUrl);
+                                  }}
+                                >
+                                  <img
+                                    src={fullImgUrl}
+                                    alt={`Generated image ${idx + 1}`}
+                                    className="max-w-full max-h-48 object-contain hover:opacity-85 transition-opacity"
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Token Usage Display - Hidden by default, can enable for debugging */}
+                      </div>
+
+                      {msg.role === 'assistant' && msg.status !== 'pending' && (() => {
+                        if (msg.isLocalStreaming) return null;
+                        const hasStableMetadata = Boolean(
+                          msg.messageMetadata ||
+                          msg.latencyMs ||
+                          msg.tokenUsage ||
+                          (msg.citations && msg.citations.length > 0)
+                        );
+                        if (!hasStableMetadata) return null;
+                        const normalizedSources = normalizeCitations(msg.citations);
+                        const sourceCount = normalizedSources.length > 0
+                          ? getDisplayCitations(msg.content, normalizedSources).displayCitations.length
+                          : 0;
+                        const tokenTotal = getTokenTotal(msg);
+                        const latency = formatLatency(msg.latencyMs);
+                        const visibleModel = getVisibleModel(msg);
+                        const internalMetadata = getInternalMetadata(msg);
+                        const modeLabel = getModeLabel(msg);
+                        const cacheHit = Boolean(msg.messageMetadata?.cache?.hit);
+                        const internalLabel = internalMetadata?.label === 'source'
+                          ? (t.chat.sourceLabel || 'Nguồn')
+                          : internalMetadata?.label === 'route'
+                            ? (t.chat.routeLabel || 'Luồng')
+                            : (t.chat.processingLabel || 'Xử lý');
+                        const metadataItems = [
+                          modeLabel,
+                          cacheHit ? 'Cached' : null,
+                          visibleModel ? `${t.chat.model}: ${visibleModel}` : null,
+                          internalMetadata ? `${internalLabel}: ${internalMetadata.value}` : null,
+                          tokenTotal ? `Tokens: ${tokenTotal}` : null,
+                          latency ? `${t.chat.timeLabel}: ${latency}` : null,
+                          sourceCount > 0 ? `${t.chat.citationsLabel}: ${sourceCount}` : null,
+                        ].filter(Boolean);
+
+                        if (metadataItems.length === 0) return null;
+                        return (
+                          <div className="mt-1 px-1 text-xs leading-5 text-muted-foreground">
+                            {metadataItems.join(' · ')}
+                          </div>
+                        );
+                      })()}
+
+                      {msg.role === 'user' && !isEditingThisMessage && currentConversationId && (
+                        <div className="mt-1 flex items-center gap-1 px-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleEditUserMessage(msg)}
+                            disabled={isStreaming}
+                            className={`p-1.5 rounded-lg text-muted-foreground transition ${isStreaming ? 'opacity-40 cursor-not-allowed' : 'hover:bg-muted hover:text-foreground'}`}
+                            title={isStreaming ? "Đang suy nghĩ, không thể sửa" : (t.common?.edit || 'Chỉnh sửa')}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleUserCopy(msg.id, msg.content)}
+                            className="p-1.5 rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                            title={t.chat?.feedbackCopy || 'Sao chép'}
+                          >
+                            {userCopiedId === msg.id ? (
+                              <Check className="h-3.5 w-3.5 text-green-600 animate-in zoom-in-50 duration-200" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
                         </div>
                       )}
 
-                      {/* Token Usage Display - Hidden by default, can enable for debugging */}
-                      {/* Citation Note - New unified component */}
-                      {msg.role === 'assistant' && !msg.isImageResponse && (
-                        <CitationNote
-                          messageId={msg.id}
-                          contentLength={msg.content?.length || 0}
-                          citations={msg.citations}
-                          model={msg.model}
-                          latencyMs={msg.latencyMs}
-                          mode={msg.mode}
-                          isGrounded={msg.isGrounded}
-                        />
+                      {/* Feedback Buttons & Collapsible Citations - Below bubble */}
+                      {msg.role === 'assistant' && (
+                        <div className="flex items-center gap-2 mt-1 px-1 opacity-100 transition-opacity">
+                          <FeedbackButtons
+                            messageId={msg.id}
+                            conversationId={currentConversationId!}
+                            content={msg.content}
+                            isStreaming={isStreaming && msg.status === 'pending'}
+                          />
+                          <SpeakerButton
+                            content={msg.content}
+                            disabled={isStreaming && msg.status === 'pending'}
+                          />
+                          {(() => {
+                            const normalized = normalizeCitations(msg.citations);
+                            if (normalized.length === 0) return null;
+                            const { parsedCitations, displayCitations } = getDisplayCitations(msg.content, normalized);
+                            if (displayCitations.length === 0) return null;
+
+                            return (
+                              <CollapsibleCitations
+                                citations={displayCitations}
+                                label={parsedCitations.length > 0 ? t.chat.referenceDocs : t.chat.retrievedSources}
+                                iconOnly={true}
+                                onCitationClick={(index) => {
+                                  const parsed = parsedCitations[index - 1];
+                                  if (parsed) {
+                                    setSelectedCitation(parsed);
+                                    setModalCitations(parsed.citationData ? normalized : displayCitations);
+                                    return;
+                                  }
+
+                                  const citation = displayCitations[index - 1];
+                                  if (citation) {
+                                    setSelectedCitation({
+                                      index,
+                                      originalText: citation.page_number
+                                        ? `[${citation.document_title}, ${t.chat.pageLabel?.toLowerCase() || 'trang'} ${citation.page_number}]`
+                                        : `[${citation.document_title}]`,
+                                      documentTitle: citation.document_title,
+                                      pageNumber: validPageNumber(citation.page_number) ?? null,
+                                      citationData: citation,
+                                    });
+                                    setModalCitations(displayCitations);
+                                  }
+                                }}
+                              />
+                            );
+                          })()}
+                        </div>
                       )}
                     </div>
-
-                    {/* Feedback Buttons - Below bubble */}
-                    {msg.role === 'assistant' && !msg.isImageResponse && (
-                      <div className="flex items-center gap-2 mt-1 px-1 opacity-100 transition-opacity">
-                        <FeedbackButtons
-                          messageId={msg.id}
-                          conversationId={currentConversationId!}
-                          content={msg.content}
-                        />
-                      </div>
-                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
               <div ref={messagesEndRef} />
             </div>
           )}
@@ -1014,6 +2089,20 @@ export default function Chat() {
 
         {/* Input Area */}
         <div className="mt-3">
+          {latestUserWithoutAssistant && (
+            <div className="mb-2 flex items-center justify-between rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-sm font-medium">
+              <span className="text-yellow-700 dark:text-yellow-300">
+                {t.chat.lastMessageNoAnswer || 'Tin nhắn cuối chưa có câu trả lời.'}
+              </span>
+              <button
+                onClick={handleRetryLastUserMessage}
+                className="inline-flex items-center gap-1 rounded-md border border-yellow-500/40 px-2.5 py-1 text-xs text-yellow-700 transition hover:bg-yellow-500/10 dark:text-yellow-300 font-semibold"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t.chat.resend || 'Gửi lại'}
+              </button>
+            </div>
+          )}
           {/* Image preview */}
           {imageAttachment && (
             <div className="mb-2 flex items-start gap-2">
@@ -1045,33 +2134,117 @@ export default function Chat() {
               className="hidden"
             />
 
-            {/* Image upload button */}
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isLoading}
-              className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm transition hover:bg-muted disabled:opacity-50"
-              title={t.chat?.attachImage || 'Attach image'}
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </button>
+            {/* Plus button with rich Popover */}
+            <div className="relative" ref={uploadPopoverRef}>
+              <button
+                onClick={toggleUploadPopover}
+                disabled={isLoading || Boolean(editingMessage)}
+                className={`rounded-xl border border-border bg-background px-3 py-2 text-sm transition hover:bg-muted disabled:opacity-50 ${
+                  showUploadPopover ? 'border-primary bg-primary/5 text-primary' : ''
+                }`}
+                title={t.chat?.plusTooltip || "Thêm tài liệu, ảnh hoặc tạo ảnh"}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+
+              {showUploadPopover && (
+                <div className="absolute bottom-full left-0 z-50 mb-2 w-56 rounded-xl border border-border bg-background p-1.5 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200">
+                  {/* Upload Document / File */}
+                  <button
+                    onClick={() => {
+                      setShowUploadPopover(false);
+                      navigate('/knowledge');
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold hover:bg-muted transition-colors text-foreground"
+                  >
+                    <FileText className="h-4 w-4 text-sky-500" />
+                    <div className="flex flex-col">
+                      <span>{t.chat?.plusFileTitle || "Tài liệu (File)"}</span>
+                      <span className="text-[10px] text-muted-foreground font-normal">{t.chat?.plusFileDesc || "Tải tài liệu lên kho tri thức"}</span>
+                    </div>
+                  </button>
+
+                  {/* Upload Image */}
+                  <button
+                    onClick={() => {
+                      setShowUploadPopover(false);
+                      fileInputRef.current?.click();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold hover:bg-muted transition-colors text-foreground"
+                  >
+                    <ImageIcon className="h-4 w-4 text-emerald-500" />
+                    <div className="flex flex-col">
+                      <span>{t.chat?.plusImageTitle || "Hình ảnh (Image)"}</span>
+                      <span className="text-[10px] text-muted-foreground font-normal">{t.chat?.plusImageDesc || "Tải ảnh lên để phân tích"}</span>
+                    </div>
+                  </button>
+
+                  <div className="my-1 border-t border-border" />
+
+                  {/* Image Generation Toggle */}
+                  <button
+                    onClick={() => {
+                      setIsImageGenMode(!isImageGenMode);
+                      setShowUploadPopover(false);
+                    }}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold hover:bg-muted transition-colors ${
+                      isImageGenMode ? 'bg-primary/10 text-primary' : 'text-foreground'
+                    }`}
+                  >
+                    <Sparkles className={`h-4 w-4 ${isImageGenMode ? 'text-primary animate-pulse' : 'text-violet-500'}`} />
+                    <div className="flex flex-col">
+                      <span>{t.chat?.plusImageGenTitle || "Chế độ tạo ảnh"}</span>
+                      <span className="text-[10px] text-muted-foreground font-normal">
+                        {isImageGenMode ? (t.chat?.plusImageGenActive || "Đang bật") : (t.chat?.plusImageGenInactive || "Bấm để bật tạo ảnh")}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Voice input button */}
+            <VoiceMicButton
+              onTranscript={(text) => {
+                const finalVal = preVoiceInputRef.current ? `${preVoiceInputRef.current} ${text}` : text;
+                setInput(finalVal);
+                preVoiceInputRef.current = finalVal;
+              }}
+              onInterimTranscript={(text) => {
+                setInput(preVoiceInputRef.current ? `${preVoiceInputRef.current} ${text}` : text);
+              }}
+              disabled={isLoading || isStreaming}
+            />
 
             <input
               type="text"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                preVoiceInputRef.current = e.target.value;
+              }}
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
               placeholder={imageAttachment ? (t.chat?.askAboutImage || 'Ask about this image...') : (t.chat?.placeholder || 'Ask a question...')}
               disabled={isLoading}
-              className="flex-1 rounded-xl border border-border bg-background px-4 py-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
+              className="flex-1 rounded-xl border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
             />
             <button
-              onClick={handleSend}
-              disabled={isLoading || !input.trim()}
-              className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+              onClick={() => {
+                if (isStreaming) {
+                  stopGeneration();
+                  return;
+                }
+                void handleSend();
+              }}
+              disabled={!isStreaming && (isLoading || !input.trim())}
+              className={`rounded-xl px-5 py-2 text-sm font-semibold transition disabled:opacity-50 ${isStreaming
+                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                }`}
             >
-              {isLoading ? (
+              {isStreaming ? (
+                <Square className="h-4 w-4" />
+              ) : isLoading ? (
                 <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
@@ -1093,6 +2266,8 @@ export default function Chat() {
             <ProgressiveSearchUI
               workspaceId={selectedWorkspaceId}
               onClose={() => setShowSearchPanel(false)}
+              onSelectConversation={handleSelectConversation}
+              currentConversationId={currentConversationId}
             />
           </div>
         )
@@ -1110,6 +2285,106 @@ export default function Chat() {
           />
         )
       }
+
+      {/* Image Gallery Panel - Right side */}
+      {
+        showImageGallery && selectedWorkspaceId && (
+          <div className="w-1/4 min-w-[180px] max-w-[260px] flex flex-col rounded-xl border border-border bg-card/50 overflow-hidden h-full">
+            {/* Header */}
+            <div className="p-3 border-b border-border bg-muted/30 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-bold">{t.chat?.imageGallery || 'Thư viện ảnh'}</h3>
+              </div>
+              <button
+                onClick={() => setShowImageGallery(false)}
+                className="p-1.5 hover:bg-muted rounded-lg transition-colors text-muted-foreground"
+                title={t.common?.close || 'Đóng'}
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-2 pr-1.5 space-y-2 chat-scrollbar">
+              {galleryImages && galleryImages.length > 0 ? (
+                galleryImages.map((item, idx) => (
+                  <div key={idx} className="group relative overflow-hidden rounded-lg border border-border bg-card/50 p-1.5 transition hover:shadow-md hover:border-primary/40 cursor-pointer"
+                    title={`${t.common?.view || 'Xem'} ${item.conversation_title}`}
+                  >
+                    <img
+                      src={item.url}
+                      alt="Gallery item"
+                      className="w-full h-28 object-cover rounded hover:opacity-80 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLightboxUrl(item.url);
+                      }}
+                    />
+                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (currentConversationId === item.conversation_id) {
+                            // Already in the same conversation, scroll and highlight immediately
+                            const el = document.getElementById(`message-${item.message_id}`);
+                            if (el) {
+                              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                              el.classList.add('animate-pulse', 'bg-primary/10', 'rounded-2xl', 'p-2', 'border', 'border-primary/20');
+                              setTimeout(() => {
+                                el.classList.remove('animate-pulse', 'bg-primary/10', 'p-2', 'border', 'border-primary/20');
+                              }, 3000);
+                            }
+                          } else {
+                            // Different conversation, set localStorage fallback and select conversation
+                            if (item.message_id) {
+                              localStorage.setItem('scrollToMessageId', item.message_id);
+                            }
+                            handleSelectConversation(item.conversation_id);
+                          }
+                        }}
+                        className="p-1 rounded bg-black/50 hover:bg-black/70 text-white text-[10px]"
+                        title={t.chat?.goToConversation || 'Đi tới cuộc trò chuyện'}
+                      >
+                        <MessageSquare className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <div className="mt-1 flex flex-col gap-0.5">
+                      <span className="text-[10px] font-medium text-muted-foreground truncate">
+                        {item.conversation_title}
+                      </span>
+                      <span className="text-[9px] text-muted-foreground/80 self-end">
+                        {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {new Date(item.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground/80">
+                  <ImageIcon className="w-8 h-8 opacity-40 mb-2" />
+                  <p className="text-xs">{t.chat?.noImages || 'Không có hình ảnh nào'}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      }
+      {/* Floating Chat Bubble is now rendered globally in App.tsx via FloatingChatBubble component */}
+
+      <CitationModal
+        isOpen={!!selectedCitation}
+        onClose={() => setSelectedCitation(null)}
+        citation={selectedCitation}
+        allCitations={modalCitations}
+      />
+
+      {/* Image Lightbox */}
+      <ImageLightbox
+        isOpen={!!lightboxUrl}
+        imageUrl={lightboxUrl || ''}
+        onClose={() => setLightboxUrl(null)}
+      />
     </div >
   );
 }

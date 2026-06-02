@@ -188,6 +188,7 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
 
             # Run RAG-Anything enrichment
             enrichment_success = False
+            enrichment_error = None
             if job:
                 job.step = "enriching"
                 job.progress = 30
@@ -306,14 +307,18 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
                         "skipping enrichment"
                     )
             except ImportError as e:
-                if strict_neo4j:
-                    raise RuntimeError(
-                        f"STRICT_NEO4J requires RAGAnything/Neo4j but imports failed: {e}"
-                    ) from e
+                enrichment_error = (
+                    f"STRICT_NEO4J requires RAGAnything/Neo4j but imports failed: {e}"
+                    if strict_neo4j
+                    else f"RAGAnything not available: {e}"
+                )
                 logger.warning(f"[Enrichment] RAGAnything not available: {e}")
             except Exception as e:
-                if strict_neo4j:
-                    raise
+                enrichment_error = (
+                    f"STRICT_NEO4J enrichment failed: {e}"
+                    if strict_neo4j
+                    else str(e)
+                )
                 logger.error(
                     f"[Enrichment] RAGAnything enrichment failed: {e}",
                     exc_info=True,
@@ -328,24 +333,35 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
                 doc_version.document.processing_step = "Enrichment complete"
             elif doc_version.document:
                 if strict_neo4j:
-                    raise RuntimeError(
-                        "STRICT_NEO4J requires enrichment success, but enrichment did not succeed"
-                    )
+                    enrichment_error = enrichment_error or "STRICT_NEO4J enrichment failed"
                 # Leave at READY_BASIC — still searchable via Vector+BM25
                 logger.info(
                     "[Enrichment] Enrichment did not succeed, "
                     "document stays at READY_BASIC"
                 )
-                doc_version.document.processing_step = "Enrichment skipped/failed"
+                doc_version.document.status = DocumentStatus.READY_BASIC
+                doc_version.document.processing_progress = 100
+                doc_version.document.processing_step = (
+                    enrichment_error[:500]
+                    if strict_neo4j and enrichment_error
+                    else "Enrichment skipped/failed"
+                )
             session.commit()
 
             # Mark job done
             if job:
-                job.status = JobStatus.DONE
-                job.step = "completed"
+                job.status = JobStatus.ERROR if (strict_neo4j and enrichment_error) else JobStatus.DONE
+                job.step = "strict_neo4j_failed" if (strict_neo4j and enrichment_error) else "completed"
                 job.progress = 100
-                job.error_message = None
+                job.error_message = enrichment_error if (strict_neo4j and enrichment_error) else None
                 session.commit()
+
+            if strict_neo4j and enrichment_error:
+                logger.warning(
+                    f"[Enrichment] Job {job_id} finished with STRICT_NEO4J warning; "
+                    "document remains READY_BASIC"
+                )
+                return {"status": "warning", "job_id": job_id, "error": enrichment_error}
 
             logger.info(f"[Enrichment] Job {job_id} completed successfully")
             return {"status": "success", "job_id": job_id}

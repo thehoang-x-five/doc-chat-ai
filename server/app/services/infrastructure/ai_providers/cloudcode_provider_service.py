@@ -75,6 +75,7 @@ MODEL_PRIORITY = {
     "gemini-2.5-flash-thinking": 60,    # Flash với khả năng suy nghĩ
     "gemini-2.5-flash-lite": 50,        # Phiên bản nhẹ
     "gemini-3-pro-image": 40,           # Model cho ảnh
+    "imagen-3": 35,                     # Model tạo ảnh Imagen 3
 }
 
 # Ngưỡng quota tối thiểu để coi model là khả dụng (%)
@@ -103,6 +104,9 @@ class CloudCodeModel(str, Enum):
     CLAUDE_SONNET_45 = "claude-sonnet-4-5"
     CLAUDE_SONNET_45_THINKING = "claude-sonnet-4-5-thinking"
     CLAUDE_OPUS_45_THINKING = "claude-opus-4-5-thinking"
+
+    # Dòng Imagen
+    IMAGEN_3 = "imagen-3"
 
 
 # Ánh xạ model mặc định (Claude/OpenAI -> Cloud Code model)
@@ -164,6 +168,7 @@ DEFAULT_MODEL_MAPPING = {
     "gemini-3-flash": CloudCodeModel.GEMINI_3_FLASH,
     "gemini-3-pro-image": CloudCodeModel.GEMINI_3_PRO_IMAGE,
     "gemini-2.5-pro": CloudCodeModel.GEMINI_25_PRO,
+    "imagen-3": CloudCodeModel.IMAGEN_3,
     
     # Alias Gemini cũ (để tương thích ngược)
     "gemini-1.5-pro": CloudCodeModel.GEMINI_25_PRO,
@@ -587,7 +592,6 @@ class CloudCodeClient:
                 {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF"},
                 {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF"},
                 {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF"},
-                {"category": "HARM_CATEGORY_CIVIC_INTEGRITY", "threshold": "OFF"},
             ],
             "generationConfig": generation_config,
         }
@@ -614,7 +618,7 @@ class CloudCodeClient:
         # - "agent" cho hầu hết models
         # - "web_search" cho models chất lượng cao như gemini-2.5-flash
         # - "image_gen" cho models tạo ảnh
-        if model.startswith("gemini-3-pro-image"):
+        if model.startswith("gemini-3-pro-image") or "imagen" in model.lower():
             request_type = "image_gen"
         elif model in ["gemini-2.5-flash", "gemini-1.5-pro"] or model.startswith("gemini-2.5-flash-") or model.startswith("gemini-1.5-pro-"):
             request_type = "web_search"
@@ -1595,7 +1599,6 @@ class CloudCodeProviderManager:
                         {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF"},
                         {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF"},
                         {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF"},
-                        {"category": "HARM_CATEGORY_CIVIC_INTEGRITY", "threshold": "OFF"},
                     ],
                     "generationConfig": generation_config,
                 }
@@ -1613,13 +1616,19 @@ class CloudCodeProviderManager:
                     }
                 
                 request_id = f"agent-{uuid.uuid4()}"
+                body_request_type = "agent"
+                if actual_model.startswith("gemini-3-pro-image") or "imagen" in actual_model.lower():
+                    body_request_type = "image_gen"
+                elif actual_model in ["gemini-2.5-flash", "gemini-1.5-pro"] or actual_model.startswith("gemini-2.5-flash-") or actual_model.startswith("gemini-1.5-pro-"):
+                    body_request_type = "web_search"
+
                 body = {
                     "project": project_id or "cloudcode-default",
                     "requestId": request_id,
                     "request": inner_request,
                     "model": actual_model,
                     "userAgent": "antigravity/1.11.9 windows/amd64",
-                    "requestType": request_type,
+                    "requestType": body_request_type,
                 }
                 
                 # ===== Multi-endpoint fallback for streaming =====
@@ -1845,29 +1854,26 @@ class CloudCodeProviderManager:
         prompt: str,
         num_images: int = 1,
         aspect_ratio: str = "1:1",
+        model: str = "gemini-3-pro-image",
     ) -> Dict[str, Any]:
         """
-        Tạo ảnh dùng Cloud Code API với Imagen 3.
+        Tạo ảnh dùng Cloud Code API với mô hình Imagen 3 hoặc Gemini 3 Pro Image.
         
         Args:
-            prompt: Mô tả văn bản của ảnh cần tạo
-            num_images: Số lượng ảnh cần tạo (1-4)
-            aspect_ratio: Tỷ lệ khung hình (1:1, 3:4, 4:3, 9:16, 16:9)
-            
+            prompt: Mô tả văn bản
         Returns:
             Dict với success, images (base64), model, error
         """
         try:
-            # Lấy account tốt nhất có sẵn
-            account, _ = await self._get_best_account("gemini-3-pro-image")
+            # Lấy account tốt nhất có sẵn cho model chỉ định
+            account, _ = await self._get_best_account(model)
             access_token = await self._ensure_fresh_token(account)
             project_id = account.token.project_id
             
-            # Thử Imagen 3 qua Cloud Code
-            # Lưu ý: Imagen 3 có thể không có qua Cloud Code, fallback sang Gemini
+            # Gọi API Cloud Code tạo ảnh/nội dung
             response = await self._client.generate_content(
                 access_token=access_token,
-                model="gemini-3-pro-image",
+                model=model,
                 messages=[{
                     "role": "user",
                     "content": f"Tạo một ảnh chất lượng cao: {prompt}"
@@ -1893,7 +1899,7 @@ class CloudCodeProviderManager:
                     return {
                         "success": True,
                         "images": images,
-                        "model": "gemini-3-pro-image",
+                        "model": model,
                         "error": None,
                     }
             
@@ -1901,7 +1907,7 @@ class CloudCodeProviderManager:
             return {
                 "success": False,
                 "images": [],
-                "model": "gemini-3-pro-image",
+                "model": model,
                 "error": "Tạo ảnh không khả dụng qua Cloud Code. Model trả về text thay vì ảnh.",
             }
             
@@ -1910,7 +1916,7 @@ class CloudCodeProviderManager:
             return {
                 "success": False,
                 "images": [],
-                "model": "imagen-3",
+                "model": model,
                 "error": str(e),
             }
 

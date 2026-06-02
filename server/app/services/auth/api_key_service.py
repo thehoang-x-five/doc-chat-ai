@@ -242,6 +242,26 @@ class APIKeyManager:
             keys.extend([k.strip() for k in additional.split(",") if k.strip()])
         return list(dict.fromkeys(keys))  # Loại bỏ trùng lặp trong khi giữ nguyên thứ tự
     
+    def _get_user_keys_for_request(self, provider: str) -> tuple[Optional[str], List[str]]:
+        """Return current request user id and API keys configured from the UI."""
+        try:
+            from app.services.infrastructure.ai_providers.manager import current_user_id
+            from app.api.v1.apikeys import _user_api_keys
+
+            user_id = current_user_id.get()
+            if not user_id:
+                return None, []
+
+            key_info = _user_api_keys.get(str(user_id), {}).get(provider, {})
+            raw_key = key_info.get("api_key")
+            if not raw_key:
+                return str(user_id), []
+
+            return str(user_id), self._parse_keys(raw_key)
+        except Exception as exc:
+            logger.error(f"Unable to read request API keys for {provider}: {exc}")
+            return None, []
+
     def get_key(self, provider: str, prefer_high_quota: bool = True) -> Optional[str]:
         """
         Lấy một API key khả dụng cho provider.
@@ -257,6 +277,14 @@ class APIKeyManager:
         Returns:
             Chuỗi API key hoặc None nếu không có key nào khả dụng
         """
+        user_id, request_keys = self._get_user_keys_for_request(provider)
+        if request_keys:
+            request_index_key = f"user:{user_id}:{provider}"
+            start_index = self._current_index.get(request_index_key, 0)
+            key = request_keys[start_index % len(request_keys)]
+            self._current_index[request_index_key] = (start_index + 1) % len(request_keys)
+            return key
+
         if provider not in self._keys:
             return None
         

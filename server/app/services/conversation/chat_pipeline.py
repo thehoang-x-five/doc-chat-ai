@@ -8,7 +8,7 @@ Chat Pipeline — SSE streaming orchestrator cho chat responses.
 - Post-stream: Hallucination + grounding + fact-check + confidence scoring
 
 Integrated features:
-① Dedup Cache        ② Input Guardrails     ③ Intent Detection
+? Dedup Cache        ? Input Guardrails     ? Intent Detection
 ④ Function Calling   ⑤ Image Generation     ⑤b Memory Recall + Context Budget
 ⑥ RAG Stream + Quality Monitor              ⑦ Post-stream Quality
 ⑦b Fact Check + Confidence Score + Policy   ⑧ Memori Extraction
@@ -40,6 +40,8 @@ class StreamEventType(str, Enum):
     METADATA = "metadata"
     ERROR = "error"
     DONE = "done"
+    CITATIONS = "citations"
+    SAVED = "saved"
     QUALITY_WARNING = "quality_warning"      # Mid-stream quality issue
     REPLACE_RESPONSE = "replace_response"    # Corrective loop: replace entire streamed answer
     # NOTE: REPLACE_RESPONSE is used post-stream when corrective loop produces
@@ -89,6 +91,8 @@ class ChatPipeline:
         async for event in pipeline.stream_response(query, workspace_id):
             yield event.to_sse()
     """
+    _CACHE_GUARDRAILS_VERSION = "guardrails:v1"
+    _CACHE_POLICY_VERSION = "policy:v1"
     
     def __init__(self, session=None):
         self.session = session
@@ -97,7 +101,345 @@ class ChatPipeline:
     def cancel(self):
         """Cancel the streaming."""
         self._cancelled = True
+
+    async def _emit_saved_and_schedule_summary(
+        self,
+        assistant_msg,
+        conversation_id: UUID,
+        citations_count: int = 0,
+    ) -> StreamEvent:
+        """Return saved confirmation event and schedule rolling summary."""
+        try:
+            runtime_metadata = dict(getattr(self, "_current_runtime_metadata", None) or {})
+            request_metadata = dict(getattr(self, "_current_request_metadata", None) or {})
+            quality = runtime_metadata.get("quality") if isinstance(runtime_metadata.get("quality"), dict) else {}
+            cache_meta = runtime_metadata.get("cache") if isinstance(runtime_metadata.get("cache"), dict) else {}
+            existing = assistant_msg.message_metadata if isinstance(getattr(assistant_msg, "message_metadata", None), dict) else {}
+            assistant_msg.message_metadata = self._normalize_metadata_value({
+                **existing,
+                "role_metadata_type": "runtime",
+                "mode": request_metadata.get("mode"),
+                "rag_only": request_metadata.get("rag_only"),
+                "llm_only": request_metadata.get("llm_only"),
+                "image_generation_mode": request_metadata.get("image_generation_mode"),
+                "model_requested": request_metadata.get("model_requested"),
+                "provider": assistant_msg.provider or runtime_metadata.get("provider"),
+                "model_used": assistant_msg.model or runtime_metadata.get("model"),
+                "citations_count": citations_count,
+                "tool_calls": runtime_metadata.get("tool_calls") or [],
+                "quality": quality,
+                "quality_scores": quality,
+                "cache": cache_meta,
+                "cache_hit": bool(cache_meta.get("hit")) if isinstance(cache_meta, dict) else False,
+                "cache_key_parts": (
+                    cache_meta.get("key_parts", {})
+                    if isinstance(cache_meta, dict)
+                    else request_metadata.get("cache_key_parts", {})
+                ),
+                "latency_ms": assistant_msg.latency_ms or runtime_metadata.get("latency_ms"),
+                "trace_id": getattr(self, "_current_trace_id", None),
+                "images": runtime_metadata.get("images") or [],
+                "is_image_response": bool(runtime_metadata.get("is_image_response")),
+                "request": {
+                    "document_ids": request_metadata.get("document_ids") or [],
+                    "tags": request_metadata.get("tags") or [],
+                    "has_image": request_metadata.get("has_image"),
+                    "image_hash": request_metadata.get("image_hash"),
+                    "image_mime_type": request_metadata.get("image_mime_type"),
+                    "request_source": request_metadata.get("request_source"),
+                },
+            })
+            await self.session.commit()
+        except Exception as e:
+            logger.debug(f"Persisting assistant message metadata failed: {e}")
+
+        try:
+            await self.session.refresh(assistant_msg)
+        except Exception:
+            pass
+
+        try:
+            asyncio.create_task(
+                self._safe_background_task(
+                    self._create_rolling_summary_background(conversation_id),
+                    "rolling_summary",
+                )
+            )
+        except Exception as e:
+            logger.debug(f"Rolling summary setup failed: {e}")
+
+        return StreamEvent(
+            type=StreamEventType.SAVED,
+            data={
+                "message_id": str(assistant_msg.id),
+                "conversation_id": str(conversation_id),
+                "citations_count": citations_count,
+                "trace_id": getattr(self, "_current_trace_id", None),
+            },
+        )
     
+    async def _create_rolling_summary_background(self, conversation_id: UUID):
+        """Create rolling summary with its own DB session after the stream is saved."""
+        from app.db.session import AsyncSessionLocal
+        from app.services.conversation.rolling_summary_service import RollingSummaryService
+
+        async with AsyncSessionLocal() as session:
+            await RollingSummaryService(session).create_new_version(
+                conversation_id=conversation_id,
+            )
+
+    def _build_dedup_cache_query(
+        self,
+        *,
+        query: str,
+        conversation_id: UUID,
+        rag_only: bool,
+        llm_only: bool,
+        has_image: bool,
+        image_generation_mode: bool,
+        image_hash: str,
+        model: Optional[str],
+        document_ids: Optional[List[UUID]],
+        tags: Optional[List[str]],
+    ) -> str:
+        """Build a privacy-safe dedup key without storing raw user text."""
+        import hashlib
+
+        query_hash = hashlib.sha256((query or "").encode("utf-8")).hexdigest()[:24]
+        documents_key = ",".join(sorted(str(d) for d in (document_ids or []))) or "all"
+        tags_key = ",".join(sorted(tags or [])) or "none"
+        return (
+            f"[guardrails={self._CACHE_GUARDRAILS_VERSION}]"
+            f"[policy={self._CACHE_POLICY_VERSION}]"
+            f"[conversation_id={conversation_id}]"
+            f"[rag_only={rag_only}]"
+            f"[llm_only={llm_only}]"
+            f"[has_image={has_image}]"
+            f"[image_generation_mode={image_generation_mode}]"
+            f"[image_hash={image_hash}]"
+            f"[model={model or 'auto'}]"
+            f"[documents={documents_key}]"
+            f"[tags={tags_key}]"
+            f"[query_hash={query_hash}]"
+        )
+
+    def _collect_output_safety_warnings(self, content: Optional[str]) -> List[Dict[str, Any]]:
+        """Lightweight output safety used by cache hits and fast-path returns."""
+        import re
+
+        if not content:
+            return []
+
+        warnings: List[Dict[str, Any]] = []
+        secret_patterns = [
+            r"sk-[A-Za-z0-9_\-]{20,}",
+            r"gsk_[A-Za-z0-9_\-]{20,}",
+            r"AIza[0-9A-Za-z_\-]{20,}",
+            r"(?i)(api[_-]?key|secret|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-]{16,}",
+        ]
+        if any(re.search(pattern, content) for pattern in secret_patterns):
+            warnings.append({
+                "type": "secret_leak",
+                "severity": "error",
+                "message": "Potential secret/API key detected in response",
+                "source": "output_safety",
+            })
+
+        if re.search(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", content):
+            warnings.append({
+                "type": "pii_leak",
+                "severity": "warning",
+                "message": "Possible email address detected in response",
+                "source": "output_safety",
+            })
+
+        if re.search(r"(?:\+?84|0)(?:[\s.\-]?\d){8,10}\b", content):
+            warnings.append({
+                "type": "pii_leak",
+                "severity": "warning",
+                "message": "Possible phone number detected in response",
+                "source": "output_safety",
+            })
+
+        return warnings
+
+    def _with_output_safety(
+        self,
+        metadata: Dict[str, Any],
+        content: Optional[str],
+    ) -> tuple[Dict[str, Any], List[Dict[str, Any]]]:
+        warnings = self._collect_output_safety_warnings(content)
+        if not warnings:
+            return metadata, warnings
+
+        metadata = dict(metadata or {})
+        quality = dict(metadata.get("quality") or {})
+        quality["output_safety"] = warnings
+        metadata["quality"] = quality
+        metadata["quality_warnings"] = warnings
+        return metadata, warnings
+
+    async def _filter_persistable_citations(
+        self,
+        citations: Optional[List[Dict[str, Any]]],
+    ) -> List[Dict[str, Any]]:
+        """
+        Keep only citations whose chunk_id can be safely persisted.
+
+        Graph/LightRAG paths may return synthetic citation IDs such as
+        00000000-0000-0000-0000-000000000000. Those are valid UUID strings but
+        not real Chunk rows, so inserting them violates the Citation.chunk_id FK.
+        The UI can still receive such citations as source hints; DB persistence
+        must only store citations backed by real chunks.
+        """
+        if not citations:
+            return []
+
+        parsed: List[tuple[UUID, Dict[str, Any]]] = []
+        zero_uuid = UUID(int=0)
+        for citation in citations:
+            if not isinstance(citation, dict):
+                continue
+            raw_chunk_id = citation.get("chunk_id") or citation.get("chunkId")
+            if not raw_chunk_id:
+                continue
+            try:
+                chunk_uuid = raw_chunk_id if isinstance(raw_chunk_id, UUID) else UUID(str(raw_chunk_id))
+            except (TypeError, ValueError):
+                logger.debug("Skipping citation with invalid chunk_id=%r", raw_chunk_id)
+                continue
+            if chunk_uuid == zero_uuid:
+                logger.debug("Skipping citation with synthetic zero chunk_id")
+                continue
+            parsed.append((chunk_uuid, citation))
+
+        if not parsed:
+            return []
+
+        try:
+            from sqlalchemy import select
+
+            wanted_ids = {chunk_uuid for chunk_uuid, _citation in parsed}
+            result = await self.session.execute(
+                select(Chunk.id).where(Chunk.id.in_(wanted_ids))
+            )
+            existing_ids = set(result.scalars().all())
+        except Exception as exc:
+            logger.debug("Citation chunk existence check failed: %s", exc)
+            return []
+
+        persistable: List[Dict[str, Any]] = []
+        for chunk_uuid, citation in parsed:
+            if chunk_uuid not in existing_ids:
+                logger.debug("Skipping citation for missing chunk_id=%s", chunk_uuid)
+                continue
+            normalized = dict(citation)
+            normalized["chunk_id"] = str(chunk_uuid)
+            persistable.append(normalized)
+        return persistable
+
+    def _normalize_metadata_value(self, value: Any) -> Any:
+        """Convert UUID/datetime-like values into JSON-safe metadata."""
+        if isinstance(value, UUID):
+            return str(value)
+        if isinstance(value, dict):
+            return {str(k): self._normalize_metadata_value(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._normalize_metadata_value(v) for v in value]
+        if isinstance(value, tuple):
+            return [self._normalize_metadata_value(v) for v in value]
+        if hasattr(value, "isoformat"):
+            try:
+                return value.isoformat()
+            except Exception:
+                return str(value)
+        return value
+
+    def _chat_mode(self, rag_only: bool, llm_only: bool) -> str:
+        if llm_only:
+            return "llm_only"
+        if rag_only:
+            return "rag_only"
+        return "hybrid"
+
+    def _short_hash(self, raw: Optional[str], length: int = 16) -> Optional[str]:
+        if not raw:
+            return None
+        import hashlib
+
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:length]
+
+    def _hash_list(self, values: Optional[List[Any]], length: int = 16) -> Optional[str]:
+        if not values:
+            return None
+        return self._short_hash(",".join(sorted(str(v) for v in values)), length=length)
+
+    def _build_request_metadata(
+        self,
+        *,
+        query: str,
+        conversation_id: UUID,
+        rag_only: bool,
+        llm_only: bool,
+        image_generation_mode: bool,
+        model: Optional[str],
+        document_ids: Optional[List[UUID]],
+        tags: Optional[List[str]],
+        has_image: bool,
+        image_data: Optional[str],
+        image_mime_type: Optional[str],
+        request_source: str,
+    ) -> Dict[str, Any]:
+        mode = self._chat_mode(rag_only, llm_only)
+        image_hash = self._short_hash(image_data)
+        query_hash = self._short_hash(query or "", length=24)
+        return self._normalize_metadata_value({
+            "role_metadata_type": "request",
+            "mode": mode,
+            "rag_only": rag_only,
+            "llm_only": llm_only,
+            "image_generation_mode": image_generation_mode,
+            "model_requested": model or "auto",
+            "document_ids": document_ids or [],
+            "tags": tags or [],
+            "has_image": bool(has_image and image_data),
+            "image_hash": image_hash,
+            "image_mime_type": image_mime_type if has_image else None,
+            "request_source": request_source,
+            "conversation_id": conversation_id,
+            "trace_id": getattr(self, "_current_trace_id", None),
+            "cache_key_parts": {
+                "conversation_id": str(conversation_id),
+                "mode": mode,
+                "image_generation_mode": image_generation_mode,
+                "query_hash": query_hash,
+                "image_hash": image_hash,
+                "document_ids_hash": self._hash_list(document_ids),
+                "tags_hash": self._hash_list(tags),
+            },
+        })
+
+    def _metadata_event(self, metadata: Dict[str, Any]) -> StreamEvent:
+        safe_metadata = self._normalize_metadata_value(metadata or {})
+        request_metadata = dict(getattr(self, "_current_request_metadata", None) or {})
+        safe_metadata.setdefault("mode", request_metadata.get("mode"))
+        safe_metadata.setdefault("rag_only", request_metadata.get("rag_only"))
+        safe_metadata.setdefault("llm_only", request_metadata.get("llm_only"))
+        safe_metadata.setdefault("image_generation_mode", request_metadata.get("image_generation_mode"))
+        safe_metadata.setdefault("model_requested", request_metadata.get("model_requested"))
+        safe_metadata.setdefault("pii_redacted", request_metadata.get("pii_redacted", False))
+        safe_metadata.setdefault("pii_types", request_metadata.get("pii_types", []))
+        safe_metadata.setdefault("trace_id", getattr(self, "_current_trace_id", None))
+        safe_metadata.setdefault(
+            "cache",
+            {
+                "hit": False,
+                "key_parts": request_metadata.get("cache_key_parts", {}),
+            },
+        )
+        self._current_runtime_metadata = safe_metadata
+        return StreamEvent(type=StreamEventType.METADATA, data=safe_metadata)
+
     async def stream_response(
         self,
         query: str,
@@ -107,6 +449,12 @@ class ChatPipeline:
         model: Optional[str] = None,
         memory_context: Optional[str] = None,
         conversation_id: Optional[UUID] = None,
+        rag_only: bool = False,
+        llm_only: bool = False,
+        has_image: bool = False,
+        image_data: Optional[str] = None,
+        image_mime_type: Optional[str] = None,
+        image_generation_mode: bool = False,
         **kwargs
     ) -> AsyncGenerator[StreamEvent, None]:
         """
@@ -123,6 +471,7 @@ class ChatPipeline:
         import uuid as _uuid
         trace_id = str(_uuid.uuid4())[:12]  # Short unique id for request tracing
         start_time = time.time()
+        self._current_trace_id = trace_id
         logger.info(f"[{trace_id}] Stream start — q='{query[:50]}' ws={workspace_id}")
         
         try:
@@ -139,39 +488,26 @@ class ChatPipeline:
                 # Contextual streaming (main flow from FE)
                 async for event in self._stream_with_context(
                     query, conversation_id, workspace_id,
-                    document_ids, tags, model
+                    document_ids, tags, model, rag_only=rag_only, llm_only=llm_only,
+                    has_image=has_image, image_data=image_data, image_mime_type=image_mime_type,
+                    image_generation_mode=image_generation_mode,
+                    user_message_id=kwargs.get("user_message_id")
                 ):
                     yield event
             else:
-                # Stateless streaming — still runs input guardrails + light quality
-                from app.services.core.rag import RAGService
-                from app.services.safety.guardrails_service import GuardrailsService
-                rag_service = await RAGService.get_instance(self.session)
-
-                # Input guardrails for stateless path
-                try:
-                    _grd = GuardrailsService()
-                    _grd_result = await _grd.check_input(query)
-                    if not _grd_result.passed:
-                        _block_msg = "\u26a0️ Nội dung không phù hợp. Vui lòng đặt lại câu hỏi."
-                        yield StreamEvent(type=StreamEventType.TOKEN, data={"content": _block_msg, "index": 0})
-                        yield StreamEvent(type=StreamEventType.METADATA, data={"citations": [], "model": "guardrails", "quality": {"input_blocked": True}})
-                        return
-                except Exception:
-                    pass
-
-                if hasattr(rag_service, 'query_stream'):
-                    async for event in self._stream_with_rag(
-                        rag_service, query, workspace_id,
-                        document_ids, tags, model, memory_context
-                    ):
-                        yield event
-                else:
-                    async for event in self._fallback_stream(
-                        rag_service, query, workspace_id,
-                        document_ids, tags, model, memory_context
-                    ):
-                        yield event
+                yield StreamEvent(
+                    type=StreamEventType.ERROR,
+                    data={
+                        "message": "conversation_id is required for the main chat stream.",
+                        "code": "CONVERSATION_REQUIRED",
+                    },
+                )
+                total_time = int((time.time() - start_time) * 1000)
+                yield StreamEvent(
+                    type=StreamEventType.DONE,
+                    data={"total_time_ms": total_time, "trace_id": trace_id}
+                )
+                return
             
             # Done — include trace_id for end-to-end tracing
             total_time = int((time.time() - start_time) * 1000)
@@ -196,6 +532,13 @@ class ChatPipeline:
         document_ids: Optional[List[UUID]],
         tags: Optional[List[str]],
         model: Optional[str],
+        rag_only: bool = False,
+        llm_only: bool = False,
+        has_image: bool = False,
+        image_data: Optional[str] = None,
+        image_mime_type: Optional[str] = None,
+        image_generation_mode: bool = False,
+        user_message_id: Optional[UUID] = None,
     ) -> AsyncGenerator[StreamEvent, None]:
         """
         Stream response with conversation context and full pipeline.
@@ -223,6 +566,51 @@ class ChatPipeline:
                 logger.info(f"⏱️  PERF [{elapsed:.0f}ms] {label}")
         
         _perf("① START — _stream_with_context")
+
+        self._current_request_metadata = self._build_request_metadata(
+            query=query,
+            conversation_id=conversation_id,
+            rag_only=rag_only,
+            llm_only=llm_only,
+            image_generation_mode=image_generation_mode,
+            model=model,
+            document_ids=document_ids,
+            tags=tags,
+            has_image=has_image,
+            image_data=image_data,
+            image_mime_type=image_mime_type,
+            request_source="edit_reprocess" if user_message_id else "new_message",
+        )
+        self._current_runtime_metadata = None
+
+        # Register session listener to automatically save attached_image to database
+        from sqlalchemy import event
+        @event.listens_for(self.session.sync_session, "before_flush")
+        def receive_before_flush(session, flush_context, instances):
+            for obj in session.new:
+                if isinstance(obj, Message) and obj.role == MessageRole.USER and getattr(obj, "attached_image", None) is None:
+                    if has_image and image_data:
+                        img_prefix = f"data:{image_mime_type or 'image/jpeg'};base64,"
+                        attached_img_str = image_data if image_data.startswith("data:") else f"{img_prefix}{image_data}"
+                        obj.attached_image = attached_img_str
+                if isinstance(obj, Message) and obj.role == MessageRole.USER and not getattr(obj, "message_metadata", None):
+                    obj.message_metadata = dict(getattr(self, "_current_request_metadata", {}) or {})
+
+        # ── Default accumulators (avoid 'xxx in dir()' scope bugs) ──
+        rag_latency_ms = 0
+        token_count = 0
+        user_msg_saved = False
+        user_msg = None
+        tool_context_result = None
+        pii_redaction_meta = {"pii_redacted": False, "pii_types": []}
+
+        if user_message_id:
+            user_msg = await self.session.get(Message, user_message_id)
+            if user_msg:
+                user_msg_saved = True
+                user_msg.message_metadata = dict(getattr(self, "_current_request_metadata", {}) or {})
+                logger.info(f"🔄 Reusing existing user message ID {user_message_id} for edit reprocess.")
+
         conv_service = ConversationService(self.session)
         conversation = await conv_service.get_conversation(conversation_id, include_messages=False)
 
@@ -233,13 +621,95 @@ class ChatPipeline:
             )
             return
 
+        if str(getattr(conversation, "workspace_id", "")) != str(workspace_id):
+            yield StreamEvent(
+                type=StreamEventType.ERROR,
+                data={
+                    "message": "Cuộc trò chuyện không thuộc workspace đang chọn.",
+                    "code": "WORKSPACE_MISMATCH",
+                },
+            )
+            return
+
         user_id = getattr(conversation, 'created_by', None)
         
         _perf("① DEDUP CACHE — checking cache")
         # =================================================================
         # ① DEDUP CACHE — Prevent duplicate queries within 5s
         # =================================================================
+        empty_document_filter = document_ids is not None and len(document_ids) == 0
+        requires_rag = rag_only and not llm_only
+        if empty_document_filter and requires_rag:
+            answer_accumulator = "Không có tài liệu nào trong bộ lọc đã chọn."
+            if not user_msg_saved:
+                user_msg = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.USER,
+                    content=query,
+                    model=model,
+                )
+                self.session.add(user_msg)
+                user_msg_saved = True
+            empty_filter_latency = int((_time.time() - _pipeline_start) * 1000)
+            assistant_msg = Message(
+                conversation_id=conversation_id,
+                role=MessageRole.ASSISTANT,
+                content=answer_accumulator,
+                model="internal-docs",
+                provider="hybrid-rag",
+                latency_ms=empty_filter_latency,
+            )
+            self.session.add(assistant_msg)
+            await self.session.commit()
+
+            yield StreamEvent(
+                type=StreamEventType.TOKEN,
+                data={"content": answer_accumulator, "index": len(answer_accumulator)},
+            )
+            metadata, output_warnings = self._with_output_safety(
+                {
+                    "model": "internal-docs",
+                    "provider": "hybrid-rag",
+                    "citations": [],
+                    "latency_ms": empty_filter_latency,
+                    "quality": {
+                        "filter": {
+                            "reason": "empty_document_ids",
+                        }
+                    },
+                },
+                answer_accumulator,
+            )
+            for warning in output_warnings:
+                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+            yield self._metadata_event(metadata)
+            yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+            return
+        if empty_document_filter:
+            document_ids = None
+
+        # Hash image_data if present to avoid cache collision for different images with same query
+        image_hash = "none"
+        if has_image and image_data:
+            try:
+                import hashlib
+                image_hash = hashlib.sha256(image_data.encode("utf-8")).hexdigest()[:16]
+            except Exception:
+                image_hash = "error"
+
         dedup_cache = None
+        cache_query = self._build_dedup_cache_query(
+            query=query,
+            conversation_id=conversation_id,
+            rag_only=rag_only,
+            llm_only=llm_only,
+            has_image=has_image,
+            image_generation_mode=image_generation_mode,
+            image_hash=image_hash,
+            model=model,
+            document_ids=document_ids,
+            tags=tags,
+        )
         try:
             from app.services.infrastructure.redis_manager import get_redis
             from app.services.conversation.dedup_cache import DedupCache
@@ -247,26 +717,88 @@ class ChatPipeline:
             redis_client = await get_redis()
             if redis_client:
                 dedup_cache = DedupCache(redis_client)
-                cached_result = await dedup_cache.get(user_id, workspace_id, query)
+                cached_result = await dedup_cache.get(user_id, workspace_id, cache_query)
                 if cached_result:
                     logger.info("⚡ Dedup cache HIT — returning cached response")
                     # Stream cached response
                     cached_answer = cached_result.get("answer", "")
                     if cached_answer:
+                        if not user_msg_saved:
+                            user_msg = Message(
+                                conversation_id=conversation_id,
+                                role=MessageRole.USER,
+                                content=query,
+                                model=model,
+                            )
+                            self.session.add(user_msg)
+                            user_msg_saved = True
+                        assistant_msg = Message(
+                            conversation_id=conversation_id,
+                            role=MessageRole.ASSISTANT,
+                            content=cached_answer,
+                            model=cached_result.get("metadata", {}).get("model", model or "cached"),
+                            provider=cached_result.get("metadata", {}).get("provider", "cached"),
+                        )
+                        self.session.add(assistant_msg)
+                        await self.session.commit()
+
                         yield StreamEvent(
                             type=StreamEventType.TOKEN,
                             data={"content": cached_answer, "index": len(cached_answer)}
                         )
-                    yield StreamEvent(
-                        type=StreamEventType.METADATA,
-                        data=cached_result.get("metadata", {"citations": [], "model": "cached"})
-                    )
+                    cached_metadata = cached_result.get("metadata", {"citations": [], "model": "cached"})
+                    if cached_answer:
+                        cached_citations = cached_metadata.get("citations") or []
+                        if cached_citations:
+                            try:
+                                db_citations = []
+                                persistable_cached_citations = await self._filter_persistable_citations(cached_citations)
+                                for c in persistable_cached_citations:
+                                    chunk_id = c.get("chunk_id") or c.get("chunkId")
+                                    if not chunk_id:
+                                        continue
+                                    db_citations.append(Citation(
+                                        message_id=assistant_msg.id,
+                                        chunk_id=UUID(str(chunk_id)),
+                                        score=c.get("score") or c.get("relevance_score"),
+                                        quote=(c.get("quote") or c.get("content") or "")[:500],
+                                        page=c.get("page") or c.get("page_number"),
+                                    ))
+                                if db_citations:
+                                    self.session.add_all(db_citations)
+                                    await self.session.commit()
+                            except Exception as e:
+                                logger.debug(f"Failed to restore cached citations: {e}")
+
+                        if cached_citations:
+                            yield StreamEvent(
+                                type=StreamEventType.CITATIONS,
+                                data={"citations": cached_citations},
+                            )
+
+                    cached_metadata = cached_result.get("metadata", {"citations": [], "model": "cached"})
+                    cached_metadata = dict(cached_metadata or {})
+                    cached_metadata["cache"] = {
+                        "hit": True,
+                        "key_parts": (getattr(self, "_current_request_metadata", {}) or {}).get("cache_key_parts", {}),
+                    }
+                    cached_metadata, output_warnings = self._with_output_safety(cached_metadata, cached_answer)
+                    for warning in output_warnings:
+                        yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+
+                    yield self._metadata_event(cached_metadata)
+                    if cached_answer:
+                        yield await self._emit_saved_and_schedule_summary(
+                            assistant_msg,
+                            conversation_id,
+                            citations_count=len(cached_metadata.get("citations") or []),
+                        )
                     return
                 
                 # Mark as processing
-                await dedup_cache.check_and_set_processing(user_id, workspace_id, query)
+                await dedup_cache.check_and_set_processing(user_id, workspace_id, cache_query)
         except Exception as e:
-            _perf("① DEDUP CACHE FAILED", error=str(e))
+            _perf("? DEDUP CACHE FAILED", error=str(e))
             logger.debug(f"Dedup cache check skipped: {e}")
 
         _perf("② INPUT GUARDRAILS — checking jailbreak/PII/injection")
@@ -286,15 +818,17 @@ class ChatPipeline:
             if not input_check.passed:
                 logger.warning(f"⚠️ Input guardrails BLOCKED: {[v.rail_name for v in input_check.violations]}")
                 
-                # Save user message anyway
-                user_msg = Message(
-                    conversation_id=conversation_id,
-                    role=MessageRole.USER,
-                    content=query,
-                    model=model
-                )
-                self.session.add(user_msg)
-                await self.session.commit()
+                # Save user message anyway, but reuse the edited user message when reprocessing.
+                if not user_msg_saved:
+                    user_msg = Message(
+                        conversation_id=conversation_id,
+                        role=MessageRole.USER,
+                        content=query,
+                        model=model
+                    )
+                    self.session.add(user_msg)
+                    await self.session.commit()
+                    user_msg_saved = True
                 
                 # Return safe response
                 block_msg = input_check.user_message or "⚠️ Câu hỏi không phù hợp. Vui lòng thử lại với nội dung khác."
@@ -304,44 +838,570 @@ class ChatPipeline:
                 )
                 
                 # Save assistant response
+                guardrails_latency = int((_time.time() - _pipeline_start) * 1000)
                 assistant_msg = Message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=block_msg,
                     model="guardrails",
                     provider="safety",
+                    latency_ms=guardrails_latency,
                 )
                 self.session.add(assistant_msg)
                 await self.session.commit()
                 
-                yield StreamEvent(
-                    type=StreamEventType.METADATA,
-                    data={"model": "guardrails", "provider": "safety", "citations": [],
-                           "quality": {"input_blocked": True, 
-                                        "violations": [v.rail_name for v in input_check.violations]}}
+                metadata, output_warnings = self._with_output_safety(
+                    {"model": "guardrails", "provider": "safety", "citations": [],
+                     "latency_ms": guardrails_latency,
+                     "quality": {"input_blocked": True,
+                                  "violations": [v.rail_name for v in input_check.violations]}},
+                    block_msg,
                 )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
                 return
                 
         except Exception as e:
             _perf("② INPUT GUARDRAILS FAILED", error=str(e))
             logger.debug(f"Input guardrails skipped: {e}")
 
-        _perf("②b PII REDACTION")
         # =================================================================
-        # ②b PII REDACTION — Sanitize PII before query reaches RAG/LLM
+        # ②b PII REDACTION — use a redacted query for downstream AI/RAG calls
         # =================================================================
         try:
             from app.services.quality.safety_checker import SafetyChecker
-            safety = SafetyChecker(guardrails_service=guardrails)
-            pii_result = safety.check_pii(query, redact=True)
+
+            pii_result = SafetyChecker().check_pii(query, redact=True)
             if pii_result.has_pii and pii_result.redacted_text:
-                logger.info(f"🔒 PII redacted: {[p.value for p in pii_result.pii_types_found]}")
+                pii_types = [getattr(pii_type, "value", str(pii_type)) for pii_type in pii_result.pii_types_found]
                 query = pii_result.redacted_text
+                pii_redaction_meta = {"pii_redacted": True, "pii_types": pii_types}
+                if isinstance(getattr(self, "_current_request_metadata", None), dict):
+                    self._current_request_metadata.update(pii_redaction_meta)
+                logger.info("PII redacted before downstream chat processing: %s", pii_types)
         except Exception as e:
             _perf("②b PII REDACTION FAILED", error=str(e))
             logger.debug(f"PII redaction skipped: {e}")
 
-        _perf("③ INTENT DETECTION")
+        # =================================================================
+        # ? MULTIMODAL / IMAGE INPUT PATH (SSE Streaming)
+        # =================================================================
+        if has_image and image_data:
+            _perf("④ MULTIMODAL PATH — Streaming multimodal query")
+            logger.info(f"📸 Multimodal query with image for: '{query[:50]}...'")
+
+            # 1. Save user message to database
+            if not user_msg_saved:
+                user_msg = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.USER,
+                    content=query,
+                    model=model,
+                )
+                self.session.add(user_msg)
+                await self.session.commit()
+                await self.session.refresh(user_msg)
+                user_msg_saved = True
+
+            yield StreamEvent(
+                type=StreamEventType.PROGRESS,
+                data={"step": "vision", "progress": 10, "message": "🔍 Đang xử lý hình ảnh..."}
+            )
+
+            rag_context = ""
+            citations = []
+            quality_scores = {"mode": "multimodal"}
+            image_models = {'flux-schnell', 'flux', 'sdxl', 'imagen-3', 'gemini-3-pro-image', 'gemini-2.0-flash-img', 'stable-diffusion', 'auto-image'}
+            wants_image_generation = bool(image_generation_mode and query.strip())
+            requested_image_generation = model in image_models
+            multimodal_intent = None
+
+            from app.services.conversation.intent_detector import IntentDetector, QueryIntent
+            try:
+                multimodal_intent = await IntentDetector(language="vi").detect_with_caching(query)
+                requested_image_generation = requested_image_generation or multimodal_intent.intent in (
+                    QueryIntent.IMAGE_GENERATION,
+                    QueryIntent.IMAGE_GENERATION_RAG,
+                )
+            except Exception as intent_err:
+                logger.debug(f"Multimodal intent detection skipped: {intent_err}")
+
+            doc_keywords = [
+                "tài liệu", "tai lieu", "document", "file", "sách", "sach",
+                "giáo trình", "giao trinh", "pdf", "docx", "txt", "nguồn",
+                "source", "trích dẫn", "trich dan", "chunk", "nội dung tài liệu",
+                "noi dung tai lieu",
+            ]
+            image_only_keywords = [
+                "ảnh này", "anh nay", "hình này", "hinh nay", "trong ảnh",
+                "trong anh", "mô tả ảnh", "mo ta anh", "describe this image",
+                "what is in this image",
+            ]
+            query_lower = (query or "").lower()
+            wants_document_context = bool(
+                document_ids
+                or tags
+                or (multimodal_intent and getattr(multimodal_intent, "intent", None) in (
+                    QueryIntent.DOCUMENT_QUERY,
+                    QueryIntent.IMAGE_GENERATION_RAG,
+                ))
+                or any(keyword in query_lower for keyword in doc_keywords)
+            )
+            if any(keyword in query_lower for keyword in image_only_keywords) and not any(keyword in query_lower for keyword in doc_keywords):
+                wants_document_context = False
+            quality_scores["wants_document_context"] = wants_document_context
+
+            if requested_image_generation and not image_generation_mode:
+                warning_text = (
+                    "Mình đang ở chế độ chat thường nên sẽ không tự tạo ảnh để tránh dùng nhầm quota.\n\n"
+                    "Hãy bật **Chế độ tạo ảnh** ở nút **+** cạnh ô nhập, rồi gửi lại prompt nếu bạn muốn tạo ảnh."
+                )
+                yield StreamEvent(
+                    type=StreamEventType.TOKEN,
+                    data={"content": warning_text, "index": len(warning_text)}
+                )
+                warning_latency = int((_time.time() - _pipeline_start) * 1000)
+                assistant_msg = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.ASSISTANT,
+                    content=warning_text,
+                    model="system",
+                    provider="system",
+                    latency_ms=warning_latency,
+                )
+                self.session.add(assistant_msg)
+                await self.session.commit()
+                metadata, output_warnings = self._with_output_safety(
+                    {"model": "system", "provider": "system", "citations": [], 
+                     "latency_ms": warning_latency,
+                     "quality": {"mode": "image_generation_requires_toggle"}},
+                    warning_text,
+                )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                return
+
+            if image_generation_mode and not query.strip():
+                warning_text = "Hãy nhập thêm prompt mô tả ảnh bạn muốn tạo từ ảnh đính kèm."
+                yield StreamEvent(
+                    type=StreamEventType.TOKEN,
+                    data={"content": warning_text, "index": len(warning_text)}
+                )
+                warning_latency2 = int((_time.time() - _pipeline_start) * 1000)
+                assistant_msg = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.ASSISTANT,
+                    content=warning_text,
+                    model="system",
+                    provider="system",
+                    latency_ms=warning_latency2,
+                )
+                self.session.add(assistant_msg)
+                await self.session.commit()
+                metadata, output_warnings = self._with_output_safety(
+                    {"model": "system", "provider": "system", "citations": [], 
+                     "latency_ms": warning_latency2,
+                     "quality": {"mode": "image_generation_missing_prompt"}},
+                    warning_text,
+                )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                return
+
+            # Attached-image generation is a two-step flow:
+            # 1) a vision-text model reads the uploaded image and writes IMAGE_PROMPT
+            # 2) the requested image model generates the final image
+            # Do not send the uploaded image to an image-generation model for analysis.
+            vision_analysis_model = "gemini-3-flash" if wants_image_generation else model
+            image_generation_model = model if image_generation_mode and model not in (None, "auto", "auto-image") else None
+
+            if rag_only and wants_image_generation:
+                warning_text = (
+                    "Chế độ Chỉ tài liệu nội bộ (RAG-only) không hỗ trợ tạo ảnh trực tiếp.\n\n"
+                    "Gợi ý: chuyển sang chế độ Tài liệu + AI hoặc Chỉ AI để tạo ảnh từ ảnh đính kèm."
+                )
+                yield StreamEvent(
+                    type=StreamEventType.TOKEN,
+                    data={"content": warning_text, "index": len(warning_text)}
+                )
+                warning_latency3 = int((_time.time() - _pipeline_start) * 1000)
+                assistant_msg = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.ASSISTANT,
+                    content=warning_text,
+                    model=model or "system",
+                    provider="system",
+                    latency_ms=warning_latency3,
+                )
+                self.session.add(assistant_msg)
+                await self.session.commit()
+                metadata, output_warnings = self._with_output_safety(
+                    {"model": "system", "provider": "system", "citations": [], 
+                     "latency_ms": warning_latency3,
+                     "quality": {"mode": "rag_only_image_generation_blocked"}},
+                    warning_text,
+                )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                return
+
+            # Retrieve docs only when the multimodal query actually asks for document context.
+            if not llm_only and wants_document_context:
+                try:
+                    yield StreamEvent(
+                        type=StreamEventType.PROGRESS,
+                        data={"step": "retrieving", "progress": 20, "message": "📚 Đang tìm tài liệu liên quan..."}
+                    )
+                    # 1. Gọi RAG retrieve
+                    results = await self._retrieve_hybrid_chunks(
+                        query=query,
+                        workspace_id=workspace_id,
+                        top_k=5,
+                        document_ids=document_ids,
+                        tags=tags,
+                    )
+
+                    citations = [
+                        {
+                            "chunk_id": str(r.chunk_id),
+                            "content": r.content,
+                            "score": float(r.score or 0.0),
+                            "document_id": str(r.document_id),
+                            "document_title": r.document_title,
+                            "page": r.page_start,
+                        }
+                        for r in results
+                    ]
+
+                    # Áp dụng ACL prefilter nếu có
+                    if document_ids:
+                        doc_id_strs = {str(d) for d in document_ids}
+                        citations = [c for c in citations if str(c.get("document_id", "")) in doc_id_strs]
+
+                    # RAG-only requires document citations only for document-grounded questions.
+                    if rag_only:
+                        good_citations = [c for c in citations if c.get("score", 0.0) >= 0.3]
+                        if not good_citations:
+                            # Trả về không tìm thấy dữ liệu nếu ở chế độ rag_only và không có chunk tốt
+                            answer_accumulator = (
+                                "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
+                                "Hãy đặt câu hỏi cụ thể hơn, chọn đúng nhóm tài liệu, hoặc chuyển sang chế độ Docs + AI."
+                            )
+                            yield StreamEvent(
+                                type=StreamEventType.TOKEN,
+                                data={"content": answer_accumulator, "index": len(answer_accumulator)}
+                            )
+                            warning_latency = int((_time.time() - _pipeline_start) * 1000)
+                            metadata, output_warnings = self._with_output_safety(
+                                {
+                                    "model": "internal-docs",
+                                    "provider": "hybrid-rag",
+                                    "citations": [],
+                                    "latency_ms": warning_latency,
+                                    "quality": {"rag_only": True, "reason": "no_relevant_sources"},
+                                },
+                                answer_accumulator,
+                            )
+                            for warning in output_warnings:
+                                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                            yield self._metadata_event(metadata)
+                            assistant_msg = Message(
+                                conversation_id=conversation_id,
+                                role=MessageRole.ASSISTANT,
+                                content=answer_accumulator,
+                                model="internal-docs",
+                                provider="hybrid-rag",
+                                latency_ms=warning_latency,
+                            )
+                            self.session.add(assistant_msg)
+                            await self.session.commit()
+                            yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                            return
+
+                    # Xây dựng rag_context từ citations
+                    if citations:
+                        rag_context = "\n\n📚 Thông tin từ tài liệu nội bộ:\n"
+                        for i, c in enumerate(citations[:3], 1):
+                            rag_context += f"{i}. {c.get('document_title')}: {c.get('content')[:500]}...\n"
+
+                except Exception as e:
+                    logger.warning(f"RAG search for multimodal failed: {e}", exc_info=True)
+                    if rag_only:
+                        answer_accumulator = "⚠️ Đã xảy ra lỗi khi tìm kiếm tài liệu."
+                        yield StreamEvent(type=StreamEventType.TOKEN, data={"content": answer_accumulator, "index": 0})
+                        return
+
+            # 2. Gọi Multimodal LLM thông qua CloudCode hoặc fallback
+            yield StreamEvent(
+                type=StreamEventType.PROGRESS,
+                data={"step": "generating", "progress": 40, "message": "📝 Đang phân tích ảnh..."}
+            )
+
+            # Build content cho CloudCode
+            image_url = image_data if image_data.startswith("data:") else f"data:{image_mime_type or 'image/jpeg'};base64,{image_data}"
+            text_payload = f"{query}{rag_context}"
+            if wants_image_generation:
+                text_payload += (
+                    "\n\nBạn cần phân tích ảnh đính kèm cùng yêu cầu của người dùng để chuẩn bị tạo ảnh mới. "
+                    "Trả lời ngắn gọn phần phân tích nếu cần, và LUÔN kết thúc bằng đúng định dạng:\n"
+                    "IMAGE_PROMPT: [mô tả tiếng Anh chi tiết cho ảnh cần tạo]\n"
+                    "Không dùng JSON, không dùng markdown code block."
+                )
+
+            multimodal_content = [
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": image_url
+                    }
+                },
+                {
+                    "type": "text",
+                    "text": text_payload
+                }
+            ]
+
+            llm_answer = ""
+            llm_model_used = vision_analysis_model or model or "auto"
+            llm_provider_used = "unknown"
+            llm_latency_ms = 0
+            _llm_start = _time.time()
+
+            try:
+                from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
+                manager = get_cloudcode_manager()
+
+                if manager and manager.list_accounts():
+                    if wants_image_generation:
+                        response = await manager.generate(
+                            messages=[{"role": "user", "content": multimodal_content}],
+                            model=vision_analysis_model,
+                            max_tokens=2048,
+                            temperature=0.7,
+                        )
+                        if response.success and response.content:
+                            llm_answer = response.content
+                            llm_model_used = response.model or vision_analysis_model or "auto"
+                            llm_provider_used = "cloudcode"
+                    elif hasattr(manager, 'generate_stream'):
+                        token_idx = 0
+                        async for chunk in manager.generate_stream(
+                            messages=[{"role": "user", "content": multimodal_content}],
+                            model=vision_analysis_model,
+                            max_tokens=2048,
+                            temperature=0.7,
+                        ):
+                            if self._cancelled:
+                                break
+                            if chunk:
+                                llm_answer += chunk
+                                yield StreamEvent(
+                                    type=StreamEventType.TOKEN,
+                                    data={"content": chunk, "index": token_idx}
+                                )
+                                token_idx += 1
+                        llm_provider_used = "cloudcode"
+                        llm_model_used = vision_analysis_model or "auto"
+                    else:
+                        response = await manager.generate(
+                            messages=[{"role": "user", "content": multimodal_content}],
+                            model=vision_analysis_model,
+                            max_tokens=2048,
+                            temperature=0.7,
+                        )
+                        if response.success and response.content:
+                            llm_answer = response.content
+                            llm_model_used = response.model or vision_analysis_model or "auto"
+                            llm_provider_used = "cloudcode"
+                            if not wants_image_generation:
+                                yield StreamEvent(
+                                    type=StreamEventType.TOKEN,
+                                    data={"content": llm_answer, "index": 0}
+                                )
+            except Exception as e:
+                logger.warning(f"Multimodal CloudCode failed: {e}")
+
+            if not llm_answer:
+                try:
+                    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                    ai_mgr = AIProviderManager()
+                    content, provider_name, model_name = await ai_mgr.generate_completion(
+                        messages=[{"role": "user", "content": multimodal_content}],
+                        model=vision_analysis_model,
+                        max_tokens=2048,
+                        temperature=0.7,
+                    )
+                    if content:
+                        llm_answer = content
+                        llm_provider_used = provider_name or "fallback"
+                        llm_model_used = model_name or vision_analysis_model or "auto"
+                        if not wants_image_generation:
+                            yield StreamEvent(
+                                type=StreamEventType.TOKEN,
+                                data={"content": llm_answer, "index": 0}
+                            )
+                except Exception as e:
+                    logger.error(f"Multimodal all providers failed: {e}", exc_info=True)
+                    llm_answer = "⚠️ Xin lỗi, không thể phân tích hình ảnh vào lúc này. Vui lòng thử lại sau."
+                    if not wants_image_generation:
+                        yield StreamEvent(
+                            type=StreamEventType.TOKEN,
+                            data={"content": llm_answer, "index": 0}
+                        )
+
+            llm_latency_ms = int((_time.time() - _llm_start) * 1000)
+            answer_to_save = llm_answer
+            generated_images = None
+            formatted_images = []
+            image_generation_meta = {}
+
+            if wants_image_generation:
+                import re
+
+                text_part = llm_answer.strip()
+                image_prompt = None
+                if "IMAGE_PROMPT:" in llm_answer:
+                    parts = llm_answer.split("IMAGE_PROMPT:", 1)
+                    text_part = parts[0].strip()
+                    image_prompt = parts[1].strip()
+                elif '"prompt":' in llm_answer and "{" in llm_answer:
+                    prompt_match = re.search(r'"prompt"\s*:\s*"([^"]+)"', llm_answer)
+                    if prompt_match:
+                        image_prompt = prompt_match.group(1).strip()
+                        text_part = llm_answer[:llm_answer.find("{")].strip()
+
+                if not image_prompt:
+                    image_prompt = (
+                        f"{query}\n\nReference image analysis:\n"
+                        f"{llm_answer[:1200] if llm_answer else 'Use the attached image as visual reference.'}"
+                    )
+
+                yield StreamEvent(
+                    type=StreamEventType.PROGRESS,
+                    data={"step": "generating_image", "progress": 75, "message": "Đang tạo ảnh từ ảnh đính kèm..."}
+                )
+
+                try:
+                    from app.services.generation.image_generation_service import get_image_generation_service
+                    image_service = get_image_generation_service()
+                    img_result = await image_service.generate(
+                        prompt=image_prompt,
+                        num_images=1,
+                        aspect_ratio="1:1",
+                        model=image_generation_model,
+                    )
+
+                    if img_result.success and img_result.images:
+                        generated_images = img_result.images
+                        for img in generated_images:
+                            formatted_images.append(img if img.startswith("data:") else f"data:image/png;base64,{img}")
+                        answer_to_save = f"{text_part}\n\nĐã tạo ảnh thành công!".strip()
+                        llm_model_used = img_result.model or llm_model_used
+                        llm_provider_used = img_result.provider or llm_provider_used
+                        image_generation_meta = {
+                            "image_generation": True,
+                            "image_prompt": image_prompt[:500],
+                            "vision_analysis_model": vision_analysis_model,
+                            "requested_image_model": model,
+                        }
+                    else:
+                        answer_to_save = f"{text_part}\n\nKhông thể tạo ảnh: {img_result.error}".strip()
+                        image_generation_meta = {
+                            "image_generation": False,
+                            "image_error": img_result.error,
+                            "vision_analysis_model": vision_analysis_model,
+                            "requested_image_model": model,
+                        }
+                except Exception as img_err:
+                    logger.warning(f"Multimodal image generation failed: {img_err}", exc_info=True)
+                    answer_to_save = f"{text_part}\n\nKhông thể tạo ảnh: {img_err}".strip()
+                    image_generation_meta = {
+                        "image_generation": False,
+                        "image_error": str(img_err),
+                        "vision_analysis_model": vision_analysis_model,
+                        "requested_image_model": model,
+                    }
+
+                yield StreamEvent(
+                    type=StreamEventType.TOKEN,
+                    data={"content": answer_to_save, "index": len(answer_to_save)}
+                )
+
+            # 3. Lưu assistant message
+            total_multimodal_latency = int((_time.time() - _pipeline_start) * 1000)
+            assistant_msg = Message(
+                conversation_id=conversation_id,
+                role=MessageRole.ASSISTANT,
+                content=answer_to_save,
+                model=llm_model_used,
+                provider=llm_provider_used,
+                latency_ms=total_multimodal_latency,
+                policy_mode="multimodal",
+                attached_image=json.dumps(formatted_images) if formatted_images else None,
+            )
+            self.session.add(assistant_msg)
+            await self.session.commit()
+            await self.session.refresh(assistant_msg)
+
+            # Lưu citations vào DB nếu có
+            if citations:
+                db_citations = []
+                persistable_citations = await self._filter_persistable_citations(citations[:5])
+                for c in persistable_citations:
+                    chunk_id = c.get("chunk_id")
+                    if chunk_id:
+                        db_citations.append(Citation(
+                            message_id=assistant_msg.id,
+                            chunk_id=UUID(str(chunk_id)),
+                            score=c.get("score", 0.0),
+                            quote=c.get("content", "")[:500],
+                            page=c.get("page"),
+                        ))
+                if db_citations:
+                    self.session.add_all(db_citations)
+                    await self.session.commit()
+
+            # Emit citations if present
+            if citations:
+                yield StreamEvent(
+                    type=StreamEventType.CITATIONS,
+                    data={"citations": citations[:5]},
+                )
+
+            # Emit metadata
+            metadata, output_warnings = self._with_output_safety(
+                {
+                    "model": llm_model_used,
+                    "provider": llm_provider_used,
+                    "citations": citations[:5],
+                    "latency_ms": total_multimodal_latency,
+                    "quality": {"mode": "multimodal", "latency_ms": total_multimodal_latency, **image_generation_meta},
+                    "images": generated_images,
+                    "is_image_response": bool(generated_images),
+                },
+                answer_to_save,
+            )
+            for warning in output_warnings:
+                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+            yield self._metadata_event(metadata)
+
+            # Emit saved confirmation + schedule summary
+            yield await self._emit_saved_and_schedule_summary(
+                assistant_msg, conversation_id, citations_count=len(citations[:5])
+            )
+
+            _perf(f"④ MULTIMODAL DONE — {total_multimodal_latency}ms")
+            return
+
+        _perf("? INTENT DETECTION")
         # =================================================================
         # ③ INTENT DETECTION — Short-circuit GREETING/CHITCHAT
         # (Now runs AFTER guardrails — safe inputs only)
@@ -350,25 +1410,56 @@ class ChatPipeline:
         try:
             from app.services.conversation.intent_detector import IntentDetector, QueryIntent
             
-            intent_start = _time.time()
-            detector = IntentDetector(language="vi")
-            intent_result = await detector.detect_with_caching(query)
-            intent_ms = (_time.time() - intent_start) * 1000
+            image_models = {'flux-schnell', 'flux', 'sdxl', 'imagen-3', 'gemini-3-pro-image', 'gemini-2.0-flash-img', 'stable-diffusion', 'auto-image'}
+            if image_generation_mode and model in image_models:
+                from app.services.conversation.intent_detector import IntentResult
+                
+                has_rag_keywords = any(kw in query.lower() for kw in [
+                    "tài liệu", "document", "file", "sách", "giáo trình", 
+                    "nội dung", "văn bản", "trong đó", "đã tải", "pdf", 
+                    "docx", "txt", "sơ đồ", "diagram"
+                ])
+                
+                if not llm_only and has_rag_keywords:
+                    intent_result = IntentResult(
+                        intent=QueryIntent.IMAGE_GENERATION_RAG,
+                        confidence=1.0,
+                        reason=f"Forced image model with RAG context: {model}",
+                        should_search=True,
+                        direct_response=None
+                    )
+                    logger.info(f"🎨 Bypassed intent detection for image generation RAG: {model}")
+                else:
+                    intent_result = IntentResult(
+                        intent=QueryIntent.IMAGE_GENERATION,
+                        confidence=1.0,
+                        reason=f"Forced image model: {model}",
+                        should_search=False,
+                        direct_response=None
+                    )
+                    logger.info(f"🎨 Bypassed intent detection for pure image generation: {model}")
+            else:
+                intent_start = _time.time()
+                detector = IntentDetector(language="vi")
+                intent_result = await detector.detect_with_caching(query)
+                intent_ms = (_time.time() - intent_start) * 1000
+                
+                logger.info(f"⏱️ Stream intent: {intent_result.intent.value} "
+                           f"(confidence={intent_result.confidence:.2f}, {intent_ms:.0f}ms)")
             
-            logger.info(f"⏱️ Stream intent: {intent_result.intent.value} "
-                       f"(confidence={intent_result.confidence:.2f}, {intent_ms:.0f}ms)")
-            
-            if intent_result.intent in (QueryIntent.GREETING, QueryIntent.CHITCHAT):
+            if not rag_only and not llm_only and intent_result.intent in (QueryIntent.GREETING, QueryIntent.CHITCHAT):
                 # --- FAST PATH: Skip everything ---
-                user_msg = Message(
-                    conversation_id=conversation_id,
-                    role=MessageRole.USER,
-                    content=query,
-                    model=model
-                )
-                self.session.add(user_msg)
-                await self.session.commit()
-                await self.session.refresh(user_msg)
+                if not user_msg_saved:
+                    user_msg = Message(
+                        conversation_id=conversation_id,
+                        role=MessageRole.USER,
+                        content=query,
+                        model=model
+                    )
+                    self.session.add(user_msg)
+                    await self.session.commit()
+                    await self.session.refresh(user_msg)
+                    user_msg_saved = True
                 
                 response_text = intent_result.direct_response
                 if not response_text:
@@ -386,151 +1477,310 @@ class ChatPipeline:
                     data={"content": response_text, "index": len(response_text)}
                 )
                 
-                latency_ms = int((_time.time() - intent_start) * 1000)
+                total_intent_latency = int((_time.time() - _pipeline_start) * 1000)
                 assistant_msg = Message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=response_text,
                     model="intent_direct",
                     provider="pattern",
-                    latency_ms=latency_ms,
+                    latency_ms=total_intent_latency,
                 )
                 self.session.add(assistant_msg)
                 await self.session.commit()
                 
-                yield StreamEvent(
-                    type=StreamEventType.METADATA,
-                    data={"model": "intent_direct", "provider": "pattern", "citations": []}
+                metadata, output_warnings = self._with_output_safety(
+                    {"model": "intent_direct", "provider": "pattern", "citations": [], "latency_ms": total_intent_latency},
+                    response_text,
                 )
-                logger.info(f"⚡ Direct response for {intent_result.intent.value} ({latency_ms}ms)")
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                logger.info(f"⚡ Direct response for {intent_result.intent.value} ({total_intent_latency}ms)")
+                return
+
+            if not rag_only and not llm_only and intent_result.intent == QueryIntent.CONVERSATIONAL:
+                # --- CONVERSATIONAL PATH: Memory-based response, no RAG ---
+                _perf("? CONVERSATIONAL PATH")
+                logger.info(f"💬 Conversational intent for: '{query[:50]}...'")
+                
+                # 1. Save user message
+                if not user_msg_saved:
+                    user_msg = Message(
+                        conversation_id=conversation_id,
+                        role=MessageRole.USER,
+                        content=query,
+                        model=model
+                    )
+                    self.session.add(user_msg)
+                    await self.session.commit()
+                    await self.session.refresh(user_msg)
+                    user_msg_saved = True
+                
+                yield StreamEvent(
+                    type=StreamEventType.PROGRESS,
+                    data={"step": "generating", "progress": 30, "message": "💬 Đang xem lại cuộc trò chuyện..."}
+                )
+                
+                # 2. Retrieve history and rolling summary context
+                history = await conv_service.get_messages(conversation_id, limit=10)
+                history_dicts = [
+                    {"role": getattr(m.role, 'value', m.role), "content": m.content} 
+                    for m in history if m.id != user_msg.id
+                ]
+                
+                memory_ctx_parts = []
+                try:
+                    from app.services.conversation.rolling_summary_service import RollingSummaryService
+                    rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
+                        conversation_id=conversation_id,
+                        current_query=query,
+                        top_k_old=2,
+                    )
+                    rolling_summary_text = rolling_summary_context.to_context_string()
+                    if rolling_summary_text:
+                        memory_ctx_parts.append(rolling_summary_text)
+                except Exception as e:
+                    logger.debug(f"Rolling summary load failed for conversational path: {e}")
+                
+                if history_dicts:
+                    memory_ctx_parts.append("Lịch sử trò chuyện gần đây:")
+                    for h in history_dicts[-6:]:
+                        role_label = "Người dùng" if h["role"] == "user" else "Trợ lý"
+                        memory_ctx_parts.append(f"  {role_label}: {h['content']}")
+                
+                memory_text = "\n".join(memory_ctx_parts) if memory_ctx_parts else "(Không có lịch sử trò chuyện cũ)"
+                
+                conv_prompt = (
+                    "Bạn là trợ lý AI học tập và hỗ trợ phân tích tài liệu văn minh, lịch sự.\n"
+                    "Người dùng đang hỏi hoặc yêu cầu tóm tắt/nhớ lại về chính cuộc trò chuyện hiện tại của bạn với họ.\n"
+                    "Dựa trên lịch sử hội thoại và tóm tắt bên dưới, hãy trả lời câu hỏi của người dùng.\n"
+                    "Không được bịa đặt thông tin nếu không có trong lịch sử.\n"
+                    "Trả lời bằng tiếng Việt thân thiện, rõ ràng, chi tiết.\n\n"
+                    f"TÓM TẮT & LỊCH SỬ HỘI THOẠI:\n{memory_text}"
+                )
+                
+                # 3. Call CloudCode or fallback LLM directly (streaming if possible)
+                llm_answer = ""
+                llm_model_used = model or "auto"
+                llm_provider_used = "unknown"
+                _llm_start = _time.time()
+                
+                # Try CloudCode first
+                try:
+                    from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
+                    manager = get_cloudcode_manager()
+                    if manager and manager.list_accounts():
+                        if hasattr(manager, 'generate_stream'):
+                            token_idx = 0
+                            async for chunk in manager.generate_stream(
+                                messages=[
+                                    {"role": "system", "content": conv_prompt},
+                                    {"role": "user", "content": query}
+                                ],
+                                model=model,
+                                max_tokens=2048,
+                                temperature=0.3,
+                            ):
+                                if self._cancelled:
+                                    break
+                                if chunk:
+                                    llm_answer += chunk
+                                    yield StreamEvent(
+                                        type=StreamEventType.TOKEN,
+                                        data={"content": chunk, "index": token_idx}
+                                    )
+                                    token_idx += 1
+                            llm_provider_used = "cloudcode"
+                            llm_model_used = model or "auto"
+                except Exception as e:
+                    logger.warning(f"Conversational path CloudCode failed: {e}")
+                
+                # Fallback to other providers
+                if not llm_answer:
+                    try:
+                        from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                        ai_mgr = AIProviderManager()
+                        content, provider_name, model_name = await ai_mgr.generate_completion(
+                            messages=[
+                                {"role": "system", "content": conv_prompt},
+                                {"role": "user", "content": query}
+                            ],
+                            model=model,
+                            max_tokens=2048,
+                            temperature=0.3,
+                        )
+                        if content:
+                            llm_answer = content
+                            llm_provider_used = provider_name or "fallback"
+                            llm_model_used = model_name or model or "auto"
+                            
+                            # Stream tokens to UI
+                            import re as _re
+                            tokens = _re.findall(r'\S+\s*|\n', llm_answer)
+                            for i, token in enumerate(tokens):
+                                yield StreamEvent(
+                                    type=StreamEventType.TOKEN,
+                                    data={"content": token, "index": i}
+                                )
+                    except Exception as e:
+                        logger.error(f"Conversational path all providers failed: {e}")
+                        llm_answer = "⚠️ Xin lỗi, không thể nhớ lại thông tin hội thoại vào lúc này. Vui lòng thử lại sau."
+                        yield StreamEvent(
+                            type=StreamEventType.TOKEN,
+                            data={"content": llm_answer, "index": 0}
+                        )
+                
+                total_conversational_latency = int((_time.time() - _pipeline_start) * 1000)
+                
+                # 4. Save assistant response to DB
+                assistant_msg = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.ASSISTANT,
+                    content=llm_answer,
+                    model=llm_model_used,
+                    provider=llm_provider_used,
+                    latency_ms=total_conversational_latency,
+                    policy_mode="conversational",
+                )
+                self.session.add(assistant_msg)
+                await self.session.commit()
+                
+                # 5. Emit metadata
+                metadata, output_warnings = self._with_output_safety(
+                    {
+                        "model": llm_model_used,
+                        "provider": llm_provider_used,
+                        "citations": [],
+                        "latency_ms": total_conversational_latency,
+                        "quality": {"mode": "conversational", "latency_ms": total_conversational_latency},
+                    },
+                    llm_answer,
+                )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                
+                # 6. Emit saved event + schedule summary
+                yield await self._emit_saved_and_schedule_summary(
+                    assistant_msg, conversation_id, citations_count=0
+                )
+                
+                # Cache in dedup
+                if dedup_cache:
+                    try:
+                        await dedup_cache.set(
+                            user_id, workspace_id, cache_query,
+                            {
+                                "answer": llm_answer,
+                                "metadata": {
+                                    "model": llm_model_used,
+                                    "provider": llm_provider_used,
+                                    "citations": [],
+                                }
+                            }
+                        )
+                    except Exception:
+                        pass
+                
                 return
                 
         except Exception as e:
-            _perf("③ INTENT DETECTION FAILED", error=str(e))
+            _perf("? INTENT DETECTION FAILED", error=str(e))
             logger.warning(f"Intent detection failed: {e}, continuing to RAG")
 
-        _perf("④ FUNCTION CALLING")
+        _perf("? FUNCTION CALLING")
         # =================================================================
         # ④ FUNCTION CALLING — Metadata queries (fast, no RAG needed)
         # =================================================================
-        try:
-            from app.services.tools.function_calling_service import FunctionCallingService
-            fc_service = FunctionCallingService(self.session, workspace_id)
-            
-            should_use_fc = await asyncio.wait_for(
-                fc_service.should_use_function_calling(query),
-                timeout=0.3  # 300ms timeout (was 100ms — too aggressive)
-            )
-            
-            if should_use_fc:
-                logger.info(f"🔧 Function calling for: '{query[:50]}...'")
+        if not llm_only and not image_generation_mode:
+            try:
+                from app.services.tools.function_calling_service import FunctionCallingService
+                fc_service = FunctionCallingService(self.session, workspace_id)
+
                 result = await asyncio.wait_for(
                     fc_service.process_question(query),
                     timeout=5.0
                 )
                 
                 if result.get("used_function_calling"):
-                    fc_answer = result["answer"]
+                    logger.info(f"🔧 Function calling for: '{query[:50]}...'")
+                    if not result.get("short_circuit", True):
+                        tool_context_result = result
+                        yield StreamEvent(
+                            type=StreamEventType.PROGRESS,
+                            data={
+                                "step": "tool_context",
+                                "progress": 18,
+                                "message": "🔎 Đã lấy ngữ cảnh từ tool, đang tiếp tục RAG...",
+                            },
+                        )
+                        logger.info(
+                            "🔧 Function calling provided RAG context via %s",
+                            (result.get("tool_calls") or [{}])[0].get("tool"),
+                        )
+                    else:
+                        fc_answer = result["answer"]
                     
-                    # Save user message
-                    user_msg = Message(
-                        conversation_id=conversation_id,
-                        role=MessageRole.USER,
-                        content=query, model=model
-                    )
-                    self.session.add(user_msg)
-                    await self.session.commit()
-                    await self.session.refresh(user_msg)
+                        # Save user message
+                        if not user_msg_saved:
+                            user_msg = Message(
+                                conversation_id=conversation_id,
+                                role=MessageRole.USER,
+                                content=query, model=model
+                            )
+                            self.session.add(user_msg)
+                            await self.session.commit()
+                            await self.session.refresh(user_msg)
+                            user_msg_saved = True
+                        
+                        # Stream result
+                        yield StreamEvent(
+                            type=StreamEventType.PROGRESS,
+                            data={"step": "generating", "progress": 90, "message": "🔧 Trả lời từ metadata..."}
+                        )
+                        yield StreamEvent(
+                            type=StreamEventType.TOKEN,
+                            data={"content": fc_answer, "index": len(fc_answer)}
+                        )
+                        
+                        # Save assistant
+                        total_fc_latency = int((_time.time() - _pipeline_start) * 1000)
+                        assistant_msg = Message(
+                            conversation_id=conversation_id,
+                            role=MessageRole.ASSISTANT,
+                            content=fc_answer,
+                            model="function-calling",
+                            provider="direct-execution",
+                            latency_ms=total_fc_latency,
+                        )
+                        self.session.add(assistant_msg)
+                        await self.session.commit()
+                        
+                        metadata, output_warnings = self._with_output_safety(
+                            {"model": "function-calling", "provider": "direct-execution",
+                             "citations": [], "latency_ms": total_fc_latency, "tool_calls": result.get("tool_calls", [])},
+                            fc_answer,
+                        )
+                        for warning in output_warnings:
+                            yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                        yield self._metadata_event(metadata)
+                        yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                        logger.info(f"🔧 Function calling response delivered")
+                        return
                     
-                    # Stream result
-                    yield StreamEvent(
-                        type=StreamEventType.PROGRESS,
-                        data={"step": "generating", "progress": 90, "message": "🔧 Trả lời từ metadata..."}
-                    )
-                    yield StreamEvent(
-                        type=StreamEventType.TOKEN,
-                        data={"content": fc_answer, "index": len(fc_answer)}
-                    )
-                    
-                    # Save assistant
-                    assistant_msg = Message(
-                        conversation_id=conversation_id,
-                        role=MessageRole.ASSISTANT,
-                        content=fc_answer,
-                        model="function-calling",
-                        provider="direct-execution",
-                    )
-                    self.session.add(assistant_msg)
-                    await self.session.commit()
-                    
-                    yield StreamEvent(
-                        type=StreamEventType.METADATA,
-                        data={"model": "function-calling", "provider": "direct-execution",
-                              "citations": [], "tool_calls": result.get("tool_calls", [])}
-                    )
-                    logger.info(f"🔧 Function calling response delivered")
-                    return
-                    
-        except asyncio.TimeoutError:
-            _perf("④ FUNCTION CALLING TIMEOUT", error="Timeout after 5.0s")
-            logger.debug("Function calling timeout, continuing to RAG")
-        except Exception as e:
-            _perf("④ FUNCTION CALLING FAILED", error=str(e))
-            logger.debug(f"Function calling skipped: {e}")
+            except asyncio.TimeoutError:
+                _perf("? FUNCTION CALLING TIMEOUT", error="Timeout after 5.0s")
+                logger.debug("Function calling timeout, continuing to RAG")
+            except Exception as e:
+                _perf("? FUNCTION CALLING FAILED", error=str(e))
+                logger.debug(f"Function calling skipped: {e}")
         
         # Initialize quality_scores dict — collects data from ④b through ⑨
         quality_scores = {}
-        
-        # ④b FUNCTION REGISTRY — Extended tool calling with built-in tools
-        # (search_documents, get_document_info, calculate, get_current_time, format_text)
-        try:
-            from app.services.tools.function_registry import get_function_registry, register_builtin_functions
-            registry = get_function_registry()
-            if not registry.list_functions():
-                register_builtin_functions(registry)
-            
-            # Check if query matches any registered tool capability
-            tool_keywords = {
-                "calculate": ["tính", "calculate", "compute", "==", "bằng bao nhiêu", "cộng", "trừ", "nhân", "chia"],
-                "get_current_time": ["mấy giờ", "ngày hôm nay", "what time", "current time", "current date", "today"],
-                "format_text": ["format", "uppercase", "lowercase", "slug"],
-            }
-            
-            matched_tool = None
-            query_lower = query.lower()
-            for tool_name, keywords in tool_keywords.items():
-                if any(kw in query_lower for kw in keywords):
-                    matched_tool = tool_name
-                    break
-            
-            if matched_tool:
-                logger.info(f"🧰 Function Registry matched: {matched_tool}")
-                
-                # Build arguments based on tool type
-                tool_args = {}
-                if matched_tool == "calculate":
-                    # Extract math expression from query
-                    import re
-                    math_match = re.search(r'[\d\+\-\*\/\(\)\s\.]+', query)
-                    if math_match:
-                        tool_args = {"expression": math_match.group().strip()}
-                elif matched_tool == "get_current_time":
-                    tool_args = {"timezone": "Asia/Ho_Chi_Minh"}
-                elif matched_tool == "format_text":
-                    tool_args = {"text": query, "operation": "title"}
-                
-                if tool_args:
-                    tool_result = await registry.execute(matched_tool, tool_args)
-                    if tool_result.success:
-                        quality_scores["function_registry"] = {
-                            "tool": matched_tool,
-                            "execution_time_ms": tool_result.execution_time_ms,
-                            "source": "tool",  # Grounding: output came from tool, not doc chunks
-                        }
-                        logger.info(f"🧰 Registry tool {matched_tool} executed in {tool_result.execution_time_ms}ms")
-        except Exception as e:
-            _perf("④b FUNCTION REGISTRY FAILED", error=str(e))
-            logger.debug(f"Function registry skipped: {e}")
+        # Function registry is intentionally not part of the chat path anymore.
+        # Chat tools now go through FunctionCallingService -> tools_service_v2.py.
 
         # =================================================================
         # ④ IMAGE GENERATION — Handle IMAGE_GENERATION intent
@@ -538,52 +1788,224 @@ class ChatPipeline:
         if intent_result and hasattr(intent_result, 'intent'):
             try:
                 from app.services.conversation.intent_detector import QueryIntent
-                if intent_result.intent == QueryIntent.IMAGE_GENERATION:
-                    logger.info("🎨 Image generation request detected")
+                if intent_result.intent in (QueryIntent.IMAGE_GENERATION, QueryIntent.IMAGE_GENERATION_RAG):
+                    if not image_generation_mode:
+                        logger.info("🎨 Image generation intent detected in normal chat mode, returning toggle hint")
+                        if not user_msg_saved:
+                            user_msg = Message(
+                                conversation_id=conversation_id,
+                                role=MessageRole.USER,
+                                content=query, model=model
+                            )
+                            self.session.add(user_msg)
+                            await self.session.commit()
+                            user_msg_saved = True
+
+                        warning_text = (
+                            "Mình đang ở chế độ chat thường nên sẽ không tự tạo ảnh để tránh dùng nhầm quota.\n\n"
+                            "Hãy bật **Chế độ tạo ảnh** ở nút **+** cạnh ô nhập, rồi gửi lại prompt nếu bạn muốn tạo ảnh."
+                        )
+                        yield StreamEvent(
+                            type=StreamEventType.TOKEN,
+                            data={"content": warning_text, "index": len(warning_text)}
+                        )
+
+                        warning_latency = int((_time.time() - _pipeline_start) * 1000)
+                        assistant_msg = Message(
+                            conversation_id=conversation_id,
+                            role=MessageRole.ASSISTANT,
+                            content=warning_text,
+                            model="system",
+                            provider="system",
+                            latency_ms=warning_latency,
+                        )
+                        self.session.add(assistant_msg)
+                        await self.session.commit()
+
+                        metadata, output_warnings = self._with_output_safety(
+                            {"model": "system", "provider": "system", "citations": [],
+                             "latency_ms": warning_latency,
+                             "quality": {"mode": "image_generation_requires_toggle"}},
+                            warning_text,
+                        )
+                        for warning in output_warnings:
+                            yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                        yield self._metadata_event(metadata)
+                        yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                        return
+
+                    if rag_only:
+                        logger.info("🎨 Image generation request detected in RAG-only mode, returning warning")
+                        # Save user message first
+                        if not user_msg_saved:
+                            user_msg = Message(
+                                conversation_id=conversation_id,
+                                role=MessageRole.USER,
+                                content=query, model=model
+                            )
+                            self.session.add(user_msg)
+                            await self.session.commit()
+                            user_msg_saved = True
+                        
+                        warning_text = "⚠️ Chế độ **Chỉ tài liệu nội bộ (RAG-only)** không hỗ trợ tạo ảnh trực tiếp.\n\n💡 Gợi ý: Vui lòng chuyển sang chế độ **Tài liệu + AI (Hybrid)** hoặc **Chỉ AI (LLM-only)** để sử dụng tính năng tạo ảnh."
+                        yield StreamEvent(
+                            type=StreamEventType.TOKEN,
+                            data={"content": warning_text, "index": len(warning_text)}
+                        )
+                        
+                        warning_latency2 = int((_time.time() - _pipeline_start) * 1000)
+                        assistant_msg = Message(
+                            conversation_id=conversation_id,
+                            role=MessageRole.ASSISTANT,
+                            content=warning_text,
+                            model=model or "system",
+                            provider="system",
+                            latency_ms=warning_latency2,
+                        )
+                        self.session.add(assistant_msg)
+                        await self.session.commit()
+                        
+                        metadata, output_warnings = self._with_output_safety(
+                            {"model": "system", "provider": "system", "citations": [], "latency_ms": warning_latency2},
+                            warning_text,
+                        )
+                        for warning in output_warnings:
+                            yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                        yield self._metadata_event(metadata)
+                        yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                        return
+
+                    logger.info(f"🎨 Image generation request detected (intent: {intent_result.intent.value})")
                     from app.services.generation.image_generation_service import get_image_generation_service
                     
                     # Save user message
-                    user_msg = Message(
-                        conversation_id=conversation_id,
-                        role=MessageRole.USER,
-                        content=query, model=model
-                    )
-                    self.session.add(user_msg)
-                    await self.session.commit()
+                    if not user_msg_saved:
+                        user_msg = Message(
+                            conversation_id=conversation_id,
+                            role=MessageRole.USER,
+                            content=query, model=model
+                        )
+                        self.session.add(user_msg)
+                        await self.session.commit()
+                        await self.session.refresh(user_msg)
+                        user_msg_saved = True
                     
                     yield StreamEvent(
                         type=StreamEventType.PROGRESS,
                         data={"step": "generating", "progress": 50, "message": "🎨 Đang tạo ảnh..."}
                     )
                     
+                    # Optimize the prompt for image generation using an LLM (translates Vietnamese and enriches prompt details)
+                    image_prompt = query
+                    try:
+                        from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                        ai_mgr = AIProviderManager()
+                        
+                        # Retrieve RAG context only if intent is IMAGE_GENERATION_RAG
+                        rag_context = ""
+                        if intent_result.intent == QueryIntent.IMAGE_GENERATION_RAG and not llm_only:
+                            try:
+                                results = await self._retrieve_hybrid_chunks(
+                                    query=query,
+                                    workspace_id=workspace_id,
+                                    top_k=5,
+                                    document_ids=document_ids,
+                                    tags=tags,
+                                )
+                                if results:
+                                    rag_context = "\n\n📚 Context from documents:\n"
+                                    for idx, r in enumerate(results, 1):
+                                        rag_context += f"- Chunk {idx}: {r.content[:500]}\n"
+                                    logger.info(f"🎨 Retrieved {len(results)} document chunks for image prompt optimization")
+                            except Exception as retrieve_err:
+                                logger.warning(f"Image generation RAG retrieve failed: {retrieve_err}")
+
+                        if rag_context:
+                            system_prompt = (
+                                "You are an expert prompt engineer for AI image generators (like Flux, SDXL, Midjourney).\n"
+                                "The user wants to generate an image representing ideas or concepts described in the retrieved document context below.\n"
+                                "Your task is to translate, expand, and synthesize the details from the document context and user query into a highly detailed, visually descriptive English image prompt.\n"
+                                "Enhance the description with high-quality visual details, layout, colors, objects, background style, lighting, and camera settings that faithfully depict the information in the documents.\n"
+                                "Keep the core meaning of the user query while heavily anchoring the visual design on the document details.\n"
+                                "OUTPUT ONLY the final English prompt. Do NOT include any explanations, introduction, markdown blocks, quotes, or meta-commentary."
+                            )
+                            user_content = f"User Request: {query}\n\nDocument Context:\n{rag_context}"
+                        else:
+                            system_prompt = (
+                                "You are an expert prompt engineer for AI image generators (like Flux, SDXL, Midjourney).\n"
+                                "Your task is to translate and expand the user's request (which might be in Vietnamese or another language) into a highly detailed, visually descriptive English prompt.\n"
+                                "Enhance the description with high-quality visual details, camera settings, lighting, style, and artistic details to produce an exceptional image.\n"
+                                "Keep the original intent and core elements of the user's prompt.\n"
+                                "OUTPUT ONLY the final English prompt. Do NOT include any explanations, introduction, markdown blocks, quotes, or meta-commentary. Your entire output will be used directly as the image generator prompt."
+                            )
+                            user_content = query
+
+                        messages = [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_content}
+                        ]
+                        
+                        # Use a text model for prompt optimization
+                        text_model = "gemini-3-flash"
+                        optimized_prompt, _, _ = await ai_mgr.generate_completion(
+                            messages=messages,
+                            model=text_model,
+                            max_tokens=256,
+                            temperature=0.7,
+                        )
+                        if optimized_prompt and len(optimized_prompt.strip()) > 3:
+                            # Clean up potential LLM output wrapping
+                            optimized_prompt = optimized_prompt.strip().strip('"').strip("'").replace("```", "").strip()
+                            logger.info(f"🎨 Optimized image prompt: '{query}' -> '{optimized_prompt}'")
+                            image_prompt = optimized_prompt
+                    except Exception as translate_err:
+                        logger.warning(f"Failed to optimize image prompt: {translate_err}. Using original query.")
+
                     image_service = get_image_generation_service()
                     result = await image_service.generate(
-                        prompt=query, num_images=1, aspect_ratio="1:1"
+                        prompt=image_prompt, num_images=1, aspect_ratio="1:1", model=model
                     )
                     
                     if result.success and result.images:
                         answer_text = "🎨 Đã tạo ảnh thành công!"
+                        
+                        # Add prefix if not already present
+                        import json
+                        formatted_images = []
+                        for img in result.images:
+                            if not img.startswith("data:"):
+                                formatted_images.append(f"data:image/png;base64,{img}")
+                            else:
+                                formatted_images.append(img)
+                                
                         yield StreamEvent(
                             type=StreamEventType.TOKEN,
                             data={"content": answer_text, "index": len(answer_text)}
                         )
                         
+                        image_latency = int((_time.time() - _pipeline_start) * 1000)
                         assistant_msg = Message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=answer_text,
                             model=result.model or "image-gen",
                             provider=result.provider or "local",
+                            latency_ms=image_latency,
+                            attached_image=json.dumps(formatted_images) if formatted_images else None,
                         )
                         self.session.add(assistant_msg)
                         await self.session.commit()
                         
-                        yield StreamEvent(
-                            type=StreamEventType.METADATA,
-                            data={"model": result.model, "provider": result.provider,
-                                  "citations": [], "images": result.images,
-                                  "is_image_response": True}
+                        metadata, output_warnings = self._with_output_safety(
+                            {"model": result.model, "provider": result.provider,
+                             "citations": [], "latency_ms": image_latency, "images": result.images,
+                             "is_image_response": True},
+                            answer_text,
                         )
+                        for warning in output_warnings:
+                            yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                        yield self._metadata_event(metadata)
+                        yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
                     else:
                         error_text = f"⚠️ Không thể tạo ảnh: {result.error}"
                         yield StreamEvent(
@@ -591,23 +2013,238 @@ class ChatPipeline:
                             data={"content": error_text, "index": len(error_text)}
                         )
                         
+                        image_latency2 = int((_time.time() - _pipeline_start) * 1000)
                         assistant_msg = Message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=error_text, model="image-gen", provider="local",
+                            latency_ms=image_latency2,
                         )
                         self.session.add(assistant_msg)
                         await self.session.commit()
                         
-                        yield StreamEvent(
-                            type=StreamEventType.METADATA,
-                            data={"model": "image-gen", "citations": []}
+                        metadata, output_warnings = self._with_output_safety(
+                            {"model": "image-gen", "citations": [], "latency_ms": image_latency2},
+                            error_text,
                         )
+                        for warning in output_warnings:
+                            yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                        yield self._metadata_event(metadata)
+                        yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
                     return
                     
             except Exception as e:
-                _perf("④ IMAGE GENERATION FAILED", error=str(e))
+                _perf("? IMAGE GENERATION FAILED", error=str(e))
                 logger.warning(f"Image generation failed: {e}, falling through to RAG")
+
+        # =================================================================
+        # ④c LLM-ONLY MODE — Direct AI response, no RAG retrieval
+        # Still persisted to DB + streamed via SSE (unified pipeline)
+        # =================================================================
+        if llm_only and not rag_only:
+            _perf("④c LLM-ONLY — Direct AI (no RAG)")
+            logger.info(f"🤖 LLM-only mode for: '{query[:50]}...'")
+
+            # Save user message
+            if not user_msg_saved:
+                user_msg = Message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.USER,
+                    content=query,
+                    model=model,
+                )
+                self.session.add(user_msg)
+                await self.session.commit()
+                await self.session.refresh(user_msg)
+                user_msg_saved = True
+
+            yield StreamEvent(
+                type=StreamEventType.PROGRESS,
+                data={"step": "generating", "progress": 30, "message": "🤖 Đang suy nghĩ..."}
+            )
+
+            llm_messages = [{"role": "user", "content": query}]
+            llm_context_meta = {
+                "history_messages": 0,
+                "rolling_summary": False,
+            }
+            try:
+                recent_messages = await conv_service.get_messages(conversation_id, limit=10)
+                history_messages = []
+                for msg in recent_messages:
+                    if user_msg and msg.id == user_msg.id:
+                        continue
+                    role = getattr(msg.role, "value", msg.role)
+                    if role not in ("user", "assistant"):
+                        continue
+                    if not (msg.content or "").strip():
+                        continue
+                    history_messages.append({"role": role, "content": msg.content})
+
+                system_parts = [
+                    "Bạn đang ở chế độ LLM-only: trả lời bằng năng lực AI thuần, không gọi RAG, không dùng công cụ tài liệu, không tạo citations tài liệu.",
+                    "Bạn có thể dùng lịch sử hội thoại và tóm tắt bên dưới chỉ để giữ mạch trò chuyện, không xem chúng là nguồn tài liệu nội bộ độc lập.",
+                ]
+                try:
+                    from app.services.conversation.rolling_summary_service import RollingSummaryService
+
+                    rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
+                        conversation_id=conversation_id,
+                        current_query=query,
+                        top_k_old=0,
+                    )
+                    rolling_summary_text = rolling_summary_context.to_context_string()
+                    if rolling_summary_text:
+                        system_parts.append(f"Tóm tắt hội thoại trước đó:\n{rolling_summary_text}")
+                        llm_context_meta["rolling_summary"] = True
+                except Exception as summary_err:
+                    logger.debug(f"LLM-only rolling summary skipped: {summary_err}")
+
+                llm_messages = [{"role": "system", "content": "\n\n".join(system_parts)}]
+                llm_messages.extend(history_messages[-10:])
+                llm_messages.append({"role": "user", "content": query})
+                llm_context_meta["history_messages"] = len(history_messages[-10:])
+            except Exception as history_err:
+                logger.debug(f"LLM-only history context skipped: {history_err}")
+
+            llm_answer = ""
+            llm_model_used = model or "auto"
+            llm_provider_used = "unknown"
+            llm_prompt_tokens = None
+            llm_completion_tokens = None
+            _llm_start = _time.time()
+
+            # Try CloudCode first (best quality)
+            try:
+                from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
+                manager = get_cloudcode_manager()
+
+                if manager and manager.list_accounts():
+                    # Use streaming if available
+                    if hasattr(manager, 'generate_stream'):
+                        token_idx = 0
+                        async for chunk in manager.generate_stream(
+                            messages=llm_messages,
+                            model=model,
+                            max_tokens=2048,
+                            temperature=0.7,
+                        ):
+                            if self._cancelled:
+                                break
+                            if chunk:
+                                llm_answer += chunk
+                                yield StreamEvent(
+                                    type=StreamEventType.TOKEN,
+                                    data={"content": chunk, "index": token_idx}
+                                )
+                                token_idx += 1
+                        llm_provider_used = "cloudcode"
+                        llm_model_used = model or "auto"
+                    else:
+                        # Non-streaming fallback
+                        response = await manager.generate(
+                            messages=llm_messages,
+                            model=model,
+                            max_tokens=2048,
+                            temperature=0.7,
+                        )
+                        if response.success and response.content:
+                            llm_answer = response.content
+                            llm_model_used = response.model or model or "auto"
+                            llm_provider_used = "cloudcode"
+                            yield StreamEvent(
+                                type=StreamEventType.TOKEN,
+                                data={"content": llm_answer, "index": 0}
+                            )
+            except Exception as e:
+                logger.warning(f"LLM-only CloudCode failed: {e}")
+
+            # Fallback to other providers
+            if not llm_answer:
+                try:
+                    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                    ai_mgr = AIProviderManager()
+                    content, provider_name, model_name = await ai_mgr.generate_completion(
+                        messages=llm_messages,
+                        model=model,
+                        max_tokens=2048,
+                        temperature=0.7,
+                    )
+                    if content:
+                        llm_answer = content
+                        llm_provider_used = provider_name or "fallback"
+                        llm_model_used = model_name or model or "auto"
+                        yield StreamEvent(
+                            type=StreamEventType.TOKEN,
+                            data={"content": llm_answer, "index": 0}
+                        )
+                except Exception as e:
+                    logger.error(f"LLM-only all providers failed: {e}")
+                    llm_answer = "⚠️ Xin lỗi, không thể kết nối với AI. Vui lòng thử lại sau."
+                    yield StreamEvent(
+                        type=StreamEventType.TOKEN,
+                        data={"content": llm_answer, "index": 0}
+                    )
+
+            # Save assistant message to DB
+            total_llm_latency = int((_time.time() - _pipeline_start) * 1000)
+            assistant_msg = Message(
+                conversation_id=conversation_id,
+                role=MessageRole.ASSISTANT,
+                content=llm_answer,
+                model=llm_model_used,
+                provider=llm_provider_used,
+                latency_ms=total_llm_latency,
+                prompt_tokens=llm_prompt_tokens,
+                completion_tokens=llm_completion_tokens,
+                policy_mode="llm_only",
+            )
+            self.session.add(assistant_msg)
+            await self.session.commit()
+
+            # Emit metadata
+            metadata, output_warnings = self._with_output_safety(
+                {
+                    "model": llm_model_used,
+                    "provider": llm_provider_used,
+                    "citations": [],
+                    "latency_ms": total_llm_latency,
+                    "quality": {
+                        "mode": "llm_only",
+                        "latency_ms": total_llm_latency,
+                        "context": llm_context_meta,
+                    },
+                },
+                llm_answer,
+            )
+            for warning in output_warnings:
+                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+            yield self._metadata_event(metadata)
+
+            # Emit saved confirmation + schedule rolling summary
+            yield await self._emit_saved_and_schedule_summary(
+                assistant_msg, conversation_id, citations_count=0
+            )
+
+            # Cache in dedup
+            if dedup_cache:
+                try:
+                    await dedup_cache.set(
+                        user_id, workspace_id, cache_query,
+                        {
+                            "answer": llm_answer,
+                            "metadata": {
+                                "model": llm_model_used,
+                                "provider": llm_provider_used,
+                                "citations": [],
+                            }
+                        }
+                    )
+                except Exception:
+                    pass
+
+            _perf(f"④c LLM-ONLY DONE — {total_llm_latency}ms")
+            return
 
         _perf("⑤ FULL RAG PATH — setup")
         # =================================================================
@@ -619,15 +2256,17 @@ class ChatPipeline:
         _perf(f"  RAGService.get_instance: {(_time.time() - rag_init_start) * 1000:.0f}ms")
 
         # Save User Message
-        user_msg = Message(
-            conversation_id=conversation_id,
-            role=MessageRole.USER,
-            content=query,
-            model=model
-        )
-        self.session.add(user_msg)
-        await self.session.commit()
-        await self.session.refresh(user_msg)
+        if not user_msg_saved:
+            user_msg = Message(
+                conversation_id=conversation_id,
+                role=MessageRole.USER,
+                content=query,
+                model=model
+            )
+            self.session.add(user_msg)
+            await self.session.commit()
+            await self.session.refresh(user_msg)
+            user_msg_saved = True
         
         # Get History
         history = await conv_service.get_messages(conversation_id, limit=10)
@@ -663,7 +2302,7 @@ class ChatPipeline:
                     if cached_memory or cached_memori:
                         memory_context = cached_memory or ""
                         memori_context = cached_memori or ""
-                        logger.info("⚡ Memory cache HIT")
+                        logger.info("âš¡ Memory cache HIT")
             except Exception:
                 pass
             
@@ -743,6 +2382,30 @@ class ChatPipeline:
         # =================================================================
         # ⑤c LATENCY BUDGET — Allocate SLA timing constraints
         # =================================================================
+        try:
+            from app.services.conversation.rolling_summary_service import RollingSummaryService
+
+            rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
+                conversation_id=conversation_id,
+                current_query=query,
+                top_k_old=2,
+            )
+            rolling_summary_text = rolling_summary_context.to_context_string()
+            if rolling_summary_text:
+                memory_context = (
+                    f"{rolling_summary_text}\n\n{memory_context}"
+                    if memory_context else rolling_summary_text
+                )
+                quality_scores["rolling_summary"] = {
+                    "latest_version": (
+                        rolling_summary_context.latest_summary.version
+                        if rolling_summary_context.latest_summary else None
+                    ),
+                    "relevant_old_count": len(rolling_summary_context.relevant_old_summaries),
+                }
+        except Exception as e:
+            logger.debug(f"Rolling summary context skipped: {e}")
+
         latency_allocation = None
         try:
             from app.services.core.latency_budget_service import LatencyBudgetManager
@@ -766,89 +2429,68 @@ class ChatPipeline:
         _perf("⑤d MULTI-RAG PATTERN ORCHESTRATION")
         # =================================================================
         # ⑤d MULTI-RAG PATTERN ORCHESTRATION
-        # If query is complex, use SmartRouter + Orchestrator to run
-        # specialized patterns (Corrective, Self-RAG, Adaptive, etc.)
-        # Simple queries skip this entirely (zero overhead).
+        # Required RAG backbone stage: every RAG-enabled request is analyzed,
+        # routed, and passed through PatternOrchestrator. If router confidence is
+        # low, adaptive_rag is used as an explicit fallback instead of silently
+        # skipping orchestration.
         # =================================================================
         orchestration_context = ""
+        orchestration_prebuilt_answer = ""
         try:
-            from app.services.rag_patterns.orchestration.analyzer import (
-                QueryAnalyzer, QueryComplexity,
+            orchestration_context, orchestration_meta = await self._run_mandatory_rag_orchestration(
+                query=query,
+                workspace_id=workspace_id,
+                document_ids=document_ids,
+                tags=tags,
+                model=model,
+                history_dicts=history_dicts,
+                memory_context=memory_context,
+                memori_context=memori_context,
+                graph_context=graph_context,
+                conversation_id=conversation_id,
             )
-            from app.services.rag_patterns.orchestration.router import SmartRouter
-            from app.services.rag_patterns.orchestration.orchestrator import PatternOrchestrator
-
-            _qa = QueryAnalyzer()
-            analysis_result = _qa.analyze_with_routing(
-                query, {"history": history_dicts, "conversation_history": history_dicts}
+            orchestration_prebuilt_answer = (orchestration_meta.get("prebuilt_answer") or "").strip()
+            orchestration_quality_meta = {
+                key: value
+                for key, value in orchestration_meta.items()
+                if key != "prebuilt_answer"
+            }
+            quality_scores["orchestration"] = orchestration_quality_meta
+            logger.info(
+                "🧩 Mandatory RAG orchestration: "
+                f"patterns={orchestration_meta.get('patterns')} "
+                f"success={orchestration_meta.get('success')} "
+                f"strategy={orchestration_meta.get('strategy')}"
             )
-            chars = analysis_result.characteristics
-
-            if chars.complexity in (
-                QueryComplexity.MODERATE,
-                QueryComplexity.COMPLEX,
-                QueryComplexity.VERY_COMPLEX,
-            ):
-                router = SmartRouter()
-                routing = router.route(analysis_result)
-
-                if routing.selected_patterns and routing.confidence >= 0.6:
-                    # Load pattern services dynamically
-                    pattern_services = {}
-                    _pattern_map = {
-                        "corrective_rag": ("app.services.rag_patterns.patterns.accuracy.corrective", "CorrectiveRAGService"),
-                        "self_rag": ("app.services.rag_patterns.patterns.accuracy.self_rag", "SelfRAGService"),
-                        "adaptive_rag": ("app.services.rag_patterns.patterns.optimization.adaptive", "AdaptiveRAGService"),
-                        "corag": ("app.services.rag_patterns.patterns.optimization.corag", "CORAGService"),
-                        "semantic_highlight": ("app.services.rag_patterns.patterns.optimization.semantic", "SemanticHighlightRAGService"),
-                        "speculative_rag": ("app.services.rag_patterns.patterns.optimization.speculative", "SpeculativeRAGService"),
-                        "code_rag": ("app.services.rag_patterns.patterns.specialized.code_rag", "CodeRAGService"),
-                        "coral": ("app.services.rag_patterns.patterns.specialized.coral", "CORALService"),
-                        "reveal": ("app.services.rag_patterns.patterns.specialized.reveal", "REVEALService"),
-                    }
-                    for pname in routing.selected_patterns:
-                        if pname in _pattern_map:
-                            try:
-                                mod_path, cls_name = _pattern_map[pname]
-                                mod = __import__(mod_path, fromlist=[cls_name])
-                                pattern_services[pname] = getattr(mod, cls_name)()
-                            except Exception:
-                                pass
-
-                    if pattern_services:
-                        orchestrator = PatternOrchestrator()
-                        orch_result = await orchestrator.orchestrate(
-                            query=query,
-                            pattern_services=pattern_services,
-                            strategy=routing.execution_strategy,
-                            patterns=routing.selected_patterns,
-                            context={"history": history_dicts},
-                        )
-                        if orch_result.success and orch_result.final_result:
-                            orchestration_context = str(orch_result.final_result)
-                            quality_scores["orchestration"] = {
-                                "patterns": orch_result.patterns_executed,
-                                "strategy": orch_result.strategy.value,
-                                "latency_ms": round(orch_result.total_latency_ms),
-                                "complexity": chars.complexity.value,
-                                "domain": chars.domain.value,
-                            }
-                            logger.info(
-                                f"🧩 Multi-RAG orchestration: {orch_result.patterns_executed} "
-                                f"({orch_result.strategy.value}, {round(orch_result.total_latency_ms)}ms)"
-                            )
-                else:
-                    logger.debug(
-                        f"⏭️ Pattern routing skipped (confidence={routing.confidence:.2f}, "
-                        f"patterns={routing.selected_patterns})"
-                    )
-            else:
-                logger.debug(f"⏭️ Query simple ({chars.complexity.value}), skipping orchestration")
+            if not orchestration_meta.get("success"):
+                yield StreamEvent(
+                    type=StreamEventType.ERROR,
+                    data={
+                        "message": "RAG orchestration failed before retrieval.",
+                        "code": "RAG_ORCHESTRATION_FAILED",
+                        "details": orchestration_meta.get("error") or orchestration_meta.get("load_errors"),
+                    },
+                )
+                return
         except Exception as e:
             _perf("⑤d PATTERN ORCHESTRATION FAILED", error=str(e))
-            logger.debug(f"Pattern orchestration skipped: {e}")
+            logger.error(f"Mandatory RAG orchestration failed: {e}", exc_info=True)
+            quality_scores["orchestration"] = {
+                "mandatory": True,
+                "success": False,
+                "error": str(e),
+            }
+            yield StreamEvent(
+                type=StreamEventType.ERROR,
+                data={
+                    "message": "RAG orchestration failed before retrieval.",
+                    "code": "RAG_ORCHESTRATION_FAILED",
+                    "details": str(e),
+                },
+            )
+            return
 
-        _perf("⑥0 QUERY REWRITE")
+        _perf("?0 QUERY REWRITE")
         # =================================================================
         # ⑥0 QUERY REWRITE — HyDE / Step-back / Sub-queries
         # =================================================================
@@ -865,11 +2507,11 @@ class ChatPipeline:
                     _mgr = AIProviderManager()
 
                     async def _llm_fn(prompt: str) -> str:
-                        r = await _mgr.generate(
+                        content, _provider, _model = await _mgr.generate_completion(
                             messages=[{"role": "user", "content": prompt}],
                             max_tokens=200, temperature=0.3,
                         )
-                        return r.content or ""
+                        return content or ""
 
                     rewriter = QueryRewriterService(llm_generate_fn=_llm_fn, language="vi")
                 except Exception:
@@ -897,7 +2539,7 @@ class ChatPipeline:
                     }
                     logger.info(f"🔄 Query rewrite (multi): '{query[:50]}' → '{retrieval_query[:50]}'")
         except (asyncio.TimeoutError, Exception) as _e:
-            _perf("⑥0 QUERY REWRITE FAILED", error=str(_e))
+            _perf("?0 QUERY REWRITE FAILED", error=str(_e))
             logger.debug(f"Query rewrite skipped: {_e}")
 
         _perf("⑥ RAG PIPELINE — Retrieve → Rerank → Context → Stream")
@@ -919,6 +2561,13 @@ class ChatPipeline:
             combined_context += f"Graph: {graph_context}\n"
         if orchestration_context:
             combined_context += f"Pattern Analysis: {orchestration_context}\n"
+        if tool_context_result and tool_context_result.get("context"):
+            tool_name = (tool_context_result.get("tool_calls") or [{}])[0].get("tool", "tool")
+            combined_context += f"Tool Context ({tool_name}):\n{tool_context_result['context']}\n"
+            quality_scores["tool_context"] = {
+                "tool": tool_name,
+                "citations": len(tool_context_result.get("citations") or []),
+            }
 
         try:
             yield StreamEvent(
@@ -928,30 +2577,42 @@ class ChatPipeline:
 
             rag_start = _time.time()
 
+            async def _retrieve_document_chunks(search_query: str, top_k: int = 20):
+                """Use mandatory hybrid retrieval for chat RAG."""
+                from types import SimpleNamespace
+
+                results = await self._retrieve_hybrid_chunks(
+                    query=search_query,
+                    workspace_id=workspace_id,
+                    top_k=top_k,
+                    document_ids=document_ids,
+                    tags=tags,
+                )
+                return SimpleNamespace(
+                    answer=None,
+                    citations=[
+                        {
+                            "chunk_id": str(r.chunk_id),
+                            "content": r.content,
+                            "score": float(r.score or 0.0),
+                            "document_id": str(r.document_id),
+                            "document_title": r.document_title,
+                            "page": r.page_start,
+                        }
+                        for r in results
+                    ],
+                )
+
             # ◀◀◀ PHASE A: RETRIEVE (non-stream, fast — get raw candidates) ◀◀◀
             raw_retrieval = None
             try:
-                combined_memory = "".join(filter(None, [
-                    f"Memory: {memory_context}\n" if memory_context else "",
-                    f"Facts: {memori_context}\n" if memori_context else "",
-                    f"Graph: {graph_context}\n" if graph_context else "",
-                ]))
                 raw_retrieval = await asyncio.wait_for(
-                    rag_service.query(
-                        question=retrieval_query,
-                        workspace_id=workspace_id,
-                        document_ids=document_ids,
-                        tags=tags,
-                        model=model,
-                        memory_context=combined_memory or None,
-                        conversation_history=history_dicts,
-                        top_k=20,   # retrieve top-20 before rerank
-                    ),
+                    _retrieve_document_chunks(retrieval_query, top_k=20),
                     timeout=8.0,
                 )
             except (asyncio.TimeoutError, Exception) as _e:
-                _perf("⑥ RAG PIPELINE PHASE A (RETRIEVE) FAILED", error=str(_e))
-                logger.warning(f"▶ Phase A retrieve failed ({_e}), entering fallback ladder")
+                _perf("? RAG PIPELINE PHASE A (RETRIEVE) FAILED", error=str(_e))
+                logger.warning(f"â–¶ Phase A retrieve failed ({_e}), entering fallback ladder")
 
             # ── FALLBACK LADDER (empty OR low-confidence retrieval) ────────
             # Prevents hallucination by progressively broadening or refusing.
@@ -981,13 +2642,7 @@ class ChatPipeline:
                     try:
                         logger.info("🪜 Fallback step 1: retry with original query")
                         raw_retrieval = await asyncio.wait_for(
-                            rag_service.query(
-                                question=query,
-                                workspace_id=workspace_id,
-                                document_ids=document_ids,
-                                tags=tags, model=model,
-                                top_k=20,
-                            ),
+                            _retrieve_document_chunks(query, top_k=20),
                             timeout=6.0,
                         )
                         _fallback_tried = True
@@ -1009,13 +2664,7 @@ class ChatPipeline:
                         _broad_q = _sb.step_back_query or _sb.rewritten_queries[0] if _sb.rewritten_queries else query
                         logger.info(f"🪜 Fallback step 2: step-back '{_broad_q[:40]}'")
                         raw_retrieval = await asyncio.wait_for(
-                            rag_service.query(
-                                question=_broad_q,
-                                workspace_id=workspace_id,
-                                document_ids=document_ids,
-                                tags=tags, model=model,
-                                top_k=10,
-                            ),
+                            _retrieve_document_chunks(_broad_q, top_k=10),
                             timeout=6.0,
                         )
                         _fallback_tried = True
@@ -1051,6 +2700,21 @@ class ChatPipeline:
                             "page": getattr(c, "page", None),
                         })
 
+            if tool_context_result and tool_context_result.get("citations"):
+                raw_citations = list(tool_context_result.get("citations") or []) + raw_citations
+
+            if raw_citations:
+                seen_chunk_ids = set()
+                deduped_citations = []
+                for citation in raw_citations:
+                    chunk_id = str(citation.get("chunk_id") or "")
+                    key = chunk_id or f"{citation.get('document_id')}:{citation.get('content', '')[:80]}"
+                    if key in seen_chunk_ids:
+                        continue
+                    seen_chunk_ids.add(key)
+                    deduped_citations.append(citation)
+                raw_citations = deduped_citations
+
             # ── ACL PREFILTER (query-time enforcement) ──────────────────────
             # Permissions are enforced at retrieval time, NOT post-hoc.
             # rag_service.query() already scopes to workspace_id internally.
@@ -1068,6 +2732,49 @@ class ChatPipeline:
                     logger.info(f"🔒 ACL prefilter: {_before} → {len(raw_citations)} citations")
 
             # ◀◀◀ PHASE B: RERANK top-20 → top-5 (BEFORE generate) ◀◀◀
+            if rag_only:
+                good_citations = [c for c in raw_citations if c.get("score", 0.0) >= 0.3]
+                if not good_citations:
+                    answer_accumulator = (
+                        "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
+                        "Hãy đặt câu hỏi cụ thể hơn, chọn đúng nhóm tài liệu, hoặc chuyển sang chế độ Docs + AI."
+                    )
+                    quality_scores["rag_only"] = {
+                        "enforced": True,
+                        "reason": "no_relevant_internal_sources",
+                    }
+                    yield StreamEvent(
+                        type=StreamEventType.TOKEN,
+                        data={"content": answer_accumulator, "index": len(answer_accumulator)}
+                    )
+                    total_rag_latency = int((_time.time() - _pipeline_start) * 1000)
+                    metadata, output_warnings = self._with_output_safety(
+                        {
+                            "model": "internal-docs",
+                            "provider": "hybrid-rag",
+                            "citations": [],
+                            "latency_ms": total_rag_latency,
+                            "quality": quality_scores,
+                        },
+                        answer_accumulator,
+                    )
+                    for warning in output_warnings:
+                        yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                    yield self._metadata_event(metadata)
+
+                    assistant_msg = Message(
+                        conversation_id=conversation_id,
+                        role=MessageRole.ASSISTANT,
+                        content=answer_accumulator,
+                        model="internal-docs",
+                        provider="hybrid-rag",
+                        latency_ms=total_rag_latency,
+                    )
+                    self.session.add(assistant_msg)
+                    await self.session.commit()
+                    yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                    return
+
             if raw_citations:
                 yield StreamEvent(
                     type=StreamEventType.PROGRESS,
@@ -1085,7 +2792,7 @@ class ChatPipeline:
                                 score=c.get("score", 0.0),
                                 document_id=c.get("document_id", ""),
                                 document_title=c.get("document_title", ""),
-                                page=c.get("page"),
+                                page_start=c.get("page"),
                             )
                             for c in raw_citations
                         ]
@@ -1096,7 +2803,7 @@ class ChatPipeline:
                                 "score": r.rerank_score or r.score,
                                 "document_id": r.document_id,
                                 "document_title": r.document_title,
-                                "page": r.page,
+                                "page": r.page_start,
                             }
                             for r in reranked
                         ]
@@ -1109,7 +2816,7 @@ class ChatPipeline:
                     else:
                         citations = raw_citations[:5]
                 except Exception as _e:
-                    _perf("⑥ RAG PIPELINE PHASE B (RERANK) FAILED", error=str(_e))
+                    _perf("? RAG PIPELINE PHASE B (RERANK) FAILED", error=str(_e))
                     logger.debug(f"Reranker skipped: {_e}")
                     citations = raw_citations[:5]
             else:
@@ -1119,7 +2826,7 @@ class ChatPipeline:
             for c in citations:
                 combined_context += f"\nDoc: {c.get('content', '')}"
 
-            # ⑥a PROMPT BUILDER
+            # ?a PROMPT BUILDER
             rag_system_prompt = None
             try:
                 from app.services.generation.prompt_builder import PromptBuilder
@@ -1142,7 +2849,7 @@ class ChatPipeline:
                 }
                 logger.info(f"📝 PromptBuilder: ready (lang=vi, citations={len(citations)})")
             except Exception as _e:
-                _perf("⑥ RAG PIPELINE PHASE C (PROMPT_BUILDER) FAILED", error=str(_e))
+                _perf("? RAG PIPELINE PHASE C (PROMPT_BUILDER) FAILED", error=str(_e))
                 logger.debug(f"PromptBuilder skipped: {_e}")
 
             # ◀◀◀ PHASE D: STREAM GENERATE with light QA monitor ◀◀◀
@@ -1161,7 +2868,7 @@ class ChatPipeline:
             )
 
             # If Phase A retrieval succeeded AND rag has pre-built answer, use it
-            prebuilt_answer = getattr(raw_retrieval, "answer", None) if raw_retrieval else None
+            prebuilt_answer = orchestration_prebuilt_answer or (getattr(raw_retrieval, "answer", None) if raw_retrieval else None)
 
             if prebuilt_answer:
                 # Stream the pre-retrieved answer token-by-token (simulate streaming)
@@ -1179,7 +2886,11 @@ class ChatPipeline:
                             quality_warnings.append({"type": "secret_leak", "severity": "error", "message": "Detected potential secret/API key in response"})
                         if len(answer_accumulator) > 8000:
                             quality_warnings.append({"type": "length", "severity": "warning", "message": "Response exceeds recommended length"})
-                stats = {"model": model or "auto", "provider": "rag_cached", "completion_tokens": len(prebuilt_answer.split())}
+                stats = {
+                    "model": model or "auto",
+                    "provider": "rag_orchestration" if orchestration_prebuilt_answer else "rag_cached",
+                    "completion_tokens": len(prebuilt_answer.split()),
+                }
             else:
                 # Real streaming from query_stream
                 async for chunk in rag_service.query_stream(
@@ -1205,7 +2916,7 @@ class ChatPipeline:
                         yield StreamEvent(type=StreamEventType.TOKEN, data={"content": chunk, "index": len(answer_accumulator)})
                         token_count += 1
 
-                        # ◀ LIGHT MID-STREAM QA (no guardrails.check_output here) ▶
+                        # â—€ LIGHT MID-STREAM QA (no guardrails.check_output here) â–¶
                         if len(answer_accumulator) % 400 < len(chunk) + 1:
                             if _SECRETS_RE.search(answer_accumulator[-300:]):
                                 quality_warnings.append({"type": "secret_leak", "severity": "error", "message": "Potential secret/API key detected"})
@@ -1233,7 +2944,7 @@ class ChatPipeline:
                 yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=_w)
 
         except Exception as e:
-            _perf("⑥ RAG PIPELINE CRASHED", error=str(e))
+            _perf("? RAG PIPELINE CRASHED", error=str(e))
             logger.error(f"RAG pipeline failed: {e}")
             error_msg = f"\n[System Error: {str(e)}]"
             answer_accumulator += error_msg
@@ -1245,7 +2956,7 @@ class ChatPipeline:
         # =================================================================
         # ⑦ POST-STREAM QUALITY — Hallucination + Grounding + Fact Check
         # =================================================================
-        # quality_scores already initialized before ④b (L435)
+        # quality_scores already initialized before ?b (L435)
         
         if answer_accumulator and combined_context:
             try:
@@ -1295,7 +3006,7 @@ class ChatPipeline:
 
                     # ◀ ⑧f CORRECTIVE LOOP — re-retrieve if faithfulness is very low ▶
                     _corrective_done = False
-                    if faithfulness < 0.5:
+                    if faithfulness < 0.5 and not rag_only:
                         _retry_count = getattr(self, "_corrective_retry_count", 0)
                         if _retry_count < 2 and citations:
                             try:
@@ -1366,14 +3077,9 @@ class ChatPipeline:
 
                     if not _corrective_done:
                         if faithfulness < 0.5:
-                            disclaimer = "\n\n⚠️ **Lưu ý**: Câu trả lời này có thể không chính xác. Hãy xác minh lại từ nguồn tài liệu gốc."
-                            answer_accumulator += disclaimer
-                            yield StreamEvent(type=StreamEventType.TOKEN, data={"content": disclaimer, "index": len(answer_accumulator)})
                             logger.warning(f"⚠️ Low faithfulness: {faithfulness:.2f}")
-                        elif faithfulness < 0.7:
-                            disclaimer = "\n\n💡 *Một số thông tin có thể cần kiểm chứng thêm.*"
-                            answer_accumulator += disclaimer
-                            yield StreamEvent(type=StreamEventType.TOKEN, data={"content": disclaimer, "index": len(answer_accumulator)})
+                        elif faithfulness < 0.7 and not rag_only:
+                            logger.info(f"Medium faithfulness: {faithfulness:.2f}")
                 else:
                     logger.debug(f"Hallucination check failed: {h_result}")
                 
@@ -1414,7 +3120,7 @@ class ChatPipeline:
                 relevance_score=quality_scores.get("grounding", 1.0),
                 safety_score=1.0,  # Already passed guardrails
                 fact_check_score=1.0 if quality_scores.get("fact_check", {}).get("all_correct", True) else 0.5,
-                latency_ms=rag_latency_ms if 'rag_latency_ms' in dir() else 0,
+                latency_ms=rag_latency_ms,
             )
             confidence_label = confidence_scorer.get_confidence_level(composite.overall_score)
             quality_scores["confidence"] = round(composite.overall_score, 2)
@@ -1442,7 +3148,7 @@ class ChatPipeline:
             }
             
             # If not approved in STRICT mode, add disclaimer
-            if not policy_result.approved:
+            if not policy_result.approved and not rag_only:
                 disclaimer = "⚠️ Không tìm thấy đủ thông tin liên quan để trả lời chính xác."
                 answer_accumulator += f"\n\n{disclaimer}"
                 yield StreamEvent(
@@ -1482,14 +3188,17 @@ class ChatPipeline:
         # =================================================================
         # BUILD & YIELD METADATA
         # =================================================================
+        total_rag_latency = int((_time.time() - _pipeline_start) * 1000)
         if not stats:
             stats = {
                 "model": model or "auto",
                 "provider": "streaming_provider",
-                "latency_ms": rag_latency_ms if 'rag_latency_ms' in dir() else 0,
-                "completion_tokens": token_count if 'token_count' in dir() else 0,
+                "latency_ms": total_rag_latency,
+                "completion_tokens": token_count,
                 "prompt_tokens": len(query.split()) * 2,
             }
+        else:
+            stats["latency_ms"] = total_rag_latency
         
         # Format citations
         formatted_citations = []
@@ -1542,7 +3251,8 @@ class ChatPipeline:
             "model": stats.get("model", model),
             "provider": stats.get("provider", "unknown"),
             "citations": formatted_citations,
-            "trace_id": trace_id if 'trace_id' in dir() else None,
+            "latency_ms": total_rag_latency,
+            "trace_id": self._current_trace_id,
         }
         if paragraph_citations:
             metadata["paragraph_citations"] = paragraph_citations
@@ -1551,7 +3261,12 @@ class ChatPipeline:
         if quality_warnings:
             metadata["quality_warnings"] = quality_warnings
         
-        yield StreamEvent(type=StreamEventType.METADATA, data=metadata)
+        if formatted_citations:
+            yield StreamEvent(
+                type=StreamEventType.CITATIONS,
+                data={"citations": formatted_citations},
+            )
+        yield self._metadata_event(metadata)
 
         # =================================================================
         # SAVE ASSISTANT MESSAGE + CITATIONS
@@ -1564,16 +3279,18 @@ class ChatPipeline:
             provider=stats.get("provider", "unknown"),
             prompt_tokens=stats.get("prompt_tokens", 0),
             completion_tokens=stats.get("completion_tokens", 0),
-            latency_ms=stats.get("latency_ms", 0),
+            latency_ms=total_rag_latency,
         )
         self.session.add(assistant_msg)
         await self.session.commit()
+        await self.session.refresh(assistant_msg)
         
         # Save Citations
         if citations:
             try:
                 db_citations = []
-                for c in citations:
+                persistable_citations = await self._filter_persistable_citations(citations)
+                for c in persistable_citations:
                     if "chunk_id" in c and c["chunk_id"]:
                         db_citations.append(Citation(
                             message_id=assistant_msg.id,
@@ -1589,6 +3306,12 @@ class ChatPipeline:
                     logger.info(f"Saved {len(db_citations)} citations")
             except Exception as e:
                 logger.error(f"Failed to save citations: {e}")
+
+        yield await self._emit_saved_and_schedule_summary(
+            assistant_msg,
+            conversation_id,
+            citations_count=len(citations or []),
+        )
         
         # Auto-title conversation
         try:
@@ -1601,7 +3324,7 @@ class ChatPipeline:
             logger.warning(f"Auto-title failed: {e}")
 
         # =================================================================
-        # ⑧ POST-PROCESSING (Background, non-blocking)
+        # ? POST-PROCESSING (Background, non-blocking)
         # =================================================================
         
         # Memori Extraction — Extract facts from Q&A pair
@@ -1668,7 +3391,7 @@ class ChatPipeline:
         if dedup_cache:
             try:
                 await dedup_cache.set(
-                    user_id, workspace_id, query,
+                    user_id, workspace_id, cache_query,
                     {"answer": answer_accumulator, "metadata": metadata}
                 )
             except Exception as e:
@@ -1678,11 +3401,11 @@ class ChatPipeline:
         # ⑨ PATTERN MONITORING — Record metrics for dashboard
         # =================================================================
         try:
-            from app.services.rag_patterns.monitoring import PatternMonitor
-            monitor = PatternMonitor()
+            from app.services.rag_patterns.monitoring import get_monitor
+            monitor = get_monitor()
             monitor.record_query(
                 pattern_name=stats.get("provider", "unknown"),
-                latency_ms=stats.get("latency_ms", rag_latency_ms if 'rag_latency_ms' in dir() else 0),
+                latency_ms=stats.get("latency_ms", rag_latency_ms),
                 accuracy=quality_scores.get("confidence", 1.0),
                 success=True,
             )
@@ -1692,7 +3415,7 @@ class ChatPipeline:
         # Latency Budget Report — Log if any stage exceeded budget
         if latency_allocation:
             try:
-                total_elapsed = int((time.time() - start_time) * 1000) if 'start_time' in dir() else 0
+                total_elapsed = int((_time.time() - _pipeline_start) * 1000)
                 from app.services.core.latency_budget_service import LatencyBudgetManager
                 latency_mgr = LatencyBudgetManager()
                 within_budget = latency_mgr.check_budget(latency_allocation, "rag", total_elapsed)
@@ -1709,114 +3432,426 @@ class ChatPipeline:
         except Exception as e:
             logger.warning(f"Background task '{task_name}' failed: {e}")
 
-    async def _stream_with_rag(
+    async def _retrieve_hybrid_chunks(
         self,
-        rag_service,
         query: str,
         workspace_id: UUID,
-        document_ids: Optional[List[UUID]],
-        tags: Optional[List[str]],
-        model: Optional[str],
-        memory_context: Optional[str],
-    ) -> AsyncGenerator[StreamEvent, None]:
-        """Stream using RAG service's native streaming (stateless, no conversation)."""
-        token_index = 0
-        
-        async for chunk in rag_service.query_stream(
-            question=query,
-            workspace_id=workspace_id,
-            document_ids=document_ids,
-            tags=tags,
-            model=model,
-            memory_context=memory_context,
-        ):
-            if self._cancelled:
-                return
-            
-            if isinstance(chunk, str):
-                yield StreamEvent(
-                    type=StreamEventType.TOKEN,
-                    data={"content": chunk, "index": token_index}
-                )
-                token_index += 1
-            elif isinstance(chunk, dict):
-                if "citations" in chunk:
-                    yield StreamEvent(
-                        type=StreamEventType.METADATA,
-                        data=chunk
-                    )
-                elif "progress" in chunk:
-                    yield StreamEvent(
-                        type=StreamEventType.PROGRESS,
-                        data=chunk
-                    )
-    
-    async def _fallback_stream(
-        self,
-        rag_service,
-        query: str,
-        workspace_id: UUID,
-        document_ids: Optional[List[UUID]],
-        tags: Optional[List[str]],
-        model: Optional[str],
-        memory_context: Optional[str],
-    ) -> AsyncGenerator[StreamEvent, None]:
-        """Fallback: get full response then simulate streaming."""
-        yield StreamEvent(
-            type=StreamEventType.PROGRESS,
-            data={"step": "generating", "progress": 40, "message": "Đang tạo câu trả lời..."}
-        )
-        
-        response = await rag_service.query(
-            question=query,
-            workspace_id=workspace_id,
-            document_ids=document_ids,
-            tags=tags,
-            model=model,
-            memory_context=memory_context,
-        )
-        
-        if self._cancelled:
-            return
-        
-        # Simulate streaming
-        answer = response.answer
-        chunk_size = 20
-        
-        for i in range(0, len(answer), chunk_size):
-            if self._cancelled:
-                return
-            
-            chunk = answer[i:i + chunk_size]
-            yield StreamEvent(
-                type=StreamEventType.TOKEN,
-                data={"content": chunk, "index": i // chunk_size}
+        top_k: int = 20,
+        document_ids: Optional[List[UUID]] = None,
+        tags: Optional[List[str]] = None,
+    ) -> List[Any]:
+        """Retrieve chunks through HybridRetriever, with vector fallback only on failure."""
+        try:
+            from app.services.search.hybrid_retriever_service import HybridRetriever
+
+            retriever = HybridRetriever(session=self.session)
+            return await retriever.retrieve(
+                query=query,
+                workspace_id=workspace_id,
+                top_k=top_k,
+                document_ids=document_ids,
+                tags=tags,
+                use_graph=True,
+                use_vector=True,
+                use_bm25=True,
+                strategy="rrf",
             )
-            await asyncio.sleep(0.02)
-        
-        # Metadata
-        citations = []
-        if hasattr(response, 'citations') and response.citations:
-            citations = [
-                {
-                    "chunk_id": str(c.chunk_id) if hasattr(c, 'chunk_id') else '',
-                    "document_id": str(c.document_id) if hasattr(c, 'document_id') else '',
-                    "document_title": c.document_title if hasattr(c, 'document_title') else "",
-                    "content": c.content if hasattr(c, 'content') else "",
-                    "page": c.page if hasattr(c, 'page') else None,
-                    "score": c.score if hasattr(c, 'score') else 0.0,
-                }
-                for c in response.citations
-            ]
-        
-        stats = {
-            "provider": response.provider if hasattr(response, 'provider') else None,
-            "model": response.model if hasattr(response, 'model') else None,
-            "prompt_tokens": response.prompt_tokens if hasattr(response, 'prompt_tokens') else 0,
-            "completion_tokens": response.completion_tokens if hasattr(response, 'completion_tokens') else 0,
+        except Exception as exc:
+            logger.warning(f"HybridRetriever failed, falling back to vector retrieval: {exc}")
+            from app.services.core.embedding_service import get_embedding_service
+            from app.services.core.retriever_service import RetrieverService
+
+            retriever = RetrieverService(
+                session=self.session,
+                embedding_service=get_embedding_service(),
+            )
+            return await retriever.search(
+                query=query,
+                workspace_id=workspace_id,
+                top_k=top_k,
+                min_score=0.0,
+                document_ids=document_ids,
+                tags=tags,
+            )
+
+    async def _run_mandatory_rag_orchestration(
+        self,
+        query: str,
+        workspace_id: UUID,
+        document_ids: Optional[List[UUID]],
+        tags: Optional[List[str]],
+        model: Optional[str],
+        history_dicts: List[Dict[str, Any]],
+        memory_context: str = "",
+        memori_context: str = "",
+        graph_context: str = "",
+        conversation_id: Optional[UUID] = None,
+    ) -> tuple[str, Dict[str, Any]]:
+        """Run the RAG pattern orchestrator as a required RAG pipeline stage."""
+        from app.services.rag_patterns.orchestration.analyzer import QueryAnalyzer
+        from app.services.rag_patterns.orchestration.router import SmartRouter
+        from app.services.rag_patterns.orchestration.orchestrator import PatternOrchestrator
+
+        started = time.time()
+        analysis_context = {
+            "history": history_dicts,
+            "conversation_history": history_dicts,
+            "memory_context": memory_context,
+            "memori_context": memori_context,
+            "graph_context": graph_context,
+            "conversation_id": str(conversation_id) if conversation_id else None,
         }
-        
-        yield StreamEvent(
-            type=StreamEventType.METADATA,
-            data={"citations": citations, "stats": stats}
+
+        analyzer = QueryAnalyzer()
+        analysis_result = analyzer.analyze_with_routing(query, analysis_context)
+        chars = analysis_result.characteristics
+        routing = SmartRouter().route(analysis_result)
+
+        selected_patterns = list(routing.selected_patterns or [])
+        routing_fallback_reason = None
+        if not selected_patterns:
+            selected_patterns = ["adaptive_rag"]
+            routing_fallback_reason = "router_returned_no_patterns"
+        elif routing.confidence < 0.6:
+            selected_patterns = ["adaptive_rag"]
+            routing_fallback_reason = f"low_router_confidence:{routing.confidence:.2f}"
+
+        pattern_map = {
+            "corrective_rag": ("app.services.rag_patterns.patterns.accuracy.corrective", "CorrectiveRAGService"),
+            "self_rag": ("app.services.rag_patterns.patterns.accuracy.self_rag", "SelfRAGService"),
+            "adaptive_rag": ("app.services.rag_patterns.patterns.optimization.adaptive", "AdaptiveRAGService"),
+            "corag": ("app.services.rag_patterns.patterns.optimization.corag", "CORAGService"),
+            "semantic_highlight": ("app.services.rag_patterns.patterns.optimization.semantic", "SemanticHighlightRAGService"),
+            "speculative_rag": ("app.services.rag_patterns.patterns.optimization.speculative", "SpeculativeRAGService"),
+            "code_rag": ("app.services.rag_patterns.patterns.specialized.code_rag", "CodeRAGService"),
+            "coral": ("app.services.rag_patterns.patterns.specialized.coral", "CORALService"),
+            "reveal": ("app.services.rag_patterns.patterns.specialized.reveal", "REVEALService"),
+        }
+
+        raw_pattern_services = {}
+        load_errors = {}
+        for pattern_name in selected_patterns:
+            if pattern_name not in pattern_map:
+                load_errors[pattern_name] = "pattern_not_registered_in_chat_pipeline"
+                continue
+            try:
+                mod_path, cls_name = pattern_map[pattern_name]
+                mod = __import__(mod_path, fromlist=[cls_name])
+                if pattern_name == "semantic_highlight":
+                    from app.services.core.embedding_service import get_embedding_service
+                    raw_pattern_services[pattern_name] = getattr(mod, cls_name)(
+                        embedding_service=get_embedding_service()
+                    )
+                else:
+                    raw_pattern_services[pattern_name] = getattr(mod, cls_name)()
+            except Exception as exc:
+                load_errors[pattern_name] = str(exc)
+
+        if not raw_pattern_services and "adaptive_rag" in pattern_map:
+            mod_path, cls_name = pattern_map["adaptive_rag"]
+            mod = __import__(mod_path, fromlist=[cls_name])
+            raw_pattern_services["adaptive_rag"] = getattr(mod, cls_name)()
+            selected_patterns = ["adaptive_rag"]
+            routing_fallback_reason = routing_fallback_reason or "all_selected_patterns_failed_to_load"
+
+        async def _retrieve_func(search_query: str, top_k: int = 5, **_kwargs):
+            return await self._retrieve_hybrid_chunks(
+                query=search_query,
+                workspace_id=workspace_id,
+                top_k=top_k,
+                document_ids=document_ids,
+                tags=tags,
+            )
+
+        async def _generate_func(prompt: str, documents=None, **_kwargs):
+            from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+            doc_context = ""
+            if isinstance(documents, str):
+                doc_context = documents
+            elif documents:
+                doc_context = "\n".join(
+                    f"- {getattr(doc, 'content', str(doc))[:700]}"
+                    for doc in documents[:5]
+                )
+            messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a RAG orchestration worker. Use the supplied "
+                        "conversation memory and retrieved context to produce a concise, "
+                        "grounded intermediate analysis for the final answer."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Question:\n{prompt}\n\n"
+                        f"Memory:\n{memory_context or 'N/A'}\n\n"
+                        f"Memori facts:\n{memori_context or 'N/A'}\n\n"
+                        f"Graph context:\n{graph_context or 'N/A'}\n\n"
+                        f"Retrieved documents:\n{doc_context or 'N/A'}"
+                    ),
+                },
+            ]
+            content, _provider, _model = await AIProviderManager().generate_completion(
+                messages=messages,
+                model=model,
+                max_tokens=512,
+                temperature=0.2,
+            )
+            return content or ""
+
+        retrieved_docs_cache = None
+
+        async def _get_initial_docs(top_k: int = 8):
+            nonlocal retrieved_docs_cache
+            if retrieved_docs_cache is None:
+                retrieved_docs_cache = await _retrieve_func(query, top_k=top_k)
+            return retrieved_docs_cache
+
+        def _doc_content(doc: Any) -> str:
+            return getattr(doc, "content", str(doc)) or ""
+
+        def _doc_id(doc: Any) -> str:
+            return str(
+                getattr(doc, "document_id", None)
+                or getattr(doc, "chunk_id", None)
+                or getattr(doc, "id", "")
+            )
+
+        def _doc_title(doc: Any) -> str:
+            return (
+                getattr(doc, "document_title", None)
+                or getattr(doc, "title", None)
+                or getattr(doc, "source", None)
+                or "Document"
+            )
+
+        def _extract_result_text(result_obj: Any) -> str:
+            if not result_obj:
+                return ""
+            if isinstance(result_obj, str):
+                return result_obj
+            if isinstance(result_obj, dict):
+                if "answer" in result_obj:
+                    return str(result_obj["answer"])
+                if "response" in result_obj:
+                    return str(result_obj["response"])
+                if "final_response" in result_obj:
+                    return str(result_obj["final_response"])
+                if "content" in result_obj:
+                    return str(result_obj["content"])
+                return str(result_obj)
+            
+            # Check common text/response fields in custom dataclasses
+            for attr in ["response", "final_response", "final_answer", "answer", "compressed_context"]:
+                if hasattr(result_obj, attr):
+                    val = getattr(result_obj, attr)
+                    if isinstance(val, str):
+                        return val
+                    return str(val) if val is not None else ""
+
+            # Check selected chunks for CORAGResult
+            if hasattr(result_obj, "selected_chunks"):
+                chunks = getattr(result_obj, "selected_chunks")
+                if isinstance(chunks, list):
+                    parts = []
+                    for chunk in chunks:
+                        title = (chunk.metadata.get("source") if hasattr(chunk, "metadata") and chunk.metadata else None) or "Phân đoạn"
+                        content = getattr(chunk, "content", str(chunk))
+                        parts.append(f"--- {title} ---\n{content}")
+                    return "\n\n".join(parts)
+
+            # Check final documents for CorrectedRetrievalResult
+            if hasattr(result_obj, "final_documents"):
+                docs = getattr(result_obj, "final_documents")
+                if isinstance(docs, list):
+                    parts = []
+                    for doc in docs:
+                        title = getattr(doc, "title", None) or (doc.metadata.get("source") if hasattr(doc, "metadata") and doc.metadata else None) or "Tài liệu"
+                        content = getattr(doc, "content", str(doc))
+                        parts.append(f"--- {title} ---\n{content}")
+                    return "\n\n".join(parts)
+
+            return str(result_obj)
+
+        def _extract_prebuilt_answer(result_obj: Any) -> str:
+            """Extract only final/generated answers, not context-only pattern output."""
+            if not result_obj or isinstance(result_obj, str):
+                return result_obj or ""
+            if isinstance(result_obj, dict):
+                for key in ["answer", "response", "final_response", "final_answer"]:
+                    val = result_obj.get(key)
+                    if isinstance(val, str) and val.strip():
+                        return val.strip()
+                return ""
+            for attr in ["response", "final_response", "final_answer", "answer"]:
+                if hasattr(result_obj, attr):
+                    val = getattr(result_obj, attr)
+                    if isinstance(val, str) and val.strip():
+                        return val.strip()
+            return ""
+
+        class PatternAdapter:
+            """Normalize heterogeneous RAG pattern signatures for PatternOrchestrator."""
+
+            def __init__(self, pattern_name: str, service: Any):
+                self.pattern_name = pattern_name
+                self.service = service
+
+            async def process_query(self, pattern_query: Any, **_kwargs):
+                # Unpack sequential result objects if they are passed from a previous pattern
+                query_str = query
+                docs = None
+
+                if isinstance(pattern_query, str):
+                    query_str = pattern_query
+                elif pattern_query:
+                    query_str = _extract_result_text(pattern_query) or query
+                    
+                    # Propagate documents/chunks from the previous execution stage
+                    if hasattr(pattern_query, "final_documents"):
+                        docs = getattr(pattern_query, "final_documents")
+                    elif hasattr(pattern_query, "selected_chunks"):
+                        chunks = getattr(pattern_query, "selected_chunks")
+                        if isinstance(chunks, list):
+                            from app.services.rag_patterns.patterns.accuracy.models import Document as AccuracyDocument
+                            docs = [
+                                AccuracyDocument(
+                                    document_id=getattr(c, "document_id", getattr(c, "chunk_id", str(idx))),
+                                    title=c.metadata.get("source", "Document") if getattr(c, "metadata", None) else "Document",
+                                    content=getattr(c, "content", ""),
+                                    metadata=getattr(c, "metadata", {}),
+                                )
+                                for idx, c in enumerate(chunks)
+                            ]
+
+                if docs is None:
+                    docs = await _get_initial_docs()
+
+                if self.pattern_name == "adaptive_rag":
+                    return await self.service.process_query(
+                        query_str,
+                        generate_func=_generate_func,
+                        retrieve_func=_retrieve_func,
+                    )
+
+                if self.pattern_name == "self_rag":
+                    return await self.service.generate_with_refinement(
+                        query_str,
+                        documents=docs,
+                        generate_func=_generate_func,
+                        retrieve_func=_retrieve_func,
+                    )
+
+                if self.pattern_name == "corrective_rag":
+                    from app.services.rag_patterns.patterns.accuracy.models import Document as AccuracyDocument
+
+                    accuracy_docs = [
+                        doc if isinstance(doc, AccuracyDocument) else AccuracyDocument(
+                            document_id=_doc_id(doc),
+                            title=_doc_title(doc),
+                            content=_doc_content(doc),
+                            metadata={"score": getattr(doc, "score", None)},
+                        )
+                        for doc in docs
+                    ]
+                    return await self.service.retrieve_and_correct(query_str, initial_docs=accuracy_docs)
+
+                if self.pattern_name == "corag":
+                    from app.services.rag_patterns.patterns.optimization.corag import Chunk as CORAGChunk
+
+                    candidate_chunks = [
+                        doc if isinstance(doc, CORAGChunk) else CORAGChunk(
+                            chunk_id=str(getattr(doc, "chunk_id", idx)),
+                            document_id=_doc_id(doc),
+                            content=_doc_content(doc),
+                            token_count=max(1, len(_doc_content(doc).split())),
+                            relevance_score=float(getattr(doc, "score", 0.0) or 0.0),
+                            metadata={"source": _doc_title(doc)},
+                        )
+                        for idx, doc in enumerate(docs)
+                    ]
+                    from app.services.core.context_budget import get_context_budget_manager
+                    budget_mgr = get_context_budget_manager()
+                    dynamic_budget = min(4000, int((budget_mgr.max_tokens - 500) * 0.6))
+                    return await self.service.select_optimal_chunks(
+                        query_str,
+                        candidate_chunks=candidate_chunks,
+                        token_budget=dynamic_budget,
+                    )
+
+                if self.pattern_name == "semantic_highlight":
+                    chunks = [_doc_content(doc) for doc in docs if _doc_content(doc)]
+                    return await self.service.compress_context(query_str, chunks=chunks)
+
+                if self.pattern_name == "speculative_rag":
+                    return await self.service.generate_with_speculation(
+                        query_str,
+                        documents=docs,
+                        generate_func=_generate_func,
+                        retrieve_func=_retrieve_func,
+                    )
+
+                if self.pattern_name == "code_rag":
+                    return await self.service.query(
+                        query_str,
+                        retrieve_func=_retrieve_func,
+                        generate_func=_generate_func,
+                    )
+
+                if self.pattern_name == "coral":
+                    return await self.service.process_turn(
+                        query_str,
+                        conversation_id=str(conversation_id or workspace_id),
+                        retrieve_func=_retrieve_func,
+                        generate_func=_generate_func,
+                        metadata={"workspace_id": str(workspace_id)},
+                    )
+
+                if self.pattern_name == "reveal":
+                    return self.service.query(query_str, top_k=5)
+
+                return await _generate_func(query_str, documents=docs)
+
+        pattern_services = {
+            name: PatternAdapter(name, service)
+            for name, service in raw_pattern_services.items()
+        }
+
+        orchestrator = PatternOrchestrator()
+        result = await orchestrator.orchestrate(
+            query=query,
+            pattern_services=pattern_services,
+            strategy=routing.execution_strategy,
+            patterns=selected_patterns,
+            context=analysis_context,
+            generate_func=_generate_func,
+            retrieve_func=_retrieve_func,
+            workspace_id=workspace_id,
+            document_ids=document_ids,
+            tags=tags,
+            model=model,
         )
+
+        context_text = _extract_result_text(result.final_result) if result.success and result.final_result else ""
+        prebuilt_answer = _extract_prebuilt_answer(result.final_result) if result.success and result.final_result else ""
+        metadata = {
+            "mandatory": True,
+            "success": result.success,
+            "patterns": result.patterns_executed or selected_patterns,
+            "strategy": result.strategy.value,
+            "latency_ms": round(result.total_latency_ms),
+            "stage_latency_ms": round((time.time() - started) * 1000),
+            "complexity": chars.complexity.value,
+            "domain": chars.domain.value,
+            "router_confidence": round(routing.confidence, 3),
+            "routing_reason": routing.reasoning,
+            "fallback_reason": routing_fallback_reason,
+            "load_errors": load_errors,
+            "error": result.metadata.get("error") if result.metadata else None,
+        }
+        if prebuilt_answer:
+            metadata["prebuilt_answer"] = prebuilt_answer
+        return context_text, metadata

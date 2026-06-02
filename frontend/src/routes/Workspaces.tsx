@@ -1,46 +1,135 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  Check,
+  ChevronsUpDown,
+  Gauge,
+  Loader2,
+  Plus,
+  Search,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { apiClient, Workspace, WorkspaceMember } from '@/lib/api';
+import { apiClient, type Workspace, type WorkspaceMember } from '@/lib/api';
+import type { AppOutletContext } from '@/App';
+import { Button } from '@/components/ui/button';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+
+type WorkspacePolicy = 'strict' | 'balanced' | 'open';
+type EditableMemberRole = 'EDITOR' | 'VIEWER';
+type BusyAction = 'create' | 'update' | 'delete' | 'add-member' | 'remove-member' | null;
+
+const POLICY_COLORS: Record<WorkspacePolicy, string> = {
+  strict: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300',
+  balanced: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300',
+  open: 'border-green-200 bg-green-50 text-green-700 dark:border-green-900/60 dark:bg-green-950/30 dark:text-green-300',
+};
+
+const ROLE_COLORS: Record<string, string> = {
+  OWNER: 'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900/60 dark:bg-purple-950/30 dark:text-purple-300',
+  EDITOR: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-300',
+  VIEWER: 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300',
+};
+
+const normalizeRole = (role?: string) => (role || 'VIEWER').trim().toUpperCase();
+const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
 
 const Workspaces = () => {
   const { t } = useI18n();
+  const { pushToast } = useOutletContext<AppOutletContext>();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspace, setSelectedWorkspace] = useState<Workspace | null>(null);
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [busyAction, setBusyAction] = useState<BusyAction>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showMemberDialog, setShowMemberDialog] = useState(false);
   const [showSettingsDialog, setShowSettingsDialog] = useState(false);
+  const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(null);
+  const [memberToRemove, setMemberToRemove] = useState<WorkspaceMember | null>(null);
 
-  // Form states
   const [newName, setNewName] = useState('');
-  const [newDescription, setNewDescription] = useState('');
-  const [newPolicy, setNewPolicy] = useState<'strict' | 'balanced' | 'open'>('balanced');
+  const [newPolicy, setNewPolicy] = useState<WorkspacePolicy>('balanced');
   const [newThreshold, setNewThreshold] = useState(0.7);
   const [memberEmail, setMemberEmail] = useState('');
-  const [memberRole, setMemberRole] = useState<'admin' | 'member' | 'viewer'>('member');
+  const [memberRole, setMemberRole] = useState<EditableMemberRole>('VIEWER');
+  const [policyPopoverOpen, setPolicyPopoverOpen] = useState(false);
+  const [settingsPolicyPopoverOpen, setSettingsPolicyPopoverOpen] = useState(false);
+  const [memberRolePopoverOpen, setMemberRolePopoverOpen] = useState(false);
 
-  useEffect(() => {
-    loadWorkspaces();
-  }, []);
+  const getErrorMessage = (error: unknown) => {
+    if (error instanceof Error && error.message) return error.message;
+    if (typeof error === 'string') return error;
+    return t.toast?.error || t.common?.error || 'An error occurred';
+  };
 
-  useEffect(() => {
-    if (selectedWorkspace) {
-      loadMembers(selectedWorkspace.id);
+  const getPolicyLabel = (policy: WorkspacePolicy) => {
+    if (policy === 'strict') return t.workspace?.policyStrictShort || 'Strict';
+    if (policy === 'open') return t.workspace?.policyOpenShort || 'Open';
+    return t.workspace?.policyBalancedShort || 'Balanced';
+  };
+
+  const getRoleLabel = (role: string) => {
+    const normalized = normalizeRole(role);
+    if (normalized === 'OWNER') return t.workspace?.roleOwner || 'Owner';
+    if (normalized === 'EDITOR') return t.workspace?.roleEditor || 'Editor';
+    return t.workspace?.roleViewerLabel || 'Viewer';
+  };
+
+  const selectWorkspace = (workspace: Workspace | null, broadcast = true) => {
+    setSelectedWorkspace(workspace);
+    if (workspace) {
+      localStorage.setItem('currentWorkspaceId', workspace.id);
+    } else {
+      localStorage.removeItem('currentWorkspaceId');
     }
-  }, [selectedWorkspace]);
+    if (broadcast) {
+      window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT, {
+        detail: { workspaceId: workspace?.id || null },
+      }));
+    }
+  };
 
   const loadWorkspaces = async () => {
     try {
       setLoading(true);
       const data = await apiClient.getWorkspaces();
       setWorkspaces(data);
-      if (data.length > 0 && !selectedWorkspace) {
-        setSelectedWorkspace(data[0]);
-      }
+
+      const savedId = localStorage.getItem('currentWorkspaceId');
+      const nextSelected = data.find((workspace) => workspace.id === savedId) || data[0] || null;
+      selectWorkspace(nextSelected, false);
     } catch (error) {
       console.error('Failed to load workspaces:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.workspace?.loadFailed || 'Failed to load workspaces'}: ${getErrorMessage(error)}`,
+      });
     } finally {
       setLoading(false);
     }
@@ -48,492 +137,752 @@ const Workspaces = () => {
 
   const loadMembers = async (workspaceId: string) => {
     try {
+      setMembersLoading(true);
       const data = await apiClient.getWorkspaceMembers(workspaceId);
       setMembers(data);
     } catch (error) {
       console.error('Failed to load members:', error);
+      setMembers([]);
+      pushToast({
+        type: 'error',
+        message: `${t.workspace?.loadMembersFailed || 'Failed to load members'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setMembersLoading(false);
     }
   };
 
+  useEffect(() => {
+    void loadWorkspaces();
+  }, []);
+
+  useEffect(() => {
+    const handleWorkspaceChanged = (event: Event) => {
+      const nextWorkspaceId = (event as CustomEvent<{ workspaceId?: string | null }>).detail?.workspaceId
+        || localStorage.getItem('currentWorkspaceId');
+
+      if (!nextWorkspaceId || nextWorkspaceId === selectedWorkspace?.id) return;
+
+      const nextWorkspace = workspaces.find((workspace) => workspace.id === nextWorkspaceId);
+      if (nextWorkspace) {
+        setSearchQuery('');
+        selectWorkspace(nextWorkspace, false);
+      } else {
+        void loadWorkspaces();
+      }
+    };
+
+    window.addEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+    window.addEventListener('storage', handleWorkspaceChanged as EventListener);
+    return () => {
+      window.removeEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+      window.removeEventListener('storage', handleWorkspaceChanged as EventListener);
+    };
+  }, [selectedWorkspace?.id, workspaces]);
+
+  useEffect(() => {
+    if (selectedWorkspace) {
+      void loadMembers(selectedWorkspace.id);
+    } else {
+      setMembers([]);
+    }
+  }, [selectedWorkspace?.id]);
+
+  const filteredWorkspaces = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) return workspaces;
+
+    return workspaces.filter((workspace) =>
+      [workspace.name, workspace.answerPolicy]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
+    );
+  }, [searchQuery, workspaces]);
+
+  const totalMembers = members.length || selectedWorkspace?.memberCount || 0;
+  const selectedPolicy = (selectedWorkspace?.answerPolicy || 'balanced') as WorkspacePolicy;
+
+  const openCreateDialog = () => {
+    setNewName('');
+    setNewPolicy('balanced');
+    setNewThreshold(0.7);
+    setShowCreateDialog(true);
+  };
+
+  const openSettingsDialog = () => {
+    if (!selectedWorkspace) return;
+    setNewName(selectedWorkspace.name);
+    setNewPolicy((selectedWorkspace.answerPolicy || 'balanced') as WorkspacePolicy);
+    setNewThreshold(selectedWorkspace.confidenceThreshold ?? 0.7);
+    setShowSettingsDialog(true);
+  };
+
   const handleCreateWorkspace = async () => {
-    if (!newName.trim()) return;
+    if (!newName.trim() || busyAction) return;
+
+    setBusyAction('create');
     try {
       const workspace = await apiClient.createWorkspace({
-        name: newName,
-        description: newDescription,
+        name: newName.trim(),
         answerPolicy: newPolicy,
         confidenceThreshold: newThreshold,
       });
-      setWorkspaces([workspace, ...workspaces]);
-      setSelectedWorkspace(workspace);
+      setWorkspaces((current) => [workspace, ...current]);
+      selectWorkspace(workspace);
       setShowCreateDialog(false);
       setNewName('');
-      setNewDescription('');
+      pushToast({ type: 'success', message: t.workspace?.createSuccess || 'Workspace created' });
     } catch (error) {
       console.error('Failed to create workspace:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.workspace?.createFailed || 'Failed to create workspace'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleUpdateWorkspace = async () => {
-    if (!selectedWorkspace) return;
+    if (!selectedWorkspace || !newName.trim() || busyAction) return;
+
+    setBusyAction('update');
     try {
       const updated = await apiClient.updateWorkspace(selectedWorkspace.id, {
-        name: newName || selectedWorkspace.name,
-        description: newDescription || selectedWorkspace.description,
+        name: newName.trim(),
         answerPolicy: newPolicy,
         confidenceThreshold: newThreshold,
       });
-      setWorkspaces(workspaces.map(w => w.id === updated.id ? updated : w));
-      setSelectedWorkspace(updated);
+      setWorkspaces((current) => current.map((workspace) => (workspace.id === updated.id ? updated : workspace)));
+      selectWorkspace(updated);
       setShowSettingsDialog(false);
+      pushToast({ type: 'success', message: t.workspace?.updateSuccess || 'Workspace updated' });
     } catch (error) {
       console.error('Failed to update workspace:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.workspace?.updateFailed || 'Failed to update workspace'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setBusyAction(null);
     }
   };
 
-  const handleDeleteWorkspace = async (id: string) => {
-    if (!confirm(t.workspace?.confirmDelete || 'Are you sure you want to delete this workspace?')) return;
+  const handleDeleteWorkspace = async () => {
+    if (!workspaceToDelete || busyAction) return;
+
+    setBusyAction('delete');
     try {
-      await apiClient.deleteWorkspace(id);
-      setWorkspaces(workspaces.filter(w => w.id !== id));
-      if (selectedWorkspace?.id === id) {
-        setSelectedWorkspace(workspaces[0] || null);
+      await apiClient.deleteWorkspace(workspaceToDelete.id);
+      const remaining = workspaces.filter((workspace) => workspace.id !== workspaceToDelete.id);
+      setWorkspaces(remaining);
+      if (selectedWorkspace?.id === workspaceToDelete.id) {
+        selectWorkspace(remaining[0] || null);
       }
+      setWorkspaceToDelete(null);
+      pushToast({ type: 'success', message: t.workspace?.deleteSuccess || 'Workspace deleted' });
     } catch (error) {
       console.error('Failed to delete workspace:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.workspace?.deleteFailed || 'Failed to delete workspace'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleAddMember = async () => {
-    if (!selectedWorkspace || !memberEmail.trim()) return;
+    if (!selectedWorkspace || !memberEmail.trim() || busyAction) return;
+
+    setBusyAction('add-member');
     try {
-      const member = await apiClient.addWorkspaceMember(selectedWorkspace.id, memberEmail, memberRole);
-      setMembers([...members, member]);
+      const member = await apiClient.addWorkspaceMember(selectedWorkspace.id, memberEmail.trim(), memberRole);
+      setMembers((current) => [...current, member]);
+      setWorkspaces((current) =>
+        current.map((workspace) =>
+          workspace.id === selectedWorkspace.id
+            ? { ...workspace, memberCount: (workspace.memberCount || totalMembers) + 1 }
+            : workspace
+        )
+      );
       setShowMemberDialog(false);
       setMemberEmail('');
+      setMemberRole('VIEWER');
+      pushToast({ type: 'success', message: t.workspace?.memberAdded || 'Member added' });
     } catch (error) {
       console.error('Failed to add member:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.workspace?.addMemberFailed || 'Failed to add member'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setBusyAction(null);
     }
   };
 
-  const handleRemoveMember = async (userId: string) => {
-    if (!selectedWorkspace) return;
-    if (!confirm(t.workspace?.confirmRemoveMember || 'Remove this member?')) return;
+  const handleRemoveMember = async () => {
+    if (!selectedWorkspace || !memberToRemove || busyAction) return;
+
+    setBusyAction('remove-member');
     try {
-      await apiClient.removeWorkspaceMember(selectedWorkspace.id, userId);
-      setMembers(members.filter(m => m.userId !== userId));
+      await apiClient.removeWorkspaceMember(selectedWorkspace.id, memberToRemove.userId);
+      setMembers((current) => current.filter((member) => member.userId !== memberToRemove.userId));
+      setWorkspaces((current) =>
+        current.map((workspace) =>
+          workspace.id === selectedWorkspace.id
+            ? { ...workspace, memberCount: Math.max((workspace.memberCount || totalMembers) - 1, 0) }
+            : workspace
+        )
+      );
+      setMemberToRemove(null);
+      pushToast({ type: 'success', message: t.workspace?.memberRemoved || 'Member removed' });
     } catch (error) {
       console.error('Failed to remove member:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.workspace?.removeMemberFailed || 'Failed to remove member'}: ${getErrorMessage(error)}`,
+      });
+    } finally {
+      setBusyAction(null);
     }
   };
 
-  const openSettingsDialog = () => {
-    if (selectedWorkspace) {
-      setNewName(selectedWorkspace.name);
-      setNewDescription(selectedWorkspace.description || '');
-      setNewPolicy(selectedWorkspace.answerPolicy);
-      setNewThreshold(selectedWorkspace.confidenceThreshold);
-      setShowSettingsDialog(true);
-    }
-  };
+  const policyOptions: Array<{ value: WorkspacePolicy; label: string; description: string }> = [
+    { value: 'strict', label: getPolicyLabel('strict'), description: t.workspace?.policyStrict || 'Refuse if low confidence' },
+    { value: 'balanced', label: getPolicyLabel('balanced'), description: t.workspace?.policyBalanced || 'Fallback with disclaimer' },
+    { value: 'open', label: getPolicyLabel('open'), description: t.workspace?.policyOpen || 'Always answer' },
+  ];
 
-  const policyColors = {
-    strict: 'bg-red-100 text-red-700 border-red-200',
-    balanced: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-    open: 'bg-green-100 text-green-700 border-green-200',
-  };
+  const roleOptions: Array<{ value: EditableMemberRole; label: string; description: string }> = [
+    { value: 'EDITOR', label: t.workspace?.roleEditor || 'Editor', description: t.workspace?.roleEditorDesc || 'Can edit documents' },
+    { value: 'VIEWER', label: t.workspace?.roleViewerLabel || 'Viewer', description: t.workspace?.roleViewer || 'Read only' },
+  ];
 
-  const roleColors = {
-    owner: 'bg-purple-100 text-purple-700',
-    admin: 'bg-blue-100 text-blue-700',
-    member: 'bg-gray-100 text-gray-700',
-    viewer: 'bg-gray-50 text-gray-500',
-  };
+  const PolicyPopover = ({
+    value,
+    onChange,
+    open,
+    onOpenChange,
+  }: {
+    value: WorkspacePolicy;
+    onChange: (value: WorkspacePolicy) => void;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="mt-1 h-10 w-full justify-between rounded-lg px-3 font-normal"
+        >
+          <span className="truncate">{policyOptions.find((option) => option.value === value)?.label}</span>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+        <Command>
+          <CommandInput placeholder={t.workspace?.searchPolicy || 'Search policies...'} />
+          <CommandList>
+            <CommandEmpty>{t.search?.noResults || 'No results found'}</CommandEmpty>
+            <CommandGroup>
+              {policyOptions.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  value={`${option.label} ${option.description}`}
+                  onSelect={() => {
+                    onChange(option.value);
+                    onOpenChange(false);
+                  }}
+                >
+                  <Check className={cn('mr-2 h-4 w-4', value === option.value ? 'opacity-100' : 'opacity-0')} />
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">{option.label}</div>
+                    <div className="truncate text-xs text-muted-foreground">{option.description}</div>
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+
+  const RolePopover = () => (
+    <Popover open={memberRolePopoverOpen} onOpenChange={setMemberRolePopoverOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={memberRolePopoverOpen}
+          className="mt-1 h-10 w-full justify-between rounded-lg px-3 font-normal"
+        >
+          <span className="truncate">{roleOptions.find((option) => option.value === memberRole)?.label}</span>
+          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+        <Command>
+          <CommandInput placeholder={t.workspace?.searchRole || 'Search roles...'} />
+          <CommandList>
+            <CommandEmpty>{t.search?.noResults || 'No results found'}</CommandEmpty>
+            <CommandGroup>
+              {roleOptions.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  value={`${option.label} ${option.description}`}
+                  onSelect={() => {
+                    setMemberRole(option.value);
+                    setMemberRolePopoverOpen(false);
+                  }}
+                >
+                  <Check className={cn('mr-2 h-4 w-4', memberRole === option.value ? 'opacity-100' : 'opacity-0')} />
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium">{option.label}</div>
+                    <div className="truncate text-xs text-muted-foreground">{option.description}</div>
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+    <div className="flex h-[calc(100vh-96px)] min-h-0 flex-col space-y-2">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">{t.workspace?.title || 'Workspaces'}</h1>
-          <p className="text-muted-foreground">{t.workspace?.subtitle || 'Manage your workspaces and team members'}</p>
+          <h1 className="text-xl font-bold">{t.workspace?.title || 'Workspaces'}</h1>
+          <p className="text-xs text-muted-foreground">
+            {t.workspace?.subtitle || 'Manage your workspaces and team members'}
+          </p>
         </div>
-        <button
-          onClick={() => setShowCreateDialog(true)}
-          className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
+        <Button onClick={openCreateDialog} size="sm" className="rounded-lg">
+          <Plus className="h-4 w-4" />
           {t.workspace?.create || 'Create Workspace'}
-        </button>
+        </Button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* Workspace List */}
-        <div className="space-y-3">
-          <h2 className="text-sm font-medium text-muted-foreground">{t.workspace?.yourWorkspaces || 'Your Workspaces'}</h2>
-          {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-[360px_minmax(0,1fr)]">
+        <aside className="flex min-h-0 flex-col rounded-xl border border-border bg-card">
+          <div className="border-b border-border p-3">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-[15px] font-semibold">{t.workspace?.yourWorkspaces || 'Your Workspaces'}</h2>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                {workspaces.length}
+              </span>
             </div>
-          ) : workspaces.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border p-6 text-center text-muted-foreground">
-              {t.workspace?.noWorkspaces || 'No workspaces yet. Create one to get started.'}
-            </div>
-          ) : (
-            workspaces.map((ws) => (
-              <motion.div
-                key={ws.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={`cursor-pointer rounded-xl border p-4 transition-all ${
-                  selectedWorkspace?.id === ws.id
-                    ? 'border-primary bg-primary/5 shadow-sm'
-                    : 'border-border hover:border-primary/50 hover:bg-muted/50'
-                }`}
-                onClick={() => setSelectedWorkspace(ws)}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-medium truncate">{ws.name}</h3>
-                    {ws.description && (
-                      <p className="text-sm text-muted-foreground truncate">{ws.description}</p>
-                    )}
-                  </div>
-                  <span className={`ml-2 rounded-full border px-2 py-0.5 text-xs ${policyColors[ws.answerPolicy]}`}>
-                    {ws.answerPolicy}
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1">
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    {ws.memberCount || 1}
-                  </span>
-                  <span>•</span>
-                  <span>{new Date(ws.createdAt).toLocaleDateString()}</span>
-                </div>
-              </motion.div>
-            ))
-          )}
-        </div>
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={t.workspace?.searchPlaceholder || 'Search workspaces...'}
+                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary"
+              />
+            </label>
+          </div>
 
-        {/* Workspace Details */}
-        <div className="lg:col-span-2 space-y-4">
+          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+            {loading ? (
+              <div className="flex h-40 items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              </div>
+            ) : workspaces.length === 0 ? (
+              <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed border-border p-4 text-center">
+                <BriefcaseBusiness className="mb-2 h-8 w-8 text-muted-foreground/60" />
+                <p className="text-sm font-medium">{t.workspace?.noWorkspaces || 'No workspaces yet'}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t.workspace?.noWorkspacesHint || 'Create one to organize documents and memory.'}
+                </p>
+              </div>
+            ) : filteredWorkspaces.length === 0 ? (
+              <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+                {t.workspace?.noWorkspaceMatches || 'No matching workspaces'}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {filteredWorkspaces.map((workspace) => {
+                  const isSelected = selectedWorkspace?.id === workspace.id;
+                  const policy = (workspace.answerPolicy || 'balanced') as WorkspacePolicy;
+
+                  return (
+                    <button
+                      key={workspace.id}
+                      type="button"
+                      onClick={() => selectWorkspace(workspace)}
+                      className={cn(
+                        'w-full rounded-lg border p-3 text-left transition-colors',
+                        isSelected
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border bg-background hover:border-primary/30 hover:bg-primary/5'
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-semibold">{workspace.name}</h3>
+                          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                            <Users className="h-3.5 w-3.5" />
+                            <span>{workspace.memberCount || 1}</span>
+                            <span>·</span>
+                            <span>{new Date(workspace.createdAt).toLocaleDateString()}</span>
+                          </div>
+                        </div>
+                        <span className={cn('rounded-full border px-2 py-0.5 text-[11px] font-medium', POLICY_COLORS[policy])}>
+                          {getPolicyLabel(policy)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        <main className="min-h-0 min-w-0">
           {selectedWorkspace ? (
-            <>
-              {/* Workspace Info Card */}
-              <div className="rounded-xl border border-border bg-card p-6">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h2 className="text-xl font-semibold">{selectedWorkspace.name}</h2>
-                    <p className="text-muted-foreground">{selectedWorkspace.description || t.workspace?.noDescription || 'No description'}</p>
+            <div className="flex h-full min-h-0 flex-col space-y-3">
+              <section className="shrink-0 rounded-xl border border-border bg-card p-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="mb-2 flex items-center gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <BriefcaseBusiness className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h2 className="truncate text-base font-semibold">{selectedWorkspace.name}</h2>
+                        <p className="text-xs text-muted-foreground">
+                          {t.workspace?.selectedWorkspace || 'Selected workspace'}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                   <div className="flex gap-2">
-                    <button
-                      onClick={openSettingsDialog}
-                      className="rounded-lg border border-border p-2 hover:bg-muted"
-                      title={t.common.edit}
+                    <Button variant="outline" size="sm" onClick={openSettingsDialog} className="rounded-lg">
+                      <Settings className="h-4 w-4" />
+                      {t.workspace?.settingsShort || t.common?.edit || 'Edit'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setWorkspaceToDelete(selectedWorkspace)}
+                      className="rounded-lg border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() => handleDeleteWorkspace(selectedWorkspace.id)}
-                      className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50"
-                      title={t.common.delete}
-                    >
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
+                      <Trash2 className="h-4 w-4" />
+                      {t.common?.delete || 'Delete'}
+                    </Button>
                   </div>
                 </div>
 
-                {/* Settings Summary */}
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-lg bg-muted/50 p-3">
-                    <div className="text-xs text-muted-foreground">{t.workspace?.answerPolicy || 'Answer Policy'}</div>
-                    <div className="mt-1 flex items-center gap-2">
-                      <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${policyColors[selectedWorkspace.answerPolicy]}`}>
-                        {selectedWorkspace.answerPolicy.toUpperCase()}
+                <div className="mt-3 grid gap-2 md:grid-cols-4">
+                  <div className="rounded-lg border border-border bg-background p-3">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{t.workspace?.members || 'Members'}</span>
+                      <Users className="h-4 w-4" />
+                    </div>
+                    <div className="mt-2 text-xl font-semibold">{totalMembers}</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background p-3">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{t.workspace?.answerPolicy || 'Answer Policy'}</span>
+                      <ShieldCheck className="h-4 w-4" />
+                    </div>
+                    <div className="mt-2">
+                      <span className={cn('rounded-full border px-2 py-0.5 text-xs font-medium', POLICY_COLORS[selectedPolicy])}>
+                        {getPolicyLabel(selectedPolicy)}
                       </span>
                     </div>
                   </div>
-                  <div className="rounded-lg bg-muted/50 p-3">
-                    <div className="text-xs text-muted-foreground">{t.workspace?.confidenceThreshold || 'Confidence Threshold'}</div>
-                    <div className="mt-1 font-medium">{(selectedWorkspace.confidenceThreshold * 100).toFixed(0)}%</div>
+                  <div className="rounded-lg border border-border bg-background p-3">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{t.workspace?.confidenceThreshold || 'Confidence Threshold'}</span>
+                      <Gauge className="h-4 w-4" />
+                    </div>
+                    <div className="mt-2 text-xl font-semibold">
+                      {((selectedWorkspace.confidenceThreshold ?? 0.7) * 100).toFixed(0)}%
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-background p-3">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{t.workspace?.createdAt || 'Created'}</span>
+                      <CalendarDays className="h-4 w-4" />
+                    </div>
+                    <div className="mt-2 text-sm font-medium">
+                      {new Date(selectedWorkspace.createdAt).toLocaleDateString()}
+                    </div>
                   </div>
                 </div>
-              </div>
+              </section>
 
-              {/* Members Card */}
-              <div className="rounded-xl border border-border bg-card p-6">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-medium">{t.workspace?.members || 'Members'}</h3>
-                  <button
-                    onClick={() => setShowMemberDialog(true)}
-                    className="flex items-center gap-1 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20"
-                  >
-                    <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                    </svg>
+              <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-card">
+                <div className="flex items-center justify-between border-b border-border p-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">{t.workspace?.members || 'Members'}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {t.workspace?.membersDesc || 'People who can access this workspace'}
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => setShowMemberDialog(true)} className="rounded-lg">
+                    <UserPlus className="h-4 w-4" />
                     {t.workspace?.addMember || 'Add Member'}
-                  </button>
+                  </Button>
                 </div>
 
-                <div className="mt-4 space-y-2">
-                  {members.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t.workspace?.noMembers || 'No members yet'}</p>
+                <div className="min-h-0 flex-1 overflow-y-auto p-3">
+                  {membersLoading ? (
+                    <div className="flex h-32 items-center justify-center">
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    </div>
+                  ) : members.length === 0 ? (
+                    <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed border-border text-center">
+                      <Users className="mb-2 h-8 w-8 text-muted-foreground/60" />
+                      <p className="text-sm text-muted-foreground">{t.workspace?.noMembers || 'No members yet'}</p>
+                    </div>
                   ) : (
-                    members.map((member) => (
-                      <div key={member.userId} className="flex items-center justify-between rounded-lg border border-border p-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-sm font-medium text-primary">
-                            {member.name?.charAt(0).toUpperCase() || member.email.charAt(0).toUpperCase()}
+                    <div className="space-y-2">
+                      {members.map((member) => {
+                        const role = normalizeRole(member.role);
+                        const displayName = member.name || member.email;
+
+                        return (
+                          <div
+                            key={member.userId}
+                            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background p-3 transition-colors hover:bg-muted/40"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                                {(displayName || '?').charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="truncate text-sm font-medium">{displayName}</div>
+                                <div className="truncate text-xs text-muted-foreground">{member.email}</div>
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className={cn('rounded-full border px-2 py-0.5 text-xs font-medium', ROLE_COLORS[role] || ROLE_COLORS.VIEWER)}>
+                                {getRoleLabel(role)}
+                              </span>
+                              {role !== 'OWNER' && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setMemberToRemove(member)}
+                                  className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                                  title={t.workspace?.removeMember || 'Remove member'}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
                           </div>
-                          <div>
-                            <div className="font-medium">{member.name || member.email}</div>
-                            <div className="text-xs text-muted-foreground">{member.email}</div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${roleColors[member.role]}`}>
-                            {member.role}
-                          </span>
-                          {member.role !== 'owner' && (
-                            <button
-                              onClick={() => handleRemoveMember(member.userId)}
-                              className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-600"
-                            >
-                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                              </svg>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))
+                        );
+                      })}
+                    </div>
                   )}
                 </div>
-              </div>
-            </>
+              </section>
+            </div>
           ) : (
-            <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-border">
-              <p className="text-muted-foreground">{t.workspace?.selectWorkspace || 'Select a workspace to view details'}</p>
+            <div className="flex h-[calc(100vh-150px)] items-center justify-center rounded-xl border border-dashed border-border bg-card">
+              <div className="text-center">
+                <BriefcaseBusiness className="mx-auto mb-3 h-10 w-10 text-muted-foreground/60" />
+                <p className="text-sm text-muted-foreground">
+                  {t.workspace?.selectWorkspace || 'Select a workspace to view details'}
+                </p>
+              </div>
             </div>
           )}
-        </div>
+        </main>
       </div>
 
-      {/* Create Workspace Dialog */}
-      {showCreateDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl"
-          >
-            <h2 className="text-lg font-semibold">{t.workspace?.create || 'Create Workspace'}</h2>
-            <p className="text-sm text-muted-foreground">{t.workspace?.createDesc || 'Create a new workspace for your team'}</p>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.name || 'Name'}</label>
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  placeholder={t.workspace?.namePlaceholder || 'My Workspace'}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.description || 'Description'}</label>
-                <textarea
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  rows={2}
-                  placeholder={t.workspace?.descriptionPlaceholder || 'Optional description...'}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.answerPolicy || 'Answer Policy'}</label>
-                <select
-                  value={newPolicy}
-                  onChange={(e) => setNewPolicy(e.target.value as any)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                >
-                  <option value="strict">STRICT - {t.workspace?.policyStrict || 'Refuse if low confidence'}</option>
-                  <option value="balanced">BALANCED - {t.workspace?.policyBalanced || 'Fallback with disclaimer'}</option>
-                  <option value="open">OPEN - {t.workspace?.policyOpen || 'Always answer'}</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.confidenceThreshold || 'Confidence Threshold'}: {(newThreshold * 100).toFixed(0)}%</label>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={newThreshold}
-                  onChange={(e) => setNewThreshold(parseFloat(e.target.value))}
-                  className="mt-1 w-full"
-                />
-              </div>
+      <Dialog open={showCreateDialog} onOpenChange={(open) => !busyAction && setShowCreateDialog(open)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t.workspace?.create || 'Create Workspace'}</DialogTitle>
+            <DialogDescription>{t.workspace?.createDesc || 'Create a new workspace for your team'}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">{t.workspace?.name || 'Name'}</label>
+              <input
+                type="text"
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary"
+                placeholder={t.workspace?.namePlaceholder || 'My Workspace'}
+              />
             </div>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                onClick={() => setShowCreateDialog(false)}
-                className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                onClick={handleCreateWorkspace}
-                disabled={!newName.trim()}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-              >
-                {t.workspace?.create || 'Create'}
-              </button>
+            <div>
+              <label className="text-sm font-medium">{t.workspace?.answerPolicy || 'Answer Policy'}</label>
+              <PolicyPopover
+                value={newPolicy}
+                onChange={setNewPolicy}
+                open={policyPopoverOpen}
+                onOpenChange={setPolicyPopoverOpen}
+              />
             </div>
-          </motion.div>
-        </div>
-      )}
-
-      {/* Add Member Dialog */}
-      {showMemberDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl"
-          >
-            <h2 className="text-lg font-semibold">{t.workspace?.addMember || 'Add Member'}</h2>
-            <p className="text-sm text-muted-foreground">{t.workspace?.addMemberDesc || 'Invite a team member to this workspace'}</p>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="text-sm font-medium">{t.auth.email}</label>
-                <input
-                  type="email"
-                  value={memberEmail}
-                  onChange={(e) => setMemberEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  placeholder="member@example.com"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.role || 'Role'}</label>
-                <select
-                  value={memberRole}
-                  onChange={(e) => setMemberRole(e.target.value as any)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                >
-                  <option value="admin">Admin - {t.workspace?.roleAdmin || 'Full access'}</option>
-                  <option value="member">Member - {t.workspace?.roleMember || 'Can edit documents'}</option>
-                  <option value="viewer">Viewer - {t.workspace?.roleViewer || 'Read only'}</option>
-                </select>
-              </div>
+            <div>
+              <label className="text-sm font-medium">
+                {t.workspace?.confidenceThreshold || 'Confidence Threshold'}: {(newThreshold * 100).toFixed(0)}%
+              </label>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={newThreshold}
+                onChange={(event) => setNewThreshold(parseFloat(event.target.value))}
+                className="mt-2 w-full"
+              />
             </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCreateDialog(false)} disabled={!!busyAction}>
+              {t.common?.cancel || 'Cancel'}
+            </Button>
+            <Button onClick={handleCreateWorkspace} disabled={!newName.trim() || busyAction === 'create'}>
+              {busyAction === 'create' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t.workspace?.create || 'Create'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                onClick={() => setShowMemberDialog(false)}
-                className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                onClick={handleAddMember}
-                disabled={!memberEmail.trim()}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
-              >
-                {t.workspace?.addMember || 'Add'}
-              </button>
+      <Dialog open={showSettingsDialog} onOpenChange={(open) => !busyAction && setShowSettingsDialog(open)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t.workspace?.settings || 'Workspace Settings'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">{t.workspace?.name || 'Name'}</label>
+              <input
+                type="text"
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary"
+              />
             </div>
-          </motion.div>
-        </div>
-      )}
-
-      {/* Settings Dialog */}
-      {showSettingsDialog && selectedWorkspace && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl"
-          >
-            <h2 className="text-lg font-semibold">{t.workspace?.settings || 'Workspace Settings'}</h2>
-
-            <div className="mt-4 space-y-4">
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.name || 'Name'}</label>
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.description || 'Description'}</label>
-                <textarea
-                  value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  rows={2}
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.answerPolicy || 'Answer Policy'}</label>
-                <select
-                  value={newPolicy}
-                  onChange={(e) => setNewPolicy(e.target.value as any)}
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                >
-                  <option value="strict">STRICT</option>
-                  <option value="balanced">BALANCED</option>
-                  <option value="open">OPEN</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-medium">{t.workspace?.confidenceThreshold || 'Confidence Threshold'}: {(newThreshold * 100).toFixed(0)}%</label>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={newThreshold}
-                  onChange={(e) => setNewThreshold(parseFloat(e.target.value))}
-                  className="mt-1 w-full"
-                />
-              </div>
+            <div>
+              <label className="text-sm font-medium">{t.workspace?.answerPolicy || 'Answer Policy'}</label>
+              <PolicyPopover
+                value={newPolicy}
+                onChange={setNewPolicy}
+                open={settingsPolicyPopoverOpen}
+                onOpenChange={setSettingsPolicyPopoverOpen}
+              />
             </div>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                onClick={() => setShowSettingsDialog(false)}
-                className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                onClick={handleUpdateWorkspace}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90"
-              >
-                {t.common.save}
-              </button>
+            <div>
+              <label className="text-sm font-medium">
+                {t.workspace?.confidenceThreshold || 'Confidence Threshold'}: {(newThreshold * 100).toFixed(0)}%
+              </label>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={newThreshold}
+                onChange={(event) => setNewThreshold(parseFloat(event.target.value))}
+                className="mt-2 w-full"
+              />
             </div>
-          </motion.div>
-        </div>
-      )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSettingsDialog(false)} disabled={!!busyAction}>
+              {t.common?.cancel || 'Cancel'}
+            </Button>
+            <Button onClick={handleUpdateWorkspace} disabled={!newName.trim() || busyAction === 'update'}>
+              {busyAction === 'update' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t.common?.save || 'Save'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showMemberDialog} onOpenChange={(open) => !busyAction && setShowMemberDialog(open)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t.workspace?.addMember || 'Add Member'}</DialogTitle>
+            <DialogDescription>{t.workspace?.addMemberDesc || 'Invite a team member to this workspace'}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium">{t.auth?.email || 'Email'}</label>
+              <input
+                type="email"
+                value={memberEmail}
+                onChange={(event) => setMemberEmail(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary"
+                placeholder="member@example.com"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">{t.workspace?.role || 'Role'}</label>
+              <RolePopover />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowMemberDialog(false)} disabled={!!busyAction}>
+              {t.common?.cancel || 'Cancel'}
+            </Button>
+            <Button onClick={handleAddMember} disabled={!memberEmail.trim() || busyAction === 'add-member'}>
+              {busyAction === 'add-member' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t.workspace?.addMember || 'Add Member'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!workspaceToDelete} onOpenChange={(open) => !busyAction && !open && setWorkspaceToDelete(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t.workspace?.deleteWorkspace || 'Delete workspace?'}</DialogTitle>
+            <DialogDescription>
+              {t.workspace?.confirmDelete || 'Are you sure you want to delete this workspace?'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setWorkspaceToDelete(null)} disabled={!!busyAction}>
+              {t.common?.cancel || 'Cancel'}
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteWorkspace} disabled={busyAction === 'delete'}>
+              {busyAction === 'delete' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t.common?.delete || 'Delete'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!memberToRemove} onOpenChange={(open) => !busyAction && !open && setMemberToRemove(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t.workspace?.removeMember || 'Remove member?'}</DialogTitle>
+            <DialogDescription>
+              {t.workspace?.confirmRemoveMember || 'Remove this member?'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMemberToRemove(null)} disabled={!!busyAction}>
+              {t.common?.cancel || 'Cancel'}
+            </Button>
+            <Button variant="destructive" onClick={handleRemoveMember} disabled={busyAction === 'remove-member'}>
+              {busyAction === 'remove-member' && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t.workspace?.removeMember || 'Remove member'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

@@ -25,19 +25,25 @@ export function MemorySidebar({
   onClose,
 }: MemorySidebarProps) {
   const { t } = useI18n();
-  const { facts, stats, loading, error, recallFacts, loadStats } = useMemori(workspaceId, entityId);
+  const { facts, stats, loading, error, listFacts, recallFacts, loadStats } = useMemori(workspaceId, entityId);
   const [autoRecall, setAutoRecall] = useState(true);
 
-  // Auto-recall when query changes
+  // Auto-recall when query changes or load default facts on mount
   useEffect(() => {
-    if (autoRecall && currentQuery && currentQuery.trim().length > 3) {
-      recallFacts(currentQuery, 5);
+    if (workspaceId && entityId) {
+      if (autoRecall && currentQuery && currentQuery.trim().length > 3) {
+        recallFacts(currentQuery, 5);
+      } else if (facts.length === 0 && !loading) {
+        listFacts(10);
+      }
     }
-  }, [currentQuery, autoRecall, recallFacts]);
+  }, [workspaceId, entityId, currentQuery, autoRecall, recallFacts, listFacts]);
 
   const handleRefresh = () => {
-    if (currentQuery) {
+    if (currentQuery && currentQuery.trim().length > 3) {
       recallFacts(currentQuery, 5);
+    } else {
+      listFacts(10);
     }
     loadStats();
   };
@@ -55,7 +61,7 @@ export function MemorySidebar({
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <Brain className="w-4 h-4 text-primary" />
-            <h3 className="text-sm font-semibold">{t.memory?.title || 'Memory'}</h3>
+            <h3 className="text-sm font-bold">{t.memory?.title || 'Memory'}</h3>
           </div>
           <div className="flex items-center gap-1">
             <button
@@ -82,20 +88,20 @@ export function MemorySidebar({
 
         {/* Stats */}
         {stats && (
-          <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="bg-primary/10 rounded-lg p-2">
-              <div className="text-primary font-medium">{stats.totalFacts}</div>
-              <div className="text-muted-foreground">{t.memory?.facts || 'Facts'}</div>
+              <div className="text-primary font-bold text-sm sm:text-base">{stats.totalFacts}</div>
+              <div className="text-muted-foreground text-xs">{t.memory?.facts || 'Facts'}</div>
             </div>
             <div className="bg-accent/10 rounded-lg p-2">
-              <div className="text-accent-foreground font-medium">{stats.totalTriples}</div>
-              <div className="text-muted-foreground">{t.memory?.relations || 'Relations'}</div>
+              <div className="text-accent font-bold text-sm sm:text-base">{stats.totalTriples}</div>
+              <div className="text-muted-foreground text-xs">{t.memory?.relations || 'Relations'}</div>
             </div>
           </div>
         )}
 
         {/* Auto-recall toggle */}
-        <label className="flex items-center gap-2 mt-3 text-xs text-muted-foreground cursor-pointer">
+        <label className="flex items-center gap-2 mt-3 text-xs sm:text-sm text-muted-foreground cursor-pointer">
           <input
             type="checkbox"
             checked={autoRecall}
@@ -126,7 +132,7 @@ export function MemorySidebar({
         {!loading && facts.length === 0 && !error && (
           <div className="text-center py-8">
             <Brain className="w-8 h-8 text-muted-foreground/50 mx-auto mb-2" />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {currentQuery ? (t.memory?.noMemories || 'No relevant memories found') : (t.memory?.askQuestion || 'Ask a question to recall memories')}
             </p>
           </div>
@@ -135,7 +141,7 @@ export function MemorySidebar({
         {facts.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between px-2 py-1">
-              <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 {t.memory?.recalledFacts || 'Recalled'} ({facts.length})
               </h4>
             </div>
@@ -145,10 +151,10 @@ export function MemorySidebar({
                 key={fact.id}
                 className="bg-primary/5 border border-primary/10 rounded-lg p-2.5 hover:bg-primary/10 transition-colors"
               >
-                <p className="text-xs mb-2 leading-relaxed">{fact.content}</p>
+                <p className="text-sm mb-2 leading-relaxed">{fact.content}</p>
 
                 {/* Scores */}
-                <div className="flex items-center gap-1.5 text-[10px]">
+                <div className="flex items-center gap-1.5 text-xs">
                   <span className={`px-1.5 py-0.5 rounded-full font-medium ${getScoreBadge(fact.similarity)}`}>
                     {(fact.similarity * 100).toFixed(0)}%
                   </span>
@@ -166,7 +172,7 @@ export function MemorySidebar({
 
       {/* Footer */}
       <div className="p-2 border-t border-border bg-muted/30">
-        <p className="text-[10px] text-muted-foreground text-center">
+        <p className="text-xs text-muted-foreground text-center">
           {t.memory?.poweredBy || 'Powered by semantic memory'}
         </p>
       </div>

@@ -409,6 +409,56 @@ class MemoriManager:
             for r in rows
         ]
 
+    def _has_explicit_negative_preference(self, facts: List[str]) -> bool:
+        negative_terms = (
+            "ghét",
+            "ghet",
+            "không thích",
+            "khong thich",
+            "không ưa",
+            "khong ua",
+            "dislike",
+            "dislikes",
+            "hate",
+            "hates",
+        )
+        facts_text = " ".join(facts).lower()
+        return any(term in facts_text for term in negative_terms)
+
+    def _sanitize_extracted_triples(
+        self,
+        triples: List[SemanticTriple],
+        facts: List[str],
+    ) -> List[SemanticTriple]:
+        if not triples:
+            return []
+
+        has_negative_preference = self._has_explicit_negative_preference(facts)
+        sanitized = []
+
+        for triple in triples:
+            predicate = (triple.predicate or "").strip().lower()
+
+            if predicate in {"dislike", "dislikes", "hate", "hates"} and not has_negative_preference:
+                logger.info(
+                    "Correcting inferred negative predicate without explicit negative cue: "
+                    f"{triple.subject_name} --[{triple.predicate}]--> {triple.object_name}"
+                )
+                triple = SemanticTriple(
+                    subject_name=triple.subject_name,
+                    subject_type=triple.subject_type,
+                    predicate="is",
+                    object_name=triple.object_name,
+                    object_type=triple.object_type,
+                    valid_at=triple.valid_at,
+                    invalid_at=triple.invalid_at,
+                    confidence=triple.confidence,
+                )
+
+            sanitized.append(triple)
+
+        return sanitized
+
     
     async def _extract_triples_from_facts(
         self,
@@ -436,7 +486,7 @@ class MemoriManager:
             batch = facts[i:i+batch_size]
             
             try:
-                from app.services.core.rag_service import RAGService
+                from app.services.infrastructure.ai_providers.manager import AIProviderManager
                 
                 # Xây dựng prompt trích xuất
                 facts_text = "\n".join([f"- {fact}" for fact in batch])
@@ -459,8 +509,13 @@ INSTRUCTIONS:
 
 4. SKIP: hypothetical (ước gì, nếu), sarcasm, greetings
 
+5. PREDICATE DISCIPLINE:
+   - Use "dislikes" only when the fact explicitly says hate/dislike/ghet/khong thich.
+   - Do not infer negative sentiment from descriptions or comparisons.
+   - For descriptive facts like "X is handsome/smart", use predicate "is" or "has_trait".
+
 Return JSON array:
-[{{"s":"subject","st":"person|organization|concept|location|programming_language","p":"likes|prefers|works_at|lives_in|is_learning|knows|is","o":"object","ot":"type","valid_at":"ISO date or null","invalid_at":"ISO date or null","confidence":0.0-1.0}}]
+[{{"s":"subject","st":"person|organization|concept|location|programming_language","p":"likes|prefers|works_at|lives_in|is_learning|knows|is|has_trait","o":"object","ot":"type","valid_at":"ISO date or null","invalid_at":"ISO date or null","confidence":0.0-1.0}}]
 
 Examples:
 - "Trước đây tôi sống ở Hà Nội" → [{{"s":"user","st":"person","p":"lives_in","o":"Hà Nội","ot":"location","invalid_at":"now","confidence":0.9}}]
@@ -470,12 +525,21 @@ JSON:"""
 
 
                 # Gọi LLM với max_tokens cao hơn cho triple extraction
-                rag = await RAGService.get_instance(self.session)
+                ai_manager = AIProviderManager()
                 
-                result = await rag._generate_answer_with_fallback(
-                    question=extraction_prompt,
-                    context="",
+                result = await ai_manager.generate_completion(
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": "You are a precise knowledge graph extraction assistant. Return only valid JSON.",
+                        },
+                        {
+                            "role": "user",
+                            "content": extraction_prompt,
+                        },
+                    ],
                     max_tokens=2048,  # Limit cao hơn
+                    temperature=0.1,
                 )
                 
                 if result and result[0]:
@@ -568,6 +632,8 @@ JSON:"""
         logger.info(f"Tổng số triples trích xuất được: {len(all_triples)}")
         
         # Validate và clean triples sử dụng TripleValidator
+        all_triples = self._sanitize_extracted_triples(all_triples, facts)
+
         if all_triples:
             try:
                 from app.services.memori.triple_validator_service import TripleValidator

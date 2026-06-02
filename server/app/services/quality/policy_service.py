@@ -103,9 +103,7 @@ class PolicyService:
     """
     
     DISCLAIMER_TEMPLATE = (
-        "⚠️ Lưu ý: Câu trả lời này có thể không hoàn toàn chính xác "
-        "do không tìm thấy đủ thông tin liên quan trong tài liệu. "
-        "Vui lòng xác minh lại thông tin."
+        "Thông tin từ tài liệu hiện tại có thể không chứa đầy đủ chi tiết để trả lời trọn vẹn câu hỏi của bạn."
     )
     
     def __init__(

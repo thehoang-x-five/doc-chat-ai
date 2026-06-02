@@ -50,16 +50,26 @@ ROUTE_DEFINITIONS: Dict[str, List[str]] = {
     ],
     
     "image_generation": [
-        # Vietnamese
+        # Vietnamese — short
         "tạo ảnh", "vẽ ảnh", "sinh ảnh", "tạo hình ảnh",
         "vẽ cho tôi", "tạo cho tôi một bức ảnh",
         "vẽ hình con mèo", "tạo tranh phong cảnh",
         "hãy vẽ", "vẽ một", "tạo một bức tranh",
+        # Vietnamese — longer/realistic queries
+        "tạo ảnh con chó", "tạo ảnh con mèo", "vẽ ảnh phong cảnh",
+        "tạo ảnh chó và mèo", "vẽ cho tôi hình con vật",
+        "tạo ảnh người đang đi bộ", "vẽ ảnh hoạt hình",
+        "tạo hình ảnh thiên nhiên", "vẽ tranh manga",
+        "tạo ảnh avatar cho tôi", "vẽ logo cho tôi",
+        "tạo ảnh minh họa", "vẽ hình chibi",
+        "tạo một ảnh đẹp", "vẽ cảnh biển",
         # English
         "generate an image", "create an image", "draw a picture",
         "make an image of", "generate a photo",
         "draw me a", "create a picture of",
         "render an image", "design an illustration",
+        "generate an image of a cat", "draw a landscape",
+        "create a cartoon image", "make me a picture",
     ],
     
     "code_generation": [
@@ -90,6 +100,18 @@ ROUTE_DEFINITIONS: Dict[str, List[str]] = {
         "tell me about", "describe", "analyze",
         "find information about", "search for",
         "what does the document say", "look up",
+    ],
+    
+    "conversational": [
+        # Vietnamese
+        "bạn có nhớ tôi vừa nói gì không", "chúng ta đang nói chuyện gì",
+        "tóm tắt nãy giờ", "tóm tắt cuộc trò chuyện", "tóm tắt hội thoại",
+        "nhắc lại câu trước", "nói lại câu vừa rồi", "nãy giờ nói gì thế",
+        "bạn nhớ gì về tôi không", "chúng ta vừa nói gì", "tóm tắt cuộc nói chuyện",
+        # English
+        "do you remember what I just said", "what were we talking about",
+        "summarize our conversation", "summarize what we discussed",
+        "repeat the last sentence", "what did we say", "recap our chat",
     ],
 }
 

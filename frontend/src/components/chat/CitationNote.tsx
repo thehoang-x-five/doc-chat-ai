@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Copy, Check, ThumbsUp, ThumbsDown, AlertTriangle, Loader2 } from 'lucide-react';
+import { Copy, Check, ThumbsUp, ThumbsDown, AlertTriangle, Loader2, Pencil } from 'lucide-react';
 import type { Citation } from '@/lib/api';
 import { useCitations } from '@/lib/hooks/useCitations';
 
@@ -137,9 +137,10 @@ export function CitationNote({ messageId, citations: initialCitations, model, la
 interface MessageActionsProps {
   content: string;
   role: 'user' | 'assistant';
+  onEdit?: () => void;
 }
 
-export function MessageActions({ content, role }: MessageActionsProps) {
+export function MessageActions({ content, role, onEdit }: MessageActionsProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -153,17 +154,30 @@ export function MessageActions({ content, role }: MessageActionsProps) {
   };
 
   return (
-    <button
-      onClick={handleCopy}
-      className={`absolute ${role === 'user' ? 'left-2' : 'right-2'} top-0 -translate-y-1/2 p-1.5 rounded-full bg-background/50 backdrop-blur-md border border-border/50 shadow-sm z-10 transition-all opacity-0 group-hover:opacity-100 hover:bg-background/80`}
-      title="Sao chép"
-    >
-      {copied ? (
-        <Check className="h-3.5 w-3.5 text-green-600" />
-      ) : (
-        <Copy className="h-3.5 w-3.5" />
-      )}
-    </button>
+    <div className={`absolute ${role === 'user' ? 'left-2' : 'right-2'} top-0 z-10 flex -translate-y-1/2 gap-1 opacity-0 transition-all group-hover:opacity-100`}>
+      {role === 'user' && onEdit ? (
+        <button
+          onClick={onEdit}
+          className="rounded-full border border-border/50 bg-background/50 p-1.5 shadow-sm backdrop-blur-md transition hover:bg-background/80"
+          title="Sửa và tạo lại"
+          type="button"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      ) : null}
+      <button
+        onClick={handleCopy}
+        className="rounded-full border border-border/50 bg-background/50 p-1.5 shadow-sm backdrop-blur-md transition hover:bg-background/80"
+        title="Sao chép"
+        type="button"
+      >
+        {copied ? (
+          <Check className="h-3.5 w-3.5 text-green-600" />
+        ) : (
+          <Copy className="h-3.5 w-3.5" />
+        )}
+      </button>
+    </div>
   );
 }
 

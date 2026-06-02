@@ -6,7 +6,7 @@ import asyncio
 import logging
 from pathlib import Path
 
-from app.services.infrastructure.cloudcode_provider_service import get_cloudcode_manager
+from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

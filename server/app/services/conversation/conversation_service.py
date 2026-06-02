@@ -105,6 +105,7 @@ class ConversationService:
         limit: int = 50,
         offset: int = 0,
         include_deleted: bool = False,
+        include_archived: bool = False,
     ) -> List[Conversation]:
         """
         Liệt kê các cuộc trò chuyện trong một workspace.
@@ -114,6 +115,7 @@ class ConversationService:
             limit: Số lượng kết quả tối đa
             offset: Offset phân trang
             include_deleted: Bao gồm các cuộc trò chuyện đã xóa mềm (soft-deleted)
+            include_archived: Bao gồm các cuộc trò chuyện đã lưu trữ
             
         Returns:
             Danh sách các cuộc trò chuyện
@@ -124,8 +126,10 @@ class ConversationService:
         
         if not include_deleted:
             query = query.where(Conversation.deleted_at.is_(None))
+            
+        query = query.where(Conversation.is_archived == include_archived)
         
-        query = query.order_by(desc(Conversation.updated_at)).offset(offset).limit(limit)
+        query = query.order_by(desc(Conversation.is_pinned), desc(Conversation.updated_at)).offset(offset).limit(limit)
         
         result = await self.session.execute(query)
         return list(result.scalars().all())
@@ -160,14 +164,20 @@ class ConversationService:
         conversation_id: UUID,
         title: Optional[str] = None,
         scope_tags: Optional[List[str]] = None,
+        is_pinned: Optional[bool] = None,
+        is_archived: Optional[bool] = None,
+        note: Optional[str] = None,
     ) -> Optional[Conversation]:
         """
-        Cập nhật tiêu đề cuộc trò chuyện và/hoặc scope_tags.
+        Cập nhật cuộc trò chuyện.
         
         Args:
             conversation_id: ID cuộc trò chuyện
             title: Tiêu đề mới
             scope_tags: Scope tags mới để lọc
+            is_pinned: Ghim cuộc trò chuyện
+            is_archived: Lưu trữ cuộc trò chuyện
+            note: Ghi chú cuộc trò chuyện
             
         Returns:
             Conversation đã cập nhật hoặc None
@@ -181,6 +191,15 @@ class ConversationService:
         
         if scope_tags is not None:
             conversation.scope_tags = scope_tags
+            
+        if is_pinned is not None:
+            conversation.is_pinned = is_pinned
+            
+        if is_archived is not None:
+            conversation.is_archived = is_archived
+            
+        if note is not None:
+            conversation.note = note if note != "" else None
         
         conversation.updated_at = datetime.utcnow()
         await self.session.commit()
@@ -372,15 +391,39 @@ class ConversationService:
             
             # Thêm citations - BATCH INSERT để hiệu năng tốt hơn
             if citations_data:
+                zero_uuid = UUID(int=0)
+                parsed_citations = []
+                for c in citations_data:
+                    raw_chunk_id = c.get('chunk_id') if isinstance(c, dict) else getattr(c, 'chunk_id', None)
+                    if not raw_chunk_id:
+                        continue
+                    try:
+                        chunk_uuid = raw_chunk_id if isinstance(raw_chunk_id, UUID) else UUID(str(raw_chunk_id))
+                    except (TypeError, ValueError):
+                        logger.debug("Skipping citation with invalid chunk_id=%r", raw_chunk_id)
+                        continue
+                    if chunk_uuid == zero_uuid:
+                        logger.debug("Skipping citation with synthetic zero chunk_id")
+                        continue
+                    parsed_citations.append((chunk_uuid, c))
+
+                existing_chunk_ids = set()
+                if parsed_citations:
+                    result = await self.session.execute(
+                        select(Chunk.id).where(Chunk.id.in_({chunk_id for chunk_id, _ in parsed_citations}))
+                    )
+                    existing_chunk_ids = set(result.scalars().all())
+
                 citations = [
                     Citation(
                         message_id=message_id,
-                        chunk_id=c.get('chunk_id') if isinstance(c, dict) else getattr(c, 'chunk_id', None),
+                        chunk_id=chunk_uuid,
                         score=c.get('score') if isinstance(c, dict) else getattr(c, 'score', None),
                         quote=c.get('quote') if isinstance(c, dict) else getattr(c, 'quote', None),
                         page=c.get('page') if isinstance(c, dict) else getattr(c, 'page', None),
                     )
-                    for c in citations_data
+                    for chunk_uuid, c in parsed_citations
+                    if chunk_uuid in existing_chunk_ids
                 ]
                 self.session.add_all(citations)  # Single batch operation
             
@@ -527,7 +570,6 @@ class ConversationService:
             "avg_latency_ms": total_latency // len(assistant_messages) if assistant_messages else 0,
             "fallback_count": sum(1 for m in assistant_messages if m.fallback_used),
         }
-
 
 # Backward compatibility alias
 ChatService = ConversationService

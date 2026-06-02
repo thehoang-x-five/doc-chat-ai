@@ -78,14 +78,19 @@ class SentenceSplitter:
     
     def __init__(self, language: str = "multilingual"):
         self.language = language.lower()
+        self.use_nltk = NLTK_AVAILABLE
         if NLTK_AVAILABLE and self.language in ["en", "multilingual"]:
             try:
                 nltk.data.find('tokenizers/punkt')
             except LookupError:
                 try:
                     nltk.download('punkt', quiet=True)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("Failed to download NLTK punkt: %s; using regex sentence splitting", exc)
+                    self.use_nltk = False
+            except Exception as exc:
+                logger.warning("Failed to load NLTK punkt: %s; using regex sentence splitting", exc)
+                self.use_nltk = False
 
     def split(self, text: str, chunk_id: int = 0) -> list[Sentence]:
         """Split text into sentences."""
@@ -111,7 +116,7 @@ class SentenceSplitter:
         return result
 
     def _split_multilingual(self, text: str) -> list[str]:
-        if NLTK_AVAILABLE:
+        if self.use_nltk:
             try:
                 sentences = sent_tokenize(text)
                 return [s.strip() for s in sentences if s.strip()]
@@ -211,12 +216,21 @@ class ContextCompressor:
     """Compresses context by joining selected sentences."""
     
     def __init__(self, tokenizer: str = "cl100k_base"):
+        self.encoding = None
         if tiktoken is None:
-            raise ImportError("tiktoken is required for ContextCompressor")
-        self.encoding = tiktoken.get_encoding(tokenizer)
+            logger.warning("tiktoken is not available; using heuristic token counting")
+            return
+        try:
+            self.encoding = tiktoken.get_encoding(tokenizer)
+        except Exception as exc:
+            logger.warning("Failed to load tiktoken encoding %s: %s; using heuristic token counting", tokenizer, exc)
 
     def _count_tokens(self, text: str) -> int:
-        return len(self.encoding.encode(text)) if text else 0
+        if not text:
+            return 0
+        if self.encoding is None:
+            return max(1, len(text) // 4)
+        return len(self.encoding.encode(text))
 
     def compress(self, selected_sentences: list[Sentence], original_chunks: list[str], threshold_used: float = 0.5) -> SemanticHighlightResult:
         """Compress context from selected sentences."""

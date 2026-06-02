@@ -9,20 +9,23 @@ export interface Conversation {
     createdAt: string;
     updatedAt: string;
     messageCount: number;
+    isPinned?: boolean;
+    isArchived?: boolean;
+    note?: string | null;
 }
 
 /**
  * Hook for fetching and caching conversations list.
  * Data is cached and shown instantly when switching workspaces.
  */
-export function useConversations(workspaceId: string | null) {
+export function useConversations(workspaceId: string | null, includeArchived: boolean = false) {
     const queryClient = useQueryClient();
 
     const query = useQuery({
-        queryKey: QUERY_KEYS.conversations(workspaceId || ''),
+        queryKey: QUERY_KEYS.conversations(workspaceId || '', includeArchived),
         queryFn: async () => {
             if (!workspaceId) return [];
-            return await apiClient.getConversations(workspaceId);
+            return await apiClient.getConversations(workspaceId, includeArchived);
         },
         enabled: !!workspaceId,
         // Keep previous data visible while fetching new workspace's conversations
@@ -35,9 +38,9 @@ export function useConversations(workspaceId: string | null) {
             return await apiClient.createConversation(workspaceId, title || 'New Chat');
         },
         onSuccess: (newConv) => {
-            // Add new conversation to cache optimistically
+            // Add new conversation to active cache optimistically
             queryClient.setQueryData(
-                QUERY_KEYS.conversations(workspaceId || ''),
+                QUERY_KEYS.conversations(workspaceId || '', false),
                 (old: Conversation[] | undefined) => old ? [newConv, ...old] : [newConv]
             );
         },
@@ -49,9 +52,14 @@ export function useConversations(workspaceId: string | null) {
             return conversationId;
         },
         onSuccess: (deletedId) => {
-            // Remove from cache immediately
+            // Remove from active cache immediately
             queryClient.setQueryData(
-                QUERY_KEYS.conversations(workspaceId || ''),
+                QUERY_KEYS.conversations(workspaceId || '', false),
+                (old: Conversation[] | undefined) => old?.filter(c => c.id !== deletedId) || []
+            );
+            // Remove from archived cache immediately
+            queryClient.setQueryData(
+                QUERY_KEYS.conversations(workspaceId || '', true),
                 (old: Conversation[] | undefined) => old?.filter(c => c.id !== deletedId) || []
             );
         },

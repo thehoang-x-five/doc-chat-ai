@@ -60,6 +60,47 @@ class ListDocumentsOutput(BaseModel):
     limit: int
 
 
+class SearchDocumentsInput(BaseModel):
+    """Input schema cho search_documents metadata tool."""
+    query: str = Field(default="", description="Search term for title/tags/status/doc type")
+    limit: int = Field(default=10, ge=1, le=50)
+    status: Optional[str] = Field(default="all")
+    tags: Optional[List[str]] = None
+
+
+class GetDocumentInfoInput(BaseModel):
+    """Input schema cho get_document_info tool."""
+    document_id: Optional[str] = None
+    title: Optional[str] = None
+
+
+class GetDocumentChunksInput(BaseModel):
+    """Input schema cho get_document_chunks context tool."""
+    document_id: Optional[str] = None
+    title: Optional[str] = None
+    limit: int = Field(default=8, ge=1, le=30)
+    offset: int = Field(default=0, ge=0)
+
+
+class SearchDocumentContentInput(BaseModel):
+    """Input schema cho search_document_content context tool."""
+    query: str
+    limit: int = Field(default=8, ge=1, le=30)
+    document_ids: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+
+
+class RecentDocumentsInput(BaseModel):
+    """Input schema cho get_recent_documents tool."""
+    limit: int = Field(default=10, ge=1, le=50)
+    status: Optional[str] = Field(default="all")
+
+
+class DocumentStatsInput(BaseModel):
+    """Input schema cho get_document_stats tool."""
+    tags: Optional[List[str]] = None
+
+
 # =============================================================================
 # TOOLS SERVICE (Dependency Injection Pattern)
 # =============================================================================
@@ -91,6 +132,62 @@ class ToolsServiceV2:
                 'Chunk': Chunk,
             }
         return self._models
+
+    async def _count_chunks_for_document(self, document_id: UUID) -> int:
+        from sqlalchemy import select, func
+
+        models = self._get_models()
+        DocumentVersion = models["DocumentVersion"]
+        Chunk = models["Chunk"]
+
+        latest_version = await self.session.execute(
+            select(DocumentVersion.id)
+            .where(DocumentVersion.document_id == document_id)
+            .order_by(DocumentVersion.version.desc())
+            .limit(1)
+        )
+        version_id = latest_version.scalar_one_or_none()
+        if not version_id:
+            return 0
+
+        chunk_count = await self.session.execute(
+            select(func.count(Chunk.id)).where(Chunk.document_version_id == version_id)
+        )
+        return chunk_count.scalar() or 0
+
+    async def _document_to_info(self, doc) -> DocumentInfo:
+        return DocumentInfo(
+            id=str(doc.id),
+            title=doc.title,
+            status=doc.status,
+            created_at=doc.created_at,
+            tags=doc.tags or [],
+            chunk_count=await self._count_chunks_for_document(doc.id),
+        )
+
+    async def _find_document(
+        self,
+        document_id: Optional[str] = None,
+        title: Optional[str] = None,
+    ):
+        from sqlalchemy import select
+
+        models = self._get_models()
+        Document = models["Document"]
+
+        query = select(Document).where(Document.workspace_id == self.workspace_id)
+        if document_id:
+            try:
+                query = query.where(Document.id == UUID(str(document_id)))
+            except (TypeError, ValueError):
+                return None
+        elif title:
+            query = query.where(Document.title.ilike(f"%{title.strip()}%"))
+        else:
+            return None
+
+        result = await self.session.execute(query.order_by(Document.created_at.desc()).limit(1))
+        return result.scalar_one_or_none()
     
     async def count_documents(
         self,
@@ -147,11 +244,10 @@ class ToolsServiceV2:
         Returns:
             ListDocumentsOutput với danh sách document
         """
-        from sqlalchemy import select, func, desc
+        from sqlalchemy import select, desc
         
         models = self._get_models()
         Document = models['Document']
-        Chunk = models['Chunk']
         
         # Build query
         query = select(Document).where(
@@ -175,20 +271,13 @@ class ToolsServiceV2:
         # Lấy số lượng chunks
         doc_infos = []
         for doc in documents:
-            # Đếm chunks cho document này
-            chunk_query = select(func.count(Chunk.id)).where(
-                Chunk.document_id == doc.id
-            )
-            chunk_result = await self.session.execute(chunk_query)
-            chunk_count = chunk_result.scalar() or 0
-            
             doc_infos.append(DocumentInfo(
                 id=str(doc.id),
                 title=doc.title,
                 status=doc.status,
                 created_at=doc.created_at,
                 tags=doc.tags or [],
-                chunk_count=chunk_count
+                chunk_count=await self._count_chunks_for_document(doc.id)
             ))
         
         return ListDocumentsOutput(
@@ -196,6 +285,223 @@ class ToolsServiceV2:
             total=len(doc_infos),
             limit=input_data.limit
         )
+
+    async def search_documents(self, input_data: SearchDocumentsInput) -> Dict[str, Any]:
+        """Search document metadata in the current workspace."""
+        from sqlalchemy import select, or_, desc
+
+        models = self._get_models()
+        Document = models["Document"]
+
+        query = select(Document).where(Document.workspace_id == self.workspace_id)
+        if input_data.status and input_data.status != "all":
+            query = query.where(Document.status == input_data.status)
+        if input_data.tags:
+            query = query.where(Document.tags.overlap(input_data.tags))
+        if input_data.query.strip():
+            term = f"%{input_data.query.strip()}%"
+            query = query.where(or_(
+                Document.title.ilike(term),
+                Document.doc_type.ilike(term),
+                Document.status.ilike(term),
+                Document.source.ilike(term),
+            ))
+
+        result = await self.session.execute(
+            query.order_by(desc(Document.created_at)).limit(input_data.limit)
+        )
+        documents = [await self._document_to_info(doc) for doc in result.scalars().all()]
+        return {
+            "documents": [doc.model_dump(mode="json") for doc in documents],
+            "total": len(documents),
+            "query": input_data.query,
+            "limit": input_data.limit,
+        }
+
+    async def get_document_info(self, input_data: GetDocumentInfoInput) -> Dict[str, Any]:
+        """Get metadata for one document by id or fuzzy title."""
+        doc = await self._find_document(input_data.document_id, input_data.title)
+        if not doc:
+            return {"found": False, "document": None}
+
+        info = await self._document_to_info(doc)
+        return {
+            "found": True,
+            "document": {
+                **info.model_dump(mode="json"),
+                "doc_type": doc.doc_type,
+                "source": doc.source,
+                "summary": doc.content_summary,
+                "main_headings": doc.main_headings or [],
+                "processing_progress": doc.processing_progress,
+                "processing_step": doc.processing_step,
+                "updated_at": doc.updated_at.isoformat() if doc.updated_at else None,
+            },
+        }
+
+    async def get_recent_documents(self, input_data: RecentDocumentsInput) -> Dict[str, Any]:
+        """Return recently uploaded documents."""
+        from sqlalchemy import select, desc
+
+        models = self._get_models()
+        Document = models["Document"]
+
+        query = select(Document).where(Document.workspace_id == self.workspace_id)
+        if input_data.status and input_data.status != "all":
+            query = query.where(Document.status == input_data.status)
+
+        result = await self.session.execute(
+            query.order_by(desc(Document.created_at)).limit(input_data.limit)
+        )
+        documents = [await self._document_to_info(doc) for doc in result.scalars().all()]
+        return {
+            "documents": [doc.model_dump(mode="json") for doc in documents],
+            "total": len(documents),
+            "limit": input_data.limit,
+        }
+
+    async def get_document_stats(self, input_data: DocumentStatsInput) -> Dict[str, Any]:
+        """Return document and chunk status stats for the workspace."""
+        from sqlalchemy import select, func
+
+        models = self._get_models()
+        Document = models["Document"]
+        DocumentVersion = models["DocumentVersion"]
+        Chunk = models["Chunk"]
+
+        doc_query = select(Document.status, func.count(Document.id)).where(
+            Document.workspace_id == self.workspace_id
+        )
+        if input_data.tags:
+            doc_query = doc_query.where(Document.tags.overlap(input_data.tags))
+        doc_query = doc_query.group_by(Document.status)
+
+        status_result = await self.session.execute(doc_query)
+        by_status = {status: count for status, count in status_result.all()}
+        total_documents = sum(by_status.values())
+
+        chunk_query = (
+            select(func.count(Chunk.id))
+            .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
+            .join(Document, DocumentVersion.document_id == Document.id)
+            .where(Document.workspace_id == self.workspace_id)
+        )
+        if input_data.tags:
+            chunk_query = chunk_query.where(Document.tags.overlap(input_data.tags))
+        chunk_result = await self.session.execute(chunk_query)
+
+        return {
+            "total_documents": total_documents,
+            "by_status": by_status,
+            "total_chunks": chunk_result.scalar() or 0,
+            "tags_filter": input_data.tags or [],
+            "workspace_id": str(self.workspace_id),
+        }
+
+    async def get_document_chunks(self, input_data: GetDocumentChunksInput) -> Dict[str, Any]:
+        """Return chunks from one document as RAG context with citations."""
+        from sqlalchemy import select
+
+        models = self._get_models()
+        DocumentVersion = models["DocumentVersion"]
+        Chunk = models["Chunk"]
+
+        doc = await self._find_document(input_data.document_id, input_data.title)
+        if not doc:
+            return {"found": False, "context": "", "citations": []}
+
+        latest_version = await self.session.execute(
+            select(DocumentVersion.id)
+            .where(DocumentVersion.document_id == doc.id)
+            .order_by(DocumentVersion.version.desc())
+            .limit(1)
+        )
+        version_id = latest_version.scalar_one_or_none()
+        if not version_id:
+            return {"found": True, "document": doc.title, "context": "", "citations": []}
+
+        chunks_result = await self.session.execute(
+            select(Chunk)
+            .where(Chunk.document_version_id == version_id)
+            .order_by(Chunk.chunk_index.asc())
+            .offset(input_data.offset)
+            .limit(input_data.limit)
+        )
+        chunks = chunks_result.scalars().all()
+        citations = [
+            {
+                "chunk_id": str(chunk.id),
+                "document_id": str(doc.id),
+                "document_title": doc.title,
+                "content": chunk.content or "",
+                "score": 1.0,
+                "page": chunk.page_start,
+                "chunk_index": chunk.chunk_index,
+                "section_title": chunk.section_title,
+            }
+            for chunk in chunks
+        ]
+        context = "\n\n".join(
+            f"[{doc.title} | chunk {c['chunk_index']}]\n{c['content']}"
+            for c in citations
+        )
+        return {
+            "found": True,
+            "document": doc.title,
+            "context": context,
+            "citations": citations,
+            "total": len(citations),
+        }
+
+    async def search_document_content(self, input_data: SearchDocumentContentInput) -> Dict[str, Any]:
+        """Search chunk content and return context/citations for the RAG path."""
+        from sqlalchemy import select, desc
+
+        models = self._get_models()
+        Document = models["Document"]
+        DocumentVersion = models["DocumentVersion"]
+        Chunk = models["Chunk"]
+
+        query = (
+            select(Chunk, Document)
+            .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
+            .join(Document, DocumentVersion.document_id == Document.id)
+            .where(Document.workspace_id == self.workspace_id)
+            .where(Document.status.in_(["READY", "READY_BASIC", "READY_ENRICHED"]))
+            .where(Chunk.content.ilike(f"%{input_data.query.strip()}%"))
+        )
+        if input_data.document_ids:
+            query = query.where(Document.id.in_([UUID(str(d)) for d in input_data.document_ids]))
+        if input_data.tags:
+            query = query.where(Document.tags.overlap(input_data.tags))
+
+        result = await self.session.execute(
+            query.order_by(desc(Chunk.importance_score), Chunk.chunk_index.asc()).limit(input_data.limit)
+        )
+        rows = result.all()
+        citations = [
+            {
+                "chunk_id": str(chunk.id),
+                "document_id": str(doc.id),
+                "document_title": doc.title,
+                "content": chunk.content or "",
+                "score": float(chunk.importance_score or 0.5),
+                "page": chunk.page_start,
+                "chunk_index": chunk.chunk_index,
+                "section_title": chunk.section_title,
+            }
+            for chunk, doc in rows
+        ]
+        context = "\n\n".join(
+            f"[{c['document_title']} | chunk {c['chunk_index']}]\n{c['content']}"
+            for c in citations
+        )
+        return {
+            "query": input_data.query,
+            "context": context,
+            "citations": citations,
+            "total": len(citations),
+        }
 
 
 # =============================================================================
@@ -225,8 +531,135 @@ def get_tools_definitions() -> List[Dict[str, Any]]:
                 "description": "Liệt kê danh sách tài liệu với thông tin chi tiết. Dùng khi người dùng hỏi 'liệt kê file', 'danh sách tài liệu', 'có những file nào'.",
                 "parameters": ListDocumentsInput.model_json_schema()
             }
-        }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "search_documents",
+                "description": "Tìm tài liệu theo metadata như tên, loại file, tag, trạng thái.",
+                "parameters": SearchDocumentsInput.model_json_schema()
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_document_info",
+                "description": "Lấy metadata chi tiết của một tài liệu theo id hoặc tên gần đúng.",
+                "parameters": GetDocumentInfoInput.model_json_schema()
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_recent_documents",
+                "description": "Liệt kê tài liệu được upload gần đây.",
+                "parameters": RecentDocumentsInput.model_json_schema()
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_document_stats",
+                "description": "Thống kê số tài liệu theo trạng thái và tổng số chunks.",
+                "parameters": DocumentStatsInput.model_json_schema()
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_document_chunks",
+                "description": "Lấy chunks của một tài liệu để đưa vào RAG context.",
+                "parameters": GetDocumentChunksInput.model_json_schema()
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "search_document_content",
+                "description": "Tìm nội dung chunk trong workspace để đưa vào RAG context.",
+                "parameters": SearchDocumentContentInput.model_json_schema()
+            }
+        },
     ]
+
+
+def format_tool_answer(tool_name: str, result: Dict[str, Any]) -> str:
+    """Render a user-facing answer for a real tool execution result."""
+    if tool_name == "count_documents":
+        return (
+            f"Có tổng cộng **{result['total']} tài liệu** trong kho.\n\n"
+            f"- Trạng thái: {result['status_filter']}\n"
+            f"- Workspace: {result['workspace_id']}"
+        )
+
+    if tool_name == "list_documents":
+        answer = f"Danh sách {result['total']} tài liệu:\n\n"
+        for i, doc in enumerate(result["documents"], 1):
+            tags = ", ".join(doc["tags"]) if doc["tags"] else "Không có"
+            answer += (
+                f"{i}. **{doc['title']}**\n"
+                f"   - Trạng thái: {doc['status']}\n"
+                f"   - Chunks: {doc['chunk_count']}\n"
+                f"   - Tags: {tags}\n\n"
+            )
+        return answer
+
+    if tool_name == "search_documents":
+        answer = f"Tìm thấy {result['total']} tài liệu"
+        if result.get("query"):
+            answer += f" cho truy vấn **{result['query']}**"
+        answer += ":\n\n"
+        for i, doc in enumerate(result["documents"], 1):
+            tags = ", ".join(doc["tags"]) if doc["tags"] else "Không có"
+            answer += (
+                f"{i}. **{doc['title']}**\n"
+                f"   - Trạng thái: {doc['status']}\n"
+                f"   - Chunks: {doc['chunk_count']}\n"
+                f"   - Tags: {tags}\n\n"
+            )
+        return answer
+
+    if tool_name == "get_document_info":
+        if not result.get("found"):
+            return "Không tìm thấy tài liệu phù hợp trong workspace hiện tại."
+        doc = result["document"]
+        tags = ", ".join(doc["tags"]) if doc["tags"] else "Không có"
+        headings = ", ".join(doc.get("main_headings") or []) or "Không có"
+        summary = doc.get("summary") or "Chưa có tóm tắt."
+        return (
+            f"**{doc['title']}**\n\n"
+            f"- Trạng thái: {doc['status']}\n"
+            f"- Loại: {doc.get('doc_type')}\n"
+            f"- Nguồn: {doc.get('source')}\n"
+            f"- Tags: {tags}\n"
+            f"- Số chunks: {doc['chunk_count']}\n"
+            f"- Tiêu đề chính: {headings}\n\n"
+            f"Tóm tắt: {summary}"
+        )
+
+    if tool_name == "get_recent_documents":
+        answer = f"{result['total']} tài liệu mới nhất:\n\n"
+        for i, doc in enumerate(result["documents"], 1):
+            answer += (
+                f"{i}. **{doc['title']}**\n"
+                f"   - Trạng thái: {doc['status']}\n"
+                f"   - Chunks: {doc['chunk_count']}\n"
+                f"   - Ngày tạo: {doc['created_at']}\n\n"
+            )
+        return answer
+
+    if tool_name == "get_document_stats":
+        status_lines = "\n".join(
+            f"- {status}: {count}" for status, count in sorted(result["by_status"].items())
+        ) or "- Chưa có tài liệu"
+        return (
+            f"Thống kê kho tài liệu:\n\n"
+            f"- Tổng tài liệu: **{result['total_documents']}**\n"
+            f"- Tổng chunks: **{result['total_chunks']}**\n\n"
+            f"Theo trạng thái:\n{status_lines}"
+        )
+
+    raise ValueError(f"Không có formatter cho tool: {tool_name}")
 
 
 # =============================================================================
@@ -259,12 +692,36 @@ async def execute_tool(
     if tool_name == "count_documents":
         input_data = CountDocumentsInput(**arguments)
         result = await service.count_documents(input_data)
-        return result.model_dump()
+        return result.model_dump(mode="json")
     
     elif tool_name == "list_documents":
         input_data = ListDocumentsInput(**arguments)
         result = await service.list_documents(input_data)
-        return result.model_dump()
+        return result.model_dump(mode="json")
+
+    elif tool_name == "search_documents":
+        input_data = SearchDocumentsInput(**arguments)
+        return await service.search_documents(input_data)
+
+    elif tool_name == "get_document_info":
+        input_data = GetDocumentInfoInput(**arguments)
+        return await service.get_document_info(input_data)
+
+    elif tool_name == "get_recent_documents":
+        input_data = RecentDocumentsInput(**arguments)
+        return await service.get_recent_documents(input_data)
+
+    elif tool_name == "get_document_stats":
+        input_data = DocumentStatsInput(**arguments)
+        return await service.get_document_stats(input_data)
+
+    elif tool_name == "get_document_chunks":
+        input_data = GetDocumentChunksInput(**arguments)
+        return await service.get_document_chunks(input_data)
+
+    elif tool_name == "search_document_content":
+        input_data = SearchDocumentContentInput(**arguments)
+        return await service.search_document_content(input_data)
     
     else:
         raise ValueError(f"Tool không rõ: {tool_name}")

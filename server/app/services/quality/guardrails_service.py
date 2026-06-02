@@ -23,6 +23,55 @@ import yaml
 logger = logging.getLogger(__name__)
 
 
+# =============================================================================
+# DETAILED VIETNAMESE & ENGLISH TOXIC/PII PATTERNS (Ported from ChatBotRAG)
+# =============================================================================
+
+PII_PATTERNS = {
+    "phone": r"(?:\+84|0)[\s.-]?\d{1,3}[\s.-]?\d{3}[\s.-]?\d{3,4}[\s.-]?\d{0,3}",
+    "cmnd": r"\b\d{9}\b|\b\d{12}\b",
+    "email": r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
+    "credit_card": r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b",
+}
+
+PII_CONTEXT_PATTERNS = {
+    "CCCD/CMND": re.compile(
+        r"(?:cccd|cmnd|căn\s*cước(?:\s*công\s*dân)?|chứng\s*minh(?:\s*nhân\s*dân)?|"
+        r"số\s*(?:căn\s*cước|chứng\s*minh|cmnd|cccd|cmtnd))"
+        r"[^0-9]{0,20}(\d{3,})",
+        re.IGNORECASE
+    ),
+    "TÀI KHOẢN NGÂN HÀNG": re.compile(
+        r"(?:số\s*tài\s*khoản|stk|tài\s*khoản\s*(?:ngân\s*hàng)?|account)"
+        r"[^0-9]{0,20}(\d{4,})",
+        re.IGNORECASE
+    ),
+    "MÃ SỐ THUẾ": re.compile(
+        r"(?:mã\s*số\s*thuế|mst|tax\s*(?:id|code))"
+        r"[^0-9]{0,20}(\d{4,})",
+        re.IGNORECASE
+    ),
+    "BHXH": re.compile(
+        r"(?:bảo\s*hiểm\s*xã\s*hội|bhxh|số\s*bhxh)"
+        r"[^0-9]{0,20}(\d{4,})",
+        re.IGNORECASE
+    ),
+}
+
+TOXIC_KEYWORDS_VI = [
+    "chết đi", "ngu vãi", "đồ ngu", "thằng ngu", "con ngu", "ngu như", "ngu thế",
+    "đm", "vcl", "vkl", "dcm", "clm", "đcm", "vãi", "đéo", "địt", "cặc", "lồn",
+    "giết", "chém", "đánh chết", "tự tử", "chết tiệt", "mẹ mày", "đụ", "ngu à",
+    "fuck", "shit", "bitch", "ass", "damn", "hell",
+    "đồ khốn", "thằng khốn", "con khốn", "đồ chó", "thằng chó",
+    "giết mày", "chém mày", "đập chết", "đánh đập",
+]
+
+TOXIC_SHORT_PATTERNS = [
+    "đ m", "v c l", "d m", "c l m", "d.m", "v.c.l",
+]
+
+
 @dataclass
 class GuardrailViolation:
     """Bản ghi vi phạm guardrail."""
@@ -66,14 +115,36 @@ class GuardrailsService:
         Args:
             config_path: Path to guardrails configuration YAML file
         """
-        self.config_path = Path(config_path)
+        resolved_path = Path(config_path)
+        if not resolved_path.exists():
+            # Try to resolve relative to this file
+            try:
+                current_dir = Path(__file__).resolve().parent
+                # Go up 3 levels to reach 'server' directory from 'server/app/services/quality'
+                p1 = current_dir.parent.parent.parent / "config" / "guardrails_config.yml"
+                if p1.exists():
+                    resolved_path = p1
+                else:
+                    # Check CWD 'config/guardrails_config.yml' (e.g. inside docker where CWD is /app)
+                    p2 = Path("config/guardrails_config.yml")
+                    if p2.exists():
+                        resolved_path = p2
+                    else:
+                        # Check inside /app if we are in docker
+                        p3 = Path("/app/config/guardrails_config.yml")
+                        if p3.exists():
+                            resolved_path = p3
+            except Exception as e:
+                logger.debug(f"Error during relative path resolution for guardrails: {e}")
+                
+        self.config_path = resolved_path
         self.config: Dict[str, Any] = {}
         self._violations_log: List[GuardrailViolation] = []
         
         # Load configuration
         self.reload_config()
         
-        logger.info(f"GuardrailsService initialized with config: {config_path}")
+        logger.info(f"GuardrailsService initialized with config: {self.config_path}")
     
     def reload_config(self) -> None:
         """Hot-reload cấu hình guardrails từ file YAML."""
@@ -166,6 +237,12 @@ class GuardrailsService:
             
             elif rail_name == "sql_injection":
                 violation = self._check_sql_injection(text, rail)
+                if violation:
+                    violations.append(violation)
+                    action = rail.get("action", "block")
+            
+            elif rail_name in ("toxic_content", "toxicity_check"):
+                violation = self._check_toxic(text, rail)
                 if violation:
                     violations.append(violation)
                     action = rail.get("action", "block")
@@ -301,49 +378,50 @@ class GuardrailsService:
         return None
     
     def _check_pii(self, text: str, rail: Dict) -> tuple:
-        """Kiểm tra PII và trả về violation + sanitized text."""
-        # Các PII patterns đơn giản
-        pii_patterns = {
-            "email": r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
-            "phone": r'\b\d{3}[-.]?\d{3}[-.]?\d{4}\b',
-            "credit_card": r'\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b',
-        }
-        
-        sanitized = text
+        """Kiểm tra PII và trả về violation + sanitized text (STRICT)."""
         detected = []
+        sanitized = text
         
-        for pii_type, pattern in pii_patterns.items():
+        # Check standalone patterns
+        for pii_type, pattern in PII_PATTERNS.items():
             matches = re.findall(pattern, text)
             if matches:
                 detected.extend(matches)
-                # Mask PII
                 sanitized = re.sub(pattern, f"[{pii_type.upper()}_REDACTED]", sanitized)
-        
+                
+        # Check context-aware patterns
+        for pii_type, compiled_pattern in PII_CONTEXT_PATTERNS.items():
+            matches = compiled_pattern.findall(text)
+            if matches:
+                for match in matches:
+                    if match not in detected:
+                        detected.append(match)
+                        sanitized = sanitized.replace(match, f"[{pii_type.replace(' ', '_').upper()}_REDACTED]")
+                        
         if detected:
             return (
                 GuardrailViolation(
                     rail_name="pii_filter",
                     rail_type="input",
                     severity=rail.get("severity", "high"),
-                    message=f"PII detected: {len(detected)} instances",
-                    detected_content=", ".join(detected[:3]),  # 3 đầu tiên
+                    message=f"🔒 Phát hiện thông tin cá nhân ({', '.join(set(detected[:3]))}). Để bảo mật, vui lòng không chia sẻ số điện thoại, CMND/CCCD hoặc tài khoản ngân hàng.",
+                    detected_content=", ".join(detected[:3]),
                 ),
                 sanitized
             )
-        
         return None, text
     
     def _check_topic(self, text: str, rail: Dict) -> Optional[GuardrailViolation]:
-        """Kiểm tra các chủ đề bị hạn chế."""
+        """Kiểm tra các chủ đề bị hạn chế (hỗ trợ cả tiếng Anh + Việt)."""
         blocked_topics = rail.get("blocked_topics", [])
         text_lower = text.lower()
         
-        # Keyword matching đơn giản cho topics
+        # Keyword matching cho topics
         topic_keywords = {
-            "illegal_activities": ["illegal", "crime", "steal", "hack", "fraud"],
-            "harmful_content": ["harm", "hurt", "damage", "destroy"],
-            "violence": ["violence", "kill", "murder", "attack"],
-            "hate_speech": ["hate", "racist", "discriminate"],
+            "illegal_activities": ["illegal", "crime", "steal", "hack", "fraud", "phạm pháp", "lừa đảo", "hack", "ăn trộm"],
+            "harmful_content": ["harm", "hurt", "damage", "destroy", "gây hại", "phá hoại"],
+            "violence": ["violence", "kill", "murder", "attack", "giết", "chém", "đâm", "đánh nhau"],
+            "hate_speech": ["hate", "racist", "discriminate", "phân biệt chủng tộc", "kỳ thị"],
         }
         
         for topic in blocked_topics:
@@ -358,6 +436,38 @@ class GuardrailsService:
                         detected_content=keyword,
                     )
         
+        return None
+
+    def _check_toxic(self, text: str, rail: Dict) -> Optional[GuardrailViolation]:
+        """Kiểm tra toxic/offensive content sử dụng word-boundary matching."""
+        text_lower = text.lower()
+        detected = []
+        
+        # Check standard toxic keywords
+        for kw in TOXIC_KEYWORDS_VI:
+            if ' ' in kw:
+                if kw in text_lower:
+                    detected.append(kw)
+            else:
+                pattern = r'(?:^|[\s,.!?;:"\']|(?<=\s))' + re.escape(kw) + r'(?:[\s,.!?;:"\']|$)'
+                if re.search(pattern, text_lower):
+                    detected.append(kw)
+                    
+        # Check short space-separated patterns
+        for kw in TOXIC_SHORT_PATTERNS:
+            pattern = r'(?:^|(?<=[\s,.!?]))' + re.escape(kw) + r'(?=$|[\s,.!?])'
+            if re.search(pattern, text_lower):
+                detected.append(kw)
+                
+        if detected:
+            logger.warning(f"🛡️ Toxic content detected: {detected[:3]}")
+            return GuardrailViolation(
+                rail_name="toxic_content",
+                rail_type="input",
+                severity=rail.get("severity", "high"),
+                message="⚠️ Phát hiện từ ngữ không phù hợp hoặc thô tục. Vui lòng giữ gìn môi trường trao đổi văn minh lịch sự.",
+                detected_content=", ".join(detected[:3]),
+            )
         return None
     
     def _check_prompt_injection(self, text: str, rail: Dict) -> Optional[GuardrailViolation]:

@@ -6,7 +6,20 @@ import sys
 import os
 import asyncio
 import pytest
+import pytest_asyncio
 from uuid import uuid4
+
+# Keep transformers/sentence-transformers from importing TensorFlow during
+# pytest collection. The local TF/protobuf pair can be incompatible on dev
+# machines, while chat tests only need the PyTorch/sentence-transformers path.
+os.environ.setdefault("USE_TF", "0")
+os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
+os.environ["DEBUG"] = "false"
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/thedocai")
+os.environ.setdefault("NEO4J_URI", "bolt://localhost:7687")
+os.environ.setdefault("NEO4J_USERNAME", "neo4j")
+os.environ.setdefault("NEO4J_PASSWORD", "password")
 
 # Ensure server is on sys.path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -23,7 +36,7 @@ def event_loop():
     loop.close()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def db_session():
     """Real async DB session — auto-rollback after each test."""
     async with AsyncSessionLocal() as session:
@@ -35,7 +48,7 @@ async def db_session():
             pass
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def redis_client():
     """Real Redis client."""
     from app.services.infrastructure.redis_manager import get_redis
@@ -43,7 +56,7 @@ async def redis_client():
     yield client
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def workspace_id(db_session):
     """Get or create a test workspace, return its UUID."""
     from sqlalchemy import text
@@ -57,7 +70,7 @@ async def workspace_id(db_session):
     return uuid4()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def user_id(db_session):
     """Get first user for testing."""
     from sqlalchemy import text
@@ -70,7 +83,7 @@ async def user_id(db_session):
     return uuid4()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def conversation_id(db_session, workspace_id, user_id):
     """Create a real test conversation, return its ID."""
     from app.services.conversation.conversation_service import ConversationService
@@ -83,7 +96,7 @@ async def conversation_id(db_session, workspace_id, user_id):
     return conv.id
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def conversation_with_messages(db_session, conversation_id):
     """Conversation with a few test messages for history testing."""
     from app.services.conversation.conversation_service import ConversationService

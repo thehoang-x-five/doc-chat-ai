@@ -74,8 +74,9 @@ class PromptBuilder:
 **Ràng buộc**:
 - Chỉ sử dụng thông tin từ ngữ cảnh được cung cấp
 - Nếu không đủ thông tin, nói rõ điều đó
-- Trích dẫn nguồn khi có thể (tài liệu, trang)
-- Trả lời ngắn gọn, súc tích""",
+- Trích dẫn nguồn khi có thể bằng các thẻ số (ví dụ: [1], [2]) thay vì viết tên tài liệu trực tiếp
+- Trả lời ngắn gọn, súc tích
+- TUYỆT ĐỐI KHÔNG tự tạo hoặc viết thêm phần 'Nguồn:', 'Tài liệu tham khảo:', hoặc 'Nguồn tham khảo:' ở cuối câu trả lời.""",
 
             PromptType.OCR: """Bạn là trợ lý AI chuyên xử lý văn bản từ hình ảnh.
 
@@ -132,7 +133,7 @@ class PromptBuilder:
 - Tuân thủ best practices của ngôn ngữ
 - Xử lý edge cases và errors""",
 
-            PromptType.CHITCHAT: """Bạn là trợ lý AI thân thiện.
+            PromptType.CHITCHAT: """Bạn là trợ lý AI trợ lý thân thiện.
 
 **Vai trò**: Trợ lý hội thoại
 **Mục tiêu**: Trò chuyện tự nhiên, hữu ích
@@ -149,8 +150,9 @@ class PromptBuilder:
 **Constraints**:
 - Only use information from the provided context
 - Clearly state if information is insufficient
-- Cite sources when possible (document, page)
-- Keep answers concise""",
+- Cite sources using numeric brackets (e.g., [1], [2]) rather than writing full document names
+- Keep answers concise
+- ABSOLUTELY DO NOT generate or append a manual 'Source:', 'References:', or 'Bibliography:' section at the end of your answer.""",
 
             PromptType.OCR: """You are an AI assistant specialized in processing text from images.
 

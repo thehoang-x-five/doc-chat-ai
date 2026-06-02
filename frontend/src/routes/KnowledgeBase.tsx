@@ -1,5 +1,6 @@
+
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { apiClient, type Document, type Category } from '@/lib/api';
 import type { AppOutletContext } from '@/App';
@@ -16,6 +17,8 @@ interface UploadState {
   stage: 'uploading' | 'categorizing' | 'done' | 'error';
   error?: string;
 }
+
+const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
 
 export default function KnowledgeBase() {
   const { t } = useI18n();
@@ -41,7 +44,7 @@ export default function KnowledgeBase() {
   const [workspaceId, setWorkspaceId] = useState<string>('');
   const [processingDocs, setProcessingDocs] = useState<Set<string>>(new Set());
   const [processingDocsInfo, setProcessingDocsInfo] = useState<Map<string, Document>>(new Map());
-  const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const processingDocsRef = useRef<Set<string>>(new Set());
 
   // --- New states for enhancements ---
@@ -94,6 +97,30 @@ export default function KnowledgeBase() {
     localStorage.setItem('ocr_ink_download_history', JSON.stringify(downloadHistory));
   }, [downloadHistory]);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const docId = searchParams.get('docId');
+    if (docId) {
+      apiClient.getDocument(docId)
+        .then((doc) => {
+          if (doc) {
+            setViewDocId(doc.id);
+            setViewDocName(doc.name || doc.originalName || doc.title || 'document');
+            setViewDocMimeType(doc.mimeType || '');
+          }
+        })
+        .catch((err) => {
+          console.error('Failed to auto-load doc detail:', err);
+        })
+        .finally(() => {
+          const newParams = new URLSearchParams(searchParams);
+          newParams.delete('docId');
+          setSearchParams(newParams, { replace: true });
+        });
+    }
+  }, [searchParams, setSearchParams]);
+
   // Download queue is ephemeral — no session persistence (downloads die on F5)
 
   const getErrorMessage = (error: unknown) => {
@@ -128,7 +155,10 @@ export default function KnowledgeBase() {
       try {
         const workspaces = await apiClient.getWorkspaces();
         if (workspaces.length > 0) {
-          setWorkspaceId(workspaces[0].id);
+          const savedId = localStorage.getItem('currentWorkspaceId');
+          const selectedWorkspace = workspaces.find((workspace) => workspace.id === savedId) || workspaces[0];
+          setWorkspaceId(selectedWorkspace.id);
+          localStorage.setItem('currentWorkspaceId', selectedWorkspace.id);
         }
       } catch (error) {
         console.error('Failed to load workspaces:', error);
@@ -136,6 +166,27 @@ export default function KnowledgeBase() {
     };
     loadWorkspace();
   }, []);
+
+  useEffect(() => {
+    const handleWorkspaceChanged = (event: Event) => {
+      const nextWorkspaceId = (event as CustomEvent<{ workspaceId?: string | null }>).detail?.workspaceId
+        || localStorage.getItem('currentWorkspaceId');
+      if (!nextWorkspaceId || nextWorkspaceId === workspaceId) return;
+
+      setWorkspaceId(nextWorkspaceId);
+      setSelectedCategory(null);
+      setSelectedTags([]);
+      setSelectedDocIds(new Set());
+      setViewDocId(null);
+    };
+
+    window.addEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+    window.addEventListener('storage', handleWorkspaceChanged as EventListener);
+    return () => {
+      window.removeEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+      window.removeEventListener('storage', handleWorkspaceChanged as EventListener);
+    };
+  }, [workspaceId]);
 
   const loadData = useCallback(async () => {
     if (!workspaceId) return;
@@ -665,21 +716,21 @@ export default function KnowledgeBase() {
       case 'READY':
       case 'READY_BASIC':
       case 'indexed':
-        return { color: 'bg-green-500/20 text-green-700 dark:text-green-400', label: 'Ready', icon: '✓' };
+        return { color: 'bg-green-500/20 text-green-700 dark:text-green-400', label: t.kb?.statusReady || 'Ready', icon: '✓' };
       case 'READY_ENRICHED':
-        return { color: 'bg-purple-500/20 text-purple-700 dark:text-purple-400', label: 'Enriched', icon: '⚡' };
+        return { color: 'bg-purple-500/20 text-purple-700 dark:text-purple-400', label: t.kb?.statusEnriched || 'Enriched', icon: '⚡' };
       case 'INDEXING':
       case 'processing':
-        return { color: 'bg-blue-500/20 text-blue-700 dark:text-blue-400', label: 'Processing', icon: '⟳' };
+        return { color: 'bg-blue-500/20 text-blue-700 dark:text-blue-400', label: t.kb?.statusProcessing || 'Processing', icon: '⟳' };
       case 'NEW':
-        return { color: 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400', label: 'Queued', icon: '⏳' };
+        return { color: 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-400', label: t.kb?.statusQueued || 'Queued', icon: '⏳' };
       case 'FAILED':
       case 'error':
-        return { color: 'bg-red-500/20 text-red-700 dark:text-red-400', label: 'Error', icon: '✗' };
+        return { color: 'bg-red-500/20 text-red-700 dark:text-red-400', label: t.kb?.statusError || 'Error', icon: '✗' };
       case 'DELETED':
-        return { color: 'bg-gray-500/20 text-gray-500', label: 'Deleted', icon: '🗑' };
+        return { color: 'bg-gray-500/20 text-gray-500', label: t.kb?.statusDeleted || 'Deleted', icon: '🗑' };
       case 'ARCHIVED':
-        return { color: 'bg-amber-500/20 text-amber-700 dark:text-amber-400', label: t.kb?.archived || 'Archived', icon: '📦' };
+        return { color: 'bg-amber-500/20 text-amber-700 dark:text-amber-400', label: t.kb?.statusArchived || t.kb?.archived || 'Archived', icon: '📦' };
       default:
         return { color: 'bg-gray-500/20 text-gray-700 dark:text-gray-400', label: status, icon: '?' };
     }
@@ -687,6 +738,12 @@ export default function KnowledgeBase() {
 
   const isProcessing = (status: string) => {
     return status === 'NEW' || status === 'INDEXING' || status === 'processing';
+  };
+
+  const getStrictNeo4jWarning = (doc: Document) => {
+    const step = doc.processingStep || '';
+    if (!step.toUpperCase().includes('STRICT_NEO4J')) return null;
+    return step;
   };
 
   // Filter documents: category + client-side search + active/archived + sort
@@ -1068,7 +1125,7 @@ export default function KnowledgeBase() {
             )}
 
             {/* Upload Button */}
-            <label className={`hidden cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold transition items-center gap-2 ${uploadState.isUploading
+            <label className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${uploadState.isUploading
               ? 'bg-primary/50 text-primary-foreground cursor-wait'
               : 'bg-primary text-primary-foreground hover:bg-primary/90'
               }`}>
@@ -1096,7 +1153,7 @@ export default function KnowledgeBase() {
                   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
                   </svg>
-                  {t.kb?.upload || 'Upload Documents'}
+                  {t.kb?.uploadAction || t.kb?.upload || 'Upload'}
                 </>
               )}
             </label>
@@ -1166,21 +1223,23 @@ export default function KnowledgeBase() {
           </div>
         </div>
 
-        {/* Search Bar + Sort + Archive Toggle */}
-        <div className="flex gap-2 flex-shrink-0 items-center">
+        {/* Documents Panel: filters + list share one frame */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card/50">
+        {/* Search Bar + Sort + Archive Toggle + Downloads */}
+        <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-card p-2">
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.kb?.searchPlaceholder || 'Search documents...'}
-            className="flex-1 rounded-xl border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
+            className="flex-1 rounded-lg border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
           />
 
           {/* Sort Dropdown */}
           <div className="relative">
             <button
               onClick={() => setShowSortMenu(!showSortMenu)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background hover:bg-muted text-sm transition"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background hover:bg-muted text-sm transition"
               title="Sort documents"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1208,11 +1267,11 @@ export default function KnowledgeBase() {
                         }
                         setShowSortMenu(false);
                       }}
-                      className={`w-full text-left px-3 py-2 text-xs hover:bg-muted transition flex items-center justify-between ${sortBy === key ? 'bg-primary/10 text-primary font-medium' : ''}`}
+                      className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center justify-between ${sortBy === key ? 'bg-primary/10 text-primary font-medium' : ''}`}
                     >
                       <span>{key === 'date' ? `📅 ${t.kb?.sortDate || 'Date created'}` : key === 'name' ? `🔤 ${t.kb?.sortName || 'Name'}` : key === 'size' ? `📦 ${t.kb?.sortSize || 'File size'}` : `🏷️ ${t.kb?.sortStatus || 'Status'}`}</span>
                       {sortBy === key && (
-                        <span className="text-[10px]">{sortOrder === 'asc' ? '↑' : '↓'}</span>
+                        <span className="text-xs">{sortOrder === 'asc' ? '↑' : '↓'}</span>
                       )}
                     </button>
                   ))}
@@ -1221,12 +1280,12 @@ export default function KnowledgeBase() {
             )}
           </div>
 
-          <div className="flex rounded-xl border border-border overflow-hidden">
+          <div className="flex overflow-hidden rounded-lg border border-border bg-background">
             <button
               onClick={() => setViewMode('active')}
               className={`px-3 py-2 text-sm font-medium transition ${viewMode === 'active'
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-background hover:bg-muted text-muted-foreground'
+                ? 'bg-primary/10 text-primary'
+                : 'hover:bg-muted text-muted-foreground'
                 }`}
             >
               {t.kb?.activeDocuments || 'Active'}
@@ -1234,51 +1293,18 @@ export default function KnowledgeBase() {
             <button
               onClick={() => setViewMode('archived')}
               className={`px-3 py-2 text-sm font-medium transition flex items-center gap-1 ${viewMode === 'archived'
-                ? 'bg-amber-600 text-white'
-                : 'bg-background hover:bg-muted text-muted-foreground'
+                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                : 'hover:bg-muted text-muted-foreground'
                 }`}
             >
               📦 {t.kb?.archivedDocuments || 'Archive'}
             </button>
           </div>
 
-          <label className={`cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold transition flex items-center gap-2 whitespace-nowrap ${uploadState.isUploading
-            ? 'bg-primary/50 text-primary-foreground cursor-wait'
-            : 'bg-primary text-primary-foreground hover:bg-primary/90'
-            }`}>
-            <input
-              type="file"
-              multiple
-              accept={FILE_INPUT_ACCEPT}
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files) handleUpload(e.target.files);
-                e.target.value = '';
-              }}
-              disabled={uploadState.isUploading}
-            />
-            {uploadState.isUploading ? (
-              <>
-                <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                {t.kb?.uploading || 'Uploading'}...
-              </>
-            ) : (
-              <>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                {t.kb?.uploadAction || t.kb?.upload || 'Upload'}
-              </>
-            )}
-          </label>
-
           <div className="relative">
             <button
               onClick={() => { setShowDownloadHistory(!showDownloadHistory); setShowUploadQueue(false); setShowDownloadQueue(false); }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition text-sm font-semibold whitespace-nowrap"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition text-sm font-semibold whitespace-nowrap"
               title={t.kb?.downloadAction || t.kb?.downloadHistory || 'Downloads'}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1306,7 +1332,7 @@ export default function KnowledgeBase() {
                     {downloadHistory.length > 0 && (
                       <button
                         onClick={() => setDownloadHistory([])}
-                        className="text-[12px] text-muted-foreground hover:text-destructive transition"
+                        className="text-sm text-muted-foreground hover:text-destructive transition"
                       >
                         {t.common?.clearAll || 'Clear all'}
                       </button>
@@ -1314,7 +1340,7 @@ export default function KnowledgeBase() {
                   </div>
                   <div className="max-h-64 overflow-auto p-2 space-y-1">
                     {downloadHistory.length === 0 ? (
-                      <p className="text-[12px] text-muted-foreground text-center py-4">{t.kb?.noDownloads || 'No downloads yet'}</p>
+                      <p className="py-4 text-center text-sm text-muted-foreground">{t.kb?.noDownloads || 'No downloads yet'}</p>
                     ) : (
                       downloadHistory.map((item, idx) => (
                         <div key={`${item.id}-${idx}`} className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition">
@@ -1322,8 +1348,8 @@ export default function KnowledgeBase() {
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                           </svg>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[12px] font-medium truncate">{item.name}</p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="truncate text-sm font-medium">{item.name}</p>
+                            <p className="text-xs text-muted-foreground">
                               {item.time.toLocaleTimeString()} - {item.time.toLocaleDateString()}
                             </p>
                           </div>
@@ -1409,7 +1435,7 @@ export default function KnowledgeBase() {
         )}
 
         {/* Bordered Content Area */}
-        <div id="kb-content-area" className="flex-1 rounded-xl border border-border bg-card/50 p-3 overflow-auto space-y-3">
+        <div id="kb-content-area" className="flex-1 overflow-auto p-3 space-y-3">
 
 
           {isLoading ? (
@@ -1434,6 +1460,7 @@ export default function KnowledgeBase() {
                 const statusInfo = getStatusInfo(doc.status);
                 const processing = isProcessing(doc.status) || processingDocsInfo.has(doc.id);
                 const isDeletingDoc = deletingDocIds.has(doc.id);
+                const strictNeo4jWarning = getStrictNeo4jWarning(doc);
 
                 // Helper for smart filename truncation
                 const docNameStr = doc.name || doc.originalName || 'document';
@@ -1508,6 +1535,18 @@ export default function KnowledgeBase() {
                       </div>
                     )}
 
+                    {strictNeo4jWarning && !processing && (
+                      <div
+                        className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+                        title={strictNeo4jWarning}
+                      >
+                        <span className="font-semibold">{t.kb?.strictNeo4jWarning || 'Graph enrichment warning'}:</span>{' '}
+                        <span className="line-clamp-2">
+                          {t.kb?.strictNeo4jReadyBasic || 'Document is searchable, but STRICT_NEO4J enrichment failed.'}
+                        </span>
+                      </div>
+                    )}
+
                     <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
                       <span>{doc.chunkCount || 0} {t.kb?.chunks || 'chunks'}</span>
                       <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
@@ -1519,7 +1558,7 @@ export default function KnowledgeBase() {
                         <button
                           onClick={() => setOpenCategoryDropdown(openCategoryDropdown === doc.id ? null : doc.id)}
                           disabled={doc.status === 'DELETED' || doc.status === 'ARCHIVED'}
-                          className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-left flex items-center justify-between gap-1 hover:border-primary/50 transition disabled:opacity-50"
+                          className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-sm text-left flex items-center justify-between gap-1 hover:border-primary/50 transition disabled:opacity-50"
                         >
                           <span className="truncate">
                             {doc.categoryId
@@ -1537,7 +1576,7 @@ export default function KnowledgeBase() {
                             <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-border bg-card shadow-lg py-1 max-h-44 overflow-auto animate-in fade-in slide-in-from-top-1 duration-150">
                               <button
                                 onClick={() => handleMoveToCategory(doc.id, null)}
-                                className={`w-full text-left px-3 py-2 text-xs hover:bg-muted transition ${!doc.categoryId ? 'bg-primary/10 text-primary font-medium' : ''}`}
+                                className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition ${!doc.categoryId ? 'bg-primary/10 text-primary font-medium' : ''}`}
                               >
                                 {t.kb?.noCategory || 'No Category'}
                               </button>
@@ -1545,7 +1584,7 @@ export default function KnowledgeBase() {
                                 <button
                                   key={cat.id}
                                   onClick={() => handleMoveToCategory(doc.id, cat.id)}
-                                  className={`w-full text-left px-3 py-2 text-xs hover:bg-muted transition flex items-center gap-2 ${doc.categoryId === cat.id ? 'bg-primary/10 text-primary font-medium' : ''}`}
+                                  className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 ${doc.categoryId === cat.id ? 'bg-primary/10 text-primary font-medium' : ''}`}
                                 >
                                   <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: cat.color || '#6366f1' }} />
                                   <span className="truncate">{cat.name}</span>
@@ -1571,12 +1610,12 @@ export default function KnowledgeBase() {
                         {cardMenuOpenId === doc.id && (
                           <>
                             <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setCardMenuOpenId(null); }} />
-                            <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-xl border border-border bg-card shadow-lg py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                            <div className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-border bg-card shadow-lg py-1 animate-in fade-in slide-in-from-top-1 duration-150">
                               {/* View (opens tab-based viewer with Original + OCR tabs) */}
                               <button
                                 onClick={() => { setCardMenuOpenId(null); handleViewDocument(doc.id); }}
                                 disabled={doc.status === 'DELETED' || processing}
-                                className="w-full text-left px-3 py-2.5 text-[12px] hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
+                                className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
                               >
                                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -1588,7 +1627,7 @@ export default function KnowledgeBase() {
                               <button
                                 onClick={() => { setCardMenuOpenId(null); handleDownloadDoc(doc.id, doc.name || doc.originalName || 'document'); }}
                                 disabled={doc.status === 'DELETED' || processing}
-                                className="w-full text-left px-3 py-2.5 text-[12px] hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
+                                className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
                               >
                                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -1599,7 +1638,7 @@ export default function KnowledgeBase() {
                               {viewMode === 'archived' ? (
                                 <button
                                   onClick={() => { setCardMenuOpenId(null); handleRestore(doc.id); }}
-                                  className="w-full text-left px-3 py-2.5 text-[12px] hover:bg-muted transition flex items-center gap-2 text-green-700 dark:text-green-400"
+                                  className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 text-green-700 dark:text-green-400"
                                 >
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -1610,7 +1649,7 @@ export default function KnowledgeBase() {
                                 <button
                                   onClick={() => { setCardMenuOpenId(null); handleArchive(doc.id); }}
                                   disabled={doc.status === 'DELETED' || processing}
-                                  className="w-full text-left px-3 py-2.5 text-[12px] hover:bg-muted transition flex items-center gap-2 text-amber-700 dark:text-amber-400 disabled:opacity-50"
+                                  className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 text-amber-700 dark:text-amber-400 disabled:opacity-50"
                                 >
                                   <span className="text-sm">📦</span>
                                   {t.kb?.archive || 'Archive'}
@@ -1622,7 +1661,7 @@ export default function KnowledgeBase() {
                               <button
                                 onClick={() => { setCardMenuOpenId(null); setDeletePopoverId(doc.id); }}
                                 disabled={doc.status === 'DELETED'}
-                                className="w-full text-left px-3 py-2.5 text-[12px] hover:bg-destructive/10 transition flex items-center gap-2 text-destructive disabled:opacity-50"
+                                className="w-full text-left px-3 py-2.5 text-sm hover:bg-destructive/10 transition flex items-center gap-2 text-destructive disabled:opacity-50"
                               >
                                 <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -1670,6 +1709,7 @@ export default function KnowledgeBase() {
               })}
             </div>
           )}
+        </div>
         </div>
       </div>
 

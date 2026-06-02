@@ -472,6 +472,33 @@ def count_tokens_approximate(text: str) -> int:
     return max(1, len(text) // 4)
 
 
+def format_table_body(table_body: Any) -> str:
+    """Serialize table content for prompts and chunks without dropping aliases.
+
+    Strings are passed through unchanged. List-of-lists (the common
+    ``table_data`` shape from non-MinerU parsers) are rendered as a simple
+    Markdown table so the LLM sees structured rows instead of a Python repr.
+    Other shapes fall back to a newline-joined string of ``str(...)`` items.
+    """
+    if isinstance(table_body, str):
+        return table_body
+    if isinstance(table_body, list):
+        if not table_body:
+            return ""
+        if all(isinstance(row, (list, tuple)) for row in table_body):
+            rendered_rows = [
+                "| " + " | ".join(str(cell) for cell in row) + " |"
+                for row in table_body
+            ]
+            if len(rendered_rows) >= 1:
+                column_count = max(len(row) for row in table_body)
+                separator = "| " + " | ".join(["---"] * column_count) + " |"
+                rendered_rows.insert(1, separator)
+            return "\n".join(rendered_rows)
+        return "\n".join(str(row) for row in table_body)
+    return str(table_body)
+
+
 # ============================================================================
 # EXPORTS
 # ============================================================================
@@ -501,4 +528,5 @@ __all__ = [
     "truncate_text",
     "clean_text",
     "count_tokens_approximate",
+    "format_table_body",
 ]

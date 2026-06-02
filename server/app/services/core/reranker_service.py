@@ -8,7 +8,7 @@ Pattern from AI Engineering Toolkit:
 - Độ chính xác cao hơn so với chỉ dùng vector/BM25 scores
 """
 import logging
-from typing import List, Optional
+from typing import List, Optional, Callable, Tuple, Any
 
 try:
     from sentence_transformers import CrossEncoder
@@ -109,9 +109,16 @@ class RerankerService:
             # Fallback: trả về kết quả gốc
             return results[:top_k]
         
+        import math
+        def sigmoid(x: float) -> float:
+            try:
+                return 1.0 / (1.0 + math.exp(-x))
+            except Exception:
+                return 1.0 if x > 0 else 0.0
+
         # Gán điểm rerank vào kết quả
         for i, result in enumerate(results):
-            result.rerank_score = float(scores[i])
+            result.rerank_score = sigmoid(float(scores[i]))
         
         # Sắp xếp theo điểm rerank (cao nhất trước)
         reranked = sorted(results, key=lambda x: x.rerank_score, reverse=True)
@@ -119,6 +126,53 @@ class RerankerService:
         logger.debug(f"Kết quả Rerank, điểm cao nhất: {reranked[0].rerank_score:.4f}")
         
         return reranked[:top_k]
+
+    def rerank_with_metadata(
+        self,
+        query: str,
+        items: List[Any],
+        content_getter: Callable[[Any], str],
+        top_k: int = 5,
+    ) -> List[Tuple[Any, float]]:
+        """
+        Rerank arbitrary items that have text content, returning pairs of (item, normalized_score).
+        """
+        if not items:
+            return []
+            
+        if not SENTENCE_TRANSFORMERS_AVAILABLE:
+            return [(item, 0.5) for item in items[:top_k]]
+            
+        self._load_model()
+        if self.model is None:
+            return [(item, 0.5) for item in items[:top_k]]
+            
+        pairs = [[query, content_getter(item)] for item in items]
+        try:
+            scores = self.model.predict(pairs)
+        except Exception as e:
+            logger.error(f"Error in rerank_with_metadata: {e}")
+            return [(item, 0.5) for item in items[:top_k]]
+            
+        import math
+        def sigmoid(x: float) -> float:
+            try:
+                return 1.0 / (1.0 + math.exp(-x))
+            except Exception:
+                return 1.0 if x > 0 else 0.0
+
+        scored_items = []
+        for i, item in enumerate(items):
+            raw_score = float(scores[i])
+            normalized_score = sigmoid(raw_score)
+            scored_items.append((item, normalized_score))
+            
+        scored_items.sort(key=lambda x: x[1], reverse=True)
+        return scored_items[:top_k]
+
+    @property
+    def is_available(self) -> bool:
+        return SENTENCE_TRANSFORMERS_AVAILABLE
 
 
 # Singleton instance
@@ -131,3 +185,7 @@ def get_reranker_service() -> RerankerService:
     if _reranker_service is None:
         _reranker_service = RerankerService()
     return _reranker_service
+
+
+# Export singleton instance
+reranker_service = get_reranker_service()

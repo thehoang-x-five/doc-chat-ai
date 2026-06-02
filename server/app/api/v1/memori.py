@@ -7,6 +7,7 @@ Provides endpoints for:
 - Memory statistics
 """
 import logging
+from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
@@ -41,6 +42,7 @@ class FactResponse(BaseModel):
     lexical_score: float = 0.0
     rank_score: float = 0.0
     importance_score: float = 1.0
+    created_at: Optional[datetime] = None
 
 
 class TripleCreate(BaseModel):
@@ -123,6 +125,7 @@ async def recall_facts(
                     lexical_score=f.lexical_score,
                     rank_score=f.rank_score,
                     importance_score=getattr(f, "importance_score", 1.0),
+                    created_at=getattr(f, "created_at", None),
                 )
                 for f in facts
             ],
@@ -187,6 +190,7 @@ async def list_facts(
                 lexical_score=0.0,
                 rank_score=0.0,
                 importance_score=f.importance_score or 1.0,
+                created_at=f.created_at,
             )
             for f in facts
         ]
@@ -406,7 +410,7 @@ async def delete_fact(
 ):
     """Delete a single fact, scoped by workspace."""
     try:
-        from app.db.models import MemoriEntity, MemoriEntityFact
+        from app.db.models import MemoriEntity, MemoriEntityFact, MemoriKnowledgeGraph
         from sqlalchemy import select
 
         result = await db.execute(
@@ -422,10 +426,33 @@ async def delete_fact(
         if not fact:
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
 
+        fact_text = (fact.content or "").lower()
+        kg_result = await db.execute(
+            select(MemoriKnowledgeGraph).where(
+                MemoriKnowledgeGraph.entity_id == fact.entity_id,
+                MemoriKnowledgeGraph.expired_at.is_(None),
+            )
+        )
+        linked_triples = []
+        for triple in kg_result.scalars().all():
+            subject = (triple.subject_name or "").lower()
+            obj = (triple.object_name or "").lower()
+            subject_matches = subject in fact_text or subject in {"user", "tôi", "mình", "i", "me"}
+            object_matches = bool(obj and obj in fact_text)
+            if object_matches and subject_matches:
+                linked_triples.append(triple)
+
+        for triple in linked_triples:
+            await db.delete(triple)
+
         await db.delete(fact)
         await db.commit()
 
-        return {"success": True, "fact_id": fact_id}
+        return {
+            "success": True,
+            "fact_id": fact_id,
+            "deleted_triples": len(linked_triples),
+        }
     except HTTPException:
         raise
     except Exception as e:

@@ -124,14 +124,11 @@ async def like_response(
         )
     
     try:
-        from app.services.quality.feedback_collector import FeedbackType
-        
-        feedback = await collector.collect(
-            feedback_type=FeedbackType.LIKE,
+        feedback_id = await collector.like(
             trace_id=str(request.message_id),
             query=str(request.conversation_id),
-            response="",  # Can be fetched from DB if needed
-            pattern_name="unknown",
+            response="",
+            pattern_used="unknown",
             metadata=request.metadata or {},
         )
         
@@ -139,7 +136,7 @@ async def like_response(
         
         return FeedbackResponse(
             success=True,
-            feedback_id=str(feedback.feedback_id),
+            feedback_id=feedback_id,
             message="Thank you for your feedback!"
         )
         
@@ -166,27 +163,18 @@ async def dislike_response(
         )
     
     try:
-        from app.services.quality.feedback_collector import FeedbackType, IssueType
-        
-        # Map issue type string to enum
-        issue = None
-        if request.issue_type:
-            try:
-                issue = IssueType(request.issue_type)
-            except ValueError:
-                issue = IssueType.OTHER
-        
         metadata = request.metadata or {}
         if request.reason:
             metadata["reason"] = request.reason
+        if request.issue_type:
+            metadata["issue_type"] = request.issue_type
         
-        feedback = await collector.collect(
-            feedback_type=FeedbackType.DISLIKE,
+        feedback_id = await collector.dislike(
             trace_id=str(request.message_id),
             query=str(request.conversation_id),
             response="",
-            pattern_name="unknown",
-            issue_type=issue,
+            pattern_used="unknown",
+            comment=request.reason,
             metadata=metadata,
         )
         
@@ -194,7 +182,7 @@ async def dislike_response(
         
         return FeedbackResponse(
             success=True,
-            feedback_id=str(feedback.feedback_id),
+            feedback_id=feedback_id,
             message="Thank you for helping us improve!"
         )
         
@@ -221,7 +209,7 @@ async def report_response(
         )
     
     try:
-        from app.services.quality.feedback_collector import FeedbackType, IssueType
+        from app.services.quality.feedback_collector import IssueType
         
         # Map issue type
         try:
@@ -234,13 +222,13 @@ async def report_response(
         if request.expected_response:
             metadata["expected_response"] = request.expected_response
         
-        feedback = await collector.collect(
-            feedback_type=FeedbackType.REPORT,
+        feedback_id = await collector.report(
             trace_id=str(request.message_id),
             query=str(request.conversation_id),
             response="",
-            pattern_name="unknown",
+            pattern_used="unknown",
             issue_type=issue,
+            comment=request.description,
             metadata=metadata,
         )
         
@@ -248,7 +236,7 @@ async def report_response(
         
         return FeedbackResponse(
             success=True,
-            feedback_id=str(feedback.feedback_id),
+            feedback_id=feedback_id,
             message="Thank you for reporting. We'll review this issue."
         )
         

@@ -32,7 +32,6 @@ class RateLimitConfig:
         "/api/v1/auth/forgot-password": (3, 60),  # 3 per minute
         
         # Chat/RAG endpoints (moderate)
-        "/api/v1/chat/query": (20, 60),  # 20 per minute
         "/api/v1/chat/conversations": (30, 60),  # 30 per minute
         
         # OCR endpoints (resource intensive)

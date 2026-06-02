@@ -6,7 +6,9 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from app.core.config import settings
+from app.api.deps import get_current_user_optional
+from app.db.models import User
+from app.api.v1.apikeys import get_user_api_key
 
 router = APIRouter(prefix="/models", tags=["Models"])
 
@@ -51,7 +53,7 @@ CLOUDCODE_MODELS = [
      "description": "Gemini Flash with thinking capability"},
     {"id": "gemini-2.5-flash-lite", "name": "Gemini 2.5 Flash Lite", "type": "text", "priority": 9,
      "description": "Lightweight Gemini model"},
-    {"id": "gemini-3-pro-image", "name": "Gemini 3 Pro Image", "type": "image", "priority": 10,
+    {"id": "gemini-3-pro-image", "name": "Gemini 3 Pro Image", "type": "image", "priority": 51,
      "description": "Gemini model for image understanding"},
 ]
 
@@ -70,23 +72,28 @@ OTHER_MODELS = [
 
 # Image Generation Models (ranked by quality)
 IMAGE_GEN_MODELS = [
-    {"id": "flux-schnell", "name": "FLUX.1-schnell", "provider": "together", "type": "image", "priority": 50,
+    {"id": "flux-schnell", "name": "FLUX.1-schnell", "provider": "together", "type": "image", "priority": 55,
      "description": "🥇 Strongest FREE - High quality, fast (60 req/min)"},
-    {"id": "flux", "name": "FLUX", "provider": "pollinations", "type": "image", "priority": 51,
+    {"id": "flux", "name": "FLUX", "provider": "pollinations", "type": "image", "priority": 52,
      "description": "🥈 100% FREE - No API key needed, unlimited"},
-    {"id": "sdxl", "name": "Stable Diffusion XL", "provider": "huggingface", "type": "image", "priority": 52,
+    {"id": "sdxl", "name": "Stable Diffusion XL", "provider": "huggingface", "type": "image", "priority": 53,
      "description": "🥉 Good quality - Free tier with rate limits"},
-    {"id": "imagen-3", "name": "Imagen 3", "provider": "cloudcode", "type": "image", "priority": 53,
+    {"id": "imagen-3", "name": "Imagen 3", "provider": "cloudcode", "type": "image", "priority": 50,
      "description": "Google Imagen via Cloud Code accounts"},
-    {"id": "stable-diffusion", "name": "Stable Diffusion v1.6", "provider": "stability", "type": "image", "priority": 54,
+    {"id": "stable-diffusion", "name": "Stable Diffusion v1.6", "provider": "stability", "type": "image", "priority": 56,
      "description": "Original SD - 25 free credits"},
-    {"id": "gemini-2.0-flash-img", "name": "Gemini 2.0 Flash", "provider": "gemini", "type": "image", "priority": 55,
+    {"id": "gemini-2.0-flash-img", "name": "Gemini 2.0 Flash", "provider": "gemini", "type": "image", "priority": 54,
      "description": "Google multimodal - 50 images/day FREE"},
 ]
 
 
+def _has_provider_key(provider: str, user: Optional[User]) -> bool:
+    user_id = str(user.id) if user else ""
+    return bool(get_user_api_key(user_id, provider))
+
+
 @router.get("", response_model=ModelsListResponse)
-async def list_all_models():
+async def list_all_models(user: Optional[User] = Depends(get_current_user_optional)):
     """
     List all available models from all providers.
     
@@ -143,14 +150,14 @@ async def list_all_models():
         provider = model_def["provider"]
         available = False
         
-        if provider == "deepseek" and settings.DEEPSEEK_API_KEY:
+        if provider == "deepseek" and _has_provider_key("deepseek", user):
             available = True
-        elif provider == "gemini" and settings.GEMINI_API_KEY:
+        elif provider == "gemini" and _has_provider_key("gemini", user):
             available = True
-        elif provider == "groq" and settings.GROQ_API_KEY:
+        elif provider == "groq" and _has_provider_key("groq", user):
             available = True
         elif provider == "ollama":
-            available = True  # Ollama is always available (local)
+            available = _has_provider_key("ollama", user)
         
         models.append(ModelInfo(
             id=model_def["id"],
@@ -169,11 +176,11 @@ async def list_all_models():
         available = False
         
         if provider == "together":
-            available = bool(getattr(settings, 'TOGETHER_API_KEY', ''))
+            available = _has_provider_key("together", user)
         elif provider == "pollinations":
             available = True  # Always available - no API key needed
         elif provider == "huggingface":
-            available = bool(getattr(settings, 'HUGGINGFACE_API_KEY', ''))
+            available = _has_provider_key("huggingface", user)
         elif provider == "cloudcode":
             # Check if Cloud Code has imagen-3 quota
             try:
@@ -184,9 +191,9 @@ async def list_all_models():
             except Exception:
                 pass
         elif provider == "stability":
-            available = bool(getattr(settings, 'STABILITY_API_KEY', ''))
+            available = _has_provider_key("stability", user)
         elif provider == "gemini":
-            available = bool(settings.GEMINI_API_KEY)
+            available = _has_provider_key("gemini", user)
         
         models.append(ModelInfo(
             id=model_def["id"],
@@ -206,28 +213,28 @@ async def list_all_models():
 
 
 @router.get("/available")
-async def list_available_models():
+async def list_available_models(user: Optional[User] = Depends(get_current_user_optional)):
     """List only available models (with quota or API key configured)."""
-    response = await list_all_models()
+    response = await list_all_models(user)
     available = [m for m in response.models if m.available]
     return {"models": available, "total": len(available)}
 
 
 @router.get("/by-provider/{provider}")
-async def list_models_by_provider(provider: str):
+async def list_models_by_provider(provider: str, user: Optional[User] = Depends(get_current_user_optional)):
     """List models for a specific provider."""
-    response = await list_all_models()
+    response = await list_all_models(user)
     filtered = [m for m in response.models if m.provider == provider]
     return {"models": filtered, "total": len(filtered)}
 
 
 @router.get("/by-type/{model_type}")
-async def list_models_by_type(model_type: str):
+async def list_models_by_type(model_type: str, user: Optional[User] = Depends(get_current_user_optional)):
     """
     List models by type.
     
     Types: text, image, thinking
     """
-    response = await list_all_models()
+    response = await list_all_models(user)
     filtered = [m for m in response.models if m.type == model_type]
     return {"models": filtered, "total": len(filtered)}

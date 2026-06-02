@@ -7,7 +7,8 @@ which enable FREE access to Claude and Gemini models.
 from typing import List, Optional
 import secrets
 import asyncio
-from fastapi import APIRouter, HTTPException, Query, Depends
+from fastapi import APIRouter, HTTPException, Query, Depends, Request
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
@@ -115,7 +116,7 @@ class GenerateResponse(BaseModel):
 # =============================================================================
 
 @router.post("/oauth/start", response_model=OAuthStartResponse)
-async def start_oauth(user: User = Depends(get_current_user)):
+async def start_oauth(request: Request, user: User = Depends(get_current_user)):
     """
     Start OAuth flow for adding a Cloud Code account.
     Creates a local callback server and returns auth URL.
@@ -125,8 +126,13 @@ async def start_oauth(user: User = Depends(get_current_user)):
     session_id = secrets.token_urlsafe(32)
     
     try:
-        # Pass session_id to start_oauth_flow so we can track it
-        auth_url, redirect_uri = await start_oauth_flow(session_id)
+        # Browser-based flow: use the already published FastAPI port instead of a
+        # random loopback server inside Docker, which the host browser cannot reach.
+        base_url = str(request.base_url).rstrip("/")
+        if "localhost" in base_url:
+            base_url = base_url.replace("localhost", "127.0.0.1")
+        redirect_uri = f"{base_url}/api/v1/cloudcode/oauth/browser-callback?session_id={session_id}"
+        auth_url = GoogleOAuth.get_auth_url(redirect_uri, session_id)
         
         # Store session info
         _oauth_sessions[session_id] = {
@@ -138,9 +144,6 @@ async def start_oauth(user: User = Depends(get_current_user)):
             "account": None,
         }
         
-        # Start background task to wait for OAuth completion
-        asyncio.create_task(_process_oauth_callback(session_id))
-        
         return OAuthStartResponse(
             authUrl=auth_url,
             sessionId=session_id,
@@ -149,6 +152,119 @@ async def start_oauth(user: User = Depends(get_current_user)):
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to start OAuth: {e}")
+
+
+@router.get("/oauth/browser-callback", response_class=HTMLResponse)
+async def browser_oauth_callback(
+    session_id: str = Query(...),
+    code: Optional[str] = Query(None),
+    error: Optional[str] = Query(None),
+    error_description: Optional[str] = Query(None),
+):
+    """Receive Google OAuth callback on the published backend port."""
+    session = _oauth_sessions.get(session_id)
+    if not session:
+        return _oauth_result_html(False, "OAuth session not found or expired.")
+
+    if error:
+        message = error_description or error
+        session["completed"] = True
+        session["success"] = False
+        session["error"] = message
+        return _oauth_result_html(False, message)
+
+    if not code:
+        message = "Authorization code was not returned by Google."
+        session["completed"] = True
+        session["success"] = False
+        session["error"] = message
+        return _oauth_result_html(False, message)
+
+    try:
+        manager = get_cloudcode_manager()
+        account = await manager.add_account_from_oauth(
+            code=code,
+            redirect_uri=session["redirect_uri"],
+        )
+        account.owner_id = session["user_id"]
+
+        session["completed"] = True
+        session["success"] = True
+        session["account"] = {
+            "id": account.id,
+            "email": account.email,
+            "name": getattr(account, "name", None),
+        }
+        return _oauth_result_html(True, "Authorization successful. You can close this window.")
+    except Exception as exc:
+        message = str(exc)
+        session["completed"] = True
+        session["success"] = False
+        session["error"] = message
+        return _oauth_result_html(False, message)
+
+
+def _oauth_result_html(success: bool, message: str) -> str:
+    """Small result page for the OAuth popup."""
+    import html
+
+    safe_message = html.escape(message)
+    title = "Authorization Successful" if success else "Authorization Failed"
+    color = "#16a34a" if success else "#dc2626"
+    icon = "OK" if success else "ERR"
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>{title}</title>
+  <style>
+    body {{
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1220;
+      color: #e5edf8;
+    }}
+    .card {{
+      width: min(420px, calc(100vw - 32px));
+      border: 1px solid #22304a;
+      border-radius: 14px;
+      padding: 28px;
+      background: #111827;
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
+      text-align: center;
+    }}
+    .icon {{
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 999px;
+      color: white;
+      background: {color};
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }}
+    h1 {{ margin: 0 0 8px; font-size: 18px; }}
+    p {{ margin: 0; color: #9fb0c8; font-size: 13px; line-height: 1.5; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">{icon}</div>
+    <h1>{title}</h1>
+    <p>{safe_message}</p>
+  </div>
+  <script>
+    setTimeout(function() {{ try {{ window.close(); }} catch (e) {{}} }}, 1600);
+  </script>
+</body>
+</html>"""
 
 
 async def _process_oauth_callback(session_id: str):
@@ -458,10 +574,10 @@ async def set_default_account(account_id: str, user: User = Depends(get_current_
     if user.role_global != "ADMIN" and getattr(account, 'owner_id', None) != str(user.id):
         raise HTTPException(status_code=403, detail="Cannot set other user's account as default")
     
-    # Clear other defaults and set this one
+    # Accounts are file-backed, so persist the default flag to disk.
     for a in accounts:
-        if getattr(a, 'owner_id', None) == str(user.id):
-            a.is_default = (a.id == account_id)
+        a.is_default = (a.id == account_id)
+        await manager._save_account(a)
     
     return {"message": "Default account updated"}
 

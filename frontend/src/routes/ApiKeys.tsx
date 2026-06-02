@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { ExternalLink, Image, KeyRound, Loader2, RefreshCw, Trash2, Plus } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
@@ -114,59 +115,114 @@ export default function ApiKeys() {
 
   const [savedKeys, setSavedKeys] = useState<SavedApiKey[]>([]);
   const [editingProvider, setEditingProvider] = useState<string | null>(null);
-  const [keyValue, setKeyValue] = useState('');
+  const [keysList, setKeysList] = useState<string[]>(['']);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [savingProvider, setSavingProvider] = useState<string | null>(null);
+  const [deletingProvider, setDeletingProvider] = useState<string | null>(null);
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
+  const [pendingDeleteProvider, setPendingDeleteProvider] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState<'all' | 'text' | 'image'>('all');
 
   useEffect(() => {
-    loadApiKeys();
+    void loadApiKeys(true);
   }, []);
 
-  const loadApiKeys = async () => {
+  const loadApiKeys = async (showInitialLoader = false, showRefreshLoader = false) => {
     try {
-      setIsLoading(true);
+      if (showInitialLoader) {
+        setIsLoading(true);
+      } else if (showRefreshLoader) {
+        setIsRefreshing(true);
+      }
       const keys = await apiClient.getApiKeys();
       setSavedKeys(keys);
+      return true;
     } catch (error) {
       console.error('Failed to load API keys:', error);
       // Initialize with empty state
       setSavedKeys(API_KEY_CONFIGS.map(c => ({ provider: c.provider, hasKey: false })));
+      pushToast({ type: 'error', message: t.apiKeys?.loadFailed || 'Failed to load API keys' });
+      return false;
     } finally {
-      setIsLoading(false);
+      if (showInitialLoader) setIsLoading(false);
+      if (showRefreshLoader) setIsRefreshing(false);
     }
   };
 
+  const handleRefresh = async () => {
+    if (isLoading || isRefreshing) return;
+    const loaded = await loadApiKeys(false, true);
+    if (loaded) {
+      pushToast({ type: 'success', message: t.apiKeys?.refreshSuccess || 'API keys refreshed' });
+    }
+  };
+
+  const setProviderValidity = (provider: string, isValid: boolean) => {
+    setSavedKeys((currentKeys) => {
+      const hasExistingKey = currentKeys.some((key) => key.provider === provider);
+      const updatedKeys = currentKeys.map((key) =>
+        key.provider === provider ? { ...key, hasKey: true, isValid } : key,
+      );
+
+      return hasExistingKey ? updatedKeys : [...updatedKeys, { provider, hasKey: true, isValid }];
+    });
+  };
+
+  const openKeyEditor = (provider: string) => {
+    setKeysList(['']);
+    setEditingProvider(provider);
+  };
+
+  const handleKeyChange = (index: number, value: string) => {
+    const updated = [...keysList];
+    updated[index] = value;
+    setKeysList(updated);
+  };
+
+  const addKeyField = () => {
+    setKeysList([...keysList, '']);
+  };
+
+  const removeKeyField = (index: number) => {
+    const updated = keysList.filter((_, i) => i !== index);
+    setKeysList(updated.length > 0 ? updated : ['']);
+  };
+
   const handleSaveKey = async (provider: string) => {
-    if (!keyValue.trim()) {
-      pushToast({ type: 'error', message: t.apiKeys?.keyRequired || 'Please enter an API key' });
+    const activeKeys = keysList.map(k => k.trim()).filter(Boolean);
+    if (activeKeys.length === 0) {
+      pushToast({ type: 'error', message: t.apiKeys?.keyRequired || 'Please enter at least one API key' });
       return;
     }
 
-    setIsSaving(true);
+    setSavingProvider(provider);
     try {
-      await apiClient.saveApiKey(provider, keyValue);
+      const joinedKeys = activeKeys.join(',');
+      await apiClient.saveApiKey(provider, joinedKeys);
       pushToast({ type: 'success', message: t.apiKeys?.keySaved || 'API key saved successfully' });
       setEditingProvider(null);
-      setKeyValue('');
+      setKeysList(['']);
       await loadApiKeys();
     } catch (error: any) {
-      pushToast({ type: 'error', message: error.message || 'Failed to save API key' });
+      pushToast({ type: 'error', message: error.message || t.apiKeys?.saveFailed || 'Failed to save API key' });
     } finally {
-      setIsSaving(false);
+      setSavingProvider(null);
     }
   };
 
   const handleDeleteKey = async (provider: string) => {
-    if (!confirm(t.apiKeys?.confirmDelete || 'Delete this API key?')) return;
-
+    if (deletingProvider) return;
+    setDeletingProvider(provider);
     try {
       await apiClient.deleteApiKey(provider);
       pushToast({ type: 'success', message: t.apiKeys?.keyDeleted || 'API key deleted' });
+      setPendingDeleteProvider(null);
       await loadApiKeys();
     } catch (error: any) {
-      pushToast({ type: 'error', message: error.message || 'Failed to delete API key' });
+      pushToast({ type: 'error', message: error.message || t.apiKeys?.deleteFailed || 'Failed to delete API key' });
+    } finally {
+      setDeletingProvider(null);
     }
   };
 
@@ -174,14 +230,17 @@ export default function ApiKeys() {
     setTestingProvider(provider);
     try {
       const result = await apiClient.testApiKey(provider);
+      setProviderValidity(provider, result.valid);
       if (result.valid) {
         pushToast({ type: 'success', message: t.apiKeys?.keyValid || 'API key is valid!' });
       } else {
         pushToast({ type: 'error', message: result.error || t.apiKeys?.keyInvalid || 'API key is invalid' });
       }
       await loadApiKeys();
+      setProviderValidity(provider, result.valid);
     } catch (error: any) {
-      pushToast({ type: 'error', message: error.message || 'Failed to test API key' });
+      setProviderValidity(provider, false);
+      pushToast({ type: 'error', message: error.message || t.apiKeys?.testFailed || 'Failed to test API key' });
     } finally {
       setTestingProvider(null);
     }
@@ -194,6 +253,12 @@ export default function ApiKeys() {
     if (saved.isValid === false) return 'invalid';
     return 'unknown';
   };
+
+  const pendingDeleteConfig = pendingDeleteProvider
+    ? API_KEY_CONFIGS.find(config => config.provider === pendingDeleteProvider)
+    : null;
+
+  const filteredConfigs = API_KEY_CONFIGS.filter(c => filterCategory === 'all' || c.category === filterCategory);
 
   if (isLoading) {
     return (
@@ -294,20 +359,19 @@ export default function ApiKeys() {
             </p>
           </div>
           <button
-            onClick={loadApiKeys}
-            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-all"
+            onClick={handleRefresh}
+            disabled={isLoading || isRefreshing}
+            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-all disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            {t.apiKeys?.refresh || 'Refresh'}
+            <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            {isRefreshing ? (t.apiKeys?.refreshing || 'Refreshing...') : (t.apiKeys?.refresh || 'Refresh')}
           </button>
         </div>
 
         {/* API Keys Grid */}
         <div className="flex-1 rounded-xl border border-border bg-card/50 p-3 overflow-auto">
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {API_KEY_CONFIGS.filter(c => filterCategory === 'all' || c.category === filterCategory).map((config) => {
+            {filteredConfigs.map((config) => {
               const saved = savedKeys.find(k => k.provider === config.provider);
               const status = getKeyStatus(config.provider);
               const isEditing = editingProvider === config.provider;
@@ -317,7 +381,7 @@ export default function ApiKeys() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-lg flex-shrink-0">
-                        {config.icon}
+                        {config.category === 'image' ? <Image className="h-4 w-4 text-primary" /> : <KeyRound className="h-4 w-4 text-primary" />}
                       </div>
                       <div className="min-w-0">
                         <h3 className="text-sm font-semibold truncate">{config.name}</h3>
@@ -350,28 +414,58 @@ export default function ApiKeys() {
                     <div className="mt-4 space-y-3">
                       <div>
                         <label className="block text-xs font-medium text-muted-foreground">{config.keyName}</label>
-                        <input
-                          type="password"
-                          value={keyValue}
-                          onChange={(e) => setKeyValue(e.target.value)}
-                          placeholder={config.placeholder}
-                          className="mt-1 block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-mono focus:border-primary focus:outline-none"
-                          autoFocus
-                        />
+                        <div className="space-y-2 mt-1">
+                          {keysList.map((keyVal, idx) => (
+                            <div key={idx} className="flex gap-2 items-center">
+                              <input
+                                type="password"
+                                value={keyVal}
+                                onChange={(e) => handleKeyChange(idx, e.target.value)}
+                                placeholder={`${config.placeholder} ${keysList.length > 1 ? `#${idx + 1}` : ''}`}
+                                name={`api-key-${config.provider}-${idx}`}
+                                autoComplete="new-password"
+                                autoCorrect="off"
+                                autoCapitalize="off"
+                                spellCheck={false}
+                                className="block w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-mono focus:border-primary focus:outline-none"
+                                autoFocus={idx === 0}
+                              />
+                              {keysList.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeKeyField(idx)}
+                                  className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition flex-shrink-0"
+                                  title="Remove key"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={addKeyField}
+                          className="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium transition"
+                        >
+                          <Plus className="h-3 w-3" />
+                          <span>Thêm key khác</span>
+                        </button>
                       </div>
                       <div className="flex gap-2">
                         <button
-                          onClick={() => { setEditingProvider(null); setKeyValue(''); }}
+                          onClick={() => { setEditingProvider(null); setKeysList(['']); }}
                           className="flex-1 rounded-lg border border-border px-3 py-1.5 text-xs transition hover:bg-muted"
                         >
                           {t.common?.cancel || 'Cancel'}
                         </button>
                         <button
                           onClick={() => handleSaveKey(config.provider)}
-                          disabled={isSaving || !keyValue.trim()}
-                          className="flex-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+                          disabled={savingProvider === config.provider || keysList.map(k => k.trim()).filter(Boolean).length === 0}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
                         >
-                          {isSaving ? (t.common?.loading || 'Saving...') : (t.common?.save || 'Save')}
+                          {savingProvider === config.provider && <Loader2 className="h-3 w-3 animate-spin" />}
+                          {savingProvider === config.provider ? (t.apiKeys?.saving || 'Saving...') : (t.common?.save || 'Save')}
                         </button>
                       </div>
                     </div>
@@ -386,32 +480,32 @@ export default function ApiKeys() {
                           >
                             {testingProvider === config.provider ? (
                               <span className="flex items-center justify-center gap-1">
-                                <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
-                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                                </svg>
-                                Testing...
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                {t.apiKeys?.testing || 'Testing...'}
                               </span>
                             ) : (t.apiKeys?.test || 'Test')}
                           </button>
                           <button
-                            onClick={() => setEditingProvider(config.provider)}
-                            className="flex-1 rounded-lg border border-border px-3 py-1.5 text-xs transition hover:bg-muted"
+                            onClick={() => openKeyEditor(config.provider)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs transition hover:bg-muted"
                           >
                             {t.apiKeys?.update || 'Update'}
                           </button>
+
                           <button
-                            onClick={() => handleDeleteKey(config.provider)}
-                            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs text-red-600 transition hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
+                            onClick={() => setPendingDeleteProvider(config.provider)}
+                            disabled={deletingProvider === config.provider}
+                            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs text-red-600 transition hover:bg-red-50 disabled:cursor-wait disabled:opacity-60 dark:border-red-800 dark:hover:bg-red-900/20"
                           >
-                            {t.common?.delete || 'Delete'}
+                            {deletingProvider === config.provider ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                           </button>
                         </>
                       ) : (
                         <button
-                          onClick={() => setEditingProvider(config.provider)}
-                          className="flex-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
+                          onClick={() => openKeyEditor(config.provider)}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
                         >
+                          <Plus className="h-3 w-3" />
                           {t.apiKeys?.addKey || 'Add API Key'}
                         </button>
                       )}
@@ -423,9 +517,7 @@ export default function ApiKeys() {
                           className="rounded-lg border border-border px-3 py-1.5 text-xs transition hover:bg-muted"
                           title={t.apiKeys?.getDocs || 'Get API Key'}
                         >
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                          </svg>
+                          <ExternalLink className="h-4 w-4" />
                         </a>
                       )}
                     </div>
@@ -460,6 +552,32 @@ export default function ApiKeys() {
           )}
         </div>
       </div>
+
+      {pendingDeleteConfig && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" onClick={() => setPendingDeleteProvider(null)}>
+          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <h3 className="text-base font-semibold">{t.apiKeys?.confirmDeleteTitle || 'Delete API key?'}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {(t.apiKeys?.confirmDeleteDesc || 'The saved API key for {provider} will be removed.').replace('{provider}', pendingDeleteConfig.name)}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                onClick={() => setPendingDeleteProvider(null)}
+                className="px-3 py-2 rounded-lg text-sm font-medium border border-border bg-background hover:bg-muted transition"
+              >
+                {t.common?.cancel || 'Cancel'}
+              </button>
+              <button
+                onClick={() => handleDeleteKey(pendingDeleteConfig.provider)}
+                disabled={deletingProvider === pendingDeleteConfig.provider}
+                className="px-3 py-2 rounded-lg text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60 disabled:cursor-wait transition"
+              >
+                {deletingProvider === pendingDeleteConfig.provider ? (t.common?.processing || 'Processing...') : (t.common?.delete || 'Delete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

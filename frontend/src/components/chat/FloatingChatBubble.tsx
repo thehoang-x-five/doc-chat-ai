@@ -1,0 +1,426 @@
+/**
+ * FloatingChatBubble — Global floating chat widget that persists across all pages.
+ *
+ * Opens a mini-chat window for a specific conversation, inheriting model/mode settings.
+ * Uses the same streaming API and message hooks as the main Chat page.
+ */
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { X, Minus, Maximize2, Send, Loader2, Square } from 'lucide-react';
+import { useBubbleStore } from '@/stores/bubbleStore';
+import { useChatStore, globalAbortControllers } from '@/stores/chatStore';
+import { useMessages } from '@/lib/hooks/useMessages';
+import { apiClient, type ChatStreamOptions } from '@/lib/api';
+import { queryClient, QUERY_KEYS } from '@/lib/queryClient';
+import { MessageContent } from '@/components/chat/MessageContent';
+import { VoiceMicButton } from '@/components/chat/VoiceMicButton';
+import { useTranslation } from '@/lib/i18n';
+
+interface BubbleMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  model?: string;
+  status?: 'pending' | 'saved' | 'error';
+}
+
+export function FloatingChatBubble() {
+  const t = useTranslation();
+  const {
+    conversationId,
+    workspaceId,
+    conversationTitle,
+    isOpen,
+    isMinimized,
+    model,
+    mode,
+    closeBubble,
+    toggleMinimize,
+  } = useBubbleStore();
+
+  const {
+    sendingMap,
+    streamsMap,
+    progressMap,
+    setSending,
+    clearSending,
+    setStream,
+    clearStream,
+    setProgress,
+    clearProgress,
+    setElapsed,
+    clearElapsed,
+  } = useChatStore();
+
+  const [input, setInput] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const streamedContentRef = useRef('');
+  const preVoiceInputRef = useRef('');
+  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Load messages for active conversation
+  const {
+    messages: rawMessages,
+    isLoading: messagesLoading,
+  } = useMessages(conversationId);
+
+  const messages = rawMessages as any as BubbleMessage[];
+  const isStreaming = conversationId ? Boolean(sendingMap[conversationId]) : false;
+  const streamProgress = conversationId ? progressMap[conversationId] || null : null;
+
+  // Auto-scroll when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isStreaming, streamsMap]);
+
+  // Focus input when bubble opens
+  useEffect(() => {
+    if (isOpen && !isMinimized) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
+  }, [isOpen, isMinimized]);
+
+  // Cleanup on close
+  useEffect(() => {
+    if (!isOpen && conversationId) {
+      if (elapsedTimerRef.current) {
+        clearInterval(elapsedTimerRef.current);
+        elapsedTimerRef.current = null;
+      }
+    }
+  }, [isOpen, conversationId]);
+
+  const stopGeneration = useCallback(() => {
+    if (!conversationId) return;
+    globalAbortControllers.get(conversationId)?.abort();
+    globalAbortControllers.delete(conversationId);
+    clearSending(conversationId);
+    clearProgress(conversationId);
+    clearStream(conversationId);
+    clearElapsed(conversationId);
+    if (elapsedTimerRef.current) {
+      clearInterval(elapsedTimerRef.current);
+      elapsedTimerRef.current = null;
+    }
+
+    // Update pending placeholder message — show partial content or "Đã dừng"
+    const stoppedContent = streamedContentRef.current || (t.chat?.stoppedGenerating || '⏹ Đã dừng tạo phản hồi.');
+    queryClient.setQueryData(
+      QUERY_KEYS.messages(conversationId),
+      (old: any[] | undefined) =>
+        old?.map(m =>
+          m.status === 'pending'
+            ? { ...m, content: stoppedContent, status: 'saved' }
+            : m
+        ) || []
+    );
+    streamedContentRef.current = '';
+  }, [conversationId, clearSending, clearProgress, clearStream, clearElapsed, t]);
+
+  const handleSend = useCallback(async () => {
+    const text = input.trim();
+    if (!text || !conversationId || !workspaceId || isStreaming) return;
+
+    setInput('');
+
+    // Optimistic user message
+    const userMsg: BubbleMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: text,
+    };
+
+    await queryClient.cancelQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
+    queryClient.setQueryData(
+      QUERY_KEYS.messages(conversationId),
+      (old: any[] | undefined) => [...(old || []), userMsg]
+    );
+
+    // Start streaming
+    streamedContentRef.current = '';
+    const streamController = new AbortController();
+    globalAbortControllers.set(conversationId, streamController);
+    setSending(conversationId, true);
+    setStream(conversationId, '');
+    setProgress(conversationId, { step: 'starting', progress: 0, message: t.chat?.thinking || 'Đang suy nghĩ...' });
+    setElapsed(conversationId, 0);
+
+    const startTime = Date.now();
+    elapsedTimerRef.current = setInterval(() => {
+      setElapsed(conversationId, Math.floor((Date.now() - startTime) / 1000));
+    }, 1000);
+
+    // Placeholder assistant message
+    const assistantMsgId = (Date.now() + 1).toString();
+    queryClient.setQueryData(
+      QUERY_KEYS.messages(conversationId),
+      (old: any[] | undefined) => [...(old || []), {
+        id: assistantMsgId,
+        role: 'assistant',
+        content: '',
+        status: 'pending',
+      }]
+    );
+
+    try {
+      const streamOptions: ChatStreamOptions & { workspaceId: string } = {
+        workspaceId,
+        model: model === 'auto' ? undefined : model,
+        ragOnly: mode === 'rag_only',
+        llmOnly: mode === 'llm_only',
+        imageGenerationMode: false,
+        onProgress: (step, progress, message) => {
+          if (!streamedContentRef.current) {
+            setProgress(conversationId, { step, progress, message: message || `${step}... ${progress}%` });
+          }
+        },
+        onToken: (token) => {
+          clearProgress(conversationId);
+          streamedContentRef.current += token;
+          setStream(conversationId, streamedContentRef.current);
+          queryClient.setQueryData(
+            QUERY_KEYS.messages(conversationId),
+            (old: any[] | undefined) =>
+              old?.map(m => m.id === assistantMsgId ? { ...m, content: streamedContentRef.current } : m) || []
+          );
+        },
+        onMetadata: (metadata) => {
+          queryClient.setQueryData(
+            QUERY_KEYS.messages(conversationId),
+            (old: any[] | undefined) =>
+              old?.map(m => m.id === assistantMsgId ? {
+                ...m,
+                model: metadata.model || '',
+                citations: metadata.citations || [],
+              } : m) || []
+          );
+        },
+        onSaved: (messageId) => {
+          queryClient.setQueryData(
+            QUERY_KEYS.messages(conversationId),
+            (old: any[] | undefined) =>
+              old?.map(m => m.id === assistantMsgId ? { ...m, id: messageId, status: 'saved' } : m) || []
+          );
+        },
+        onError: (message) => {
+          queryClient.setQueryData(
+            QUERY_KEYS.messages(conversationId),
+            (old: any[] | undefined) =>
+              old?.map(m => m.id === assistantMsgId ? { ...m, content: `${t.chat?.errorPrefix || 'Lỗi'}: ${message}`, status: 'error' } : m) || []
+          );
+        },
+        onDone: () => {
+          // Stream complete
+        },
+        signal: streamController.signal,
+      };
+
+      await apiClient.sendMessageStream(conversationId, text, streamOptions);
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        console.error('Bubble stream error:', err);
+        queryClient.setQueryData(
+          QUERY_KEYS.messages(conversationId),
+          (old: any[] | undefined) =>
+            old?.map(m => m.id === assistantMsgId ? { ...m, content: `${t.chat?.errorPrefix || 'Lỗi'}: ${err.message}`, status: 'error' } : m) || []
+        );
+      }
+    } finally {
+      globalAbortControllers.delete(conversationId);
+      clearSending(conversationId);
+      clearStream(conversationId);
+      clearProgress(conversationId);
+      clearElapsed(conversationId);
+      if (elapsedTimerRef.current) {
+        clearInterval(elapsedTimerRef.current);
+        elapsedTimerRef.current = null;
+      }
+      // Invalidate to sync with server
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
+    }
+  }, [input, conversationId, workspaceId, isStreaming, model, mode, setSending, clearSending, setStream, clearStream, setProgress, clearProgress, setElapsed, clearElapsed, t]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  if (!isOpen || !conversationId) return null;
+
+  // Minimized state — compact bar
+  if (isMinimized) {
+    return (
+      <div
+        className="fixed bottom-6 right-6 z-[9999] flex items-center gap-2 rounded-2xl border border-border bg-card/95 backdrop-blur-md shadow-2xl px-4 py-2.5 cursor-pointer select-none transition-all duration-300 hover:shadow-3xl"
+        style={{ boxShadow: '0 20px 60px -12px rgba(0,0,0,0.25)' }}
+        onClick={() => toggleMinimize()}
+      >
+        <span className="text-sm">💬</span>
+        <span className="text-xs font-semibold text-foreground truncate max-w-[160px]">
+          {conversationTitle}
+        </span>
+        {isStreaming && (
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
+          </span>
+        )}
+        <button
+          onClick={(e) => { e.stopPropagation(); closeBubble(); }}
+          className="p-0.5 text-muted-foreground hover:text-destructive rounded transition"
+        >
+          <X className="w-3 h-3" />
+        </button>
+      </div>
+    );
+  }
+
+  // Full bubble
+  return (
+    <div
+      className="fixed bottom-6 right-6 z-[9999] flex flex-col rounded-2xl border border-border bg-card/95 backdrop-blur-md shadow-2xl overflow-hidden resize min-w-[320px] min-h-[300px] max-w-[520px] max-h-[600px]"
+      style={{
+        width: 400,
+        height: 480,
+        boxShadow: '0 25px 60px -12px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.05)',
+      }}
+    >
+      {/* ===== Header ===== */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-gradient-to-r from-primary/5 to-transparent flex-shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm">💬</span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold truncate text-foreground leading-tight">
+              {conversationTitle}
+            </p>
+            <p className="text-[9px] text-muted-foreground/70">
+              {mode === 'rag_only' ? `📚 ${t.chat?.modeRagOnly || 'Docs'}` : mode === 'llm_only' ? `🤖 ${t.chat?.modeLlmOnly || 'AI'}` : `🔄 ${t.chat?.modeHybrid || 'Hybrid'}`}
+              {model !== 'auto' && ` · ${model}`}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={toggleMinimize}
+            className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg transition hover:bg-muted"
+            title={t.chat?.minimize || 'Thu nhỏ'}
+          >
+            <Minus className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={closeBubble}
+            className="p-1.5 text-muted-foreground hover:text-destructive rounded-lg transition hover:bg-destructive/10"
+            title={t.common?.close || t.chat?.close || 'Đóng'}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* ===== Messages Area ===== */}
+      <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2.5 scrollbar-thin">
+        {messagesLoading && messages.length === 0 && (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+          </div>
+        )}
+
+        {!messagesLoading && messages.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-10 text-center">
+            <span className="text-2xl mb-2">💬</span>
+            <p className="text-xs text-muted-foreground">{t.chat?.startConversation || 'Bắt đầu trò chuyện...'}</p>
+          </div>
+        )}
+
+        {messages.map((msg) => (
+          <div
+            key={msg.id}
+            className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+          >
+            <div
+              className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-[12px] leading-relaxed ${
+                msg.role === 'user'
+                  ? 'bg-primary text-primary-foreground rounded-br-md'
+                  : 'bg-muted/60 text-foreground rounded-bl-md'
+              }`}
+            >
+              {msg.role === 'assistant' && msg.status === 'pending' && !msg.content ? (
+                <div className="flex items-center gap-1.5">
+                  {streamProgress ? (
+                    <span className="text-[10px] text-muted-foreground animate-pulse">
+                      {streamProgress.message || (t.chat?.thinking || 'Đang suy nghĩ...')}
+                    </span>
+                  ) : (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span className="text-[10px] text-muted-foreground">{t.chat?.thinking || 'Đang suy nghĩ...'}</span>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:m-0 [&_ul]:m-0 [&_ol]:m-0 [&_li]:m-0 text-[12px]">
+                  <MessageContent content={msg.content} />
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* ===== Input Area ===== */}
+      <div className="flex-shrink-0 border-t border-border bg-card/80 p-2.5">
+        <div className="flex items-end gap-1.5">
+          <VoiceMicButton
+            onTranscript={(text) => {
+              const finalVal = preVoiceInputRef.current ? `${preVoiceInputRef.current} ${text}` : text;
+              setInput(finalVal);
+              preVoiceInputRef.current = finalVal;
+            }}
+            onInterimTranscript={(text) => {
+              setInput(preVoiceInputRef.current ? `${preVoiceInputRef.current} ${text}` : text);
+            }}
+            disabled={isStreaming}
+            className="flex-shrink-0"
+          />
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              preVoiceInputRef.current = e.target.value;
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder={t.chat?.placeholderBubble || 'Nhập tin nhắn...'}
+            rows={1}
+            className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-[12px] outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition max-h-[80px] overflow-y-auto"
+            disabled={isStreaming}
+            style={{ minHeight: '36px' }}
+          />
+          {isStreaming ? (
+            <button
+              onClick={stopGeneration}
+              className="flex-shrink-0 p-2 rounded-xl bg-destructive/10 text-destructive hover:bg-destructive/20 transition"
+              title={t.chat?.stop || 'Dừng'}
+            >
+              <Square className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              onClick={handleSend}
+              disabled={!input.trim()}
+              className="flex-shrink-0 p-2 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              title={t.chat?.send || 'Gửi'}
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -38,7 +38,9 @@ class QueryIntent(str, Enum):
     CHITCHAT = "chitchat"
     DOCUMENT_QUERY = "document"
     IMAGE_GENERATION = "image_generation"
+    IMAGE_GENERATION_RAG = "image_generation_rag"
     CODE_GENERATION = "code_generation"
+    CONVERSATIONAL = "conversational"
 
 
 @dataclass
@@ -85,14 +87,18 @@ INTENT_CLASSIFICATION_PROMPT = """Classify the query into ONE category:
 - `greeting`: Greetings (hi, hello, xin chào)
 - `chitchat`: General chat NOT about documents below
 - `document`: Questions about topics in document categories below
-- `image_generation`: Create/draw images
+- `image_generation`: Create/draw general images (e.g. "vẽ con mèo", "create landscape")
+- `image_generation_rag`: Create/draw images based on concepts, facts, or figures from the documents/categories below (e.g. "draw a diagram of the model described in the documents", "tạo ảnh từ tài liệu")
 - `code_generation`: Write code
+- `conversational`: Questions asking about the ongoing conversation itself or asking the bot to recall what was just said (e.g., "bạn nhớ tôi vừa nói gì không", "tóm tắt nãy giờ", "chúng ta vừa nói chuyện gì", "summarize what we discussed")
 
 Document Categories: {document_context}
 
 Rules:
 - If query relates to any category above → `document`
 - If unrelated to all categories → `chitchat`
+- If query asks to generate an image from/based on documents or categories → `image_generation_rag`
+- If query asks to summarize or remember the chat history/conversation itself → `conversational`
 
 Output JSON only: {{"intent": "<type>", "response": "<if greeting/chitchat else null>"}}
 
@@ -106,6 +112,10 @@ INTENT_CLASSIFICATION_PROMPT_NO_DOCS = """Classify the query into ONE category:
 - `document`: Information lookup questions
 - `image_generation`: Create/draw images
 - `code_generation`: Write code
+- `conversational`: Questions asking about the ongoing conversation itself or asking the bot to recall what was just said (e.g., "bạn nhớ tôi vừa nói gì không", "tóm tắt nãy giờ", "chúng ta vừa nói chuyện gì", "summarize what we discussed")
+
+Rules:
+- If query asks to summarize or remember the chat history/conversation itself → `conversational`
 
 Output JSON only: {{"intent": "<type>", "response": "<if greeting/chitchat else null>"}}
 
@@ -214,6 +224,14 @@ class IntentDetector:
             )
         
         query = query.strip()
+        if self._is_obvious_chitchat(query):
+            return IntentResult(
+                intent=QueryIntent.CHITCHAT,
+                confidence=0.9,
+                reason="Deterministic chitchat/weather pattern",
+                should_search=False,
+                direct_response=None,
+            )
         
         # Layer 1: Semantic Router (nhanh, ~5-10ms)
         semantic_result = self._classify_by_semantic(query)
@@ -283,6 +301,29 @@ class IntentDetector:
             )
         
         query = query.strip()
+        if self._is_obvious_chitchat(query):
+            latency_ms = (time.time() - start_time) * 1000
+            self._metrics["latencies"].append(latency_ms)
+            self._metrics["provider_counts"]["semantic"] += 1
+            self._metrics["intent_counts"][QueryIntent.CHITCHAT.value] += 1
+            result = IntentResult(
+                intent=QueryIntent.CHITCHAT,
+                confidence=0.9,
+                reason="Deterministic chitchat/weather pattern",
+                should_search=False,
+            )
+            if use_cache:
+                await self._cache_result(query, result)
+            return IntentResultWithMetrics(
+                intent=result.intent,
+                confidence=result.confidence,
+                reason=result.reason,
+                should_search=result.should_search,
+                cache_hit=False,
+                latency_ms=latency_ms,
+                provider_used="semantic",
+                direct_response=result.direct_response,
+            )
         
         # Bước 1: Kiểm tra cache
         if use_cache:
@@ -401,8 +442,8 @@ class IntentDetector:
             should_search=True,
         )
         
-        if use_cache:
-            await self._cache_result(query, fallback_result)
+        # Do NOT cache low-confidence fallback — prevents stale misclassification
+        # (e.g. caching 'document' for an image generation query that failed LLM classification)
         
         return IntentResultWithMetrics(
             intent=fallback_result.intent,
@@ -427,6 +468,20 @@ class IntentDetector:
             })
         except Exception as e:
             logger.debug(f"Failed to cache intent result: {e}")
+
+    def _is_obvious_chitchat(self, query: str) -> bool:
+        """Fast deterministic guard for common non-document casual queries."""
+        q = (query or "").lower()
+        chitchat_patterns = [
+            r"\bthời tiết\b",
+            r"\bthoi tiet\b",
+            r"\bweather\b",
+            r"\bhôm nay.*thế nào\b",
+            r"\bhom nay.*the nao\b",
+            r"\bhow are you\b",
+            r"\bwhat'?s up\b",
+        ]
+        return any(re.search(pattern, q) for pattern in chitchat_patterns)
     
     def get_metrics(self) -> IntentMetrics:
         """
@@ -474,6 +529,25 @@ class IntentDetector:
         if not self._router:
             return None
         
+        # ── Keyword pre-check for high-confidence patterns ──
+        # These are unambiguous Vietnamese/English signals that skip embedding
+        q_lower = query.lower()
+        IMAGE_KEYWORDS = [
+            "tạo ảnh", "vẽ ảnh", "sinh ảnh", "tạo hình ảnh",
+            "vẽ cho tôi", "hãy vẽ", "vẽ hình", "tạo tranh",
+            "generate image", "create image", "draw a", "draw me",
+            "make an image", "generate a photo", "create a picture",
+        ]
+        for kw in IMAGE_KEYWORDS:
+            if kw in q_lower:
+                return IntentResult(
+                    intent=QueryIntent.IMAGE_GENERATION,
+                    confidence=0.95,
+                    reason=f"Keyword match: '{kw}'",
+                    should_search=False,
+                    suggested_model="gemini-2.0-flash-exp",
+                )
+        
         match = self._router.classify(query)
         if not match:
             return None
@@ -507,6 +581,12 @@ class IntentDetector:
             "document_query": (
                 QueryIntent.DOCUMENT_QUERY,
                 True,
+                None,
+                None,
+            ),
+            "conversational": (
+                QueryIntent.CONVERSATIONAL,
+                False,
                 None,
                 None,
             ),
@@ -667,7 +747,9 @@ class IntentDetector:
                 "chitchat": (QueryIntent.CHITCHAT, False, None),
                 "document": (QueryIntent.DOCUMENT_QUERY, True, None),
                 "image_generation": (QueryIntent.IMAGE_GENERATION, False, "gemini-2.0-flash-exp"),
+                "image_generation_rag": (QueryIntent.IMAGE_GENERATION_RAG, True, "gemini-2.0-flash-exp"),
                 "code_generation": (QueryIntent.CODE_GENERATION, False, "claude-sonnet-4-5"),
+                "conversational": (QueryIntent.CONVERSATIONAL, False, None),
             }
             
             if intent_str in intent_map:

@@ -74,7 +74,7 @@ class MemifyService:
         """Lazy load AI provider for LLM inference."""
         if self._ai_provider is None:
             try:
-                from app.services.core.ai_provider import AIProviderManager
+                from app.services.infrastructure.ai_providers.manager import AIProviderManager
                 self._ai_provider = AIProviderManager()
             except ImportError as e:
                 logger.warning(f"AIProviderManager not available: {e}")
@@ -311,17 +311,9 @@ Facts:
 
 Write a single sentence summary:"""
 
-            providers = ai._get_available_providers()
-            if not providers:
-                return f"{category.title()} context: " + "; ".join(facts[:3])
-            
-            provider = ai.providers.get(providers[0])
-            if not provider:
-                return f"{category.title()} context: " + "; ".join(facts[:3])
-            
-            response = await provider.chat_completion([
+            response, _provider, _model = await ai.generate_completion([
                 {"role": "user", "content": prompt}
-            ])
+            ], max_tokens=200, temperature=0.2)
             
             return response.strip()
             

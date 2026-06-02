@@ -299,6 +299,10 @@ class Settings(BaseSettings):
     GEMINI_PRO_MODEL: str = Field(default="gemini-2.5-pro", description="Gemini Pro model")
     GEMINI_BASE_URL: str = Field(default="https://generativelanguage.googleapis.com/v1beta", description="Gemini API base URL")
     
+    # Cloud Code settings (FREE Claude/Gemini via OAuth accounts)
+    CLOUDCODE_MODEL: str = Field(default="gemini-2.5-flash", description="Cloud Code default model")
+    CLOUDCODE_VISION_MODEL: str = Field(default="gemini-2.5-flash", description="Cloud Code default vision model")
+    
     # ==========================================================================
     # IMAGE GENERATION PROVIDERS (FREE TIERS)
     # ==========================================================================
@@ -397,6 +401,12 @@ class Settings(BaseSettings):
         default=True,
         description="Restrict timeline to same document as anchor chunk"
     )
+    
+    # Image Generation Actual Models
+    TOGETHER_IMAGE_MODEL: str = Field(default="black-forest-labs/FLUX.1-schnell-Free", description="Together.ai image model name")
+    HUGGINGFACE_IMAGE_MODEL: str = Field(default="stabilityai/stable-diffusion-xl-base-1.0", description="Hugging Face image model name")
+    STABILITY_IMAGE_MODEL: str = Field(default="stable-diffusion-v1-6", description="Stability AI image model name")
+    GEMINI_IMAGE_MODEL: str = Field(default="imagen-3.0-generate-002", description="Gemini image model name")
     
     class Config:
         env_file = ".env"

@@ -18,6 +18,7 @@ Thư mục này chứa các file PlantUML mô tả chi tiết kiến trúc và w
 
 | File | Description |
 |------|-------------|
+| [chat_modes_matrix.md](./chat_modes_matrix.md) | Ma trận cấu hình các chế độ chat (RAG-only, Hybrid, LLM-only) |
 | [chat_workflow.puml](./chat_workflow.puml) | Complete chat flow với 11 phases và annotations |
 | [rag_orchestration.puml](./rag_orchestration.puml) | RAG pipeline: Query Rewriting → Hybrid Search → Rerank → LLM |
 | [memori_workflow.puml](./memori_workflow.puml) | Memory system: Short-term + Long-term + Fact Extraction |

@@ -8,12 +8,20 @@ export interface Message {
     content: string;
     citations?: any[];
     model?: string;
+    displayModel?: string;
     latencyMs?: number;
     tokenUsage?: { prompt: number; completion: number };
     contextStats?: any;
     isImageResponse?: boolean;
     images?: string[];
     mode?: string;
+    status?: 'pending' | 'saved' | 'error';
+    paragraphCitations?: Record<string, number[]>;
+    createdAt?: string;
+    attachedImage?: string;
+    messageMetadata?: Record<string, any>;
+    quality?: Record<string, any>;
+    qualityWarnings?: any[];
 }
 
 interface NormalizedMessage {
@@ -23,10 +31,19 @@ interface NormalizedMessage {
     content: string;
     createdAt: string;
     model?: string;
+    displayModel?: string;
     latencyMs?: number;
     tokenUsage?: { prompt: number; completion: number };
     citations?: any[];
     contextStats?: any;
+    paragraphCitations?: Record<string, number[]>;
+    images?: string[];
+    isImageResponse?: boolean;
+    attachedImage?: string;
+    messageMetadata?: Record<string, any>;
+    mode?: string;
+    quality?: Record<string, any>;
+    qualityWarnings?: any[];
 }
 
 /**
@@ -39,7 +56,8 @@ export function useMessages(conversationId: string | null) {
     // Get from localStorage for initial data
     const getStoredMessages = (convId: string): Message[] | undefined => {
         try {
-            const stored = localStorage.getItem(`messages_${convId}`);
+            const key = convId === 'llm_only' ? 'messages_llm_only' : `messages_${convId}`;
+            const stored = localStorage.getItem(key);
             return stored ? JSON.parse(stored) : undefined;
         } catch {
             return undefined;
@@ -49,7 +67,8 @@ export function useMessages(conversationId: string | null) {
     // Save to localStorage
     const saveToStorage = (convId: string, messages: Message[]) => {
         try {
-            localStorage.setItem(`messages_${convId}`, JSON.stringify(messages));
+            const key = convId === 'llm_only' ? 'messages_llm_only' : `messages_${convId}`;
+            localStorage.setItem(key, JSON.stringify(messages));
         } catch (e) {
             console.warn('Failed to save messages to localStorage:', e);
         }
@@ -58,58 +77,109 @@ export function useMessages(conversationId: string | null) {
     const query = useQuery({
         queryKey: QUERY_KEYS.messages(conversationId || ''),
         queryFn: async (): Promise<Message[]> => {
-            if (!conversationId) return [];
-            const msgs = await apiClient.getMessages(conversationId);
+            if (!conversationId) {
+                return getStoredMessages('llm_only') || [];
+            }
+            const msgs = await apiClient.getMessages(conversationId, { includeCitations: true });
             const mapped = msgs.map((m: NormalizedMessage) => ({
                 id: m.id,
                 role: m.role,
                 content: m.content,
                 citations: m.citations,
                 model: m.model,
+                displayModel: m.displayModel,
                 latencyMs: m.latencyMs,
                 tokenUsage: m.tokenUsage,
                 contextStats: m.contextStats,
+                paragraphCitations: m.paragraphCitations,
+                createdAt: m.createdAt,
+                images: m.images,
+                isImageResponse: m.isImageResponse,
+                attachedImage: m.attachedImage,
+                messageMetadata: m.messageMetadata,
+                mode: m.mode,
+                quality: m.quality,
+                qualityWarnings: m.qualityWarnings,
             }));
+            const cached = queryClient.getQueryData<Message[]>(QUERY_KEYS.messages(conversationId)) || [];
+            for (const serverMessage of mapped) {
+                const localMatch = cached.find((message) =>
+                    message.id === serverMessage.id || isSameMessage(serverMessage, message)
+                );
+                if (localMatch?.displayModel) {
+                    serverMessage.displayModel = localMatch.displayModel;
+                }
+            }
+            const optimistic = cached.filter((message) =>
+                (
+                    String(message.id).startsWith('temp-') ||
+                    message.status === 'pending' ||
+                    Boolean(message.paragraphCitations && Object.keys(message.paragraphCitations).length > 0) ||
+                    !mapped.some((serverMessage) => serverMessage.id === message.id)
+                ) &&
+                (
+                    Boolean(message.paragraphCitations && Object.keys(message.paragraphCitations).length > 0) ||
+                    !mapped.some((serverMessage) => isSameMessage(serverMessage, message))
+                )
+            );
+            const merged = mergeMessages(mapped, optimistic);
             // Save to localStorage for offline access
-            saveToStorage(conversationId, mapped);
-            return mapped;
+            saveToStorage(conversationId, merged);
+            return merged;
         },
-        enabled: !!conversationId,
+        enabled: true,
         // Use localStorage data as initial placeholder for instant display
-        placeholderData: () => conversationId ? getStoredMessages(conversationId) : undefined,
+        placeholderData: () => getStoredMessages(conversationId || 'llm_only'),
+        staleTime: 30_000,
+        gcTime: 10 * 60_000,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false,
     });
 
     // Optimistic update: add message to cache before API response
     const addOptimisticMessage = (message: Message) => {
+        const key = conversationId || '';
         queryClient.setQueryData(
-            QUERY_KEYS.messages(conversationId || ''),
-            (old: Message[] | undefined) => [...(old || []), message]
+            QUERY_KEYS.messages(key),
+            (old: Message[] | undefined) => {
+                const merged = [...(old || []), message];
+                saveToStorage(conversationId || 'llm_only', merged);
+                return merged;
+            }
         );
     };
 
     // Update a message in cache (e.g., streaming content)
     const updateMessage = (messageId: string, updates: Partial<Message>) => {
+        const key = conversationId || '';
         queryClient.setQueryData(
-            QUERY_KEYS.messages(conversationId || ''),
-            (old: Message[] | undefined) =>
-                old?.map(m => m.id === messageId ? { ...m, ...updates } : m) || []
+            QUERY_KEYS.messages(key),
+            (old: Message[] | undefined) => {
+                const merged = old?.map(m => m.id === messageId ? { ...m, ...updates } : m) || [];
+                saveToStorage(conversationId || 'llm_only', merged);
+                return merged;
+            }
         );
     };
 
     // Replace all messages (after final API response)
     const setMessages = (messages: Message[]) => {
+        const key = conversationId || '';
         queryClient.setQueryData(
-            QUERY_KEYS.messages(conversationId || ''),
+            QUERY_KEYS.messages(key),
             messages
         );
+        saveToStorage(conversationId || 'llm_only', messages);
     };
 
     // Clear messages from cache
     const clearMessages = () => {
+        const key = conversationId || '';
         queryClient.setQueryData(
-            QUERY_KEYS.messages(conversationId || ''),
+            QUERY_KEYS.messages(key),
             []
         );
+        localStorage.removeItem(conversationId ? `messages_${conversationId}` : 'messages_llm_only');
     };
 
     // Invalidate cache to force refetch
@@ -132,4 +202,44 @@ export function useMessages(conversationId: string | null) {
         clearMessages,
         invalidate,
     };
+}
+
+function mergeMessages(serverMessages: Message[], localMessages: Message[]): Message[] {
+    const result = [...serverMessages];
+    for (const local of localMessages) {
+        const sameIdIndex = result.findIndex((message) => message.id === local.id);
+        if (sameIdIndex >= 0) {
+            result[sameIdIndex] = {
+                ...result[sameIdIndex],
+                paragraphCitations: result[sameIdIndex].paragraphCitations || local.paragraphCitations,
+                citations: result[sameIdIndex].citations?.length ? result[sameIdIndex].citations : local.citations,
+                status: result[sameIdIndex].status || local.status,
+                displayModel: result[sameIdIndex].displayModel || local.displayModel,
+            };
+        } else if (!result.some((message) => isSameMessage(message, local))) {
+            result.push(local);
+        }
+    }
+    return result.sort((a, b) => getMessageTime(a) - getMessageTime(b));
+}
+
+function isSameMessage(a: Message, b: Message): boolean {
+    return a.role === b.role && normalizeContent(a.content) === normalizeContent(b.content);
+}
+
+function normalizeContent(content: string): string {
+    return content.replace(/\s+/g, ' ').trim();
+}
+
+function getMessageTime(message: Message): number {
+    if (message.createdAt) {
+        const time = Date.parse(message.createdAt);
+        if (!Number.isNaN(time)) return time;
+    }
+    if (message.id && String(message.id).startsWith('temp-')) {
+        const timestamp = Number(String(message.id).substring(5));
+        if (Number.isFinite(timestamp)) return timestamp;
+    }
+    const numericId = Number(message.id);
+    return Number.isFinite(numericId) ? numericId : 0;
 }

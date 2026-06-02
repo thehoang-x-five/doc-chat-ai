@@ -4,6 +4,10 @@ This document contains an exhaustive list of all source files and their exported
 
 ## ?? Backend (Python)
 
+### server\tests\chat_flow_contract.py
+- **Standalone Functions:**
+  - read, between, test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint, test_backend_direct_endpoint_removed_from_chat_api_and_schema, test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id, test_cache_key_is_privacy_safe_and_mode_scoped, test_cache_hit_runs_output_safety_before_metadata, test_synthetic_graph_citation_ids_are_not_persisted_to_db, test_request_and_runtime_message_metadata_fields_are_persisted, test_empty_document_filter_only_blocks_rag_only, test_llm_only_skips_function_calling_and_uses_only_history_summary_context, test_function_registry_is_not_used_inside_chat_pipeline, test_image_generation_policy_blocks_normal_mode_and_rag_only, test_image_generation_mode_must_bypass_tool_layer_before_generation, test_rag_pipeline_contains_required_backbone_steps, test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only
+
 ### server\app\api\deps.py
 - **Standalone Functions:**
   - get_redis, get_current_user, get_current_user_optional, get_storage_path, get_max_file_size, resolve_workspace_id, get_workspace_id
@@ -18,7 +22,7 @@ This document contains an exhaustive list of all source files and their exported
   - SaveApiKeyRequest
   - TestApiKeyResponse
 - **Standalone Functions:**
-  - get_api_keys, save_api_key, delete_api_key, test_api_key, _test_provider_key, get_user_api_key
+  - get_api_keys, save_api_key, delete_api_key, test_api_key, _split_configured_keys, _join_config_keys, _merge_new_keys_first, _test_provider_key, get_user_api_key
 
 ### server\app\api\v1\auth.py
 - **Standalone Functions:**
@@ -36,7 +40,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\api\v1\chat.py
 - **Standalone Functions:**
-  - _check_rate_limit, _release_stream, check_workspace_access, get_conversation_message_count, create_conversation, list_conversations, get_conversation, update_conversation, delete_conversation, get_messages, get_message_citations, send_message, stateless_query, stream_query, orchestrated_query, direct_chat, get_conversation_stats
+  - _check_rate_limit, _release_stream, check_workspace_access, get_conversation_message_count, create_conversation, list_conversations, get_conversation, update_conversation, delete_conversation, get_messages, get_message_citations, edit_message_and_reprocess, send_message, stream_query, get_conversation_stats, toggle_pin_conversation, toggle_archive_conversation, update_conversation_note
 
 ### server\app\api\v1\cloudcode.py
 - **Classes:**
@@ -188,6 +192,63 @@ This document contains an exhaustive list of all source files and their exported
   - DocumentListResponse
   - DocumentStatsResponse
   - StorageUsageResponse
+
+### server\app\api\v1\models.py
+- **Classes:**
+  - ModelInfo
+  - ModelsListResponse
+- **Standalone Functions:**
+  - list_all_models, list_available_models, list_models_by_provider, list_models_by_type
+
+### server\app\api\v1\oauth.py
+- **Classes:**
+  - OAuthCallbackResponse
+- **Standalone Functions:**
+  - google_login, google_callback, list_accounts
+
+### server\app\api\v1\ocr.py
+- **Standalone Functions:**
+  - extract_ocr, get_ocr_status
+
+### server\app\api\v1\process.py
+- **Classes:**
+  - DocumentCanceledError
+- **Standalone Functions:**
+  - _check_canceled, process_document_sync, process_all_pending, process_document
+
+### server\app\api\v1\providers.py
+- **Classes:**
+  - AccountDetailResponse
+  - ProviderStatsResponse
+  - CloudCodeAccountResponse
+- **Standalone Functions:**
+  - get_provider_statistics, list_provider_accounts, enable_account, disable_account, list_cloudcode_accounts, get_cloudcode_statistics, get_cloudcode_available_models
+
+### server\app\api\v1\rag.py
+- **Standalone Functions:**
+  - ingest_document, query_rag, get_rag_status
+
+### server\app\api\v1\search.py
+- **Classes:**
+  - ChunkIndex
+  - SearchQueryParams (Methods: validate_query, validate_limit)
+  - TimelineItemSchema
+  - ChunkDetail
+  - GetDetailsRequest
+- **Standalone Functions:**
+  - search_index, get_timeline, get_details
+
+### server\app\api\v1\summarize.py
+- **Standalone Functions:**
+  - create_summary, list_summaries, get_summary, delete_summary
+
+### server\app\api\v1\tools.py
+- **Classes:**
+  - DocumentCountResponse
+  - DocumentListItem
+  - DocumentListResponse
+  - DocumentStatsResponse
+  - StorageUsageResponse
   - ChatStatsResponse
   - MostCitedDocument
   - MostCitedResponse
@@ -197,6 +258,12 @@ This document contains an exhaustive list of all source files and their exported
 ### server\app\api\v1\workspaces.py
 - **Standalone Functions:**
   - create_workspace, list_workspaces, get_workspace, update_workspace, delete_workspace, add_member, remove_member, update_member_role, list_members, create_presigned_upload_url, upload_document_to_workspace, list_workspace_documents
+
+### server\app\api\v1\voice.py
+- **Classes:**
+  - TranscriptionResponse
+- **Standalone Functions:**
+  - _get_model, transcribe_audio, voice_status
 
 ### server\app\core\config.py
 - **Classes:**
@@ -280,6 +347,9 @@ This document contains an exhaustive list of all source files and their exported
   - ExtractionResult
   - ConversationSummary
   - Summary
+- **Schema Notes:**
+  - Message uses JSONB `metadata` via `message_metadata` for per-message request/runtime metadata (mode, image_generation_mode, model_requested/model_used, citations/tool/quality/cache trace fields).
+  - Migration: `server\alembic\versions\add_message_metadata.py` adds `messages.metadata`.
   - FunctionCallLog
   - FunctionCallStatus
   - MemoriEntity
@@ -441,12 +511,7 @@ This document contains an exhaustive list of all source files and their exported
   - MessageResponse
   - MessageListResponse
   - SendMessageResponse
-  - StatelessQueryRequest
-  - DirectChatRequest
-  - DirectChatResponse
-  - StatelessQueryCitation
-  - PolicyEvaluationResponse
-  - StatelessQueryResponse
+  - ChatStreamRequest
   - ConversationStatsResponse
 
 ### server\app\schemas\common.py
@@ -565,7 +630,7 @@ This document contains an exhaustive list of all source files and their exported
   - AccountStatus
   - ModelQuota (Methods: update_usage, is_low)
   - KeyStatus (Methods: is_available, overall_quota_percentage, mark_error, mark_success)
-  - APIKeyManager (Methods: __init__, _load_keys, _parse_keys, get_key, get_best_key, mark_success, mark_error, get_stats, get_account_details)
+  - APIKeyManager (Methods: __init__, _load_keys, _parse_keys, _get_user_keys_for_request, get_key, get_best_key, mark_success, mark_error, get_stats, get_account_details)
 - **Standalone Functions:**
   - get_key_manager
 
@@ -593,7 +658,7 @@ This document contains an exhaustive list of all source files and their exported
   - ProgressData
   - TokenData
   - MetadataData
-  - ChatPipeline (Methods: __init__, cancel)
+  - ChatPipeline (Methods: __init__, cancel, _emit_saved_and_schedule_summary, _create_rolling_summary_background, _build_dedup_cache_query, _collect_output_safety_warnings, _with_output_safety, _filter_persistable_citations, _normalize_metadata_value, _chat_mode, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_with_context, _safe_background_task, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
 
 ### server\app\services\conversation\conversation_service.py
 - **Classes:**
@@ -615,7 +680,7 @@ This document contains an exhaustive list of all source files and their exported
   - IntentResult
   - IntentResultWithMetrics
   - IntentMetrics
-  - IntentDetector (Methods: __init__, set_category_context, set_category_context_string, set_document_context, get_metrics, add_vietnamese_patterns, _classify_by_semantic, _build_classification_prompt, _parse_llm_response)
+  - IntentDetector (Methods: __init__, set_category_context, set_category_context_string, set_document_context, get_metrics, add_vietnamese_patterns, _is_obvious_chitchat, _classify_by_semantic, _build_classification_prompt, _parse_llm_response)
 - **Standalone Functions:**
   - get_intent_detector
 
@@ -631,6 +696,12 @@ This document contains an exhaustive list of all source files and their exported
   - MemoryEntry
   - ConversationMemory (Methods: to_context_string)
   - MemoryManager (Methods: __init__, _estimate_tokens, _get_nlp_model, _get_embedder, deduplicate_facts, prune_memory, _score_with_heuristics, truncate_to_budget)
+
+### server\app\services\conversation\rolling_summary_service.py
+- **Classes:**
+  - SummaryVersion
+  - RollingSummaryContext (Methods: to_context_string)
+  - RollingSummaryService (Methods: __init__, _estimate_tokens, _get_llm_provider, should_create_new_version, create_new_version, get_summary_context, _get_latest_summary, _rank_old_summaries, _semantic_scores, _cosine_similarity, _build_prompt, _lexical_similarity, _terms)
 
 ### server\app\services\conversation\parallel_executor.py
 - **Classes:**
@@ -678,7 +749,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\services\core\rag\service.py
 - **Classes:**
-  - RAGService (Methods: __new__, __init__)
+  - RAGService (Methods: __new__, __init__, get_instance, query, query_stream, graph_query, _generate_answer_with_fallback)
 
 ### server\app\services\core\rag\types.py
 - **Classes:**
@@ -696,7 +767,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\services\core\reranker_service.py
 - **Classes:**
-  - RerankerService (Methods: __init__, _load_model)
+  - RerankerService (Methods: __init__, _load_model, rerank, rerank_with_metadata, is_available)
 - **Standalone Functions:**
   - get_reranker_service
 
@@ -814,7 +885,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\services\infrastructure\ai_providers\manager.py
 - **Classes:**
-  - AIProviderManager (Methods: __init__, _load_providers, _create_provider, get_specific_provider, _create_enhancement_prompt, _create_vision_prompt, _detect_improvements, _get_available_providers, _mark_provider_quota_exceeded, _mark_provider_rate_limited, _mark_provider_error, get_active_provider)
+  - AIProviderManager (Methods: __init__, _load_providers, _create_provider, _get_provider_for_request, enhance_text, get_specific_provider, generate_completion, stream_chat_completion, _create_enhancement_prompt, _create_vision_prompt, _detect_improvements, _get_available_providers, _mark_provider_quota_exceeded, _mark_provider_rate_limited, _mark_provider_error, _periodic_health_check, get_provider_status, get_active_provider, close)
 
 ### server\app\services\infrastructure\ai_providers\ollama.py
 - **Classes:**
@@ -921,7 +992,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\services\memori\manager_service.py
 - **Classes:**
-  - MemoriManager (Methods: __init__, format_recalled_facts)
+  - MemoriManager (Methods: __init__, add_facts, add_semantic_triples, get_knowledge_graph, _has_explicit_negative_preference, _sanitize_extracted_triples, _extract_triples_from_facts, format_recalled_facts)
 
 ### server\app\services\memori\memify_service.py
 - **Classes:**
@@ -1360,7 +1431,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\services\tools\function_calling_service.py
 - **Classes:**
-  - FunctionCallingService (Methods: __init__)
+  - FunctionCallingService (Methods: __init__, _select_tool_call, should_use_function_calling, process_question)
 - **Standalone Functions:**
   - _llm_confirm_tool_use, _workspace_allows_tools
 
@@ -1373,7 +1444,7 @@ This document contains an exhaustive list of all source files and their exported
   - FunctionCallResult
   - FunctionRegistry (Methods: __init__, register, register_decorator, unregister, get_function, list_functions, get_schemas_for_provider, _add_to_history, get_call_history, clear_history)
 - **Standalone Functions:**
-  - get_function_registry, register_builtin_functions, _builtin_search_documents, _builtin_get_document_info, _builtin_calculate, _builtin_get_current_time, _builtin_format_text
+  - get_function_registry, register_builtin_functions, _builtin_calculate, _builtin_get_current_time, _builtin_format_text
 
 ### server\app\services\tools\tools_service_v2.py
 - **Classes:**
@@ -1382,9 +1453,15 @@ This document contains an exhaustive list of all source files and their exported
   - ListDocumentsInput
   - DocumentInfo
   - ListDocumentsOutput
-  - ToolsServiceV2 (Methods: __init__, _get_models)
+  - SearchDocumentsInput
+  - GetDocumentInfoInput
+  - GetDocumentChunksInput
+  - SearchDocumentContentInput
+  - RecentDocumentsInput
+  - DocumentStatsInput
+  - ToolsServiceV2 (Methods: __init__, _get_models, _count_chunks_for_document, _document_to_info, _find_document, count_documents, list_documents, search_documents, get_document_info, get_recent_documents, get_document_stats, get_document_chunks, search_document_content)
 - **Standalone Functions:**
-  - get_tools_definitions, execute_tool
+  - get_tools_definitions, format_tool_answer, execute_tool
 
 ### server\app\storage\object_store.py
 - **Classes:**
@@ -1431,9 +1508,30 @@ This document contains an exhaustive list of all source files and their exported
 - **Exports (Components/Functions/Stores):**
   - ProtectedRoute
 
+
+### frontend\src\components\common\ImageLightbox.tsx
+- **Exports (Components/Functions/Stores):**
+  - ImageLightbox (Props: isOpen, imageUrl, alt, onClose. Features: scroll-to-zoom, drag-to-pan, double-click toggle zoom, toolbar with zoom-in/out/reset/close, Escape key)
+
 ### frontend\src\components\chat\CitationNote.tsx
 - **Exports (Components/Functions/Stores):**
   - MessageActions, FeedbackButtons, CitationNote
+
+### frontend\src\components\chat\CitationModal.tsx
+- **Exports (Components/Functions/Stores):**
+  - CitationModal
+
+### frontend\src\components\chat\CollapsibleCitations.tsx
+- **Exports (Components/Functions/Stores):**
+  - CollapsibleCitations
+
+### frontend\src\components\chat\InlineCitation.tsx
+- **Exports (Components/Functions/Stores):**
+  - InlineCitation
+
+### frontend\src\components\chat\MessageContent.tsx
+- **Exports (Components/Functions/Stores):**
+  - MessageContent
 
 ### frontend\src\components\chat\TokenUsageDisplay.tsx
 - **Exports (Components/Functions/Stores):**
@@ -1489,7 +1587,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### frontend\src\lib\api.ts
 - **Exports (Components/Functions/Stores):**
-  - getKnowledgeGraph, startAsyncOcrJob, getSummaries, pollJobStatus, exportExtractionResults, batchExtractData, convertTextToFile, cleanupFacts, readTextFile, getExtractionTemplates, getExtractionResult, createExtractionTemplate, getSummary, deleteSummary, apiClient, updateExtractionTemplate, api, createBatchJobs, getMemoryStats, addFacts, deleteFact, getExtractionTemplate, recallFacts, getJobs, uploadAndExtractText, deleteExtractionTemplate, getExtractionResults, createSummary, addTriples, createBatchJobsWithBackend, extractData
+  - ChatStreamOptions, getKnowledgeGraph, startAsyncOcrJob, getSummaries, pollJobStatus, exportExtractionResults, batchExtractData, convertTextToFile, cleanupFacts, readTextFile, getExtractionTemplates, getExtractionResult, createExtractionTemplate, getSummary, deleteSummary, apiClient, updateExtractionTemplate, api, createBatchJobs, getMemoryStats, addFacts, deleteFact, getExtractionTemplate, recallFacts, getJobs, uploadAndExtractText, deleteExtractionTemplate, getExtractionResults, createSummary, addTriples, createBatchJobsWithBackend, extractData, searchIndex, searchChatHistory
 
 ### frontend\src\lib\auth.tsx
 - **Exports (Components/Functions/Stores):**
@@ -1579,7 +1677,34 @@ This document contains an exhaustive list of all source files and their exported
 - **Exports (Components/Functions/Stores):**
   - ALLOWED_TYPES, MAX_FILE_SIZE, ALLOWED_EXTENSIONS
 
+### frontend\src\utils\citationParser.ts
+- **Exports (Components/Functions/Stores):**
+  - Citation, ParsedCitation, ParseResult, normalizeCitation, normalizeCitations, stripGeneratedReferenceSection, parseCitations, groupCitationsByDocument, formatRelevance, getRelevanceColor, truncateText
+
 ### frontend\src\utils\file.ts
 - **Exports (Components/Functions/Stores):**
   - findMatches, formatBytes, downloadBlob, validateFile, isPdfFile, revokeObjectUrl, isImageFile, createObjectUrl, readFileAsText, getFileExtension, generateId
 
+### frontend\src\hooks\useVoiceRecorder.ts
+- **Exports (Components/Functions/Stores):**
+  - useVoiceRecorder
+
+### frontend\src\components\chat\VoiceMicButton.tsx
+- **Exports (Components/Functions/Stores):**
+  - VoiceMicButton
+
+### frontend\src\components\chat\SpeakerButton.tsx
+- **Exports (Components/Functions/Stores):**
+  - SpeakerButton, stripMarkdown, detectLanguage
+
+### frontend\src\components\chat\FloatingChatBubble.tsx
+- **Exports (Components/Functions/Stores):**
+  - FloatingChatBubble
+
+### frontend\src\stores\bubbleStore.ts
+- **Exports (Components/Functions/Stores):**
+  - BubbleMode, useBubbleStore
+
+### frontend\src\stores\chatStore.ts
+- **Exports (Components/Functions/Stores):**
+  - ChatProgress, globalAbortControllers, useChatStore

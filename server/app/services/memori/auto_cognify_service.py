@@ -53,7 +53,7 @@ class AutoCognifyService:
         """Lazy load AI provider for LLM extraction."""
         if self._ai_provider is None:
             try:
-                from app.services.core.ai_provider import AIProviderManager
+                from app.services.infrastructure.ai_providers.manager import AIProviderManager
                 self._ai_provider = AIProviderManager()
             except ImportError as e:
                 logger.warning(f"AIProviderManager not available: {e}")
@@ -163,19 +163,10 @@ Example: ["User's name is John", "User works as a developer", "User prefers Pyth
 
 If no important facts found, return: []"""
 
-            # Get available provider
-            providers = ai._get_available_providers()
-            if not providers:
-                return []
-            
-            provider = ai.providers.get(providers[0])
-            if not provider:
-                return []
-            
-            response = await provider.chat_completion([
+            response, _provider, _model = await ai.generate_completion([
                 {"role": "system", "content": "You extract facts from messages. Return only JSON array."},
                 {"role": "user", "content": prompt}
-            ])
+            ], max_tokens=500, temperature=0.1)
             
             # Parse JSON response
             import json

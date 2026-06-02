@@ -225,8 +225,7 @@ class RAGService:
             # Orhcestrator returns specific result object
             # We need to extract info
             
-            # _orchestrated_query in original file returned a dict with "result", "patterns", "strategy"
-            # But here `orchestrate` returns `OrchestrationResult`
+            # The orchestrator returns an OrchestrationResult for the main RAG flow.
             
             final_result = result_obj.final_result
             executed_patterns = result_obj.patterns_executed
@@ -350,6 +349,42 @@ class RAGService:
         except Exception as e:
             logger.error(f"Graph query failed: {e}")
             return ""
+
+    async def _generate_answer_with_fallback(
+        self,
+        question: str,
+        context: str = "",
+        max_tokens: int = 1024,
+        **kwargs,
+    ) -> tuple[str, str, str]:
+        """
+        Backward-compatible direct LLM helper for Memori extraction services.
+
+        Older Memori modules use this helper for structured JSON extraction where
+        running the full RAG query pipeline is unnecessary.
+        """
+        await self._ensure_valid_session()
+
+        if not self._ai_manager:
+            self._ai_manager = AIProviderManager()
+
+        messages = [
+            {
+                "role": "system",
+                "content": "You are a precise information extraction assistant. Return only the requested structured output.",
+            },
+            {
+                "role": "user",
+                "content": f"CONTEXT:\n{context}\n\nREQUEST:\n{question}" if context else question,
+            },
+        ]
+
+        return await self._ai_manager.generate_completion(
+            messages=messages,
+            max_tokens=max_tokens,
+            temperature=kwargs.pop("temperature", 0.1),
+            **kwargs,
+        )
 
     # =========================================================================
     # Pattern-Specific Facades (Backward Compatibility)

@@ -64,6 +64,10 @@ class ImageGenerationService:
     
     def __init__(self):
         self.key_manager = get_key_manager()
+        # Build API URLs dynamically from settings to allow .env configuration
+        self.HUGGINGFACE_API_URL = f"https://api-inference.huggingface.co/models/{settings.HUGGINGFACE_IMAGE_MODEL}"
+        self.STABILITY_API_URL = f"https://api.stability.ai/v1/generation/{settings.STABILITY_IMAGE_MODEL}/text-to-image"
+        self.GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_IMAGE_MODEL}:generateContent"
     
     def _get_dimensions(self, aspect_ratio: str) -> tuple:
         """Chuyển đổi tỷ lệ khung hình sang chiều rộng/chiều cao."""
@@ -83,6 +87,7 @@ class ImageGenerationService:
         aspect_ratio: str = "1:1",
         negative_prompt: Optional[str] = None,
         preferred_provider: Optional[str] = None,
+        model: Optional[str] = None,
     ) -> ImageGenerationResult:
         """
         Tạo ảnh từ mô tả văn bản sử dụng nhà cung cấp tốt nhất có sẵn.
@@ -93,6 +98,7 @@ class ImageGenerationService:
             aspect_ratio: Tỷ lệ khung hình (1:1, 3:4, 4:3, 9:16, 16:9)
             negative_prompt: Những gì cần tránh
             preferred_provider: Chỉ định nhà cung cấp cụ thể (tùy chọn)
+            model: Tên mô hình ảnh cụ thể được yêu cầu (tùy chọn)
             
         Returns:
             ImageGenerationResult với ảnh được mã hóa base64
@@ -105,22 +111,31 @@ class ImageGenerationService:
         width, height = self._get_dimensions(aspect_ratio)
         errors = []
         
-        # Định nghĩa thứ tự nhà cung cấp (mạnh nhất đến yếu nhất)
+        # Danh sách các nhà cung cấp/mô hình theo thứ tự fallback tối ưu do người dùng yêu cầu:
+        # 1. Imagen 3 (cloudcode: imagen-3)
+        # 2. Gemini 3 Pro Image (cloudcode: gemini-3-pro-image)
+        # 3. FLUX (pollinations: flux)
+        # 4. Stable Diffusion XL (huggingface: sdxl)
+        # 5. Gemini 2.0 Flash Image (gemini: gemini-2.0-flash-img)
+        # 6. FLUX.1 Schnell (together: flux-schnell)
+        # 7. Stable Diffusion v1.6 (stability: stable-diffusion)
         providers = [
-            ("together", self._generate_with_together),
-            ("pollinations", self._generate_with_pollinations),
-            ("huggingface", self._generate_with_huggingface),
-            ("cloudcode", self._generate_with_cloudcode),
-            ("stability", self._generate_with_stability),
-            ("gemini", self._generate_with_gemini),
+            ("cloudcode", "cloudcode_imagen3", lambda **kw: self._generate_with_cloudcode(model="imagen-3", **kw), "imagen-3"),
+            ("cloudcode", "cloudcode_gemini3", lambda **kw: self._generate_with_cloudcode(model="gemini-3-pro-image", **kw), "gemini-3-pro-image"),
+            ("pollinations", "pollinations", self._generate_with_pollinations, "flux"),
+            ("huggingface", "huggingface", self._generate_with_huggingface, "sdxl"),
+            ("gemini", "gemini", self._generate_with_gemini, "gemini-2.0-flash-img"),
+            ("together", "together", self._generate_with_together, "flux-schnell"),
+            ("stability", "stability", self._generate_with_stability, "stable-diffusion"),
         ]
         
-        # Nếu chỉ định nhà cung cấp ưu tiên, thử nó trước
-        if preferred_provider:
-            providers = sorted(providers, key=lambda x: 0 if x[0] == preferred_provider else 1)
+        # Nếu yêu cầu mô hình hoặc nhà cung cấp cụ thể, đưa nó lên đầu danh sách thử
+        target = model or preferred_provider
+        if target and target not in ("auto", "auto-image"):
+            providers = sorted(providers, key=lambda x: 0 if (x[3] == target or x[0] == target or x[1] == target) else 1)
         
-        for provider_name, provider_func in providers:
-            logger.info(f"Trying {provider_name} for image generation...")
+        for provider_name, label, provider_func, model_id in providers:
+            logger.info(f"Trying {label} ({provider_name}) for image generation...")
             
             try:
                 result = await provider_func(
@@ -132,14 +147,14 @@ class ImageGenerationService:
                 
                 if result.success:
                     result.processing_time_ms = int((time.time() - start_time) * 1000)
-                    logger.info(f"✅ {provider_name} succeeded in {result.processing_time_ms}ms")
+                    logger.info(f"✅ {label} succeeded in {result.processing_time_ms}ms")
                     return result
                 else:
-                    errors.append(f"{provider_name}: {result.error}")
-                    logger.info(f"❌ {provider_name} failed: {result.error}")
+                    errors.append(f"{label}: {result.error}")
+                    logger.info(f"❌ {label} failed: {result.error}")
             except Exception as e:
-                errors.append(f"{provider_name}: {str(e)}")
-                logger.warning(f"❌ {provider_name} exception: {e}")
+                errors.append(f"{label}: {str(e)}")
+                logger.warning(f"❌ {label} exception: {e}")
         
         # Tất cả nhà cung cấp đều thất bại
         return ImageGenerationResult(
@@ -178,7 +193,7 @@ class ImageGenerationService:
         
         try:
             payload = {
-                "model": "black-forest-labs/FLUX.1-schnell-Free",
+                "model": settings.TOGETHER_IMAGE_MODEL or "black-forest-labs/FLUX.1-schnell-Free",
                 "prompt": prompt,
                 "width": width,
                 "height": height,
@@ -350,8 +365,9 @@ class ImageGenerationService:
         width: int,
         height: int,
         negative_prompt: Optional[str] = None,
+        model: str = "imagen-3",
     ) -> ImageGenerationResult:
-        """Cloud Code API với mô hình Imagen-3."""
+        """Cloud Code API với mô hình Imagen-3 / Gemini-3-pro-image."""
         try:
             from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
             manager = get_cloudcode_manager()
@@ -359,32 +375,32 @@ class ImageGenerationService:
             if not manager or not manager.list_accounts():
                 return ImageGenerationResult(
                     success=False, images=[], prompt=prompt,
-                    model="imagen-3", provider="cloudcode",
+                    model=model, provider="cloudcode",
                     error="No Cloud Code accounts available",
                 )
             
-            # Thử tạo ảnh gốc với imagen-3
-            response = await manager.generate_image(prompt=prompt, num_images=1)
+            # Thử tạo ảnh gốc với model chỉ định
+            response = await manager.generate_image(prompt=prompt, num_images=1, model=model)
             
             if response and response.get("success") and response.get("images"):
                 return ImageGenerationResult(
                     success=True,
                     images=response["images"],
                     prompt=prompt,
-                    model=response.get("model", "imagen-3"),
+                    model=response.get("model", model),
                     provider="cloudcode",
                 )
             
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="imagen-3", provider="cloudcode",
+                model=model, provider="cloudcode",
                 error=response.get("error", "Image generation failed") if response else "No response",
             )
             
         except Exception as e:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="imagen-3", provider="cloudcode",
+                model=model, provider="cloudcode",
                 error=str(e),
             )
     
@@ -488,7 +504,7 @@ class ImageGenerationService:
         if not api_key:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="gemini-2.0-flash", provider="gemini",
+                model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
                 error="No Gemini API key. Get free at https://aistudio.google.com/",
             )
         
@@ -521,7 +537,7 @@ class ImageGenerationService:
                         self.key_manager.mark_success("gemini", api_key)
                         return ImageGenerationResult(
                             success=True, images=images, prompt=prompt,
-                            model="gemini-2.0-flash", provider="gemini",
+                            model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
                         )
                 
                 error_msg = f"HTTP {response.status_code}"
@@ -530,14 +546,14 @@ class ImageGenerationService:
                 
                 return ImageGenerationResult(
                     success=False, images=[], prompt=prompt,
-                    model="gemini-2.0-flash", provider="gemini",
+                    model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
                     error=error_msg,
                 )
                 
         except Exception as e:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="gemini-2.0-flash", provider="gemini",
+                model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
                 error=str(e),
             )
     

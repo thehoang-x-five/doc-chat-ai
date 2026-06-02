@@ -35,7 +35,7 @@ class CloudCodeProvider(BaseAIProvider):
         api_key: str = "",  # Not used, accounts loaded from storage
         base_url: str = "",  # Not used
         model: str = "claude-sonnet-4-5",  # Default to strongest model
-        vision_model: Optional[str] = "gemini-3-pro-high",
+        vision_model: Optional[str] = "gemini-2.5-flash",
         accounts_dir: Optional[str] = None,
     ):
         """
@@ -192,7 +192,7 @@ class CloudCodeProvider(BaseAIProvider):
         if not self._manager or not self._manager.list_accounts():
             raise ProviderException("No Cloud Code accounts available")
         
-        model = model or self.vision_model or "gemini-3-pro-high"
+        model = model or self.vision_model or "gemini-2.5-flash"
         
         import base64
         image_base64 = base64.b64encode(image_data).decode('utf-8')

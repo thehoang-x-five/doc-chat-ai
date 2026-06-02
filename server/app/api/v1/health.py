@@ -234,14 +234,21 @@ async def get_provider_health_info() -> List[ProviderHealthInfo]:
         manager = get_cloudcode_manager()
         stats = manager.get_statistics()
         
-        providers.append(ProviderHealthInfo(
-            name="cloudcode",
-            status="healthy" if stats.get("total_accounts", 0) > 0 else "unavailable",
-            available=stats.get("total_accounts", 0) > 0,
-            total_requests=0,
-            quota=stats.get("avg_claude_quota"),
-            details=stats,
-        ))
+        existing_cloudcode = next((p for p in providers if p.name == "cloudcode"), None)
+        if existing_cloudcode:
+            existing_cloudcode.status = "healthy" if stats.get("total_accounts", 0) > 0 else "unavailable"
+            existing_cloudcode.available = stats.get("total_accounts", 0) > 0
+            existing_cloudcode.quota = stats.get("avg_claude_quota")
+            existing_cloudcode.details = stats
+        else:
+            providers.append(ProviderHealthInfo(
+                name="cloudcode",
+                status="healthy" if stats.get("total_accounts", 0) > 0 else "unavailable",
+                available=stats.get("total_accounts", 0) > 0,
+                total_requests=0,
+                quota=stats.get("avg_claude_quota"),
+                details=stats,
+            ))
     except Exception:
         pass
     

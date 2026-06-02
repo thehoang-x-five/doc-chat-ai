@@ -4,6 +4,7 @@ Manages multiple AI providers with automatic fallback and quota detection
 """
 import logging
 import time
+from contextvars import ContextVar
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, Any, AsyncGenerator
@@ -22,6 +23,15 @@ from app.services.infrastructure.ai_providers.cloudcode import CloudCodeProvider
 from app.models.enums import ProviderConfig, ProviderStatus, EnhancementResult, ProviderName
 
 logger = logging.getLogger(__name__)
+
+current_user_id: ContextVar[Optional[str]] = ContextVar("current_user_id", default=None)
+TEXT_PROVIDER_NAMES = {
+    ProviderName.CLOUDCODE,
+    ProviderName.GROQ,
+    ProviderName.DEEPSEEK,
+    ProviderName.GEMINI,
+    ProviderName.OLLAMA,
+}
 
 
 class AIProviderManager:
@@ -126,7 +136,98 @@ class AIProviderManager:
         except Exception as e:
             logger.error(f"Error creating provider {config.name}: {e}")
             return None
-    
+
+    def _get_default_base_url(self, provider_name: str) -> str:
+        from app.core.config import settings
+        if provider_name == ProviderName.GROQ:
+            return settings.GROQ_BASE_URL if hasattr(settings, 'GROQ_BASE_URL') else "https://api.groq.com/openai/v1"
+        elif provider_name == ProviderName.DEEPSEEK:
+            return settings.DEEPSEEK_BASE_URL if hasattr(settings, 'DEEPSEEK_BASE_URL') else "https://api.deepseek.com/v1"
+        elif provider_name == ProviderName.GEMINI:
+            return settings.GEMINI_BASE_URL if hasattr(settings, 'GEMINI_BASE_URL') else "https://generativelanguage.googleapis.com/v1beta"
+        elif provider_name == ProviderName.OLLAMA:
+            return settings.OLLAMA_BASE_URL if hasattr(settings, 'OLLAMA_BASE_URL') else "http://localhost:11434"
+        return ""
+
+    def _get_default_model(self, provider_name: str) -> str:
+        from app.core.config import settings
+        if provider_name == ProviderName.GROQ:
+            return settings.GROQ_MODEL if hasattr(settings, 'GROQ_MODEL') else "llama-3.3-70b-versatile"
+        elif provider_name == ProviderName.DEEPSEEK:
+            return settings.DEEPSEEK_MODEL if hasattr(settings, 'DEEPSEEK_MODEL') else "deepseek-chat"
+        elif provider_name == ProviderName.GEMINI:
+            return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-1.5-flash"
+        elif provider_name == ProviderName.OLLAMA:
+            return settings.OLLAMA_LLM_MODEL if hasattr(settings, 'OLLAMA_LLM_MODEL') else "llama3"
+        return ""
+
+    def _get_default_vision_model(self, provider_name: str) -> Optional[str]:
+        from app.core.config import settings
+        if provider_name == ProviderName.GROQ:
+            return settings.GROQ_VISION_MODEL if hasattr(settings, 'GROQ_VISION_MODEL') else "llama-3.2-90b-vision-preview"
+        elif provider_name == ProviderName.GEMINI:
+            return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-1.5-flash"
+        elif provider_name == ProviderName.OLLAMA:
+            return settings.OLLAMA_VISION_MODEL if hasattr(settings, 'OLLAMA_VISION_MODEL') else None
+        return None
+
+    def _get_provider_for_request(self, provider_name: str, user_id: Optional[str] = None):
+        """
+        Get provider for the current request.
+        If the user has a custom API key configured, returns a temporary request-scoped provider.
+        Otherwise, returns the global provider instance.
+        """
+        if not user_id:
+            user_id = current_user_id.get()
+            
+        if user_id:
+            try:
+                from app.api.v1.apikeys import _user_api_keys
+                user_keys = _user_api_keys.get(str(user_id), {})
+                key_info = user_keys.get(provider_name, {})
+                user_key = key_info.get("api_key")
+                
+                if user_key:
+                    logger.info(f"User {user_id} has custom API key for provider {provider_name}, creating temporary provider")
+                    # Find original config to clone settings (model, vision_model, etc.)
+                    original_config = None
+                    for cfg in self.provider_configs:
+                        if cfg.name == provider_name:
+                            original_config = cfg
+                            break
+                    
+                    if not original_config:
+                        # Fallback to creating a default config
+                        from app.models.enums import ProviderConfig
+                        from app.core.config import settings
+                        original_config = ProviderConfig(
+                            name=provider_name,
+                            enabled=True,
+                            api_key=user_key,
+                            base_url=self._get_default_base_url(provider_name),
+                            model=self._get_default_model(provider_name),
+                            vision_model=self._get_default_vision_model(provider_name),
+                            priority=10,
+                            timeout_seconds=settings.AI_ENHANCEMENT_TIMEOUT,
+                            max_retries=settings.AI_ENHANCEMENT_MAX_RETRIES
+                        )
+                    
+                    # Clone and update API key
+                    import copy
+                    temp_config = copy.deepcopy(original_config)
+                    temp_config.api_key = user_key
+                    
+                    # Create temporary provider
+                    temp_provider = self._create_provider(temp_config)
+                    if temp_provider:
+                        return temp_provider, True  # (provider, is_temporary)
+            except Exception as e:
+                logger.error(f"Error getting temporary provider for user {user_id}: {e}")
+                    
+        # Return global instance
+        provider = self.providers.get(provider_name)
+        return provider, False  # (provider, is_temporary)
+
     async def enhance_text(
         self,
         text: str,
@@ -174,8 +275,13 @@ class AIProviderManager:
         fallback_occurred = False
         
         for provider_name in available_providers:
+            provider = None
+            is_temp = False
             try:
-                provider = self.providers[provider_name]
+                provider, is_temp = self._get_provider_for_request(provider_name)
+                if not provider:
+                    continue
+                    
                 logger.info(f"Attempting text enhancement with {provider_name}")
                 
                 # Create enhancement prompt with language support
@@ -246,6 +352,9 @@ class AIProviderManager:
                 last_error = str(e)
                 fallback_occurred = True
                 continue
+            finally:
+                if is_temp and provider:
+                    await provider.close()
         
         # All providers failed - return original text
         processing_time = int((time.time() - start_time) * 1000)
@@ -261,7 +370,7 @@ class AIProviderManager:
             error=f"All providers failed. Last error: {last_error}"
         )
 
-    def get_specific_provider(self, model_id: str) -> Optional[str]:
+    def get_specific_provider(self, model_id: str, user_id: Optional[str] = None) -> Optional[str]:
         """
         Get provider that serves the specific model_id.
         
@@ -280,6 +389,20 @@ class AIProviderManager:
             "deepseek-reasoner": ProviderName.DEEPSEEK,
             "gemini-pro": ProviderName.GEMINI,
             "gemini-1.5-pro": ProviderName.GEMINI,
+            "gemini-1.5-flash": ProviderName.GEMINI,
+            "gemini-3.5-flash": ProviderName.GEMINI,
+            "gemini-3.5-pro": ProviderName.GEMINI,
+            "gemini-3-pro-high": ProviderName.CLOUDCODE,
+            "gemini-3-pro-low": ProviderName.CLOUDCODE,
+            "gemini-3-pro-image": ProviderName.CLOUDCODE,
+            "gemini-3-flash": ProviderName.CLOUDCODE,
+            "gemini-2.5-pro": ProviderName.CLOUDCODE,
+            "gemini-2.5-flash": ProviderName.CLOUDCODE,
+            "gemini-2.5-flash-lite": ProviderName.CLOUDCODE,
+            "gemini-2.5-flash-thinking": ProviderName.CLOUDCODE,
+            "claude-sonnet-4-5": ProviderName.CLOUDCODE,
+            "claude-sonnet-4-5-thinking": ProviderName.CLOUDCODE,
+            "claude-opus-4-5-thinking": ProviderName.CLOUDCODE,
             "claude-3-opus": ProviderName.CLOUDCODE, # CloudCode proxies Claude
             "claude-3-sonnet": ProviderName.CLOUDCODE,
             "gpt-4": ProviderName.CLOUDCODE,
@@ -287,7 +410,7 @@ class AIProviderManager:
         }
         
         # Check direct provider match (if model_id is actually provider name)
-        if model_id in self.providers:
+        if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.DEEPSEEK, ProviderName.GEMINI, ProviderName.OLLAMA]:
              provider_name = model_id
         else:
             # Check mapping
@@ -300,17 +423,28 @@ class AIProviderManager:
                         provider_name = config.name
                         break
         
-        if not provider_name or provider_name not in self.providers:
+        # Check if user has custom keys or provider is globally instantiated
+        user_id = user_id or current_user_id.get()
+        has_user_key = False
+        if user_id:
+            try:
+                from app.api.v1.apikeys import _user_api_keys
+                user_keys = _user_api_keys.get(str(user_id), {})
+                if provider_name in user_keys and provider_name in TEXT_PROVIDER_NAMES and user_keys[provider_name].get("api_key"):
+                    has_user_key = True
+            except Exception as e:
+                logger.error(f"Error checking user keys in get_specific_provider: {e}")
+
+        if not provider_name or (provider_name not in self.providers and not has_user_key):
             return None
             
         # Check status
-        if provider_name in self.provider_statuses:
+        if provider_name in self.provider_statuses and not has_user_key:
             status = self.provider_statuses[provider_name]
             if status.quota_exceeded:
                 raise QuotaExceededException(f"Provider {provider_name} for model {model_id} has exceeded quota")
             if not status.available:
                 logger.warning(f"Requested provider {provider_name} is marked as unavailable: {status.unavailable_reason}")
-                # We might want to try anyway if it's a specific user request
                 
         return provider_name
 
@@ -318,6 +452,7 @@ class AIProviderManager:
         self,
         messages: List[Dict[str, str]],
         model: Optional[str] = None,
+        user_id: Optional[str] = None,
         **kwargs
     ) -> tuple[str, str, str]:
         """
@@ -340,7 +475,7 @@ class AIProviderManager:
         # 1. STRICT MODE: If model is specified, try ONLY that provider
         if model:
             try:
-                specific_provider_name = self.get_specific_provider(model)
+                specific_provider_name = self.get_specific_provider(model, user_id=user_id)
                 if specific_provider_name:
                     logger.info(f"Strict mode enabled: Using {specific_provider_name} for model {model}")
                     available_providers = [specific_provider_name]
@@ -348,17 +483,12 @@ class AIProviderManager:
                 else:
                     logger.warning(f"Requested model {model} not found in any provider, falling back to auto")
             except QuotaExceededException as e:
-                # Critical requirement: If strict mode fails due to quota, we must know
                 logger.warning(f"Strict mode quota exceeded for {model}: {e}")
-                # We will re-raise this if we want to stop completely, 
-                # OR we continue to fallback but return a warning flag.
-                # For now, let's treat it as a failure of strict choice, 
-                # but if the caller wants to force it, they should handle the exception.
                 raise e
 
         # 2. AUTO MODE: Get all available if not in strict mode or strict failed (if we decide to fallback)
         if not available_providers:
-            available_providers = self._get_available_providers()
+            available_providers = self._get_available_providers(user_id=user_id)
         
         if not available_providers:
             logger.warning("No available providers for completion generation")
@@ -372,16 +502,17 @@ class AIProviderManager:
         last_error = None
         
         for provider_name in available_providers:
+            provider = None
+            is_temp = False
             try:
-                provider = self.providers[provider_name]
+                provider, is_temp = self._get_provider_for_request(provider_name, user_id=user_id)
+                if not provider:
+                    continue
                 # If strict mode, use the requested model, else use provider default
                 target_model = model if strict_mode else provider.model
                 
                 logger.debug(f"Attempting completion with {provider_name} (model: {target_model})")
                 
-                # Call provider
-                # Note: Default providers might not accept 'model' kwarg in chat_completion, 
-                # but we should update BaseAIProvider to handle it or ignore it.
                 response = await provider.chat_completion(messages, model=target_model, **kwargs)
                 
                 if not response:
@@ -395,19 +526,24 @@ class AIProviderManager:
                 
             except QuotaExceededException as e:
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
-                self._mark_provider_quota_exceeded(provider_name, str(e))
+                if not is_temp:
+                    self._mark_provider_quota_exceeded(provider_name, str(e))
                 last_error = str(e)
                 if strict_mode:
-                    raise e # Re-raise in strict mode
+                    raise e
                 continue
 
             except Exception as e:
                 logger.warning(f"Provider {provider_name} failed: {e}")
-                self._mark_provider_error(provider_name, str(e))
+                if not is_temp:
+                    self._mark_provider_error(provider_name, str(e))
                 last_error = str(e)
                 if strict_mode:
-                    raise e # Re-raise in strict mode
+                    raise e
                 continue
+            finally:
+                if is_temp and provider:
+                    await provider.close()
         
         logger.error(f"All providers failed for completion. Last error: {last_error}")
         raise ProviderException(f"All providers failed: {last_error}")
@@ -416,6 +552,7 @@ class AIProviderManager:
         self,
         messages: List[Dict[str, str]],
         model: Optional[str] = None,
+        user_id: Optional[str] = None,
         **kwargs
     ) -> AsyncGenerator[str, None]:
         """
@@ -438,7 +575,7 @@ class AIProviderManager:
         # 1. STRICT MODE
         if model:
             try:
-                specific_provider_name = self.get_specific_provider(model)
+                specific_provider_name = self.get_specific_provider(model, user_id=user_id)
                 if specific_provider_name:
                     logger.info(f"Strict mode enabled: Using {specific_provider_name} for streaming model {model}")
                     available_providers = [specific_provider_name]
@@ -451,7 +588,7 @@ class AIProviderManager:
 
         # 2. AUTO MODE
         if not available_providers:
-            available_providers = self._get_available_providers()
+            available_providers = self._get_available_providers(user_id=user_id)
         
         if not available_providers:
             logger.warning("No available providers for streaming")
@@ -465,56 +602,44 @@ class AIProviderManager:
         last_error = None
         
         for provider_name in available_providers:
+            provider = None
+            is_temp = False
             try:
-                provider = self.providers[provider_name]
+                provider, is_temp = self._get_provider_for_request(provider_name, user_id=user_id)
+                if not provider:
+                    continue
                 target_model = model if strict_mode else provider.model
                 
                 logger.debug(f"Attempting stream with {provider_name} (model: {target_model})")
                 
-                # Call provider stream
-                # We yield from the generator. If it raises exception immediately, we catch it here.
-                # If it raises exception MID-STREAM, it will propagate to caller (or we can wrap it, but complexities arise).
-                # For now, we assume if it starts streaming, it's successful enough.
                 stream_started = False
-                async for chunk in provider.stream_chat_completion(messages, model=target_model, **kwargs):
-                    stream_started = True
-                    yield chunk
+                try:
+                    async for chunk in provider.stream_chat_completion(messages, model=target_model, **kwargs):
+                        stream_started = True
+                        yield chunk
+                finally:
+                    if is_temp and provider:
+                        await provider.close()
                 
-                if not stream_started:
-                     # If generator yielded nothing but didn't raise exception, it might be weird but we consider it done or empty.
-                     # But realistically we want to valid content. 
-                     # However, if we yielded nothing, we can't really "fallback" easily if we already returned the generator to caller?
-                     # Actually, this loop runs, and `yield chunk` makes THIS function a generator.
-                     # If exception happens at `async for`, we catch it.
-                     pass
-                
-                # Success - cache this provider if not strict
-                if not strict_mode:
-                    self.cached_provider = provider_name
-                    
-                return
+                if stream_started:
+                    # Success - cache this provider if not strict
+                    if not strict_mode:
+                        self.cached_provider = provider_name
+                    return
                 
             except QuotaExceededException as e:
-                if stream_started:
-                    # If we already sent chunks, we can't switch providers cleanly in the same stream.
-                    # We have to abort.
-                    logger.error(f"Provider {provider_name} quota exceeded MID-STREAM: {e}")
-                    raise e
-                
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
-                self._mark_provider_quota_exceeded(provider_name, str(e))
+                if not is_temp:
+                    self._mark_provider_quota_exceeded(provider_name, str(e))
                 last_error = str(e)
                 if strict_mode:
                     raise e
                 continue
 
             except Exception as e:
-                if stream_started:
-                    logger.error(f"Provider {provider_name} failed MID-STREAM: {e}")
-                    raise e
-                
                 logger.warning(f"Provider {provider_name} failed: {e}")
-                self._mark_provider_error(provider_name, str(e))
+                if not is_temp:
+                    self._mark_provider_error(provider_name, str(e))
                 last_error = str(e)
                 if strict_mode:
                     raise e
@@ -562,6 +687,7 @@ class AIProviderManager:
 2. Fixing formatting and spacing issues
 3. Preserving the original structure and meaning
 4. Maintaining all important information{language_instruction}
+5. Keep markdown formatting when possible
 
 IMPORTANT: Return ONLY the corrected text, without any explanations or comments.
 
@@ -634,21 +760,57 @@ Return ONLY the corrected text."""
         
         return improvements
     
-    def _get_available_providers(self) -> List[str]:
+    def _get_available_providers(self, user_id: Optional[str] = None) -> List[str]:
         """
-        Get list of available providers in priority order
-        
-        Returns:
-            List of available provider names
+        Get list of available providers in priority order.
+        Takes into account both system default providers and user-configured providers.
         """
+        if not user_id:
+            user_id = current_user_id.get()
+            
         available = []
+        user_configured = set()
+        if user_id:
+            try:
+                from app.api.v1.apikeys import _user_api_keys
+                user_keys = _user_api_keys.get(str(user_id), {})
+                for provider_name, key_info in user_keys.items():
+                    if provider_name in TEXT_PROVIDER_NAMES and key_info.get("api_key"):
+                        user_configured.add(provider_name)
+            except Exception as e:
+                logger.error(f"Error reading user configured keys in _get_available_providers: {e}")
+                
+        seen = set()
         
+        # 1. Iterate through config priority list first
         for config in self.provider_configs:
-            if config.name in self.provider_statuses:
-                status = self.provider_statuses[config.name]
+            provider_name = config.name
+            if provider_name in seen:
+                continue
+                
+            # If user has a custom key, it overrides the system key/status check
+            if provider_name in user_configured:
+                available.append(provider_name)
+                seen.add(provider_name)
+                continue
+                
+            # Otherwise, check system availability status
+            if provider_name in self.provider_statuses:
+                status = self.provider_statuses[provider_name]
                 if status.available and not status.quota_exceeded:
-                    available.append(config.name)
-        
+                    available.append(provider_name)
+                    seen.add(provider_name)
+                    
+        # 2. Add any other providers user has custom keys for that weren't in self.provider_configs
+        for provider_name in user_configured:
+            if provider_name not in seen:
+                available.append(provider_name)
+                seen.add(provider_name)
+                
+        # 3. Always ensure Ollama is available if not already in the list
+        if ProviderName.OLLAMA not in seen:
+            available.append(ProviderName.OLLAMA)
+            
         return available
     
     def _mark_provider_quota_exceeded(self, provider_name: str, error_msg: str):
@@ -673,21 +835,35 @@ Return ONLY the corrected text."""
             status.unavailable_reason = "rate_limit"
             status.error_message = error_msg
             status.last_check = datetime.now()
-            # Set shorter cooldown for rate limits (1 hour)
-            status.quota_reset_time = datetime.now() + timedelta(hours=1)
+            # Set shorter cooldown for rate limits (2 minutes)
+            status.quota_reset_time = datetime.now() + timedelta(minutes=2)
             
-            logger.warning(f"Provider {provider_name} marked as rate limited")
+            logger.warning(f"Provider {provider_name} marked as rate limited for 2 minutes")
     
     def _mark_provider_error(self, provider_name: str, error_msg: str):
         """Mark provider as having an error"""
         if provider_name in self.provider_statuses:
             status = self.provider_statuses[provider_name]
+            
+            # Check if this error is likely request-specific or temporary
+            error_lower = error_msg.lower()
+            temporary_keywords = ["rate", "limit", "tpm", "rpm", "too large", "context", "overloaded", "timeout", "exhausted", "429"]
+            is_temporary = any(kw in error_lower for kw in temporary_keywords)
+            
+            if is_temporary:
+                logger.warning(f"Provider {provider_name} encountered request-specific/temporary error: {error_msg}. NOT marking as unavailable.")
+                status.error_message = error_msg
+                status.last_check = datetime.now()
+                return
+
             status.available = False
             status.unavailable_reason = "api_error"
             status.error_message = error_msg
             status.last_check = datetime.now()
+            # Set a 5-minute cooldown/retry time for API errors
+            status.quota_reset_time = datetime.now() + timedelta(minutes=5)
             
-            logger.error(f"Provider {provider_name} marked as error: {error_msg}")
+            logger.error(f"Provider {provider_name} marked as error (retry in 5 minutes): {error_msg}")
     
     async def _periodic_health_check(self):
         """Perform periodic health checks on providers"""
@@ -701,7 +877,7 @@ Return ONLY the corrected text."""
         
         for provider_name, provider in self.providers.items():
             try:
-                # Check if provider should be retried (quota reset time passed)
+                # Check if provider should be retried (cooldown/quota reset time passed)
                 status = self.provider_statuses.get(provider_name)
                 if status and not status.available and status.quota_reset_time:
                     if now >= status.quota_reset_time:
@@ -712,24 +888,30 @@ Return ONLY the corrected text."""
                         status.quota_reset_time = None
                 
                 # Perform health check
-                if status and status.available:
-                    start_time = time.time()
-                    is_healthy = await provider.check_health()
-                    response_time = int((time.time() - start_time) * 1000)
-                    
-                    status.last_check = now
-                    status.response_time_ms = response_time
-                    
-                    if not is_healthy and status.available:
-                        logger.warning(f"Provider {provider_name} failed health check")
-                        status.available = False
-                        status.unavailable_reason = "health_check_failed"
-                    elif is_healthy and not status.available and not status.quota_exceeded:
-                        logger.info(f"Provider {provider_name} recovered")
-                        status.available = True
-                        status.unavailable_reason = None
-                        status.error_message = None
+                if status:
+                    # Run health check if available OR if unavailable due to error/health_check_failed
+                    should_check = status.available or (status.unavailable_reason in ["health_check_failed", "api_error"])
+                    if should_check:
+                        start_time = time.time()
+                        is_healthy = await provider.check_health()
+                        response_time = int((time.time() - start_time) * 1000)
                         
+                        status.last_check = now
+                        status.response_time_ms = response_time
+                        
+                        if not is_healthy and status.available:
+                            logger.warning(f"Provider {provider_name} failed health check")
+                            status.available = False
+                            status.unavailable_reason = "health_check_failed"
+                            status.quota_reset_time = now + timedelta(minutes=5)
+                        elif is_healthy and not status.available:
+                            logger.info(f"Provider {provider_name} recovered")
+                            status.available = True
+                            status.quota_exceeded = False
+                            status.unavailable_reason = None
+                            status.error_message = None
+                            status.quota_reset_time = None
+                            
             except Exception as e:
                 logger.error(f"Health check failed for {provider_name}: {e}")
         

@@ -98,7 +98,8 @@ class HybridRAGService:
                 "Bạn là trợ lý AI hữu ích chuyên trả lời câu hỏi dựa trên tài liệu.",
                 "Chỉ sử dụng thông tin từ ngữ cảnh được cung cấp.",
                 "Nếu không đủ thông tin, nói rõ điều đó.",
-                "Trích dẫn nguồn khi có thể.",
+                "Trích dẫn nguồn khi có thể bằng các thẻ số (ví dụ: [1], [2]) thay vì viết tên tài liệu trực tiếp.",
+                "TUYỆT ĐỐI KHÔNG tự viết thêm phần 'Nguồn:', 'Tài liệu tham khảo:', hoặc 'Nguồn tham khảo:' ở cuối câu trả lời.",
                 "",
             ]
             
@@ -177,12 +178,17 @@ class HybridRAGService:
         
         if retriever:
             try:
-                chunks = await retriever.retrieve(question, k=5)
+                if callable(retriever):
+                    chunks = await retriever(question, top_k=5, **kwargs)
+                else:
+                    chunks = await retriever.retrieve(question, k=5)
                 context_parts = []
                 for chunk in chunks:
-                    source = chunk.metadata.get('source', chunk.metadata.get('filename', 'unknown'))
+                    metadata = chunk.get("metadata", {}) if isinstance(chunk, dict) else getattr(chunk, "metadata", {}) or {}
+                    content = chunk.get("content", "") if isinstance(chunk, dict) else getattr(chunk, "content", "")
+                    source = metadata.get('source', metadata.get('filename', metadata.get('document_title', 'unknown')))
                     context_parts.append(
-                        f"Content: {chunk.content}\nSource: {source}"
+                        f"Content: {content}\nSource: {source}"
                     )
                 context_text = "\n\n".join(context_parts)
                 logger.info(f"Retrieved {len(chunks)} chunks for streaming")
@@ -219,7 +225,12 @@ class HybridRAGService:
         # ──────────────────────────────────────────────────────────────
         # 3. Streaming Generation Phase
         # ──────────────────────────────────────────────────────────────
-        async for chunk in manager.stream_chat_completion(messages, **kwargs):
+        async for chunk in manager.stream_chat_completion(
+            messages,
+            model=kwargs.get("model"),
+            temperature=kwargs.get("temperature", 0.1),
+            max_tokens=kwargs.get("max_tokens", 2048),
+        ):
             yield chunk  # Yields text strings
         
         # ──────────────────────────────────────────────────────────────
@@ -228,12 +239,16 @@ class HybridRAGService:
         final_citations = []
         if chunks:
             for chunk in chunks:
+                metadata = chunk.get("metadata", {}) if isinstance(chunk, dict) else getattr(chunk, "metadata", {}) or {}
+                content = chunk.get("content", "") if isinstance(chunk, dict) else getattr(chunk, "content", "")
+                score = chunk.get("score", 0.0) if isinstance(chunk, dict) else getattr(chunk, "score", 0.0)
                 final_citations.append({
-                    "chunk_id": str(chunk.id),
-                    "document_id": str(chunk.document_id),
-                    "content": chunk.content,
-                    "score": chunk.score,
-                    "document_title": chunk.metadata.get("filename", "Unknown")
+                    "chunk_id": str(metadata.get("chunk_id") or getattr(chunk, "id", "")),
+                    "document_id": str(metadata.get("document_id") or getattr(chunk, "document_id", "")),
+                    "content": content,
+                    "score": score,
+                    "document_title": metadata.get("document_title") or metadata.get("filename") or "Unknown",
+                    "page": metadata.get("page_start") or metadata.get("page"),
                 })
         
         yield {"citations": final_citations}
