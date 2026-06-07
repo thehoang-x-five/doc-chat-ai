@@ -7,6 +7,8 @@ export interface Citation {
   document_title: string;
   page_number?: number;
   relevance_score?: number;
+  raw_score?: number;
+  score_source?: string;
   quote?: string;
 }
 
@@ -28,17 +30,34 @@ export function normalizeCitation(citation: ApiCitation | Citation): Citation {
   const item = citation as any;
   return {
     id: item.id,
-    chunk_id: item.chunkId || item.chunk_id,
-    document_id: item.documentId || item.document_id,
-    document_title: item.documentTitle || item.document_title || 'Tài liệu không xác định',
-    page_number: item.page || item.pageNumber || item.page_number,
-    relevance_score: item.score || item.relevanceScore || item.relevance_score,
-    quote: item.quote || item.content,
+    chunk_id: item.chunkId ?? item.chunk_id,
+    document_id: item.documentId ?? item.document_id,
+    document_title: item.documentTitle ?? item.document_title ?? 'Tài liệu không xác định',
+    page_number: item.page ?? item.pageNumber ?? item.page_number,
+    relevance_score: item.relevanceScore ?? item.relevance_score ?? item.score,
+    raw_score: item.rawScore ?? item.raw_score,
+    score_source: item.scoreSource ?? item.score_source,
+    quote: item.quote ?? item.content,
   };
 }
 
 export function normalizeCitations(citations?: (ApiCitation | Citation)[]): Citation[] {
-  return (citations || []).map(normalizeCitation);
+  return (citations || [])
+    .map(normalizeCitation)
+    .filter((citation) => {
+      const score = citation.relevance_score;
+      if (score === undefined || score === null) return true;
+      const numericScore = Number(score);
+      if (!Number.isFinite(numericScore)) return true;
+      return normalizeRelevanceScore(numericScore) >= 0.3;
+    });
+}
+
+function normalizeRelevanceScore(score: number): number {
+  if (score > 1.0 || score < 0.0) {
+    return 1 / (1 + Math.exp(-score));
+  }
+  return score;
 }
 
 function normalizeVietnamese(text: string): string {
@@ -324,10 +343,7 @@ export function formatRelevance(score?: number | null): string {
   const numericScore = Number(score);
   if (!Number.isFinite(numericScore)) return '-';
   
-  let normalizedScore = numericScore;
-  if (numericScore > 1.0 || numericScore < 0.0) {
-    normalizedScore = 1 / (1 + Math.exp(-numericScore));
-  }
+  const normalizedScore = normalizeRelevanceScore(numericScore);
   
   return `${Math.round(normalizedScore * 100)}%`;
 }
@@ -337,10 +353,7 @@ export function getRelevanceColor(score?: number | null): string {
   const numericScore = Number(score);
   if (!Number.isFinite(numericScore)) return 'text-muted-foreground';
   
-  let normalizedScore = numericScore;
-  if (numericScore > 1.0 || numericScore < 0.0) {
-    normalizedScore = 1 / (1 + Math.exp(-numericScore));
-  }
+  const normalizedScore = normalizeRelevanceScore(numericScore);
   
   if (normalizedScore >= 0.8) return 'text-green-600 dark:text-green-400';
   if (normalizedScore >= 0.4) return 'text-yellow-600 dark:text-yellow-400';

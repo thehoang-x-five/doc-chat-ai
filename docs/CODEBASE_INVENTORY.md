@@ -103,7 +103,7 @@ This document contains an exhaustive list of all source files and their exported
   - ReadinessResponse
   - LivenessResponse
 - **Standalone Functions:**
-  - set_startup_time, get_uptime, check_database, check_redis, check_minio, check_celery, get_provider_health_info, health_check, detailed_health_check, readiness_probe, liveness_probe, provider_health, provider_health_history
+  - set_startup_time, get_uptime, check_database, check_redis, check_minio, check_celery, check_rag_cache, check_evaluation_service, check_timeline_service, get_provider_health_info, health_check, detailed_health_check, readiness_probe, liveness_probe, provider_health, provider_health_history
 
 ### server\app\api\v1\images.py
 - **Classes:**
@@ -1055,7 +1055,7 @@ This document contains an exhaustive list of all source files and their exported
   - EvaluationMetrics
   - Alert
   - TimeSeriesMetrics
-  - EvaluationService (Methods: __init__, create_test_case, _store_metrics, get_metrics_timeseries, set_alert_callback, get_alerts)
+  - EvaluationService (Methods: get_status, __init__, evaluate_rag_quality, create_test_case, evaluate_realtime, _store_metrics, get_metrics_timeseries, set_alert_callback, get_alerts)
 
 ### server\app\services\quality\fact_checker.py
 - **Classes:**
@@ -1416,7 +1416,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\services\search\rag_cache_service.py
 - **Classes:**
-  - RAGCache (Methods: initialize, get, set, clear)
+  - RAGCache (Methods: initialize, get, set, clear, get_status)
 
 ### server\app\services\search\search_cache_service.py
 - **Classes:**
@@ -1427,7 +1427,7 @@ This document contains an exhaustive list of all source files and their exported
 ### server\app\services\search\timeline_service.py
 - **Classes:**
   - TimelineItem (Methods: __init__)
-  - TimelineService (Methods: __init__)
+  - TimelineService (Methods: __init__, get_timeline, _get_chunk)
 
 ### server\app\services\tools\function_calling_service.py
 - **Classes:**

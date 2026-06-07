@@ -28,6 +28,7 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 
 from app.api.deps import get_current_user, get_db
+from app.core.config import settings
 from app.db.models import User, Chunk, Document, DocumentVersion
 from app.services.search.timeline_service import TimelineService, TimelineItem
 from app.services.search.search_cache_service import get_search_cache
@@ -261,6 +262,9 @@ async def get_timeline(
     Shows context before/after the anchor chunk to understand
     how content evolved over time.
     """
+    if not settings.ENABLE_TIMELINE_SERVICE:
+        raise HTTPException(status_code=503, detail="Timeline service is disabled by configuration")
+
     timeline_service = TimelineService(db)
     
     timeline = await timeline_service.get_timeline(

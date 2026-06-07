@@ -89,12 +89,15 @@ class RerankerService:
             return results
         
         # Nếu không có sentence-transformers, trả về kết quả gốc
-        if not SENTENCE_TRANSFORMERS_AVAILABLE or self.model is None:
+        if not SENTENCE_TRANSFORMERS_AVAILABLE:
             logger.warning("Reranking bị tắt - trả về kết quả gốc")
             return results[:top_k]
         
         # Lazy load model
         self._load_model()
+        if self.model is None:
+            logger.warning("Reranking model is not available - returning original order")
+            return results[:top_k]
         
         logger.debug(f"Đang rerank {len(results)} kết quả xuống top-{top_k}")
         

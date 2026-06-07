@@ -124,6 +124,9 @@ export interface Citation {
   content?: string;
   page?: number;
   score: number;
+  relevanceScore?: number;
+  rawScore?: number;
+  scoreSource?: string;
   quote?: string;
 }
 
@@ -899,7 +902,10 @@ class ApiClient {
       content: c.content || c.quote || '',
       quote: c.quote,
       page: c.page,
-      score: c.score,
+      score: c.relevance_score ?? c.relevanceScore ?? c.score,
+      relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
+      rawScore: c.raw_score ?? c.rawScore,
+      scoreSource: c.score_source ?? c.scoreSource,
     }));
   }
 
@@ -929,7 +935,10 @@ class ApiClient {
         content: c.content || c.quote || '',
         quote: c.quote,
         page: c.page,
-        score: c.score,
+        score: c.relevance_score ?? c.relevanceScore ?? c.score,
+        relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
+        rawScore: c.raw_score ?? c.rawScore,
+        scoreSource: c.score_source ?? c.scoreSource,
       })),
       contextStats: data.context_stats || data.contextStats,
       paragraphCitations: data.paragraph_citations || data.paragraphCitations,
@@ -1108,7 +1117,10 @@ class ApiClient {
                       content: c.content || c.quote || '',
                       quote: c.quote || c.content,
                       page: c.page,
-                      score: c.score,
+                      score: c.relevance_score ?? c.relevanceScore ?? c.score,
+                      relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
+                      rawScore: c.raw_score ?? c.rawScore,
+                      scoreSource: c.score_source ?? c.scoreSource,
                     })),
                     quality: data.quality,
                     quality_warnings: data.quality_warnings,
@@ -1126,7 +1138,10 @@ class ApiClient {
                     content: c.content || c.quote || '',
                     quote: c.quote || c.content,
                     page: c.page,
-                    score: c.score,
+                    score: c.relevance_score ?? c.relevanceScore ?? c.score,
+                    relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
+                    rawScore: c.raw_score ?? c.rawScore,
+                    scoreSource: c.score_source ?? c.scoreSource,
                   })));
                   break;
                 case 'saved':
@@ -1163,7 +1178,10 @@ class ApiClient {
                         content: c.content || c.quote || '',
                         quote: c.quote || c.content,
                         page: c.page,
-                        score: c.score,
+                        score: c.relevance_score ?? c.relevanceScore ?? c.score,
+                        relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
+                        rawScore: c.raw_score ?? c.rawScore,
+                        scoreSource: c.score_source ?? c.scoreSource,
                       })),
                       quality: data.quality,
                       quality_warnings: data.quality_warnings,

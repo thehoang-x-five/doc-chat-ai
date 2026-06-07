@@ -279,6 +279,85 @@ class ChatPipeline:
         metadata["quality_warnings"] = warnings
         return metadata, warnings
 
+    def _normalize_citation_scores(
+        self,
+        citations: Optional[List[Dict[str, Any]]],
+    ) -> List[Dict[str, Any]]:
+        """
+        Normalize citation relevance for UI and downstream filtering.
+
+        Hybrid retrieval may carry RRF ranking scores around 0.01-0.03. Those
+        numbers are useful for ordering but are not a user-facing relevance
+        percentage. Keep the raw value and expose a normalized relevance_score.
+        """
+        if not citations:
+            return []
+
+        normalized: List[Dict[str, Any]] = []
+        raw_scores: List[float] = []
+
+        for citation in citations:
+            if not isinstance(citation, dict):
+                continue
+            item = dict(citation)
+            raw_value = (
+                item.get("relevance_score")
+                if item.get("relevance_score") is not None
+                else item.get("rerank_score")
+                if item.get("rerank_score") is not None
+                else item.get("score", 0.0)
+            )
+            try:
+                raw_score = float(raw_value or 0.0)
+            except (TypeError, ValueError):
+                raw_score = 0.0
+            item["_raw_relevance_input"] = raw_score
+            raw_scores.append(raw_score)
+            normalized.append(item)
+
+        if not normalized:
+            return []
+
+        max_score = max(raw_scores) if raw_scores else 0.0
+        min_score = min(raw_scores) if raw_scores else 0.0
+        # RRF scores are tiny absolute values but meaningful relative ranks.
+        looks_like_rrf = 0.0 < max_score < 0.1 and min_score >= 0.0
+
+        for item in normalized:
+            raw_score = float(item.pop("_raw_relevance_input", 0.0))
+            item.setdefault("raw_score", raw_score)
+
+            if looks_like_rrf:
+                relevance = raw_score / max_score if max_score > 0 else 0.0
+                item["score_source"] = item.get("score_source") or "rrf_normalized"
+            elif raw_score > 1.0 or raw_score < 0.0:
+                import math
+                try:
+                    relevance = 1.0 / (1.0 + math.exp(-raw_score))
+                except Exception:
+                    relevance = 1.0 if raw_score > 0 else 0.0
+                item["score_source"] = item.get("score_source") or "sigmoid"
+            else:
+                relevance = raw_score
+                item["score_source"] = item.get("score_source") or "normalized"
+
+            relevance = max(0.0, min(1.0, float(relevance)))
+            item["relevance_score"] = relevance
+            item["score"] = relevance
+
+        return normalized
+
+    def _relevant_citations(
+        self,
+        citations: Optional[List[Dict[str, Any]]],
+        min_score: float = 0.3,
+    ) -> List[Dict[str, Any]]:
+        normalized = self._normalize_citation_scores(citations)
+        return [
+            citation for citation in normalized
+            if float(citation.get("relevance_score", citation.get("score", 0.0)) or 0.0) >= min_score
+        ]
+
     async def _filter_persistable_citations(
         self,
         citations: Optional[List[Dict[str, Any]]],
@@ -1080,6 +1159,7 @@ class ChatPipeline:
                         }
                         for r in results
                     ]
+                    citations = self._normalize_citation_scores(citations)
 
                     # Áp dụng ACL prefilter nếu có
                     if document_ids:
@@ -1088,7 +1168,7 @@ class ChatPipeline:
 
                     # RAG-only requires document citations only for document-grounded questions.
                     if rag_only:
-                        good_citations = [c for c in citations if c.get("score", 0.0) >= 0.3]
+                        good_citations = self._relevant_citations(citations, min_score=0.3)
                         if not good_citations:
                             # Trả về không tìm thấy dữ liệu nếu ở chế độ rag_only và không có chunk tốt
                             answer_accumulator = (
@@ -1127,6 +1207,11 @@ class ChatPipeline:
                             return
 
                     # Xây dựng rag_context từ citations
+                    if rag_only:
+                        citations = good_citations
+                    else:
+                        citations = self._relevant_citations(citations, min_score=0.3)
+
                     if citations:
                         rag_context = "\n\n📚 Thông tin từ tài liệu nội bộ:\n"
                         for i, c in enumerate(citations[:3], 1):
@@ -2702,6 +2787,7 @@ class ChatPipeline:
 
             if tool_context_result and tool_context_result.get("citations"):
                 raw_citations = list(tool_context_result.get("citations") or []) + raw_citations
+            raw_citations = self._normalize_citation_scores(raw_citations)
 
             if raw_citations:
                 seen_chunk_ids = set()
@@ -2733,7 +2819,7 @@ class ChatPipeline:
 
             # ◀◀◀ PHASE B: RERANK top-20 → top-5 (BEFORE generate) ◀◀◀
             if rag_only:
-                good_citations = [c for c in raw_citations if c.get("score", 0.0) >= 0.3]
+                good_citations = self._relevant_citations(raw_citations, min_score=0.3)
                 if not good_citations:
                     answer_accumulator = (
                         "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
@@ -2774,6 +2860,7 @@ class ChatPipeline:
                     await self.session.commit()
                     yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
                     return
+                raw_citations = good_citations
 
             if raw_citations:
                 yield StreamEvent(
@@ -2823,6 +2910,8 @@ class ChatPipeline:
                 citations = []
 
             # ◀◀◀ PHASE C: BUILD CONTEXT + CITATION MAP (before generate) ◀◀◀
+            citations = self._relevant_citations(citations, min_score=0.3)
+
             for c in citations:
                 combined_context += f"\nDoc: {c.get('content', '')}"
 

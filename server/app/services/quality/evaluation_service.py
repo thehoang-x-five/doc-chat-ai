@@ -97,6 +97,22 @@ class EvaluationService:
     - Tự động trigger retraining
     """
     
+    @staticmethod
+    def get_status() -> Dict[str, Any]:
+        missing = []
+        if not RAGAS_AVAILABLE:
+            missing.append("ragas")
+        if not DATASETS_AVAILABLE:
+            missing.append("datasets")
+        return {
+            "available": len(missing) == 0,
+            "dependencies": {
+                "ragas": RAGAS_AVAILABLE,
+                "datasets": DATASETS_AVAILABLE,
+            },
+            "message": "EvaluationService is available" if not missing else f"Missing dependencies: {', '.join(missing)}",
+        }
+
     def __init__(self, sample_rate: float = 0.1):
         if not RAGAS_AVAILABLE:
             logger.warning("RAGAS not installed. EvaluationService will not work.")

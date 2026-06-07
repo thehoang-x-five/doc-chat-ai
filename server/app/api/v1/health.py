@@ -123,7 +123,7 @@ async def check_redis() -> ComponentHealth:
     try:
         import redis.asyncio as redis
         
-        r = redis.from_url(settings.REDIS_URL)
+        r = redis.from_url(settings.redis_url)
         await r.ping()
         await r.close()
         
@@ -201,6 +201,89 @@ async def check_celery() -> ComponentHealth:
             name="celery",
             status="unhealthy",
             message=f"Celery error: {str(e)[:100]}",
+        )
+
+
+async def check_rag_cache() -> ComponentHealth:
+    """Expose semantic RAG cache status instead of failing silently."""
+    start = time.time()
+    try:
+        from app.services.search.rag_cache_service import RAGCache
+
+        status = RAGCache.get_status()
+        latency = (time.time() - start) * 1000
+        available = bool(status.get("available"))
+        return ComponentHealth(
+            name="rag_cache",
+            status="healthy" if available else "degraded",
+            latency_ms=round(latency, 2),
+            message=status.get("message"),
+            details=status,
+        )
+    except Exception as e:
+        return ComponentHealth(
+            name="rag_cache",
+            status="unhealthy",
+            message=f"RAG cache health error: {str(e)[:100]}",
+        )
+
+
+async def check_evaluation_service() -> ComponentHealth:
+    """Expose RAGAS/evaluation availability explicitly."""
+    start = time.time()
+    try:
+        from app.services.quality.evaluation_service import EvaluationService
+
+        status = EvaluationService.get_status()
+        latency = (time.time() - start) * 1000
+        available = bool(status.get("available"))
+        return ComponentHealth(
+            name="evaluation_service",
+            status="healthy" if available else "degraded",
+            latency_ms=round(latency, 2),
+            message=status.get("message"),
+            details=status,
+        )
+    except Exception as e:
+        return ComponentHealth(
+            name="evaluation_service",
+            status="unhealthy",
+            message=f"Evaluation health error: {str(e)[:100]}",
+        )
+
+
+async def check_timeline_service(db: AsyncSession) -> ComponentHealth:
+    """Check timeline feature flag and DB path."""
+    start = time.time()
+    if not settings.ENABLE_TIMELINE_SERVICE:
+        return ComponentHealth(
+            name="timeline_service",
+            status="disabled",
+            message="Timeline service is disabled by configuration",
+            details={"enabled": False},
+        )
+
+    try:
+        await db.execute(text("SELECT id FROM chunks LIMIT 1"))
+        latency = (time.time() - start) * 1000
+        return ComponentHealth(
+            name="timeline_service",
+            status="healthy",
+            latency_ms=round(latency, 2),
+            message="Timeline service is enabled and chunks table is reachable",
+            details={
+                "enabled": True,
+                "depth_before": settings.TIMELINE_DEPTH_BEFORE,
+                "depth_after": settings.TIMELINE_DEPTH_AFTER,
+                "same_document": settings.TIMELINE_SAME_DOCUMENT,
+            },
+        )
+    except Exception as e:
+        return ComponentHealth(
+            name="timeline_service",
+            status="unhealthy",
+            message=f"Timeline service error: {str(e)[:100]}",
+            details={"enabled": True},
         )
 
 
@@ -314,6 +397,21 @@ async def detailed_health_check(db: AsyncSession = Depends(get_db)):
             message=str(e)[:100],
         ))
     
+    # Optional/product surface checks: do not let optional services fail silently.
+    for optional_check in [
+        check_rag_cache(),
+        check_evaluation_service(),
+        check_timeline_service(db),
+    ]:
+        try:
+            components.append(await optional_check)
+        except Exception as e:
+            components.append(ComponentHealth(
+                name="optional_component",
+                status="unhealthy",
+                message=str(e)[:100],
+            ))
+
     # Get provider health
     providers = await get_provider_health_info()
     
@@ -349,8 +447,17 @@ async def readiness_probe(db: AsyncSession = Depends(get_db)):
     # Check Redis
     redis_health = await check_redis()
     checks["redis"] = redis_health.status == "healthy"
+
+    # Product-visible optional checks. Disabled timeline is explicit and allowed;
+    # degraded/unhealthy optional features make readiness false so they are not hidden.
+    rag_cache_health = await check_rag_cache()
+    evaluation_health = await check_evaluation_service()
+    timeline_health = await check_timeline_service(db)
+    checks["rag_cache"] = rag_cache_health.status == "healthy"
+    checks["evaluation_service"] = evaluation_health.status == "healthy"
+    checks["timeline_service"] = timeline_health.status in {"healthy", "disabled"}
     
-    # All critical checks must pass
+    # All critical and enabled product-surface checks must pass
     ready = all(checks.values())
     
     return ReadinessResponse(ready=ready, checks=checks)

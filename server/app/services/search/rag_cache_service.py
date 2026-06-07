@@ -23,6 +23,8 @@ class RAGCache:
     
     _initialized = False
     _cache = None
+    _dependency_available = None
+    _last_error = None
     
     @classmethod
     def initialize(cls) -> None:
@@ -71,15 +73,20 @@ class RAGCache:
             
             cls._cache = cache
             cls._initialized = True
+            cls._dependency_available = True
+            cls._last_error = None
             logger.info("✅ RAG semantic cache initialized successfully (shared model)")
             
         except ImportError as e:
             logger.warning(f"GPTCache not available: {e}")
             logger.warning("Install with: pip install gptcache")
             cls._initialized = False
+            cls._dependency_available = False
+            cls._last_error = str(e)
         except Exception as e:
             logger.error(f"Failed to initialize RAG cache: {e}")
             cls._initialized = False
+            cls._last_error = str(e)
     
     @classmethod
     def get(cls, workspace_id: str, question: str) -> Optional[dict]:
@@ -96,6 +103,8 @@ class RAGCache:
         Returns:
             Cached response dict hoặc None nếu không tìm thấy
         """
+        if not cls._initialized or cls._cache is None:
+            cls.initialize()
         if not cls._initialized or cls._cache is None:
             return None
         
@@ -125,6 +134,8 @@ class RAGCache:
         Lưu trữ RAG response trong semantic cache.
         """
         if not cls._initialized or cls._cache is None:
+            cls.initialize()
+        if not cls._initialized or cls._cache is None:
             return
         
         try:
@@ -152,7 +163,27 @@ class RAGCache:
             logger.info("Cleared RAG cache")
         except Exception as e:
             logger.warning(f"RAG cache clear error: {e}")
+            cls._last_error = str(e)
+
+    @classmethod
+    def get_status(cls) -> dict:
+        """Return explicit status so optional cache failures are visible."""
+        if cls._dependency_available is None and not cls._initialized:
+            cls.initialize()
+
+        if cls._initialized and cls._cache is not None:
+            return {
+                "available": True,
+                "initialized": True,
+                "dependency": "gptcache",
+                "message": "RAG semantic cache is available",
+            }
+
+        return {
+            "available": False,
+            "initialized": False,
+            "dependency": "gptcache",
+            "message": cls._last_error or "RAG semantic cache is not initialized",
+        }
 
 
-# Khởi tạo khi load module
-RAGCache.initialize()
