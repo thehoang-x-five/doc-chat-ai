@@ -2,7 +2,7 @@
 Document Pydantic schemas.
 """
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field, HttpUrl
@@ -17,6 +17,7 @@ class UploadFromUrlRequest(BaseModel):
     url: HttpUrl
     title: Optional[str] = None
     tags: List[str] = Field(default=[])
+    source_type: Literal["web", "youtube"] = "web"
 
 
 class PresignedUploadRequest(BaseModel):
@@ -73,6 +74,7 @@ class ChunkResponse(BaseModel):
     token_count: Optional[int]
     page_start: Optional[int]
     page_end: Optional[int]
+    bbox_json: Optional[dict] = None
     section_title: Optional[str]
     
     class Config:

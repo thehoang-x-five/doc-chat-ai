@@ -16,6 +16,7 @@ export interface Message {
     images?: string[];
     mode?: string;
     status?: 'pending' | 'saved' | 'error';
+    isLocalStreaming?: boolean;
     paragraphCitations?: Record<string, number[]>;
     createdAt?: string;
     attachedImage?: string;
@@ -110,18 +111,21 @@ export function useMessages(conversationId: string | null) {
                     serverMessage.displayModel = localMatch.displayModel;
                 }
             }
-            const optimistic = cached.filter((message) =>
-                (
+            const optimistic = cached.filter((message) => {
+                const isLocalOnly =
                     String(message.id).startsWith('temp-') ||
+                    String(message.id).startsWith('streaming-') ||
                     message.status === 'pending' ||
-                    Boolean(message.paragraphCitations && Object.keys(message.paragraphCitations).length > 0) ||
-                    !mapped.some((serverMessage) => serverMessage.id === message.id)
-                ) &&
-                (
-                    Boolean(message.paragraphCitations && Object.keys(message.paragraphCitations).length > 0) ||
-                    !mapped.some((serverMessage) => isSameMessage(serverMessage, message))
-                )
-            );
+                    message.isLocalStreaming;
+
+                if (!isLocalOnly) return false;
+
+                const existsOnServer = mapped.some((serverMessage) =>
+                    serverMessage.id === message.id || isSameMessage(serverMessage, message)
+                );
+
+                return !existsOnServer;
+            });
             const merged = mergeMessages(mapped, optimistic);
             // Save to localStorage for offline access
             saveToStorage(conversationId, merged);
@@ -232,6 +236,9 @@ function normalizeContent(content: string): string {
 }
 
 function getMessageTime(message: Message): number {
+    if (message.isLocalStreaming || String(message.id).startsWith('streaming-')) {
+        return Number.MAX_SAFE_INTEGER;
+    }
     if (message.createdAt) {
         const time = Date.parse(message.createdAt);
         if (!Number.isNaN(time)) return time;

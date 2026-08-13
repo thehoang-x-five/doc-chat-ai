@@ -20,6 +20,7 @@ import json
 import os
 import logging
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
@@ -30,6 +31,11 @@ from urllib.parse import urlencode
 import httpx
 
 logger = logging.getLogger(__name__)
+
+current_cloudcode_account_ids: ContextVar[Optional[frozenset[str]]] = ContextVar(
+    "current_cloudcode_account_ids",
+    default=None,
+)
 
 
 # =============================================================================
@@ -63,7 +69,17 @@ OAUTH_SCOPES = [
 ]
 
 # Độ ưu tiên model (cao hơn = tốt hơn, dùng khi chọn model tốt nhất)
-MODEL_PRIORITY = {
+_LEGACY_MODEL_PRIORITY = {
+    "claude-opus-4-6-thinking": 110,
+    "claude-sonnet-4-6": 105,
+    "gemini-3.1-pro-high": 100,
+    "gemini-3.1-pro-low": 95,
+    "gemini-3.6-flash-high": 90,
+    "gemini-3.6-flash-medium": 88,
+    "gemini-3.6-flash-low": 86,
+    "gemini-3.5-flash-low": 84,
+    "gemini-3.5-flash-extra-low": 82,
+    "gemini-3.1-flash-lite": 72,
     "claude-sonnet-4-5": 100,           # Tốt nhất cho task phức tạp
     "claude-sonnet-4-5-thinking": 95,   # Tốt với khả năng suy nghĩ
     "claude-opus-4-5-thinking": 90,     # Mạnh nhưng chậm hơn
@@ -79,6 +95,81 @@ MODEL_PRIORITY = {
 }
 
 # Ngưỡng quota tối thiểu để coi model là khả dụng (%)
+# Authoritative upstream model set from Antigravity Manager v4.5.1. This
+# intentionally replaces the legacy priority table above.
+MODEL_PRIORITY = {
+    "claude-opus-4-6-thinking": 110,
+    "claude-sonnet-4-6": 105,
+    "gemini-pro-agent": 100,
+    "gemini-3.1-pro-low": 95,
+    "gemini-3-flash-agent": 90,
+    "gemini-3.5-flash-low": 85,
+    "gemini-3.5-flash-extra-low": 80,
+    "gemini-3.1-flash-lite": 70,
+    "gemini-3.1-flash-image": 40,
+}
+
+# Product-facing canonical IDs resolve to quota-bearing upstream IDs.
+MODEL_ROUTES: Dict[str, str] = {
+    "gemini-3.5-flash": "gemini-3-flash-agent",
+    "gemini-3.5-flash-high": "gemini-3-flash-agent",
+    "gemini-3.5-flash-medium": "gemini-3.5-flash-low",
+    "gemini-3.5-flash-low": "gemini-3.5-flash-extra-low",
+    "gemini-3-flash": "gemini-3-flash-agent",
+    "gemini-3.1-pro": "gemini-pro-agent",
+    "gemini-3.1-pro-high": "gemini-pro-agent",
+    "gemini-pro": "gemini-pro-agent",
+    "gemini-3-pro-high": "gemini-pro-agent",
+    "gemini-3.1-pro-low": "gemini-3.1-pro-low",
+    "gemini-3-pro-low": "gemini-3.1-pro-low",
+    "gemini-3.1-flash-lite": "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-lite": "gemini-3.1-flash-lite",
+    "gemini-2.5-flash": "gemini-3.1-flash-lite",
+    "gemini-2.5-flash-thinking": "gemini-3.1-flash-lite",
+    "claude-sonnet-4-6": "claude-sonnet-4-6",
+    "claude-sonnet-4-6-thinking": "claude-sonnet-4-6-thinking",
+    "claude-sonnet-4-5": "claude-sonnet-4-6",
+    "claude-sonnet-4-5-thinking": "claude-sonnet-4-6-thinking",
+    "claude-sonnet-4-5-20250929": "claude-sonnet-4-6-thinking",
+    "claude-3-5-sonnet-20241022": "claude-sonnet-4-6",
+    "claude-3-5-sonnet-20240620": "claude-sonnet-4-6",
+    "claude-haiku-4": "claude-sonnet-4-6",
+    "claude-3-haiku-20240307": "claude-sonnet-4-6",
+    "claude-haiku-4-5-20251001": "claude-sonnet-4-6",
+    "claude-opus-4": "claude-opus-4-6-thinking",
+    "claude-opus-4-5-thinking": "claude-opus-4-6-thinking",
+    "claude-opus-4-5-20251101": "claude-opus-4-6-thinking",
+    "claude-opus-4-6": "claude-opus-4-6-thinking",
+    "claude-opus-4-6-thinking": "claude-opus-4-6-thinking",
+    "claude-opus-4.6": "claude-opus-4-6-thinking",
+    "claude-opus-4.6-thinking": "claude-opus-4-6-thinking",
+    "claude-opus-4-6-20260201": "claude-opus-4-6-thinking",
+    "gemini-3.1-flash-image": "gemini-3.1-flash-image",
+    "gemini-3-pro-image": "gemini-3-pro-image",
+}
+
+for _gpt_alias in (
+    "gpt-4", "gpt-4-turbo", "gpt-4-turbo-preview",
+    "gpt-4-0125-preview", "gpt-4-1106-preview", "gpt-4-0613",
+    "gpt-4o", "gpt-4o-2024-05-13", "gpt-4o-2024-08-06",
+    "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "gpt-3.5-turbo",
+    "gpt-3.5-turbo-16k", "gpt-3.5-turbo-0125",
+    "gpt-3.5-turbo-1106", "gpt-3.5-turbo-0613",
+):
+    MODEL_ROUTES[_gpt_alias] = "gemini-3.1-flash-lite"
+
+MODEL_RUNTIME_SPECS: Dict[str, Dict[str, int | bool]] = {
+    "gemini-3-flash-agent": {"thinking_budget": 10000, "max_output_tokens": 65536, "include_thoughts": True},
+    "gemini-3.5-flash-low": {"thinking_budget": 4000, "max_output_tokens": 65536, "include_thoughts": True},
+    "gemini-3.5-flash-extra-low": {"thinking_budget": 1000, "max_output_tokens": 65536, "include_thoughts": True},
+    "gemini-pro-agent": {"thinking_budget": 10001, "max_output_tokens": 65535, "include_thoughts": True},
+    "gemini-3.1-pro-low": {"thinking_budget": 1001, "max_output_tokens": 65535, "include_thoughts": True},
+    "gemini-3.1-flash-lite": {"thinking_budget": 0, "max_output_tokens": 16384, "include_thoughts": False},
+    "claude-sonnet-4-6": {"thinking_budget": 1024, "max_output_tokens": 64000, "include_thoughts": True},
+    "claude-sonnet-4-6-thinking": {"thinking_budget": 1024, "max_output_tokens": 64000, "include_thoughts": True},
+    "claude-opus-4-6-thinking": {"thinking_budget": 24576, "max_output_tokens": 57344, "include_thoughts": True},
+}
+
 MIN_QUOTA_THRESHOLD = 10.0
 
 
@@ -93,6 +184,18 @@ class CloudCodeModel(str, Enum):
     GEMINI_3_PRO_HIGH = "gemini-3-pro-high"
     GEMINI_3_PRO_LOW = "gemini-3-pro-low"
     GEMINI_3_PRO_IMAGE = "gemini-3-pro-image"
+
+    # Current Cloud Code catalog
+    GEMINI_31_PRO_HIGH = "gemini-3.1-pro-high"
+    GEMINI_31_PRO_LOW = "gemini-3.1-pro-low"
+    GEMINI_31_FLASH_LITE = "gemini-3.1-flash-lite"
+    GEMINI_31_FLASH_IMAGE = "gemini-3.1-flash-image"
+    GEMINI_35_FLASH_LOW = "gemini-3.5-flash-low"
+    GEMINI_35_FLASH_EXTRA_LOW = "gemini-3.5-flash-extra-low"
+    GEMINI_36_FLASH_LOW = "gemini-3.6-flash-low"
+    GEMINI_36_FLASH_MEDIUM = "gemini-3.6-flash-medium"
+    GEMINI_36_FLASH_HIGH = "gemini-3.6-flash-high"
+    GEMINI_36_FLASH_TIERED = "gemini-3.6-flash-tiered"
     
     # Dòng Gemini 2.5
     GEMINI_25_FLASH = "gemini-2.5-flash"
@@ -104,6 +207,8 @@ class CloudCodeModel(str, Enum):
     CLAUDE_SONNET_45 = "claude-sonnet-4-5"
     CLAUDE_SONNET_45_THINKING = "claude-sonnet-4-5-thinking"
     CLAUDE_OPUS_45_THINKING = "claude-opus-4-5-thinking"
+    CLAUDE_SONNET_46 = "claude-sonnet-4-6"
+    CLAUDE_OPUS_46_THINKING = "claude-opus-4-6-thinking"
 
     # Dòng Imagen
     IMAGEN_3 = "imagen-3"
@@ -112,7 +217,9 @@ class CloudCodeModel(str, Enum):
 # Ánh xạ model mặc định (Claude/OpenAI -> Cloud Code model)
 # Dựa trên model_mapping.rs của Antigravity
 # CHÚ Ý: Claude models được chuyển sang Gemini để tránh rate limit
-DEFAULT_MODEL_MAPPING = {
+_LEGACY_DEFAULT_MODEL_MAPPING = {
+    "claude-sonnet-4-6": CloudCodeModel.CLAUDE_SONNET_46,
+    "claude-opus-4-6-thinking": CloudCodeModel.CLAUDE_OPUS_46_THINKING,
     # =========================================================================
     # Dòng Claude 4.5 (theo config Antigravity)
     # =========================================================================
@@ -161,6 +268,16 @@ DEFAULT_MODEL_MAPPING = {
     # Gemini models (truyền thẳng, không cần map)
     # =========================================================================
     "gemini-2.5-flash-lite": CloudCodeModel.GEMINI_25_FLASH_LITE,
+    "gemini-3.1-pro-high": CloudCodeModel.GEMINI_31_PRO_HIGH,
+    "gemini-3.1-pro-low": CloudCodeModel.GEMINI_31_PRO_LOW,
+    "gemini-3.1-flash-lite": CloudCodeModel.GEMINI_31_FLASH_LITE,
+    "gemini-3.1-flash-image": CloudCodeModel.GEMINI_31_FLASH_IMAGE,
+    "gemini-3.5-flash-low": CloudCodeModel.GEMINI_35_FLASH_LOW,
+    "gemini-3.5-flash-extra-low": CloudCodeModel.GEMINI_35_FLASH_EXTRA_LOW,
+    "gemini-3.6-flash-low": CloudCodeModel.GEMINI_36_FLASH_LOW,
+    "gemini-3.6-flash-medium": CloudCodeModel.GEMINI_36_FLASH_MEDIUM,
+    "gemini-3.6-flash-high": CloudCodeModel.GEMINI_36_FLASH_HIGH,
+    "gemini-3.6-flash-tiered": CloudCodeModel.GEMINI_36_FLASH_TIERED,
     "gemini-2.5-flash-thinking": CloudCodeModel.GEMINI_25_FLASH_THINKING,
     "gemini-3-pro-low": CloudCodeModel.GEMINI_3_PRO_LOW,
     "gemini-3-pro-high": CloudCodeModel.GEMINI_3_PRO_HIGH,
@@ -216,6 +333,9 @@ class GoogleToken:
     expiry_timestamp: int
     email: str
     project_id: Optional[str] = None
+    google_id: Optional[str] = None
+    name: Optional[str] = None
+    picture: Optional[str] = None
     
     @property
     def is_expired(self) -> bool:
@@ -230,6 +350,9 @@ class GoogleToken:
             "expiry_timestamp": self.expiry_timestamp,
             "email": self.email,
             "project_id": self.project_id,
+            "google_id": self.google_id,
+            "name": self.name,
+            "picture": self.picture,
         }
     
     @classmethod
@@ -241,6 +364,9 @@ class GoogleToken:
             expiry_timestamp=data.get("expiry_timestamp", int(time.time()) + 3599),
             email=data.get("email", ""),
             project_id=data.get("project_id"),
+            google_id=data.get("google_id"),
+            name=data.get("name"),
+            picture=data.get("picture"),
         )
 
 
@@ -259,6 +385,8 @@ class CloudCodeAccount:
     is_disabled: bool = False
     disabled_until: Optional[datetime] = None
     is_forbidden: bool = False
+    owner_id: Optional[str] = None
+    is_default: bool = False
     
     @property
     def is_available(self) -> bool:
@@ -276,7 +404,7 @@ class CloudCodeAccount:
     
     def has_quota_for_model(self, model: str) -> bool:
         """Check xem account còn đủ quota cho model không."""
-        return self.get_model_quota(model) >= MIN_QUOTA_THRESHOLD
+        return model in self.quotas and self.get_model_quota(model) >= MIN_QUOTA_THRESHOLD
     
     def get_best_available_model(self) -> Optional[str]:
         """Lấy model tốt nhất còn quota."""
@@ -362,6 +490,9 @@ class GoogleOAuth:
                 expires_in=data["expires_in"],
                 expiry_timestamp=now + data["expires_in"],
                 email=user_info["email"],
+                google_id=user_info.get("id"),
+                name=user_info.get("name"),
+                picture=user_info.get("picture"),
             )
     
     @staticmethod
@@ -404,6 +535,44 @@ class GoogleOAuth:
 # =============================================================================
 # CLOUD CODE CLIENT
 # =============================================================================
+
+def _build_generation_config(model: str, max_tokens: int, temperature: float) -> Dict[str, Any]:
+    """Build calibrated upstream generation settings for one resolved model."""
+    spec = MODEL_RUNTIME_SPECS.get(model)
+    if not spec:
+        return {
+            "temperature": temperature,
+            "maxOutputTokens": min(max_tokens, 65536),
+            "stopSequences": [
+                "<|user|>", "<|endoftext|>", "<|end_of_turn|>",
+                "[DONE]", "\n\nHuman:",
+            ],
+        }
+
+    budget = int(spec["thinking_budget"])
+    output_limit = int(spec["max_output_tokens"])
+    output_tokens = min(max_tokens, output_limit)
+    if model == "claude-opus-4-6-thinking":
+        output_tokens = output_limit
+    elif budget > 0 and output_tokens <= budget:
+        output_tokens = min(output_limit, budget + 8192)
+
+    config: Dict[str, Any] = {
+        "temperature": temperature,
+        "maxOutputTokens": output_tokens,
+    }
+    if budget > 0:
+        config["thinkingConfig"] = {
+            "includeThoughts": bool(spec["include_thoughts"]),
+            "thinkingBudget": budget,
+        }
+    else:
+        config["stopSequences"] = [
+            "<|user|>", "<|endoftext|>", "<|end_of_turn|>",
+            "[DONE]", "\n\nHuman:",
+        ]
+    return config
+
 
 class CloudCodeClient:
     """Client để gọi Google Cloud Code API."""
@@ -562,27 +731,7 @@ class CloudCodeClient:
         gemini_contents = self._convert_messages_to_gemini(messages)
         
         # Cap max_tokens based on Antigravity's empirical limits
-        if "pro" in model.lower() and "flash" not in model.lower():
-            max_tokens = min(max_tokens, 8192)
-        else:
-            max_tokens = min(max_tokens, 65536)
-
-        generation_config = {
-            "temperature": temperature,
-            "maxOutputTokens": max_tokens,
-        }
-        
-        # Inject thinkingBudget and explicitly remove stopSequences for thinking models to prevent 400
-        if "thinking" in model.lower():
-            generation_config["thinkingConfig"] = {"thinkingBudget": 24576}
-        else:
-            generation_config["stopSequences"] = [
-                "<|user|>",
-                "<|endoftext|>",
-                "<|end_of_turn|>",
-                "[DONE]",
-                "\n\nHuman:"
-            ]
+        generation_config = _build_generation_config(model, max_tokens, temperature)
 
         # Build request bên trong (format Gemini)
         inner_request = {
@@ -618,7 +767,7 @@ class CloudCodeClient:
         # - "agent" cho hầu hết models
         # - "web_search" cho models chất lượng cao như gemini-2.5-flash
         # - "image_gen" cho models tạo ảnh
-        if model.startswith("gemini-3-pro-image") or "imagen" in model.lower():
+        if "-image" in model.lower() or "imagen" in model.lower():
             request_type = "image_gen"
         elif model in ["gemini-2.5-flash", "gemini-1.5-pro"] or model.startswith("gemini-2.5-flash-") or model.startswith("gemini-1.5-pro-"):
             request_type = "web_search"
@@ -829,8 +978,14 @@ class CloudCodeClient:
         
         text_parts = []
         for part in parts:
+            if part.get("thought") is True:
+                continue
             if "text" in part:
                 text_parts.append(part["text"])
+            inline_data = part.get("inlineData") or part.get("inline_data")
+            if isinstance(inline_data, dict) and inline_data.get("data"):
+                mime_type = inline_data.get("mimeType") or inline_data.get("mime_type") or "image/png"
+                text_parts.append(f"data:{mime_type};base64,{inline_data['data']}")
         
         return "".join(text_parts)
     
@@ -879,7 +1034,7 @@ class CloudCodeProviderManager:
         self._last_used_account: Optional[Tuple[str, float]] = None
         self._lock = asyncio.Lock()
         self._client = CloudCodeClient()
-        self._model_mapping = DEFAULT_MODEL_MAPPING.copy()
+        self._model_mapping = MODEL_ROUTES.copy()
     
     # =========================================================================
     # QUẢN LÝ TÀI KHOẢN
@@ -902,7 +1057,7 @@ class CloudCodeProviderManager:
         account = CloudCodeAccount(
             id=account_id,
             email=token.email,
-            name=None,
+            name=token.name,
             token=token,
         )
         
@@ -910,6 +1065,49 @@ class CloudCodeProviderManager:
         await self._save_account(account)
         
         logger.info(f"Added Cloud Code account: {token.email}")
+        return account
+
+    async def add_account_from_google_token(
+        self,
+        token: GoogleToken,
+        name: Optional[str] = None,
+        owner_id: Optional[str] = None,
+    ) -> CloudCodeAccount:
+        """Add or update a Cloud Code account from an already exchanged Google token."""
+        if not token.refresh_token:
+            raise ValueError(
+                "Google did not return refresh_token. "
+                "Please revoke access at https://myaccount.google.com/permissions and try again."
+            )
+
+        project_id = await self._client.fetch_project_id(token.access_token)
+        token.project_id = project_id
+
+        account_id = hashlib.sha256(token.email.encode()).hexdigest()[:12]
+        account = self._accounts.get(account_id)
+        if account:
+            account.token = token
+            account.name = name or token.name or account.name
+            if owner_id and not account.owner_id:
+                account.owner_id = owner_id
+        else:
+            account = CloudCodeAccount(
+                id=account_id,
+                email=token.email,
+                name=name or token.name,
+                token=token,
+                owner_id=owner_id,
+            )
+
+        try:
+            quotas = await self._client.fetch_quota(token.access_token, project_id)
+            account.quotas = quotas
+        except Exception as e:
+            logger.warning(f"Không lấy được quota cho {token.email}: {e}")
+
+        self._accounts[account_id] = account
+        await self._save_account(account)
+        logger.info(f"Linked Cloud Code account from Google login: {token.email}")
         return account
     
     async def add_account_from_refresh_token(self, email: str, refresh_token: str, name: str = None) -> CloudCodeAccount:
@@ -1107,6 +1305,8 @@ class CloudCodeProviderManager:
                 created_at=created_at,
                 last_used=last_used,
                 is_forbidden=quota_data.get("is_forbidden", False) if quota_data else False,
+                owner_id=data.get("owner_id"),
+                is_default=bool(data.get("is_default", False)),
             )
         except Exception as e:
             logger.error(f"Error parsing Antigravity account: {e}")
@@ -1130,6 +1330,8 @@ class CloudCodeProviderManager:
                 created_at=datetime.fromisoformat(data.get("created_at", datetime.utcnow().isoformat())),
                 total_requests=data.get("total_requests", 0),
                 total_failures=data.get("total_failures", 0),
+                owner_id=data.get("owner_id"),
+                is_default=bool(data.get("is_default", False)),
             )
         except Exception as e:
             logger.error(f"Error parsing local account: {e}")
@@ -1153,8 +1355,13 @@ class CloudCodeProviderManager:
                 for name, q in account.quotas.items()
             },
             "created_at": account.created_at.isoformat(),
+            "last_used": account.last_used.isoformat() if account.last_used else None,
             "total_requests": account.total_requests,
             "total_failures": account.total_failures,
+            "owner_id": account.owner_id,
+            "is_default": account.is_default,
+            "is_disabled": account.is_disabled,
+            "is_forbidden": account.is_forbidden,
         }
         
         file_path = self._accounts_dir / f"{account.id}.json"
@@ -1193,10 +1400,21 @@ class CloudCodeProviderManager:
     # CHỌN TÀI KHOẢN/MODEL THÔNG MINH
     # =========================================================================
     
+    def _accounts_for_request(self) -> List[CloudCodeAccount]:
+        """Return only accounts authorized for the current request, when scoped."""
+        allowed_ids = current_cloudcode_account_ids.get()
+        if allowed_ids is None:
+            return list(self._accounts.values())
+        return [
+            account
+            for account_id, account in self._accounts.items()
+            if account_id in allowed_ids
+        ]
+
     def _get_best_account_for_model(self, model: str) -> Optional[CloudCodeAccount]:
         """Lấy account tốt nhất còn quota cho model chỉ định."""
         available = [
-            a for a in self._accounts.values()
+            a for a in self._accounts_for_request()
             if a.is_available and a.has_quota_for_model(model)
         ]
         
@@ -1214,7 +1432,7 @@ class CloudCodeProviderManager:
         best_priority = -1
         best_quota = -1
         
-        for account in self._accounts.values():
+        for account in self._accounts_for_request():
             if not account.is_available:
                 continue
             
@@ -1234,7 +1452,12 @@ class CloudCodeProviderManager:
             return (best_account, best_model)
         return None
     
-    async def _get_best_account(self, model: str = None, force_rotate: bool = False) -> Tuple[CloudCodeAccount, str]:
+    async def _get_best_account(
+        self,
+        model: str = None,
+        force_rotate: bool = False,
+        allow_model_fallback: bool = True,
+    ) -> Tuple[CloudCodeAccount, str]:
         """
         Lấy account và model tốt nhất có sẵn.
         
@@ -1249,7 +1472,8 @@ class CloudCodeProviderManager:
                     if not force_rotate and self._last_used_account:
                         account_id, last_time = self._last_used_account
                         if time.time() - last_time < 60:
-                            if account_id in self._accounts and self._accounts[account_id].is_available:
+                            request_account_ids = {item.id for item in self._accounts_for_request()}
+                            if account_id in request_account_ids and self._accounts[account_id].is_available:
                                 if self._accounts[account_id].has_quota_for_model(model):
                                     return (self._accounts[account_id], model)
                     
@@ -1258,6 +1482,9 @@ class CloudCodeProviderManager:
                     return (account, model)
             
             # Không có model cụ thể hoặc không có account nào có quota - tìm cái tốt nhất
+            if model and not allow_model_fallback:
+                raise RuntimeError(f"No Cloud Code account has quota for model {model}")
+
             result = self._get_best_account_any_model()
             if result:
                 account, best_model = result
@@ -1266,7 +1493,8 @@ class CloudCodeProviderManager:
                 if not force_rotate and self._last_used_account:
                     account_id, last_time = self._last_used_account
                     if time.time() - last_time < 60:
-                        if account_id in self._accounts and self._accounts[account_id].is_available:
+                        request_account_ids = {item.id for item in self._accounts_for_request()}
+                        if account_id in request_account_ids and self._accounts[account_id].is_available:
                             locked_account = self._accounts[account_id]
                             locked_model = locked_account.get_best_available_model()
                             if locked_model:
@@ -1351,19 +1579,19 @@ class CloudCodeProviderManager:
                 # Với tạo ảnh, dùng text model để mô tả/hướng dẫn
                 # Tạo ảnh cần xử lý đặc biệt (không chỉ text completion)
                 logger.info("Phát hiện tạo ảnh - dùng gemini-3-flash cho text response")
-                return CloudCodeModel.GEMINI_3_FLASH.value
+                return "gemini-3.1-flash-image"
             elif request_type == 'image_analysis':
                 logger.info("Tự chọn gemini-3-pro-high cho phân tích ảnh")
-                return CloudCodeModel.GEMINI_3_PRO_HIGH.value
+                return "gemini-pro-agent"
             elif request_type == 'code':
                 logger.info("Tự chọn claude-sonnet-4-5 cho task code")
-                return CloudCodeModel.CLAUDE_SONNET_45.value
+                return "claude-sonnet-4-6"
             else:
-                return CloudCodeModel.GEMINI_3_FLASH.value
+                return "gemini-3-flash-agent"
         
         # 1. Check khớp chính xác trong mapping
         if model in self._model_mapping:
-            return self._model_mapping[model].value
+            return self._model_mapping[model]
         
         # 2. Check xem đã là Cloud Code model hợp lệ chưa
         for cc_model in CloudCodeModel:
@@ -1376,28 +1604,15 @@ class CloudCodeProviderManager:
         
         # 4. Xử lý pattern Claude model - chuyển sang Gemini để tránh rate limit
         model_lower = model.lower()
-        if model_lower.startswith("claude-"):
-            # Dòng Claude 4.5 -> gemini-3-pro-high (theo config Antigravity)
-            if "4-5" in model_lower or "4.5" in model_lower:
-                logger.info(f"Claude 4.5 model '{model}' không rõ, map sang gemini-3-pro-high")
-                return CloudCodeModel.GEMINI_3_PRO_HIGH.value
-            # Dòng Claude 3.5 -> gemini-3-flash
-            else:
-                logger.info(f"Claude model '{model}' không rõ, map sang gemini-3-flash")
-                return CloudCodeModel.GEMINI_3_FLASH.value
-        
-        # 5. Xử lý pattern GPT model
+        if model_lower.startswith(("claude-", "gemini-")):
+            return model
+
         if model_lower.startswith("gpt-"):
-            if "4o" in model_lower or "3.5" in model_lower or "mini" in model_lower:
-                logger.info(f"GPT model '{model}' không rõ, map sang gemini-3-flash")
-                return CloudCodeModel.GEMINI_3_FLASH.value
-            else:
-                logger.info(f"GPT-4 model '{model}' không rõ, map sang gemini-3-pro-high")
-                return CloudCodeModel.GEMINI_3_PRO_HIGH.value
-        
-        # 6. Fallback mặc định - dùng gemini-3-flash an toàn
-        logger.warning(f"Model '{model}' không rõ, fallback sang gemini-3-flash")
-        return CloudCodeModel.GEMINI_3_FLASH.value
+            return "gemini-3.1-flash-lite"
+
+        # Unknown upstream IDs pass through, matching Antigravity v4.5.1.
+        logger.info(f"Model '{model}' không có alias, chuyển nguyên ID lên Cloud Code")
+        return model
     
     async def generate(
         self,
@@ -1446,7 +1661,11 @@ class CloudCodeProviderManager:
             try:
                 # Lấy account và model tốt nhất
                 force_rotate = attempt > 0
-                account, actual_model = await self._get_best_account(cc_model, force_rotate=force_rotate)
+                account, actual_model = await self._get_best_account(
+                    cc_model,
+                    force_rotate=force_rotate,
+                    allow_model_fallback=auto_fallback,
+                )
                 
                 # Track những gì đã thử
                 tried_accounts.add(account.id)
@@ -1513,10 +1732,8 @@ class CloudCodeProviderManager:
                 return response
                 
             except RuntimeError as e:
-                if "Không có" in str(e):
-                    last_error = str(e)
-                    break
-                raise
+                last_error = str(e)
+                break
             except Exception as e:
                 last_error = str(e)
                 logger.warning(f"Lần thử {attempt + 1}/{max_retries} thất bại: {e}")
@@ -1559,7 +1776,11 @@ class CloudCodeProviderManager:
             try:
                 # Get best account
                 force_rotate = attempt > 0
-                account, actual_model = await self._get_best_account(cc_model, force_rotate=force_rotate)
+                account, actual_model = await self._get_best_account(
+                    cc_model,
+                    force_rotate=force_rotate,
+                    allow_model_fallback=auto_fallback,
+                )
                 tried_accounts.add(account.id)
                 
                 # Ensure fresh token
@@ -1571,26 +1792,11 @@ class CloudCodeProviderManager:
                 gemini_contents = self._convert_messages_to_gemini(messages)
                 
                 # Cap max_tokens based on Antigravity's empirical limits
-                if "pro" in actual_model.lower() and "flash" not in actual_model.lower():
-                    max_tokens = min(max_tokens, 8192)
-                else:
-                    max_tokens = min(max_tokens, 65536)
-
-                generation_config = {
-                    "temperature": temperature,
-                    "maxOutputTokens": max_tokens,
-                }
-                
-                if "thinking" in actual_model.lower():
-                    generation_config["thinkingConfig"] = {"thinkingBudget": 24576}
-                else:
-                    generation_config["stopSequences"] = [
-                        "<|user|>",
-                        "<|endoftext|>",
-                        "<|end_of_turn|>",
-                        "[DONE]",
-                        "\n\nHuman:"
-                    ]
+                generation_config = _build_generation_config(
+                    actual_model,
+                    max_tokens,
+                    temperature,
+                )
 
                 inner_request = {
                     "contents": gemini_contents,
@@ -1617,7 +1823,7 @@ class CloudCodeProviderManager:
                 
                 request_id = f"agent-{uuid.uuid4()}"
                 body_request_type = "agent"
-                if actual_model.startswith("gemini-3-pro-image") or "imagen" in actual_model.lower():
+                if "-image" in actual_model.lower() or "imagen" in actual_model.lower():
                     body_request_type = "image_gen"
                 elif actual_model in ["gemini-2.5-flash", "gemini-1.5-pro"] or actual_model.startswith("gemini-2.5-flash-") or actual_model.startswith("gemini-1.5-pro-"):
                     body_request_type = "web_search"
@@ -1854,7 +2060,7 @@ class CloudCodeProviderManager:
         prompt: str,
         num_images: int = 1,
         aspect_ratio: str = "1:1",
-        model: str = "gemini-3-pro-image",
+        model: str = "gemini-3.1-flash-image",
     ) -> Dict[str, Any]:
         """
         Tạo ảnh dùng Cloud Code API với mô hình Imagen 3 hoặc Gemini 3 Pro Image.
@@ -1866,7 +2072,7 @@ class CloudCodeProviderManager:
         """
         try:
             # Lấy account tốt nhất có sẵn cho model chỉ định
-            account, _ = await self._get_best_account(model)
+            account, _ = await self._get_best_account(model, allow_model_fallback=False)
             access_token = await self._ensure_fresh_token(account)
             project_id = account.token.project_id
             

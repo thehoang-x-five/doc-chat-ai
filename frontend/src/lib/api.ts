@@ -1,5 +1,3 @@
-import type { BatchJob, ConvertOptions, OcrLayoutPage, OcrPage, OcrResult, OcrSettings, ProgressState } from "@/types";
-import { generateId } from '@/utils/file';
 
 // Backend API configuration
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
@@ -20,8 +18,48 @@ export interface User {
   email: string;
   name: string;
   role: 'admin' | 'user';
+  isActive?: boolean;
   createdAt: string;
+  updatedAt?: string;
   lastLogin?: string;
+  emailVerifiedAt?: string;
+  createdBy?: string;
+  googleId?: string;
+  avatarUrl?: string;
+}
+
+export interface AdminUser extends User {
+  workspaceCount: number;
+  conversationCount: number;
+}
+
+export interface AdminUserListResponse {
+  users: AdminUser[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface AppNotification {
+  id: string;
+  recipientUserId: string;
+  senderUserId?: string;
+  title: string;
+  message: string;
+  type: string;
+  severity: 'info' | 'success' | 'warning' | 'error';
+  actionUrl?: string;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: AppNotification[];
+  total: number;
+  unreadCount: number;
+  limit: number;
+  offset: number;
 }
 
 export interface Workspace {
@@ -63,6 +101,8 @@ export interface Document {
   processingProgress?: number;
   // Current processing step description
   processingStep?: string;
+  // Short document/source summary from backend
+  contentSummary?: string;
   // Title from backend
   title?: string;
 }
@@ -79,6 +119,8 @@ export interface Chunk {
   documentId: string;
   content: string;
   page?: number;
+  pageEnd?: number;
+  bbox?: Record<string, any> | null;
   section?: string;
   score?: number;
 }
@@ -112,6 +154,7 @@ export interface Message {
   qualityWarnings?: any[];
   images?: string[];
   isImageResponse?: boolean;
+  createdBy?: string;
   createdAt: string;
   attachedImage?: string;
 }
@@ -189,6 +232,12 @@ export interface AIModel {
   available: boolean;
   quota?: number;
   priority?: number;
+  description?: string;
+  qualityScore?: number;
+  qualityTier?: 'elite' | 'high' | 'standard' | 'basic' | string;
+  recommendedFor?: string[];
+  rankingReason?: string;
+  rankingSource?: string;
 }
 
 export interface ProviderHealth {
@@ -205,6 +254,151 @@ export interface UsageStats {
   totalCost: number;
   byProvider: Record<string, { requests: number; tokens: number; cost: number }>;
   byModel: Record<string, { requests: number; tokens: number; cost: number }>;
+}
+
+export interface StudyQuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  difficulty?: 'easy' | 'medium' | 'hard';
+  skill?: string;
+  sourceHint?: string;
+}
+
+export interface StudySourceChunk {
+  chunkId: string;
+  documentId: string;
+  documentTitle: string;
+  content: string;
+  page?: number;
+  chunkIndex?: number;
+  score?: number;
+}
+
+export interface StudyQuizSet {
+  id: string;
+  workspaceId: string;
+  title: string;
+  sourceMode: string;
+  documentIds: string[];
+  tags: string[];
+  questions: StudyQuizQuestion[];
+  sourceChunks: StudySourceChunk[];
+  bestScore?: number;
+  lastScore?: number;
+  lastTotal?: number;
+  meta?: Record<string, any>;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface StudyFlashcard {
+  id: string;
+  front: string;
+  back: string;
+  source: string;
+  status?: 'known' | 'review';
+  reviewCount?: number;
+  intervalDays?: number;
+  lastReviewedAt?: string;
+  nextReviewAt?: string;
+}
+
+export interface StudyFlashcardDeck {
+  id: string;
+  workspaceId: string;
+  title: string;
+  sourceMode: string;
+  documentIds: string[];
+  tags: string[];
+  cards: StudyFlashcard[];
+  sourceChunks: StudySourceChunk[];
+  meta?: Record<string, any>;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface CreateStudyPracticePayload {
+  workspaceId: string;
+  title?: string;
+  sourceText?: string;
+  topic?: string;
+  instruction?: string;
+  count: number;
+  documentIds?: string[];
+  tags?: string[];
+  model?: string;
+}
+
+export interface StudyAIEditPayload {
+  workspaceId: string;
+  instruction: string;
+  selectedText: string;
+  fullText?: string;
+  mode: 'rewrite' | 'expand' | 'summarize' | 'insert_after';
+  model?: string;
+}
+
+export interface StudyAIEditResult {
+  editedText: string;
+  provider: string;
+  modelUsed: string;
+  mode: string;
+}
+
+export interface StudyArtifact {
+  id: string;
+  workspaceId: string;
+  title: string;
+  artifactType: string;
+  contentMarkdown: string;
+  sourceMode: string;
+  documentIds: string[];
+  tags: string[];
+  sourceChunks: StudySourceChunk[];
+  meta?: Record<string, any>;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface CreateStudyArtifactPayload {
+  workspaceId: string;
+  title: string;
+  artifactType: string;
+  contentMarkdown: string;
+  sourceMode?: string;
+  documentIds?: string[];
+  tags?: string[];
+  sourceChunks?: StudySourceChunk[];
+  meta?: Record<string, any>;
+}
+
+export interface GenerateStudyArtifactPayload {
+  workspaceId: string;
+  title: string;
+  artifactType: string;
+  instruction: string;
+  sourceText?: string;
+  documentIds?: string[];
+  tags?: string[];
+  model?: string;
+}
+
+export interface StudyArtifactVisual {
+  sceneIndex: number;
+  provider: string;
+  model: string;
+  imagePath: string;
+}
+
+export interface SaveStudyOutputToNotebookPayload {
+  workspaceId: string;
+  outputKind: 'artifact' | 'quiz' | 'flashcards';
+  outputId: string;
+  title: string;
+  content: string;
 }
 
 // ============================================================================
@@ -231,6 +425,14 @@ class ApiClient {
     this.refreshToken = tokens.refreshToken;
     localStorage.setItem('accessToken', tokens.accessToken);
     localStorage.setItem('refreshToken', tokens.refreshToken);
+  }
+
+  public setTokens(tokens: AuthTokens) {
+    this.saveTokens(tokens);
+  }
+
+  public getGoogleLoginUrl(): string {
+    return `${this.baseUrl}/api/v1/auth/google/login`;
   }
 
   private clearTokens() {
@@ -365,6 +567,16 @@ class ApiClient {
     return this.normalizeUser(data.user);
   }
 
+  async completeOAuthLogin(accessToken: string, refreshToken: string): Promise<User> {
+    this.saveTokens({
+      accessToken,
+      refreshToken,
+      tokenType: 'bearer',
+      expiresIn: 0,
+    });
+    return this.getMe();
+  }
+
   async logout(): Promise<void> {
     try {
       await this.request('/api/v1/auth/logout', { method: 'POST' }, true);
@@ -404,27 +616,64 @@ class ApiClient {
     return this.normalizeUser(data);
   }
 
-  async requestOtp(email: string, intentId: string = 'password_reset'): Promise<{ expiresLeft?: number; cooldownLeft?: number }> {
+  async getNotifications(options: { unreadOnly?: boolean; limit?: number; offset?: number } = {}): Promise<NotificationListResponse> {
+    const query = new URLSearchParams();
+    if (options.unreadOnly) query.set('unread_only', 'true');
+    query.set('limit', String(options.limit ?? 20));
+    query.set('offset', String(options.offset ?? 0));
+    const data = await this.request<any>(`/api/v1/notifications/inbox?${query}`, {}, true);
+    return {
+      items: (data.items || []).map((item: any) => this.normalizeNotification(item)),
+      total: data.total || 0,
+      unreadCount: data.unread_count ?? data.unreadCount ?? 0,
+      limit: data.limit || options.limit || 20,
+      offset: data.offset || options.offset || 0,
+    };
+  }
+
+  async markNotificationRead(notificationId: string): Promise<AppNotification> {
+    const data = await this.request<any>(`/api/v1/notifications/${notificationId}/read`, { method: 'PUT' }, true);
+    return this.normalizeNotification(data);
+  }
+
+  async markAllNotificationsRead(): Promise<void> {
+    await this.request('/api/v1/notifications/read-all', { method: 'PUT' }, true);
+  }
+
+  async requestOtp(email: string, intentId: string = 'password_reset'): Promise<{ alreadySent?: boolean; expiresLeft?: number; cooldownLeft?: number; message?: string }> {
     // Backend expects: { email, intent_id }
-    // Backend returns: { message, expires_in }
-    const data = await this.request<{ message: string; expires_in?: number }>('/api/v1/auth/otp/request', {
+    // Backend returns: { message, expires_in, already_sent, expires_left, cooldown_left }
+    const data = await this.request<{
+      message: string;
+      expires_in?: number;
+      already_sent?: boolean;
+      expires_left?: number;
+      cooldown_left?: number;
+    }>('/api/v1/auth/otp/request', {
       method: 'POST',
       body: JSON.stringify({ email, intent_id: intentId }),
     });
     return {
-      expiresLeft: data.expires_in || 300,
-      cooldownLeft: 60
+      alreadySent: data.already_sent,
+      expiresLeft: data.expires_left ?? data.expires_in ?? 300,
+      cooldownLeft: data.cooldown_left ?? 60,
+      message: data.message,
     };
   }
 
-  async verifyOtp(email: string, otp: string, intentId: string = 'password_reset'): Promise<boolean> {
+  async verifyOtp(email: string, otp: string, intentId: string = 'password_reset'): Promise<{ valid: boolean; message: string; attemptsLeft?: number; lockedOrExpired?: boolean }> {
     // Backend expects: { email, intent_id, otp }
-    // Backend returns: { valid, message }
-    const data = await this.request<{ valid: boolean; message: string }>('/api/v1/auth/otp/verify', {
+    // Backend returns: { valid, message, attempts_left, locked_or_expired }
+    const data = await this.request<{ valid: boolean; message: string; attempts_left?: number; locked_or_expired?: boolean }>('/api/v1/auth/otp/verify', {
       method: 'POST',
       body: JSON.stringify({ email, intent_id: intentId, otp }),
     });
-    return data.valid;
+    return {
+      valid: data.valid,
+      message: data.message,
+      attemptsLeft: data.attempts_left,
+      lockedOrExpired: data.locked_or_expired,
+    };
   }
 
   async forgotPassword(email: string, otp: string, newPassword: string): Promise<void> {
@@ -447,19 +696,114 @@ class ApiClient {
     }, true);
   }
 
+  async getAdminUsers(params: { q?: string; role?: 'ADMIN' | 'USER' | 'admin' | 'user'; includeInactive?: boolean; limit?: number; offset?: number } = {}): Promise<AdminUserListResponse> {
+    const search = new URLSearchParams();
+    if (params.q) search.set('q', params.q);
+    if (params.role) search.set('role', params.role);
+    if (params.includeInactive !== undefined) search.set('include_inactive', String(params.includeInactive));
+    if (params.limit) search.set('limit', String(params.limit));
+    if (params.offset) search.set('offset', String(params.offset));
+    const query = search.toString();
+    const data = await this.request<any>(`/api/v1/admin/users${query ? `?${query}` : ''}`, {}, true);
+    return {
+      users: (data.users || []).map((user: any) => this.normalizeAdminUser(user)),
+      total: data.total || 0,
+      limit: data.limit || params.limit || 50,
+      offset: data.offset || params.offset || 0,
+    };
+  }
+
+  async createAdminUser(data: { email: string; password: string; fullName?: string; role: 'ADMIN' | 'USER' | 'admin' | 'user'; isActive?: boolean }): Promise<AdminUser> {
+    const response = await this.request<any>('/api/v1/admin/users', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: data.email,
+        password: data.password,
+        full_name: data.fullName,
+        role: data.role,
+        is_active: data.isActive ?? true,
+      }),
+    }, true);
+    return this.normalizeAdminUser(response);
+  }
+
+  async updateAdminUser(userId: string, data: { fullName?: string; isActive?: boolean }): Promise<AdminUser> {
+    const response = await this.request<any>(`/api/v1/admin/users/${userId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        full_name: data.fullName,
+        is_active: data.isActive,
+      }),
+    }, true);
+    return this.normalizeAdminUser(response);
+  }
+
+  async updateAdminUserRole(userId: string, role: 'ADMIN' | 'USER' | 'admin' | 'user'): Promise<AdminUser> {
+    const response = await this.request<any>(`/api/v1/admin/users/${userId}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }, true);
+    return this.normalizeAdminUser(response);
+  }
+
+  async resetAdminUserPassword(userId: string, newPassword: string): Promise<void> {
+    await this.request(`/api/v1/admin/users/${userId}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ new_password: newPassword }),
+    }, true);
+  }
+
+  async revokeAdminUserSessions(userId: string): Promise<void> {
+    await this.request(`/api/v1/admin/users/${userId}/revoke-sessions`, {
+      method: 'POST',
+    }, true);
+  }
+
   isAuthenticated(): boolean {
     return !!this.accessToken;
   }
 
   // Helper to normalize user response from backend
   private normalizeUser(data: any): User {
+    const rawRole = String(data.role_global || data.role || 'user').toLowerCase();
+    const role = rawRole === 'admin' ? 'admin' : 'user';
     return {
       id: data.id,
       email: data.email,
       name: data.full_name || data.name || '',
-      role: data.role_global || data.role || 'user',
+      role,
+      isActive: data.is_active ?? data.isActive ?? true,
       createdAt: data.created_at || data.createdAt,
+      updatedAt: data.updated_at || data.updatedAt,
       lastLogin: data.last_login_at || data.lastLogin,
+      emailVerifiedAt: data.email_verified_at || data.emailVerifiedAt,
+      createdBy: data.created_by || data.createdBy,
+      googleId: data.google_id || data.googleId,
+      avatarUrl: data.avatar_url || data.avatarUrl,
+    };
+  }
+
+  private normalizeNotification(data: any): AppNotification {
+    return {
+      id: data.id,
+      recipientUserId: data.recipient_user_id || data.recipientUserId,
+      senderUserId: data.sender_user_id || data.senderUserId,
+      title: data.title || '',
+      message: data.message || '',
+      type: data.type || 'system',
+      severity: data.severity || 'info',
+      actionUrl: data.action_url || data.actionUrl,
+      isRead: data.is_read ?? data.isRead ?? false,
+      readAt: data.read_at || data.readAt,
+      createdAt: data.created_at || data.createdAt,
+    };
+  }
+
+  private normalizeAdminUser(data: any): AdminUser {
+    return {
+      ...this.normalizeUser(data),
+      workspaceCount: data.workspace_count || data.workspaceCount || 0,
+      conversationCount: data.conversation_count || data.conversationCount || 0,
     };
   }
 
@@ -586,6 +930,7 @@ class ApiClient {
       categoryId: data.category_id || data.categoryId,
       processingProgress: data.processing_progress || data.processingProgress || 0,
       processingStep: data.processing_step || data.processingStep,
+      contentSummary: data.content_summary || data.contentSummary,
       title: data.title,
     };
   }
@@ -667,6 +1012,23 @@ class ApiClient {
     return this.normalizeDocument(docData);
   }
 
+  async uploadDocumentFromUrl(workspaceId: string, payload: { url: string; title?: string; tags?: string[]; sourceType?: 'web' | 'youtube' }): Promise<Document> {
+    const data = await this.request<any>(
+      `/api/v1/documents/upload-url?workspace_id=${encodeURIComponent(workspaceId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          url: payload.url,
+          title: payload.title || undefined,
+          tags: payload.tags || [],
+          source_type: payload.sourceType || 'web',
+        }),
+      },
+      true
+    );
+    return this.normalizeDocument(data);
+  }
+
   async getDocument(documentId: string): Promise<Document> {
     const data = await this.request<any>(`/api/v1/documents/${documentId}`, {}, true);
     return this.normalizeDocument(data);
@@ -692,7 +1054,17 @@ class ApiClient {
   }
 
   async getDocumentChunks(documentId: string): Promise<Chunk[]> {
-    return this.request<Chunk[]>(`/api/v1/documents/${documentId}/chunks`, {}, true);
+    const data = await this.request<any[]>(`/api/v1/documents/${documentId}/chunks`, {}, true);
+    return (data || []).map((chunk: any) => ({
+      id: chunk.id,
+      documentId: chunk.document_id || chunk.documentId || documentId,
+      content: chunk.content || '',
+      page: chunk.page_start ?? chunk.page ?? chunk.pageStart ?? undefined,
+      pageEnd: chunk.page_end ?? chunk.pageEnd ?? undefined,
+      bbox: chunk.bbox_json ?? chunk.bbox ?? null,
+      section: chunk.section_title || chunk.section || undefined,
+      score: chunk.score ?? undefined,
+    }));
   }
 
   async getDocumentTags(workspaceId?: string): Promise<{ name: string; count: number }[]> {
@@ -919,6 +1291,7 @@ class ApiClient {
       role: data.role,
       content: data.content,
       createdAt: data.created_at || data.createdAt,
+      createdBy: data.created_by || data.createdBy,
       attachedImage: data.attached_image || data.attachedImage,
       // Add model and latency info for CitationNote display
       model: data.model,
@@ -1211,6 +1584,331 @@ class ApiClient {
   }
 
   // ==========================================================================
+  // Study Practice Endpoints
+  // ==========================================================================
+
+  private normalizeStudyChunk(chunk: any): StudySourceChunk {
+    return {
+      chunkId: chunk.chunk_id || chunk.chunkId,
+      documentId: chunk.document_id || chunk.documentId,
+      documentTitle: chunk.document_title || chunk.documentTitle || 'Document',
+      content: chunk.content || '',
+      page: chunk.page ?? undefined,
+      chunkIndex: chunk.chunk_index ?? chunk.chunkIndex,
+      score: chunk.score ?? undefined,
+    };
+  }
+
+  private normalizeQuizSet(item: any): StudyQuizSet {
+    return {
+      id: item.id,
+      workspaceId: item.workspace_id || item.workspaceId,
+      title: item.title,
+      sourceMode: item.source_mode || item.sourceMode || 'manual',
+      documentIds: item.document_ids || item.documentIds || [],
+      tags: item.tags || [],
+      questions: (item.questions || []).map((q: any) => ({
+        id: q.id,
+        question: q.question,
+        options: q.options || [],
+        correctIndex: q.correct_index ?? q.correctIndex ?? 0,
+        explanation: q.explanation || '',
+        difficulty: q.difficulty || 'medium',
+        skill: q.skill || 'Hiểu',
+        sourceHint: q.source_hint || q.sourceHint || '',
+      })),
+      sourceChunks: (item.source_chunks || item.sourceChunks || []).map((chunk: any) => this.normalizeStudyChunk(chunk)),
+      bestScore: item.best_score ?? item.bestScore,
+      lastScore: item.last_score ?? item.lastScore,
+      lastTotal: item.last_total ?? item.lastTotal,
+      meta: item.meta || {},
+      createdAt: item.created_at || item.createdAt,
+      updatedAt: item.updated_at || item.updatedAt,
+    };
+  }
+
+  private normalizeFlashcardDeck(item: any): StudyFlashcardDeck {
+    return {
+      id: item.id,
+      workspaceId: item.workspace_id || item.workspaceId,
+      title: item.title,
+      sourceMode: item.source_mode || item.sourceMode || 'manual',
+      documentIds: item.document_ids || item.documentIds || [],
+      tags: item.tags || [],
+      cards: (item.cards || []).map((card: any) => ({
+        id: card.id,
+        front: card.front || '',
+        back: card.back || '',
+        source: card.source || '',
+        status: card.status,
+        reviewCount: card.review_count ?? card.reviewCount ?? 0,
+        intervalDays: card.interval_days ?? card.intervalDays ?? 0,
+        lastReviewedAt: card.last_reviewed_at || card.lastReviewedAt,
+        nextReviewAt: card.next_review_at || card.nextReviewAt,
+      })),
+      sourceChunks: (item.source_chunks || item.sourceChunks || []).map((chunk: any) => this.normalizeStudyChunk(chunk)),
+      meta: item.meta || {},
+      createdAt: item.created_at || item.createdAt,
+      updatedAt: item.updated_at || item.updatedAt,
+    };
+  }
+
+  private normalizeStudyArtifact(item: any): StudyArtifact {
+    return {
+      id: item.id,
+      workspaceId: item.workspace_id || item.workspaceId,
+      title: item.title || 'Study artifact',
+      artifactType: item.artifact_type || item.artifactType || 'artifact',
+      contentMarkdown: item.content_markdown || item.contentMarkdown || '',
+      sourceMode: item.source_mode || item.sourceMode || 'manual',
+      documentIds: item.document_ids || item.documentIds || [],
+      tags: item.tags || [],
+      sourceChunks: (item.source_chunks || item.sourceChunks || []).map((chunk: any) => this.normalizeStudyChunk(chunk)),
+      meta: item.meta || {},
+      createdAt: item.created_at || item.createdAt,
+      updatedAt: item.updated_at || item.updatedAt,
+    };
+  }
+
+  private studyPayload(payload: CreateStudyPracticePayload): Record<string, any> {
+    return {
+      workspace_id: payload.workspaceId,
+      title: payload.title || undefined,
+      source_text: payload.sourceText || undefined,
+      topic: payload.topic || undefined,
+      instruction: payload.instruction || undefined,
+      count: payload.count,
+      document_ids: payload.documentIds || undefined,
+      tags: payload.tags || undefined,
+      model: payload.model || undefined,
+    };
+  }
+
+  async listStudyQuizzes(workspaceId: string): Promise<StudyQuizSet[]> {
+    const data = await this.request<any>(`/api/v1/study/quizzes?workspace_id=${encodeURIComponent(workspaceId)}`, {}, true);
+    return (data.items || []).map((item: any) => this.normalizeQuizSet(item));
+  }
+
+  async createStudyQuiz(payload: CreateStudyPracticePayload): Promise<StudyQuizSet> {
+    const data = await this.request<any>('/api/v1/study/quizzes', {
+      method: 'POST',
+      body: JSON.stringify(this.studyPayload(payload)),
+    }, true, 120000);
+    return this.normalizeQuizSet(data);
+  }
+
+  async recordStudyQuizAttempt(quizId: string, score: number, total: number, durationSeconds?: number): Promise<StudyQuizSet> {
+    const data = await this.request<any>(`/api/v1/study/quizzes/${quizId}/attempt`, {
+      method: 'PATCH',
+      body: JSON.stringify({ score, total, duration_seconds: durationSeconds }),
+    }, true);
+    return this.normalizeQuizSet(data);
+  }
+
+  async deleteStudyQuiz(quizId: string): Promise<void> {
+    await this.request<void>(`/api/v1/study/quizzes/${quizId}`, { method: 'DELETE' }, true);
+  }
+
+  async listStudyFlashcards(workspaceId: string): Promise<StudyFlashcardDeck[]> {
+    const data = await this.request<any>(`/api/v1/study/flashcards?workspace_id=${encodeURIComponent(workspaceId)}`, {}, true);
+    return (data.items || []).map((item: any) => this.normalizeFlashcardDeck(item));
+  }
+
+  async createStudyFlashcards(payload: CreateStudyPracticePayload): Promise<StudyFlashcardDeck> {
+    const data = await this.request<any>('/api/v1/study/flashcards', {
+      method: 'POST',
+      body: JSON.stringify(this.studyPayload(payload)),
+    }, true, 120000);
+    return this.normalizeFlashcardDeck(data);
+  }
+
+  async updateStudyFlashcardStatus(deckId: string, cardId: string, status: 'known' | 'review'): Promise<StudyFlashcardDeck> {
+    const data = await this.request<any>(`/api/v1/study/flashcards/${deckId}/cards/${cardId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }, true);
+    return this.normalizeFlashcardDeck(data);
+  }
+
+  async resetStudyFlashcards(deckId: string): Promise<StudyFlashcardDeck> {
+    const data = await this.request<any>(`/api/v1/study/flashcards/${deckId}/reset`, { method: 'PATCH' }, true);
+    return this.normalizeFlashcardDeck(data);
+  }
+
+  async deleteStudyFlashcards(deckId: string): Promise<void> {
+    await this.request<void>(`/api/v1/study/flashcards/${deckId}`, { method: 'DELETE' }, true);
+  }
+
+  async listStudyArtifacts(workspaceId: string, artifactType?: string): Promise<StudyArtifact[]> {
+    const query = new URLSearchParams();
+    query.set('workspace_id', workspaceId);
+    if (artifactType) query.set('artifact_type', artifactType);
+    const data = await this.request<any>(`/api/v1/study/artifacts?${query.toString()}`, {}, true);
+    return (data.items || []).map((item: any) => this.normalizeStudyArtifact(item));
+  }
+
+  async createStudyArtifact(payload: CreateStudyArtifactPayload): Promise<StudyArtifact> {
+    const data = await this.request<any>('/api/v1/study/artifacts', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: payload.workspaceId,
+        artifact_type: payload.artifactType,
+        title: payload.title,
+        content_markdown: payload.contentMarkdown,
+        source_mode: payload.sourceMode || 'manual',
+        document_ids: payload.documentIds || undefined,
+        tags: payload.tags || undefined,
+        source_chunks: payload.sourceChunks?.map((chunk) => ({
+          chunk_id: chunk.chunkId,
+          document_id: chunk.documentId,
+          document_title: chunk.documentTitle,
+          content: chunk.content,
+          page: chunk.page,
+          chunk_index: chunk.chunkIndex,
+          score: chunk.score,
+        })) || [],
+        meta: payload.meta || {},
+      }),
+    }, true);
+    return this.normalizeStudyArtifact(data);
+  }
+
+  async generateStudyArtifact(payload: GenerateStudyArtifactPayload): Promise<StudyArtifact> {
+    const data = await this.request<any>('/api/v1/study/artifacts/generate', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: payload.workspaceId,
+        artifact_type: payload.artifactType,
+        title: payload.title,
+        instruction: payload.instruction,
+        source_text: payload.sourceText || undefined,
+        document_ids: payload.documentIds || undefined,
+        tags: payload.tags || undefined,
+        model: payload.model || undefined,
+      }),
+    }, true, payload.artifactType === 'five_min_lesson' ? 600000 : 120000);
+    return this.normalizeStudyArtifact(data);
+  }
+
+  async deleteStudyArtifact(artifactId: string): Promise<void> {
+    await this.request<void>(`/api/v1/study/artifacts/${artifactId}`, { method: 'DELETE' }, true);
+  }
+
+  async downloadStudyArtifact(artifactId: string): Promise<{ blob: Blob; filename: string; mimeType: string }> {
+    const doFetch = () => fetch(`${this.baseUrl}/api/v1/study/artifacts/${artifactId}/download`, {
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    let response = await doFetch();
+    if (response.status === 401 && this.refreshToken) {
+      const refreshed = await this.refreshAccessToken();
+      if (refreshed) response = await doFetch();
+    }
+    if (!response.ok) {
+      let message = `Không thể tải kết quả (${response.status}).`;
+      try {
+        const data = await response.json();
+        message = data.detail || message;
+      } catch {
+        // Keep the stable fallback for non-JSON errors.
+      }
+      throw new Error(message);
+    }
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const utf8Match = disposition.match(/filename\*=utf-8''(.+?)(?:;|$)/i);
+    const basicMatch = disposition.match(/filename="?(.+?)"?(?:;|$)/i);
+    let filename = `study-artifact-${artifactId}`;
+    if (utf8Match) {
+      try {
+        filename = decodeURIComponent(utf8Match[1]);
+      } catch {
+        filename = utf8Match[1];
+      }
+    } else if (basicMatch) {
+      filename = basicMatch[1];
+    }
+    return {
+      blob: await response.blob(),
+      filename,
+      mimeType: response.headers.get('Content-Type') || 'application/octet-stream',
+    };
+  }
+
+  async updateStudyArtifactProgress(artifactId: string, progress: Record<string, any>): Promise<StudyArtifact> {
+    const data = await this.request<any>(`/api/v1/study/artifacts/${artifactId}/progress`, {
+      method: 'PATCH',
+      body: JSON.stringify({ progress }),
+    }, true);
+    return this.normalizeStudyArtifact(data);
+  }
+
+  async generateStudyArtifactVisual(artifactId: string, sceneIndex: number, model?: string): Promise<StudyArtifactVisual> {
+    const data = await this.request<any>(`/api/v1/study/artifacts/${artifactId}/visuals/${sceneIndex}`, {
+      method: 'POST',
+      body: JSON.stringify({ model: model || undefined }),
+    }, true, 120000);
+    return {
+      sceneIndex: data.scene_index ?? sceneIndex,
+      provider: data.provider || '',
+      model: data.model || '',
+      imagePath: data.image_path || '',
+    };
+  }
+
+  async getStudyArtifactVisualBlobUrl(artifactId: string, sceneIndex: number): Promise<string> {
+    const response = await fetch(`${this.baseUrl}/api/v1/study/artifacts/${artifactId}/visuals/${sceneIndex}`, {
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    if (!response.ok) {
+      let message = 'Không thể tải hình minh họa bài giảng.';
+      try {
+        const data = await response.json();
+        message = data.detail || message;
+      } catch {
+        // Keep the stable user-facing error when the response is not JSON.
+      }
+      throw new Error(message);
+    }
+    return URL.createObjectURL(await response.blob());
+  }
+
+  async saveStudyOutputToNotebook(payload: SaveStudyOutputToNotebookPayload): Promise<{ saved: boolean; alreadySaved: boolean }> {
+    const data = await this.request<any>('/api/v1/study/outputs/notebook', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: payload.workspaceId,
+        output_kind: payload.outputKind,
+        output_id: payload.outputId,
+        title: payload.title,
+        content: payload.content,
+      }),
+    }, true, 120000);
+    return {
+      saved: Boolean(data.saved),
+      alreadySaved: Boolean(data.already_saved ?? data.alreadySaved),
+    };
+  }
+
+  async aiEditStudyText(payload: StudyAIEditPayload): Promise<StudyAIEditResult> {
+    const data = await this.request<any>('/api/v1/study/ai-edit', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: payload.workspaceId,
+        instruction: payload.instruction,
+        selected_text: payload.selectedText,
+        full_text: payload.fullText,
+        mode: payload.mode,
+        model: payload.model,
+      }),
+    }, true, 120000);
+    return {
+      editedText: data.edited_text || data.editedText || '',
+      provider: data.provider || '',
+      modelUsed: data.model_used || data.modelUsed || '',
+      mode: data.mode || payload.mode,
+    };
+  }
+
+  // ==========================================================================
   // Job Endpoints
   // ==========================================================================
 
@@ -1236,8 +1934,22 @@ class ApiClient {
   // ==========================================================================
 
   async getModels(): Promise<AIModel[]> {
-    const data = await this.request<{ models: AIModel[]; total: number }>('/api/v1/models', {}, true);
-    return data.models || [];
+    const data = await this.request<{ models: any[]; total: number }>('/api/v1/models', {}, true);
+    return (data.models || []).map((model: any) => ({
+      id: model.id,
+      name: model.name,
+      provider: model.provider,
+      type: model.type,
+      available: Boolean(model.available),
+      quota: model.quota,
+      priority: model.priority,
+      description: model.description,
+      qualityScore: model.quality_score ?? model.qualityScore,
+      qualityTier: model.quality_tier ?? model.qualityTier,
+      recommendedFor: model.recommended_for ?? model.recommendedFor ?? [],
+      rankingReason: model.ranking_reason ?? model.rankingReason,
+      rankingSource: model.ranking_source ?? model.rankingSource,
+    }));
   }
 
   async getProviderHealth(): Promise<ProviderHealth[]> {
@@ -1354,91 +2066,9 @@ class ApiClient {
   async getDashboardStats(): Promise<any> {
     return this.request<any>('/api/v1/analytics/dashboard', {}, true);
   }
-
   // ==========================================================================
-  // OCR Endpoints (existing)
+  // RAG Endpoints
   // ==========================================================================
-
-  async extractOcr(file: File, settings: OcrSettings, sync: boolean = false): Promise<{ jobId?: string; result?: OcrResult }> {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('settings_json', JSON.stringify({
-      parser: settings.parser || 'docling',
-      parse_method: settings.parseMethod || 'auto',
-      language: settings.language || 'auto',
-      mode: settings.mode || 'balanced',
-      preserveLayout: settings.preserveLayout ?? true,
-      returnLayout: settings.returnLayout ?? true,
-      startPage: settings.startPage,
-      endPage: settings.endPage,
-      preprocess: {
-        autoOrientation: settings.preprocess?.autoOrient ?? true,
-        deskew: settings.preprocess?.deskew ?? true,
-        denoise: settings.preprocess?.denoise ?? false,
-        binarize: settings.preprocess?.binarize ?? false,
-        contrastBoost: settings.preprocess?.contrastBoost ?? false,
-      },
-      extract: {
-        tables: settings.extract?.tables ?? true,
-        equations: settings.extract?.equations ?? true,
-        images: settings.extract?.images ?? false,
-      }
-    }));
-
-    const url = new URL(`${this.baseUrl}/api/ocr/extract`);
-    if (sync) url.searchParams.set('sync', 'true');
-
-    const response = await fetch(url.toString(), { method: 'POST', body: formData });
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Network error' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-    if (sync && data.result) {
-      return { result: this.transformBackendResult(data.result) };
-    }
-    return { jobId: data.jobId };
-  }
-
-  async getJob(jobId: string): Promise<{ status: string; step: string; percent: number; message: string; result?: OcrResult; error?: string }> {
-    const response = await fetch(`${this.baseUrl}/api/jobs/${jobId}`);
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Network error' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
-    }
-    const data = await response.json();
-    return {
-      status: data.status,
-      step: data.step,
-      percent: data.percent,
-      message: data.message,
-      result: data.result ? this.transformBackendResult(data.result) : undefined,
-      error: data.error
-    };
-  }
-
-  async convertTextToFile(text: string, options: ConvertOptions): Promise<Blob> {
-    const response = await fetch(`${this.baseUrl}/api/convert`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        text,
-        format: options.format,
-        fileName: options.fileName || 'output',
-        includeMetadata: options.includeMetadata ?? true,
-        pdfOptions: options.format === 'pdf' ? {
-          pageSize: options.pageSize || 'A4',
-          fontSize: options.fontSize || 12
-        } : undefined
-      }),
-    });
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Network error' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
-    }
-    return response.blob();
-  }
 
   async ragIngest(docId?: string, jobId?: string): Promise<void> {
     const response = await fetch(`${this.baseUrl}/api/rag/ingest`, {
@@ -1470,83 +2100,6 @@ class ApiClient {
     if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`);
     return response.json();
   }
-
-  private transformBackendResult(backendResult: any): OcrResult {
-    const pages: OcrPage[] = backendResult.pages?.map((page: any) => ({
-      page: page.page,
-      text: page.text,
-      confidence: page.confidence || 0.9,
-      lowConfidenceRanges: []
-    })) || [];
-
-    const layoutPages: OcrLayoutPage[] = backendResult.layout?.pages?.map((page: any) => ({
-      page: page.page,
-      width: page.width || 1,
-      height: page.height || 1.414,
-      blocks: page.blocks?.map((block: any) => ({
-        id: `block-${block.type}-${Math.random()}`,
-        bbox: block.bbox,
-        lines: block.lines?.map((line: any) => ({
-          text: line.text,
-          confidence: line.confidence || 0.9,
-          bbox: line.bbox,
-          words: line.words?.map((word: any) => ({
-            text: word.text,
-            bbox: word.bbox,
-            confidence: word.confidence || 0.9
-          })) || []
-        })) || []
-      })) || []
-    })) || [];
-
-    const displayText = backendResult.enhancedText || backendResult.fullText || '';
-
-    return {
-      fullText: displayText,
-      pages,
-      layoutPages,
-      language: backendResult.meta?.language || 'auto',
-      avgConfidence: backendResult.meta?.avgConfidence || 0.9,
-      structured: {
-        tables: backendResult.structured?.tables || [],
-        keyValues: [],
-        entities: []
-      },
-      version: 'v1',
-      status: 'done' as const
-    };
-  }
-
-  // Document Compare API
-  async compareDocuments(formData: FormData): Promise<any> {
-    const headers: Record<string, string> = {};
-    if (this.accessToken) {
-      headers['Authorization'] = `Bearer ${this.accessToken}`;
-    }
-    // Don't set Content-Type for FormData - browser will set it with boundary
-    const response = await fetch(`${this.baseUrl}/api/v1/compare`, {
-      method: 'POST',
-      headers,
-      body: formData,
-    });
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ detail: 'Network error' }));
-      throw new Error(error.detail || `HTTP ${response.status}`);
-    }
-    return response.json();
-  }
-
-  async compareVersions(documentId: string, versionA: number, versionB: number): Promise<any> {
-    return this.request<any>('/api/v1/compare/versions', {
-      method: 'POST',
-      body: JSON.stringify({ document_id: documentId, version_a: versionA, version_b: versionB }),
-    }, true);
-  }
-
-  async getCompareResult(compareId: string): Promise<any> {
-    return this.request<any>(`/api/v1/compare/${compareId}`, {}, true);
-  }
-
   // ==========================================================================
   // Category Endpoints
   // ==========================================================================
@@ -1645,6 +2198,7 @@ class ApiClient {
     workspaceId: string;
     limit?: number;
     offset?: number;
+    memoryType?: 'memory' | 'study';
   }): Promise<Array<{
     id: number;
     content: string;
@@ -1653,11 +2207,14 @@ class ApiClient {
     rankScore: number;
     importanceScore: number;
     createdAt?: string;
+    memoryType?: 'memory' | 'study';
+    sourceType?: 'manual' | 'conversation' | 'study_note';
   }>> {
     const queryParams = new URLSearchParams();
     queryParams.set('workspace_id', params.workspaceId);
     if (params.limit) queryParams.set('limit', params.limit.toString());
     if (params.offset) queryParams.set('offset', params.offset.toString());
+    if (params.memoryType) queryParams.set('memory_type', params.memoryType);
 
     const data = await this.request<any>(
       `/api/v1/memori/facts/${params.entityId}?${queryParams}`,
@@ -1668,11 +2225,14 @@ class ApiClient {
     return (data || []).map((f: any) => ({
       id: f.id,
       content: f.content,
-      similarity: f.similarity || 0,
-      lexicalScore: f.lexical_score || f.lexicalScore || 0,
-      rankScore: f.rank_score || f.rankScore || 0,
-      importanceScore: f.importance_score || f.importanceScore || 1.0,
-      createdAt: f.created_at || f.createdAt,
+      similarity: f.similarity ?? 0,
+      lexicalScore: f.lexical_score ?? f.lexicalScore ?? 0,
+      rankScore: f.rank_score ?? f.rankScore ?? 0,
+      importanceScore: f.importance_score ?? f.importanceScore ?? 1.0,
+      isPinned: f.is_pinned ?? f.isPinned ?? false,
+      createdAt: f.created_at ?? f.createdAt,
+      memoryType: f.memory_type ?? f.memoryType ?? 'memory',
+      sourceType: f.source_type ?? f.sourceType ?? 'manual',
     }));
   }
 
@@ -1685,6 +2245,7 @@ class ApiClient {
     entityId?: string;
     conversationId?: string;
     limit?: number;
+    memoryType?: 'memory' | 'study';
   }): Promise<{
     facts: Array<{
       id: number;
@@ -1692,6 +2253,10 @@ class ApiClient {
       similarity: number;
       lexicalScore: number;
       rankScore: number;
+      importanceScore?: number;
+      createdAt?: string;
+      memoryType?: 'memory' | 'study';
+      sourceType?: 'manual' | 'conversation' | 'study_note';
     }>;
     query: string;
     totalFound: number;
@@ -1700,6 +2265,7 @@ class ApiClient {
     queryParams.set('workspace_id', params.workspaceId);
     if (params.entityId) queryParams.set('entity_id', params.entityId);
     if (params.conversationId) queryParams.set('conversation_id', params.conversationId);
+    if (params.memoryType) queryParams.set('memory_type', params.memoryType);
 
     const data = await this.request<any>(`/api/v1/memori/recall?${queryParams}`, {
       method: 'POST',
@@ -1713,12 +2279,15 @@ class ApiClient {
       facts: (data.facts || []).map((f: any) => ({
         id: f.id,
         content: f.content,
-        similarity: f.similarity || 0,
-        lexicalScore: f.lexical_score || f.lexicalScore || 0,
-      rankScore: f.rank_score || f.rankScore || 0,
-      importanceScore: f.importance_score || f.importanceScore || 1.0,
-      createdAt: f.created_at || f.createdAt,
-    })),
+        similarity: f.similarity ?? 0,
+        lexicalScore: f.lexical_score ?? f.lexicalScore ?? 0,
+        rankScore: f.rank_score ?? f.rankScore ?? 0,
+        importanceScore: f.importance_score ?? f.importanceScore ?? 1.0,
+        isPinned: f.is_pinned ?? f.isPinned ?? false,
+        createdAt: f.created_at ?? f.createdAt,
+        memoryType: f.memory_type ?? f.memoryType ?? 'memory',
+        sourceType: f.source_type ?? f.sourceType ?? 'manual',
+      })),
       query: data.query,
       totalFound: data.total_found || data.totalFound || 0,
     };
@@ -1730,7 +2299,7 @@ class ApiClient {
   async addFacts(params: {
     entityId: string;
     workspaceId: string;
-    facts: Array<{ content: string; importanceScore?: number }>;
+    facts: Array<{ content: string; importanceScore?: number; memoryType?: 'memory' | 'study'; sourceType?: 'manual' | 'conversation' | 'study_note' }>;
     conversationId?: string;
   }): Promise<number[]> {
     const queryParams = new URLSearchParams();
@@ -1741,7 +2310,9 @@ class ApiClient {
       method: 'POST',
       body: JSON.stringify(params.facts.map(f => ({
         content: f.content,
-        importance_score: f.importanceScore || 1.0,
+        importance_score: f.importanceScore ?? 1.0,
+        memory_type: f.memoryType ?? 'memory',
+        source_type: f.sourceType ?? 'manual',
       }))),
     }, true);
   }
@@ -1753,16 +2324,20 @@ class ApiClient {
     entityId: string;
     workspaceId: string;
     limit?: number;
+    memoryType?: 'memory' | 'study';
   }): Promise<Array<{
     subjectName: string;
     subjectType?: string;
     predicate: string;
     objectName: string;
     objectType?: string;
+    memoryType?: 'memory' | 'study';
+    sourceType?: 'manual' | 'conversation' | 'study_note';
   }>> {
     const queryParams = new URLSearchParams();
     queryParams.set('workspace_id', params.workspaceId);
     if (params.limit) queryParams.set('limit', params.limit.toString());
+    if (params.memoryType) queryParams.set('memory_type', params.memoryType);
 
     const data = await this.request<any[]>(`/api/v1/memori/knowledge-graph/${params.entityId}?${queryParams}`, {}, true);
 
@@ -1772,6 +2347,8 @@ class ApiClient {
       predicate: t.predicate,
       objectName: t.object_name || t.objectName,
       objectType: t.object_type || t.objectType,
+      memoryType: t.memory_type || t.memoryType || 'memory',
+      sourceType: t.source_type || t.sourceType || 'manual',
     }));
   }
 
@@ -1781,14 +2358,15 @@ class ApiClient {
   async getMemoryStats(params: {
     entityId: string;
     workspaceId: string;
-  }): Promise<{
-    entityId: string;
-    totalFacts: number;
-    totalTriples: number;
-    avgImportance: number;
-  }> {
+    memoryType?: 'memory' | 'study';
+    timezoneOffsetMinutes?: number;
+  }): Promise<import('@/types/memori').MemoriStats> {
     const queryParams = new URLSearchParams();
     queryParams.set('workspace_id', params.workspaceId);
+    if (params.memoryType) queryParams.set('memory_type', params.memoryType);
+    if (params.timezoneOffsetMinutes !== undefined) {
+      queryParams.set('timezone_offset_minutes', params.timezoneOffsetMinutes.toString());
+    }
 
     const data = await this.request<any>(`/api/v1/memori/stats/${params.entityId}?${queryParams}`, {}, true);
 
@@ -1797,6 +2375,21 @@ class ApiClient {
       totalFacts: data.total_facts || data.totalFacts || 0,
       totalTriples: data.total_triples || data.totalTriples || 0,
       avgImportance: data.avg_importance || data.avgImportance || 0,
+      memoryFacts: data.memory_facts || data.memoryFacts || 0,
+      studyFacts: data.study_facts || data.studyFacts || 0,
+      memoryTriples: data.memory_triples || data.memoryTriples || 0,
+      studyTriples: data.study_triples || data.studyTriples || 0,
+      manualMemoryFacts: data.manual_memory_facts || data.manualMemoryFacts || 0,
+      conversationMemoryFacts: data.conversation_memory_facts || data.conversationMemoryFacts || 0,
+      factsToday: data.facts_today || data.factsToday || 0,
+      dailyActivity: (data.daily_activity || data.dailyActivity || []).map((item: any) => ({
+        key: item.key,
+        count: item.count || 0,
+      })),
+      hourlyActivity: (data.hourly_activity || data.hourlyActivity || []).map((item: any) => ({
+        key: item.key,
+        count: item.count || 0,
+      })),
     };
   }
 
@@ -1812,11 +2405,17 @@ class ApiClient {
     queryParams.set('importance_score', importanceScore.toString());
     queryParams.set('workspace_id', workspaceId); // Add workspaceId to query params
 
-    return this.request(
+    const data = await this.request<any>(
       `/api/v1/memori/facts/${factId}/importance?${queryParams}`,
       { method: 'PATCH' },
       true
     );
+
+    return {
+      success: Boolean(data.success),
+      factId: data.fact_id ?? data.factId,
+      importanceScore: data.importance_score ?? data.importanceScore,
+    };
   }
 
   /**
@@ -1831,11 +2430,42 @@ class ApiClient {
     queryParams.set('pinned', pinned.toString());
     queryParams.set('workspace_id', workspaceId); // Add workspaceId to query params
 
-    return this.request(
+    const data = await this.request<any>(
       `/api/v1/memori/facts/${factId}/pin?${queryParams}`,
       { method: 'POST' },
       true
     );
+
+    return {
+      success: Boolean(data.success),
+      factId: data.fact_id ?? data.factId,
+      pinned: Boolean(data.pinned),
+      importanceScore: data.importance_score ?? data.importanceScore,
+    };
+  }
+
+  async updateFactContent(
+    factId: number,
+    content: string,
+    workspaceId: string
+  ): Promise<{ success: boolean; factId: number; content: string }> {
+    const queryParams = new URLSearchParams();
+    queryParams.set('workspace_id', workspaceId);
+
+    const data = await this.request<any>(
+      `/api/v1/memori/facts/${factId}/content?${queryParams}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ content }),
+      },
+      true
+    );
+
+    return {
+      success: Boolean(data.success),
+      factId: data.fact_id ?? data.factId,
+      content: data.content,
+    };
   }
 
   async deleteFact(factId: number, workspaceId: string): Promise<void> {
@@ -1964,465 +2594,6 @@ class ApiClient {
 
 // Global API client instance
 export const apiClient = new ApiClient();
-
-// ============================================================================
-// Legacy Functions (for backward compatibility)
-// ============================================================================
-
-const JOB_STATUSES: BatchJob['status'][] = ['queued', 'preprocessing', 'running', 'postprocessing', 'done'];
-let jobs: BatchJob[] = [];
-
-type ProgressCallback = (progress: ProgressState) => void;
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-export async function uploadAndExtractText(
-  file: File,
-  settings: OcrSettings,
-  onProgress?: ProgressCallback
-): Promise<OcrResult> {
-  onProgress?.({ current: 1, total: 3, label: 'Uploading to server...' });
-
-  try {
-    const result = await apiClient.extractOcr(file, settings, true);
-    onProgress?.({ current: 2, total: 3, label: 'Processing with Docling...' });
-
-    if (result.result) {
-      onProgress?.({ current: 3, total: 3, label: 'Complete' });
-      return result.result;
-    }
-    throw new Error('No result returned from backend');
-  } catch (error) {
-    console.error('OCR processing failed:', error);
-    throw error;
-  }
-}
-
-export async function convertTextToFile(
-  text: string,
-  options: ConvertOptions,
-  onProgress?: ProgressCallback
-): Promise<Blob> {
-  onProgress?.({ current: 1, total: 2, label: 'Converting with backend...' });
-
-  try {
-    const blob = await apiClient.convertTextToFile(text, options);
-    onProgress?.({ current: 2, total: 2, label: 'Complete' });
-    return blob;
-  } catch (error) {
-    console.warn('Backend conversion failed:', error);
-
-    if (options.format === 'pdf' || options.format === 'docx') {
-      throw new Error(`Backend required for ${options.format.toUpperCase()} conversion.`);
-    }
-
-    onProgress?.({ current: 2, total: 2, label: 'Using local conversion...' });
-
-    const mimeTypes: Record<ConvertOptions['format'], string> = {
-      txt: 'text/plain',
-      md: 'text/markdown',
-      json: 'application/json',
-      pdf: 'application/pdf',
-      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    };
-
-    let content = text;
-    if (options.format === 'json') {
-      content = JSON.stringify({ content: text, meta: options.includeMetadata ? { generatedAt: new Date().toISOString(), length: text.length } : undefined }, null, 2);
-    } else if (options.format === 'md') {
-      content = `# Converted Output\n\n${text}`;
-    }
-
-    return new Blob([content], { type: mimeTypes[options.format] });
-  }
-}
-
-export async function createBatchJobs(files: File[], settings: OcrSettings): Promise<BatchJob[]> {
-  const newJobs: BatchJob[] = files.map((file) => ({
-    id: generateId('job'),
-    fileName: file.name,
-    type: 'ocr',
-    status: 'queued',
-    progress: 0,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    attempt: 1,
-    message: `Lang: ${settings.language}, Mode: ${settings.mode}`,
-  }));
-
-  jobs = [...newJobs, ...jobs].slice(0, 20);
-  newJobs.forEach((job) => simulateJob(job.id));
-  await delay(200);
-  return newJobs;
-}
-
-function simulateJob(jobId: string) {
-  let idx = 0;
-  const timer = setInterval(() => {
-    const job = jobs.find((j) => j.id === jobId);
-    if (!job) { clearInterval(timer); return; }
-    job.status = JOB_STATUSES[Math.min(idx, JOB_STATUSES.length - 1)];
-    job.progress = Math.min(100, Math.round(((idx + 1) / JOB_STATUSES.length) * 100));
-    job.updatedAt = new Date().toISOString();
-    if (idx >= JOB_STATUSES.length - 1) clearInterval(timer);
-    idx += 1;
-  }, 550);
-}
-
-export async function getJobs(): Promise<BatchJob[]> {
-  await delay(120);
-  return jobs.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-}
-
-export async function readTextFile(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsText(file);
-  });
-}
-
-export async function startAsyncOcrJob(file: File, settings: OcrSettings): Promise<string> {
-  const result = await apiClient.extractOcr(file, settings, false);
-  if (!result.jobId) throw new Error('Failed to start OCR job');
-  return result.jobId;
-}
-
-export async function pollJobStatus(
-  jobId: string,
-  onProgress?: (progress: { step: string; percent: number; message: string }) => void
-): Promise<OcrResult> {
-  const maxAttempts = 120;
-  let attempts = 0;
-
-  while (attempts < maxAttempts) {
-    try {
-      const jobStatus = await apiClient.getJob(jobId);
-      onProgress?.({ step: jobStatus.step, percent: jobStatus.percent, message: jobStatus.message });
-      if (jobStatus.status === 'done' && jobStatus.result) return jobStatus.result;
-      if (jobStatus.status === 'error') throw new Error(jobStatus.error || 'Job failed');
-      await delay(1000);
-      attempts++;
-    } catch (error) {
-      console.error('Error polling job status:', error);
-      attempts++;
-      await delay(1000);
-    }
-  }
-  throw new Error('Job timeout - processing took too long');
-}
-
-export async function createBatchJobsWithBackend(files: File[], settings: OcrSettings): Promise<BatchJob[]> {
-  const newJobs: BatchJob[] = [];
-
-  for (const file of files) {
-    try {
-      const jobId = await startAsyncOcrJob(file, settings);
-      const batchJob: BatchJob = {
-        id: jobId,
-        fileName: file.name,
-        type: 'ocr',
-        status: 'queued',
-        progress: 0,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        attempt: 1,
-        message: `Parser: ${settings.parser || 'docling'}`,
-      };
-      newJobs.push(batchJob);
-
-      pollJobStatus(jobId, (progress) => {
-        const job = jobs.find(j => j.id === jobId);
-        if (job) {
-          job.status = progress.step as BatchJob['status'];
-          job.progress = progress.percent;
-          job.message = progress.message;
-          job.updatedAt = new Date().toISOString();
-        }
-      }).then(() => {
-        const job = jobs.find(j => j.id === jobId);
-        if (job) { job.status = 'done'; job.progress = 100; job.updatedAt = new Date().toISOString(); job.resultUrl = `#job-${jobId}`; }
-      }).catch((error) => {
-        const job = jobs.find(j => j.id === jobId);
-        if (job) { job.status = 'done'; job.progress = 100; job.message = `Error: ${error.message}`; job.updatedAt = new Date().toISOString(); }
-      });
-    } catch (error) {
-      const id = generateId('job');
-      newJobs.push({ id, fileName: file.name, type: 'ocr', status: 'queued', progress: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), attempt: 1, message: `Fallback mode: ${error}` });
-      simulateJob(id);
-    }
-  }
-
-  jobs = [...newJobs, ...jobs].slice(0, 20);
-  return newJobs;
-}
-
-// Convenience export for api object
-export const api = {
-  compareDocuments: (formData: FormData) => apiClient.compareDocuments(formData),
-  compareVersions: (documentId: string, versionA: number, versionB: number) =>
-    apiClient.compareVersions(documentId, versionA, versionB),
-  getCompareResult: (compareId: string) => apiClient.getCompareResult(compareId),
-};
-
-// ============================================================================
-// Extraction Types
-// ============================================================================
-
-export type FieldType = 'text' | 'number' | 'date' | 'boolean' | 'currency' | 'email' | 'phone' | 'url' | 'list' | 'object';
-
-export interface ValidationRule {
-  type: string;
-  value?: any;
-  message?: string;
-}
-
-export interface TemplateField {
-  name: string;
-  type: FieldType;
-  description?: string;
-  required: boolean;
-  validation_rules: ValidationRule[];
-  examples: string[];
-  default_value?: any;
-}
-
-export interface ExtractionTemplate {
-  id: string;
-  workspace_id: string;
-  name: string;
-  description?: string;
-  fields: TemplateField[];
-  created_at: string;
-  updated_at?: string;
-  created_by?: string;
-}
-
-export interface ExtractedField {
-  field_name: string;
-  field_type: FieldType;
-  value: any;
-  raw_text?: string;
-  confidence: number;
-  source_location?: string;
-  source_chunk_id?: string;
-  validation_passed: boolean;
-  validation_errors: string[];
-  needs_review: boolean;
-}
-
-export interface ExtractionResult {
-  id: string;
-  workspace_id: string;
-  template_id: string;
-  template_name: string;
-  document_id: string;
-  document_title?: string;
-  fields: ExtractedField[];
-  overall_confidence: number;
-  fields_extracted: number;
-  fields_failed: number;
-  fields_need_review: number;
-  created_at: string;
-}
-
-export type ExportFormat = 'json' | 'csv' | 'excel';
-
-// ============================================================================
-// Extraction API Functions
-// ============================================================================
-
-export async function getExtractionTemplates(workspaceId?: string): Promise<{ templates: ExtractionTemplate[]; total: number }> {
-  const query = workspaceId ? `?workspace_id=${workspaceId}` : '';
-  return apiClient.request<{ templates: ExtractionTemplate[]; total: number }>(`/api/v1/extraction/templates${query}`, {}, true);
-}
-
-export async function getExtractionTemplate(templateId: string): Promise<ExtractionTemplate> {
-  return apiClient.request<ExtractionTemplate>(`/api/v1/extraction/templates/${templateId}`, {}, true);
-}
-
-export async function createExtractionTemplate(data: {
-  name: string;
-  description?: string;
-  fields: TemplateField[];
-}): Promise<ExtractionTemplate> {
-  return apiClient.request<ExtractionTemplate>('/api/v1/extraction/templates', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  }, true);
-}
-
-export async function updateExtractionTemplate(templateId: string, data: {
-  name?: string;
-  description?: string;
-  fields?: TemplateField[];
-}): Promise<ExtractionTemplate> {
-  return apiClient.request<ExtractionTemplate>(`/api/v1/extraction/templates/${templateId}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  }, true);
-}
-
-export async function deleteExtractionTemplate(templateId: string): Promise<void> {
-  await apiClient.request<void>(`/api/v1/extraction/templates/${templateId}`, {
-    method: 'DELETE',
-  }, true);
-}
-
-export async function extractData(templateId: string, documentId: string): Promise<ExtractionResult> {
-  return apiClient.request<ExtractionResult>('/api/v1/extraction/extract', {
-    method: 'POST',
-    body: JSON.stringify({ template_id: templateId, document_id: documentId }),
-  }, true);
-}
-
-export async function batchExtractData(templateId: string, documentIds: string[]): Promise<{
-  results: ExtractionResult[];
-  total_documents: number;
-  successful: number;
-  failed: number;
-}> {
-  return apiClient.request<{
-    results: ExtractionResult[];
-    total_documents: number;
-    successful: number;
-    failed: number;
-  }>('/api/v1/extraction/extract/batch', {
-    method: 'POST',
-    body: JSON.stringify({ template_id: templateId, document_ids: documentIds }),
-  }, true);
-}
-
-export async function getExtractionResults(params?: {
-  templateId?: string;
-  documentId?: string;
-  skip?: number;
-  limit?: number;
-}): Promise<ExtractionResult[]> {
-  const query = new URLSearchParams();
-  if (params?.templateId) query.set('template_id', params.templateId);
-  if (params?.documentId) query.set('document_id', params.documentId);
-  if (params?.skip) query.set('skip', params.skip.toString());
-  if (params?.limit) query.set('limit', params.limit.toString());
-  const queryStr = query.toString() ? `?${query.toString()}` : '';
-  return apiClient.request<ExtractionResult[]>(`/api/v1/extraction/results${queryStr}`, {}, true);
-}
-
-export async function getExtractionResult(resultId: string): Promise<ExtractionResult> {
-  return apiClient.request<ExtractionResult>(`/api/v1/extraction/results/${resultId}`, {}, true);
-}
-
-export async function exportExtractionResults(resultIds: string[], format: ExportFormat): Promise<Blob> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/extraction/export`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${localStorage.getItem('accessToken')}`,
-    },
-    body: JSON.stringify({ result_ids: resultIds, format }),
-  });
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Export failed' }));
-    throw new Error(error.detail || `HTTP ${response.status}`);
-  }
-  return response.blob();
-}
-
-// ============================================================================
-// Summarize Types
-// ============================================================================
-
-export type SummaryAudience = 'executive' | 'technical' | 'legal' | 'general';
-export type SummaryFormat = 'paragraph' | 'bullet' | 'table' | 'timeline' | 'checklist';
-
-export interface SummaryCitation {
-  document_id: string;
-  document_title?: string;
-  chunk_id?: string;
-  page_number?: number;
-  section?: string;
-  text_excerpt: string;
-  relevance_score: number;
-}
-
-export interface SummarizeRequest {
-  document_ids: string[];
-  audience: SummaryAudience;
-  format: SummaryFormat;
-  max_length?: number;
-  focus_topics?: string[];
-  language?: string;
-  include_citations?: boolean;
-}
-
-export interface SummaryResult {
-  id: string;
-  workspace_id: string;
-  document_ids: string[];
-  document_titles: string[];
-  audience: SummaryAudience;
-  format: SummaryFormat;
-  language: string;
-  content: string;
-  citations: SummaryCitation[];
-  word_count: number;
-  focus_topics?: string[];
-  created_at: string;
-  created_by?: string;
-}
-
-// ============================================================================
-// Summarize API Functions
-// ============================================================================
-
-export async function createSummary(
-  workspaceId: string,
-  request: SummarizeRequest
-): Promise<SummaryResult> {
-  return apiClient.request<SummaryResult>(`/api/v1/summarize?workspace_id=${workspaceId}`, {
-    method: 'POST',
-    body: JSON.stringify(request),
-  }, true);
-}
-
-export async function getSummaries(
-  workspaceId: string,
-  params?: {
-    documentId?: string;
-    audience?: SummaryAudience;
-    skip?: number;
-    limit?: number;
-  }
-): Promise<{ summaries: SummaryResult[]; total: number }> {
-  const query = new URLSearchParams();
-  query.set('workspace_id', workspaceId);
-  if (params?.documentId) query.set('document_id', params.documentId);
-  if (params?.audience) query.set('audience', params.audience);
-  if (params?.skip) query.set('skip', params.skip.toString());
-  if (params?.limit) query.set('limit', params.limit.toString());
-  return apiClient.request<{ summaries: SummaryResult[]; total: number }>(
-    `/api/v1/summarize?${query.toString()}`,
-    {},
-    true
-  );
-}
-
-export async function getSummary(summaryId: string, workspaceId: string): Promise<SummaryResult> {
-  return apiClient.request<SummaryResult>(
-    `/api/v1/summarize/${summaryId}?workspace_id=${workspaceId}`,
-    {},
-    true
-  );
-}
-
-export async function deleteSummary(summaryId: string, workspaceId: string): Promise<void> {
-  await apiClient.request<void>(
-    `/api/v1/summarize/${summaryId}?workspace_id=${workspaceId}`,
-    { method: 'DELETE' },
-    true
-  );
-}
-
 
 // ============================================================================
 // Memori Memory Management Types

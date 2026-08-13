@@ -378,8 +378,16 @@ pre, .pre-scrollbar {
 pre code {
   background-color: transparent !important;
   padding: 0 !important;
-  color: #f8fafc !important; /* slate-50 */
   font-family: var(--font-mono) !important;
+}
+
+.chat-markdown pre code {
+  color: inherit !important;
+}
+
+.chat-markdown table th,
+.chat-markdown table td {
+  color: hsl(var(--foreground));
 }
 
 pre::-webkit-scrollbar, .pre-scrollbar::-webkit-scrollbar {
@@ -403,5 +411,14 @@ pre::-webkit-scrollbar-thumb:hover, .pre-scrollbar::-webkit-scrollbar-thumb:hove
   background: hsl(var(--primary) / 0.5) !important;
   border: 1px solid transparent !important;
   background-clip: padding-box !important;
+}
+
+/* Prevent autofill styling from breaking the transparent background of input fields */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: hsl(var(--foreground)) !important;
+  transition: background-color 5000000s ease-in-out 0s;
 }
 

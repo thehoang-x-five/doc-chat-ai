@@ -16,6 +16,9 @@ ALLOWED_EXTENSIONS: Set[str] = {
     "jpg", "jpeg", "png", "bmp", "tif", "tiff", "webp", "gif",
     # Text / Markup
     "txt", "md", "csv", "json", "rtf", "odt", "html", "xhtml",
+    # Audio / Video
+    "mp3", "wav", "ogg", "oga", "flac", "m4a", "aac", "opus",
+    "mp4", "webm", "mov", "mkv", "avi", "mpeg", "mpg", "3gp", "3g2",
 }
 
 # Blocked extensions (executables, scripts)
@@ -47,6 +50,23 @@ MIME_TYPES = {
     "odt": "application/vnd.oasis.opendocument.text",
     "html": "text/html",
     "xhtml": "application/xhtml+xml",
+    "mp3": "audio/mpeg",
+    "wav": "audio/wav",
+    "ogg": "audio/ogg",
+    "oga": "audio/ogg",
+    "flac": "audio/flac",
+    "m4a": "audio/mp4",
+    "aac": "audio/aac",
+    "opus": "audio/opus",
+    "mp4": "video/mp4",
+    "webm": "video/webm",
+    "mov": "video/quicktime",
+    "mkv": "video/x-matroska",
+    "avi": "video/x-msvideo",
+    "mpeg": "video/mpeg",
+    "mpg": "video/mpeg",
+    "3gp": "video/3gpp",
+    "3g2": "video/3gpp2",
 }
 
 # Default max file size follows runtime settings
@@ -164,6 +184,10 @@ def get_document_type(filename: str) -> str:
         return "csv"
     elif ext in ["html", "xhtml"]:
         return "html"
+    elif ext in ["mp3", "wav", "ogg", "oga", "flac", "m4a", "aac", "opus"]:
+        return "audio"
+    elif ext in ["mp4", "webm", "mov", "mkv", "avi", "mpeg", "mpg", "3gp", "3g2"]:
+        return "video"
     else:
         return "unknown"
 

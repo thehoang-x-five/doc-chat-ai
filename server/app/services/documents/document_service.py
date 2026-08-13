@@ -6,6 +6,9 @@ from typing import List, Optional
 from uuid import UUID
 from datetime import timedelta
 import hashlib
+import re
+from pathlib import Path
+from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
@@ -279,65 +282,106 @@ class DocumentService:
         url: str,
         title: str = None,
         tags: List[str] = None,
+        source_type: str = "web",
     ) -> Document:
+        """Create a queued learning source from a web/YouTube URL.
+
+        URL extraction can involve network fetches, yt-dlp, or speech-to-text.
+        Keep the API request light by creating a normal document/job first and
+        letting the OCR worker materialize the URL into markdown.
         """
-        Tạo tài liệu từ URL.
-        
-        Args:
-            workspace_id: ID Workspace
-            user_id: ID người dùng
-            url: URL nguồn
-            title: Tiêu đề tùy chọn
-            tags: Thẻ tùy chọn
-            
-        Returns:
-            Document đã tạo
-        """
-        # Kiểm tra quyền
         if not await self.workspace_service.check_permission(
             workspace_id, user_id, "write"
         ):
-            raise PermissionDeniedError("Không có quyền upload")
-        
-        # Tạo tài liệu
+            raise PermissionDeniedError("No permission to upload")
+
+        parsed_url = urlparse(url)
+        direct_media_exts = {
+            ".mp3", ".wav", ".ogg", ".oga", ".flac", ".m4a", ".aac", ".opus",
+            ".mp4", ".webm", ".mov", ".mkv", ".avi", ".mpeg", ".mpg", ".3gp", ".3g2",
+        }
+        if Path(parsed_url.path).suffix.lower() in direct_media_exts:
+            raise InvalidFileError(
+                "Không hỗ trợ dán link trực tiếp tới file audio/video. "
+                "Hãy tải audio/video lên bằng khu vực upload file."
+            )
+
+        is_youtube = (parsed_url.hostname or "").lower().endswith(("youtube.com", "youtu.be"))
+        normalized_source_type = "youtube" if is_youtube else "web"
+
+        source_title = (title or parsed_url.netloc or url).strip()
+        source_tags = list(tags or [])
+        source_tag = f"source:{normalized_source_type}"
+        if source_tag not in source_tags:
+            source_tags.insert(0, source_tag)
+
+        markdown = (
+            f"# {source_title}\n\n"
+            "Nguồn này đang được tải và xử lý trong nền.\n\n"
+            f"- URL: {url}\n"
+            f"- Loại nguồn: {normalized_source_type}\n"
+        )
+        content_bytes = markdown.encode("utf-8")
+        checksum = hashlib.sha256(content_bytes).hexdigest()
+        safe_title = re.sub(r'[<>:"/\\|?*\x00-\x1F]+', "-", source_title).strip(" .-")
+        filename = f"{(safe_title or normalized_source_type)[:80]}.url.md"
+
         document = Document(
             workspace_id=workspace_id,
-            title=title or url,
+            title=source_title,
             doc_type="url",
-            source="url",
-            tags=tags or [],
+            source=normalized_source_type,
+            tags=source_tags,
             status=DocumentStatus.NEW,
             created_by=user_id,
+            content_summary="Đang tải và trích xuất nội dung nguồn...",
         )
         self.session.add(document)
         await self.session.flush()
-        
-        # Tạo phiên bản với URL làm key
+
+        file_key = ObjectStore.generate_key(
+            str(workspace_id),
+            str(document.id),
+            filename,
+            prefix="documents",
+        )
+        self.storage.upload(
+            file_key,
+            content_bytes,
+            content_type="text/markdown; charset=utf-8",
+        )
+
         version = DocumentVersion(
             document_id=document.id,
             version=1,
-            original_file_key=url,
+            original_file_key=file_key,
+            mime_type="text/markdown",
+            size_bytes=len(content_bytes),
+            checksum_sha256=checksum,
         )
         self.session.add(version)
         await self.session.flush()
-        
-        # Tạo job OCR
+
         job = Job(
             workspace_id=workspace_id,
             document_version_id=version.id,
             type=JobType.OCR,
             status=JobStatus.QUEUED,
-            config_json={"url": url},
+            config_json={
+                "url": url,
+                "source_type": normalized_source_type,
+                "source_title": source_title,
+                "pending_url_extraction": True,
+            },
         )
         self.session.add(job)
         await self.session.flush()
-        
+
         document.status = DocumentStatus.INDEXING
+        await self.session.commit()
         await self.session.refresh(document)
-        
-        # *** Dispatch Celery OCR task ***
+
         await self._dispatch_ocr(job.id, version.id, document.id)
-        
         return document
 
     # =========================================================================

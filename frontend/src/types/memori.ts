@@ -2,6 +2,9 @@
  * Memori (Memory Management) Types
  */
 
+export type MemoryType = 'memory' | 'study';
+export type MemorySourceType = 'manual' | 'conversation' | 'study_note';
+
 export interface MemoriFact {
   id: number;
   content: string;
@@ -10,6 +13,9 @@ export interface MemoriFact {
   rankScore: number;
   createdAt?: string;
   importanceScore?: number;
+  isPinned?: boolean;
+  memoryType?: MemoryType;
+  sourceType?: MemorySourceType;
 }
 
 export interface MemoriTriple {
@@ -18,6 +24,8 @@ export interface MemoriTriple {
   predicate: string;
   objectName: string;
   objectType?: string;
+  memoryType?: MemoryType;
+  sourceType?: MemorySourceType;
 }
 
 export interface MemoriStats {
@@ -25,6 +33,15 @@ export interface MemoriStats {
   totalFacts: number;
   totalTriples: number;
   avgImportance: number;
+  memoryFacts: number;
+  studyFacts: number;
+  memoryTriples: number;
+  studyTriples: number;
+  manualMemoryFacts: number;
+  conversationMemoryFacts: number;
+  factsToday: number;
+  dailyActivity: Array<{ key: string; count: number }>;
+  hourlyActivity: Array<{ key: string; count: number }>;
 }
 
 export interface RecallRequest {
@@ -33,6 +50,7 @@ export interface RecallRequest {
   entityId?: string;
   conversationId?: string;
   limit?: number;
+  memoryType?: MemoryType;
 }
 
 export interface RecallResponse {

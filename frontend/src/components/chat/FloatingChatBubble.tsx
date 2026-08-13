@@ -258,7 +258,7 @@ export function FloatingChatBubble() {
         onClick={() => toggleMinimize()}
       >
         <span className="text-sm">💬</span>
-        <span className="text-xs font-semibold text-foreground truncate max-w-[160px]">
+        <span className="text-sm font-semibold text-foreground truncate max-w-[160px]">
           {conversationTitle}
         </span>
         {isStreaming && (
@@ -271,7 +271,7 @@ export function FloatingChatBubble() {
           onClick={(e) => { e.stopPropagation(); closeBubble(); }}
           className="p-0.5 text-muted-foreground hover:text-destructive rounded transition"
         >
-          <X className="w-3 h-3" />
+          <X className="w-3.5 h-3.5" />
         </button>
       </div>
     );
@@ -292,10 +292,10 @@ export function FloatingChatBubble() {
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-sm">💬</span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold truncate text-foreground leading-tight">
+            <p className="text-sm font-semibold truncate text-foreground leading-tight">
               {conversationTitle}
             </p>
-            <p className="text-[9px] text-muted-foreground/70">
+            <p className="text-xs text-muted-foreground/80">
               {mode === 'rag_only' ? `📚 ${t.chat?.modeRagOnly || 'Docs'}` : mode === 'llm_only' ? `🤖 ${t.chat?.modeLlmOnly || 'AI'}` : `🔄 ${t.chat?.modeHybrid || 'Hybrid'}`}
               {model !== 'auto' && ` · ${model}`}
             </p>
@@ -331,7 +331,7 @@ export function FloatingChatBubble() {
         {!messagesLoading && messages.length === 0 && (
           <div className="flex flex-col items-center justify-center py-10 text-center">
             <span className="text-2xl mb-2">💬</span>
-            <p className="text-xs text-muted-foreground">{t.chat?.startConversation || 'Bắt đầu trò chuyện...'}</p>
+            <p className="text-sm text-muted-foreground">{t.chat?.startConversation || 'Bắt đầu trò chuyện...'}</p>
           </div>
         )}
 
@@ -341,7 +341,7 @@ export function FloatingChatBubble() {
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-[12px] leading-relaxed ${
+              className={`max-w-[85%] min-w-0 rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                 msg.role === 'user'
                   ? 'bg-primary text-primary-foreground rounded-br-md'
                   : 'bg-muted/60 text-foreground rounded-bl-md'
@@ -350,18 +350,18 @@ export function FloatingChatBubble() {
               {msg.role === 'assistant' && msg.status === 'pending' && !msg.content ? (
                 <div className="flex items-center gap-1.5">
                   {streamProgress ? (
-                    <span className="text-[10px] text-muted-foreground animate-pulse">
+                    <span className="text-xs text-muted-foreground animate-pulse">
                       {streamProgress.message || (t.chat?.thinking || 'Đang suy nghĩ...')}
                     </span>
                   ) : (
                     <>
                       <Loader2 className="w-3 h-3 animate-spin" />
-                      <span className="text-[10px] text-muted-foreground">{t.chat?.thinking || 'Đang suy nghĩ...'}</span>
+                      <span className="text-xs text-muted-foreground">{t.chat?.thinking || 'Đang suy nghĩ...'}</span>
                     </>
                   )}
                 </div>
               ) : (
-                <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:m-0 [&_ul]:m-0 [&_ol]:m-0 [&_li]:m-0 text-[12px]">
+                <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:m-0 [&_ul]:m-0 [&_ol]:m-0 [&_li]:m-0 text-sm">
                   <MessageContent content={msg.content} />
                 </div>
               )}
@@ -397,7 +397,7 @@ export function FloatingChatBubble() {
             onKeyDown={handleKeyDown}
             placeholder={t.chat?.placeholderBubble || 'Nhập tin nhắn...'}
             rows={1}
-            className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-[12px] outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition max-h-[80px] overflow-y-auto"
+            className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition max-h-[80px] overflow-y-auto"
             disabled={isStreaming}
             style={{ minHeight: '36px' }}
           />

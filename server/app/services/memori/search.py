@@ -285,6 +285,14 @@ def search_entity_facts(
     
     # Xây dựng content map
     content_map = {f["id"]: f["content"] for f in facts_data}
+    metadata_map = {
+        f["id"]: {
+            key: f.get(key)
+            for key in ("importance_score", "created_at", "last_accessed_at", "memory_type", "source_type")
+            if key in f
+        }
+        for f in facts_data
+    }
     
     # Rerank nếu có query_text
     if query_text:
@@ -310,6 +318,7 @@ def search_entity_facts(
             "id": fact_id,
             "content": content,
             "similarity": cos,
+            **metadata_map.get(fact_id, {}),
         }
         results.append(row)
     

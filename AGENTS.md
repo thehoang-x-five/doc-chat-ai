@@ -25,12 +25,13 @@ TheDocAI/
 │   └── src/                  # Frontend Source Code
 │       ├── App.tsx           # Main React component, routing wrapper
 │       ├── main.tsx          # React DOM entry
-│       ├── routes/           # 🗺️ Core Pages (Chat, KnowledgeBase, MemoryManagement)
-│       ├── components/       # 🧩 UI Component folders (auth, chat, common, layout, memori, search, ui)
+│       ├── routes/           # 🗺️ Core Pages (Dashboard, Chat, KnowledgeBase, Study Tools, MemoryManagement, AIConfig, Account)
+│       ├── components/       # 🧩 UI Component folders (ai-config, auth, chat, common, layout, memori, search, study, ui)
 │       ├── hooks/            # 🪝 React Hooks (e.g., useMemori.ts)
 │       ├── lib/              # 🔌 Utilities & Connections
 │       │   ├── hooks/        # Specialized logic hooks (useCitations, useMessages)
 │       │   ├── i18n/         # Internationalization and translation files
+│       │   ├── multilingualSpeech.ts # Shared Vietnamese/English browser TTS segmentation
 │       │   └── api.ts        # Axios client
 │       ├── utils/            # Shared TS utilities (file.ts)
 │       └── types/            # TypeScript interfaces
@@ -49,7 +50,7 @@ TheDocAI/
         ├── core/             # Application configs and core processors
         │   ├── config.py             # Env Settings
         │   ├── security.py           # JWT & Auth
-        │   ├── engines/              # OCR/Extraction Engines
+        │   ├── engines/              # OCR/document parsing engines
         │   │   ├── surya_engine.py   # (Legacy – retained, not active by default)
         │   │   ├── paddleocr_engine.py # ✅ Active – PaddleOCR PP-OCRv5 + PPStructureV3
         │   │   └── docling (inline)  # Used via DocumentConverter in ocr.py
@@ -63,7 +64,7 @@ TheDocAI/
         ├── schemas/          # Pydantic Request/Response DTOs (auth, chat, etc.)
         ├── queue/            # ⚡ Celery Background Task Definitions
         │   ├── celery_app.py
-        │   └── tasks/        # Workers (ocr, index, convert, enrichment)
+        │   └── tasks/        # Workers (ocr, index, enrichment)
         ├── storage/          # 🗄️ MinIO/S3 integrations
         ├── utils/            # Helper functions
         └── services/         # 🏢 Core Business Logic Domains
@@ -73,7 +74,7 @@ TheDocAI/
             ├── core/                 # Retrieval, Embeddings, Context Budget
             │   └── rag/              # RAG Wrappers & Factory
             ├── documents/            # Chunking (LlamaIndex SentenceSplitter) and file processing
-            ├── generation/           # Prompt Builders, Response Formatters, Summarize
+            ├── generation/           # Prompt Builders, Response Formatters, image generation
             ├── infrastructure/       # Telemetry, Cache
             │   └── ai_providers/     # DeepSeek, Gemini, OpenAI wrappers
             ├── memori/               # 🧠 Graph memory, Entity extraction
@@ -83,6 +84,7 @@ TheDocAI/
             │   ├── pipeline/
             │   └── patterns/         # Specialized RAG (accuracy, optimization)
             ├── search/               # Hybrid search
+            ├── study/                # Quiz/flashcard/artifact generation, podcast payloads, and persisted lesson visuals
             └── tools/                # Agentic function calling integrations
 ```
 

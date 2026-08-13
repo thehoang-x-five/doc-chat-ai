@@ -4,10 +4,11 @@ import { useAuth } from '@/lib/auth';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  requireRole?: 'admin' | 'user';
 }
 
-export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, bootstrapped } = useAuth();
+export function ProtectedRoute({ children, requireRole }: ProtectedRouteProps) {
+  const { user, isAuthenticated, isLoading, bootstrapped } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -35,6 +36,10 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   if (!isAuthenticated) {
     console.log('[ProtectedRoute] Initial check - not authenticated, redirecting');
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (requireRole && user?.role !== requireRole) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;

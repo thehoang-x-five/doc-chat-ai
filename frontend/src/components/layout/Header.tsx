@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BriefcaseBusiness, Check, ChevronsUpDown, Plus, Search } from 'lucide-react';
+import { Bell, BriefcaseBusiness, Check, CheckCheck, ChevronsUpDown, Info, LogOut, Plus, Search } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
-import { apiClient, type Workspace } from '@/lib/api';
+import { apiClient, type AppNotification, type Workspace } from '@/lib/api';
 import type { Language } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,10 +29,15 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
   useLocation();
   const navigate = useNavigate();
   const { language, setLanguage, t } = useI18n();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
   const [workspacePopoverOpen, setWorkspacePopoverOpen] = useState(false);
+  const [notificationPopoverOpen, setNotificationPopoverOpen] = useState(false);
+  const [logoutPopoverOpen, setLogoutPopoverOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
 
   const loadWorkspaces = useCallback(() => {
     apiClient.getWorkspaces().then((ws) => {
@@ -53,6 +58,26 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
   useEffect(() => {
     loadWorkspaces();
   }, [loadWorkspaces]);
+
+  const loadNotifications = useCallback((showLoading = false) => {
+    if (showLoading) setNotificationsLoading(true);
+    apiClient.getNotifications({ limit: 10 })
+      .then((res) => {
+        setNotifications(res.items);
+        setUnreadCount(res.unreadCount);
+      })
+      .catch(() => { })
+      .finally(() => {
+        if (showLoading) setNotificationsLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadNotifications();
+    const timer = window.setInterval(() => loadNotifications(), 60000);
+    return () => window.clearInterval(timer);
+  }, [loadNotifications, user]);
 
   useEffect(() => {
     const handleWorkspaceChanged = (event: Event) => {
@@ -113,6 +138,54 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
     return roleMap[role]?.[language] || role;
   };
 
+  const formatNotificationTime = (value?: string) => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const diffMs = Date.now() - date.getTime();
+    const minutes = Math.max(0, Math.floor(diffMs / 60000));
+    if (minutes < 1) return language === 'vi' ? 'Vừa xong' : 'Just now';
+    if (minutes < 60) return language === 'vi' ? `${minutes} phút trước` : `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return language === 'vi' ? `${hours} giờ trước` : `${hours}h ago`;
+    return date.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US');
+  };
+
+  const notificationTone = (severity: AppNotification['severity']) => {
+    switch (severity) {
+      case 'success':
+        return 'bg-emerald-500/15 text-emerald-500';
+      case 'warning':
+        return 'bg-amber-500/15 text-amber-500';
+      case 'error':
+        return 'bg-destructive/15 text-destructive';
+      default:
+        return 'bg-primary/15 text-primary';
+    }
+  };
+
+  const handleNotificationClick = async (notification: AppNotification) => {
+    if (!notification.isRead) {
+      try {
+        const updated = await apiClient.markNotificationRead(notification.id);
+        setNotifications((items) => items.map((item) => item.id === updated.id ? updated : item));
+        setUnreadCount((count) => Math.max(0, count - 1));
+      } catch {
+        // Keep the inbox usable even if mark-read fails.
+      }
+    }
+    if (notification.actionUrl) {
+      setNotificationPopoverOpen(false);
+      navigate(notification.actionUrl);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    await apiClient.markAllNotificationsRead();
+    setNotifications((items) => items.map((item) => ({ ...item, isRead: true })));
+    setUnreadCount(0);
+  };
+
   const userName = user?.name || t.header?.guest || 'Guest';
   const userRole = user?.role || 'user';
 
@@ -120,13 +193,28 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur dark:bg-slate-950/70">
       <div className="flex w-full flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
-            {getInitials(userName)}
-          </div>
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-semibold text-foreground">{userName}</p>
-            <p className="truncate text-xs text-muted-foreground">{getRoleDisplay(userRole)}</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/account')}
+            className="group flex min-w-0 items-center gap-3 rounded-xl border border-transparent px-1.5 py-1 transition hover:border-border hover:bg-muted/60"
+            title={language === 'vi' ? 'Mở trang tài khoản' : 'Open account page'}
+          >
+            {user?.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={userName}
+                className="h-10 w-10 rounded-full border border-border object-cover"
+              />
+            ) : (
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
+                {getInitials(userName)}
+              </div>
+            )}
+            <div className="min-w-0 text-left leading-tight">
+              <p className="truncate text-sm font-semibold text-foreground group-hover:text-primary">{userName}</p>
+              <p className="truncate text-xs text-muted-foreground">{getRoleDisplay(userRole)}</p>
+            </div>
+          </button>
 
           <div className="hidden border-l border-border/50 pl-3 sm:block">
             <Popover open={workspacePopoverOpen} onOpenChange={setWorkspacePopoverOpen}>
@@ -208,13 +296,88 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
         </div>
 
         <div className="flex flex-shrink-0 items-center gap-2 pl-2 text-sm">
-          <button
-            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border transition hover:bg-muted"
-            aria-label={t.header.notifications}
+          <Popover
+            open={notificationPopoverOpen}
+            onOpenChange={(open) => {
+              setNotificationPopoverOpen(open);
+              if (open) loadNotifications(true);
+            }}
           >
-            <Bell className="h-[18px] w-[18px]" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
-          </button>
+            <PopoverTrigger asChild>
+              <button
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border transition hover:bg-muted"
+                aria-label={t.header.notifications}
+              >
+                <Bell className="h-[18px] w-[18px]" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[360px] p-0" align="end">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold">{language === 'vi' ? 'Thông báo' : 'Notifications'}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {unreadCount > 0
+                      ? (language === 'vi' ? `${unreadCount} chưa đọc` : `${unreadCount} unread`)
+                      : (language === 'vi' ? 'Không có thông báo chưa đọc' : 'No unread notifications')}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1 rounded-lg px-2 text-xs"
+                  disabled={unreadCount === 0}
+                  onClick={handleMarkAllRead}
+                >
+                  <CheckCheck className="h-4 w-4" />
+                  {language === 'vi' ? 'Đã đọc' : 'Read all'}
+                </Button>
+              </div>
+              <div className="max-h-[380px] overflow-y-auto p-2">
+                {notificationsLoading ? (
+                  <div className="px-3 py-8 text-center text-sm text-muted-foreground">
+                    {language === 'vi' ? 'Đang tải thông báo...' : 'Loading notifications...'}
+                  </div>
+                ) : notifications.length === 0 ? (
+                  <div className="px-3 py-8 text-center text-sm text-muted-foreground">
+                    {language === 'vi' ? 'Chưa có thông báo nào.' : 'No notifications yet.'}
+                  </div>
+                ) : (
+                  notifications.map((notification) => (
+                    <button
+                      key={notification.id}
+                      type="button"
+                      onClick={() => handleNotificationClick(notification)}
+                      className="flex w-full gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-muted/80"
+                    >
+                      <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', notificationTone(notification.severity))}>
+                        <Info className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-2">
+                          <span className={cn('line-clamp-1 text-sm', notification.isRead ? 'font-medium text-foreground' : 'font-semibold text-foreground')}>
+                            {notification.title}
+                          </span>
+                          {!notification.isRead && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                        </span>
+                        <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                          {notification.message}
+                        </span>
+                        <span className="mt-1 block text-[11px] text-muted-foreground/80">
+                          {formatNotificationTime(notification.createdAt)}
+                        </span>
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
           {onToggleTheme && (
             <button
               onClick={onToggleTheme}
@@ -231,6 +394,49 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
           >
             <span className="text-sm font-semibold">{language === 'en' ? 'EN' : 'VI'}</span>
           </button>
+          <Popover open={logoutPopoverOpen} onOpenChange={setLogoutPopoverOpen}>
+            <PopoverTrigger asChild>
+              <button
+                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-red-500/10 text-red-500 transition hover:bg-red-500/20"
+                title={language === 'vi' ? 'Đăng xuất' : 'Log out'}
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[280px] p-4" align="end">
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-foreground">
+                  {language === 'vi' ? 'Bạn có chắc chắn muốn đăng xuất?' : 'Are you sure you want to log out?'}
+                </p>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 rounded-lg text-xs"
+                    onClick={() => setLogoutPopoverOpen(false)}
+                  >
+                    {language === 'vi' ? 'Hủy' : 'Cancel'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="h-8 rounded-lg text-xs"
+                    onClick={async () => {
+                      setLogoutPopoverOpen(false);
+                      try {
+                        await logout();
+                        navigate('/login');
+                      } catch { }
+                    }}
+                  >
+                    {language === 'vi' ? 'Đăng xuất' : 'Log out'}
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
     </header>

@@ -24,7 +24,6 @@ from app.services.conversation import (
 from app.services.documents import (
     DocumentService,
     ChunkingService,
-    ExtractionService,
     CategoryService,
 )
 
@@ -39,8 +38,6 @@ from app.services.search import (
 from app.services.generation import (
     PromptBuilder,
     ResponseFormatter,
-    SummarizeService,
-    CompareService,
     ImageGenerationService,
 )
 
@@ -107,7 +104,6 @@ __all__ = [
     # Documents
     "DocumentService",
     "ChunkingService",
-    "ExtractionService",
     "CategoryService",
     # Search
     "SearchCache",
@@ -116,8 +112,6 @@ __all__ = [
     # Generation
     "PromptBuilder",
     "ResponseFormatter",
-    "SummarizeService",
-    "CompareService",
     "ImageGenerationService",  # Moved from Utils
     # Quality
     "PolicyService",

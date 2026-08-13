@@ -3,6 +3,7 @@ Document API endpoints.
 """
 from typing import List, Optional
 from uuid import UUID
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
 from fastapi.responses import StreamingResponse
@@ -146,10 +147,15 @@ async def upload_from_url(
             url=str(data.url),
             title=data.title,
             tags=data.tags,
+            source_type=data.source_type,
         )
         return DocumentResponse.model_validate(document)
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
+    except InvalidFileError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except DocumentServiceError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get("", response_model=DocumentListResponse)
@@ -432,6 +438,41 @@ async def get_document_text(
         raise HTTPException(status_code=403, detail=str(e))
 
 
+def normalize_media_mime_type(mime_type: str, filename: str) -> str:
+    ext = (filename.split(".")[-1] if "." in filename else "").lower()
+    mime = (mime_type or "").lower().strip()
+
+    if ext in {"m4a"} or mime in {"audio/x-m4a", "audio/m4a"}:
+        return "audio/mp4"
+    if ext in {"mp3"} or mime in {"audio/x-mp3", "audio/mp3"}:
+        return "audio/mpeg"
+    if ext in {"aac"} or mime in {"audio/x-aac"}:
+        return "audio/aac"
+    if ext in {"wav"} or mime in {"audio/x-wav"}:
+        return "audio/wav"
+    if ext in {"ogg", "oga"} or mime in {"audio/x-ogg"}:
+        return "audio/ogg"
+    if ext in {"flac"} or mime in {"audio/x-flac"}:
+        return "audio/flac"
+
+    if ext in {"mp4"} or mime in {"video/x-mp4"}:
+        return "video/mp4"
+    if ext in {"webm"} or mime in {"video/x-webm"}:
+        return "video/webm"
+    if ext in {"mov"} or mime in {"video/quicktime"}:
+        return "video/mp4"
+
+    return mime or "application/octet-stream"
+
+
+def build_content_disposition(disposition: str, filename: str) -> str:
+    """Build an ASCII-safe Content-Disposition header for Unicode filenames."""
+    fallback = "".join(ch if ch.isascii() and ch not in {'"', "\\", ";"} else "_" for ch in filename)
+    fallback = fallback or "download"
+    encoded = quote(filename, safe="")
+    return f"{disposition}; filename=\"{fallback}\"; filename*=UTF-8''{encoded}"
+
+
 @router.get("/{document_id}/download")
 async def download_document(
     document_id: UUID,
@@ -454,13 +495,30 @@ async def download_document(
 
         latest = versions[0]
         file_key = latest.original_file_key
-        mime_type = latest.mime_type or "application/octet-stream"
         filename = document.title or "download"
+        mime_type = normalize_media_mime_type(latest.mime_type or "", filename)
 
         from app.storage.object_store import ObjectStore
         store = ObjectStore()
         
         disposition = "attachment" if mode == "attachment" else "inline"
+
+        if file_key.startswith(("http://", "https://")):
+            import httpx
+            from fastapi.responses import StreamingResponse
+
+            async with httpx.AsyncClient(follow_redirects=True, timeout=30.0) as client:
+                upstream = await client.get(file_key)
+                upstream.raise_for_status()
+
+            headers = {
+                "Content-Disposition": build_content_disposition(disposition, filename),
+            }
+            return StreamingResponse(
+                iter([upstream.content]),
+                media_type=mime_type,
+                headers=headers,
+            )
 
         # Local storage -> use FileResponse (automatic Range support + CORS via middleware)
         if store._use_local:
@@ -502,7 +560,7 @@ async def download_document(
                     response_obj.release_conn()
             
             headers = {
-                "Content-Disposition": f'{disposition}; filename="{filename}"',
+                "Content-Disposition": build_content_disposition(disposition, filename),
                 "Accept-Ranges": "bytes",
                 "Content-Length": str(stat.size),
             }

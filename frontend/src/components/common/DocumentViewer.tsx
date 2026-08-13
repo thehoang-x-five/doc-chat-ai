@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 /* ─────────────────────────────────────────────────────────────
  * SUPPORTED EXTENSIONS — single source of truth (frontend)
@@ -9,6 +11,8 @@ export const SUPPORTED_EXTENSIONS = [
   'docx', 'pptx', 'xlsx',
   'jpg', 'jpeg', 'png', 'bmp', 'tif', 'tiff', 'webp', 'gif',
   'txt', 'md', 'csv', 'json', 'rtf', 'odt', 'html', 'xhtml',
+  'mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus',
+  'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
 ] as const;
 
 /** Build the `accept` attribute string for <input type="file"> */
@@ -22,6 +26,7 @@ function extOf(name: string): string {
 }
 
 type ViewerMode = 'original' | 'ocr';
+type RendererType = 'pdf' | 'image' | 'audio' | 'video' | 'docx' | 'text' | 'html' | 'extracted' | 'placeholder';
 
 interface DocumentViewerProps {
   /** Document ID for API calls */
@@ -43,6 +48,9 @@ interface DocumentViewerProps {
   /** i18n translations (optional) */
   t?: Record<string, any>;
 }
+
+const DIRECT_RENDERERS: RendererType[] = ['pdf', 'image', 'html', 'text', 'placeholder', 'extracted'];
+const BLOB_RENDERERS: RendererType[] = ['audio', 'video', 'docx'];
 
 /* ─────────────────────────────────────────────────────────────
  * Component
@@ -74,7 +82,9 @@ export default function DocumentViewer({
   /* ── Determine renderer type for original file ── */
   const rendererType = getRendererType(ext, mimeType);
   const sourceUrl = originalObjectUrl || downloadUrl;
-  const sourceReady = rendererType === 'placeholder' || rendererType === 'extracted' || !fetchOriginalBlob || !!originalObjectUrl;
+  const needsBlob = BLOB_RENDERERS.includes(rendererType) && !!fetchOriginalBlob;
+  const isDirect = DIRECT_RENDERERS.includes(rendererType);
+  const sourceReady = isDirect || !needsBlob || !!originalObjectUrl;
 
   useEffect(() => {
     fetchOriginalBlobRef.current = fetchOriginalBlob;
@@ -106,8 +116,8 @@ export default function DocumentViewer({
   useEffect(() => {
     if (
       activeTab !== 'original' ||
-      rendererType === 'placeholder' ||
-      rendererType === 'extracted' ||
+      isDirect ||
+      !needsBlob ||
       originalObjectUrl ||
       originalLoading
     ) return;
@@ -117,29 +127,23 @@ export default function DocumentViewer({
     const controller = new AbortController();
     setOriginalLoading(true);
     setOriginalError(null);
-    if (rendererType === 'text') setRawLoading(true);
-
     loader(controller.signal)
       .then(async ({ blob }) => {
         if (controller.signal.aborted) return;
         setOriginalObjectUrl(URL.createObjectURL(blob));
-        if (rendererType === 'text') {
-          setRawText(await blob.text());
-        }
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('Original document load failed:', err);
-        setOriginalError('Failed to load file.');
+        setOriginalError(t?.kb?.fileLoadFailed || 'Failed to load file.');
       })
       .finally(() => {
         if (controller.signal.aborted) return;
         setOriginalLoading(false);
-        if (rendererType === 'text') setRawLoading(false);
       });
 
     return () => controller.abort();
-  }, [activeTab, rendererType, originalObjectUrl, documentId]);
+  }, [activeTab, rendererType, needsBlob, isDirect, originalObjectUrl, documentId]);
 
   useEffect(() => {
     if (activeTab !== 'original' || rendererType !== 'extracted' || rawText !== null || rawLoading) return;
@@ -149,13 +153,13 @@ export default function DocumentViewer({
     fetchOcrTextRef.current()
       .then(text => {
         if (cancelled) return;
-        const content = text || '(No extracted content available)';
+        const content = text || (t?.kb?.noExtractedContent || '(No extracted content available)');
         setRawText(content);
         setOcrText(prev => prev ?? content);
       })
       .catch(() => {
         if (cancelled) return;
-        setRawText('(Failed to load extracted content)');
+        setRawText(t?.kb?.extractedContentLoadFailed || '(Failed to load extracted content)');
       })
       .finally(() => {
         if (!cancelled) setRawLoading(false);
@@ -171,30 +175,56 @@ export default function DocumentViewer({
     if (activeTab === 'ocr' && ocrText === null && !ocrLoading) {
       setOcrLoading(true);
       fetchOcrText()
-        .then(text => setOcrText(text || '(No OCR text available)'))
-        .catch(() => setOcrText('(Failed to load OCR text)'))
+        .then(text => setOcrText(text || (t?.kb?.noOcrText || '(No text available)')))
+        .catch(() => setOcrText(t?.kb?.ocrTextLoadFailed || '(Failed to load text)'))
         .finally(() => setOcrLoading(false));
     }
   }, [activeTab, ocrText, ocrLoading, fetchOcrText]);
 
   /* ── Lazy-load raw text for TXT/MD/CSV viewers ── */
   useEffect(() => {
-    if (!fetchOriginalBlob && rendererType === 'text' && rawText === null && !rawLoading) {
-      setRawLoading(true);
-      fetch(downloadUrl)
-        .then(r => r.text())
-        .then(text => setRawText(text))
-        .catch(() => setRawText('(Failed to load file)'))
-        .finally(() => setRawLoading(false));
-    }
-  }, [rendererType, rawText, rawLoading, downloadUrl, fetchOriginalBlob]);
+    if (activeTab !== 'original' || rendererType !== 'text' || rawText !== null || rawLoading) return;
+
+    const controller = new AbortController();
+    const loader = fetchOriginalBlobRef.current;
+
+    setRawLoading(true);
+    setOriginalError(null);
+
+    const loadText = loader
+      ? loader(controller.signal).then(({ blob }) => blob.text())
+      : fetch(downloadUrl, { signal: controller.signal }).then(response => {
+          if (!response.ok) throw new Error(`Text download failed: ${response.status}`);
+          return response.text();
+        });
+
+    loadText
+      .then(text => {
+        if (controller.signal.aborted) return;
+        setRawText(text);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('Text document load failed:', err);
+        setOriginalError(t?.kb?.fileLoadFailed || 'Failed to load file.');
+        setRawText('');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRawLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [activeTab, rendererType, rawText, downloadUrl, documentId, t]);
 
   /* ── Lazy-load DOCX rendering ── */
   useEffect(() => {
     if (rendererType === 'docx' && activeTab === 'original' && sourceReady && docxContainerRef.current) {
-      renderDocx(sourceUrl, docxContainerRef.current);
+      renderDocx(sourceUrl, docxContainerRef.current, {
+        loading: t?.kb?.docxPreviewLoading || 'Loading DOCX preview...',
+        failed: t?.kb?.docxPreviewFailed || 'Could not render DOCX preview',
+      });
     }
-  }, [rendererType, activeTab, sourceUrl, sourceReady]);
+  }, [rendererType, activeTab, sourceUrl, sourceReady, t]);
 
   /* ── Keyboard: Escape to close ── */
   useEffect(() => {
@@ -214,25 +244,25 @@ export default function DocumentViewer({
       <div className="bg-card border border-border rounded-2xl w-[90vw] max-w-[1100px] h-[88vh] shadow-2xl flex flex-col animate-in zoom-in-95 duration-200">
 
         {/* ═══════════ Header ═══════════ */}
-        <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-muted/30 rounded-t-2xl flex-shrink-0">
+        <div className="flex items-center justify-between gap-6 px-5 py-3 border-b border-border bg-muted/30 rounded-t-2xl flex-shrink-0">
           {/* Left: doc icon + name */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
               {fileIcon(ext)}
             </div>
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold truncate">{documentName}</h3>
-              <p className="text-xs text-muted-foreground">{mimeType || ext.toUpperCase()}</p>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold truncate" title={documentName}>{documentName}</h3>
+              <p className="text-xs text-muted-foreground truncate">{mimeType || ext.toUpperCase()}</p>
             </div>
           </div>
 
           {/* Right: tabs + actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-shrink-0">
             {/* Tab switcher */}
-            <div className="flex rounded-lg border border-border overflow-hidden text-xs">
+            <div className="flex rounded-lg border border-border overflow-hidden text-sm">
               <button
                 onClick={() => setActiveTab('original')}
-                className={`px-3 py-1.5 font-medium transition ${
+                className={`px-3 py-1.5 font-semibold transition ${
                   activeTab === 'original'
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-background hover:bg-muted text-muted-foreground'
@@ -242,13 +272,13 @@ export default function DocumentViewer({
               </button>
               <button
                 onClick={() => setActiveTab('ocr')}
-                className={`px-3 py-1.5 font-medium transition ${
+                className={`px-3 py-1.5 font-semibold transition ${
                   activeTab === 'ocr'
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-background hover:bg-muted text-muted-foreground'
                 }`}
               >
-                {t?.kb?.ocrText || 'OCR Text'}
+                {t?.kb?.ocrText || 'Text'}
               </button>
             </div>
 
@@ -268,6 +298,7 @@ export default function DocumentViewer({
             <button
               onClick={onClose}
               className="p-2 rounded-lg hover:bg-destructive/10 hover:text-destructive transition"
+              title={t?.common?.close || t?.kb?.close || 'Close'}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -310,19 +341,45 @@ export default function DocumentViewer({
  * Sub-components
  * ═══════════════════════════════════════════════════════════════ */
 
-type RendererType = 'pdf' | 'image' | 'docx' | 'text' | 'html' | 'extracted' | 'placeholder';
+function getNormalizedMediaMime(ext: string, mimeType: string): string {
+  const e = (ext || '').toLowerCase();
+  const m = (mimeType || '').toLowerCase();
+  if (e === 'm4a' || m.includes('m4a')) return 'audio/mp4';
+  if (e === 'mp3' || m.includes('mp3')) return 'audio/mpeg';
+  if (e === 'aac' || m.includes('aac')) return 'audio/aac';
+  if (e === 'wav' || m.includes('wav')) return 'audio/wav';
+  if (e === 'ogg' || e === 'oga' || m.includes('ogg')) return 'audio/ogg';
+  if (e === 'flac' || m.includes('flac')) return 'audio/flac';
+
+  if (e === 'mp4' || m.includes('mp4')) return 'video/mp4';
+  if (e === 'webm' || m.includes('webm')) return 'video/webm';
+  if (e === 'mov' || m.includes('quicktime')) return 'video/mp4';
+
+  return mimeType || 'audio/mp4';
+}
 
 function getRendererType(ext: string, mimeType: string): RendererType {
   const normalizedMime = (mimeType || '').toLowerCase();
   if (ext === 'pdf' || mimeType === 'application/pdf') return 'pdf';
   if (['jpg', 'jpeg', 'png', 'bmp', 'tif', 'tiff', 'webp', 'gif'].includes(ext) || normalizedMime.startsWith('image/'))
     return 'image';
+  if (['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus'].includes(ext) || normalizedMime.startsWith('audio/'))
+    return 'audio';
+  if (['mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2'].includes(ext) || normalizedMime.startsWith('video/'))
+    return 'video';
   if (ext === 'docx' || normalizedMime.includes('wordprocessingml.document')) return 'docx';
   if (
     ['pptx', 'xlsx'].includes(ext) ||
     normalizedMime.includes('spreadsheetml.sheet') ||
     normalizedMime.includes('presentationml.presentation')
   ) return 'extracted';
+  if (normalizedMime.includes('html')) return 'html';
+  if (
+    normalizedMime.startsWith('text/') ||
+    normalizedMime.includes('markdown') ||
+    normalizedMime.includes('json') ||
+    normalizedMime.includes('csv')
+  ) return 'text';
   if (['txt', 'md', 'csv', 'json', 'rtf', 'odt'].includes(ext)) return 'text';
   if (['html', 'xhtml'].includes(ext)) return 'html';
   return 'placeholder';
@@ -334,6 +391,10 @@ function fileIcon(ext: string) {
     return <svg className="w-4 h-4 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>;
   if (['jpg','jpeg','png','bmp','tif','tiff','webp','gif'].includes(ext))
     return <svg className="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>;
+  if (['mp3','wav','ogg','oga','flac','m4a','aac','opus'].includes(ext))
+    return <svg className="w-4 h-4 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19V6l12-2v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-2c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" /></svg>;
+  if (['mp4','webm','mov','mkv','avi','mpeg','mpg','3gp','3g2'].includes(ext))
+    return <svg className="w-4 h-4 text-pink-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 6h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z" /></svg>;
   if (ext === 'docx')
     return <svg className="w-4 h-4 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>;
   if (ext === 'xlsx')
@@ -398,6 +459,47 @@ function OriginalViewer({
         </div>
       );
 
+
+
+    case 'audio': {
+      const audioMime = getNormalizedMediaMime(extOf(documentName), mimeType);
+      return (
+        <div className="flex h-full items-center justify-center bg-muted/20 p-8">
+          <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                {fileIcon(extOf(documentName))}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-foreground">{documentName}</p>
+                <p className="text-xs text-muted-foreground">{audioMime}</p>
+              </div>
+            </div>
+            <audio controls className="w-full" key={downloadUrl} preload="metadata">
+              <source src={downloadUrl} type={audioMime} />
+              <source src={downloadUrl} />
+              <track kind="captions" />
+              {t?.kb?.audioUnsupported || 'Your browser does not support playing this audio file.'}
+            </audio>
+          </div>
+        </div>
+      );
+    }
+
+    case 'video': {
+      const videoMime = getNormalizedMediaMime(extOf(documentName), mimeType);
+      return (
+        <div className="flex h-full items-center justify-center bg-black p-4">
+          <video controls className="max-h-full max-w-full rounded-lg shadow-lg" key={downloadUrl} preload="metadata">
+            <source src={downloadUrl} type={videoMime} />
+            <source src={downloadUrl} />
+            <track kind="captions" />
+            {t?.kb?.videoUnsupported || 'Your browser does not support playing this video file.'}
+          </video>
+        </div>
+      );
+    }
+
     case 'docx':
       return (
         <div className="h-full overflow-auto bg-white">
@@ -410,14 +512,32 @@ function OriginalViewer({
       );
 
     case 'text':
+      if (originalError) {
+        return (
+          <div className="flex flex-col items-center justify-center h-full text-destructive p-8">
+            <p>{originalError}</p>
+          </div>
+        );
+      }
       if (rawLoading) return <LoadingSpinner label={t?.kb?.loadingContent || 'Loading...'} />;
       // CSV gets a table renderer; TXT/MD stay as <pre>
       if (extOf(documentName) === 'csv' && rawText) {
         return <CsvTableViewer rawText={rawText} />;
       }
+      if (extOf(documentName) === 'md' && rawText) {
+        return (
+          <div className="h-full overflow-auto p-5">
+            <div className="prose prose-sm dark:prose-invert max-w-none text-sm font-sans break-words">
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                {rawText}
+              </ReactMarkdown>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="h-full overflow-auto p-5">
-          <pre className="whitespace-pre-wrap text-sm font-mono leading-relaxed text-foreground">
+          <pre className="whitespace-pre-wrap text-sm font-sans leading-relaxed text-foreground break-words">
             {rawText || ''}
           </pre>
         </div>
@@ -435,7 +555,7 @@ function OriginalViewer({
 
     case 'extracted':
       if (rawLoading) return <LoadingSpinner label={t?.kb?.loadingContent || 'Loading...'} />;
-      return <ExtractedContentViewer rawText={rawText || ''} documentName={documentName} />;
+      return <ExtractedContentViewer rawText={rawText || ''} documentName={documentName} t={t} />;
 
     case 'placeholder':
       return (
@@ -473,13 +593,13 @@ type MarkdownBlock =
   | { type: 'text'; lines: string[] }
   | { type: 'table'; rows: string[][] };
 
-function ExtractedContentViewer({ rawText }: { rawText: string; documentName: string }) {
+function ExtractedContentViewer({ rawText, t }: { rawText: string; documentName: string; t?: Record<string, any> }) {
   const blocks = parseMarkdownBlocks(rawText);
 
   if (!rawText.trim()) {
     return (
       <div className="flex items-center justify-center h-full p-8 text-sm text-muted-foreground">
-        No extracted content available.
+        {t?.kb?.noExtractedContent || 'No extracted content available.'}
       </div>
     );
   }
@@ -693,11 +813,18 @@ function OcrTextViewer({
   t?: Record<string, any>;
 }) {
   if (loading) return <LoadingSpinner label={t?.kb?.loadingOcr || 'Loading OCR text...'} />;
+  if (!text) {
+    return (
+      <div className="flex h-full items-center justify-center p-5 text-sm text-muted-foreground">
+        {t?.kb?.noContent || 'No content available.'}
+      </div>
+    );
+  }
   return (
     <div className="h-full overflow-auto p-5">
-      <pre className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm font-mono leading-relaxed text-foreground">
-        {text || (t?.kb?.noContent || 'No content available.')}
-      </pre>
+      <div className="prose prose-sm dark:prose-invert max-w-none text-sm font-sans break-words">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+      </div>
     </div>
   );
 }
@@ -732,8 +859,13 @@ function PdfViewer({ url, documentName }: { url: string; documentName: string })
 /* ─────────────────────────────────────────────────────────────
  * DOCX rendering helper (async import to avoid bundle bloat)
  * ──────────────────────────────────────────────────────────── */
-async function renderDocx(url: string, container: HTMLElement) {
+async function renderDocx(
+  url: string,
+  container: HTMLElement,
+  labels: { loading: string; failed: string }
+) {
   container.innerHTML = '<div style="text-align:center;padding:2rem;color:#888">Loading DOCX preview…</div>';
+  container.innerHTML = `<div style="text-align:center;padding:2rem;color:#888">${labels.loading}</div>`;
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -753,7 +885,7 @@ async function renderDocx(url: string, container: HTMLElement) {
     console.error('DOCX preview failed:', err);
     container.innerHTML = `
       <div style="text-align:center;padding:2rem;color:#ef4444">
-        <p style="font-weight:600">Could not render DOCX preview</p>
+        <p style="font-weight:600">${labels.failed}</p>
         <p style="font-size:12px;margin-top:4px;color:#888">${String(err)}</p>
       </div>
     `;

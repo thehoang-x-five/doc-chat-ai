@@ -44,7 +44,6 @@ celery_app.conf.update(
     task_routes={
         "app.queue.tasks.ocr.*": {"queue": "ocr"},
         "app.queue.tasks.index.*": {"queue": "index"},
-        "app.queue.tasks.convert.*": {"queue": "convert"},
         "app.queue.tasks.enrichment.*": {"queue": "enrichment"},
     },
     
@@ -53,7 +52,6 @@ celery_app.conf.update(
         Queue("default", routing_key="default"),
         Queue("ocr", routing_key="ocr"),
         Queue("index", routing_key="index"),
-        Queue("convert", routing_key="convert"),
         Queue("enrichment", routing_key="enrichment"),
     ),
     

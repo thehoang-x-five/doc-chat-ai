@@ -21,6 +21,7 @@ RUN cp /etc/resolv.conf /etc/resolv.conf.bak; \
             -o Acquire::http::Timeout=60 \
             install -y --no-install-recommends --fix-missing \
     libreoffice \
+    ffmpeg \
     poppler-utils \
     tesseract-ocr tesseract-ocr-vie tesseract-ocr-eng \
     libgl1-mesa-glx libglib2.0-0 libsm6 libxext6 libxrender-dev libgomp1 \

@@ -1,13 +1,16 @@
-// src/components/auth/ForgotPasswordForm.tsx
-import { useState } from 'react';
+﻿import { useState } from 'react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 
 interface ForgotPasswordFormProps {
+  isDark?: boolean;
   onSubmit: (data: { email: string; newPassword: string; confirmPassword: string }) => void;
   onBackToLogin: () => void;
   loading?: boolean;
 }
 
-export function ForgotPasswordForm({ onSubmit, onBackToLogin, loading }: ForgotPasswordFormProps) {
+export function ForgotPasswordForm({ isDark = true, onSubmit, onBackToLogin, loading }: ForgotPasswordFormProps) {
+  const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -19,20 +22,36 @@ export function ForgotPasswordForm({ onSubmit, onBackToLogin, loading }: ForgotP
     onSubmit({ email, newPassword, confirmPassword });
   };
 
+  const copy = t.auth;
+  const labelClass = isDark ? 'text-slate-300' : 'text-slate-700';
+  const mutedClass = isDark ? 'text-slate-400' : 'text-slate-500';
+  const fieldClass = isDark
+    ? 'border-white/[0.07] bg-white/[0.03] text-slate-100 focus-within:border-indigo-300/40'
+    : 'border-slate-200 bg-slate-50/80 text-slate-900 focus-within:border-indigo-400/60';
+  const inputClass = isDark
+    ? 'placeholder:text-slate-600 selection:bg-transparent selection:text-inherit'
+    : 'placeholder:text-slate-400 selection:bg-transparent selection:text-inherit';
+  const iconButtonClass = isDark
+    ? 'text-slate-500 hover:bg-white/10 hover:text-slate-200'
+    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700';
+  const linkClass = isDark ? 'text-indigo-300 hover:text-indigo-200' : 'text-indigo-600 hover:text-indigo-500';
+
+  const moveCursorToEnd = (event: React.SyntheticEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    window.requestAnimationFrame(() => {
+      const end = input.value.length;
+      try {
+        input.setSelectionRange(end, end);
+      } catch {
+        // Ignore unsupported selection range modes.
+      }
+    });
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">Đặt lại mật khẩu</h2>
-        <p className="text-sm text-muted-foreground">
-          Nhập email và mật khẩu mới của bạn
-        </p>
-      </div>
-
-      {/* Email */}
-      <div className="space-y-1.5">
-        <label htmlFor="email-forgot" className="text-sm font-medium">
-          Email
-        </label>
+      <label className="block">
+        <span className={`text-sm font-medium ${labelClass}`}>{copy.email}</span>
         <input
           id="email-forgot"
           type="email"
@@ -40,17 +59,18 @@ export function ForgotPasswordForm({ onSubmit, onBackToLogin, loading }: ForgotP
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          onFocus={moveCursorToEnd}
+          onMouseUp={moveCursorToEnd}
+          onSelect={moveCursorToEnd}
+          tabIndex={1}
+          className={`mt-2 w-full rounded-2xl border px-4 py-3 text-sm outline-none transition ${fieldClass} ${inputClass}`}
           placeholder="you@example.com"
         />
-      </div>
+      </label>
 
-      {/* New Password */}
-      <div className="space-y-1.5">
-        <label htmlFor="new-password" className="text-sm font-medium">
-          Mật khẩu mới
-        </label>
-        <div className="relative">
+      <label className="block">
+        <span className={`text-sm font-medium ${labelClass}`}>{copy.newPassword}</span>
+        <span className={`mt-2 flex items-center gap-2 rounded-2xl border px-4 py-3 transition ${fieldClass}`}>
           <input
             id="new-password"
             type={showNewPassword ? 'text' : 'password'}
@@ -58,25 +78,28 @@ export function ForgotPasswordForm({ onSubmit, onBackToLogin, loading }: ForgotP
             required
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="w-full rounded-xl border border-border bg-background px-4 py-3 pr-16 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            onFocus={moveCursorToEnd}
+            onMouseUp={moveCursorToEnd}
+            onSelect={moveCursorToEnd}
+            tabIndex={2}
+            className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
             placeholder="••••••••"
           />
           <button
             type="button"
             onClick={() => setShowNewPassword((v) => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground"
+            tabIndex={3}
+            className={`rounded-lg p-1.5 transition ${iconButtonClass}`}
+            aria-label={showNewPassword ? copy.hidePassword : copy.showPassword}
           >
-            {showNewPassword ? 'Ẩn' : 'Hiện'}
+            {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
-        </div>
-      </div>
+        </span>
+      </label>
 
-      {/* Confirm Password */}
-      <div className="space-y-1.5">
-        <label htmlFor="confirm-password" className="text-sm font-medium">
-          Xác nhận mật khẩu
-        </label>
-        <div className="relative">
+      <label className="block">
+        <span className={`text-sm font-medium ${labelClass}`}>{copy.confirmPassword}</span>
+        <span className={`mt-2 flex items-center gap-2 rounded-2xl border px-4 py-3 transition ${fieldClass}`}>
           <input
             id="confirm-password"
             type={showConfirmPassword ? 'text' : 'password'}
@@ -84,34 +107,44 @@ export function ForgotPasswordForm({ onSubmit, onBackToLogin, loading }: ForgotP
             required
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-xl border border-border bg-background px-4 py-3 pr-16 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            onFocus={moveCursorToEnd}
+            onMouseUp={moveCursorToEnd}
+            onSelect={moveCursorToEnd}
+            tabIndex={4}
+            className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
             placeholder="••••••••"
           />
           <button
             type="button"
             onClick={() => setShowConfirmPassword((v) => !v)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-md bg-muted hover:bg-muted/80 text-muted-foreground"
+            tabIndex={5}
+            className={`rounded-lg p-1.5 transition ${iconButtonClass}`}
+            aria-label={showConfirmPassword ? copy.hidePassword : copy.showPassword}
           >
-            {showConfirmPassword ? 'Ẩn' : 'Hiện'}
+            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
-        </div>
-      </div>
+        </span>
+      </label>
 
-      {/* Actions */}
-      <div className="flex items-center justify-between pt-2">
+      <button
+        type="submit"
+        disabled={loading}
+        tabIndex={6}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-400 hover:to-violet-400 disabled:opacity-60"
+      >
+        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+        {loading ? copy.processing : copy.sendOtp}
+      </button>
+
+      <div className="flex items-center justify-center gap-2 pt-1">
+        <span className={`text-sm ${mutedClass}`}>{copy.backLogin}</span>
         <button
           type="button"
           onClick={onBackToLogin}
-          className="text-sm text-muted-foreground hover:text-foreground hover:underline"
+          tabIndex={7}
+          className={`text-sm font-semibold transition ${linkClass}`}
         >
-          ← Quay lại đăng nhập
-        </button>
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
-        >
-          {loading ? 'Đang xử lý...' : 'Tiếp tục'}
+          {copy.signIn}
         </button>
       </div>
     </form>

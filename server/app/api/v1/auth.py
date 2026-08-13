@@ -1,20 +1,31 @@
 """
 Authentication API endpoints.
 """
+import logging
+import secrets
 from typing import Optional
+from urllib.parse import urlencode
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, Query
+from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.db.session import get_db
 from app.api.deps import get_current_user, get_redis
+from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+    GoogleOAuth,
+    get_cloudcode_manager,
+)
 from app.services.auth.auth_service import (
     AuthService,
     UserExistsError,
     InvalidCredentialsError,
     InvalidTokenError,
     OTPRequiredError,
+    OTPCooldownError,
+    AuthServiceError,
 )
 from app.schemas.auth import (
     RegisterRequest,
@@ -35,6 +46,8 @@ from app.db.models import User
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+logger = logging.getLogger(__name__)
+_google_auth_states: dict[str, dict] = {}
 
 
 def get_client_ip(request: Request) -> Optional[str]:
@@ -43,6 +56,111 @@ def get_client_ip(request: Request) -> Optional[str]:
     if forwarded:
         return forwarded.split(",")[0].strip()
     return request.client.host if request.client else None
+
+
+def _backend_redirect_uri(request: Request, path: str) -> str:
+    base_url = str(request.base_url).rstrip("/")
+    if "localhost" in base_url:
+        base_url = base_url.replace("localhost", "127.0.0.1")
+    return f"{base_url}{path}"
+
+
+def _frontend_auth_redirect(path: str = "/auth/callback", **params) -> str:
+    frontend_url = settings.FRONTEND_URL.rstrip("/")
+    query = urlencode({k: v for k, v in params.items() if v is not None})
+    return f"{frontend_url}{path}?{query}" if query else f"{frontend_url}{path}"
+
+
+@router.get("/google/login")
+async def google_login(request: Request):
+    """Start Google login flow. Also requests Cloud Code scopes for account linking."""
+    state = secrets.token_urlsafe(32)
+    redirect_uri = _backend_redirect_uri(request, "/api/v1/auth/google/callback")
+    _google_auth_states[state] = {"redirect_uri": redirect_uri}
+    return RedirectResponse(GoogleOAuth.get_auth_url(redirect_uri, state))
+
+
+@router.get("/google/callback")
+async def google_callback(
+    request: Request,
+    code: Optional[str] = Query(None),
+    state: Optional[str] = Query(None),
+    error: Optional[str] = Query(None),
+    error_description: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Handle Google login callback, issue app JWT, and link Cloud Code account if possible."""
+    if error:
+        return RedirectResponse(
+            _frontend_auth_redirect("/login", google_error=error_description or error)
+        )
+    if not code or not state:
+        return RedirectResponse(
+            _frontend_auth_redirect("/login", google_error="missing_google_code")
+        )
+
+    session = _google_auth_states.pop(state, None)
+    if not session:
+        return RedirectResponse(
+            _frontend_auth_redirect("/login", google_error="google_session_expired")
+        )
+
+    try:
+        token = await GoogleOAuth.exchange_code(code, session["redirect_uri"])
+        google_info = {
+            "id": token.google_id,
+            "email": token.email,
+            "name": token.name,
+            "picture": token.picture,
+        }
+        auth_service = AuthService(db)
+        user, token_pair = await auth_service.login_with_google(
+            google_info=google_info,
+            ip_address=get_client_ip(request),
+        )
+
+        if token.refresh_token:
+            try:
+                manager = get_cloudcode_manager()
+                login_email = str(token.email or "").lower()
+                existing_accounts = manager.list_accounts()
+                matches_legacy_pool = any(
+                    str(account.email or "").lower() == login_email
+                    for account in existing_accounts
+                )
+                await manager.add_account_from_google_token(
+                    token=token,
+                    name=token.name,
+                    owner_id=str(user.id),
+                )
+                if matches_legacy_pool:
+                    for account in manager.list_accounts():
+                        if not getattr(account, "owner_id", None):
+                            account.owner_id = str(user.id)
+                            await manager._save_account(account)
+            except Exception as exc:
+                logger.warning("Google login succeeded but Cloud Code link failed: %s", exc)
+
+        redirect = RedirectResponse(
+            _frontend_auth_redirect(
+                access_token=token_pair.access_token,
+                refresh_token=token_pair.refresh_token,
+            )
+        )
+        redirect.set_cookie(
+            key="refresh_token",
+            value=token_pair.refresh_token,
+            httponly=True,
+            secure=True,
+            samesite="lax",
+            max_age=7 * 24 * 60 * 60,
+        )
+        return redirect
+    except InvalidCredentialsError as exc:
+        return RedirectResponse(_frontend_auth_redirect("/login", google_error=str(exc)))
+    except Exception as exc:
+        logger.exception("Google login callback failed")
+        return RedirectResponse(_frontend_auth_redirect("/login", google_error=str(exc)))
 
 
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
@@ -199,14 +317,26 @@ async def request_otp(
     """
     auth_service = AuthService(db, redis)
     
-    # Generate OTP (in production, send via email)
-    otp = await auth_service.request_otp(data.email, data.intent_id)
-    
-    # TODO: Send OTP via email service
-    # For development, log the OTP
-    print(f"OTP for {data.email}: {otp}")
-    
-    return OTPResponse()
+    try:
+        result = await auth_service.request_otp(data.email, data.intent_id)
+    except OTPCooldownError as e:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(e),
+        )
+    except AuthServiceError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(e),
+        )
+
+    return OTPResponse(
+        message=result.get("message", "OTP sent to email"),
+        expires_in=result.get("expires_left", 300),
+        already_sent=result.get("already_sent", False),
+        expires_left=result.get("expires_left", 300),
+        cooldown_left=result.get("cooldown_left", 60),
+    )
 
 
 @router.post("/otp/verify", response_model=OTPVerifyResponse)
@@ -220,11 +350,13 @@ async def verify_otp(
     """
     auth_service = AuthService(db, redis)
     
-    valid = await auth_service.verify_otp(data.email, data.intent_id, data.otp)
+    result = await auth_service.verify_otp_details(data.email, data.intent_id, data.otp)
     
     return OTPVerifyResponse(
-        valid=valid,
-        message="OTP verified" if valid else "Invalid or expired OTP",
+        valid=result["valid"],
+        message=result["message"],
+        attempts_left=result.get("attempts_left"),
+        locked_or_expired=result.get("locked_or_expired", False),
     )
 
 

@@ -1,5 +1,4 @@
-
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, type DragEvent } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { apiClient, type Document, type Category } from '@/lib/api';
@@ -19,6 +18,47 @@ interface UploadState {
 }
 
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
+const DIRECT_MEDIA_URL_EXTENSIONS = new Set([
+  'mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus',
+  'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
+]);
+
+const parseSourceUrls = (value: string) => value
+  .split(/\r?\n/)
+  .map((item) => item.trim())
+  .filter(Boolean);
+
+const isDirectMediaUrl = (value: string) => {
+  try {
+    const parsed = new URL(value);
+    const extension = parsed.pathname.split('.').pop()?.toLowerCase() || '';
+    return DIRECT_MEDIA_URL_EXTENSIONS.has(extension);
+  } catch {
+    return false;
+  }
+};
+
+const isYoutubeUrl = (value: string) => {
+  try {
+    const host = new URL(value).hostname.toLowerCase();
+    return host.endsWith('youtube.com') || host.endsWith('youtu.be');
+  } catch {
+    return false;
+  }
+};
+
+const isProcessingDocumentStatus = (status?: string) => (
+  status === 'NEW' || status === 'INDEXING' || status === 'processing'
+);
+
+const isFailedDocumentStatus = (status?: string) => (
+  status === 'FAILED' || status === 'error'
+);
+
+const makeSafeTextFilename = (title: string) => {
+  const safe = title.trim().replace(/[<>:"/\\|?*\x00-\x1F]+/g, '-').replace(/\s+/g, ' ').trim();
+  return `${(safe || 'pasted-study-note').slice(0, 80)}.md`;
+};
 
 export default function KnowledgeBase() {
   const { t } = useI18n();
@@ -38,6 +78,13 @@ export default function KnowledgeBase() {
     uploadPercent: 0,
     stage: 'done',
   });
+  const [showSourcePopover, setShowSourcePopover] = useState(false);
+  const [isMaterialDragOver, setIsMaterialDragOver] = useState(false);
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [sourceTitle, setSourceTitle] = useState('');
+  const [sourceInputMode, setSourceInputMode] = useState<'file' | 'url' | 'text'>('file');
+  const [pastedSourceText, setPastedSourceText] = useState('');
+  const [isImportingSource, setIsImportingSource] = useState(false);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [newCategoryDescription, setNewCategoryDescription] = useState('');
@@ -45,7 +92,10 @@ export default function KnowledgeBase() {
   const [processingDocs, setProcessingDocs] = useState<Set<string>>(new Set());
   const [processingDocsInfo, setProcessingDocsInfo] = useState<Map<string, Document>>(new Map());
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const processingDocsRef = useRef<Set<string>>(new Set());
+  const documentStatusRef = useRef<Map<string, string>>(new Map());
+  const seenProcessingDocIdsRef = useRef<Set<string>>(new Set());
+  const notifiedFailedDocIdsRef = useRef<Set<string>>(new Set());
+  const sourceFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // --- New states for enhancements ---
   const [viewMode, setViewMode] = useState<'active' | 'archived'>('active');
@@ -121,7 +171,7 @@ export default function KnowledgeBase() {
     }
   }, [searchParams, setSearchParams]);
 
-  // Download queue is ephemeral — no session persistence (downloads die on F5)
+  // Download queue is ephemeral - no session persistence (downloads die on F5)
 
   const getErrorMessage = (error: unknown) => {
     if (error instanceof Error && error.message) return error.message;
@@ -178,6 +228,9 @@ export default function KnowledgeBase() {
       setSelectedTags([]);
       setSelectedDocIds(new Set());
       setViewDocId(null);
+      documentStatusRef.current = new Map();
+      seenProcessingDocIdsRef.current = new Set();
+      notifiedFailedDocIdsRef.current = new Set();
     };
 
     window.addEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
@@ -188,11 +241,11 @@ export default function KnowledgeBase() {
     };
   }, [workspaceId]);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (silent = false) => {
     if (!workspaceId) return;
 
     try {
-      setIsLoading(true);
+      if (!silent) setIsLoading(true);
       const includeArchived = viewMode === 'archived';
       const [docs, cats] = await Promise.all([
         apiClient.getDocuments(workspaceId, {
@@ -207,29 +260,44 @@ export default function KnowledgeBase() {
       // Track processing documents with their info
       const processing = new Set<string>();
       const processingInfo = new Map<string, Document>();
+      const nextStatuses = new Map<string, string>();
       docs.forEach(doc => {
-        if (doc.status === 'NEW' || doc.status === 'INDEXING' || doc.status === 'processing') {
+        const status = doc.status || '';
+        const previousStatus = documentStatusRef.current.get(doc.id);
+        nextStatuses.set(doc.id, status);
+
+        if (isProcessingDocumentStatus(status)) {
           processing.add(doc.id);
           processingInfo.set(doc.id, doc);
+          seenProcessingDocIdsRef.current.add(doc.id);
+          notifiedFailedDocIdsRef.current.delete(doc.id);
+        } else if (isFailedDocumentStatus(status)) {
+          const wasProcessing = isProcessingDocumentStatus(previousStatus) || seenProcessingDocIdsRef.current.has(doc.id);
+          if (wasProcessing && !notifiedFailedDocIdsRef.current.has(doc.id)) {
+            const docName = doc.name || doc.originalName || doc.title || (t.kb?.document || 'Document');
+            const detail = doc.processingStep || doc.contentSummary || t.kb?.processingFailedGeneric || 'Processing failed.';
+            pushToast({
+              type: 'error',
+              message: `${t.kb?.processingFailed || 'Processing failed'}: ${docName} (${detail})`,
+            });
+            notifiedFailedDocIdsRef.current.add(doc.id);
+          }
         }
       });
+      documentStatusRef.current = nextStatuses;
       setProcessingDocs(processing);
       setProcessingDocsInfo(processingInfo);
 
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
-  }, [workspaceId, selectedTags, viewMode]);
+  }, [workspaceId, selectedTags, viewMode, pushToast, t]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  useEffect(() => {
-    processingDocsRef.current = processingDocs;
-  }, [processingDocs]);
 
   // Prevent background scrolling when popovers or modals are active
   useEffect(() => {
@@ -241,7 +309,8 @@ export default function KnowledgeBase() {
       deletePopoverId ||
       deleteCatPopoverId ||
       showCategoryModal ||
-      viewDocId
+      viewDocId ||
+      showSourcePopover
     );
 
     if (isOverlayOpen) {
@@ -262,42 +331,17 @@ export default function KnowledgeBase() {
     deletePopoverId,
     deleteCatPopoverId,
     showCategoryModal,
-    viewDocId
+    viewDocId,
+    showSourcePopover
   ]);
 
-  // Poll for processing documents
+  // Poll the document list while background jobs are active. This keeps the
+  // queue realtime without issuing one request per processing document.
   useEffect(() => {
     if (processingDocs.size > 0) {
       pollingRef.current = setInterval(async () => {
-        const docsToPoll = Array.from(processingDocsRef.current);
-        if (docsToPoll.length === 0) return;
-
-        const stillProcessing = new Set<string>();
-        const updatedInfo = new Map<string, Document>();
-        let hasCompleted = false;
-
-        for (const docId of docsToPoll) {
-          try {
-            const doc = await apiClient.getDocument(docId);
-            if (doc.status === 'NEW' || doc.status === 'INDEXING' || doc.status === 'processing') {
-              stillProcessing.add(docId);
-              updatedInfo.set(docId, doc);
-            } else {
-              hasCompleted = true;
-            }
-          } catch {
-            hasCompleted = true;
-          }
-        }
-
-        if (hasCompleted) {
-          loadData();
-        } else {
-          processingDocsRef.current = stillProcessing;
-          setProcessingDocs(stillProcessing);
-          setProcessingDocsInfo(updatedInfo);
-        }
-      }, 3000);
+        await loadData(true);
+      }, 2000);
     } else {
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
@@ -378,6 +422,112 @@ export default function KnowledgeBase() {
     }
   };
 
+  const handleImportSource = async () => {
+    const urls = parseSourceUrls(sourceUrl);
+    if (!workspaceId || urls.length === 0) return;
+
+    const invalidUrls = urls.filter((url) => {
+      try {
+        const parsed = new URL(url);
+        return !['http:', 'https:'].includes(parsed.protocol);
+      } catch {
+        return true;
+      }
+    });
+    if (invalidUrls.length > 0) {
+      pushToast({ type: 'error', message: `${t.kb?.invalidSourceUrls || 'Invalid URL'}: ${invalidUrls[0]}` });
+      return;
+    }
+
+    const directMediaUrl = urls.find(isDirectMediaUrl);
+    if (directMediaUrl) {
+      pushToast({
+        type: 'error',
+        message: t.kb?.directMediaUrlBlocked || 'Audio/video links are not supported here. Upload the media file instead.',
+      });
+      return;
+    }
+
+    setIsImportingSource(true);
+    let successCount = 0;
+    try {
+      for (const url of urls) {
+        const sourceType = isYoutubeUrl(url) ? 'youtube' : 'web';
+        const doc = await apiClient.uploadDocumentFromUrl(workspaceId, {
+          url,
+          title: urls.length === 1 ? sourceTitle.trim() || undefined : undefined,
+          sourceType,
+          tags: [`source:${sourceType}`],
+        });
+        successCount += 1;
+        setProcessingDocs(prev => new Set(prev).add(doc.id));
+        setProcessingDocsInfo(prev => {
+          const next = new Map(prev);
+          next.set(doc.id, doc);
+          return next;
+        });
+      }
+      setSourceUrl('');
+      setSourceTitle('');
+      setShowSourcePopover(false);
+      await loadData();
+      pushToast({
+        type: 'success',
+        message: successCount > 1
+          ? `${t.kb?.sourcesAdded || 'Sources queued'}: ${successCount}`
+          : (t.kb?.sourceAdded || 'Source added and queued for processing.'),
+      });
+    } catch (error) {
+      const prefix = successCount > 0 ? `${successCount}/${urls.length} ${t.kb?.sourcesAdded || 'sources queued'}. ` : '';
+      pushToast({ type: 'error', message: `${prefix}${t.kb?.sourceAddFailed || 'Could not add source'}: ${getErrorMessage(error)}` });
+    } finally {
+      setIsImportingSource(false);
+    }
+  };
+
+  const handleImportPastedText = async () => {
+    const text = pastedSourceText.trim();
+    if (!workspaceId || !text) return;
+    if (text.length < 40) {
+      pushToast({ type: 'error', message: t.kb?.pastedTextTooShort || 'Paste a little more content before adding it.' });
+      return;
+    }
+
+    setIsImportingSource(true);
+    try {
+      const title = sourceTitle.trim() || t.kb?.pastedTextDefaultTitle || 'Pasted study note';
+      const markdown = `# ${title}\n\n${text}\n`;
+      const file = new File([markdown], makeSafeTextFilename(title), { type: 'text/markdown' });
+      const doc = await apiClient.uploadDocument(workspaceId, file, ['source:pasted_text']);
+      setProcessingDocs(prev => new Set(prev).add(doc.id));
+      setProcessingDocsInfo(prev => {
+        const next = new Map(prev);
+        next.set(doc.id, doc);
+        return next;
+      });
+      setPastedSourceText('');
+      setSourceTitle('');
+      setShowSourcePopover(false);
+      await loadData();
+      pushToast({ type: 'success', message: t.kb?.pastedTextAdded || 'Pasted text added and queued for processing.' });
+    } catch (error) {
+      pushToast({ type: 'error', message: `${t.kb?.sourceAddFailed || 'Could not add source'}: ${getErrorMessage(error)}` });
+    } finally {
+      setIsImportingSource(false);
+    }
+  };
+
+  const handleMaterialDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsMaterialDragOver(false);
+    const files = event.dataTransfer.files;
+    if (files && files.length > 0) {
+      setShowSourcePopover(false);
+      handleUpload(files);
+    }
+  };
+
   // --- Upload: auto-assign to selected category ---
   const handleUpload = async (files: FileList) => {
     if (!workspaceId) return;
@@ -433,6 +583,12 @@ export default function KnowledgeBase() {
       try {
         const doc = await apiClient.uploadDocument(workspaceId, file);
         successCount++;
+        setProcessingDocs(prev => new Set(prev).add(doc.id));
+        setProcessingDocsInfo(prev => {
+          const next = new Map(prev);
+          next.set(doc.id, doc);
+          return next;
+        });
 
         // Auto-assign to selected category if one is selected
         if (selectedCategory && selectedCategory !== 'uncategorized') {
@@ -442,7 +598,7 @@ export default function KnowledgeBase() {
           });
         }
 
-        // Fire-and-forget auto-categorize (DON'T await — this was causing 95% stuck!)
+        // Fire-and-forget auto-categorize (DON'T await - this was causing 95% stuck!)
         apiClient.categorizeDocument(doc.id).catch(e => {
           console.warn('Auto-categorize pending:', e);
           pushToast({ type: 'error', message: `${t.kb?.autoCategorizeFailed || 'Auto-categorize failed'}: ${file.name}` });
@@ -737,7 +893,7 @@ export default function KnowledgeBase() {
   };
 
   const isProcessing = (status: string) => {
-    return status === 'NEW' || status === 'INDEXING' || status === 'processing';
+    return isProcessingDocumentStatus(status);
   };
 
   const getStrictNeo4jWarning = (doc: Document) => {
@@ -890,18 +1046,18 @@ export default function KnowledgeBase() {
                   {deleteCatPopoverId === cat.id && (
                     <>
                       <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setDeleteCatPopoverId(null); }} />
-                      <div className="absolute left-0 right-0 top-full z-50 mt-1 p-3 rounded-xl border border-destructive/30 bg-card shadow-lg animate-in fade-in slide-in-from-top-1 duration-200">
-                        <p className="text-xs text-muted-foreground mb-2">{t.kb?.confirmDeleteCategory || 'Delete this category? Documents will become uncategorized.'}</p>
+                      <div className="absolute left-0 right-0 top-full z-50 mt-1 p-3.5 rounded-xl border border-destructive/30 bg-card shadow-lg animate-in fade-in slide-in-from-top-1 duration-200">
+                        <p className="text-sm font-medium text-foreground mb-3 leading-relaxed">{t.kb?.confirmDeleteCategory || 'Delete this category? Documents will become uncategorized.'}</p>
                         <div className="flex gap-2">
                           <button
                             onClick={() => handleDeleteCategory(cat.id)}
-                            className="flex-1 px-2 py-1.5 text-xs font-medium rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
+                            className="flex-1 px-3 py-2 text-sm font-semibold rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
                           >
                             {t.common?.delete || 'Delete'}
                           </button>
                           <button
                             onClick={() => setDeleteCatPopoverId(null)}
-                            className="flex-1 px-2 py-1.5 text-xs font-medium rounded-lg border border-border bg-background hover:bg-muted transition"
+                            className="flex-1 px-3 py-2 text-sm font-semibold rounded-lg border border-border bg-background hover:bg-muted transition"
                           >
                             {t.common?.cancel || 'Cancel'}
                           </button>
@@ -973,10 +1129,10 @@ export default function KnowledgeBase() {
                           ));
                         }
                       }}
-                      className="w-full mt-2 px-2 py-2 rounded-lg text-xs font-medium text-center bg-primary/10 text-primary hover:bg-primary/20 transition flex items-center justify-center gap-1.5"
+                      className="w-full mt-2 px-3 py-2.5 rounded-lg text-sm font-semibold text-center bg-primary/10 text-primary hover:bg-primary/20 transition flex items-center justify-center gap-1.5"
                       title={t.kb?.createAiSummary || 'Generate AI summary'}
                     >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                       </svg>
                       {cat.contentSummary && !cat.contentSummary.startsWith('⏳') ? (t.kb?.refreshSummary || 'Refresh summary') : (t.kb?.createAiSummary || 'Generate AI summary')}
@@ -994,7 +1150,7 @@ export default function KnowledgeBase() {
         {/* Header Section */}
         <div className="flex items-center justify-between flex-shrink-0">
           <div>
-            <h1 className="text-xl font-bold">{t.kb?.title || 'Knowledge Base'}</h1>
+            <h1 className="text-xl font-bold">{t.kb?.title || 'Learning Library'}</h1>
             <p className="text-xs text-muted-foreground">
               {selectedCategory === 'uncategorized'
                 ? t.kb?.documentsWithoutCategory || 'Documents without category'
@@ -1037,9 +1193,9 @@ export default function KnowledgeBase() {
                         {/* Current upload */}
                         {uploadState.isUploading && (
                           <div className="p-2.5 rounded-lg bg-primary/5 border border-primary/20 space-y-1.5">
-                            <div className="flex items-center justify-between text-[12px]">
-                              <span className="truncate font-medium">{uploadState.currentFile}</span>
-                              <span className="text-primary font-medium">{uploadState.uploadPercent}%</span>
+                            <div className="flex items-center justify-between text-sm gap-2">
+                              <span className="truncate font-semibold text-foreground">{uploadState.currentFile}</span>
+                              <span className="text-primary font-semibold flex-shrink-0">{uploadState.uploadPercent}%</span>
                             </div>
                             <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                               <div className="h-full bg-primary transition-all duration-300" style={{ width: `${uploadState.uploadPercent}%` }} />
@@ -1055,9 +1211,9 @@ export default function KnowledgeBase() {
                           const step = doc.processingStep || (doc.status === 'NEW' ? (t.kb?.waitingInQueue || 'Waiting...') : (t.kb?.processingStatus || 'Processing...'));
                           return (
                             <div key={doc.id} className="p-2.5 rounded-lg bg-muted/50 space-y-1.5">
-                              <div className="flex items-center justify-between text-[12px]">
-                                <span className="truncate font-medium">{doc.title || doc.name || doc.originalName}</span>
-                                <span className="text-blue-500 font-medium">{progress}%</span>
+                              <div className="flex items-center justify-between text-sm gap-2">
+                                <span className="truncate font-semibold text-foreground">{doc.title || doc.name || doc.originalName}</span>
+                                <span className="text-blue-500 font-semibold flex-shrink-0">{progress}%</span>
                               </div>
                               <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                                 <div className={`h-full transition-all duration-500 ${doc.status === 'NEW' ? 'bg-yellow-400' : 'bg-blue-500'}`} style={{ width: `${Math.max(progress, 2)}%` }} />
@@ -1106,9 +1262,9 @@ export default function KnowledgeBase() {
                       <div className="max-h-48 overflow-auto p-2 space-y-2">
                         {Array.from(downloadQueue.entries()).map(([id, info]) => (
                           <div key={id} className="p-2 rounded-lg bg-muted/50 space-y-1">
-                            <div className="flex items-center justify-between text-[12px]">
-                              <span className="truncate font-medium">{info.name}</span>
-                              <span className={info.status === 'done' ? 'text-green-500' : info.status === 'error' ? 'text-destructive' : 'text-blue-500'}>
+                            <div className="flex items-center justify-between text-sm gap-2">
+                              <span className="truncate font-semibold text-foreground">{info.name}</span>
+                              <span className={`font-semibold flex-shrink-0 ${info.status === 'done' ? 'text-green-500' : info.status === 'error' ? 'text-destructive' : 'text-blue-500'}`}>
                                 {info.status === 'done' ? '✓' : info.status === 'error' ? '✗' : `${info.progress}%`}
                               </span>
                             </div>
@@ -1124,39 +1280,218 @@ export default function KnowledgeBase() {
               </div>
             )}
 
-            {/* Upload Button */}
-            <label className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${uploadState.isUploading
-              ? 'bg-primary/50 text-primary-foreground cursor-wait'
-              : 'bg-primary text-primary-foreground hover:bg-primary/90'
-              }`}>
-              <input
-                type="file"
-                multiple
-                accept={FILE_INPUT_ACCEPT}
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files) handleUpload(e.target.files);
-                  e.target.value = ''; // Reset so same file can trigger onChange again
+            {/* Add learning material */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setShowSourcePopover(!showSourcePopover);
+                  setShowUploadQueue(false);
+                  setShowDownloadQueue(false);
+                  setShowDownloadHistory(false);
                 }}
                 disabled={uploadState.isUploading}
-              />
-              {uploadState.isUploading ? (
-                <>
-                  <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${uploadState.isUploading
+                  ? 'cursor-wait bg-primary/50 text-primary-foreground'
+                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                  }`}
+                title={t.kb?.addMaterial || t.kb?.upload || 'Add material'}
+              >
+                {uploadState.isUploading ? (
+                  <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                  {t.kb?.uploading || 'Uploading'}...
-                </>
-              ) : (
-                <>
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                ) : (
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
-                  {t.kb?.uploadAction || t.kb?.upload || 'Upload'}
+                )}
+                {uploadState.isUploading
+                  ? `${t.kb?.uploading || 'Uploading'}...`
+                  : (t.kb?.addMaterial || 'Thêm học liệu')}
+              </button>
+
+              {showSourcePopover && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowSourcePopover(false)} />
+                  <div className="absolute right-0 top-full z-50 mt-2 w-[34rem] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card shadow-xl animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="border-b border-border px-3 pb-2 pt-3">
+                      <h3 className="text-sm font-semibold">{t.kb?.addMaterial || 'Thêm học liệu'}</h3>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {t.kb?.addMaterialDesc || 'Tải file học tập hoặc lưu một trang web để hệ thống xử lý và dùng trong Chat học tập.'}
+                      </p>
+                    </div>
+                    <div className="space-y-2 p-2 pt-1.5">
+                      <input
+                        ref={sourceFileInputRef}
+                        type="file"
+                        multiple
+                        accept={FILE_INPUT_ACCEPT}
+                        className="hidden"
+                        onChange={(event) => {
+                          if (event.target.files) {
+                            setShowSourcePopover(false);
+                            handleUpload(event.target.files);
+                          }
+                          event.target.value = '';
+                        }}
+                        disabled={uploadState.isUploading}
+                      />
+
+                      <div className="grid grid-cols-3 gap-2">
+                        {([
+                          ['file', t.kb?.uploadFileTab || 'Tệp'],
+                          ['url', t.kb?.webLink || 'Link Web / YouTube'],
+                          ['text', t.kb?.pastedTextTab || 'Văn bản đã sao chép'],
+                        ] as const).map(([mode, label]) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setSourceInputMode(mode)}
+                            className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                              sourceInputMode === mode
+                                ? 'border-primary bg-primary/10 text-primary'
+                                : 'border-border bg-background hover:bg-muted'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {sourceInputMode === 'file' && (
+                      <div
+                        onDragOver={(event) => {
+                          event.preventDefault();
+                          setIsMaterialDragOver(true);
+                        }}
+                        onDragLeave={() => setIsMaterialDragOver(false)}
+                        onDrop={handleMaterialDrop}
+                        className={`  rounded-xl border border-dashed p-5 text-center transition ${isMaterialDragOver
+                          ? 'border-primary bg-primary/10'
+                          : 'border-border bg-background/60 hover:border-primary/40 hover:bg-muted/30'
+                          }`}
+                      >
+                        <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                          </svg>
+                        </div>
+                        <p className="text-base font-semibold text-foreground">
+                          {t.kb?.dragDropFiles || 'Kéo thả file học liệu vào đây'}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {t.kb?.supportedMaterials || 'PDF, ảnh, Office, văn bản, audio và video'}{' '}
+                          <span
+                            className="cursor-help underline decoration-dotted"
+                            title={FILE_INPUT_ACCEPT.replace(/\./g, '').replace(/,/g, ', ')}
+                          >
+                            {t.kb?.otherFormats || 'và các định dạng khác'}
+                          </span>
+                        </p>
+                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => sourceFileInputRef.current?.click()}
+                            disabled={uploadState.isUploading}
+                            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold transition hover:bg-muted disabled:cursor-wait disabled:opacity-60"
+                          >
+                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                            {t.kb?.chooseFiles || 'Chọn file'}
+                          </button>
+                        </div>
+                      </div>
+                      )}
+
+                      {sourceInputMode === 'url' && (
+                      <div className="rounded-xl border border-border bg-background/60 p-3">
+                        <div className="mb-2 flex items-center gap-2">
+                          <svg className="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 010 5.656l-1.414 1.414a4 4 0 01-5.656-5.656l1.414-1.414m7.656 0l1.414-1.414a4 4 0 00-5.656-5.656l-1.414 1.414" />
+                          </svg>
+                          <span className="text-sm font-semibold">{t.kb?.webLink || 'Nguồn web'}</span>
+                        </div>
+                        <div className="grid gap-2 md:grid-cols-[1fr_0.75fr]">
+                          <textarea
+                            value={sourceUrl}
+                            onChange={(event) => setSourceUrl(event.target.value)}
+                            placeholder={t.kb?.webUrlPlaceholder || 'Paste an article or website URL...'}
+                            rows={sourceUrl.includes('\n') ? 4 : 2}
+                            className="min-h-[5rem] w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary/50"
+                          />
+                          <input
+                            value={sourceTitle}
+                            onChange={(event) => setSourceTitle(event.target.value)}
+                            placeholder={t.kb?.sourceTitlePlaceholder || 'Tiêu đề nguồn (tùy chọn)'}
+                            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary/50"
+                          />
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {t.kb?.webSourceHint || 'Dán liên kết bài viết Web hoặc YouTube.'}
+                        </p>
+                      </div>
+
+                      )}
+
+                      {sourceInputMode === 'text' && (
+                      <div className="rounded-xl border border-border bg-background/60 p-3">
+                        <div className="mb-2 flex items-center gap-2">
+                          <svg className="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                          <span className="text-sm font-semibold">{t.kb?.pastedTextTab || 'Văn bản đã sao chép'}</span>
+                        </div>
+                        <input
+                          value={sourceTitle}
+                          onChange={(event) => setSourceTitle(event.target.value)}
+                          placeholder={t.kb?.sourceTitlePlaceholder || 'Tiêu đề nguồn (tùy chọn)'}
+                          className="mb-2 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary/50"
+                        />
+                        <textarea
+                          value={pastedSourceText}
+                          onChange={(event) => setPastedSourceText(event.target.value)}
+                          placeholder={t.kb?.pastedTextPlaceholder || 'Dán nội dung bài viết, ghi chú hoặc tài liệu ngắn vào đây...'}
+                          rows={7}
+                          className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none transition focus:border-primary/50"
+                        />
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {t.kb?.pastedTextHint || 'Nội dung sẽ được lưu thành tài liệu Markdown và lập chỉ mục như học liệu khác.'}
+                        </p>
+                      </div>
+                      )}
+
+                      {sourceInputMode !== 'file' && (
+                      <div className="flex justify-end gap-2">
+                        <button
+                          onClick={sourceInputMode === 'text' ? handleImportPastedText : handleImportSource}
+                          disabled={
+                            isImportingSource ||
+                            (sourceInputMode === 'url' && !sourceUrl.trim()) ||
+                            (sourceInputMode === 'text' && !pastedSourceText.trim())
+                          }
+                          className={`inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition ${
+                            isImportingSource
+                              ? 'cursor-wait opacity-70'
+                              : 'hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 disabled:pointer-events-none'
+                          }`}
+                        >
+                          {isImportingSource && (
+                            <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                            </svg>
+                          )}
+                          {t.kb?.addToLibrary || 'Thêm vào kho'}
+                        </button>
+                      </div>
+                      )}
+                    </div>
+                  </div>
                 </>
               )}
-            </label>
+            </div>
 
             {/* Download History Button (always visible) */}
             <div className="hidden">
@@ -1225,495 +1560,489 @@ export default function KnowledgeBase() {
 
         {/* Documents Panel: filters + list share one frame */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card/50">
-        {/* Search Bar + Sort + Archive Toggle + Downloads */}
-        <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-card p-2">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t.kb?.searchPlaceholder || 'Search documents...'}
-            className="flex-1 rounded-lg border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
-          />
+          {/* Search Bar + Sort + Archive Toggle + Downloads */}
+          <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-card p-2">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t.kb?.searchPlaceholder || 'Search study materials...'}
+              className="flex-1 rounded-lg border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
+            />
 
-          {/* Sort Dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setShowSortMenu(!showSortMenu)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background hover:bg-muted text-sm transition"
-              title="Sort documents"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
-              </svg>
-              <span className="hidden sm:inline">{sortBy === 'date' ? (t.kb?.sortDate || 'Date') : sortBy === 'name' ? (t.kb?.sortName || 'Name') : sortBy === 'size' ? (t.kb?.sortSize || 'Size') : (t.kb?.sortStatus || 'Status')}</span>
-              <svg className={`w-3 h-3 transition-transform ${sortOrder === 'asc' ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
+            {/* Sort Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowSortMenu(!showSortMenu)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background hover:bg-muted text-sm transition"
+                title={t.kb?.sortDocuments || 'Sort documents'}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                </svg>
+                <span className="hidden sm:inline">{sortBy === 'date' ? (t.kb?.sortDate || 'Date') : sortBy === 'name' ? (t.kb?.sortName || 'Name') : sortBy === 'size' ? (t.kb?.sortSize || 'Size') : (t.kb?.sortStatus || 'Status')}</span>
+                <svg className={`w-3 h-3 transition-transform ${sortOrder === 'asc' ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
 
-            {showSortMenu && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowSortMenu(false)} />
-                <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded-xl border border-border bg-card shadow-lg py-1 animate-in fade-in slide-in-from-top-1 duration-150">
-                  {(['date', 'name', 'size', 'status'] as const).map((key) => (
-                    <button
-                      key={key}
-                      onClick={() => {
-                        if (sortBy === key) {
-                          setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
-                        } else {
-                          setSortBy(key);
-                          setSortOrder(key === 'name' ? 'asc' : 'desc');
-                        }
-                        setShowSortMenu(false);
-                      }}
-                      className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center justify-between ${sortBy === key ? 'bg-primary/10 text-primary font-medium' : ''}`}
-                    >
-                      <span>{key === 'date' ? `📅 ${t.kb?.sortDate || 'Date created'}` : key === 'name' ? `🔤 ${t.kb?.sortName || 'Name'}` : key === 'size' ? `📦 ${t.kb?.sortSize || 'File size'}` : `🏷️ ${t.kb?.sortStatus || 'Status'}`}</span>
-                      {sortBy === key && (
-                        <span className="text-xs">{sortOrder === 'asc' ? '↑' : '↓'}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="flex overflow-hidden rounded-lg border border-border bg-background">
-            <button
-              onClick={() => setViewMode('active')}
-              className={`px-3 py-2 text-sm font-medium transition ${viewMode === 'active'
-                ? 'bg-primary/10 text-primary'
-                : 'hover:bg-muted text-muted-foreground'
-                }`}
-            >
-              {t.kb?.activeDocuments || 'Active'}
-            </button>
-            <button
-              onClick={() => setViewMode('archived')}
-              className={`px-3 py-2 text-sm font-medium transition flex items-center gap-1 ${viewMode === 'archived'
-                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                : 'hover:bg-muted text-muted-foreground'
-                }`}
-            >
-              📦 {t.kb?.archivedDocuments || 'Archive'}
-            </button>
-          </div>
-
-          <div className="relative">
-            <button
-              onClick={() => { setShowDownloadHistory(!showDownloadHistory); setShowUploadQueue(false); setShowDownloadQueue(false); }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition text-sm font-semibold whitespace-nowrap"
-              title={t.kb?.downloadAction || t.kb?.downloadHistory || 'Downloads'}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-              </svg>
-              {t.kb?.downloadAction || t.kb?.downloadHistory || 'Downloads'}
-              {downloadHistory.length > 0 && (
-                <span className="w-5 h-5 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center">
-                  {downloadHistory.length}
-                </span>
-              )}
-            </button>
-
-            {showDownloadHistory && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowDownloadHistory(false)} />
-                <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-card shadow-xl animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="p-3 border-b border-border flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-                      </svg>
-                      <span className="text-sm font-medium">{t.kb?.downloadAction || t.kb?.downloadHistory || 'Downloads'}</span>
-                    </div>
-                    {downloadHistory.length > 0 && (
+              {showSortMenu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowSortMenu(false)} />
+                  <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded-xl border border-border bg-card shadow-lg py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                    {(['date', 'name', 'size', 'status'] as const).map((key) => (
                       <button
-                        onClick={() => setDownloadHistory([])}
-                        className="text-sm text-muted-foreground hover:text-destructive transition"
+                        key={key}
+                        onClick={() => {
+                          if (sortBy === key) {
+                            setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
+                          } else {
+                            setSortBy(key);
+                            setSortOrder(key === 'name' ? 'asc' : 'desc');
+                          }
+                          setShowSortMenu(false);
+                        }}
+                        className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center justify-between ${sortBy === key ? 'bg-primary/10 text-primary font-medium' : ''}`}
                       >
-                        {t.common?.clearAll || 'Clear all'}
+                        <span>{key === 'date' ? `📅 ${t.kb?.sortDate || 'Date created'}` : key === 'name' ? `🔤 ${t.kb?.sortName || 'Name'}` : key === 'size' ? `📦 ${t.kb?.sortSize || 'File size'}` : `🏷️ ${t.kb?.sortStatus || 'Status'}`}</span>
+                        {sortBy === key && (
+                          <span className="text-xs">{sortOrder === 'asc' ? '↑' : '↓'}</span>
+                        )}
                       </button>
-                    )}
+                    ))}
                   </div>
-                  <div className="max-h-64 overflow-auto p-2 space-y-1">
-                    {downloadHistory.length === 0 ? (
-                      <p className="py-4 text-center text-sm text-muted-foreground">{t.kb?.noDownloads || 'No downloads yet'}</p>
-                    ) : (
-                      downloadHistory.map((item, idx) => (
-                        <div key={`${item.id}-${idx}`} className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition">
-                          <svg className="w-3.5 h-3.5 text-primary flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                          <div className="flex-1 min-w-0">
-                            <p className="truncate text-sm font-medium">{item.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {item.time.toLocaleTimeString()} - {item.time.toLocaleDateString()}
-                            </p>
+                </>
+              )}
+            </div>
+
+            <div className="flex overflow-hidden rounded-lg border border-border bg-background">
+              <button
+                onClick={() => setViewMode('active')}
+                className={`px-3 py-2 text-sm font-medium transition ${viewMode === 'active'
+                  ? 'bg-primary/10 text-primary'
+                  : 'hover:bg-muted text-muted-foreground'
+                  }`}
+              >
+                {t.kb?.activeDocuments || 'Active'}
+              </button>
+              <button
+                onClick={() => setViewMode('archived')}
+                className={`px-3 py-2 text-sm font-medium transition flex items-center gap-1 ${viewMode === 'archived'
+                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                  : 'hover:bg-muted text-muted-foreground'
+                  }`}
+              >
+                📦 {t.kb?.archivedDocuments || 'Archive'}
+              </button>
+            </div>
+
+            <div className="relative">
+              <button
+                onClick={() => { setShowDownloadHistory(!showDownloadHistory); setShowUploadQueue(false); setShowDownloadQueue(false); }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-primary/30 bg-primary/10 text-primary hover:bg-primary/15 transition text-sm font-semibold whitespace-nowrap"
+                title={t.kb?.downloadAction || t.kb?.downloadHistory || 'Downloads'}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                </svg>
+                {t.kb?.downloadAction || t.kb?.downloadHistory || 'Downloads'}
+                {downloadHistory.length > 0 && (
+                  <span className="w-5 h-5 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {downloadHistory.length}
+                  </span>
+                )}
+              </button>
+
+              {showDownloadHistory && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowDownloadHistory(false)} />
+                  <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-xl border border-border bg-card shadow-xl animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="p-3 border-b border-border flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <svg className="w-4 h-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                        </svg>
+                        <span className="text-sm font-medium">{t.kb?.downloadAction || t.kb?.downloadHistory || 'Downloads'}</span>
+                      </div>
+                      {downloadHistory.length > 0 && (
+                        <button
+                          onClick={() => setDownloadHistory([])}
+                          className="text-sm text-muted-foreground hover:text-destructive transition"
+                        >
+                          {t.common?.clearAll || 'Clear all'}
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-64 overflow-auto p-2 space-y-1">
+                      {downloadHistory.length === 0 ? (
+                        <p className="py-4 text-center text-sm text-muted-foreground">{t.kb?.noDownloads || 'No downloads yet'}</p>
+                      ) : (
+                        downloadHistory.map((item, idx) => (
+                          <div key={`${item.id}-${idx}`} className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/50 transition">
+                            <svg className="w-3.5 h-3.5 text-primary flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                            <div className="flex-1 min-w-0">
+                              <p className="truncate text-sm font-medium">{item.name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {item.time.toLocaleTimeString()} - {item.time.toLocaleDateString()}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      ))
-                    )}
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
-        </div>
 
-        {/* Batch Selection Toolbar */}
-        {selectedDocIds.size > 0 && (
-          <div className="flex items-center gap-3 px-4 py-2 rounded-xl border border-primary/30 bg-primary/5 flex-shrink-0 animate-in fade-in slide-in-from-top-1 duration-200">
-            <button
-              onClick={toggleSelectAll}
-              className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-            >
-              <input
-                type="checkbox"
-                checked={selectedDocIds.size === filteredDocuments.length}
-                readOnly
-                className="rounded border-primary accent-primary"
-              />
-              {selectedDocIds.size === filteredDocuments.length ? (t.kb?.deselectAll || 'Deselect all') : (t.kb?.selectAll || 'Select all')}
-            </button>
-            <span className="text-[12px] text-muted-foreground">
-              {selectedDocIds.size} {t.kb?.selected || 'selected'}
-            </span>
-            <div className="flex-1" />
-            <button
-              onClick={() => setShowBatchDeleteConfirm(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-              </svg>
-              {t.kb?.deleteSelected || 'Delete'} {selectedDocIds.size}
-            </button>
-            <button
-              onClick={() => setSelectedDocIds(new Set())}
-              className="p-1.5 rounded-lg hover:bg-muted transition text-muted-foreground"
-              title={t.kb?.cancelSelection || 'Cancel selection'}
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        )}
-
-        {/* Batch Delete Confirmation Modal */}
-        {showBatchDeleteConfirm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-card border border-destructive/30 rounded-2xl p-6 w-96 shadow-xl animate-in fade-in zoom-in-95 duration-200">
-              <div className="w-10 h-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-3">
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {/* Batch Selection Toolbar */}
+          {selectedDocIds.size > 0 && (
+            <div className="mx-3 mt-2.5 flex flex-shrink-0 items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2 animate-in fade-in slide-in-from-top-1 duration-200">
+              <button
+                onClick={toggleSelectAll}
+                className="flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedDocIds.size === filteredDocuments.length}
+                  readOnly
+                  className="rounded border-primary accent-primary"
+                />
+                {selectedDocIds.size === filteredDocuments.length ? (t.kb?.deselectAll || 'Deselect all') : (t.kb?.selectAll || 'Select all')}
+              </button>
+              <span className="text-[12px] text-muted-foreground">
+                {selectedDocIds.size} {t.kb?.selected || 'selected'}
+              </span>
+              <div className="flex-1" />
+              <button
+                onClick={() => setShowBatchDeleteConfirm(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
-              </div>
-              <h3 className="text-lg font-semibold text-center mb-2">{t.kb?.batchDeleteTitle || 'Delete documents?'} ({selectedDocIds.size})</h3>
-              <p className="text-sm text-muted-foreground text-center mb-4">
-                {t.kb?.batchDeleteMessage || 'This action is permanent and cannot be undone. All data including OCR text and embeddings will be removed.'}
-              </p>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setShowBatchDeleteConfirm(false)}
-                  className="flex-1 px-4 py-2 rounded-lg text-sm font-medium border border-border bg-background hover:bg-muted transition"
-                >
-                  {t.common?.cancel || 'Cancel'}
-                </button>
-                <button
-                  onClick={handleBatchDelete}
-                  className="flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
-                >
-                  {t.kb?.batchDeleteConfirm || 'Delete all'}
-                </button>
-              </div>
+                {t.kb?.deleteSelected || 'Delete'} {selectedDocIds.size}
+              </button>
+              <button
+                onClick={() => setSelectedDocIds(new Set())}
+                className="p-1.5 rounded-lg hover:bg-muted transition text-muted-foreground"
+                title={t.kb?.cancelSelection || 'Cancel selection'}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Bordered Content Area */}
-        <div id="kb-content-area" className="flex-1 overflow-auto p-3 space-y-3">
-
-
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <svg className="h-8 w-8 animate-spin text-primary" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-            </div>
-          ) : filteredDocuments.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border bg-card/50 p-12 text-center">
-              <svg className="mx-auto h-12 w-12 text-muted-foreground opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-              </svg>
-              <p className="mt-4 text-muted-foreground">{viewMode === 'archived'
-                ? (t.kb?.noDocuments || 'No archived documents.')
-                : (t.kb?.noDocuments || 'No documents yet. Upload some to get started.')}</p>
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredDocuments.map(doc => {
-                const statusInfo = getStatusInfo(doc.status);
-                const processing = isProcessing(doc.status) || processingDocsInfo.has(doc.id);
-                const isDeletingDoc = deletingDocIds.has(doc.id);
-                const strictNeo4jWarning = getStrictNeo4jWarning(doc);
-
-                // Helper for smart filename truncation
-                const docNameStr = doc.name || doc.originalName || 'document';
-                const lastDot = docNameStr.lastIndexOf('.');
-                const nameBase = lastDot > 0 ? docNameStr.substring(0, lastDot) : docNameStr;
-                const nameExt = lastDot > 0 ? docNameStr.substring(lastDot) : '';
-
-                const isSelected = selectedDocIds.has(doc.id);
-
-                return (
-                  <div
-                    key={doc.id}
-                    className={`relative rounded-2xl border bg-card p-4 transition hover:shadow-md group cursor-pointer ${isSelected ? 'border-primary ring-2 ring-primary/20' : ''} ${isDeletingDoc ? 'border-destructive/30 bg-destructive/5 pointer-events-none' :
-                      processing ? 'border-blue-200 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-900/10' :
-                        doc.status === 'ARCHIVED' ? 'border-amber-200 dark:border-amber-800 bg-amber-50/20 dark:bg-amber-900/10' :
-                          'border-border'
-                      }`}
-                    onClick={(e) => {
-                      // Only toggle selection if clicking on the card body (not on buttons/dropdowns)
-                      const target = e.target as HTMLElement;
-                      if (target.closest('button') || target.closest('select') || target.closest('input') || target.closest('[role="menu"]')) return;
-                      toggleDocSelection(doc.id);
-                    }}
+          {/* Batch Delete Confirmation Modal */}
+          {showBatchDeleteConfirm && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+              <div className="bg-card border border-destructive/30 rounded-2xl p-6 w-96 shadow-xl animate-in fade-in zoom-in-95 duration-200">
+                <div className="w-10 h-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-3">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-semibold text-center mb-2">{t.kb?.batchDeleteTitle || 'Delete documents?'} ({selectedDocIds.size})</h3>
+                <p className="text-sm text-muted-foreground text-center mb-4">
+                  {t.kb?.batchDeleteMessage || 'This action is permanent and cannot be undone. All data including OCR text and embeddings will be removed.'}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowBatchDeleteConfirm(false)}
+                    className="flex-1 px-4 py-2 rounded-lg text-sm font-medium border border-border bg-background hover:bg-muted transition"
                   >
-                    {/* Selection checkbox — only visible when in selection mode */}
-                    {selectedDocIds.size > 0 && (
-                      <div className="absolute top-2.5 left-2.5 z-10">
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleDocSelection(doc.id)}
-                          className="w-4 h-4 rounded border-border accent-primary cursor-pointer"
-                        />
-                      </div>
-                    )}
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="flex font-medium text-[15px]" title={docNameStr}>
-                          <span className="truncate">{nameBase}</span>
-                          <span className="flex-shrink-0">{nameExt}</span>
-                        </h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {formatSize(doc.size)} • {doc.mimeType?.split('/')[1] || 'file'}
-                        </p>
-                      </div>
-                      <span className={`ml-2 rounded-full px-2 py-0.5 text-xs flex items-center gap-1 ${isDeletingDoc ? 'bg-destructive/10 text-destructive' : statusInfo.color}`}>
-                        {isDeletingDoc ? (
-                          <>
-                            <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
+                    {t.common?.cancel || 'Cancel'}
+                  </button>
+                  <button
+                    onClick={handleBatchDelete}
+                    className="flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
+                  >
+                    {t.kb?.batchDeleteConfirm || 'Delete all'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Bordered Content Area */}
+          <div id="kb-content-area" className="flex-1 overflow-auto p-3 space-y-3">
+
+
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <svg className="h-8 w-8 animate-spin text-primary" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                </svg>
+              </div>
+            ) : filteredDocuments.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-card/50 p-12 text-center">
+                <svg className="mx-auto h-12 w-12 text-muted-foreground opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <p className="mt-4 text-muted-foreground">{viewMode === 'archived'
+                  ? (t.kb?.noDocuments || 'No archived documents.')
+                  : (t.kb?.noDocuments || 'No documents yet. Upload some to get started.')}</p>
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredDocuments.map(doc => {
+                  const statusInfo = getStatusInfo(doc.status);
+                  const processing = isProcessing(doc.status) || processingDocsInfo.has(doc.id);
+                  const isDeletingDoc = deletingDocIds.has(doc.id);
+                  const strictNeo4jWarning = getStrictNeo4jWarning(doc);
+
+                  // Helper for smart filename truncation
+                  const docNameStr = doc.name || doc.originalName || 'document';
+                  const lastDot = docNameStr.lastIndexOf('.');
+                  const extCandidate = lastDot > 0 ? docNameStr.slice(lastDot) : '';
+                  const hasRealExt = lastDot > 0 && extCandidate.length <= 6 && !extCandidate.includes(' ');
+                  const nameBase = hasRealExt ? docNameStr.substring(0, lastDot) : docNameStr;
+                  const nameExt = hasRealExt ? extCandidate : '';
+
+                  const isSelected = selectedDocIds.has(doc.id);
+
+                  return (
+                    <div
+                      key={doc.id}
+                      className={`relative rounded-2xl border bg-card p-4 transition hover:shadow-md group cursor-pointer ${isSelected ? 'border-primary ring-2 ring-primary/20' : ''} ${isDeletingDoc ? 'border-destructive/30 bg-destructive/5 pointer-events-none' :
+                        processing ? 'border-blue-200 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-900/10' :
+                          doc.status === 'ARCHIVED' ? 'border-amber-200 dark:border-amber-800 bg-amber-50/20 dark:bg-amber-900/10' :
+                            'border-border'
+                        }`}
+                      onClick={(e) => {
+                        // Only toggle selection if clicking on the card body (not on buttons/dropdowns)
+                        const target = e.target as HTMLElement;
+                        if (target.closest('button') || target.closest('select') || target.closest('input') || target.closest('[role="menu"]')) return;
+                        toggleDocSelection(doc.id);
+                      }}
+                    >
+                      {/* Selection checkbox - only visible when in selection mode */}
+                      {selectedDocIds.size > 0 && (
+                        <div className="absolute top-4 left-3.5 z-10 flex items-center justify-center">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => toggleDocSelection(doc.id)}
+                            className="w-4 h-4 rounded border-border accent-primary cursor-pointer"
+                          />
+                        </div>
+                      )}
+                      <div className={`flex items-start justify-between gap-2 transition-all ${selectedDocIds.size > 0 ? 'pl-6' : ''}`}>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="truncate font-medium text-[15px] min-w-0 w-full" title={docNameStr}>
+                            <span>{nameBase}</span>
+                            {nameExt && <span className="text-muted-foreground">{nameExt}</span>}
+                          </h3>
+                          <p className="mt-1 text-xs text-muted-foreground truncate">
+                            {formatSize(doc.size)} • {doc.mimeType?.split('/')[1] || t.kb?.fileLabel || 'file'}
+                          </p>
+                        </div>
+                        <span className={`ml-2 inline-flex flex-shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold leading-5 ${isDeletingDoc ? 'bg-destructive/10 text-destructive' : statusInfo.color}`}>
+                          {isDeletingDoc ? (
+                            <>
+                              <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                              </svg>
+                              <span>{t.kb?.deleting || 'Deleting...'}</span>
+                            </>
+                          ) : processing ? (
+                            <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
                               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                             </svg>
-                            <span>{t.kb?.deleting || 'Deleting...'}</span>
-                          </>
-                        ) : processing ? (
-                          <svg className="w-3 h-3 animate-spin" viewBox="0 0 24 24" fill="none">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                        ) : (
-                          <span>{statusInfo.icon}</span>
-                        )}
-                        {!isDeletingDoc && statusInfo.label}
-                      </span>
-                    </div>
-
-                    {doc.tags && doc.tags.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {doc.tags.map((tag) => (
-                          <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-xs">{tag}</span>
-                        ))}
-                      </div>
-                    )}
-
-                    {strictNeo4jWarning && !processing && (
-                      <div
-                        className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
-                        title={strictNeo4jWarning}
-                      >
-                        <span className="font-semibold">{t.kb?.strictNeo4jWarning || 'Graph enrichment warning'}:</span>{' '}
-                        <span className="line-clamp-2">
-                          {t.kb?.strictNeo4jReadyBasic || 'Document is searchable, but STRICT_NEO4J enrichment failed.'}
+                          ) : (
+                            <span className="text-[11px] leading-none">{statusInfo.icon}</span>
+                          )}
+                          {!isDeletingDoc && statusInfo.label}
+                          {!isDeletingDoc && strictNeo4jWarning && !processing && (
+                            <span
+                              className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500/15 text-[10px] font-bold leading-none text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-300"
+                              title={strictNeo4jWarning}
+                              aria-label={t.kb?.strictNeo4jReadyBasic || 'Graph enrichment failed'}
+                            >
+                              !
+                            </span>
+                          )}
                         </span>
                       </div>
-                    )}
 
-                    <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{doc.chunkCount || 0} {t.kb?.chunks || 'chunks'}</span>
-                      <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
-                    </div>
+                      {doc.tags && doc.tags.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {doc.tags.map((tag) => (
+                            <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-xs">{tag}</span>
+                          ))}
+                        </div>
+                      )}
 
-                    <div className="mt-3 flex items-center gap-1.5">
-                      {/* Custom Category Combobox */}
-                      <div className="relative flex-1 min-w-0">
-                        <button
-                          onClick={() => setOpenCategoryDropdown(openCategoryDropdown === doc.id ? null : doc.id)}
-                          disabled={doc.status === 'DELETED' || doc.status === 'ARCHIVED'}
-                          className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-sm text-left flex items-center justify-between gap-1 hover:border-primary/50 transition disabled:opacity-50"
-                        >
-                          <span className="truncate">
-                            {doc.categoryId
-                              ? categories.find(c => c.id === doc.categoryId)?.name || (t.kb?.noCategory || 'No Category')
-                              : (t.kb?.noCategory || 'No Category')}
-                          </span>
-                          <svg className="w-3 h-3 flex-shrink-0 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                          </svg>
-                        </button>
-
-                        {openCategoryDropdown === doc.id && (
-                          <>
-                            <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setOpenCategoryDropdown(null); }} />
-                            <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-border bg-card shadow-lg py-1 max-h-44 overflow-auto animate-in fade-in slide-in-from-top-1 duration-150">
-                              <button
-                                onClick={() => handleMoveToCategory(doc.id, null)}
-                                className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition ${!doc.categoryId ? 'bg-primary/10 text-primary font-medium' : ''}`}
-                              >
-                                {t.kb?.noCategory || 'No Category'}
-                              </button>
-                              {categories.map((cat) => (
-                                <button
-                                  key={cat.id}
-                                  onClick={() => handleMoveToCategory(doc.id, cat.id)}
-                                  className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 ${doc.categoryId === cat.id ? 'bg-primary/10 text-primary font-medium' : ''}`}
-                                >
-                                  <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: cat.color || '#6366f1' }} />
-                                  <span className="truncate">{cat.name}</span>
-                                </button>
-                              ))}
-                            </div>
-                          </>
-                        )}
+                      <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{doc.chunkCount || 0} {t.kb?.chunks || 'chunks'}</span>
+                        <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
                       </div>
 
-                      {/* ⋯ Kebab Action Menu */}
-                      <div className="relative flex-shrink-0">
-                        <button
-                          onClick={() => setCardMenuOpenId(cardMenuOpenId === doc.id ? null : doc.id)}
-                          className="rounded-xl border border-border px-2 py-1.5 text-xs transition hover:bg-muted"
-                          title="Actions"
-                        >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
-                          </svg>
-                        </button>
+                      <div className="mt-3 flex items-center gap-1.5">
+                        {/* Custom Category Combobox */}
+                        <div className="relative flex-1 min-w-0">
+                          <button
+                            onClick={() => setOpenCategoryDropdown(openCategoryDropdown === doc.id ? null : doc.id)}
+                            disabled={doc.status === 'DELETED' || doc.status === 'ARCHIVED'}
+                            className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-sm text-left flex items-center justify-between gap-1 hover:border-primary/50 transition disabled:opacity-50"
+                          >
+                            <span className="truncate">
+                              {doc.categoryId
+                                ? categories.find(c => c.id === doc.categoryId)?.name || (t.kb?.noCategory || 'No Category')
+                                : (t.kb?.noCategory || 'No Category')}
+                            </span>
+                            <svg className="w-3 h-3 flex-shrink-0 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </button>
 
-                        {cardMenuOpenId === doc.id && (
-                          <>
-                            <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setCardMenuOpenId(null); }} />
-                            <div className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-border bg-card shadow-lg py-1 animate-in fade-in slide-in-from-top-1 duration-150">
-                              {/* View (opens tab-based viewer with Original + OCR tabs) */}
-                              <button
-                                onClick={() => { setCardMenuOpenId(null); handleViewDocument(doc.id); }}
-                                disabled={doc.status === 'DELETED' || processing}
-                                className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
-                              >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                {t.kb?.viewDocument || 'View document'}
-                              </button>
-                              {/* Download */}
-                              <button
-                                onClick={() => { setCardMenuOpenId(null); handleDownloadDoc(doc.id, doc.name || doc.originalName || 'document'); }}
-                                disabled={doc.status === 'DELETED' || processing}
-                                className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
-                              >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                                {t.kb?.downloadFile || 'Download file'}
-                              </button>
-                              {/* Archive / Restore */}
-                              {viewMode === 'archived' ? (
+                          {openCategoryDropdown === doc.id && (
+                            <>
+                              <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setOpenCategoryDropdown(null); }} />
+                              <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-border bg-card shadow-lg py-1 max-h-44 overflow-auto animate-in fade-in slide-in-from-top-1 duration-150">
                                 <button
-                                  onClick={() => { setCardMenuOpenId(null); handleRestore(doc.id); }}
-                                  className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 text-green-700 dark:text-green-400"
+                                  onClick={() => handleMoveToCategory(doc.id, null)}
+                                  className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition ${!doc.categoryId ? 'bg-primary/10 text-primary font-medium' : ''}`}
+                                >
+                                  {t.kb?.noCategory || 'No Category'}
+                                </button>
+                                {categories.map((cat) => (
+                                  <button
+                                    key={cat.id}
+                                    onClick={() => handleMoveToCategory(doc.id, cat.id)}
+                                    className={`w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 ${doc.categoryId === cat.id ? 'bg-primary/10 text-primary font-medium' : ''}`}
+                                  >
+                                    <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ backgroundColor: cat.color || '#6366f1' }} />
+                                    <span className="truncate">{cat.name}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Kebab Action Menu */}
+                        <div className="relative flex-shrink-0">
+                          <button
+                            onClick={() => setCardMenuOpenId(cardMenuOpenId === doc.id ? null : doc.id)}
+                            className="rounded-xl border border-border px-2 py-1.5 text-xs transition hover:bg-muted"
+                            title={t.kb?.actions || 'Actions'}
+                          >
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
+                            </svg>
+                          </button>
+
+                          {cardMenuOpenId === doc.id && (
+                            <>
+                              <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setCardMenuOpenId(null); }} />
+                              <div className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-border bg-card shadow-lg py-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                                {/* View (opens tab-based viewer with Original + OCR tabs) */}
+                                <button
+                                  onClick={() => { setCardMenuOpenId(null); handleViewDocument(doc.id); }}
+                                  disabled={doc.status === 'DELETED' || processing}
+                                  className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
                                 >
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                   </svg>
-                                  {t.kb?.restore || 'Restore'}
+                                  {t.kb?.viewDocument || 'View document'}
                                 </button>
-                              ) : (
+                                {/* Download */}
                                 <button
-                                  onClick={() => { setCardMenuOpenId(null); handleArchive(doc.id); }}
+                                  onClick={() => { setCardMenuOpenId(null); handleDownloadDoc(doc.id, doc.name || doc.originalName || 'document'); }}
                                   disabled={doc.status === 'DELETED' || processing}
-                                  className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 text-amber-700 dark:text-amber-400 disabled:opacity-50"
+                                  className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 disabled:opacity-50"
                                 >
-                                  <span className="text-sm">📦</span>
-                                  {t.kb?.archive || 'Archive'}
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                  </svg>
+                                  {t.kb?.downloadFile || 'Download file'}
                                 </button>
-                              )}
-                              {/* Divider */}
-                              <div className="my-1 border-t border-border" />
-                              {/* Delete */}
-                              <button
-                                onClick={() => { setCardMenuOpenId(null); setDeletePopoverId(doc.id); }}
-                                disabled={doc.status === 'DELETED'}
-                                className="w-full text-left px-3 py-2.5 text-sm hover:bg-destructive/10 transition flex items-center gap-2 text-destructive disabled:opacity-50"
-                              >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                                {t.kb?.delete || 'Delete'}
-                              </button>
+                                {/* Archive / Restore */}
+                                {viewMode === 'archived' ? (
+                                  <button
+                                    onClick={() => { setCardMenuOpenId(null); handleRestore(doc.id); }}
+                                    className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 text-green-700 dark:text-green-400"
+                                  >
+                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
+                                    {t.kb?.restore || 'Restore'}
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => { setCardMenuOpenId(null); handleArchive(doc.id); }}
+                                    disabled={doc.status === 'DELETED' || processing}
+                                    className="w-full text-left px-3 py-2.5 text-sm hover:bg-muted transition flex items-center gap-2 text-amber-700 dark:text-amber-400 disabled:opacity-50"
+                                  >
+                                    <span className="text-sm">📦</span>
+                                    {t.kb?.archive || 'Archive'}
+                                  </button>
+                                )}
+                                {/* Divider */}
+                                <div className="my-1 border-t border-border" />
+                                {/* Delete */}
+                                <button
+                                  onClick={() => { setCardMenuOpenId(null); setDeletePopoverId(doc.id); }}
+                                  disabled={doc.status === 'DELETED'}
+                                  className="w-full text-left px-3 py-2.5 text-sm hover:bg-destructive/10 transition flex items-center gap-2 text-destructive disabled:opacity-50"
+                                >
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                  </svg>
+                                  {t.kb?.delete || 'Delete'}
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        {/* Full-card Delete Popover overlay */}
+                        {deletePopoverId === doc.id && (
+                          <>
+                            <div className="fixed inset-0 z-[60]" onClick={(e) => { e.stopPropagation(); setDeletePopoverId(null); }} />
+                            <div className="absolute inset-0 z-[61] flex flex-col items-center justify-center p-4 rounded-2xl bg-background/95 backdrop-blur-sm border-2 border-destructive shadow-lg animate-in fade-in zoom-in-95 duration-200">
+                              <div className="relative z-50 text-center space-y-3.5 w-full max-w-[260px]">
+                                <p className="text-sm font-medium text-foreground leading-snug">{t.kb?.confirmDeletePermanent || 'Delete permanently? Data removed from DB.'}</p>
+                                <div className="flex gap-2">
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); handleDelete(doc.id); }}
+                                    className="flex-1 px-3 py-2 text-sm font-semibold rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
+                                  >
+                                    {t.kb?.deleteConfirm || 'Confirm delete'}
+                                  </button>
+                                  <button
+                                    onClick={(e) => { e.stopPropagation(); setDeletePopoverId(null); }}
+                                    className="flex-1 px-3 py-2 text-sm font-semibold rounded-lg border border-border bg-background hover:bg-muted transition"
+                                  >
+                                    {t.common?.cancel || 'Cancel'}
+                                  </button>
+                                </div>
+                              </div>
                             </div>
                           </>
                         )}
                       </div>
-
-                      {/* Full-card Delete Popover overlay */}
-                      {deletePopoverId === doc.id && (
-                        <>
-                          <div className="fixed inset-0 z-[60]" onClick={(e) => { e.stopPropagation(); setDeletePopoverId(null); }} />
-                          <div className="absolute inset-0 z-[61] flex flex-col items-center justify-center p-4 rounded-2xl bg-background/95 backdrop-blur-sm border-2 border-destructive shadow-lg animate-in fade-in zoom-in-95 duration-200">
-                            <div className="relative z-50 text-center space-y-3 w-full max-w-[260px]">
-                              <div className="w-8 h-8 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
-                                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                </svg>
-                              </div>
-                              <p className="text-sm text-muted-foreground leading-snug">{t.kb?.confirmDeletePermanent || 'Delete permanently? Data removed from DB.'}</p>
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); handleDelete(doc.id); }}
-                                  className="flex-1 px-2 py-1.5 text-xs font-medium rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 transition"
-                                >
-                                  {t.kb?.deleteConfirm || 'Confirm delete'}
-                                </button>
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); setDeletePopoverId(null); }}
-                                  className="flex-1 px-2 py-1.5 text-xs font-medium rounded-lg border border-border bg-background hover:bg-muted transition"
-                                >
-                                  {t.common?.cancel || 'Cancel'}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </>
-                      )}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Create Category Modal — with border for dark theme */}
+      {/* Create Category Modal - with border for dark theme */}
       {showCategoryModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-card border border-border rounded-2xl p-6 w-96 shadow-xl">
@@ -1760,7 +2089,7 @@ export default function KnowledgeBase() {
         </div>
       )}
 
-      {/* ═══ Tab-based Document Viewer (Original + OCR Text) ═══ */}
+      {/* Tab-based Document Viewer (Original + OCR Text) */}
       {viewDocId && (
         <DocumentViewer
           documentId={viewDocId}

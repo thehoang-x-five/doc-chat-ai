@@ -16,12 +16,13 @@ import {
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import type { MemoriTriple } from '@/types/memori';
+import type { MemoriTriple, MemoryType } from '@/types/memori';
 
 interface KnowledgeGraphViewProps {
   workspaceId: string;
   entityId: string;
   limit?: number;
+  graphType?: MemoryType | 'all';
 }
 
 interface GraphNode {
@@ -120,6 +121,15 @@ const formatTypeLabel = (type: string) =>
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
+
+const getPredicateLabel = (
+  predicate: string,
+  t: ReturnType<typeof useI18n>['t'],
+) => {
+  const normalizedPredicate = predicate.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const relationTypes = t.memory?.relationTypes as Record<string, string> | undefined;
+  return relationTypes?.[normalizedPredicate] || formatTypeLabel(normalizedPredicate);
+};
 
 const truncateLabel = (label: string, maxLength = 18) =>
   label.length > maxLength ? `${label.slice(0, maxLength - 1)}...` : label;
@@ -239,26 +249,38 @@ export function KnowledgeGraphView({
   workspaceId,
   entityId,
   limit = 50,
+  graphType = 'all',
 }: KnowledgeGraphViewProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { triples, loading, error, loadKnowledgeGraph } = useMemori(workspaceId, entityId);
   const [zoom, setZoom] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [predicateFilter, setPredicateFilter] = useState('');
   const [relationPopoverOpen, setRelationPopoverOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  const graphQueryType = graphType === 'all' ? undefined : graphType;
 
   useEffect(() => {
-    loadKnowledgeGraph(limit);
-  }, [loadKnowledgeGraph, limit]);
+    loadKnowledgeGraph(limit, graphQueryType);
+  }, [graphQueryType, loadKnowledgeGraph, limit]);
+
+  useEffect(() => {
+    setSelectedNode(null);
+    setPredicateFilter('');
+  }, [graphType]);
 
   const predicateOptions = useMemo(
-    () => Array.from(new Set(triples.map((triple) => triple.predicate).filter(Boolean))).sort(),
-    [triples]
+    () => Array.from(new Set(triples.map((triple) => triple.predicate).filter(Boolean))).sort(
+      (left, right) => getPredicateLabel(left, t).localeCompare(
+        getPredicateLabel(right, t),
+        language === 'vi' ? 'vi' : 'en',
+      ),
+    ),
+    [language, t, triples]
   );
 
   const selectedPredicateLabel = predicateFilter
-    ? formatPredicate(predicateFilter)
+    ? getPredicateLabel(predicateFilter, t)
     : t.memory?.allRelations || 'All relations';
 
   const filteredTriples = useMemo(() => {
@@ -278,6 +300,7 @@ export function KnowledgeGraphView({
         triple.subjectName,
         triple.subjectType,
         triple.predicate,
+        getPredicateLabel(triple.predicate, t),
         triple.objectName,
         triple.objectType,
       ]
@@ -287,7 +310,7 @@ export function KnowledgeGraphView({
 
       return searchable.includes(query);
     });
-  }, [predicateFilter, searchQuery, triples]);
+  }, [predicateFilter, searchQuery, t, triples]);
 
   const graphData = useMemo(() => {
     const nodeMap = new Map<string, Omit<GraphNode, 'x' | 'y'>>();
@@ -352,26 +375,6 @@ export function KnowledgeGraphView({
     };
   }, [filteredTriples]);
 
-  const legendTypes = useMemo(() => {
-    const typeCounts = new Map<string, number>();
-
-    triples.forEach((triple) => {
-      const subjectType = triple.subjectType || 'other';
-      const objectType = triple.objectType || 'other';
-      typeCounts.set(subjectType, (typeCounts.get(subjectType) || 0) + 1);
-      typeCounts.set(objectType, (typeCounts.get(objectType) || 0) + 1);
-    });
-
-    return Array.from(typeCounts.entries())
-      .sort((a, b) => {
-        if (b[1] !== a[1]) {
-          return b[1] - a[1];
-        }
-        return a[0].localeCompare(b[0]);
-      })
-      .map(([type, count]) => ({ type, count }));
-  }, [triples]);
-
   const selectedRelations = useMemo(
     () =>
       selectedNode
@@ -382,7 +385,7 @@ export function KnowledgeGraphView({
 
   const handleRefresh = () => {
     setSelectedNode(null);
-    loadKnowledgeGraph(limit);
+    loadKnowledgeGraph(limit, graphQueryType);
   };
 
   const handleNodeToggle = (nodeId: string) => {
@@ -478,7 +481,7 @@ export function KnowledgeGraphView({
                   className="fill-muted-foreground text-[11px] capitalize"
                   pointerEvents="none"
                 >
-                  {truncateLabel(formatPredicate(edge.predicate), 22)}
+                  {truncateLabel(getPredicateLabel(edge.predicate, t), 22)}
                 </text>
               </g>
             );
@@ -547,8 +550,8 @@ export function KnowledgeGraphView({
           <div className="flex items-center gap-2">
             <Network className="h-5 w-5 text-primary" />
             <div>
-              <h2 className="text-[15px] font-semibold">{t.memory?.knowledgeGraph || 'Knowledge Graph'}</h2>
-              <p className="text-[11px] text-muted-foreground">
+              <h2 className="text-sm font-semibold leading-tight">{t.memory?.knowledgeGraph || 'Knowledge Graph'}</h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {filteredTriples.length} / {triples.length} {t.memory?.relationships || 'relationships'}
               </p>
             </div>
@@ -558,7 +561,8 @@ export function KnowledgeGraphView({
             <button
               type="button"
               onClick={() => setZoom((value) => Math.max(0.6, value - 0.1))}
-              className="rounded-lg border border-border p-2 transition-colors hover:bg-accent"
+              disabled={zoom <= 0.6}
+              className="rounded-lg border border-border p-2 transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
               title={t.memory?.zoomOut || 'Zoom out'}
             >
               <ZoomOut className="h-4 w-4" />
@@ -568,8 +572,9 @@ export function KnowledgeGraphView({
             </span>
             <button
               type="button"
-              onClick={() => setZoom((value) => Math.min(1.5, value + 0.1))}
-              className="rounded-lg border border-border p-2 transition-colors hover:bg-accent"
+              onClick={() => setZoom((value) => Math.min(2, value + 0.1))}
+              disabled={zoom >= 2}
+              className="rounded-lg border border-border p-2 transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
               title={t.memory?.zoomIn || 'Zoom in'}
             >
               <ZoomIn className="h-4 w-4" />
@@ -639,7 +644,7 @@ export function KnowledgeGraphView({
                       <CommandItem
                         key={predicate}
                         className="aria-selected:bg-primary/5 aria-selected:text-foreground"
-                        value={`${predicate} ${formatPredicate(predicate)}`}
+                        value={`${predicate} ${getPredicateLabel(predicate, t)}`}
                         onSelect={() => {
                           setPredicateFilter(predicate);
                           setSelectedNode(null);
@@ -647,7 +652,7 @@ export function KnowledgeGraphView({
                         }}
                       >
                         <Check className={cn('mr-2 h-4 w-4', predicateFilter === predicate ? 'opacity-100' : 'opacity-0')} />
-                        <span className="capitalize">{formatPredicate(predicate)}</span>
+                        <span>{getPredicateLabel(predicate, t)}</span>
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -664,14 +669,27 @@ export function KnowledgeGraphView({
         </div>
 
         <aside className="flex min-h-0 flex-col">
-          <div className="grid grid-cols-2 border-b border-border">
-            <div className="p-4">
-              <div className="text-2xl font-semibold">{graphData.nodes.length}</div>
-              <div className="text-xs uppercase text-muted-foreground">{t.memory?.nodes || 'Nodes'}</div>
+          <div className="flex items-center justify-around p-3 border-b border-border bg-card/30">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                <Network className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-base font-bold leading-none text-foreground">{graphData.nodes.length}</div>
+                <div className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground mt-1">{t.memory?.nodes || 'Nodes'}</div>
+              </div>
             </div>
-            <div className="border-l border-border p-4">
-              <div className="text-2xl font-semibold">{graphData.edges.length}</div>
-              <div className="text-xs uppercase text-muted-foreground">{t.memory?.edges || 'Edges'}</div>
+            <div className="h-8 w-px bg-border shrink-0" />
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 shrink-0">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+              </div>
+              <div className="min-w-0">
+                <div className="text-base font-bold leading-none text-foreground">{graphData.edges.length}</div>
+                <div className="text-[10px] uppercase font-semibold tracking-wider text-muted-foreground mt-1">{t.memory?.edges || 'Edges'}</div>
+              </div>
             </div>
           </div>
 
@@ -709,7 +727,7 @@ export function KnowledgeGraphView({
                         {truncateLabel(edge.triple.subjectName, 24)}
                       </span>
                       <span className="text-xs capitalize text-muted-foreground">
-                        {formatPredicate(edge.triple.predicate)}
+                        {getPredicateLabel(edge.triple.predicate, t)}
                       </span>
                       <span
                         className={`rounded-full border px-2 py-0.5 text-xs ${getTypeBadgeClass(objectType)}`}
@@ -726,23 +744,6 @@ export function KnowledgeGraphView({
         </aside>
       </div>
 
-      <div className="border-t border-border p-4">
-        <div className="flex flex-wrap gap-2 text-xs">
-          {legendTypes.length === 0 ? (
-            <span className="rounded-full border border-border bg-muted px-2 py-1 text-muted-foreground">
-              {t.memory?.other || 'Other'}
-            </span>
-          ) : legendTypes.map((item) => (
-            <span
-              key={item.type}
-              className={`rounded-full border px-2 py-1 ${getTypeBadgeClass(item.type)}`}
-              style={getTypeBadgeStyle(item.type)}
-            >
-              {getTypeLabel(item.type, t)} · {item.count}
-            </span>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

@@ -10,4 +10,26 @@ paddleocr>=3.0.0             # PaddleOCR PP-OCRv5 + PPStructureV3 (CPU-optimized
 llama-index-core>=0.10.0     # SentenceSplitter for sentence-aware chunking
 neo4j>=5.14.0                # Neo4j python driver for LightRAG graph storage
 pypdf>=3.17.0                # PDF text-layer inspection for scanned-vs-digital routing
+PyMuPDF==1.24.14             # PDF page rendering for OCR pipeline
+Pillow>=10.0.0               # Image processing for OCR and parsers
+openpyxl>=3.1.0              # XLSX extraction/export support
 faster-whisper>=1.1.0        # Whisper STT engine for voice-to-text transcription (CPU)
+beautifulsoup4>=4.12.3       # HTML source extraction fallback for KnowledgeBase Add Source
+youtube-transcript-api>=0.6.2 # YouTube transcript fallback for video sources
+yt-dlp>=2025.1.15             # Audio-only extraction from YouTube/video URLs for source ingestion
+edge-tts>=7.0.0,<8.0.0        # Multilingual neural TTS for downloadable podcast/lesson artifacts
+# content-core currently pulls Starlette/Uvicorn/Pydantic versions that are
+# incompatible with FastAPI 0.115.x. Keep URL extraction on the built-in
+# BeautifulSoup / YouTube transcript / yt-dlp fallback stack for now.
+
+# Keep the FastAPI runtime pinned after optional packages are installed.
+# Some optional extractors pull newer Starlette/Uvicorn/Pydantic versions that
+# are not compatible with the app's FastAPI version.
+fastapi==0.115.6
+starlette==0.41.3
+uvicorn[standard]==0.32.1
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-multipart==0.0.20
+python-dotenv==1.0.1
+Pillow==10.4.0

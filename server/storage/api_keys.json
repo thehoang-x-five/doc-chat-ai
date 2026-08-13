@@ -1,24 +1,24 @@
 {
   "01ddb1f6-3c93-49d9-9fc2-c21b152561fb": {
     "gemini": {
-      "api_key": "AIzaSyAeHElst_0AXcI66y3X1E5Xorq-1o-Vu4Q",
-      "last_updated": "2026-05-23T09:16:38.467348",
+      "api_key": "AQ.Ab8RN6JWmSWLVOBmdrt6RfgdrfSi_2sQuctRolph9IMNZv9EpA,AIzaSyAeHElst_0AXcI66y3X1E5Xorq-1o-Vu4Q",
+      "last_updated": "2026-07-27T10:59:46.766427",
       "is_valid": true
     },
     "groq": {
-      "api_key": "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",
-      "last_updated": "2026-06-01T10:12:39.891702",
+      "api_key": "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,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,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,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",
+      "last_updated": "2026-07-27T10:58:36.144308",
       "is_valid": true
     },
     "huggingface": {
       "api_key": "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",
       "last_updated": "2026-05-23T10:01:55.508608",
-      "is_valid": true
+      "is_valid": false
     },
     "deepseek": {
       "api_key": "sk-2d31e47961984985b8567a0eaf7e5360",
       "last_updated": "2026-06-01T09:23:10.928796",
-      "is_valid": true
+      "is_valid": false
     },
     "ollama": {
       "api_key": "081a7eec38874822b514f25326d028ae.nVb9j-7ScUO8ZjsojGqI-2Pp",
@@ -28,7 +28,7 @@
     "stability": {
       "api_key": "sk-Fl4KphrEZcbCtgf9bRY1o6dSEfO4Hjc9JBlIfkRBEwB7Mg8E",
       "last_updated": "2026-05-31T06:57:27.273641",
-      "is_valid": true
+      "is_valid": false
     }
   }
 }

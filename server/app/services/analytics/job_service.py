@@ -48,7 +48,7 @@ class JobService:
         
         Args:
             workspace_id: ID Workspace
-            job_type: Loại Job (OCR, INDEX, CONVERT)
+            job_type: Loại Job (OCR, INDEX, ENRICHMENT)
             document_version_id: ID Document version (tùy chọn)
             config: Cấu hình Job (tùy chọn)
             
@@ -236,12 +236,12 @@ class JobService:
         Returns:
             Celery task ID
         """
-        from app.queue.tasks import process_ocr, process_index, process_convert
+        from app.queue.tasks import process_ocr, process_index, process_enrichment
         
         task_map = {
             JobType.OCR: process_ocr,
             JobType.INDEX: process_index,
-            JobType.CONVERT: process_convert,
+            JobType.ENRICHMENT: process_enrichment,
         }
         
         task_func = task_map.get(job.type)

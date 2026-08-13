@@ -86,17 +86,18 @@ class MemoriManager:
         workspace_id = workspace_id or self.config.workspace_id
         
         # Cố gắng tìm entity hiện có
-        result = await self.session.execute(
-            select(MemoriEntity).where(
-                MemoriEntity.external_id == external_id
-            )
+        entity_query = select(MemoriEntity).where(
+            MemoriEntity.external_id == external_id,
         )
+        if workspace_id is None:
+            entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+        else:
+            entity_query = entity_query.where(MemoriEntity.workspace_id == workspace_id)
+
+        result = await self.session.execute(entity_query)
         entity = result.scalar_one_or_none()
         
         if entity:
-            if workspace_id and entity.workspace_id is None:
-                entity.workspace_id = workspace_id
-                await self.session.flush()
             return entity.id
         
         # Tạo mới
@@ -122,6 +123,8 @@ class MemoriManager:
         importance_score: float = 1.0,
         importance_scores: Optional[List[float]] = None,
         extract_triples: bool = True,
+        memory_type: str = "memory",
+        source_type: str = "manual",
     ) -> List[int]:
         """
         Thêm facts về một entity cùng với embeddings.
@@ -157,7 +160,7 @@ class MemoriManager:
         internal_id = await self.get_or_create_entity(entity_id)
         
         # Tạo embeddings cho tất cả facts
-        embeddings = embed_texts_sync(facts)
+        embeddings = await asyncio.to_thread(embed_texts_sync, facts)
         if len(embeddings) != len(facts):
             logger.warning(f"Số lượng embedding không khớp: {len(embeddings)} vs {len(facts)}")
             # Pad thêm embedding rỗng nếu cần
@@ -173,6 +176,7 @@ class MemoriManager:
                     and_(
                         MemoriEntityFact.entity_id == internal_id,
                         MemoriEntityFact.content == fact,
+                        MemoriEntityFact.memory_type == memory_type,
                     )
                 )
             )
@@ -185,6 +189,8 @@ class MemoriManager:
                 content=fact,
                 content_embedding=format_embedding_for_db(embedding),
                 conversation_id=conversation_id,
+                memory_type=memory_type,
+                source_type=source_type,
                 importance_score=importance,  # Dùng importance riêng
             )
             self.session.add(fact_record)
@@ -202,11 +208,28 @@ class MemoriManager:
             if extract_triples and new_facts:
                 try:
                     triples = await self._extract_triples_from_facts(new_facts, entity_id)
+                    if not triples and memory_type == "study":
+                        triples = [
+                            SemanticTriple(
+                                subject_name="user",
+                                subject_type="person",
+                                predicate="studies",
+                                object_name=fact[:120],
+                                object_type="concept",
+                                confidence=0.6,
+                                memory_type=memory_type,
+                                source_type=source_type,
+                            )
+                            for fact in new_facts
+                            if fact.strip()
+                        ]
                     if triples:
                         await self.add_semantic_triples(
                             entity_id=entity_id,
                             triples=triples,
                             conversation_id=conversation_id,
+                            memory_type=memory_type,
+                            source_type=source_type,
                         )
                         logger.info(f"Đã trích xuất {len(triples)} triples từ {len(new_facts)} facts")
                 except Exception as e:
@@ -242,6 +265,8 @@ class MemoriManager:
         entity_id: str,
         triples: List[SemanticTriple],
         conversation_id: Optional[UUID] = None,
+        memory_type: str = "memory",
+        source_type: str = "manual",
     ) -> List[int]:
         """
         Thêm semantic triples vào knowledge graph với hỗ trợ thời gian và phát hiện mâu thuẫn.
@@ -344,6 +369,8 @@ class MemoriManager:
                 object_name=triple.object_name,
                 object_type=triple.object_type,
                 conversation_id=conversation_id,
+                memory_type=memory_type or getattr(triple, "memory_type", None) or "memory",
+                source_type=source_type or getattr(triple, "source_type", None) or "manual",
                 confidence=triple.confidence if hasattr(triple, 'confidence') else 1.0,
                 valid_at=triple.valid_at if hasattr(triple, 'valid_at') else None,
                 invalid_at=triple.invalid_at if hasattr(triple, 'invalid_at') else None,
@@ -363,6 +390,7 @@ class MemoriManager:
         entity_id: str,
         limit: int = 100,
         include_expired: bool = False,
+        memory_type: Optional[str] = None,
     ) -> List[SemanticTriple]:
         """Lấy knowledge graph triples cho một entity.
         
@@ -375,8 +403,12 @@ class MemoriManager:
         
         # Lấy internal ID
         query = select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
-        if self.config.workspace_id:
-            query = query.where(MemoriEntity.workspace_id == self.config.workspace_id)
+        if self.config.workspace_id is None:
+            query = query.where(MemoriEntity.workspace_id.is_(None))
+        else:
+            query = query.where(
+                MemoriEntity.workspace_id == self.config.workspace_id
+            )
         result = await self.session.execute(query)
         internal_id = result.scalar_one_or_none()
         if not internal_id:
@@ -389,6 +421,9 @@ class MemoriManager:
         
         if not include_expired:
             query = query.where(MemoriKnowledgeGraph.expired_at.is_(None))
+
+        if memory_type:
+            query = query.where(MemoriKnowledgeGraph.memory_type == memory_type)
         
         query = query.order_by(MemoriKnowledgeGraph.created_at.desc()).limit(limit)
         
@@ -405,6 +440,8 @@ class MemoriManager:
                 valid_at=r.valid_at,
                 invalid_at=r.invalid_at,
                 confidence=r.confidence or 1.0,
+                memory_type=getattr(r, "memory_type", "memory") or "memory",
+                source_type=getattr(r, "source_type", "manual") or "manual",
             )
             for r in rows
         ]
@@ -540,6 +577,7 @@ JSON:"""
                     ],
                     max_tokens=2048,  # Limit cao hơn
                     temperature=0.1,
+                    user_id=entity_id,
                 )
                 
                 if result and result[0]:
@@ -934,9 +972,16 @@ Only include genuinely useful facts, not trivial conversation details."""
         from app.db.models import MemoriEntity, MemoriEntityPreference
         
         # Lấy internal ID
-        result = await self.session.execute(
-            select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
+        entity_query = select(MemoriEntity.id).where(
+            MemoriEntity.external_id == entity_id
         )
+        if self.config.workspace_id is None:
+            entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+        else:
+            entity_query = entity_query.where(
+                MemoriEntity.workspace_id == self.config.workspace_id
+            )
+        result = await self.session.execute(entity_query)
         internal_id = result.scalar_one_or_none()
         if not internal_id:
             return {}
@@ -1077,9 +1122,16 @@ Only include genuinely useful facts, not trivial conversation details."""
         from app.db.models import MemoriEntity, MemoriEntityAttribute
         
         # Lấy internal ID
-        result = await self.session.execute(
-            select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
+        entity_query = select(MemoriEntity.id).where(
+            MemoriEntity.external_id == entity_id
         )
+        if self.config.workspace_id is None:
+            entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+        else:
+            entity_query = entity_query.where(
+                MemoriEntity.workspace_id == self.config.workspace_id
+            )
+        result = await self.session.execute(entity_query)
         internal_id = result.scalar_one_or_none()
         if not internal_id:
             return {}
@@ -1147,6 +1199,7 @@ Only include genuinely useful facts, not trivial conversation details."""
         entity_id: Optional[str] = None,
         conversation_id: Optional[UUID] = None,
         limit: int = 5,
+        memory_type: Optional[str] = None,
     ) -> List[RecalledFact]:
         """
         Truy hồi (recall) facts liên quan cho một truy vấn.
@@ -1168,6 +1221,7 @@ Only include genuinely useful facts, not trivial conversation details."""
                 query=query,
                 entity_id=entity_id,
                 limit=limit,
+                memory_type=memory_type,
             )
         elif conversation_id:
             return await self.recall.search_facts_for_conversation(
@@ -1212,9 +1266,16 @@ Only include genuinely useful facts, not trivial conversation details."""
         from app.db.models import MemoriEntity, MemoriEntityFact
         
         # Lấy internal ID
-        result = await self.session.execute(
-            select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
+        entity_query = select(MemoriEntity.id).where(
+            MemoriEntity.external_id == entity_id
         )
+        if self.config.workspace_id is None:
+            entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+        else:
+            entity_query = entity_query.where(
+                MemoriEntity.workspace_id == self.config.workspace_id
+            )
+        result = await self.session.execute(entity_query)
         internal_id = result.scalar_one_or_none()
         if not internal_id:
             return 0

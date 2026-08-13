@@ -32,6 +32,12 @@ TEXT_PROVIDER_NAMES = {
     ProviderName.GEMINI,
     ProviderName.OLLAMA,
 }
+USER_CONFIGURED_PROVIDER_NAMES = {
+    ProviderName.GROQ,
+    ProviderName.DEEPSEEK,
+    ProviderName.GEMINI,
+    ProviderName.OLLAMA,
+}
 
 
 class AIProviderManager:
@@ -182,10 +188,8 @@ class AIProviderManager:
             
         if user_id:
             try:
-                from app.api.v1.apikeys import _user_api_keys
-                user_keys = _user_api_keys.get(str(user_id), {})
-                key_info = user_keys.get(provider_name, {})
-                user_key = key_info.get("api_key")
+                from app.api.v1.apikeys import get_user_api_key
+                user_key = get_user_api_key(str(user_id), provider_name)
                 
                 if user_key:
                     logger.info(f"User {user_id} has custom API key for provider {provider_name}, creating temporary provider")
@@ -223,6 +227,14 @@ class AIProviderManager:
                         return temp_provider, True  # (provider, is_temporary)
             except Exception as e:
                 logger.error(f"Error getting temporary provider for user {user_id}: {e}")
+
+            if provider_name in USER_CONFIGURED_PROVIDER_NAMES:
+                logger.warning(
+                    "Provider %s requires a user-configured API key; system env key is ignored for user %s",
+                    provider_name,
+                    user_id,
+                )
+                return None, False
                     
         # Return global instance
         provider = self.providers.get(provider_name)
@@ -390,8 +402,16 @@ class AIProviderManager:
             "gemini-pro": ProviderName.GEMINI,
             "gemini-1.5-pro": ProviderName.GEMINI,
             "gemini-1.5-flash": ProviderName.GEMINI,
-            "gemini-3.5-flash": ProviderName.GEMINI,
+            "gemini-3.5-flash": ProviderName.CLOUDCODE,
+            "gemini-3.5-flash-high": ProviderName.CLOUDCODE,
+            "gemini-3.5-flash-medium": ProviderName.CLOUDCODE,
+            "gemini-3.5-flash-low": ProviderName.CLOUDCODE,
             "gemini-3.5-pro": ProviderName.GEMINI,
+            "gemini-3.1-pro": ProviderName.CLOUDCODE,
+            "gemini-3.1-pro-high": ProviderName.CLOUDCODE,
+            "gemini-3.1-pro-low": ProviderName.CLOUDCODE,
+            "gemini-3.1-flash-lite": ProviderName.CLOUDCODE,
+            "gemini-3.1-flash-image": ProviderName.CLOUDCODE,
             "gemini-3-pro-high": ProviderName.CLOUDCODE,
             "gemini-3-pro-low": ProviderName.CLOUDCODE,
             "gemini-3-pro-image": ProviderName.CLOUDCODE,
@@ -403,6 +423,10 @@ class AIProviderManager:
             "claude-sonnet-4-5": ProviderName.CLOUDCODE,
             "claude-sonnet-4-5-thinking": ProviderName.CLOUDCODE,
             "claude-opus-4-5-thinking": ProviderName.CLOUDCODE,
+            "claude-sonnet-4-6": ProviderName.CLOUDCODE,
+            "claude-sonnet-4-6-thinking": ProviderName.CLOUDCODE,
+            "claude-opus-4-6": ProviderName.CLOUDCODE,
+            "claude-opus-4-6-thinking": ProviderName.CLOUDCODE,
             "claude-3-opus": ProviderName.CLOUDCODE, # CloudCode proxies Claude
             "claude-3-sonnet": ProviderName.CLOUDCODE,
             "gpt-4": ProviderName.CLOUDCODE,
@@ -428,14 +452,24 @@ class AIProviderManager:
         has_user_key = False
         if user_id:
             try:
-                from app.api.v1.apikeys import _user_api_keys
-                user_keys = _user_api_keys.get(str(user_id), {})
-                if provider_name in user_keys and provider_name in TEXT_PROVIDER_NAMES and user_keys[provider_name].get("api_key"):
-                    has_user_key = True
+                from app.api.v1.apikeys import get_user_api_key
+                has_user_key = bool(
+                    provider_name in TEXT_PROVIDER_NAMES
+                    and get_user_api_key(str(user_id), provider_name)
+                )
             except Exception as e:
                 logger.error(f"Error checking user keys in get_specific_provider: {e}")
 
         if not provider_name or (provider_name not in self.providers and not has_user_key):
+            return None
+
+        if user_id and provider_name in USER_CONFIGURED_PROVIDER_NAMES and not has_user_key:
+            logger.warning(
+                "Model %s maps to %s, but user %s has not configured an API key",
+                model_id,
+                provider_name,
+                user_id,
+            )
             return None
             
         # Check status
@@ -481,7 +515,10 @@ class AIProviderManager:
                     available_providers = [specific_provider_name]
                     strict_mode = True
                 else:
-                    logger.warning(f"Requested model {model} not found in any provider, falling back to auto")
+                    logger.warning(f"Requested model {model} is not available for this user")
+                    raise ProviderException(
+                        f"Model {model} is not available. Configure the required API key or choose Auto."
+                    )
             except QuotaExceededException as e:
                 logger.warning(f"Strict mode quota exceeded for {model}: {e}")
                 raise e
@@ -494,11 +531,6 @@ class AIProviderManager:
             logger.warning("No available providers for completion generation")
             raise ProviderException("No available AI providers")
         
-        # Try cached provider first if available (only in auto mode)
-        if not strict_mode and self.cached_provider and self.cached_provider in available_providers:
-            available_providers.remove(self.cached_provider)
-            available_providers.insert(0, self.cached_provider)
-        
         last_error = None
         
         for provider_name in available_providers:
@@ -508,8 +540,11 @@ class AIProviderManager:
                 provider, is_temp = self._get_provider_for_request(provider_name, user_id=user_id)
                 if not provider:
                     continue
-                # If strict mode, use the requested model, else use provider default
-                target_model = model if strict_mode else provider.model
+                # CloudCode owns a quality-ranked model/account pool. Passing a
+                # concrete default here would accidentally disable its Auto rotation.
+                target_model = model if strict_mode else (
+                    None if provider_name == ProviderName.CLOUDCODE else provider.model
+                )
                 
                 logger.debug(f"Attempting completion with {provider_name} (model: {target_model})")
                 
@@ -522,7 +557,7 @@ class AIProviderManager:
                 if not strict_mode:
                     self.cached_provider = provider_name
                     
-                return response, provider_name, target_model
+                return response, provider_name, target_model or "auto"
                 
             except QuotaExceededException as e:
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
@@ -581,7 +616,10 @@ class AIProviderManager:
                     available_providers = [specific_provider_name]
                     strict_mode = True
                 else:
-                    logger.warning(f"Requested model {model} not found in any provider, falling back to auto")
+                    logger.warning(f"Requested streaming model {model} is not available for this user")
+                    raise ProviderException(
+                        f"Model {model} is not available. Configure the required API key or choose Auto."
+                    )
             except QuotaExceededException as e:
                 logger.warning(f"Strict mode quota exceeded for {model}: {e}")
                 raise e
@@ -594,11 +632,6 @@ class AIProviderManager:
             logger.warning("No available providers for streaming")
             raise ProviderException("No available AI providers")
         
-        # Try cached provider first if available (only in auto mode)
-        if not strict_mode and self.cached_provider and self.cached_provider in available_providers:
-            available_providers.remove(self.cached_provider)
-            available_providers.insert(0, self.cached_provider)
-        
         last_error = None
         
         for provider_name in available_providers:
@@ -608,7 +641,9 @@ class AIProviderManager:
                 provider, is_temp = self._get_provider_for_request(provider_name, user_id=user_id)
                 if not provider:
                     continue
-                target_model = model if strict_mode else provider.model
+                target_model = model if strict_mode else (
+                    None if provider_name == ProviderName.CLOUDCODE else provider.model
+                )
                 
                 logger.debug(f"Attempting stream with {provider_name} (model: {target_model})")
                 
@@ -772,10 +807,9 @@ Return ONLY the corrected text."""
         user_configured = set()
         if user_id:
             try:
-                from app.api.v1.apikeys import _user_api_keys
-                user_keys = _user_api_keys.get(str(user_id), {})
-                for provider_name, key_info in user_keys.items():
-                    if provider_name in TEXT_PROVIDER_NAMES and key_info.get("api_key"):
+                from app.api.v1.apikeys import get_user_api_key
+                for provider_name in TEXT_PROVIDER_NAMES:
+                    if get_user_api_key(str(user_id), provider_name):
                         user_configured.add(provider_name)
             except Exception as e:
                 logger.error(f"Error reading user configured keys in _get_available_providers: {e}")
@@ -792,6 +826,9 @@ Return ONLY the corrected text."""
             if provider_name in user_configured:
                 available.append(provider_name)
                 seen.add(provider_name)
+                continue
+
+            if user_id and provider_name in USER_CONFIGURED_PROVIDER_NAMES:
                 continue
                 
             # Otherwise, check system availability status

@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     HOST: str = Field(default="0.0.0.0", description="Host to bind to")
     PORT: int = Field(default=8000, description="Port to bind to")
     CORS_ORIGINS: str = Field(default="http://localhost:5173,http://localhost:8080,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:8080,http://127.0.0.1:3000", description="CORS origins (comma-separated)")
+    FRONTEND_URL: str = Field(default="http://localhost:5173", description="Frontend URL used for OAuth redirects")
     
     # Debug mode
     debug: bool = Field(default=False, description="Debug mode")
@@ -65,7 +66,7 @@ class Settings(BaseSettings):
     
     # Storage settings
     STORAGE_DIR: Path = Field(default=Path("./storage"), description="Storage directory")
-    
+
     # Parser settings
     DEFAULT_PARSER: str = Field(default="docling", description="Default parser (docling|mineru)")
     DEFAULT_PARSE_METHOD: str = Field(default="auto", description="Default parse method (auto|ocr|txt)")
@@ -300,8 +301,8 @@ class Settings(BaseSettings):
     GEMINI_BASE_URL: str = Field(default="https://generativelanguage.googleapis.com/v1beta", description="Gemini API base URL")
     
     # Cloud Code settings (FREE Claude/Gemini via OAuth accounts)
-    CLOUDCODE_MODEL: str = Field(default="gemini-2.5-flash", description="Cloud Code default model")
-    CLOUDCODE_VISION_MODEL: str = Field(default="gemini-2.5-flash", description="Cloud Code default vision model")
+    CLOUDCODE_MODEL: str = Field(default="gemini-3.5-flash", description="Cloud Code default model")
+    CLOUDCODE_VISION_MODEL: str = Field(default="gemini-3.1-pro-high", description="Cloud Code default vision model")
     
     # ==========================================================================
     # IMAGE GENERATION PROVIDERS (FREE TIERS)
@@ -337,6 +338,8 @@ class Settings(BaseSettings):
             "docx", "pptx", "xlsx",
             "jpg", "jpeg", "png", "bmp", "tif", "tiff", "webp", "gif",
             "txt", "md", "csv", "json", "rtf", "odt", "html", "xhtml",
+            "mp3", "wav", "ogg", "oga", "flac", "m4a", "aac", "opus",
+            "mp4", "webm", "mov", "mkv", "avi", "mpeg", "mpg", "3gp", "3g2",
         ],
         description="Allowed file extensions"
     )

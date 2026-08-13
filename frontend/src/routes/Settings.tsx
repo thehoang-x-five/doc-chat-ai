@@ -23,6 +23,12 @@ const Settings = () => {
   const [ollamaLlmModel, setOllamaLlmModel] = useState('qwen2.5:7b');
   const [ollamaEmbedModel, setOllamaEmbedModel] = useState('nomic-embed-text');
   const [ollamaVisionModel, setOllamaVisionModel] = useState('llava:7b');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [passwordOtp, setPasswordOtp] = useState('');
+  const [requestingOtp, setRequestingOtp] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
   
   // Backend status
   const [backendStatus, setBackendStatus] = useState<{
@@ -55,6 +61,54 @@ const Settings = () => {
     } catch (error) {
       setBackendStatus({ connected: false });
       console.warn('Backend health check failed:', error);
+    }
+  };
+
+  const handleRequestPasswordOtp = async () => {
+    if (!user?.email) return;
+    setRequestingOtp(true);
+    try {
+      await apiClient.requestOtp(user.email, 'password_change');
+      pushToast({ type: 'success', message: 'OTP đổi mật khẩu đã được gửi.' });
+    } catch (error) {
+      pushToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Không thể gửi OTP.',
+      });
+    } finally {
+      setRequestingOtp(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword || !passwordOtp) {
+      pushToast({ type: 'error', message: 'Vui lòng nhập mật khẩu hiện tại, mật khẩu mới và OTP.' });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      pushToast({ type: 'error', message: 'Mật khẩu xác nhận không khớp.' });
+      return;
+    }
+    if (newPassword.length < 8) {
+      pushToast({ type: 'error', message: 'Mật khẩu mới phải có ít nhất 8 ký tự.' });
+      return;
+    }
+
+    setChangingPassword(true);
+    try {
+      await apiClient.changePassword(currentPassword, newPassword, passwordOtp);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPasswordOtp('');
+      pushToast({ type: 'success', message: 'Đổi mật khẩu thành công.' });
+    } catch (error) {
+      pushToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Không thể đổi mật khẩu.',
+      });
+    } finally {
+      setChangingPassword(false);
     }
   };
 
@@ -106,6 +160,59 @@ const Settings = () => {
                 className="w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100"
               >
                 {t.settings?.logout || 'Sign out'}
+              </button>
+            </div>
+          </Card>
+        )}
+
+        {user && (
+          <Card title="Đổi mật khẩu" description="Xác thực bằng OTP trước khi cập nhật mật khẩu.">
+            <div className="space-y-3">
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+                placeholder="Mật khẩu hiện tại"
+                className="input-modern w-full text-sm"
+              />
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+                placeholder="Mật khẩu mới"
+                className="input-modern w-full text-sm"
+              />
+              <input
+                type="password"
+                value={confirmNewPassword}
+                onChange={(event) => setConfirmNewPassword(event.target.value)}
+                placeholder="Xác nhận mật khẩu mới"
+                className="input-modern w-full text-sm"
+              />
+              <div className="flex gap-2">
+                <input
+                  value={passwordOtp}
+                  onChange={(event) => setPasswordOtp(event.target.value)}
+                  placeholder="Mã OTP"
+                  maxLength={6}
+                  className="input-modern flex-1 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={handleRequestPasswordOtp}
+                  disabled={requestingOtp}
+                  className="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-60"
+                >
+                  {requestingOtp ? 'Đang gửi...' : 'Gửi OTP'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={handleChangePassword}
+                disabled={changingPassword}
+                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+              >
+                {changingPassword ? 'Đang đổi...' : 'Đổi mật khẩu'}
               </button>
             </div>
           </Card>

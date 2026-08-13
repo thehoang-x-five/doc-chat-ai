@@ -10,12 +10,15 @@ import asyncio
 from fastapi import APIRouter, HTTPException, Query, Depends, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
     get_cloudcode_manager,
     GoogleOAuth,
     CloudCodeAccount,
 )
+from app.db.session import get_db
 from app.api.deps import get_current_user, get_current_user_optional
 from app.db.models import User
 
@@ -23,6 +26,56 @@ router = APIRouter(prefix="/cloudcode", tags=["Cloud Code"])
 
 # OAuth session storage (in-memory)
 _oauth_sessions: dict = {}
+
+
+async def _visible_cloudcode_accounts(
+    accounts: List[CloudCodeAccount],
+    user: User,
+    db: AsyncSession,
+) -> tuple[List[CloudCodeAccount], set[str], set[str]]:
+    """Return accounts connected to the current user through owner ids and Google emails."""
+    if user.role_global == "ADMIN":
+        owner_ids = {str(getattr(a, "owner_id", "") or "") for a in accounts}
+        emails = {a.email.lower() for a in accounts if a.email}
+        return accounts, owner_ids, emails
+
+    result = await db.execute(select(User.id, User.email))
+    users = [(str(row[0]), str(row[1]).lower()) for row in result.all() if row[1]]
+
+    owner_ids = {str(user.id)}
+    emails = {str(user.email).lower()}
+
+    changed = True
+    while changed:
+        changed = False
+        for user_id, email in users:
+            if email in emails and user_id not in owner_ids:
+                owner_ids.add(user_id)
+                changed = True
+        for account in accounts:
+            owner_id = str(getattr(account, "owner_id", "") or "")
+            email = str(account.email or "").lower()
+            if owner_id in owner_ids or email in emails:
+                if owner_id and owner_id not in owner_ids:
+                    owner_ids.add(owner_id)
+                    changed = True
+                if email and email not in emails:
+                    emails.add(email)
+                    changed = True
+
+    visible = [
+        account
+        for account in accounts
+        if str(getattr(account, "owner_id", "") or "") in owner_ids
+        or str(account.email or "").lower() in emails
+    ]
+    return visible, owner_ids, emails
+
+
+def _account_in_linked_group(account: CloudCodeAccount, owner_ids: set[str], emails: set[str]) -> bool:
+    owner_id = str(getattr(account, "owner_id", "") or "")
+    email = str(account.email or "").lower()
+    return owner_id in owner_ids or email in emails
 
 
 # =============================================================================
@@ -95,7 +148,7 @@ class StatisticsResponse(BaseModel):
 class GenerateRequest(BaseModel):
     """Generate content request."""
     prompt: str
-    model: str = Field(default="claude-sonnet-4-5", description="Model to use")
+    model: str = Field(default="gemini-3.5-flash", description="Model to use")
     system_prompt: Optional[str] = None
     max_tokens: int = Field(default=1024, ge=1, le=8192)
     temperature: float = Field(default=0.7, ge=0, le=2)
@@ -186,7 +239,9 @@ async def browser_oauth_callback(
             code=code,
             redirect_uri=session["redirect_uri"],
         )
-        account.owner_id = session["user_id"]
+        if not getattr(account, "owner_id", None):
+            account.owner_id = session["user_id"]
+        await manager._save_account(account)
 
         session["completed"] = True
         session["success"] = True
@@ -296,6 +351,7 @@ async def _process_oauth_callback(session_id: str):
         
         # Set owner
         account.owner_id = session["user_id"]
+        await manager._save_account(account)
         
         # Mark session as completed
         session["completed"] = True
@@ -327,11 +383,16 @@ async def _process_oauth_callback(session_id: str):
 
 
 @router.get("/oauth/status/{session_id}", response_model=OAuthStatusResponse)
-async def check_oauth_status(session_id: str):
+async def check_oauth_status(
+    session_id: str,
+    user: User = Depends(get_current_user),
+):
     """Check OAuth session status."""
     session = _oauth_sessions.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found or expired")
+    if session.get("user_id") != str(user.id):
+        raise HTTPException(status_code=403, detail="OAuth session does not belong to this user")
     
     return OAuthStatusResponse(
         completed=session["completed"],
@@ -429,22 +490,25 @@ async def add_account_from_refresh_token(request: AddRefreshTokenRequest):
 
 
 @router.get("/accounts")
-async def list_accounts(user: User = Depends(get_current_user)):
+async def list_accounts(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """List Cloud Code accounts. Admin sees all, users see only their own."""
     manager = get_cloudcode_manager()
     accounts = manager.list_accounts()
     
     is_admin = user.role_global == "ADMIN"
     user_id = str(user.id)
+    visible_accounts, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
     
     result = []
-    for a in accounts:
+    for a in visible_accounts:
         # Check if account belongs to current user
-        is_own = getattr(a, 'owner_id', None) == user_id
-        
-        # Non-admin users only see their own accounts
-        if not is_admin and not is_own:
-            continue
+        is_own = (
+            getattr(a, 'owner_id', None) == user_id
+            or str(a.email or "").lower() == str(user.email or "").lower()
+        )
         
         # Get quotas (summary for card display)
         quotas = {
@@ -510,8 +574,10 @@ async def add_account(
             refresh_token=request.refresh_token,
         )
         
-        # Set owner
-        account.owner_id = str(user.id)
+        # Keep the first owner to preserve account-link graphs; set owner for unclaimed accounts.
+        if not getattr(account, "owner_id", None):
+            account.owner_id = str(user.id)
+        await manager._save_account(account)
         
         # Get quotas from account
         quotas = {"claude": 0, "gemini": 0, "geminiImage": 0}
@@ -543,16 +609,23 @@ async def add_account(
 
 
 @router.delete("/accounts/{account_id}")
-async def remove_account(account_id: str, user: User = Depends(get_current_user)):
+async def remove_account(
+    account_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Remove a Cloud Code account."""
     manager = get_cloudcode_manager()
     
     # Check ownership (admin can delete any)
+    accounts = manager.list_accounts()
+    account = next((a for a in accounts if a.id == account_id), None)
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found")
     if user.role_global != "ADMIN":
-        accounts = manager.list_accounts()
-        account = next((a for a in accounts if a.id == account_id), None)
-        if account and getattr(account, 'owner_id', None) != str(user.id):
-            raise HTTPException(status_code=403, detail="Cannot delete other user's account")
+        _, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
+        if not _account_in_linked_group(account, owner_ids, emails):
+            raise HTTPException(status_code=403, detail="Cannot delete account outside your linked Google accounts")
     
     if not manager.remove_account(account_id):
         raise HTTPException(status_code=404, detail="Account not found")
@@ -561,7 +634,11 @@ async def remove_account(account_id: str, user: User = Depends(get_current_user)
 
 
 @router.post("/accounts/{account_id}/default")
-async def set_default_account(account_id: str, user: User = Depends(get_current_user)):
+async def set_default_account(
+    account_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Set an account as default for the current user."""
     manager = get_cloudcode_manager()
     accounts = manager.list_accounts()
@@ -570,12 +647,12 @@ async def set_default_account(account_id: str, user: User = Depends(get_current_
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
     
-    # Check ownership
-    if user.role_global != "ADMIN" and getattr(account, 'owner_id', None) != str(user.id):
-        raise HTTPException(status_code=403, detail="Cannot set other user's account as default")
+    visible_accounts, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
+    if user.role_global != "ADMIN" and not _account_in_linked_group(account, owner_ids, emails):
+        raise HTTPException(status_code=403, detail="Cannot set account outside your linked Google accounts as default")
     
     # Accounts are file-backed, so persist the default flag to disk.
-    for a in accounts:
+    for a in visible_accounts:
         a.is_default = (a.id == account_id)
         await manager._save_account(a)
     
@@ -583,19 +660,39 @@ async def set_default_account(account_id: str, user: User = Depends(get_current_
 
 
 @router.post("/accounts/{account_id}/refresh")
-async def refresh_account(account_id: str, user: User = Depends(get_current_user)):
+async def refresh_account(
+    account_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Refresh quota for an account."""
     manager = get_cloudcode_manager()
+    accounts = manager.list_accounts()
+    account = next((a for a in accounts if a.id == account_id), None)
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found")
+    if user.role_global != "ADMIN":
+        _, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
+        if not _account_in_linked_group(account, owner_ids, emails):
+            raise HTTPException(status_code=403, detail="Cannot refresh account outside your linked Google accounts")
     
     try:
-        await manager.refresh_account_quota(account_id)
+        refreshed = await manager.refresh_account_quota(account_id)
+        if not refreshed:
+            raise HTTPException(status_code=502, detail="Cloud Code did not return fresh quota data")
         return {"message": "Account quota refreshed"}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to refresh: {e}")
 
 
 @router.get("/accounts/{account_id}/details")
-async def get_account_details(account_id: str, user: User = Depends(get_current_user)):
+async def get_account_details(
+    account_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Get detailed statistics for a specific account."""
     manager = get_cloudcode_manager()
     accounts = manager.list_accounts()
@@ -606,9 +703,13 @@ async def get_account_details(account_id: str, user: User = Depends(get_current_
     
     # Check ownership (admin can view any)
     is_admin = user.role_global == "ADMIN"
-    is_own = getattr(account, 'owner_id', None) == str(user.id)
-    if not is_admin and not is_own:
-        raise HTTPException(status_code=403, detail="Cannot view other user's account details")
+    _, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
+    is_own = (
+        getattr(account, 'owner_id', None) == str(user.id)
+        or str(account.email or "").lower() == str(user.email or "").lower()
+    )
+    if not is_admin and not _account_in_linked_group(account, owner_ids, emails):
+        raise HTTPException(status_code=403, detail="Cannot view account outside your linked Google accounts")
     
     # Calculate success rate
     total = account.total_requests or 0
@@ -673,12 +774,27 @@ async def get_account_details(account_id: str, user: User = Depends(get_current_
 
 
 @router.post("/accounts/refresh-all")
-async def refresh_all_accounts(user: User = Depends(get_current_user)):
+async def refresh_all_accounts(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Refresh quota for all accounts."""
     manager = get_cloudcode_manager()
     
     try:
-        results = await manager.refresh_all_quotas()
+        accounts = manager.list_accounts()
+        if user.role_global == "ADMIN":
+            target_accounts = accounts
+        else:
+            target_accounts, _, _ = await _visible_cloudcode_accounts(accounts, user, db)
+
+        results = {}
+        for account in target_accounts:
+            try:
+                results[account.id] = bool(await manager.refresh_account_quota(account.id))
+            except Exception:
+                results[account.id] = False
+            await asyncio.sleep(0.5)
         success_count = sum(1 for v in results.values() if v)
         failed_count = len(results) - success_count
         
@@ -761,14 +877,8 @@ async def generate_content(request: GenerateRequest):
     This endpoint allows direct access to Claude/Gemini models
     via Google Cloud Code API for FREE.
     
-    Available models:
-    - claude-sonnet-4-5 (Claude 4.5 Sonnet - STRONGEST)
-    - claude-sonnet-4-5-thinking (Claude 4.5 Sonnet with thinking)
-    - claude-opus-4-5-thinking (Claude 4.5 Opus with thinking)
-    - gemini-3-flash (Gemini 3 Flash - Fast)
-    - gemini-3-pro-high (Gemini 3 Pro High)
-    - gemini-2.5-pro (Gemini 2.5 Pro)
-    - gemini-2.5-flash (Gemini 2.5 Flash)
+    Current canonical models include Claude 4.6, Gemini 3.1 Pro and
+    Gemini 3.5 Flash tiers. Canonical IDs are resolved to live quota IDs.
     """
     manager = get_cloudcode_manager()
     
@@ -802,57 +912,52 @@ async def list_available_models():
     manager = get_cloudcode_manager()
     available_models = manager.get_available_models()
     
-    # Static model info
+    # Raw upstream model info used by account/quota diagnostics.
     model_info = {
-        "claude-sonnet-4-5": {
-            "name": "Claude 4.5 Sonnet",
-            "description": "Strongest Claude model, excellent for complex tasks",
+        "claude-sonnet-4-6": {
+            "name": "Claude 4.6 Sonnet",
+            "description": "Current Claude Sonnet route",
             "type": "claude",
         },
-        "claude-sonnet-4-5-thinking": {
-            "name": "Claude 4.5 Sonnet (Thinking)",
-            "description": "Claude with extended thinking capability",
+        "claude-opus-4-6-thinking": {
+            "name": "Claude 4.6 Opus (Thinking)",
+            "description": "Current extended-reasoning Claude route",
             "type": "claude",
         },
-        "claude-opus-4-5-thinking": {
-            "name": "Claude 4.5 Opus (Thinking)",
-            "description": "Most powerful Claude model with thinking",
-            "type": "claude",
-        },
-        "gemini-3-flash": {
-            "name": "Gemini 3 Flash",
-            "description": "Fast Gemini model for quick responses",
+        "gemini-3-flash-agent": {
+            "name": "Gemini 3.5 Flash High",
+            "description": "Upstream route for the high Flash tier",
             "type": "gemini",
         },
-        "gemini-3-pro-high": {
-            "name": "Gemini 3 Pro High",
-            "description": "High-quality Gemini Pro model",
+        "gemini-3.5-flash-low": {
+            "name": "Gemini 3.5 Flash Medium",
+            "description": "Upstream route for the medium Flash tier",
             "type": "gemini",
         },
-        "gemini-3-pro-low": {
-            "name": "Gemini 3 Pro Low",
-            "description": "Lower quality Gemini Pro model",
+        "gemini-3.5-flash-extra-low": {
+            "name": "Gemini 3.5 Flash Low",
+            "description": "Upstream route for the low Flash tier",
             "type": "gemini",
         },
-        "gemini-2.5-pro": {
-            "name": "Gemini 2.5 Pro",
-            "description": "Gemini Pro with long context support",
+        "gemini-pro-agent": {
+            "name": "Gemini 3.1 Pro High",
+            "description": "Upstream route for the high Pro tier",
             "type": "gemini",
         },
-        "gemini-2.5-flash": {
-            "name": "Gemini 2.5 Flash",
-            "description": "Fast and efficient Gemini model",
+        "gemini-3.1-pro-low": {
+            "name": "Gemini 3.1 Pro Low",
+            "description": "Upstream route for the low Pro tier",
             "type": "gemini",
         },
-        "gemini-2.5-flash-lite": {
-            "name": "Gemini 2.5 Flash Lite",
-            "description": "Lightweight Gemini model",
+        "gemini-3.1-flash-lite": {
+            "name": "Gemini 3.1 Flash Lite",
+            "description": "Current lightweight Gemini route",
             "type": "gemini",
         },
-        "gemini-2.5-flash-thinking": {
-            "name": "Gemini 2.5 Flash (Thinking)",
-            "description": "Gemini Flash with thinking capability",
-            "type": "gemini",
+        "gemini-3.1-flash-image": {
+            "name": "Gemini 3.1 Flash Image",
+            "description": "Current image generation route",
+            "type": "image",
         },
     }
     

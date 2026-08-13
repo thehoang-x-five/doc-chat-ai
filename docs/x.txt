@@ -1,0 +1,300 @@
+AFFiNE là một nền tảng quản lý kiến thức và công việc theo hướng local-first, kết hợp nhiều loại ứng dụng trong cùng một workspace:
+
+Notion: ghi chú, tài liệu, wiki, database.
+Miro: bảng trắng vô hạn, sơ đồ, mind map.
+Trello/Airtable: Kanban, bảng dữ liệu và quản lý công việc.
+AI workspace: viết, tóm tắt, tìm kiếm và tạo nội dung bằng AI.
+
+Điểm đặc biệt của AFFiNE là tài liệu, database và whiteboard không bị tách rời. Một nội dung có thể được hiển thị dưới dạng tài liệu tuyến tính hoặc đặt trực tiếp lên canvas vô hạn.
+
+Tính đến ngày 11/07/2026, bản stable công khai mới nhất là 0.26.3, trong khi nhánh canary của monorepo đang mang version 0.27.0. Repo hiện có hơn 70.000 GitHub stars.
+
+Các chức năng chính
+1. Soạn thảo tài liệu kiểu Notion
+
+AFFiNE có block editor, tức là mỗi thành phần trong tài liệu được coi là một block độc lập.
+
+Các block có thể gồm:
+
+Đoạn văn, heading.
+Danh sách thường và checklist.
+Code block.
+Link, bookmark.
+Hình ảnh và file đính kèm.
+Trang con hoặc linked document.
+Table và database block.
+Nội dung nhúng từ website.
+
+Block có thể kéo thả, sắp xếp lại, copy, chuyển đổi hoặc đặt lên whiteboard.
+
+Mỗi document có hai cách hiển thị:
+
+Page Mode: giống Notion hoặc Google Docs, nội dung đi từ trên xuống dưới.
+Edgeless Mode: đưa chính những block đó lên canvas vô hạn.
+
+Vì cùng sử dụng một data model nên khi chỉnh nội dung ở Page Mode, dữ liệu trong Edgeless Mode cũng được cập nhật tương ứng.
+
+2. Whiteboard vô hạn – Edgeless Mode
+
+Đây là phần làm AFFiNE khác với một ứng dụng ghi chú thông thường.
+
+Anh có thể đặt lên canvas:
+
+Text và document block.
+Sticky note.
+Hình khối.
+Đường nối và mũi tên.
+Hình ảnh.
+Trang web nhúng.
+Database.
+Linked page.
+Frame và group.
+Slide trình chiếu.
+
+Edgeless Mode phù hợp để làm:
+
+Mind map.
+Flowchart.
+Sơ đồ kiến trúc hệ thống.
+Brainstorm.
+User flow.
+Kế hoạch dự án.
+Slide thuyết trình.
+
+Các frame có thể gom nhiều phần tử để quản lý hoặc dùng như từng trang trong một bài presentation.
+
+3. Database và quản lý công việc
+
+AFFiNE hỗ trợ database dạng block. Một tập dữ liệu có thể thay đổi cách hiển thị mà không cần tạo lại dữ liệu.
+
+Ví dụ:
+
+Table View.
+Kanban View.
+List View.
+Card View.
+Lọc dữ liệu.
+Sắp xếp.
+Thay đổi thuộc tính.
+Nhóm dữ liệu theo trạng thái hoặc trường thông tin.
+
+Ví dụ anh có database công việc với các cột:
+
+Tên công việc | Trạng thái | Người thực hiện | Deadline | Độ ưu tiên
+
+Database đó có thể hiển thị thành bảng, sau đó đổi thành Kanban theo Trạng thái, hoặc lọc thành danh sách những task sắp hết hạn.
+
+AFFiNE cũng có Page Info để gắn thuộc tính cho trang, giúp một document vừa là nội dung, vừa là một record trong hệ thống quản lý dữ liệu.
+
+4. Quản lý knowledge base
+
+AFFiNE có thể dùng để xây dựng:
+
+Wiki cá nhân.
+Wiki nội bộ cho nhóm.
+Kho tài liệu dự án.
+Hệ thống ghi chú học tập.
+Second brain.
+Kho SOP và quy trình công ty.
+
+Các trang có thể liên kết với nhau, dùng linked document, collection, thuộc tính và tìm kiếm để tổ chức kiến thức. Bản 0.26 còn bổ sung local indexing và cải thiện fuzzy search, đặc biệt cho các ngôn ngữ CJK.
+
+5. AFFiNE AI
+
+AFFiNE tích hợp AI trực tiếp vào editor và canvas.
+
+AI có thể hỗ trợ:
+
+Viết nội dung.
+Viết lại và chỉnh văn phong.
+Tóm tắt tài liệu.
+Brainstorm ý tưởng.
+Tạo mind map từ nội dung.
+Chuyển outline thành slide.
+Phân tích và tổ chức kế hoạch công việc.
+Tìm kiếm tài liệu trong toàn workspace.
+Làm việc với nội dung đa phương thức.
+Tạo bản phác thảo giao diện hoặc prototype từ prompt.
+
+Các release gần đây tập trung khá mạnh vào multimodal AI, tìm kiếm tài liệu toàn workspace và tích hợp AI sâu hơn vào quá trình soạn thảo.
+
+Trên macOS còn có chức năng Meeting, sử dụng AI để tóm tắt nội dung cuộc họp và trích xuất action items.
+
+Tuy nhiên, AFFiNE AI không nên được hiểu đơn giản là một chatbot RAG chuyên dụng. Nó giống một AI copilot thao tác trong workspace, hỗ trợ viết, tìm kiếm và tạo block trên tài liệu hoặc canvas.
+
+6. Collaboration thời gian thực
+
+AFFiNE hỗ trợ nhiều người cùng làm việc trong workspace:
+
+Chỉnh sửa tài liệu đồng thời.
+Chỉnh whiteboard đồng thời.
+Đồng bộ giữa nhiều thiết bị.
+Chia sẻ workspace hoặc tài liệu.
+Quản lý thành viên và quyền truy cập.
+Lưu lịch sử phiên bản.
+Khôi phục dữ liệu cũ thông qua version history hoặc time-travel.
+
+Cơ chế collaboration được xây dựng trên CRDT, cho phép nhiều người chỉnh sửa mà giảm xung đột dữ liệu.
+
+7. Local-first và offline
+
+Local-first nghĩa là dữ liệu trước hết được lưu trên thiết bị của người dùng, thay vì bắt buộc phải gửi lên cloud rồi mới sử dụng được.
+
+Ưu điểm:
+
+Có thể làm việc offline.
+Mở tài liệu nhanh hơn.
+Người dùng kiểm soát dữ liệu tốt hơn.
+Cloud sync chỉ là lớp đồng bộ bổ sung.
+Phù hợp với ghi chú cá nhân hoặc dữ liệu cần riêng tư.
+
+AFFiNE cung cấp ứng dụng cho:
+
+Trình duyệt.
+Windows.
+macOS.
+Linux.
+iOS.
+Android.
+Self-host bằng Docker.
+
+8. Import, export và tích hợp
+
+AFFiNE đã hỗ trợ import nội dung từ:
+
+Notion.
+HTML.
+Markdown.
+
+Các phiên bản trước cũng bổ sung export PDF và PNG, phù hợp để xuất tài liệu hoặc canvas thành file chia sẻ.
+
+Ngoài ra hệ sinh thái còn có:
+
+Web Clipper.
+File attachment.
+Embedding.
+Calendar integration.
+Google Calendar.
+CalDAV.
+MCP và access token cho tích hợp server.
+
+Bản 0.26 bổ sung Google Calendar, CalDAV, upload file lớn theo từng chunk và khả năng tiếp tục upload khi bị gián đoạn.
+
+9. Template
+
+AFFiNE cung cấp hệ thống template cho nhiều trường hợp:
+
+Digital planner.
+Cornell Notes.
+Lesson plan.
+Vision board.
+Reading log.
+One-page document.
+Project planning.
+SOP.
+
+Template có thể chứa cả document block và các phần tử Edgeless vì hai chế độ cùng dùng chung block data.
+
+Kiến trúc repo AFFiNE
+
+Đây là một monorepo rất lớn, không phải một dự án React CRUD thông thường.
+
+Cấu trúc chính:
+
+AFFiNE/
+├── blocksuite/          # Editor framework
+├── packages/
+│   ├── frontend/        # Web, desktop, mobile UI
+│   ├── backend/         # Server và native modules
+│   └── common/          # Module dùng chung
+├── docs/                # Tài liệu developer
+├── tests/               # Kiểm thử
+├── tools/               # CLI và build tools
+├── scripts/
+├── Cargo.toml           # Rust workspace
+└── package.json         # Yarn monorepo
+
+Repo sử dụng Yarn workspaces và chứa các package cho frontend, backend, BlockSuite, tools, tests và các module native.
+
+Frontend
+
+Frontend được chia thành:
+
+packages/frontend/
+├── admin
+├── apps
+├── component
+├── core
+├── electron-api
+├── i18n
+├── mobile-native
+├── native
+├── routes
+├── templates
+└── track
+
+Stack chính gồm:
+
+TypeScript.
+React.
+Vite.
+Electron cho desktop.
+Capacitor và native module cho mobile.
+Swift cho iOS.
+Kotlin cho Android.
+
+TypeScript chiếm phần lớn codebase; repo cũng có Rust, Swift và Kotlin.
+
+Editor – BlockSuite
+
+AFFiNE không tự viết toàn bộ editor bên trong React mà sử dụng BlockSuite, một editor framework do cùng tổ chức phát triển.
+
+Mối quan hệ có thể hiểu như:
+
+BlockSuite  → Monaco Editor
+AFFiNE      → VS Code
+
+BlockSuite cung cấp:
+
+Data model cho document.
+Rich-text inline editor.
+Block system.
+Selection.
+Clipboard.
+PageEditor.
+EdgelessEditor.
+Collaboration dựa trên Yjs.
+Time-travel.
+
+AFFiNE dùng React, còn BlockSuite chủ yếu sử dụng Web Components để editor có thể tái sử dụng ở nhiều framework khác nhau.
+
+Backend
+
+Backend là Node.js server, sử dụng các thành phần như:
+
+NestJS.
+Express.
+GraphQL/Apollo.
+Prisma.
+Redis.
+BullMQ.
+Socket.IO/WebSocket.
+S3-compatible storage.
+Yjs.
+OpenTelemetry.
+
+Backend xử lý đăng nhập, workspace, sync, collaboration, file storage, AI copilot, email, thanh toán và các tác vụ nền.
+
+Data và đồng bộ
+
+AFFiNE sử dụng:
+
+Yjs: CRDT phía JavaScript.
+y-octo: CRDT implementation hiệu năng cao.
+OctoBase: data engine viết bằng Rust.
+SQLite cho local storage ở một số lớp dữ liệu.
+PostgreSQL phía server.
+WebSocket cho real-time collaboration.
+S3-compatible storage cho file/blob.
+
+CRDT giúp hai người chỉnh sửa cùng một tài liệu và sau đó hợp nhất thay đổi mà không phụ thuộc hoàn toàn vào kiểu khóa record truyền thống.

@@ -7,6 +7,7 @@ Giải quyết vấn đề:
 """
 import logging
 from typing import List, Dict, Set, Optional
+from uuid import UUID
 from sqlalchemy import select, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -268,6 +269,7 @@ JSON:"""
         self,
         entity_external_id: str,
         canonical_name: Optional[str] = None,
+        workspace_id: Optional[UUID] = None,
     ) -> Dict[str, any]:
         """
         Tự động resolve và merge entities.
@@ -280,11 +282,16 @@ JSON:"""
             Dict với kết quả
         """
         # Lấy internal entity ID
-        result = await self.session.execute(
-            select(MemoriEntity).where(
-                MemoriEntity.external_id == entity_external_id
-            )
+        entity_query = select(MemoriEntity).where(
+            MemoriEntity.external_id == entity_external_id
         )
+        if workspace_id is None:
+            entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+        else:
+            entity_query = entity_query.where(
+                MemoriEntity.workspace_id == workspace_id
+            )
+        result = await self.session.execute(entity_query)
         entity = result.scalar_one_or_none()
         
         if not entity:

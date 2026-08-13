@@ -66,9 +66,16 @@ class MemoriAnalytics:
         
         try:
             # Lấy internal entity ID
-            result = await self.session.execute(
-                select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
+            entity_query = select(MemoriEntity.id).where(
+                MemoriEntity.external_id == entity_id
             )
+            if workspace_id is None:
+                entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+            else:
+                entity_query = entity_query.where(
+                    MemoriEntity.workspace_id == workspace_id
+                )
+            result = await self.session.execute(entity_query)
             internal_id = result.scalar_one_or_none()
             
             if not internal_id:
@@ -310,6 +317,7 @@ class MemoriAnalytics:
         self,
         entity_id: str,
         days: int = 30,
+        workspace_id: Optional[UUID] = None,
     ) -> Dict[str, Any]:
         """
         Lấy thống kê sử dụng cho một entity trong khoảng thời gian cụ thể.
@@ -330,9 +338,16 @@ class MemoriAnalytics:
         
         try:
             # Lấy internal entity ID
-            result = await self.session.execute(
-                select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
+            entity_query = select(MemoriEntity.id).where(
+                MemoriEntity.external_id == entity_id
             )
+            if workspace_id is None:
+                entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+            else:
+                entity_query = entity_query.where(
+                    MemoriEntity.workspace_id == workspace_id
+                )
+            result = await self.session.execute(entity_query)
             internal_id = result.scalar_one_or_none()
             
             if not internal_id:
@@ -440,6 +455,7 @@ class MemoriAnalytics:
         entity_id: str,
         limit: int = 10,
         sort_by: str = "importance",
+        workspace_id: Optional[UUID] = None,
     ) -> List[Dict[str, Any]]:
         """
         Lấy các facts hàng đầu của entity.
@@ -456,9 +472,16 @@ class MemoriAnalytics:
         
         try:
             # Lấy internal entity ID
-            result = await self.session.execute(
-                select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
+            entity_query = select(MemoriEntity.id).where(
+                MemoriEntity.external_id == entity_id
             )
+            if workspace_id is None:
+                entity_query = entity_query.where(MemoriEntity.workspace_id.is_(None))
+            else:
+                entity_query = entity_query.where(
+                    MemoriEntity.workspace_id == workspace_id
+                )
+            result = await self.session.execute(entity_query)
             internal_id = result.scalar_one_or_none()
             
             if not internal_id:
@@ -485,7 +508,7 @@ class MemoriAnalytics:
                 {
                     "id": f.id,
                     "content": f.content,
-                    "importance_score": f.importance_score or 1.0,
+                    "importance_score": f.importance_score if f.importance_score is not None else 1.0,
                     "created_at": f.created_at.isoformat() if f.created_at else None,
                     "last_accessed_at": f.last_accessed_at.isoformat() if f.last_accessed_at else None,
                 }

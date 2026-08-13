@@ -43,7 +43,16 @@ class User(Base):
     )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[Optional[str]] = mapped_column(String(255))
+    google_id: Mapped[Optional[str]] = mapped_column(
+        String(255), unique=True, nullable=True, index=True
+    )
+    avatar_url: Mapped[Optional[str]] = mapped_column(String(500))
     role_global: Mapped[str] = mapped_column(String(50), default="USER")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    email_verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -84,6 +93,36 @@ class RefreshToken(Base):
     
     # Relationships
     user: Mapped["User"] = relationship(back_populates="refresh_tokens")
+
+
+class Notification(Base):
+    """User notification inbox item."""
+    __tablename__ = "notifications"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    recipient_user_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    sender_user_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    type: Mapped[str] = mapped_column(String(50), default="system")
+    severity: Mapped[str] = mapped_column(String(20), default="info")
+    action_url: Mapped[Optional[str]] = mapped_column(String(500))
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_notifications_recipient_created", "recipient_user_id", "created_at"),
+        Index("idx_notifications_recipient_read", "recipient_user_id", "is_read"),
+    )
 
 
 # =============================================================================
@@ -451,6 +490,9 @@ class Message(Base):
     fallback_used: Mapped[bool] = mapped_column(Boolean, default=False)
     attached_image: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     message_metadata: Mapped[Optional[dict]] = mapped_column("metadata", JSONB, default=dict)
+    created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -461,9 +503,11 @@ class Message(Base):
         back_populates="message", cascade="all, delete-orphan"
     )
     ai_usages: Mapped[List["AIUsage"]] = relationship(back_populates="message")
+    creator: Mapped[Optional["User"]] = relationship(foreign_keys=[created_by])
     
     __table_args__ = (
         Index("idx_messages_conversation", "conversation_id"),
+        Index("idx_messages_created_by", "created_by"),
     )
 
 
@@ -490,6 +534,114 @@ class Citation(Base):
     # Relationships
     message: Mapped["Message"] = relationship(back_populates="citations")
     chunk: Mapped["Chunk"] = relationship(back_populates="citations")
+
+
+# =============================================================================
+# STUDY PRACTICE MODELS
+# =============================================================================
+
+class StudyQuizSet(Base):
+    """Generated quiz set stored per workspace/user."""
+    __tablename__ = "study_quiz_sets"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_mode: Mapped[str] = mapped_column(String(50), default="manual")
+    document_ids: Mapped[Optional[list]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
+    tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=list)
+    questions_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    source_chunks_json: Mapped[Optional[list]] = mapped_column(JSONB, default=list)
+    best_score: Mapped[Optional[int]] = mapped_column(Integer)
+    last_score: Mapped[Optional[int]] = mapped_column(Integer)
+    last_total: Mapped[Optional[int]] = mapped_column(Integer)
+    meta_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_study_quiz_workspace_created", "workspace_id", "created_at"),
+        Index("idx_study_quiz_created_by", "created_by"),
+    )
+
+
+class StudyFlashcardDeck(Base):
+    """Generated flashcard deck stored per workspace/user."""
+    __tablename__ = "study_flashcard_decks"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_mode: Mapped[str] = mapped_column(String(50), default="manual")
+    document_ids: Mapped[Optional[list]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
+    tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=list)
+    cards_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    source_chunks_json: Mapped[Optional[list]] = mapped_column(JSONB, default=list)
+    meta_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_study_flashcards_workspace_created", "workspace_id", "created_at"),
+        Index("idx_study_flashcards_created_by", "created_by"),
+    )
+
+
+class StudyArtifact(Base):
+    """Generated study artifact such as summaries, mind maps, plans, and notes."""
+    __tablename__ = "study_artifacts"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    artifact_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    content_markdown: Mapped[str] = mapped_column(Text, nullable=False)
+    source_mode: Mapped[str] = mapped_column(String(50), default="manual")
+    document_ids: Mapped[Optional[list]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
+    tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=list)
+    source_chunks_json: Mapped[Optional[list]] = mapped_column(JSONB, default=list)
+    meta_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_study_artifacts_workspace_created", "workspace_id", "created_at"),
+        Index("idx_study_artifacts_created_by", "created_by"),
+        Index("idx_study_artifacts_type", "artifact_type"),
+    )
 
 
 # =============================================================================
@@ -563,7 +715,6 @@ class DocumentStatus:
 class JobType:
     OCR = "OCR"
     INDEX = "INDEX"
-    CONVERT = "CONVERT"
     ENRICHMENT = "ENRICHMENT"
 
 
@@ -868,7 +1019,7 @@ class MemoriEntity(Base):
     __tablename__ = "memori_entities"
     
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    external_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    external_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     workspace_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE")
     )
@@ -898,6 +1049,11 @@ class MemoriEntity(Base):
     
     __table_args__ = (
         Index("idx_memori_entities_workspace", "workspace_id"),
+        UniqueConstraint(
+            "external_id",
+            "workspace_id",
+            name="uq_memori_entities_external_workspace",
+        ),
     )
 
 
@@ -919,7 +1075,11 @@ class MemoriEntityFact(Base):
     conversation_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="SET NULL")
     )
+    memory_type: Mapped[str] = mapped_column(String(50), default="memory", nullable=False)
+    source_type: Mapped[str] = mapped_column(String(50), default="manual", nullable=False)
     importance_score: Mapped[float] = mapped_column(Float, default=1.0)
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    importance_before_pin: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     last_accessed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -930,7 +1090,9 @@ class MemoriEntityFact(Base):
     
     __table_args__ = (
         Index("idx_memori_entity_facts_entity", "entity_id"),
+        Index("idx_memori_entity_facts_memory_type", "memory_type"),
         Index("idx_memori_entity_facts_importance", "importance_score"),
+        Index("idx_memori_entity_facts_pinned", "is_pinned"),
     )
 
 
@@ -1026,6 +1188,8 @@ class MemoriKnowledgeGraph(Base):
     conversation_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="SET NULL")
     )
+    memory_type: Mapped[str] = mapped_column(String(50), default="memory", nullable=False)
+    source_type: Mapped[str] = mapped_column(String(50), default="manual", nullable=False)
     confidence: Mapped[float] = mapped_column(Float, default=1.0)
     
     # Temporal fields (Graphiti-inspired bi-temporal model)
@@ -1050,6 +1214,7 @@ class MemoriKnowledgeGraph(Base):
     
     __table_args__ = (
         Index("idx_memori_kg_entity", "entity_id"),
+        Index("idx_memori_kg_memory_type", "memory_type"),
         Index("idx_memori_kg_subject", "subject_name"),
         Index("idx_memori_kg_object", "object_name"),
     )

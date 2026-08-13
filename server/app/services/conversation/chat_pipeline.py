@@ -27,6 +27,7 @@ from uuid import UUID
 
 from app.db.models import Conversation, Message, MessageRole, Citation, Chunk
 from app.services.conversation.conversation_service import ConversationService
+from app.services.infrastructure.ai_providers.manager import current_user_id
 
 from pydantic import BaseModel
 
@@ -441,6 +442,19 @@ class ChatPipeline:
             return "rag_only"
         return "hybrid"
 
+    def _current_user_uuid(self) -> Optional[UUID]:
+        raw_user_id = current_user_id.get()
+        if not raw_user_id:
+            return None
+        try:
+            return UUID(str(raw_user_id))
+        except (TypeError, ValueError):
+            return None
+
+    def _new_message(self, **kwargs: Any) -> Message:
+        kwargs.setdefault("created_by", self._current_user_uuid())
+        return Message(**kwargs)
+
     def _short_hash(self, raw: Optional[str], length: int = 16) -> Optional[str]:
         if not raw:
             return None
@@ -721,7 +735,7 @@ class ChatPipeline:
         if empty_document_filter and requires_rag:
             answer_accumulator = "Không có tài liệu nào trong bộ lọc đã chọn."
             if not user_msg_saved:
-                user_msg = Message(
+                user_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.USER,
                     content=query,
@@ -730,7 +744,7 @@ class ChatPipeline:
                 self.session.add(user_msg)
                 user_msg_saved = True
             empty_filter_latency = int((_time.time() - _pipeline_start) * 1000)
-            assistant_msg = Message(
+            assistant_msg = self._new_message(
                 conversation_id=conversation_id,
                 role=MessageRole.ASSISTANT,
                 content=answer_accumulator,
@@ -803,7 +817,7 @@ class ChatPipeline:
                     cached_answer = cached_result.get("answer", "")
                     if cached_answer:
                         if not user_msg_saved:
-                            user_msg = Message(
+                            user_msg = self._new_message(
                                 conversation_id=conversation_id,
                                 role=MessageRole.USER,
                                 content=query,
@@ -811,7 +825,7 @@ class ChatPipeline:
                             )
                             self.session.add(user_msg)
                             user_msg_saved = True
-                        assistant_msg = Message(
+                        assistant_msg = self._new_message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=cached_answer,
@@ -899,7 +913,7 @@ class ChatPipeline:
                 
                 # Save user message anyway, but reuse the edited user message when reprocessing.
                 if not user_msg_saved:
-                    user_msg = Message(
+                    user_msg = self._new_message(
                         conversation_id=conversation_id,
                         role=MessageRole.USER,
                         content=query,
@@ -918,7 +932,7 @@ class ChatPipeline:
                 
                 # Save assistant response
                 guardrails_latency = int((_time.time() - _pipeline_start) * 1000)
-                assistant_msg = Message(
+                assistant_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=block_msg,
@@ -973,7 +987,7 @@ class ChatPipeline:
 
             # 1. Save user message to database
             if not user_msg_saved:
-                user_msg = Message(
+                user_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.USER,
                     content=query,
@@ -1042,7 +1056,7 @@ class ChatPipeline:
                     data={"content": warning_text, "index": len(warning_text)}
                 )
                 warning_latency = int((_time.time() - _pipeline_start) * 1000)
-                assistant_msg = Message(
+                assistant_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=warning_text,
@@ -1071,7 +1085,7 @@ class ChatPipeline:
                     data={"content": warning_text, "index": len(warning_text)}
                 )
                 warning_latency2 = int((_time.time() - _pipeline_start) * 1000)
-                assistant_msg = Message(
+                assistant_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=warning_text,
@@ -1110,7 +1124,7 @@ class ChatPipeline:
                     data={"content": warning_text, "index": len(warning_text)}
                 )
                 warning_latency3 = int((_time.time() - _pipeline_start) * 1000)
-                assistant_msg = Message(
+                assistant_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=warning_text,
@@ -1193,7 +1207,7 @@ class ChatPipeline:
                             for warning in output_warnings:
                                 yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
                             yield self._metadata_event(metadata)
-                            assistant_msg = Message(
+                            assistant_msg = self._new_message(
                                 conversation_id=conversation_id,
                                 role=MessageRole.ASSISTANT,
                                 content=answer_accumulator,
@@ -1422,7 +1436,7 @@ class ChatPipeline:
 
             # 3. Lưu assistant message
             total_multimodal_latency = int((_time.time() - _pipeline_start) * 1000)
-            assistant_msg = Message(
+            assistant_msg = self._new_message(
                 conversation_id=conversation_id,
                 role=MessageRole.ASSISTANT,
                 content=answer_to_save,
@@ -1535,7 +1549,7 @@ class ChatPipeline:
             if not rag_only and not llm_only and intent_result.intent in (QueryIntent.GREETING, QueryIntent.CHITCHAT):
                 # --- FAST PATH: Skip everything ---
                 if not user_msg_saved:
-                    user_msg = Message(
+                    user_msg = self._new_message(
                         conversation_id=conversation_id,
                         role=MessageRole.USER,
                         content=query,
@@ -1563,7 +1577,7 @@ class ChatPipeline:
                 )
                 
                 total_intent_latency = int((_time.time() - _pipeline_start) * 1000)
-                assistant_msg = Message(
+                assistant_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=response_text,
@@ -1592,7 +1606,7 @@ class ChatPipeline:
                 
                 # 1. Save user message
                 if not user_msg_saved:
-                    user_msg = Message(
+                    user_msg = self._new_message(
                         conversation_id=conversation_id,
                         role=MessageRole.USER,
                         content=query,
@@ -1720,7 +1734,7 @@ class ChatPipeline:
                 total_conversational_latency = int((_time.time() - _pipeline_start) * 1000)
                 
                 # 4. Save assistant response to DB
-                assistant_msg = Message(
+                assistant_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.ASSISTANT,
                     content=llm_answer,
@@ -1810,7 +1824,7 @@ class ChatPipeline:
                     
                         # Save user message
                         if not user_msg_saved:
-                            user_msg = Message(
+                            user_msg = self._new_message(
                                 conversation_id=conversation_id,
                                 role=MessageRole.USER,
                                 content=query, model=model
@@ -1832,7 +1846,7 @@ class ChatPipeline:
                         
                         # Save assistant
                         total_fc_latency = int((_time.time() - _pipeline_start) * 1000)
-                        assistant_msg = Message(
+                        assistant_msg = self._new_message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=fc_answer,
@@ -1877,7 +1891,7 @@ class ChatPipeline:
                     if not image_generation_mode:
                         logger.info("🎨 Image generation intent detected in normal chat mode, returning toggle hint")
                         if not user_msg_saved:
-                            user_msg = Message(
+                            user_msg = self._new_message(
                                 conversation_id=conversation_id,
                                 role=MessageRole.USER,
                                 content=query, model=model
@@ -1896,7 +1910,7 @@ class ChatPipeline:
                         )
 
                         warning_latency = int((_time.time() - _pipeline_start) * 1000)
-                        assistant_msg = Message(
+                        assistant_msg = self._new_message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=warning_text,
@@ -1923,7 +1937,7 @@ class ChatPipeline:
                         logger.info("🎨 Image generation request detected in RAG-only mode, returning warning")
                         # Save user message first
                         if not user_msg_saved:
-                            user_msg = Message(
+                            user_msg = self._new_message(
                                 conversation_id=conversation_id,
                                 role=MessageRole.USER,
                                 content=query, model=model
@@ -1939,7 +1953,7 @@ class ChatPipeline:
                         )
                         
                         warning_latency2 = int((_time.time() - _pipeline_start) * 1000)
-                        assistant_msg = Message(
+                        assistant_msg = self._new_message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=warning_text,
@@ -1965,7 +1979,7 @@ class ChatPipeline:
                     
                     # Save user message
                     if not user_msg_saved:
-                        user_msg = Message(
+                        user_msg = self._new_message(
                             conversation_id=conversation_id,
                             role=MessageRole.USER,
                             content=query, model=model
@@ -2069,7 +2083,7 @@ class ChatPipeline:
                         )
                         
                         image_latency = int((_time.time() - _pipeline_start) * 1000)
-                        assistant_msg = Message(
+                        assistant_msg = self._new_message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=answer_text,
@@ -2099,7 +2113,7 @@ class ChatPipeline:
                         )
                         
                         image_latency2 = int((_time.time() - _pipeline_start) * 1000)
-                        assistant_msg = Message(
+                        assistant_msg = self._new_message(
                             conversation_id=conversation_id,
                             role=MessageRole.ASSISTANT,
                             content=error_text, model="image-gen", provider="local",
@@ -2132,7 +2146,7 @@ class ChatPipeline:
 
             # Save user message
             if not user_msg_saved:
-                user_msg = Message(
+                user_msg = self._new_message(
                     conversation_id=conversation_id,
                     role=MessageRole.USER,
                     content=query,
@@ -2273,7 +2287,7 @@ class ChatPipeline:
 
             # Save assistant message to DB
             total_llm_latency = int((_time.time() - _pipeline_start) * 1000)
-            assistant_msg = Message(
+            assistant_msg = self._new_message(
                 conversation_id=conversation_id,
                 role=MessageRole.ASSISTANT,
                 content=llm_answer,
@@ -2342,7 +2356,7 @@ class ChatPipeline:
 
         # Save User Message
         if not user_msg_saved:
-            user_msg = Message(
+            user_msg = self._new_message(
                 conversation_id=conversation_id,
                 role=MessageRole.USER,
                 content=query,
@@ -2848,7 +2862,7 @@ class ChatPipeline:
                         yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
                     yield self._metadata_event(metadata)
 
-                    assistant_msg = Message(
+                    assistant_msg = self._new_message(
                         conversation_id=conversation_id,
                         role=MessageRole.ASSISTANT,
                         content=answer_accumulator,
@@ -3360,7 +3374,7 @@ class ChatPipeline:
         # =================================================================
         # SAVE ASSISTANT MESSAGE + CITATIONS
         # =================================================================
-        assistant_msg = Message(
+        assistant_msg = self._new_message(
             conversation_id=conversation_id,
             role=MessageRole.ASSISTANT,
             content=answer_accumulator,
@@ -3420,11 +3434,21 @@ class ChatPipeline:
         try:
             from app.services.memori.auto_cognify_service import AutoCognifyService
             cognify = AutoCognifyService(self.session)
+            cognify_payload = (
+                f"User message:\n{query}\n\n"
+                f"Assistant response:\n{answer_accumulator}"
+            )
+            logger.info(
+                "Auto-cognify scheduled for conversation=%s workspace=%s user=%s",
+                conversation_id,
+                workspace_id,
+                user_id,
+            )
             asyncio.create_task(
                 self._safe_background_task(
                     cognify.cognify_message(
-                        message=answer_accumulator,
-                        role="assistant",
+                        message=cognify_payload,
+                        role="conversation",
                         conversation_id=conversation_id,
                         user_id=user_id,
                         workspace_id=workspace_id,
@@ -3433,7 +3457,7 @@ class ChatPipeline:
                 )
             )
         except Exception as e:
-            logger.debug(f"Memori extraction setup failed: {e}")
+            logger.warning(f"Memori extraction setup failed: {e}")
         
         # ⑧b Knowledge Graph Enrichment — Infer relationships from existing facts
         try:
@@ -3944,3 +3968,4 @@ class ChatPipeline:
         if prebuilt_answer:
             metadata["prebuilt_answer"] = prebuilt_answer
         return context_text, metadata
+

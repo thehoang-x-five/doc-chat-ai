@@ -2,15 +2,14 @@
  * Memory Sidebar - Displays recalled facts about the user
  */
 import { useState, useEffect } from 'react';
-import { Brain, Trash2, RefreshCw, TrendingUp, Network } from 'lucide-react';
+import { Brain, RefreshCw } from 'lucide-react';
 import { useMemori } from '@/hooks/useMemori';
 import { useI18n } from '@/lib/i18n';
-import type { MemoriFact } from '@/types/memori';
+import type { MemoriFact, MemoryType } from '@/types/memori';
 
 interface MemorySidebarProps {
   workspaceId?: string;
   entityId?: string;
-  conversationId?: string;
   currentQuery?: string;
   className?: string;
   onClose?: () => void;
@@ -19,7 +18,6 @@ interface MemorySidebarProps {
 export function MemorySidebar({
   workspaceId,
   entityId,
-  conversationId,
   currentQuery,
   className = '',
   onClose,
@@ -27,25 +25,34 @@ export function MemorySidebar({
   const { t } = useI18n();
   const { facts, stats, loading, error, listFacts, recallFacts, loadStats } = useMemori(workspaceId, entityId);
   const [autoRecall, setAutoRecall] = useState(true);
+  const [memoryFilter, setMemoryFilter] = useState<MemoryType | 'all'>('all');
+  const activeMemoryType = memoryFilter === 'all' ? undefined : memoryFilter;
+  const isRecallMode = Boolean(autoRecall && currentQuery && currentQuery.trim().length > 3);
+  const visibleFacts = facts.filter((fact) => {
+    if (memoryFilter === 'all') return true;
+    if (memoryFilter === 'study') return fact.memoryType === 'study';
+    return fact.memoryType !== 'study';
+  });
 
   // Auto-recall when query changes or load default facts on mount
   useEffect(() => {
-    if (workspaceId && entityId) {
-      if (autoRecall && currentQuery && currentQuery.trim().length > 3) {
-        recallFacts(currentQuery, 5);
-      } else if (facts.length === 0 && !loading) {
-        listFacts(10);
-      }
+    if (!workspaceId || !entityId) return;
+
+    void loadStats(activeMemoryType);
+    if (isRecallMode && currentQuery) {
+      void recallFacts(currentQuery, 8, activeMemoryType).catch(() => undefined);
+    } else {
+      void listFacts(12, 0, activeMemoryType);
     }
-  }, [workspaceId, entityId, currentQuery, autoRecall, recallFacts, listFacts]);
+  }, [workspaceId, entityId, currentQuery, isRecallMode, activeMemoryType, loadStats, recallFacts, listFacts]);
 
   const handleRefresh = () => {
-    if (currentQuery && currentQuery.trim().length > 3) {
-      recallFacts(currentQuery, 5);
+    if (isRecallMode && currentQuery) {
+      void recallFacts(currentQuery, 5, activeMemoryType).catch(() => undefined);
     } else {
-      listFacts(10);
+      void listFacts(10, 0, activeMemoryType);
     }
-    loadStats();
+    void loadStats(activeMemoryType);
   };
 
   const getScoreBadge = (score: number) => {
@@ -110,6 +117,26 @@ export function MemorySidebar({
           />
           <span>{t.memory?.autoRecall || 'Auto-recall on query'}</span>
         </label>
+
+        <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg border border-border bg-background p-1">
+          {([
+            { value: 'all' as const, label: t.memory?.all || 'Tất cả' },
+            { value: 'memory' as const, label: t.memory?.shortMemoryLabel || 'Bộ nhớ' },
+            { value: 'study' as const, label: t.memory?.studyLabel || 'Sổ tay' },
+          ]).map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setMemoryFilter(option.value)}
+              className={`rounded-md px-2 py-1.5 text-sm font-semibold transition ${memoryFilter === option.value
+                  ? 'bg-primary/15 text-primary shadow-sm'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Content */}
@@ -120,7 +147,7 @@ export function MemorySidebar({
           </div>
         )}
 
-        {loading && facts.length === 0 && (
+        {loading && visibleFacts.length === 0 && (
           <div className="flex items-center justify-center py-8">
             <svg className="h-5 w-5 animate-spin text-primary" viewBox="0 0 24 24" fill="none">
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -129,7 +156,7 @@ export function MemorySidebar({
           </div>
         )}
 
-        {!loading && facts.length === 0 && !error && (
+        {!loading && visibleFacts.length === 0 && !error && (
           <div className="text-center py-8">
             <Brain className="w-8 h-8 text-muted-foreground/50 mx-auto mb-2" />
             <p className="text-sm text-muted-foreground">
@@ -138,43 +165,52 @@ export function MemorySidebar({
           </div>
         )}
 
-        {facts.length > 0 && (
+        {visibleFacts.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between px-2 py-1">
               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                {t.memory?.recalledFacts || 'Recalled'} ({facts.length})
+                {t.memory?.recalledFacts || 'Recalled'} ({visibleFacts.length})
               </h4>
             </div>
 
-            {facts.map((fact) => (
+            {visibleFacts.map((fact) => (
               <div
                 key={fact.id}
                 className="bg-primary/5 border border-primary/10 rounded-lg p-2.5 hover:bg-primary/10 transition-colors"
               >
+                <div className="mb-1.5">
+                  <span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${fact.memoryType === 'study'
+                      ? 'border-sky-500/25 bg-sky-500/10 text-sky-600 dark:text-sky-300'
+                      : fact.sourceType === 'conversation'
+                        ? 'border-violet-500/25 bg-violet-500/10 text-violet-600 dark:text-violet-300'
+                        : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+                    }`}>
+                    {fact.memoryType === 'study'
+                      ? (t.memory?.studyNote || 'Sổ tay học tập')
+                      : fact.sourceType === 'conversation'
+                        ? (t.memory?.fromConversation || 'Từ hội thoại')
+                        : (t.memory?.longTermMemory || 'Bộ nhớ dài hạn')}
+                  </span>
+                </div>
                 <p className="text-sm mb-2 leading-relaxed">{fact.content}</p>
 
                 {/* Scores */}
-                <div className="flex items-center gap-1.5 text-xs">
-                  <span className={`px-1.5 py-0.5 rounded-full font-medium ${getScoreBadge(fact.similarity)}`}>
-                    {(fact.similarity * 100).toFixed(0)}%
-                  </span>
-                  {fact.rankScore > 0 && (
-                    <span className="text-muted-foreground">
-                      {t.memory?.rank || 'Rank'}: {fact.rankScore.toFixed(2)}
+                {isRecallMode && (
+                  <div className="flex items-center gap-1.5 text-xs">
+                    <span className={`px-1.5 py-0.5 rounded-full font-medium ${getScoreBadge(fact.similarity)}`}>
+                      {(fact.similarity * 100).toFixed(0)}%
                     </span>
-                  )}
-                </div>
+                    {fact.rankScore > 0 && (
+                      <span className="text-muted-foreground">
+                        {t.memory?.rank || 'Rank'}: {fact.rankScore.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>
         )}
-      </div>
-
-      {/* Footer */}
-      <div className="p-2 border-t border-border bg-muted/30">
-        <p className="text-xs text-muted-foreground text-center">
-          {t.memory?.poweredBy || 'Powered by semantic memory'}
-        </p>
       </div>
     </div>
   );

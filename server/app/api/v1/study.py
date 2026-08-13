@@ -1,0 +1,832 @@
+"""Study practice API: quizzes and flashcards."""
+from __future__ import annotations
+
+import base64
+import asyncio
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import re
+from urllib.parse import quote
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_current_user, get_db, resolve_workspace_id
+from app.db.models import StudyArtifact, StudyFlashcardDeck, StudyQuizSet, User, WorkspaceUser
+from app.schemas.study import (
+    CreateStudyArtifactRequest,
+    CreateFlashcardDeckRequest,
+    CreateQuizRequest,
+    FlashcardStatusRequest,
+    GenerateStudyArtifactRequest,
+    GenerateStudyArtifactVisualRequest,
+    QuizAttemptRequest,
+    SaveStudyOutputToNotebookRequest,
+    SaveStudyOutputToNotebookResponse,
+    StudyAIEditRequest,
+    StudyAIEditResponse,
+    StudyArtifactListResponse,
+    StudyArtifactProgressRequest,
+    StudyArtifactResponse,
+    StudyArtifactVisualResponse,
+    StudyFlashcardDeckResponse,
+    StudyFlashcardListResponse,
+    StudyQuizListResponse,
+    StudyQuizSetResponse,
+)
+from app.services.infrastructure.ai_providers.base_provider import (
+    ProviderException,
+    QuotaExceededException,
+    RateLimitException,
+)
+from app.services.study.study_practice_service import StudyPracticeService
+from app.services.study.study_artifact_export_service import StudyArtifactExportService
+
+router = APIRouter(prefix="/study", tags=["Study Practice"])
+
+
+def _raise_provider_http_error(exc: ProviderException) -> None:
+    """Convert provider failures into stable API errors instead of leaking a 500."""
+    if isinstance(exc, QuotaExceededException):
+        reset_match = re.search(r"reset after\s+([^\"}\n]+)", str(exc), flags=re.IGNORECASE)
+        reset_hint = f" Hạn mức dự kiến đặt lại sau {reset_match.group(1).strip()}." if reset_match else ""
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                "Mô hình đã chọn đã hết quota."
+                f"{reset_hint} Hãy chọn model khác hoặc dùng Tự động."
+            ),
+        ) from exc
+    if isinstance(exc, RateLimitException):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Mô hình đang bị giới hạn tốc độ. Vui lòng thử lại sau hoặc chọn model khác.",
+        ) from exc
+    raise HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail="Dịch vụ AI không thể xử lý yêu cầu. Hãy kiểm tra cấu hình model hoặc chọn model khác.",
+    ) from exc
+
+
+async def _ensure_workspace_access(db: AsyncSession, user_id: UUID, workspace_id: UUID) -> None:
+    result = await db.execute(
+        select(WorkspaceUser).where(
+            WorkspaceUser.workspace_id == workspace_id,
+            WorkspaceUser.user_id == user_id,
+        )
+    )
+    if result.scalar_one_or_none() is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Workspace access denied")
+
+
+@asynccontextmanager
+async def _user_ai_scope(db: AsyncSession, user: User):
+    """Scope provider routing to the current user's API keys and linked CloudCode accounts."""
+    from app.api.v1.cloudcode import _visible_cloudcode_accounts
+    from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+        current_cloudcode_account_ids,
+        get_cloudcode_manager,
+    )
+    from app.services.infrastructure.ai_providers.manager import current_user_id
+
+    manager = get_cloudcode_manager()
+    visible_accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
+    user_token = current_user_id.set(str(user.id))
+    cloudcode_token = current_cloudcode_account_ids.set(
+        frozenset(account.id for account in visible_accounts)
+    )
+    try:
+        yield
+    finally:
+        current_cloudcode_account_ids.reset(cloudcode_token)
+        current_user_id.reset(user_token)
+
+
+def _quiz_response(quiz: StudyQuizSet) -> StudyQuizSetResponse:
+    return StudyQuizSetResponse(
+        id=quiz.id,
+        workspace_id=quiz.workspace_id,
+        created_by=quiz.created_by,
+        title=quiz.title,
+        source_mode=quiz.source_mode,
+        document_ids=quiz.document_ids or [],
+        tags=quiz.tags or [],
+        questions=quiz.questions_json or [],
+        source_chunks=quiz.source_chunks_json or [],
+        best_score=quiz.best_score,
+        last_score=quiz.last_score,
+        last_total=quiz.last_total,
+        meta=quiz.meta_json or {},
+        created_at=quiz.created_at,
+        updated_at=quiz.updated_at,
+    )
+
+
+def _deck_response(deck: StudyFlashcardDeck) -> StudyFlashcardDeckResponse:
+    return StudyFlashcardDeckResponse(
+        id=deck.id,
+        workspace_id=deck.workspace_id,
+        created_by=deck.created_by,
+        title=deck.title,
+        source_mode=deck.source_mode,
+        document_ids=deck.document_ids or [],
+        tags=deck.tags or [],
+        cards=deck.cards_json or [],
+        source_chunks=deck.source_chunks_json or [],
+        meta=deck.meta_json or {},
+        created_at=deck.created_at,
+        updated_at=deck.updated_at,
+    )
+
+
+def _artifact_response(artifact: StudyArtifact) -> StudyArtifactResponse:
+    meta = dict(artifact.meta_json or {})
+    render_payload = meta.get("render_payload") or {}
+    reparsed_types = {
+        "mock_exam",
+        "faq",
+        "case_study",
+        "mind_map",
+        "canvas_board",
+        "compare_sources",
+        "annotated_reading",
+        "study_plan",
+        "audio_script",
+        "exam_outline",
+        "five_min_lesson",
+    }
+    if artifact.artifact_type in reparsed_types and int(render_payload.get("version") or 0) < 8:
+        meta["render_payload"] = StudyPracticeService._build_render_payload(
+            artifact.artifact_type,
+            artifact.title,
+            artifact.content_markdown,
+        )
+    return StudyArtifactResponse(
+        id=artifact.id,
+        workspace_id=artifact.workspace_id,
+        created_by=artifact.created_by,
+        artifact_type=artifact.artifact_type,
+        title=artifact.title,
+        content_markdown=artifact.content_markdown,
+        source_mode=artifact.source_mode,
+        document_ids=artifact.document_ids or [],
+        tags=artifact.tags or [],
+        source_chunks=artifact.source_chunks_json or [],
+        meta=meta,
+        created_at=artifact.created_at,
+        updated_at=artifact.updated_at,
+    )
+
+
+@router.get("/quizzes", response_model=StudyQuizListResponse)
+async def list_quizzes(
+    workspace_id: str = Query("default"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    service = StudyPracticeService(db)
+    quizzes = await service.list_quizzes(actual_workspace_id, current_user.id)
+    return StudyQuizListResponse(items=[_quiz_response(item) for item in quizzes], total=len(quizzes))
+
+
+@router.post("/quizzes", response_model=StudyQuizSetResponse)
+async def create_quiz(
+    payload: CreateQuizRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    service = StudyPracticeService(db)
+    try:
+        async with _user_ai_scope(db, current_user):
+            quiz = await service.create_quiz(
+                workspace_id=actual_workspace_id,
+                user_id=current_user.id,
+                title=payload.title,
+                source_text=payload.source_text,
+                topic=payload.topic,
+                instruction=payload.instruction,
+                count=payload.count,
+                document_ids=payload.document_ids,
+                tags=payload.tags,
+                model=payload.model,
+            )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ProviderException as exc:
+        _raise_provider_http_error(exc)
+    return _quiz_response(quiz)
+
+
+@router.post("/ai-edit", response_model=StudyAIEditResponse)
+async def ai_edit_study_text(
+    payload: StudyAIEditRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    try:
+        async with _user_ai_scope(db, current_user):
+            edited_text, provider, model_used = await StudyPracticeService(db).ai_edit_text(
+                instruction=payload.instruction,
+                selected_text=payload.selected_text,
+                full_text=payload.full_text,
+                mode=payload.mode,
+                model=payload.model,
+                user_id=str(current_user.id),
+            )
+    except ProviderException as exc:
+        _raise_provider_http_error(exc)
+    if not edited_text:
+        raise HTTPException(status_code=502, detail="AI did not return edited content")
+    return StudyAIEditResponse(
+        edited_text=edited_text,
+        provider=provider,
+        model_used=model_used,
+        mode=payload.mode,
+    )
+
+
+@router.get("/artifacts", response_model=StudyArtifactListResponse)
+async def list_artifacts(
+    workspace_id: str = Query("default"),
+    artifact_type: str | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    stmt = (
+        select(StudyArtifact)
+        .where(StudyArtifact.workspace_id == actual_workspace_id)
+        .where(StudyArtifact.created_by == current_user.id)
+        .order_by(StudyArtifact.created_at.desc())
+    )
+    if artifact_type:
+        stmt = stmt.where(StudyArtifact.artifact_type == artifact_type)
+    result = await db.execute(stmt)
+    artifacts = result.scalars().all()
+    return StudyArtifactListResponse(items=[_artifact_response(item) for item in artifacts], total=len(artifacts))
+
+
+@router.post("/artifacts/generate", response_model=StudyArtifactResponse)
+async def generate_artifact(
+    payload: GenerateStudyArtifactRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    try:
+        async with _user_ai_scope(db, current_user):
+            artifact = await StudyPracticeService(db).generate_artifact(
+                workspace_id=actual_workspace_id,
+                user_id=current_user.id,
+                artifact_type=payload.artifact_type,
+                title=payload.title,
+                instruction=payload.instruction,
+                source_text=payload.source_text,
+                document_ids=payload.document_ids,
+                tags=payload.tags,
+                model=payload.model,
+            )
+            if artifact.artifact_type == "five_min_lesson":
+                render_payload = dict((artifact.meta_json or {}).get("render_payload") or {})
+                lesson = render_payload.get("lesson_video") or {}
+                scenes = lesson.get("scenes") or lesson.get("slides") or []
+                try:
+                    for scene_index in range(len(scenes)):
+                        await _generate_and_persist_artifact_visual(
+                            artifact=artifact,
+                            scene_index=scene_index,
+                            model=None,
+                            db=db,
+                        )
+                    meta = dict(artifact.meta_json or {})
+                    meta["visual_status"] = "ready"
+                    meta["visual_count"] = len(scenes)
+                    artifact.meta_json = meta
+                    await db.commit()
+                    await db.refresh(artifact)
+                except Exception:
+                    await _delete_artifact_with_visuals(db, artifact)
+                    raise
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ProviderException as exc:
+        _raise_provider_http_error(exc)
+    return _artifact_response(artifact)
+
+
+@router.post("/artifacts", response_model=StudyArtifactResponse)
+async def create_artifact(
+    payload: CreateStudyArtifactRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    artifact = StudyArtifact(
+        workspace_id=actual_workspace_id,
+        created_by=current_user.id,
+        artifact_type=payload.artifact_type,
+        title=payload.title,
+        content_markdown=payload.content_markdown,
+        source_mode=payload.source_mode,
+        document_ids=payload.document_ids or [],
+        tags=payload.tags or [],
+        source_chunks_json=[chunk.model_dump(mode="json") for chunk in payload.source_chunks],
+        meta_json=payload.meta or {},
+    )
+    db.add(artifact)
+    await db.commit()
+    await db.refresh(artifact)
+    return _artifact_response(artifact)
+
+
+@router.delete("/artifacts/{artifact_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_artifact(
+    artifact_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        )
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _delete_artifact_with_visuals(db, artifact)
+
+
+async def _delete_artifact_with_visuals(db: AsyncSession, artifact: StudyArtifact) -> None:
+    visual_assets = dict((artifact.meta_json or {}).get("visual_assets") or {})
+    export_assets = dict((artifact.meta_json or {}).get("export_assets") or {})
+    if visual_assets or export_assets:
+        from app.storage.object_store import ObjectStore
+
+        store = ObjectStore()
+        for asset in [*visual_assets.values(), *export_assets.values()]:
+            key = asset.get("key") if isinstance(asset, dict) else None
+            if key:
+                try:
+                    store.delete(key)
+                except Exception:
+                    pass
+    await db.delete(artifact)
+    await db.commit()
+
+
+@router.get("/artifacts/{artifact_id}/download")
+async def download_artifact(
+    artifact_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Download an artifact in its native learning format (MP3, MP4, or Markdown)."""
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        )
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+
+    service = StudyArtifactExportService()
+    expected_extension = (
+        "mp3" if artifact.artifact_type == "audio_script"
+        else "mp4" if artifact.artifact_type == "five_min_lesson"
+        else "md"
+    )
+    meta = dict(artifact.meta_json or {})
+    export_assets = dict(meta.get("export_assets") or {})
+    cached_asset = export_assets.get(expected_extension)
+    export = None
+
+    if isinstance(cached_asset, dict) and cached_asset.get("key"):
+        try:
+            data = await asyncio.to_thread(service.store.download, cached_asset["key"])
+            media_type = str(cached_asset.get("content_type") or "application/octet-stream")
+        except Exception:
+            cached_asset = None
+
+    if not cached_asset:
+        try:
+            export = await service.render(artifact)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Không thể xuất học liệu: {exc}") from exc
+        data = export.data
+        media_type = export.media_type
+        key = service.cache_key(artifact, export.extension)
+        await asyncio.to_thread(service.store.upload, key, data, media_type)
+        export_assets[export.extension] = {
+            "key": key,
+            "content_type": media_type,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        meta["export_assets"] = export_assets
+        artifact.meta_json = meta
+        await db.commit()
+        expected_extension = export.extension
+
+    safe_title = re.sub(r"[^A-Za-z0-9_-]+", "-", artifact.title or "study-artifact").strip("-")
+    fallback_name = f"{safe_title or 'study-artifact'}.{expected_extension}"
+    unicode_name = f"{artifact.title or 'Học liệu'}.{expected_extension}"
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{fallback_name}"; filename*=UTF-8\'\'{quote(unicode_name)}'
+            ),
+            "Cache-Control": "private, max-age=3600",
+        },
+    )
+
+
+async def _generate_and_persist_artifact_visual(
+    *,
+    artifact: StudyArtifact,
+    scene_index: int,
+    model: str | None,
+    db: AsyncSession,
+) -> StudyArtifactVisualResponse:
+    """Generate one lesson scene while preserving the artifact's visual manifest."""
+    if artifact.artifact_type != "five_min_lesson":
+        raise HTTPException(status_code=422, detail="Visual generation is only available for five-minute lessons")
+
+    meta = dict(artifact.meta_json or {})
+    render_payload = meta.get("render_payload") or {}
+    if int(render_payload.get("version") or 0) < 8:
+        render_payload = StudyPracticeService._build_render_payload(
+            artifact.artifact_type,
+            artifact.title,
+            artifact.content_markdown,
+        )
+        meta["render_payload"] = render_payload
+    lesson = render_payload.get("lesson_video") or {}
+    scenes = lesson.get("scenes") or lesson.get("slides") or []
+    if scene_index < 0 or scene_index >= len(scenes):
+        raise HTTPException(status_code=422, detail="Invalid lesson scene")
+
+    scene = scenes[scene_index]
+    title = str(scene.get("title") or artifact.title).strip()
+    message = str(scene.get("message") or "").strip()
+    visual_cue = str(scene.get("visual_cue") or "").strip()
+    image_prompt = (
+        "Create a polished 16:9 anime educational illustration for a personal learning video. "
+        "Use clean cinematic cel shading, expressive adult characters, a coherent blue-cyan visual identity, "
+        "clear subject hierarchy, and accurate educational objects. Fill the complete frame with the illustration. "
+        "Do not draw any words, letters, numbers, logos, watermarks, UI, captions, or speech bubbles. "
+        "Keep the same friendly young adult instructor character across the lesson: dark hair, navy jacket, "
+        "professional and approachable. "
+        f"Lesson topic: {artifact.title}. Scene: {title}. Key message: {message}. "
+        f"Visual direction: {visual_cue or 'Show the concept through a concrete visual metaphor and learning context.'}"
+    )
+
+    from app.services.generation.image_generation_service import get_image_generation_service
+    from app.storage.object_store import ObjectStore
+
+    generated = await get_image_generation_service().generate(
+        prompt=image_prompt,
+        num_images=1,
+        aspect_ratio="16:9",
+        negative_prompt="text, typography, caption, watermark, logo, distorted face, extra fingers, low quality",
+        model=model,
+    )
+    if not generated.success or not generated.images:
+        raise HTTPException(status_code=502, detail=generated.error or "Image model did not return an illustration")
+
+    encoded = generated.images[0]
+    if encoded.startswith("data:"):
+        encoded = encoded.split(",", 1)[-1]
+    try:
+        image_bytes = base64.b64decode(encoded, validate=True)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Image model returned invalid image data") from exc
+    if image_bytes.startswith(b"\xff\xd8\xff"):
+        extension, content_type = "jpg", "image/jpeg"
+    elif image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP":
+        extension, content_type = "webp", "image/webp"
+    else:
+        extension, content_type = "png", "image/png"
+
+    key = f"study-artifacts/{artifact.created_by}/{artifact.id}/scene-{scene_index}.{extension}"
+    ObjectStore().upload(key, image_bytes, content_type)
+    visual_assets = dict(meta.get("visual_assets") or {})
+    previous_asset = visual_assets.get(str(scene_index))
+    if isinstance(previous_asset, dict) and previous_asset.get("key") != key:
+        try:
+            ObjectStore().delete(previous_asset["key"])
+        except Exception:
+            pass
+    visual_assets[str(scene_index)] = {
+        "key": key,
+        "content_type": content_type,
+        "provider": generated.provider,
+        "model": generated.model,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    meta["visual_assets"] = visual_assets
+    artifact.meta_json = meta
+    await db.commit()
+    return StudyArtifactVisualResponse(
+        scene_index=scene_index,
+        provider=generated.provider,
+        model=generated.model,
+        image_path=f"/api/v1/study/artifacts/{artifact.id}/visuals/{scene_index}",
+    )
+
+
+@router.post(
+    "/artifacts/{artifact_id}/visuals/{scene_index}",
+    response_model=StudyArtifactVisualResponse,
+)
+async def generate_artifact_visual(
+    artifact_id: UUID,
+    scene_index: int,
+    payload: GenerateStudyArtifactVisualRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Generate and persist one 16:9 anime illustration for a lesson scene."""
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        )
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    async with _user_ai_scope(db, current_user):
+        return await _generate_and_persist_artifact_visual(
+            artifact=artifact,
+            scene_index=scene_index,
+            model=payload.model,
+            db=db,
+        )
+
+
+@router.get("/artifacts/{artifact_id}/visuals/{scene_index}")
+async def get_artifact_visual(
+    artifact_id: UUID,
+    scene_index: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        )
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    asset = dict((artifact.meta_json or {}).get("visual_assets") or {}).get(str(scene_index))
+    if not isinstance(asset, dict) or not asset.get("key"):
+        raise HTTPException(status_code=404, detail="Lesson scene illustration not found")
+
+    from app.storage.object_store import ObjectStore
+
+    try:
+        image_bytes = ObjectStore().download(asset["key"])
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail="Lesson scene illustration is unavailable") from exc
+    return Response(
+        content=image_bytes,
+        media_type=asset.get("content_type") or "image/png",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
+
+
+@router.patch("/artifacts/{artifact_id}/progress", response_model=StudyArtifactResponse)
+async def update_artifact_progress(
+    artifact_id: UUID,
+    payload: StudyArtifactProgressRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        )
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    meta = dict(artifact.meta_json or {})
+    meta["learning_progress"] = payload.progress
+    meta["progress_updated_at"] = datetime.now(timezone.utc).isoformat()
+    artifact.meta_json = meta
+    await db.commit()
+    await db.refresh(artifact)
+    return _artifact_response(artifact)
+
+
+@router.post("/outputs/notebook", response_model=SaveStudyOutputToNotebookResponse)
+async def save_output_to_notebook(
+    payload: SaveStudyOutputToNotebookRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    model_by_kind = {
+        "artifact": StudyArtifact,
+        "quiz": StudyQuizSet,
+        "flashcards": StudyFlashcardDeck,
+    }
+    output_model = model_by_kind[payload.output_kind]
+    result = await db.execute(
+        select(output_model).where(
+            output_model.id == payload.output_id,
+            output_model.workspace_id == actual_workspace_id,
+            output_model.created_by == current_user.id,
+        )
+    )
+    output = result.scalar_one_or_none()
+    if not output:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Study output not found")
+
+    meta = dict(output.meta_json or {})
+    if meta.get("notebook_saved"):
+        return SaveStudyOutputToNotebookResponse(saved=True, already_saved=True)
+
+    from app.services.memori.manager_service import MemoriManager
+    from app.services.memori.models import MemoriConfig
+
+    manager = MemoriManager(
+        db,
+        MemoriConfig(entity_id=str(current_user.id), workspace_id=actual_workspace_id),
+    )
+    async with _user_ai_scope(db, current_user):
+        await manager.add_facts(
+            entity_id=str(current_user.id),
+            facts=[f"# {payload.title}\n\n{payload.content}"],
+            importance_score=6,
+            memory_type="study",
+            source_type="study_artifact",
+        )
+    meta["notebook_saved"] = True
+    output.meta_json = meta
+    await db.commit()
+    return SaveStudyOutputToNotebookResponse(saved=True, already_saved=False)
+
+
+@router.get("/quizzes/{quiz_id}", response_model=StudyQuizSetResponse)
+async def get_quiz(
+    quiz_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    quiz = await StudyPracticeService(db).get_quiz(quiz_id, current_user.id)
+    if not quiz:
+        raise HTTPException(status_code=404, detail="Quiz not found")
+    return _quiz_response(quiz)
+
+
+@router.patch("/quizzes/{quiz_id}/attempt", response_model=StudyQuizSetResponse)
+async def record_quiz_attempt(
+    quiz_id: UUID,
+    payload: QuizAttemptRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyPracticeService(db)
+    quiz = await service.get_quiz(quiz_id, current_user.id)
+    if not quiz:
+        raise HTTPException(status_code=404, detail="Quiz not found")
+    quiz = await service.record_quiz_attempt(
+        quiz,
+        payload.score,
+        payload.total,
+        payload.duration_seconds,
+    )
+    return _quiz_response(quiz)
+
+
+@router.delete("/quizzes/{quiz_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_quiz(
+    quiz_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyPracticeService(db)
+    quiz = await service.get_quiz(quiz_id, current_user.id)
+    if not quiz:
+        raise HTTPException(status_code=404, detail="Quiz not found")
+    await service.delete_quiz(quiz)
+
+
+@router.get("/flashcards", response_model=StudyFlashcardListResponse)
+async def list_flashcards(
+    workspace_id: str = Query("default"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    service = StudyPracticeService(db)
+    decks = await service.list_flashcards(actual_workspace_id, current_user.id)
+    return StudyFlashcardListResponse(items=[_deck_response(item) for item in decks], total=len(decks))
+
+
+@router.post("/flashcards", response_model=StudyFlashcardDeckResponse)
+async def create_flashcards(
+    payload: CreateFlashcardDeckRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    service = StudyPracticeService(db)
+    try:
+        async with _user_ai_scope(db, current_user):
+            deck = await service.create_flashcards(
+                workspace_id=actual_workspace_id,
+                user_id=current_user.id,
+                title=payload.title,
+                source_text=payload.source_text,
+                topic=payload.topic,
+                instruction=payload.instruction,
+                count=payload.count,
+                document_ids=payload.document_ids,
+                tags=payload.tags,
+                model=payload.model,
+            )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except ProviderException as exc:
+        _raise_provider_http_error(exc)
+    return _deck_response(deck)
+
+
+@router.get("/flashcards/{deck_id}", response_model=StudyFlashcardDeckResponse)
+async def get_flashcards(
+    deck_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    deck = await StudyPracticeService(db).get_flashcards(deck_id, current_user.id)
+    if not deck:
+        raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    return _deck_response(deck)
+
+
+@router.patch("/flashcards/{deck_id}/cards/{card_id}", response_model=StudyFlashcardDeckResponse)
+async def update_flashcard_status(
+    deck_id: UUID,
+    card_id: str,
+    payload: FlashcardStatusRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyPracticeService(db)
+    deck = await service.get_flashcards(deck_id, current_user.id)
+    if not deck:
+        raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    deck = await service.update_flashcard_status(deck, card_id, payload.status)
+    return _deck_response(deck)
+
+
+@router.patch("/flashcards/{deck_id}/reset", response_model=StudyFlashcardDeckResponse)
+async def reset_flashcards(
+    deck_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyPracticeService(db)
+    deck = await service.get_flashcards(deck_id, current_user.id)
+    if not deck:
+        raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    deck = await service.reset_flashcards(deck)
+    return _deck_response(deck)
+
+
+@router.delete("/flashcards/{deck_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_flashcards(
+    deck_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyPracticeService(db)
+    deck = await service.get_flashcards(deck_id, current_user.id)
+    if not deck:
+        raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    await service.delete_flashcards(deck)

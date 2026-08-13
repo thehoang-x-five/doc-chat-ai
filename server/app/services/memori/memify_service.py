@@ -57,15 +57,20 @@ class MemifyService:
     def __init__(self, session: AsyncSession):
         self.session = session
         self._memori_manager = None
+        self._memori_manager_workspace = None
         self._ai_provider = None
     
-    async def _get_memori_manager(self):
+    async def _get_memori_manager(self, workspace_id: Optional[UUID] = None):
         """Lazy load MemoriManager."""
-        if self._memori_manager is None:
+        if (
+            self._memori_manager is None
+            or self._memori_manager_workspace != workspace_id
+        ):
             try:
                 from app.services.memori import MemoriManager, MemoriConfig
-                config = MemoriConfig()
+                config = MemoriConfig(workspace_id=workspace_id)
                 self._memori_manager = MemoriManager(self.session, config)
+                self._memori_manager_workspace = workspace_id
             except ImportError as e:
                 logger.warning(f"MemoriManager not available: {e}")
         return self._memori_manager
@@ -108,17 +113,23 @@ class MemifyService:
         try:
             # Step 1: Infer relationships
             if run_inference:
-                inference_result = await self._infer_relationships(entity_id)
+                inference_result = await self._infer_relationships(
+                    entity_id, workspace_id
+                )
                 result.new_triples += inference_result
             
             # Step 2: Create summaries
             if run_summary:
-                summary_result = await self._create_fact_summaries(entity_id)
+                summary_result = await self._create_fact_summaries(
+                    entity_id, workspace_id
+                )
                 result.summary_facts += summary_result
             
             # Step 3: Merge duplicates
             if run_merge:
-                merge_result = await self._merge_duplicate_entities(entity_id)
+                merge_result = await self._merge_duplicate_entities(
+                    entity_id, workspace_id
+                )
                 result.merged_entities += merge_result
             
             logger.info(
@@ -132,7 +143,11 @@ class MemifyService:
         
         return result
     
-    async def _infer_relationships(self, entity_id: str) -> int:
+    async def _infer_relationships(
+        self,
+        entity_id: str,
+        workspace_id: Optional[UUID] = None,
+    ) -> int:
         """
         Infer new relationships from existing triples.
         
@@ -150,6 +165,8 @@ class MemifyService:
             stmt = select(SemanticTriple).join(MemoriEntity).where(
                 MemoriEntity.external_id == entity_id
             )
+            if workspace_id is not None:
+                stmt = stmt.where(MemoriEntity.workspace_id == workspace_id)
             result = await self.session.execute(stmt)
             triples = result.scalars().all()
             
@@ -185,7 +202,7 @@ class MemifyService:
                                 "object": o2,
                             }
                             
-                            memori = await self._get_memori_manager()
+                            memori = await self._get_memori_manager(workspace_id)
                             if memori:
                                 await memori.add_semantic_triples(
                                     entity_id=entity_id,
@@ -210,7 +227,7 @@ class MemifyService:
                             "object": s,
                         }
                         
-                        memori = await self._get_memori_manager()
+                        memori = await self._get_memori_manager(workspace_id)
                         if memori:
                             await memori.add_semantic_triples(
                                 entity_id=entity_id,
@@ -225,7 +242,11 @@ class MemifyService:
         
         return new_triples
     
-    async def _create_fact_summaries(self, entity_id: str) -> int:
+    async def _create_fact_summaries(
+        self,
+        entity_id: str,
+        workspace_id: Optional[UUID] = None,
+    ) -> int:
         """
         Create summary facts from clusters of related facts.
         Uses LLM to synthesize multiple facts into higher-level insights.
@@ -239,6 +260,8 @@ class MemifyService:
             stmt = select(MemoriEntityFact).join(MemoriEntity).where(
                 MemoriEntity.external_id == entity_id
             ).order_by(MemoriEntityFact.created_at.desc()).limit(50)
+            if workspace_id is not None:
+                stmt = stmt.where(MemoriEntity.workspace_id == workspace_id)
             
             result = await self.session.execute(stmt)
             facts = result.scalars().all()
@@ -272,14 +295,14 @@ class MemifyService:
                     clusters["relationships"].append(f.content)
             
             # Create summaries for clusters with 3+ facts
-            memori = await self._get_memori_manager()
+            memori = await self._get_memori_manager(workspace_id)
             if not memori:
                 return 0
             
             for category, fact_list in clusters.items():
                 if len(fact_list) >= 3:
                     # Create summary using LLM or simple concatenation
-                    summary = await self._generate_summary(fact_list, category)
+                    summary = await self._generate_summary(fact_list, category, entity_id)
                     
                     if summary:
                         await memori.add_facts(
@@ -296,7 +319,12 @@ class MemifyService:
         
         return summaries_created
     
-    async def _generate_summary(self, facts: List[str], category: str) -> Optional[str]:
+    async def _generate_summary(
+        self,
+        facts: List[str],
+        category: str,
+        user_id: str,
+    ) -> Optional[str]:
         """Generate a summary of facts using LLM or heuristics."""
         try:
             ai = await self._get_ai_provider()
@@ -313,7 +341,7 @@ Write a single sentence summary:"""
 
             response, _provider, _model = await ai.generate_completion([
                 {"role": "user", "content": prompt}
-            ], max_tokens=200, temperature=0.2)
+            ], max_tokens=200, temperature=0.2, user_id=user_id)
             
             return response.strip()
             
@@ -321,7 +349,11 @@ Write a single sentence summary:"""
             logger.debug(f"LLM summary failed: {e}")
             return f"{category.title()} context: " + "; ".join(facts[:3])
     
-    async def _merge_duplicate_entities(self, entity_id: str) -> int:
+    async def _merge_duplicate_entities(
+        self,
+        entity_id: str,
+        workspace_id: Optional[UUID] = None,
+    ) -> int:
         """
         Detect and merge duplicate entities based on similarity.
         """
@@ -332,6 +364,10 @@ Write a single sentence summary:"""
             
             # Get entity
             stmt = select(MemoriEntity).where(MemoriEntity.external_id == entity_id)
+            if workspace_id is None:
+                stmt = stmt.where(MemoriEntity.workspace_id.is_(None))
+            else:
+                stmt = stmt.where(MemoriEntity.workspace_id == workspace_id)
             result = await self.session.execute(stmt)
             entity = result.scalar_one_or_none()
             
@@ -344,11 +380,17 @@ Write a single sentence summary:"""
                     MemoriEntity.name == entity.name,
                     MemoriEntity.external_id != entity_id,
                 )
+                if workspace_id is None:
+                    dup_stmt = dup_stmt.where(MemoriEntity.workspace_id.is_(None))
+                else:
+                    dup_stmt = dup_stmt.where(
+                        MemoriEntity.workspace_id == workspace_id
+                    )
                 dup_result = await self.session.execute(dup_stmt)
                 duplicates = dup_result.scalars().all()
                 
                 # Merge facts from duplicates to main entity
-                memori = await self._get_memori_manager()
+                memori = await self._get_memori_manager(workspace_id)
                 if memori and duplicates:
                     for dup in duplicates:
                         # Transfer facts (simplified - full implementation would be more complex)

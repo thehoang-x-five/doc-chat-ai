@@ -108,7 +108,7 @@ export function VoiceMicButton({
       {error && !isRecording && !isTranscribing && (
         <div
           onClick={clearError}
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded-lg bg-destructive/90 hover:bg-destructive text-destructive-foreground text-[10px] whitespace-nowrap shadow-lg z-[9999] cursor-pointer transition-colors duration-200 select-none"
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 rounded-lg bg-destructive/90 hover:bg-destructive text-destructive-foreground text-xs font-medium whitespace-nowrap shadow-lg z-[9999] cursor-pointer transition-colors duration-200 select-none"
           title="Bấm để đóng"
         >
           {error}

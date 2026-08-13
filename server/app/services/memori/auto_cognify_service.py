@@ -90,7 +90,7 @@ class AutoCognifyService:
         
         try:
             # 1. Extract facts từ message
-            facts = await self._extract_facts(message, role)
+            facts = await self._extract_facts(message, role, str(user_id))
             result["facts"] = len(facts)
             
             if not facts:
@@ -111,6 +111,8 @@ class AutoCognifyService:
                     conversation_id=conversation_id,
                     importance_scores=importance_scores,
                     extract_triples=True,  # Auto extract triples
+                    memory_type="memory",
+                    source_type="conversation",
                 )
                 
                 logger.info(f"✅ Auto-cognify: Saved {len(facts)} facts for user {entity_id}")
@@ -123,7 +125,7 @@ class AutoCognifyService:
         
         return result
     
-    async def _extract_facts(self, message: str, role: str) -> List[str]:
+    async def _extract_facts(self, message: str, role: str, user_id: str) -> List[str]:
         """
         Trích xuất facts quan trọng từ message.
         Sử dụng LLM hoặc rule-based extraction.
@@ -136,14 +138,14 @@ class AutoCognifyService:
             List các facts đã trích xuất
         """
         # Thử LLM extraction trước
-        llm_facts = await self._extract_facts_with_llm(message, role)
+        llm_facts = await self._extract_facts_with_llm(message, role, user_id)
         if llm_facts:
             return llm_facts
         
         # Fallback: Rule-based extraction
         return self._extract_facts_rule_based(message, role)
     
-    async def _extract_facts_with_llm(self, message: str, role: str) -> List[str]:
+    async def _extract_facts_with_llm(self, message: str, role: str, user_id: str) -> List[str]:
         """Sử dụng LLM để extract facts."""
         try:
             ai = await self._get_ai_provider()
@@ -166,7 +168,7 @@ If no important facts found, return: []"""
             response, _provider, _model = await ai.generate_completion([
                 {"role": "system", "content": "You extract facts from messages. Return only JSON array."},
                 {"role": "user", "content": prompt}
-            ], max_tokens=500, temperature=0.1)
+            ], max_tokens=500, temperature=0.1, user_id=user_id)
             
             # Parse JSON response
             import json

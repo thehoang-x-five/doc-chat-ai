@@ -244,23 +244,23 @@ class APIKeyManager:
     
     def _get_user_keys_for_request(self, provider: str) -> tuple[Optional[str], List[str]]:
         """Return current request user id and API keys configured from the UI."""
+        user_id = None
         try:
             from app.services.infrastructure.ai_providers.manager import current_user_id
-            from app.api.v1.apikeys import _user_api_keys
+            from app.api.v1.apikeys import get_user_api_key
 
             user_id = current_user_id.get()
             if not user_id:
                 return None, []
 
-            key_info = _user_api_keys.get(str(user_id), {}).get(provider, {})
-            raw_key = key_info.get("api_key")
+            raw_key = get_user_api_key(str(user_id), provider)
             if not raw_key:
                 return str(user_id), []
 
             return str(user_id), self._parse_keys(raw_key)
         except Exception as exc:
             logger.error(f"Unable to read request API keys for {provider}: {exc}")
-            return None, []
+            return (str(user_id) if user_id else None), []
 
     def get_key(self, provider: str, prefer_high_quota: bool = True) -> Optional[str]:
         """
@@ -284,6 +284,13 @@ class APIKeyManager:
             key = request_keys[start_index % len(request_keys)]
             self._current_index[request_index_key] = (start_index + 1) % len(request_keys)
             return key
+        if user_id:
+            logger.warning(
+                "Provider %s requires a validated UI API key for user %s; env keys are ignored",
+                provider,
+                user_id,
+            )
+            return None
 
         if provider not in self._keys:
             return None

@@ -288,6 +288,7 @@ class ConversationService:
         self,
         conversation_id: UUID,
         content: str,
+        created_by: Optional[UUID] = None,
     ) -> Message:
         """
         Thêm tin nhắn người dùng vào cuộc trò chuyện.
@@ -304,6 +305,7 @@ class ConversationService:
                 conversation_id=conversation_id,
                 role=MessageRole.USER,
                 content=content,
+                created_by=created_by,
             )
             self.session.add(message)
             
@@ -349,6 +351,7 @@ class ConversationService:
         best_retrieval_score: float = 0.0,
         fallback_used: bool = False,
         citations_data: Optional[list] = None,
+        created_by: Optional[UUID] = None,
     ) -> Message:
         """
         Thêm tin nhắn trợ lý (assistant) với metadata.
@@ -382,6 +385,7 @@ class ConversationService:
                 policy_mode=policy_mode,
                 best_retrieval_score=best_retrieval_score,
                 fallback_used=fallback_used,
+                created_by=created_by,
             )
             self.session.add(message)
             await self.session.flush()  # Lấy message ID

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Copy, Check, ThumbsUp, ThumbsDown, AlertTriangle, Loader2, Pencil } from 'lucide-react';
 import type { Citation } from '@/lib/api';
 import { useCitations } from '@/lib/hooks/useCitations';
@@ -31,12 +31,6 @@ export function CitationNote({ messageId, citations: initialCitations, model, la
   const hasInternalSources = internalSources.length > 0;
   const hasAnyInfo = hasInternalSources || model || latencyMs !== undefined;
 
-  // Logic to determine if we should show a "Load Sources" button
-  // 1. Must not already have sources
-  // 2. Must have a valid messageId (UUID format, not timestamp)
-  // 3. Not in modes that don't use RAG
-  // 4. Not currently loading
-  // 5. Content must be long enough to likely have sources (e.g. > 50 chars)
   const isUUID = messageId ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(messageId) : false;
   const noSourceModes = ['llm_only', 'intent_direct', 'greeting', 'chitchat', 'direct'];
   const canLoadCitations = !hasInternalSources && messageId && isUUID && !noSourceModes.includes(mode || '') && !isLoading && contentLength > 50;
@@ -59,6 +53,7 @@ export function CitationNote({ messageId, citations: initialCitations, model, la
       {/* Lazy Load Button */}
       {canLoadCitations && !isExpanded && (
         <button
+          type="button"
           onClick={() => setIsExpanded(true)}
           className="flex items-center gap-1.5 text-[11px] text-primary/80 hover:text-primary hover:underline transition-all"
         >
@@ -88,6 +83,7 @@ export function CitationNote({ messageId, citations: initialCitations, model, la
             ))}
               {!showAllSources && internalSources.length > 3 && (
                 <button
+                  type="button"
                   onClick={() => setShowAllSources(true)}
                   className="ml-1 opacity-70 hover:opacity-100 underline transition-opacity"
                 >
@@ -96,6 +92,7 @@ export function CitationNote({ messageId, citations: initialCitations, model, la
               )}
               {showAllSources && internalSources.length > 3 && (
                 <button
+                  type="button"
                   onClick={() => setShowAllSources(false)}
                   className="ml-1 opacity-60 hover:opacity-100 underline transition-opacity"
                 >
@@ -157,19 +154,19 @@ export function MessageActions({ content, role, onEdit }: MessageActionsProps) {
     <div className={`absolute ${role === 'user' ? 'left-2' : 'right-2'} top-0 z-10 flex -translate-y-1/2 gap-1 opacity-0 transition-all group-hover:opacity-100`}>
       {role === 'user' && onEdit ? (
         <button
+          type="button"
           onClick={onEdit}
           className="rounded-full border border-border/50 bg-background/50 p-1.5 shadow-sm backdrop-blur-md transition hover:bg-background/80"
           title="Sửa và tạo lại"
-          type="button"
         >
           <Pencil className="h-3.5 w-3.5" />
         </button>
       ) : null}
       <button
+        type="button"
         onClick={handleCopy}
         className="rounded-full border border-border/50 bg-background/50 p-1.5 shadow-sm backdrop-blur-md transition hover:bg-background/80"
         title="Sao chép"
-        type="button"
       >
         {copied ? (
           <Check className="h-3.5 w-3.5 text-green-600" />
@@ -184,8 +181,6 @@ export function MessageActions({ content, role, onEdit }: MessageActionsProps) {
 // =============================================================================
 // FEEDBACK BUTTONS - Like/Dislike for assistant messages
 // =============================================================================
-
-// Icons imported at top of file
 
 interface FeedbackButtonsProps {
   messageId: string;
@@ -203,6 +198,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
   // Report Modal State
   const [selectedIssue, setSelectedIssue] = useState('hallucination');
   const [showIssueDropdown, setShowIssueDropdown] = useState(false);
+  const [reportDescription, setReportDescription] = useState('');
 
   const issueOptions = [
     { value: 'hallucination', label: 'Thông tin sai lệch (Hallucination)' },
@@ -214,7 +210,6 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
 
   const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-  // ... (handleFeedback and handleReport same as before) ...
   const handleFeedback = async (type: 'like' | 'dislike') => {
     if (isLoading || feedback === type) return;
     setIsLoading(true);
@@ -228,7 +223,11 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
         setFeedback(type);
         onFeedback?.(type);
       }
-    } catch (err) { console.error('Feedback error:', err); } finally { setIsLoading(false); }
+    } catch (err) {
+      console.error('Feedback error:', err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleReport = async (issueType: string, description: string) => {
@@ -238,12 +237,22 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message_id: messageId, conversation_id: conversationId,
-          issue_type: issueType, description: description,
+          message_id: messageId,
+          conversation_id: conversationId,
+          issue_type: issueType,
+          description: description,
         }),
       });
-      if (response.ok) { setShowReportModal(false); onFeedback?.('report'); }
-    } catch (err) { console.error('Report error:', err); } finally { setIsLoading(false); }
+      if (response.ok) {
+        setShowReportModal(false);
+        setReportDescription('');
+        onFeedback?.('report');
+      }
+    } catch (err) {
+      console.error('Report error:', err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -252,33 +261,66 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
       setCopied(true);
       onFeedback?.('copy');
       setTimeout(() => setCopied(false), 2000);
-    } catch (err) { console.error('Failed to copy:', err); }
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
   };
 
   return (
     <div className="flex items-center gap-1 mt-0">
-      {/* ... Buttons ... */}
-      <button onClick={() => handleFeedback('like')} disabled={isLoading} className={`p-1.5 rounded-lg transition-all ${feedback === 'like' ? 'bg-green-100 text-green-600 dark:bg-green-900/30' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`} title="Hữu ích"><ThumbsUp className="h-3.5 w-3.5" /></button>
-      <button onClick={() => handleFeedback('dislike')} disabled={isLoading} className={`p-1.5 rounded-lg transition-all ${feedback === 'dislike' ? 'bg-red-100 text-red-600 dark:bg-red-900/30' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`} title="Không hữu ích"><ThumbsDown className="h-3.5 w-3.5" /></button>
-      <button onClick={() => setShowReportModal(true)} disabled={isLoading} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-yellow-600 transition-all" title="Báo cáo vấn đề"><AlertTriangle className="h-3.5 w-3.5" /></button>
-      <button onClick={handleCopy} className={`p-1.5 rounded-lg transition-all ${copied ? 'bg-green-100 text-green-600 dark:bg-green-900/30' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`} title="Sao chép">{copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}</button>
+      <button
+        type="button"
+        onClick={() => handleFeedback('like')}
+        disabled={isLoading}
+        className={`p-1.5 rounded-lg transition-all ${feedback === 'like' ? 'bg-green-100 text-green-600 dark:bg-green-900/30' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
+        title="Hữu ích"
+      >
+        <ThumbsUp className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => handleFeedback('dislike')}
+        disabled={isLoading}
+        className={`p-1.5 rounded-lg transition-all ${feedback === 'dislike' ? 'bg-red-100 text-red-600 dark:bg-red-900/30' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
+        title="Không hữu ích"
+      >
+        <ThumbsDown className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setShowReportModal(true)}
+        disabled={isLoading}
+        className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-yellow-600 transition-all"
+        title="Báo cáo vấn đề"
+      >
+        <AlertTriangle className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={handleCopy}
+        className={`p-1.5 rounded-lg transition-all ${copied ? 'bg-green-100 text-green-600 dark:bg-green-900/30' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}
+        title="Sao chép"
+      >
+        {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+      </button>
 
       {/* Report Modal */}
       {showReportModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-background rounded-xl p-4 max-w-sm w-full shadow-2xl border border-border animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="font-medium text-sm mb-3 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-yellow-500" />
+          <div className="bg-background rounded-xl p-5 max-w-sm w-full shadow-2xl border border-border animate-in fade-in zoom-in-95 duration-200">
+            <h3 className="font-bold text-base mb-3 flex items-center gap-2 text-foreground">
+              <AlertTriangle className="h-5 w-5 text-yellow-500" />
               Báo cáo vấn đề
             </h3>
 
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Loại vấn đề</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Loại vấn đề</label>
                 <div className="relative">
                   <button
+                    type="button"
                     onClick={() => setShowIssueDropdown(!showIssueDropdown)}
-                    className="flex w-full items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-sm transition hover:bg-muted/50"
+                    className="flex w-full items-center justify-between rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-medium transition hover:bg-muted/50 text-foreground"
                   >
                     <span>{issueOptions.find(o => o.value === selectedIssue)?.label}</span>
                     <svg className={`h-4 w-4 text-muted-foreground transition-transform ${showIssueDropdown ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -289,14 +331,21 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
                   {showIssueDropdown && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setShowIssueDropdown(false)} />
-                      <div className="absolute top-full left-0 right-0 z-20 mt-1 rounded-lg border border-border bg-background shadow-lg overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+                      <div className="absolute top-full left-0 right-0 z-20 mt-1 rounded-lg border border-border bg-background shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 p-1 space-y-0.5">
                         {issueOptions.map(option => (
                           <button
                             key={option.value}
-                            onClick={() => { setSelectedIssue(option.value); setShowIssueDropdown(false); }}
-                            className={`w-full px-3 py-2 text-sm text-left hover:bg-muted transition-colors ${selectedIssue === option.value ? 'bg-primary/10 text-primary font-medium' : ''}`}
+                            type="button"
+                            onClick={() => {
+                              setSelectedIssue(option.value);
+                              setShowIssueDropdown(false);
+                            }}
+                            className={`w-full px-3 py-2.5 text-sm text-left rounded-md transition-colors flex items-center justify-between ${
+                              selectedIssue === option.value ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-muted text-foreground font-medium'
+                            }`}
                           >
-                            {option.label}
+                            <span>{option.label}</span>
+                            {selectedIssue === option.value && <Check className="h-4 w-4 text-primary" />}
                           </button>
                         ))}
                       </div>
@@ -306,22 +355,35 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
               </div>
 
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Mô tả chi tiết</label>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Mô tả chi tiết</label>
                 <textarea
-                  id="description"
+                  value={reportDescription}
+                  onChange={(e) => setReportDescription(e.target.value)}
                   placeholder="Vui lòng mô tả chi tiết vấn đề..."
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary h-24 resize-none transition-all placeholder:text-muted-foreground/50"
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:ring-1 focus:ring-primary h-24 resize-none transition-all placeholder:text-muted-foreground/50 text-foreground"
                 />
               </div>
 
               <div className="flex gap-2 pt-1">
-                <button onClick={() => setShowReportModal(false)} className="flex-1 py-1.5 rounded-lg border border-border text-sm hover:bg-muted transition-colors text-muted-foreground hover:text-foreground">Hủy</button>
                 <button
+                  type="button"
                   onClick={() => {
-                    const description = (document.getElementById('description') as HTMLTextAreaElement)?.value;
-                    if (description) handleReport(selectedIssue, description);
+                    setShowReportModal(false);
+                    setReportDescription('');
                   }}
-                  className="flex-1 py-1.5 rounded-lg bg-primary text-primary-foreground text-sm hover:bg-primary/90 transition-colors shadow-sm"
+                  className="flex-1 py-2 rounded-lg border border-border text-sm font-semibold hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (reportDescription.trim()) {
+                      handleReport(selectedIssue, reportDescription.trim());
+                    }
+                  }}
+                  disabled={!reportDescription.trim() || isLoading}
+                  className="flex-1 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors shadow-sm"
                 >
                   Gửi báo cáo
                 </button>

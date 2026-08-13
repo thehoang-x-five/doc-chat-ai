@@ -66,14 +66,19 @@ class GraphSearchService:
     def __init__(self, session: AsyncSession):
         self.session = session
         self._memori_recall = None
+        self._memori_recall_workspace = None
     
-    async def _get_memori_recall(self):
+    async def _get_memori_recall(self, workspace_id: Optional[UUID] = None):
         """Lazy load MemoriRecall service."""
-        if self._memori_recall is None:
+        if (
+            self._memori_recall is None
+            or self._memori_recall_workspace != workspace_id
+        ):
             try:
                 from app.services.memori.recall_service import MemoriRecall, MemoriConfig
-                config = MemoriConfig()
+                config = MemoriConfig(workspace_id=workspace_id)
                 self._memori_recall = MemoriRecall(self.session, config)
+                self._memori_recall_workspace = workspace_id
             except ImportError as e:
                 logger.warning(f"MemoriRecall not available: {e}")
         return self._memori_recall
@@ -160,7 +165,7 @@ class GraphSearchService:
     ) -> List[SearchResult]:
         """Vector similarity search using existing MemoriRecall."""
         try:
-            recall = await self._get_memori_recall()
+            recall = await self._get_memori_recall(workspace_id)
             if not recall:
                 return []
             
@@ -222,6 +227,8 @@ class GraphSearchService:
                 stmt = stmt.join(MemoriEntity).where(
                     MemoriEntity.external_id == entity_id
                 )
+                if workspace_id is not None:
+                    stmt = stmt.where(MemoriEntity.workspace_id == workspace_id)
             
             # Search in subject, predicate, object
             search_terms = query.lower().split()
@@ -299,6 +306,10 @@ class GraphSearchService:
                         MemoriEntity.name.ilike(f"%{query}%") if hasattr(MemoriEntity, 'name') else False,
                     )
                 ).limit(1)
+                if workspace_id is not None:
+                    entity_query = entity_query.where(
+                        MemoriEntity.workspace_id == workspace_id
+                    )
                 entity_result = await self.session.execute(entity_query)
                 entity = entity_result.scalar_one_or_none()
                 if entity:
@@ -312,6 +323,10 @@ class GraphSearchService:
             triples_query = select(SemanticTriple).join(MemoriEntity).where(
                 MemoriEntity.external_id == starting_entity
             ).limit(limit * 2)
+            if workspace_id is not None:
+                triples_query = triples_query.where(
+                    MemoriEntity.workspace_id == workspace_id
+                )
             
             triples_result = await self.session.execute(triples_query)
             triples = triples_result.scalars().all()
@@ -332,6 +347,10 @@ class GraphSearchService:
             facts_query = select(MemoriEntityFact).join(MemoriEntity).where(
                 MemoriEntity.external_id == starting_entity
             ).order_by(MemoriEntityFact.importance.desc()).limit(limit)
+            if workspace_id is not None:
+                facts_query = facts_query.where(
+                    MemoriEntity.workspace_id == workspace_id
+                )
             
             facts_result = await self.session.execute(facts_query)
             facts = facts_result.scalars().all()

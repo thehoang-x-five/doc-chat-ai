@@ -154,7 +154,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
 
             <div className="space-y-3">
               <div className="space-y-1.5 relative">
-                <span className="block text-xs font-medium text-muted-foreground">
+                <span className="block text-sm font-medium text-foreground">
                   {t.chat.feedbackIssueType}
                 </span>
                 <button
@@ -184,7 +184,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
                               setSelectedIssue(option.value);
                               setIsDropdownOpen(false);
                             }}
-                            className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md transition-colors flex items-center justify-between ${
+                            className={`w-full text-left px-2.5 py-2 text-sm rounded-md transition-colors flex items-center justify-between ${
                               isSelected
                                 ? 'bg-primary/10 text-primary font-bold'
                                 : 'hover:bg-muted text-foreground'
@@ -204,7 +204,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
                 )}
               </div>
 
-              <label className="block text-xs font-medium text-muted-foreground">
+              <label className="block text-sm font-medium text-foreground">
                 {t.chat.feedbackIssueDesc}
                 <textarea
                   value={description}

@@ -6,11 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime
+import asyncio
 import httpx
 import json
+import os
 from pathlib import Path
 
-from app.api.deps import get_current_user, get_current_user_optional
+from app.api.deps import get_current_user
 from app.db.models import User
 from app.core.config import settings
 
@@ -33,8 +35,12 @@ def _load_user_api_keys() -> dict:
 
 def _save_user_api_keys() -> None:
     _api_keys_file.parent.mkdir(parents=True, exist_ok=True)
-    with open(_api_keys_file, "w", encoding="utf-8") as f:
+    temporary_file = _api_keys_file.with_suffix(".json.tmp")
+    with open(temporary_file, "w", encoding="utf-8") as f:
         json.dump(_user_api_keys, f, indent=2, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temporary_file, _api_keys_file)
 
 
 _user_api_keys: dict = _load_user_api_keys()
@@ -45,16 +51,6 @@ def _split_configured_keys(value: Optional[str]) -> List[str]:
     if not value:
         return []
     return [key.strip() for key in value.split(",") if key.strip()]
-
-
-def _join_config_keys(*values: Optional[str]) -> Optional[str]:
-    """Join primary and extra env keys into the comma format used by providers."""
-    keys: List[str] = []
-    for value in values:
-        for key in _split_configured_keys(value):
-            if key not in keys:
-                keys.append(key)
-    return ",".join(keys) if keys else None
 
 
 def _merge_new_keys_first(provider: str, new_value: str, existing_value: Optional[str]) -> str:
@@ -72,37 +68,6 @@ def _merge_new_keys_first(provider: str, new_value: str, existing_value: Optiona
             ordered_keys.append(key)
 
     return ",".join(ordered_keys)
-
-
-# System default keys (from environment)
-_system_keys = {
-    "groq": _join_config_keys(
-        settings.GROQ_API_KEY if hasattr(settings, 'GROQ_API_KEY') else None,
-        getattr(settings, "GROQ_API_KEYS", None),
-    ),
-    "deepseek": _join_config_keys(
-        settings.DEEPSEEK_API_KEY if hasattr(settings, 'DEEPSEEK_API_KEY') else None,
-        getattr(settings, "DEEPSEEK_API_KEYS", None),
-    ),
-    "gemini": _join_config_keys(
-        settings.GEMINI_API_KEY if hasattr(settings, 'GEMINI_API_KEY') else None,
-        getattr(settings, "GEMINI_API_KEYS", None),
-    ),
-    "ollama": settings.OLLAMA_BASE_URL if hasattr(settings, 'OLLAMA_BASE_URL') else "http://localhost:11434",
-    "together": _join_config_keys(
-        settings.TOGETHER_API_KEY if hasattr(settings, 'TOGETHER_API_KEY') else None,
-        getattr(settings, "TOGETHER_API_KEYS", None),
-    ),
-    "huggingface": _join_config_keys(
-        settings.HUGGINGFACE_API_KEY if hasattr(settings, 'HUGGINGFACE_API_KEY') else None,
-        getattr(settings, "HUGGINGFACE_API_KEYS", None),
-    ),
-    "stability": _join_config_keys(
-        settings.STABILITY_API_KEY if hasattr(settings, 'STABILITY_API_KEY') else None,
-        getattr(settings, "STABILITY_API_KEYS", None),
-    ),
-}
-_system_key_status: dict = {}
 
 
 class ApiKeyInfo(BaseModel):
@@ -131,11 +96,9 @@ async def get_api_keys(user: User = Depends(get_current_user)):
     
     for provider in SUPPORTED_PROVIDERS:
         key_info = user_keys.get(provider, {})
-        has_key = bool(key_info.get("api_key")) or bool(_system_keys.get(provider))
+        has_key = bool(key_info.get("api_key"))
         
         is_valid = key_info.get("is_valid")
-        if provider not in user_keys:
-            is_valid = _system_key_status.get(provider)
 
         result.append(ApiKeyInfo(
             provider=provider,
@@ -155,6 +118,8 @@ async def save_api_key(
     """Save an API key for a provider."""
     if request.provider not in SUPPORTED_PROVIDERS:
         raise HTTPException(status_code=400, detail="Invalid provider")
+    if not request.api_key.strip():
+        raise HTTPException(status_code=400, detail="API key cannot be empty")
     
     user_id = str(user.id)
     if user_id not in _user_api_keys:
@@ -199,7 +164,7 @@ async def test_api_key(
     user_id = str(user.id)
     user_keys = _user_api_keys.get(user_id, {})
     key_info = user_keys.get(provider, {})
-    api_key = key_info.get("api_key") or _system_keys.get(provider)
+    api_key = key_info.get("api_key")
     
     if not api_key:
         return TestApiKeyResponse(valid=False, error="No API key configured")
@@ -209,9 +174,9 @@ async def test_api_key(
         if provider == "ollama":
             keys_to_test = [api_key]
 
-        test_results = []
-        for key in keys_to_test:
-            test_results.append(await _test_provider_key(provider, key))
+        test_results = await asyncio.gather(
+            *(_test_provider_key(provider, key) for key in keys_to_test)
+        )
 
         is_valid = any(test_results)
         
@@ -219,9 +184,6 @@ async def test_api_key(
         if user_id in _user_api_keys and provider in _user_api_keys[user_id]:
             _user_api_keys[user_id][provider]["is_valid"] = is_valid
             _save_user_api_keys()
-        else:
-            _system_key_status[provider] = is_valid
-        
         if is_valid:
             return TestApiKeyResponse(valid=True)
         else:
@@ -231,8 +193,6 @@ async def test_api_key(
         if user_id in _user_api_keys and provider in _user_api_keys[user_id]:
             _user_api_keys[user_id][provider]["is_valid"] = False
             _save_user_api_keys()
-        else:
-            _system_key_status[provider] = False
         return TestApiKeyResponse(valid=False, error=str(e))
 
 
@@ -294,7 +254,9 @@ async def _test_provider_key(provider: str, api_key: str) -> bool:
 
 
 def get_user_api_key(user_id: str, provider: str) -> Optional[str]:
-    """Get API key for a user and provider (utility function for other services)."""
+    """Return a tested user API key value for request-time provider routing."""
     user_keys = _user_api_keys.get(user_id, {})
     key_info = user_keys.get(provider, {})
-    return key_info.get("api_key") or _system_keys.get(provider)
+    if key_info.get("is_valid") is not True:
+        return None
+    return key_info.get("api_key")

@@ -69,12 +69,30 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found",
         )
+
+    if getattr(user, "is_active", True) is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="User account is disabled",
+        )
     
     # Set request-scoped user ID for AI providers key configuration
     from app.services.infrastructure.ai_providers.manager import current_user_id
     current_user_id.set(str(user.id))
     
     return user
+
+
+async def require_admin(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Require the current authenticated user to be a global admin."""
+    if str(current_user.role_global or "").upper() != "ADMIN":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required",
+        )
+    return current_user
 
 
 async def get_current_user_optional(

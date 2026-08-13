@@ -87,7 +87,7 @@ class MessageCreate(BaseModel):
     content: str = Field(..., min_length=1, max_length=10000)
     document_ids: Optional[List[UUID]] = Field(None, description="Filter by document IDs")
     tags: Optional[List[str]] = Field(None, description="Filter by document tags (overrides conversation scope_tags)")
-    model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-5')")
+    model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
     rag_only: bool = Field(False, description="If true, only answer from documents, no LLM fallback")
     llm_only: bool = Field(False, description="If true, skip RAG entirely and use direct LLM response")
@@ -116,6 +116,7 @@ class MessageResponse(BaseModel):
     citations: List[CitationResponse] = []
     context_stats: Optional[Dict[str, int]] = None
     message_metadata: Optional[Dict[str, Any]] = None
+    created_by: Optional[UUID] = None
     created_at: datetime
     
     model_config = {"from_attributes": True}
@@ -144,7 +145,7 @@ class ChatStreamRequest(BaseModel):
     document_ids: Optional[List[UUID]] = Field(None, description="Filter by document IDs")
     tags: Optional[List[str]] = Field(None, description="Filter by document tags")
     top_k: int = Field(5, ge=1, le=20)
-    model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-5')")
+    model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
     rag_only: bool = Field(False, description="If true, only answer from documents, no LLM fallback")
     llm_only: bool = Field(False, description="If true, skip RAG entirely and use direct LLM response")

@@ -205,6 +205,39 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
     }).join(' ');
   });
 
+  // 3. Parse explicit numeric citations in text: [1], [2], [1, 2], [1-3], [ 2 ]
+  const numericBracketRegex = /\[\s*(\d+(?:\s*[\s,-]\s*\d+)*)\s*\]/g;
+  let numMatch: RegExpExecArray | null;
+  while ((numMatch = numericBracketRegex.exec(parsedContent)) !== null) {
+    const rawGroup = numMatch[1];
+    const parsedNums: number[] = [];
+    rawGroup.split(',').forEach((part) => {
+      const trimmed = part.trim();
+      if (trimmed.includes('-')) {
+        const [start, end] = trimmed.split('-').map((n) => parseInt(n.trim(), 10));
+        if (!Number.isNaN(start) && !Number.isNaN(end) && start <= end) {
+          for (let i = start; i <= end; i += 1) parsedNums.push(i);
+        }
+      } else {
+        const n = parseInt(trimmed, 10);
+        if (!Number.isNaN(n) && n > 0) parsedNums.push(n);
+      }
+    });
+
+    parsedNums.forEach((num) => {
+      if (!citationMap.has(num)) {
+        const citationData = citations[num - 1] || citations[(num - 1) % Math.max(1, citations.length)] || citations[0] || null;
+        citationMap.set(num, {
+          index: num,
+          originalText: `[${num}]`,
+          documentTitle: citationData?.document_title || `Tài liệu ${num}`,
+          pageNumber: citationData?.page_number ?? null,
+          citationData,
+        });
+      }
+    });
+  }
+
   if (citationMap.size === 0 && citations.length > 0) {
     return addHeuristicInlineCitations(parsedContent, citations);
   }
@@ -222,7 +255,7 @@ function addHeuristicInlineCitations(content: string, citations: Citation[]): Pa
       if (/^\n+$/.test(part) || !part.trim()) return part;
 
       const best = pickBestParagraphCitation(part, citations, usedCitationKeys);
-      if (!best || best.score < 5) return part;
+      if (!best || best.score < 1) return part;
 
       const displayIndex = citationMap.size + 1;
       usedCitationKeys.add(getCitationKey(best.citation));

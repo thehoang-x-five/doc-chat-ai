@@ -61,9 +61,9 @@ interface ProgressiveSearchUIProps {
     currentConversationId?: string | null;
 }
 
-export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({ 
-    workspaceId, 
-    onClose, 
+export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
+    workspaceId,
+    onClose,
     onSelectConversation,
     currentConversationId
 }) => {
@@ -152,7 +152,7 @@ export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
                     </h2>
 
                     {/* Compact 2-Icon Toggle Switch */}
-                    <div className="flex bg-muted/65 p-0.5 rounded-lg border border-border/40 text-[10px] relative shrink-0 select-none">
+                    <div className="flex items-center gap-1 bg-muted/65 p-0.5 rounded-lg border border-border/40 text-[10px] relative shrink-0 select-none">
                         <button
                             type="button"
                             onClick={() => {
@@ -160,7 +160,7 @@ export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
                                 setQuery('');
                                 setActiveSearch('');
                             }}
-                            className={`p-1 rounded-md transition-all duration-200 z-10 ${searchMode === 'docs'
+                            className={`px-1.5 py-1 rounded-md transition-all duration-200 z-10 ${searchMode === 'docs'
                                 ? 'bg-background text-primary shadow-sm scale-105'
                                 : 'text-muted-foreground hover:text-foreground'}`}
                             title={t.search?.searchModeDocs || 'Tìm kiếm tài liệu'}
@@ -174,7 +174,7 @@ export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
                                 setQuery('');
                                 setActiveSearch('');
                             }}
-                            className={`p-1 rounded-md transition-all duration-200 z-10 ${searchMode === 'chats'
+                            className={`px-1.5 py-1 rounded-md transition-all duration-200 z-10 ${searchMode === 'chats'
                                 ? 'bg-background text-primary shadow-sm scale-105'
                                 : 'text-muted-foreground hover:text-foreground'}`}
                             title={t.search?.searchModeChats || 'Tìm kiếm lịch sử chat'}
@@ -188,8 +188,8 @@ export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
                         type="text"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder={searchMode === 'docs' 
-                            ? (t.search?.placeholder || 'Search documents...') 
+                        placeholder={searchMode === 'docs'
+                            ? (t.search?.placeholder || 'Search documents...')
                             : (t.search?.placeholderChats || 'Tìm trong tin nhắn chat...')}
                         className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border bg-muted/50 focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
                         minLength={2}
@@ -247,12 +247,12 @@ export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
                             >
                                 <div className="flex justify-between items-start gap-2 mb-1.5">
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                        <MessageSquare className="w-3.5 h-3.5 text-primary shrink-0" />
-                                        <h3 className="text-xs font-bold text-foreground/90 group-hover:text-primary transition-colors truncate" title={result.conversation_title}>
+                                        <MessageSquare className="w-4 h-4 text-primary shrink-0" />
+                                        <h3 className="text-sm font-bold text-foreground/90 group-hover:text-primary transition-colors truncate" title={result.conversation_title}>
                                             {result.conversation_title}
                                         </h3>
                                     </div>
-                                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold uppercase shrink-0">
+                                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold uppercase shrink-0">
                                         {result.role === 'user' ? (t.search?.roleMe || 'Tôi') : (t.search?.roleAi || 'AI')}
                                     </span>
                                 </div>
@@ -261,9 +261,9 @@ export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
                                     {result.content}
                                 </div>
 
-                                <div className="flex items-center justify-between text-[10px] text-muted-foreground select-none mt-1">
+                                <div className="flex items-center justify-between text-xs text-muted-foreground select-none mt-1">
                                     <span className="flex items-center gap-1 whitespace-nowrap shrink-0">
-                                        <Calendar className="w-3 h-3 text-muted-foreground/75" />
+                                        <Calendar className="w-3.5 h-3.5 text-muted-foreground/75" />
                                         {(() => {
                                             const d = result.created_at ? new Date(result.created_at) : null;
                                             const isValid = d && !isNaN(d.getTime());
@@ -407,7 +407,7 @@ export const ProgressiveSearchUI: React.FC<ProgressiveSearchUIProps> = ({
                                                 </div>
                                                 <div className="mt-3 pt-2 border-t flex justify-between text-xs text-muted-foreground">
                                                     <span>{t.search?.page || 'Pg'} {detailData?.page_start}-{detailData?.page_end}</span>
-                                                    <span 
+                                                    <span
                                                         onClick={() => navigate(`/knowledge?docId=${detailData?.document_id || result.document_id}`)}
                                                         className="flex items-center gap-1 text-primary hover:underline cursor-pointer select-none font-semibold"
                                                     >

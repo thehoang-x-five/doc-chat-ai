@@ -101,6 +101,26 @@ class DocumentStatsInput(BaseModel):
     tags: Optional[List[str]] = None
 
 
+class CreateQuizInput(BaseModel):
+    """Create a persisted quiz set from workspace documents."""
+    title: Optional[str] = None
+    topic: Optional[str] = None
+    count: int = Field(default=8, ge=3, le=20)
+    document_ids: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    model: Optional[str] = None
+
+
+class CreateFlashcardsInput(BaseModel):
+    """Create a persisted flashcard deck from workspace documents."""
+    title: Optional[str] = None
+    topic: Optional[str] = None
+    count: int = Field(default=10, ge=3, le=30)
+    document_ids: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    model: Optional[str] = None
+
+
 # =============================================================================
 # TOOLS SERVICE (Dependency Injection Pattern)
 # =============================================================================
@@ -503,6 +523,66 @@ class ToolsServiceV2:
             "total": len(citations),
         }
 
+    async def create_quiz(self, input_data: CreateQuizInput) -> Dict[str, Any]:
+        """Create and persist a quiz set from current workspace documents."""
+        from app.services.infrastructure.ai_providers.manager import current_user_id
+        from app.services.study.study_practice_service import StudyPracticeService
+
+        user_id_raw = current_user_id.get()
+        if not user_id_raw:
+            raise ValueError("Current user context is required to create a quiz")
+
+        document_ids = [UUID(str(doc_id)) for doc_id in (input_data.document_ids or [])]
+        quiz = await StudyPracticeService(self.session).create_quiz(
+            workspace_id=self.workspace_id,
+            user_id=UUID(str(user_id_raw)),
+            title=input_data.title,
+            topic=input_data.topic,
+            count=input_data.count,
+            document_ids=document_ids or None,
+            tags=input_data.tags,
+            model=input_data.model,
+        )
+        return {
+            "id": str(quiz.id),
+            "title": quiz.title,
+            "question_count": len(quiz.questions_json or []),
+            "source_mode": quiz.source_mode,
+            "source_chunks": quiz.source_chunks_json or [],
+            "generation": (quiz.meta_json or {}).get("generation"),
+            "url": "/quiz",
+        }
+
+    async def create_flashcards(self, input_data: CreateFlashcardsInput) -> Dict[str, Any]:
+        """Create and persist a flashcard deck from current workspace documents."""
+        from app.services.infrastructure.ai_providers.manager import current_user_id
+        from app.services.study.study_practice_service import StudyPracticeService
+
+        user_id_raw = current_user_id.get()
+        if not user_id_raw:
+            raise ValueError("Current user context is required to create flashcards")
+
+        document_ids = [UUID(str(doc_id)) for doc_id in (input_data.document_ids or [])]
+        deck = await StudyPracticeService(self.session).create_flashcards(
+            workspace_id=self.workspace_id,
+            user_id=UUID(str(user_id_raw)),
+            title=input_data.title,
+            topic=input_data.topic,
+            count=input_data.count,
+            document_ids=document_ids or None,
+            tags=input_data.tags,
+            model=input_data.model,
+        )
+        return {
+            "id": str(deck.id),
+            "title": deck.title,
+            "card_count": len(deck.cards_json or []),
+            "source_mode": deck.source_mode,
+            "source_chunks": deck.source_chunks_json or [],
+            "generation": (deck.meta_json or {}).get("generation"),
+            "url": "/flashcards",
+        }
+
 
 # =============================================================================
 # TOOL REGISTRY (OpenAI Format)
@@ -578,6 +658,22 @@ def get_tools_definitions() -> List[Dict[str, Any]]:
                 "name": "search_document_content",
                 "description": "Tìm nội dung chunk trong workspace để đưa vào RAG context.",
                 "parameters": SearchDocumentContentInput.model_json_schema()
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "create_quiz",
+                "description": "Tạo bộ quiz ôn tập và lưu vào DB từ tài liệu trong workspace.",
+                "parameters": CreateQuizInput.model_json_schema()
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "create_flashcards",
+                "description": "Tạo bộ flashcard ôn tập và lưu vào DB từ tài liệu trong workspace.",
+                "parameters": CreateFlashcardsInput.model_json_schema()
             }
         },
     ]
@@ -659,6 +755,22 @@ def format_tool_answer(tool_name: str, result: Dict[str, Any]) -> str:
             f"Theo trạng thái:\n{status_lines}"
         )
 
+    if tool_name == "create_quiz":
+        return (
+            f"Đã tạo bộ quiz **{result['title']}** với **{result['question_count']} câu hỏi**.\n\n"
+            f"- Nguồn: {result.get('source_mode')}\n"
+            f"- Cách sinh: {result.get('generation') or 'unknown'}\n"
+            f"- Mở trang Quiz để làm bài: `{result.get('url', '/quiz')}`"
+        )
+
+    if tool_name == "create_flashcards":
+        return (
+            f"Đã tạo bộ flashcard **{result['title']}** với **{result['card_count']} thẻ**.\n\n"
+            f"- Nguồn: {result.get('source_mode')}\n"
+            f"- Cách sinh: {result.get('generation') or 'unknown'}\n"
+            f"- Mở trang Flashcard để ôn tập: `{result.get('url', '/flashcards')}`"
+        )
+
     raise ValueError(f"Không có formatter cho tool: {tool_name}")
 
 
@@ -722,6 +834,14 @@ async def execute_tool(
     elif tool_name == "search_document_content":
         input_data = SearchDocumentContentInput(**arguments)
         return await service.search_document_content(input_data)
+
+    elif tool_name == "create_quiz":
+        input_data = CreateQuizInput(**arguments)
+        return await service.create_quiz(input_data)
+
+    elif tool_name == "create_flashcards":
+        input_data = CreateFlashcardsInput(**arguments)
+        return await service.create_flashcards(input_data)
     
     else:
         raise ValueError(f"Tool không rõ: {tool_name}")

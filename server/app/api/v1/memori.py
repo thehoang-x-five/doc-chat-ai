@@ -7,21 +7,78 @@ Provides endpoints for:
 - Memory statistics
 """
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_user
 from app.db.session import get_db
+from app.db.models import User, WorkspaceUser
 from app.services.memori import MemoriManager, MemoriConfig
 from app.services.memori.models import SemanticTriple, RecalledFact
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/memori", tags=["Memory"])
+
+async def require_memori_access(
+    request: Request,
+    workspace_id: UUID = Query(..., description="Workspace ID"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Require workspace membership and prevent cross-user memory access."""
+    membership = await db.execute(
+        select(WorkspaceUser.user_id).where(
+            WorkspaceUser.workspace_id == workspace_id,
+            WorkspaceUser.user_id == current_user.id,
+        )
+    )
+    if membership.scalar_one_or_none() is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Workspace access denied",
+        )
+
+    requested_entity_id = (
+        request.path_params.get("entity_id")
+        or request.query_params.get("entity_id")
+    )
+    is_admin = str(current_user.role_global or "").upper() == "ADMIN"
+    if requested_entity_id and requested_entity_id != str(current_user.id) and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Memory access denied",
+        )
+
+    requested_fact_id = request.path_params.get("fact_id")
+    if requested_fact_id and not is_admin:
+        from app.db.models import MemoriEntity, MemoriEntityFact
+
+        fact_owner = await db.execute(
+            select(MemoriEntity.external_id)
+            .join(MemoriEntityFact, MemoriEntityFact.entity_id == MemoriEntity.id)
+            .where(
+                MemoriEntityFact.id == int(requested_fact_id),
+                MemoriEntity.workspace_id == workspace_id,
+            )
+        )
+        if fact_owner.scalar_one_or_none() != str(current_user.id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Memory access denied",
+            )
+
+
+router = APIRouter(
+    prefix="/memori",
+    tags=["Memory"],
+    dependencies=[Depends(require_memori_access)],
+)
 
 
 # =============================================================================
@@ -32,6 +89,13 @@ class FactCreate(BaseModel):
     """Schema for creating a fact."""
     content: str = Field(..., description="Fact content")
     importance_score: float = Field(default=1.0, ge=0.0, le=10.0)
+    memory_type: str = Field(default="memory", pattern="^(memory|study)$")
+    source_type: str = Field(default="manual")
+
+
+class FactContentUpdate(BaseModel):
+    """Schema for editing a study notebook entry."""
+    content: str = Field(..., min_length=1, max_length=120_000)
 
 
 class FactResponse(BaseModel):
@@ -42,7 +106,10 @@ class FactResponse(BaseModel):
     lexical_score: float = 0.0
     rank_score: float = 0.0
     importance_score: float = 1.0
+    is_pinned: bool = False
     created_at: Optional[datetime] = None
+    memory_type: str = "memory"
+    source_type: str = "manual"
 
 
 class TripleCreate(BaseModel):
@@ -52,6 +119,8 @@ class TripleCreate(BaseModel):
     predicate: str
     object_name: str
     object_type: Optional[str] = None
+    memory_type: str = Field(default="memory", pattern="^(memory|study)$")
+    source_type: str = Field(default="manual")
 
 
 class TripleResponse(BaseModel):
@@ -61,6 +130,8 @@ class TripleResponse(BaseModel):
     predicate: str
     object_name: str
     object_type: Optional[str]
+    memory_type: str = "memory"
+    source_type: str = "manual"
 
 
 class RecallRequest(BaseModel):
@@ -76,12 +147,27 @@ class RecallResponse(BaseModel):
     total_found: int
 
 
+class ActivityBucketResponse(BaseModel):
+    """Count for a local date or time bucket."""
+    key: str
+    count: int
+
+
 class MemoryStatsResponse(BaseModel):
     """Schema for memory statistics."""
     entity_id: str
     total_facts: int
     total_triples: int
     avg_importance: float
+    memory_facts: int = 0
+    study_facts: int = 0
+    memory_triples: int = 0
+    study_triples: int = 0
+    manual_memory_facts: int = 0
+    conversation_memory_facts: int = 0
+    facts_today: int = 0
+    daily_activity: List[ActivityBucketResponse] = Field(default_factory=list)
+    hourly_activity: List[ActivityBucketResponse] = Field(default_factory=list)
 
 
 # =============================================================================
@@ -99,6 +185,7 @@ async def recall_facts(
     workspace_id: UUID = Query(..., description="Workspace ID"),
     entity_id: Optional[str] = Query(None, description="Entity ID (user ID)"),
     conversation_id: Optional[UUID] = Query(None, description="Conversation ID"),
+    memory_type: Optional[str] = Query(None, pattern="^(memory|study)$"),
     db: AsyncSession = Depends(get_db),
 ):
     """Recall relevant facts for a query."""
@@ -114,6 +201,7 @@ async def recall_facts(
             entity_id=entity_id,
             conversation_id=conversation_id,
             limit=request.limit,
+            memory_type=memory_type,
         )
         
         return RecallResponse(
@@ -125,7 +213,10 @@ async def recall_facts(
                     lexical_score=f.lexical_score,
                     rank_score=f.rank_score,
                     importance_score=getattr(f, "importance_score", 1.0),
+                    is_pinned=getattr(f, "is_pinned", False),
                     created_at=getattr(f, "created_at", None),
+                    memory_type=getattr(f, "memory_type", "memory") or "memory",
+                    source_type=getattr(f, "source_type", "manual") or "manual",
                 )
                 for f in facts
             ],
@@ -151,6 +242,7 @@ async def list_facts(
     workspace_id: UUID = Query(..., description="Workspace ID"),
     limit: int = Query(default=100, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
+    memory_type: Optional[str] = Query(None, pattern="^(memory|study)$"),
     db: AsyncSession = Depends(get_db),
 ):
     """List all facts for an entity."""
@@ -171,9 +263,11 @@ async def list_facts(
             return []
         
         # Get facts directly from MemoriEntityFact (which contains content)
+        query = select(MemoriEntityFact).where(MemoriEntityFact.entity_id == internal_id)
+        if memory_type:
+            query = query.where(MemoriEntityFact.memory_type == memory_type)
         query = (
-            select(MemoriEntityFact)
-            .where(MemoriEntityFact.entity_id == internal_id)
+            query
             .order_by(desc(MemoriEntityFact.importance_score), desc(MemoriEntityFact.created_at))
             .limit(limit)
             .offset(offset)
@@ -186,11 +280,14 @@ async def list_facts(
             FactResponse(
                 id=f.id,
                 content=f.content,
-                similarity=1.0,  # No similarity score for list
+                similarity=0.0,  # Listing is not a relevance-ranked search.
                 lexical_score=0.0,
                 rank_score=0.0,
-                importance_score=f.importance_score or 1.0,
+                importance_score=f.importance_score if f.importance_score is not None else 1.0,
+                is_pinned=f.is_pinned,
                 created_at=f.created_at,
+                memory_type=getattr(f, "memory_type", "memory") or "memory",
+                source_type=getattr(f, "source_type", "manual") or "manual",
             )
             for f in facts
         ]
@@ -214,6 +311,7 @@ async def add_facts(
     workspace_id: UUID = Query(..., description="Workspace ID"),
     conversation_id: Optional[UUID] = Query(None, description="Source conversation"),
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Add facts to an entity."""
     try:
@@ -225,13 +323,35 @@ async def add_facts(
         
         fact_contents = [f.content for f in facts]
         importance = facts[0].importance_score if facts else 1.0
+        memory_type = facts[0].memory_type if facts else "memory"
+        source_type = facts[0].source_type if facts else "manual"
         
-        created_ids = await manager.add_facts(
-            entity_id=entity_id,
-            facts=fact_contents,
-            conversation_id=conversation_id,
-            importance_score=importance,
+        from app.api.v1.cloudcode import _visible_cloudcode_accounts
+        from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+            current_cloudcode_account_ids,
+            get_cloudcode_manager,
         )
+
+        cloudcode_manager = get_cloudcode_manager()
+        visible_accounts, _, _ = await _visible_cloudcode_accounts(
+            cloudcode_manager.list_accounts(),
+            current_user,
+            db,
+        )
+        cloudcode_token = current_cloudcode_account_ids.set(
+            frozenset(account.id for account in visible_accounts)
+        )
+        try:
+            created_ids = await manager.add_facts(
+                entity_id=entity_id,
+                facts=fact_contents,
+                conversation_id=conversation_id,
+                importance_score=importance,
+                memory_type=memory_type,
+                source_type=source_type,
+            )
+        finally:
+            current_cloudcode_account_ids.reset(cloudcode_token)
         
         await db.commit()
         return created_ids
@@ -272,14 +392,20 @@ async def add_triples(
                 predicate=t.predicate,
                 object_name=t.object_name,
                 object_type=t.object_type,
+                memory_type=t.memory_type,
+                source_type=t.source_type,
             )
             for t in triples
         ]
+        memory_type = semantic_triples[0].memory_type if semantic_triples else "memory"
+        source_type = semantic_triples[0].source_type if semantic_triples else "manual"
         
         created_ids = await manager.add_semantic_triples(
             entity_id=entity_id,
             triples=semantic_triples,
             conversation_id=conversation_id,
+            memory_type=memory_type,
+            source_type=source_type,
         )
         
         await db.commit()
@@ -303,6 +429,7 @@ async def get_knowledge_graph(
     entity_id: str,
     workspace_id: UUID = Query(..., description="Workspace ID"),
     limit: int = Query(default=100, ge=1, le=1000),
+    memory_type: Optional[str] = Query(None, pattern="^(memory|study)$"),
     db: AsyncSession = Depends(get_db),
 ):
     """Get knowledge graph triples for an entity."""
@@ -313,7 +440,7 @@ async def get_knowledge_graph(
         )
         manager = MemoriManager(db, config)
         
-        triples = await manager.get_knowledge_graph(entity_id, limit=limit)
+        triples = await manager.get_knowledge_graph(entity_id, limit=limit, memory_type=memory_type)
         
         return [
             TripleResponse(
@@ -322,6 +449,8 @@ async def get_knowledge_graph(
                 predicate=t.predicate,
                 object_name=t.object_name,
                 object_type=t.object_type,
+                memory_type=t.memory_type,
+                source_type=t.source_type,
             )
             for t in triples
         ]
@@ -342,9 +471,11 @@ async def get_knowledge_graph(
 async def get_memory_stats(
     entity_id: str,
     workspace_id: UUID = Query(..., description="Workspace ID"),
+    memory_type: Optional[str] = Query(None, pattern="^(memory|study)$"),
+    timezone_offset_minutes: int = Query(default=0, ge=-840, le=840),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get memory statistics for an entity."""
+    """Get consistent active-memory statistics for an entity."""
     from sqlalchemy import select, func
     from app.db.models import MemoriEntity, MemoriEntityFact, MemoriKnowledgeGraph
     
@@ -365,30 +496,137 @@ async def get_memory_stats(
                 total_triples=0,
                 avg_importance=0.0,
             )
-        
-        # Count facts
-        facts_result = await db.execute(
-            select(
-                func.count(MemoriEntityFact.id),
-                func.avg(MemoriEntityFact.importance_score),
-            ).where(MemoriEntityFact.entity_id == internal_id)
+
+        # Browser offsets follow Date.getTimezoneOffset(): UTC - local time.
+        local_now = datetime.now(timezone.utc) - timedelta(minutes=timezone_offset_minutes)
+        local_today = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+        utc_today = local_today + timedelta(minutes=timezone_offset_minutes)
+        utc_tomorrow = utc_today + timedelta(days=1)
+
+        scope_fact_conditions = []
+        if memory_type:
+            scope_fact_conditions.append(MemoriEntityFact.memory_type == memory_type)
+
+        def scoped_fact_count(*conditions):
+            count_expression = func.count(MemoriEntityFact.id)
+            all_conditions = [*scope_fact_conditions, *conditions]
+            return count_expression.filter(*all_conditions) if all_conditions else count_expression
+
+        avg_importance_expression = func.avg(MemoriEntityFact.importance_score)
+        if scope_fact_conditions:
+            avg_importance_expression = avg_importance_expression.filter(*scope_fact_conditions)
+
+        daily_ranges = []
+        for days_ago in range(6, -1, -1):
+            local_start = local_today - timedelta(days=days_ago)
+            utc_start = local_start + timedelta(minutes=timezone_offset_minutes)
+            daily_ranges.append((
+                local_start.date().isoformat(),
+                utc_start,
+                utc_start + timedelta(days=1),
+            ))
+
+        hourly_ranges = [
+            ("00-06", utc_today, utc_today + timedelta(hours=6)),
+            ("06-12", utc_today + timedelta(hours=6), utc_today + timedelta(hours=12)),
+            ("12-18", utc_today + timedelta(hours=12), utc_today + timedelta(hours=18)),
+            ("18-24", utc_today + timedelta(hours=18), utc_tomorrow),
+        ]
+
+        fact_columns = [
+            scoped_fact_count().label("total_facts"),
+            avg_importance_expression.label("avg_importance"),
+            func.count(MemoriEntityFact.id)
+            .filter(*scope_fact_conditions, MemoriEntityFact.memory_type == "memory")
+            .label("memory_facts"),
+            func.count(MemoriEntityFact.id)
+            .filter(*scope_fact_conditions, MemoriEntityFact.memory_type == "study")
+            .label("study_facts"),
+            func.count(MemoriEntityFact.id)
+            .filter(
+                *scope_fact_conditions,
+                MemoriEntityFact.memory_type == "memory",
+                MemoriEntityFact.source_type != "conversation",
+            )
+            .label("manual_memory_facts"),
+            func.count(MemoriEntityFact.id)
+            .filter(
+                *scope_fact_conditions,
+                MemoriEntityFact.memory_type == "memory",
+                MemoriEntityFact.source_type == "conversation",
+            )
+            .label("conversation_memory_facts"),
+            scoped_fact_count(
+                MemoriEntityFact.created_at >= utc_today,
+                MemoriEntityFact.created_at < utc_tomorrow,
+            ).label("facts_today"),
+        ]
+        fact_columns.extend(
+            scoped_fact_count(
+                MemoriEntityFact.created_at >= start,
+                MemoriEntityFact.created_at < end,
+            ).label(f"day_{index}")
+            for index, (_, start, end) in enumerate(daily_ranges)
         )
-        facts_row = facts_result.one()
-        total_facts = facts_row[0] or 0
-        avg_importance = float(facts_row[1] or 0.0)
-        
-        # Count triples
+        fact_columns.extend(
+            scoped_fact_count(
+                MemoriEntityFact.created_at >= start,
+                MemoriEntityFact.created_at < end,
+            ).label(f"hour_{index}")
+            for index, (_, start, end) in enumerate(hourly_ranges)
+        )
+
+        facts_result = await db.execute(
+            select(*fact_columns).where(MemoriEntityFact.entity_id == internal_id)
+        )
+        facts_row = facts_result.mappings().one()
+
+        scope_triple_conditions = [MemoriKnowledgeGraph.expired_at.is_(None)]
+        if memory_type:
+            scope_triple_conditions.append(MemoriKnowledgeGraph.memory_type == memory_type)
+
         triples_result = await db.execute(
-            select(func.count(MemoriKnowledgeGraph.id))
+            select(
+                func.count(MemoriKnowledgeGraph.id)
+                .filter(*scope_triple_conditions)
+                .label("total_triples"),
+                func.count(MemoriKnowledgeGraph.id)
+                .filter(
+                    *scope_triple_conditions,
+                    MemoriKnowledgeGraph.memory_type == "memory",
+                )
+                .label("memory_triples"),
+                func.count(MemoriKnowledgeGraph.id)
+                .filter(
+                    *scope_triple_conditions,
+                    MemoriKnowledgeGraph.memory_type == "study",
+                )
+                .label("study_triples"),
+            )
             .where(MemoriKnowledgeGraph.entity_id == internal_id)
         )
-        total_triples = triples_result.scalar() or 0
-        
+        triples_row = triples_result.mappings().one()
+
         return MemoryStatsResponse(
             entity_id=entity_id,
-            total_facts=total_facts,
-            total_triples=total_triples,
-            avg_importance=avg_importance,
+            total_facts=facts_row["total_facts"] or 0,
+            total_triples=triples_row["total_triples"] or 0,
+            avg_importance=float(facts_row["avg_importance"] or 0.0),
+            memory_facts=facts_row["memory_facts"] or 0,
+            study_facts=facts_row["study_facts"] or 0,
+            memory_triples=triples_row["memory_triples"] or 0,
+            study_triples=triples_row["study_triples"] or 0,
+            manual_memory_facts=facts_row["manual_memory_facts"] or 0,
+            conversation_memory_facts=facts_row["conversation_memory_facts"] or 0,
+            facts_today=facts_row["facts_today"] or 0,
+            daily_activity=[
+                {"key": key, "count": facts_row[f"day_{index}"] or 0}
+                for index, (key, _, _) in enumerate(daily_ranges)
+            ],
+            hourly_activity=[
+                {"key": key, "count": facts_row[f"hour_{index}"] or 0}
+                for index, (key, _, _) in enumerate(hourly_ranges)
+            ],
         )
     except Exception as e:
         logger.error(f"Failed to get memory stats: {e}")
@@ -430,6 +668,7 @@ async def delete_fact(
         kg_result = await db.execute(
             select(MemoriKnowledgeGraph).where(
                 MemoriKnowledgeGraph.entity_id == fact.entity_id,
+                MemoriKnowledgeGraph.memory_type == fact.memory_type,
                 MemoriKnowledgeGraph.expired_at.is_(None),
             )
         )
@@ -459,6 +698,72 @@ async def delete_fact(
         logger.error(f"Failed to delete fact: {e}")
         await db.rollback()
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.patch(
+    "/facts/{fact_id}/content",
+    summary="Update a study notebook entry",
+    description="Update study-note content and rebuild its semantic-search embedding",
+)
+async def update_fact_content(
+    fact_id: int,
+    payload: FactContentUpdate,
+    workspace_id: UUID = Query(..., description="Workspace ID"),
+    db: AsyncSession = Depends(get_db),
+):
+    """Edit a study note while preserving workspace and owner isolation."""
+    try:
+        from app.db.models import MemoriEntity, MemoriEntityFact
+        from app.services.memori.extraction import (
+            embed_texts_sync,
+            format_embedding_for_db,
+        )
+
+        result = await db.execute(
+            select(MemoriEntityFact)
+            .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
+            .where(
+                MemoriEntityFact.id == fact_id,
+                MemoriEntity.workspace_id == workspace_id,
+            )
+        )
+        fact = result.scalar_one_or_none()
+        if not fact:
+            raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
+        if fact.memory_type != "study":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Only study notebook entries can be edited",
+            )
+
+        content = payload.content.strip()
+        if not content:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Study note content cannot be empty",
+            )
+        if content == fact.content:
+            return {"success": True, "fact_id": fact_id, "content": content}
+
+        embeddings = await asyncio.to_thread(embed_texts_sync, [content])
+        if not embeddings or not embeddings[0]:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Could not rebuild the study note embedding",
+            )
+
+        fact.content = content
+        fact.content_embedding = format_embedding_for_db(embeddings[0])
+        await db.commit()
+        logger.info("Updated study notebook fact %s", fact_id)
+        return {"success": True, "fact_id": fact_id, "content": content}
+    except HTTPException:
+        await db.rollback()
+        raise
+    except Exception as exc:
+        logger.error("Failed to update study notebook fact %s: %s", fact_id, exc)
+        await db.rollback()
+        raise HTTPException(status_code=500, detail=str(exc))
 
 
 @router.delete(
@@ -906,6 +1211,7 @@ async def get_usage_analytics(
         usage_data = await analytics.get_usage_analytics(
             entity_id=entity_id,
             days=days,
+            workspace_id=workspace_id,
         )
         
         return UsageAnalyticsResponse(**usage_data)
@@ -936,6 +1242,7 @@ async def get_top_facts(
             entity_id=entity_id,
             limit=limit,
             sort_by=sort_by,
+            workspace_id=workspace_id,
         )
         
         return facts
@@ -977,6 +1284,12 @@ async def update_fact_importance(
         if not updated_fact:
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
 
+        if updated_fact.is_pinned:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Unpin the fact before changing its importance",
+            )
+
         updated_fact.importance_score = importance_score
         
         await db.commit()
@@ -1007,14 +1320,11 @@ async def pin_fact(
     workspace_id: UUID = Query(..., description="Workspace ID"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Pin or unpin a fact by setting importance score."""
+    """Pin a fact and restore its previous importance when unpinned."""
     try:
         from app.db.models import MemoriEntity, MemoriEntityFact
         from sqlalchemy import select
         
-        # Set importance: 10 if pinned, 1 if unpinned
-        new_importance = 10.0 if pinned else 1.0
-
         result = await db.execute(
             select(MemoriEntityFact)
             .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
@@ -1028,7 +1338,20 @@ async def pin_fact(
         if not updated_fact:
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
 
-        updated_fact.importance_score = new_importance
+        if pinned and not updated_fact.is_pinned:
+            updated_fact.importance_before_pin = updated_fact.importance_score
+            updated_fact.importance_score = 10.0
+            updated_fact.is_pinned = True
+        elif not pinned and updated_fact.is_pinned:
+            updated_fact.importance_score = (
+                updated_fact.importance_before_pin
+                if updated_fact.importance_before_pin is not None
+                else 1.0
+            )
+            updated_fact.importance_before_pin = None
+            updated_fact.is_pinned = False
+
+        new_importance = updated_fact.importance_score
         
         await db.commit()
         
@@ -1038,7 +1361,7 @@ async def pin_fact(
         return {
             "success": True,
             "fact_id": fact_id,
-            "pinned": pinned,
+            "pinned": updated_fact.is_pinned,
             "importance_score": new_importance,
         }
     except HTTPException:

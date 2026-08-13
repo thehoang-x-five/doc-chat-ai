@@ -26,7 +26,7 @@ This document contains an exhaustive list of all source files and their exported
 
 ### server\app\api\v1\auth.py
 - **Standalone Functions:**
-  - get_client_ip, register, login, refresh_token, logout, request_otp, verify_otp, forgot_password, change_password, get_current_user_info
+  - get_client_ip, _backend_redirect_uri, _frontend_auth_redirect, google_login, google_callback, register, login, refresh_token, logout, request_otp, verify_otp, forgot_password, change_password, get_current_user_info
 
 ### server\app\api\v1\categories.py
 - **Classes:**
@@ -55,7 +55,7 @@ This document contains an exhaustive list of all source files and their exported
   - GenerateRequest
   - GenerateResponse
 - **Standalone Functions:**
-  - start_oauth, _process_oauth_callback, check_oauth_status, cancel_oauth, get_oauth_url, oauth_callback, add_account_from_refresh_token, list_accounts, add_account, remove_account, set_default_account, refresh_account, get_account_details, refresh_all_accounts, get_statistics, generate_content, list_available_models, reload_accounts
+  - _visible_cloudcode_accounts, _account_in_linked_group, start_oauth, _process_oauth_callback, check_oauth_status, cancel_oauth, get_oauth_url, oauth_callback, add_account_from_refresh_token, list_accounts, add_account, remove_account, set_default_account, refresh_account, get_account_details, refresh_all_accounts, get_statistics, generate_content, list_available_models, reload_accounts
 
 ### server\app\api\v1\compare.py
 - **Standalone Functions:**
@@ -134,14 +134,18 @@ This document contains an exhaustive list of all source files and their exported
   - HealthScoreResponse
   - UsageAnalyticsResponse
 - **Standalone Functions:**
-  - recall_facts, list_facts, add_facts, add_triples, get_knowledge_graph, get_memory_stats, delete_fact, cleanup_facts, add_preferences, get_preferences, update_preference, delete_preference, add_attributes, get_attributes, update_attribute, delete_attribute, get_health_score, get_usage_analytics, get_top_facts, update_fact_importance, pin_fact
+  - recall_facts, list_facts, add_facts, add_triples, get_knowledge_graph, get_memory_stats, delete_fact, update_fact_content, cleanup_facts, add_preferences, get_preferences, update_preference, delete_preference, add_attributes, get_attributes, update_attribute, delete_attribute, get_health_score, get_usage_analytics, get_top_facts, update_fact_importance, pin_fact
 
 ### server\app\api\v1\models.py
 - **Classes:**
   - ModelInfo
   - ModelsListResponse
 - **Standalone Functions:**
-  - list_all_models, list_available_models, list_models_by_provider, list_models_by_type
+  - _has_provider_key, _model_info, list_all_models, list_available_models, list_models_by_provider, list_models_by_type
+
+### server\app\api\v1\notifications.py
+- **Standalone Functions:**
+  - get_inbox, create_notification, mark_read, mark_all_read
 
 ### server\app\api\v1\oauth.py
 - **Classes:**
@@ -185,6 +189,18 @@ This document contains an exhaustive list of all source files and their exported
 - **Standalone Functions:**
   - create_summary, list_summaries, get_summary, delete_summary
 
+### server\app\api\v1\study.py
+- **Standalone Functions:**
+  - _ensure_workspace_access, _user_ai_scope, _quiz_response, _deck_response, _artifact_response, _delete_artifact_with_visuals, _generate_and_persist_artifact_visual, list_quizzes, create_quiz, ai_edit_study_text, list_artifacts, generate_artifact, create_artifact, delete_artifact, download_artifact, generate_artifact_visual, get_artifact_visual, update_artifact_progress, save_output_to_notebook, get_quiz, record_quiz_attempt, delete_quiz, list_flashcards, create_flashcards, get_flashcards, update_flashcard_status, reset_flashcards, delete_flashcards
+  - Five-minute lesson generation now remains pending until every scene has an authenticated, persisted 16:9 illustration. A failed scene removes the incomplete artifact and its stored images; successful jobs expose `visual_status=ready` and `visual_count` in artifact metadata. Image bytes are stored in ObjectStore and only the asset manifest is kept in `study_artifacts.meta_json.visual_assets`.
+  - Authenticated artifact downloads return native learning output: podcast scripts are rendered to MP3, five-minute lessons are rendered to H.264/AAC MP4, and text artifacts are returned as UTF-8 Markdown. Generated media is cached in ObjectStore and deleted with its artifact.
+
+### server\app\services\study\study_artifact_export_service.py
+- **Exports (Components/Functions/Stores):**
+  - StudyArtifactExport, StudyArtifactExportService
+- **Responsibilities:**
+  - Uses multilingual Edge neural TTS and asynchronous `ffmpeg` subprocesses to build two-speaker podcast MP3 files and 1280x720 lesson MP4 files from persisted scene illustrations. CPU-bound media work does not run on FastAPI's event loop, and reusable exports are stored outside PostgreSQL.
+
 ### server\app\api\v1\tools.py
 - **Classes:**
   - DocumentCountResponse
@@ -198,7 +214,7 @@ This document contains an exhaustive list of all source files and their exported
   - ModelInfo
   - ModelsListResponse
 - **Standalone Functions:**
-  - list_all_models, list_available_models, list_models_by_provider, list_models_by_type
+  - _has_provider_key, _model_info, list_all_models, list_available_models, list_models_by_provider, list_models_by_type
 
 ### server\app\api\v1\oauth.py
 - **Classes:**
@@ -322,6 +338,7 @@ This document contains an exhaustive list of all source files and their exported
   - Base
   - User
   - RefreshToken
+  - Notification
   - Workspace
   - WorkspaceUser
   - DocumentCategory
@@ -332,6 +349,8 @@ This document contains an exhaustive list of all source files and their exported
   - Conversation
   - Message
   - Citation
+  - StudyQuizSet
+  - StudyFlashcardDeck
   - AIUsage
   - UserRole
   - WorkspaceRole
@@ -350,6 +369,13 @@ This document contains an exhaustive list of all source files and their exported
 - **Schema Notes:**
   - Message uses JSONB `metadata` via `message_metadata` for per-message request/runtime metadata (mode, image_generation_mode, model_requested/model_used, citations/tool/quality/cache trace fields).
   - Migration: `server\alembic\versions\add_message_metadata.py` adds `messages.metadata`.
+  - Study practice uses `study_quiz_sets` and `study_flashcard_decks` with JSONB question/card payloads.
+  - Migration: `server\alembic\versions\add_study_practice_tables.py` adds persisted quiz/flashcard tables.
+  - Study artifacts use `study_artifacts` for generated markdown/diagram/planning outputs from the Transformations page, keeping source metadata and document ids for later review.
+  - Migration: `server\alembic\versions\add_study_artifacts.py` adds persisted generic study artifacts.
+  - Memori facts/knowledge graph distinguish personal long-term memory vs study notes using `memory_type` (`memory`/`study`) and `source_type` (`manual`/`conversation`/`study_note`).
+  - Study notebook entries can be edited in-place through the Memori API; edits rebuild the semantic embedding so recall and chat use the saved content across devices.
+  - Migration: `server\alembic\versions\add_memori_type_fields.py` adds Memori type/source fields and indexes.
   - FunctionCallLog
   - FunctionCallStatus
   - MemoriEntity
@@ -434,15 +460,10 @@ This document contains an exhaustive list of all source files and their exported
   - JobResponse
   - AsyncJobResponse
   - PdfOptions
-  - ConvertRequest
   - RagIngestRequest
   - RagQueryRequest
   - RagQueryResponse
   - HealthResponse
-
-### server\app\queue\tasks\convert.py
-- **Standalone Functions:**
-  - process_convert, _convert_to_txt, _convert_to_markdown, _convert_to_json, _convert_to_pdf, _convert_to_docx, _convert_to_html, _convert_to_rtf, _escape_html, _escape_rtf
 
 ### server\app\queue\tasks\enrichment.py
 - **Standalone Functions:**
@@ -461,8 +482,10 @@ This document contains an exhaustive list of all source files and their exported
   - _detect_language, _split_markdown_sections, normalize_parser_output, quality_check
 
 ### server\app\queue\tasks\ocr.py
+- **Classes:**
+  - NonRetryableOCRTaskError
 - **Standalone Functions:**
-  - _safe_enhanced_text, _get_sync_session, _load_pdf_page_images, _decode_text_bytes, _extract_rtf_text, _extract_odt_text, _extract_direct_text, _extract_image_text_tesseract, _extract_mixed_pdf_page_ocr, process_ocr
+  - _safe_enhanced_text, _get_sync_session, _load_pdf_page_images, _decode_text_bytes, _extract_rtf_text, _extract_odt_text, _extract_direct_text, _extract_image_text_tesseract, _prepare_media_for_transcription, _transcribe_media_file_with_groq, _transcribe_media_file, _extract_mixed_pdf_page_ocr, process_ocr
 
 ### server\app\schemas\analytics.py
 - **Classes:**
@@ -500,6 +523,39 @@ This document contains an exhaustive list of all source files and their exported
   - OTPResponse
   - OTPVerifyResponse
 
+### server\app\schemas\notifications.py
+- **Classes:**
+  - NotificationCreateRequest
+  - NotificationResponse
+  - NotificationListResponse
+
+### server\app\schemas\study.py
+- **Classes:**
+  - QuizQuestion
+  - FlashcardItem
+  - StudySourceChunk
+  - CreateStudyArtifactRequest
+  - CreateQuizRequest
+  - CreateFlashcardDeckRequest
+  - StudyAIEditRequest
+  - StudyAIEditResponse
+  - QuizAttemptRequest
+  - FlashcardStatusRequest
+  - StudyQuizSetResponse
+  - StudyQuizListResponse
+  - StudyFlashcardDeckResponse
+  - StudyFlashcardListResponse
+  - StudyArtifactResponse
+  - StudyArtifactListResponse
+  - StudyArtifactProgressRequest
+  - GenerateStudyArtifactVisualRequest
+  - StudyArtifactVisualResponse
+  - FlashcardStatusRequest
+  - StudyQuizSetResponse
+  - StudyQuizListResponse
+  - StudyFlashcardDeckResponse
+  - StudyFlashcardListResponse
+
 ### server\app\schemas\chat.py
 - **Classes:**
   - ConversationCreate
@@ -519,20 +575,6 @@ This document contains an exhaustive list of all source files and their exported
   - ErrorResponse
   - SuccessResponse
 
-### server\app\schemas\compare.py
-- **Classes:**
-  - CompareSourceType
-  - ChangeType
-  - ChangeCategory
-  - CompareSource
-  - DiffChange
-  - CompareStatistics
-  - SourceInfo
-  - CompareResult
-  - CompareRequest
-  - CompareVersionsRequest
-  - CompareResponse
-
 ### server\app\schemas\document.py
 - **Classes:**
   - UploadFromUrlRequest
@@ -546,40 +588,11 @@ This document contains an exhaustive list of all source files and their exported
   - DocumentDetailResponse
   - DocumentListResponse
 
-### server\app\schemas\extraction.py
-- **Classes:**
-  - FieldType
-  - ValidationRule
-  - TemplateField
-  - ExtractionTemplate
-  - ExtractedField
-  - ExtractionResult
-  - TemplateCreateRequest
-  - TemplateUpdateRequest
-  - TemplateResponse
-  - TemplateListResponse
-  - ExtractRequest
-  - BatchExtractRequest
-  - ExtractResponse
-  - BatchExtractResponse
-  - ExportFormat
-  - ExportRequest
-  - ExportResponse
-
 ### server\app\schemas\job.py
 - **Classes:**
   - JobResponse
   - JobListResponse
   - JobCancelRequest
-
-### server\app\schemas\summarize.py
-- **Classes:**
-  - SummaryAudience
-  - SummaryFormat
-  - SummaryCitation
-  - SummarizeRequest
-  - SummaryResult
-  - SummaryListResponse
 
 ### server\app\schemas\workspace.py
 - **Classes:**
@@ -643,7 +656,7 @@ This document contains an exhaustive list of all source files and their exported
   - OTPRequiredError
   - OTPCooldownError
   - OTPMaxAttemptsError
-  - AuthService (Methods: __init__)
+  - AuthService (Methods: __init__, register, login, login_with_google, refresh_tokens, logout, request_otp, verify_otp_details, verify_otp, forgot_password, change_password, get_user_by_id, get_user_by_email)
 
 ### server\app\services\auth\oauth_callback_server.py
 - **Classes:**
@@ -802,17 +815,11 @@ This document contains an exhaustive list of all source files and their exported
   - InvalidFileError
   - DocumentService (Methods: __init__)
 
-### server\app\services\documents\extraction_service.py
+### server\app\services\documents\source_extraction_service.py
 - **Classes:**
-  - ExtractionService (Methods: __init__, _is_required, _build_extraction_prompt, _convert_value, _validate_field, _export_json, _export_csv, _export_excel)
-- **Standalone Functions:**
-  - get_extraction_service
-
-### server\app\services\generation\compare_service.py
-- **Classes:**
-  - CompareService (Methods: __init__, get_result, _align_sections, _compute_diff, _categorize_change, _calculate_similarity, _calculate_statistics)
-- **Standalone Functions:**
-  - get_compare_service
+  - SourceExtractionError
+  - SourceExtractionResult
+  - SourceExtractionService (Methods: extract_url, build_markdown, _try_content_core, _extract_web_basic, _extract_html_text, _try_youtube_transcript, _validate_public_http_url, _is_youtube_url, _youtube_video_id, _fallback_title, _clean_text)
 
 ### server\app\services\generation\image_generation_service.py
 - **Classes:**
@@ -837,12 +844,6 @@ This document contains an exhaustive list of all source files and their exported
   - Source
   - ResponseFormatter (Methods: __init__, format_ocr_result, format_compare_result, format_extract_result, format_summary_result, format_rag_response, format_table, format_image_metadata, format_citations, format_table_export, _export_to_csv, _export_to_excel, format_image_with_lazy_loading, _generate_responsive_sizes, _clean_text, _text_to_html, _markdown_to_html, _highlight_quotes)
 
-### server\app\services\generation\summarize_service.py
-- **Classes:**
-  - SummarizeService (Methods: __init__, _build_prompt, _generate_fallback_summary, _extract_citations, _find_relevant_excerpt, _format_output)
-- **Standalone Functions:**
-  - get_summarize_service
-
 ### server\app\services\infrastructure\ai_providers\base_provider.py
 - **Classes:**
   - ProviderException
@@ -861,9 +862,9 @@ This document contains an exhaustive list of all source files and their exported
   - GoogleToken (Methods: is_expired, to_dict, from_dict)
   - CloudCodeAccount (Methods: is_available, get_model_quota, has_quota_for_model, get_best_available_model, update_quota_after_use)
   - CloudCodeResponse
-  - GoogleOAuth (Methods: get_auth_url)
+  - GoogleOAuth (Methods: get_auth_url, exchange_code, refresh_token, get_user_info)
   - CloudCodeClient (Methods: __init__, _convert_messages_to_gemini, _extract_content)
-  - CloudCodeProviderManager (Methods: __init__, remove_account, list_accounts, _parse_antigravity_account, _parse_local_account, _get_best_account_for_model, _get_best_account_any_model, _detect_request_type, resolve_model, get_statistics, get_available_models)
+  - CloudCodeProviderManager (Methods: __init__, add_account_from_oauth, add_account_from_google_token, add_account_from_refresh_token, remove_account, list_accounts, _parse_antigravity_account, _parse_local_account, _get_best_account_for_model, _get_best_account_any_model, _detect_request_type, resolve_model, get_statistics, get_available_models)
 - **Standalone Functions:**
   - get_cloudcode_manager, init_cloudcode_manager
 
@@ -972,6 +973,8 @@ This document contains an exhaustive list of all source files and their exported
 ### server\app\services\memori\auto_cognify_service.py
 - **Classes:**
   - AutoCognifyService (Methods: __init__, _extract_facts_rule_based)
+- **Notes:**
+  - Chat post-processing stores extracted facts/triples as `memory_type=memory`, `source_type=conversation`.
 
 ### server\app\services\memori\entity_resolver_service.py
 - **Classes:**
@@ -993,6 +996,8 @@ This document contains an exhaustive list of all source files and their exported
 ### server\app\services\memori\manager_service.py
 - **Classes:**
   - MemoriManager (Methods: __init__, add_facts, add_semantic_triples, get_knowledge_graph, _has_explicit_negative_preference, _sanitize_extracted_triples, _extract_triples_from_facts, format_recalled_facts)
+- **Notes:**
+  - `add_facts`, `add_semantic_triples`, `get_knowledge_graph`, and recall flow support `memory_type` filtering for personal memory vs study graph.
 
 ### server\app\services\memori\memify_service.py
 - **Classes:**
@@ -1021,6 +1026,8 @@ This document contains an exhaustive list of all source files and their exported
 ### server\app\services\memori\search.py
 - **Standalone Functions:**
   - find_similar_embeddings, _find_similar_numpy, _tokenize, _lexical_scores_for_ids, _rerank_by_lexical_overlap, search_entity_facts
+- **Notes:**
+  - `search_entity_facts` preserves Memori metadata (`memory_type`, `source_type`, importance/timestamps) so recall UI can distinguish long-term memory, conversation facts, and study notes.
 
 ### server\app\services\memori\temporal_operations.py
 - **Classes:**
@@ -1459,9 +1466,26 @@ This document contains an exhaustive list of all source files and their exported
   - SearchDocumentContentInput
   - RecentDocumentsInput
   - DocumentStatsInput
-  - ToolsServiceV2 (Methods: __init__, _get_models, _count_chunks_for_document, _document_to_info, _find_document, count_documents, list_documents, search_documents, get_document_info, get_recent_documents, get_document_stats, get_document_chunks, search_document_content)
+  - CreateQuizInput
+  - CreateFlashcardsInput
+  - ToolsServiceV2 (Methods: __init__, _get_models, _count_chunks_for_document, _document_to_info, _find_document, count_documents, list_documents, search_documents, get_document_info, get_recent_documents, get_document_stats, get_document_chunks, search_document_content, create_quiz, create_flashcards)
 - **Standalone Functions:**
   - get_tools_definitions, format_tool_answer, execute_tool
+
+### server\app\services\study\study_practice_service.py
+- **Classes:**
+  - StudyPracticeService (Methods: __init__, create_quiz, create_flashcards, generate_artifact, list_quizzes, list_flashcards, get_quiz, get_flashcards, record_quiz_attempt, update_flashcard_status, reset_flashcards, delete_quiz, delete_flashcards, ai_edit_text, _build_context, _collect_source_chunks, _generate_quiz_questions, _generate_flashcards, _call_llm, _clean_generated_markdown, _content_sections, _labeled_fields, _build_render_payload, _parse_json_object, _normalize_questions, _normalize_cards, _sentences, _fallback_questions, _fallback_cards, _concept)
+
+### server\tests\study_artifact_render_contract.py
+- **Standalone Functions:**
+  - test_build_context_combines_manual_text_with_selected_documents, test_mind_map_payload_preserves_hierarchy, test_audio_payload_has_chapters_and_duration, test_planning_payloads_are_structured_for_product_renderers, test_canvas_payload_creates_columns, test_mock_exam_payload_has_timing_questions_and_answer_key, test_mock_exam_payload_separates_multiple_choice_and_essay_questions, test_faq_payload_separates_hint_before_answer, test_case_study_payload_separates_learning_workspace, test_comparison_payload_builds_source_matrix_and_synthesis, test_annotated_reading_payload_preserves_excerpt_and_margin_notes, test_selected_model_error_does_not_silently_fallback, test_auto_model_can_use_deterministic_quiz_fallback
+
+### server\app\services\study\study_composer_render_service.py
+- **Classes:**
+  - RenderedStudyFile
+  - StudyComposerRenderService (Methods: render, _try_patch_pdf, _pdf_style_for_rect, _pdf_rect_from_bbox, _try_patch_docx, _try_patch_xlsx, _try_patch_pptx, _try_patch_image, _image_rect_from_bbox, _load_image_font, _sample_image_background, _sample_image_foreground, _draw_wrapped_text, _try_patch_text, _generate_xlsx_from_blocks, _generate_pptx_from_blocks, _generate_image_summary, _generate_text_like_file)
+- **Standalone Functions:**
+  - _safe_filename, _block_markdown, blocks_to_markdown, _plain_lines, _plain_text, _changed_line_pairs, _changed_block_pair, _original_text, _preferred_format, _media_type_for_format, _extension_for_format, _all_changed_pairs, _replace_pairs_in_text
 
 ### server\app\storage\object_store.py
 - **Classes:**
@@ -1532,6 +1556,8 @@ This document contains an exhaustive list of all source files and their exported
 ### frontend\src\components\chat\MessageContent.tsx
 - **Exports (Components/Functions/Stores):**
   - MessageContent
+- **Responsibilities:**
+  - Renders citation-aware GFM/KaTeX responses with theme-reactive syntax highlighting, padded code surfaces, and fully bordered responsive tables in light and dark themes.
 
 ### frontend\src\components\chat\TokenUsageDisplay.tsx
 - **Exports (Components/Functions/Stores):**
@@ -1545,10 +1571,6 @@ This document contains an exhaustive list of all source files and their exported
 - **Exports (Components/Functions/Stores):**
   - FactManagementPanel
 
-### frontend\src\components\memori\InlineFactDisplay.tsx
-- **Exports (Components/Functions/Stores):**
-  - InlineFactDisplay
-
 ### frontend\src\components\memori\KnowledgeGraphView.tsx
 - **Exports (Components/Functions/Stores):**
   - KnowledgeGraphView
@@ -1556,10 +1578,6 @@ This document contains an exhaustive list of all source files and their exported
 ### frontend\src\components\memori\MemorySidebar.tsx
 - **Exports (Components/Functions/Stores):**
   - MemorySidebar
-
-### frontend\src\components\memori\MemoryStatsWidget.tsx
-- **Exports (Components/Functions/Stores):**
-  - MemoryStatsWidget
 
 ### frontend\src\components\search\ProgressiveSearchUI.tsx
 - **Exports (Components/Functions/Stores):**
@@ -1587,7 +1605,9 @@ This document contains an exhaustive list of all source files and their exported
 
 ### frontend\src\lib\api.ts
 - **Exports (Components/Functions/Stores):**
-  - ChatStreamOptions, getKnowledgeGraph, startAsyncOcrJob, getSummaries, pollJobStatus, exportExtractionResults, batchExtractData, convertTextToFile, cleanupFacts, readTextFile, getExtractionTemplates, getExtractionResult, createExtractionTemplate, getSummary, deleteSummary, apiClient, updateExtractionTemplate, api, createBatchJobs, getMemoryStats, addFacts, deleteFact, getExtractionTemplate, recallFacts, getJobs, uploadAndExtractText, deleteExtractionTemplate, getExtractionResults, createSummary, addTriples, createBatchJobsWithBackend, extractData, searchIndex, searchChatHistory
+  - ChatStreamOptions, StudyAIEditPayload, StudyAIEditResult, getKnowledgeGraph, cleanupFacts, readTextFile, apiClient, api, getMemoryStats, addFacts, deleteFact, recallFacts, addTriples, searchIndex, searchChatHistory
+- **ApiClient Methods Added/Notable:**
+  - uploadDocumentFromUrl(workspaceId, payload): calls `POST /api/v1/documents/upload-url` for web-source ingestion from the Learning Library UI.
 
 ### frontend\src\lib\auth.tsx
 - **Exports (Components/Functions/Stores):**
@@ -1629,25 +1649,42 @@ This document contains an exhaustive list of all source files and their exported
 - **Exports (Components/Functions/Stores):**
   - cn
 
-### frontend\src\routes\Accounts.tsx
+### frontend\src\components\ai-config\AccountsPanel.tsx
 - **Exports (Components/Functions/Stores):**
-  - Accounts
+  - AccountsPanel
 
-### frontend\src\routes\ApiKeys.tsx
+### frontend\src\routes\AIConfig.tsx
 - **Exports (Components/Functions/Stores):**
-  - ApiKeys
+  - AIConfig
+
+### frontend\src\components\ai-config\ApiKeysPanel.tsx
+- **Exports (Components/Functions/Stores):**
+  - ApiKeysPanel
+
+### frontend\src\components\ai-config\ModelsPanel.tsx
+- **Exports (Components/Functions/Stores):**
+  - ModelsPanel
+
+### frontend\src\routes\Account.tsx
+- **Exports (Components/Functions/Stores):**
+  - Account
+- **Local Components/Helpers:**
+  - InfoRow, Metric
+
+### frontend\src\routes\AuthCallback.tsx
+- **Exports (Components/Functions/Stores):**
+  - AuthCallback
 
 ### frontend\src\routes\Chat.tsx
 - **Exports (Components/Functions/Stores):**
   - Chat
 
-### frontend\src\routes\Compare.tsx
+### frontend\src\routes\Dashboard.tsx
 - **Exports (Components/Functions/Stores):**
-  - Compare
-
-### frontend\src\routes\Extraction.tsx
-- **Exports (Components/Functions/Stores):**
-  - Extraction
+  - Dashboard
+- **Local Components/Helpers:**
+  - Personal study dashboard that loads current workspace data from KnowledgeBase documents, persisted quizzes, flashcard decks, summaries, and Memori stats.
+  - Shows learning readiness, ready/processing/failed material counts, quiz/flashcard/note totals, 7-day learning rhythm chart, recent materials, recent practice, recent summaries, and quick continue-learning actions for chat, mock exam, study plan, and Socratic tutor.
 
 ### frontend\src\routes\KnowledgeBase.tsx
 - **Exports (Components/Functions/Stores):**
@@ -1660,18 +1697,44 @@ This document contains an exhaustive list of all source files and their exported
 ### frontend\src\routes\MemoryManagement.tsx
 - **Exports (Components/Functions/Stores):**
   - MemoryManagement
+- **Local Components/Helpers:**
+  - Unified memory workspace without page-level tabs: mode filters switch between long-term memory and the study notebook while activity, statistics, fact management, and the knowledge graph remain in one screen.
+  - The study notebook replaces the old standalone notes page and stores notes through user-scoped Memori facts with `memory_type=study`; manual notes use `source_type=study_note` and generated Transformation outputs use `source_type=study_artifact`.
+  - Semantic search, manual note creation, deletion, workspace sync, source-aware graph filtering, and activity statistics share the current authenticated user's entity ID.
 
-### frontend\src\routes\Models.tsx
+### frontend\src\routes\Transformations.tsx
 - **Exports (Components/Functions/Stores):**
-  - Models
+  - Transformations
+- **Local Components/Helpers:**
+  - normalizeStatus, isReadyDocument, documentTitle, formatDate, cleanMarkdown, artifactTypeToTransformation
+  - Product study workspace inspired by NotebookLM/Open Notebook: select KnowledgeBase sources, paste manual content, or combine both source modes, then generate source-grounded summary, study guide, concept/formula table, answer-first explanatory practice, quiz, spaced-repetition flashcards, realistic mock exam, case study, source comparison, mind map, two-speaker learning podcast, actionable study plan, annotated reading, visual knowledge flow, weighted exam outline, or a narrated five-minute video lesson.
+  - Source controls support selecting/clearing all currently visible ready documents; generation runs from the page header while compact count/model controls keep the prompt workspace free of nested scrolling.
+  - Quiz and flashcards persist to dedicated DB tables; quiz attempts retain recent score history and flashcards retain review intervals. Other outputs use source chunks and versioned structured `render_payload`; mock-exam and case-study drafts persist in `study_artifacts.meta_json.learning_progress`.
+  - The page selects a validated AIConfig model (or Auto); a specifically selected model is strict and surfaces quota/provider errors instead of silently falling back, while Auto may use the deterministic quiz/flashcard fallback.
+  - It renders line-separated selectable quizzes, focused spaced-review flashcards, mixed multiple-choice/essay timed exams with independently configurable question counts and explicit Part I/Part II grouping, editable case-study workspaces with direct hints, answer-first explanatory practice, zoomable SVG mind maps, ordered canvas knowledge flows, source-by-source comparison matrices, focused excerpt annotations, timelines, and a defensive two-speaker browser-TTS podcast player, with persisted notebook/progress state, source mapping, reset, and delete confirmation.
+  - Every completed result exposes compact download and delete icons. Delete remains confirmation-gated; downloads use MP3 for podcasts, MP4 for video lessons, Markdown for textual artifacts, and JSON for interactive quiz/flashcard datasets.
+  - Legacy transformation pages/routes were removed from the frontend; users access these workflows through the single `/transformations` page and its internal task tabs.
 
-### frontend\src\routes\Register.tsx
+### frontend\src\components\study\ArtifactViewer.tsx
 - **Exports (Components/Functions/Stores):**
-  - Register
+  - ArtifactViewer, ArtifactSources
+- **Local Components/Helpers:**
+  - AudioLesson (legacy output compatibility), DialoguePodcast, MindMap, CanvasBoard, ComparisonMatrix, AnnotatedReading, StudyPlan, ExamOutlineView, FiveMinuteLesson, SocraticTutor (legacy output compatibility), MockExam, CaseStudyView, ExplanationPractice, SectionCards
+  - Renders persisted study artifacts by type and falls back to parsing legacy Markdown/plain-text artifacts; structured payload v8 supports visual artifacts, actionable schedules, validated two-persona audio podcasts, weighted exam outlines, and narrated scene-based video lessons with seeking, themed playback surfaces, popover speed controls, pre-generated scene illustrations, and image-only scene presentation. Timed mixed-format exams, explanatory answers, case-study drafts, plan checklists, and outline mastery can persist learning progress; old artifacts, including old podcast payloads, are reparsed on read.
 
-### frontend\src\routes\Summarize.tsx
+### frontend\src\lib\multilingualSpeech.ts
 - **Exports (Components/Functions/Stores):**
-  - Summarize
+  - SpeechLanguage, SpeechSegment, SpeechLanguageAnalysis, stripSpeechMarkdown, analyzeSpeechLanguages, detectSpeechLanguage, buildSpeechSegments, loadSpeechVoices, selectSpeechVoice, selectSpeechPersona, selectSpeechPersonas
+- **Responsibilities:**
+  - Shared browser TTS language detection and voice selection for mixed Vietnamese/English content. Detection covers Vietnamese marks/function words plus English technical vocabulary, acronyms, file extensions, camelCase identifiers, and framework names; mixed passages strongly prefer a browser-provided multilingual natural voice. Chat uses one uninterrupted utterance and one stable persona; lesson scenes use one utterance per scene, while podcasts keep two stable personas across turns.
+
+### frontend\src\routes\Users.tsx
+- **Exports (Components/Functions/Stores):**
+  - Users
+- **Local Components/Helpers:**
+  - StatCard, ConfirmShell
+- **Standalone Functions:**
+  - formatDateTime
 
 ### frontend\src\types.ts
 - **Exports (Components/Functions/Stores):**
@@ -1695,7 +1758,9 @@ This document contains an exhaustive list of all source files and their exported
 
 ### frontend\src\components\chat\SpeakerButton.tsx
 - **Exports (Components/Functions/Stores):**
-  - SpeakerButton, stripMarkdown, detectLanguage
+  - SpeakerButton
+- **Responsibilities:**
+  - Uses the shared multilingual speech queue with one fixed voice persona per response and per-phrase Vietnamese/English pronunciation hints.
 
 ### frontend\src\components\chat\FloatingChatBubble.tsx
 - **Exports (Components/Functions/Stores):**

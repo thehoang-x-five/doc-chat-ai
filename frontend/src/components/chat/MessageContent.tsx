@@ -1,11 +1,11 @@
-import { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { oneLight, vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { InlineCitation } from '@/components/chat/InlineCitation';
 import type { Citation, ParsedCitation } from '@/utils/citationParser';
 import { parseCitations } from '@/utils/citationParser';
@@ -25,6 +25,19 @@ function normalizeLatex(text: string): string {
 }
 
 export function MessageContent({ content, citations = [], paragraphCitations, onCitationClick }: MessageContentProps) {
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  );
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const updateTheme = () => setIsDark(root.classList.contains('dark'));
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    updateTheme();
+    return () => observer.disconnect();
+  }, []);
+
   const { parsedContent, citationMap } = useMemo(
     () => parseCitations(content, citations),
     [content, citations]
@@ -35,50 +48,76 @@ export function MessageContent({ content, citations = [], paragraphCitations, on
   );
   const normalizedContent = useMemo(() => normalizeLatex(contentWithInlineCitations), [contentWithInlineCitations]);
 
+  const renderWithCitations = (Tag: string, defaultClass = '') => ({ children, className, node: _node, ...props }: any) => (
+    <Tag className={`${defaultClass} ${className || ''}`.trim()} {...props}>
+      {processTextWithCitations(children, citationMap, onCitationClick)}
+    </Tag>
+  );
+
   const components = useMemo(() => ({
-    p: ({ children, ...props }: any) => (
-      <p className="mb-2 last:mb-0 leading-relaxed" {...props}>
-        {processTextWithCitations(children, citationMap, onCitationClick)}
-      </p>
+    p: renderWithCitations('p', 'mb-2 last:mb-0 leading-relaxed'),
+    li: renderWithCitations('li'),
+    h1: renderWithCitations('h1', 'text-xl font-bold mt-4 mb-2'),
+    h2: renderWithCitations('h2', 'text-lg font-bold mt-3 mb-2'),
+    h3: renderWithCitations('h3', 'text-base font-semibold mt-3 mb-1'),
+    h4: renderWithCitations('h4', 'text-sm font-semibold mt-2 mb-1'),
+    h5: renderWithCitations('h5', 'text-sm font-semibold mt-2 mb-1'),
+    h6: renderWithCitations('h6', 'text-xs font-semibold mt-2 mb-1'),
+    strong: renderWithCitations('strong'),
+    em: renderWithCitations('em'),
+    blockquote: renderWithCitations('blockquote', 'my-3 rounded-r-lg border-l-4 border-primary/40 bg-muted/40 py-2 pl-3 pr-3 text-muted-foreground'),
+    table: ({ children, node: _node, ...props }: any) => (
+      <div className="my-3 max-w-full overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
+        <table className="m-0 w-full min-w-[520px] border-collapse text-left text-sm" {...props}>{children}</table>
+      </div>
     ),
-    li: ({ children, ...props }: any) => (
-      <li {...props}>
-        {processTextWithCitations(children, citationMap, onCitationClick)}
-      </li>
+    thead: ({ children, node: _node, ...props }: any) => (
+      <thead className="bg-muted/70 text-foreground" {...props}>{children}</thead>
     ),
-    pre: ({ children, ...props }: any) => (
-      <pre className="p-0 my-2 bg-slate-950 dark:bg-slate-900 rounded-lg overflow-x-auto max-w-full text-xs font-mono border border-border/40 pre-scrollbar" {...props}>
+    tbody: ({ children, node: _node, ...props }: any) => (
+      <tbody className="divide-y divide-border bg-card" {...props}>{children}</tbody>
+    ),
+    tr: ({ children, node: _node, ...props }: any) => (
+      <tr className="transition-colors even:bg-muted/20 hover:bg-muted/35" {...props}>{children}</tr>
+    ),
+    td: renderWithCitations('td', 'border-r border-border px-3 py-2.5 align-top last:border-r-0'),
+    th: renderWithCitations('th', 'border-b border-r border-border px-3 py-2.5 align-middle font-semibold last:border-r-0'),
+    pre: ({ children, node: _node, ...props }: any) => (
+      <pre className="chat-code-surface pre-scrollbar my-3 max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs text-slate-900 shadow-sm dark:border-slate-700/80 dark:bg-slate-950 dark:text-slate-100" {...props}>
         {children}
       </pre>
     ),
     code: ({ node, className, children, ...props }: any) => {
       const match = /language-(\w+)/.exec(className || '');
-      const hasLang = Boolean(match);
-      return hasLang ? (
+      const rawCode = String(children);
+      const isCodeBlock = Boolean(match) || rawCode.includes('\n');
+      return isCodeBlock ? (
         <SyntaxHighlighter
-          style={vscDarkPlus}
-          language={match![1]}
+          style={isDark ? vscDarkPlus : oneLight}
+          language={match?.[1] || 'text'}
           PreTag="div"
           customStyle={{
             margin: 0,
-            padding: '0.75rem',
+            padding: '0.875rem 1rem',
             background: 'transparent',
             fontSize: 'inherit',
+            lineHeight: 1.65,
           }}
+          codeTagProps={{ className: 'font-mono' }}
           {...props}
         >
-          {String(children).replace(/\n$/, '')}
+          {rawCode.replace(/\n$/, '')}
         </SyntaxHighlighter>
       ) : (
-        <code className={`px-1.5 py-0.5 rounded bg-muted text-foreground text-xs font-mono ${className || ''}`} {...props}>
+        <code className={`rounded border border-border/70 bg-muted/70 px-1.5 py-0.5 font-mono text-xs text-foreground ${className || ''}`} {...props}>
           {children}
         </code>
       );
     }
-  }), [citationMap, onCitationClick]);
+  }), [citationMap, isDark, onCitationClick]);
 
   return (
-    <div className="prose prose-sm max-w-none break-words dark:prose-invert prose-p:my-1 prose-ul:my-2 prose-ol:my-2 prose-pre:overflow-x-auto text-sm leading-relaxed">
+    <div className="chat-markdown prose prose-sm max-w-none break-words text-sm leading-relaxed text-foreground dark:prose-invert prose-headings:text-foreground prose-p:my-1 prose-p:text-foreground prose-ul:my-2 prose-ol:my-2 prose-li:text-foreground prose-pre:m-0 prose-pre:max-w-none prose-pre:overflow-visible prose-pre:bg-transparent prose-pre:p-0 prose-pre:text-inherit">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[rehypeKatex]}
@@ -127,6 +166,7 @@ function processTextWithCitations(
   onCitationClick?: (citation: ParsedCitation) => void
 ): any {
   if (!children) return children;
+
   if (Array.isArray(children)) {
     return children.map((child, index) => (
       <span key={index}>
@@ -134,10 +174,22 @@ function processTextWithCitations(
       </span>
     ));
   }
+
+  if (React.isValidElement(children)) {
+    const element = children as React.ReactElement<any>;
+    if (element.props && element.props.children) {
+      return React.cloneElement(element, {
+        ...element.props,
+        children: processTextWithCitations(element.props.children, citationMap, onCitationClick),
+      });
+    }
+    return children;
+  }
+
   if (typeof children !== 'string') return children;
 
   const parts: any[] = [];
-  const citationPattern = /\[(\d+)\]/g;
+  const citationPattern = /\[\s*(\d+)\s*\]/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 

@@ -1,229 +1,336 @@
-import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ResponsiveContainer, BarChart, Bar, Tooltip } from 'recharts';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Card from '@/components/common/Card';
-import type { BatchJob } from '@/types';
-import { getJobs, apiClient, ProviderHealth } from '@/lib/api';
+import { ResponsiveContainer, BarChart, Bar, Tooltip, LineChart, Line } from 'recharts';
+import {
+  Brain,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Layers3,
+  MessageSquareText,
+  NotebookPen,
+  RefreshCw,
+  Sparkles,
+  Target,
+} from 'lucide-react';
+import { apiClient, type Document, type StudyFlashcardDeck, type StudyQuizSet } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+
+type MemoryStats = {
+  totalFacts: number;
+  totalTriples: number;
+  avgImportance: number;
+};
+
+const readyStatuses = new Set(['READY', 'READY_BASIC', 'READY_ENRICHED', 'INDEXED']);
+
+const getDocumentTitle = (doc: Document) => doc.title || doc.name || doc.originalName || 'Untitled';
+const normalizeStatus = (status?: string) => String(status || '').toUpperCase();
+const isReady = (doc: Document) => readyStatuses.has(normalizeStatus(doc.status));
+const formatDate = (value?: string) => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString();
+};
 
 const Dashboard = () => {
   const { t } = useI18n();
-  const [jobs, setJobs] = useState<BatchJob[]>([]);
-  const [providerHealth, setProviderHealth] = useState<ProviderHealth[]>([]);
-  const [dashboardStats, setDashboardStats] = useState<any>(null);
   const navigate = useNavigate();
+  const [workspaceId, setWorkspaceId] = useState<string | null>(() => localStorage.getItem('currentWorkspaceId'));
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [quizzes, setQuizzes] = useState<StudyQuizSet[]>([]);
+  const [decks, setDecks] = useState<StudyFlashcardDeck[]>([]);
+  const [memoryStats, setMemoryStats] = useState<MemoryStats>({ totalFacts: 0, totalTriples: 0, avgImportance: 0 });
+  const [loading, setLoading] = useState(false);
+
+  const loadDashboard = async () => {
+    setLoading(true);
+    try {
+      let ws = workspaceId || localStorage.getItem('currentWorkspaceId');
+      if (!ws) {
+        const workspaces = await apiClient.getWorkspaces();
+        ws = workspaces[0]?.id || null;
+        if (ws) {
+          localStorage.setItem('currentWorkspaceId', ws);
+          setWorkspaceId(ws);
+        }
+      }
+      if (!ws) return;
+
+      const [docs, quizItems, deckItems, memStats] = await Promise.all([
+        apiClient.getDocuments(ws, { includeArchived: false }).catch(() => []),
+        apiClient.listStudyQuizzes(ws).catch(() => []),
+        apiClient.listStudyFlashcards(ws).catch(() => []),
+        apiClient.getMemoryStats({ entityId: 'user', workspaceId: ws }).catch(() => ({ totalFacts: 0, totalTriples: 0, avgImportance: 0 })),
+      ]);
+
+      setDocuments(docs);
+      setQuizzes(quizItems);
+      setDecks(deckItems);
+      setMemoryStats(memStats);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    getJobs().then(setJobs);
-    // Load provider health
-    apiClient.getProviderHealth().then(setProviderHealth).catch(console.error);
-    // Load dashboard stats from backend
-    apiClient.getDashboardStats().then(setDashboardStats).catch(console.error);
+    void loadDashboard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const stats = useMemo(() => {
-    const total = jobs.length;
-    const done = jobs.filter((j) => j.status === 'done').length;
-    const successRate = total ? Math.round((done / total) * 100) : 0;
-    const avgConfidence = 93.4;
-    const spark = Array.from({ length: 12 }, (_, i) => ({
-      hour: i,
-      value: Math.max(1, Math.round(Math.random() * (total || 10))),
-    }));
-    return { total, done, successRate, avgConfidence, spark };
-  }, [jobs]);
+  const readyDocs = useMemo(() => documents.filter(isReady), [documents]);
+  const processingDocs = useMemo(() => documents.filter((doc) => !isReady(doc) && !['FAILED', 'ERROR'].includes(normalizeStatus(doc.status))), [documents]);
+  const failedDocs = useMemo(() => documents.filter((doc) => ['FAILED', 'ERROR'].includes(normalizeStatus(doc.status))), [documents]);
+  const cardsCount = decks.reduce((total, deck) => total + deck.cards.length, 0);
+  const questionsCount = quizzes.reduce((total, quiz) => total + quiz.questions.length, 0);
+  const latestMaterials = [...documents]
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
+    .slice(0, 5);
+  const latestPractice = [...quizzes, ...decks]
+    .sort((a, b) => new Date((b as any).updatedAt || (b as any).createdAt || 0).getTime() - new Date((a as any).updatedAt || (a as any).createdAt || 0).getTime())
+    .slice(0, 5);
 
-  const recent = jobs.slice(0, 5);
-
-  const fileUsage = useMemo(() => {
-    const counts: Record<string, number> = {};
-    jobs.forEach((job) => {
-      const ext = job.fileName?.split('.').pop()?.toLowerCase() || 'unknown';
-      counts[ext] = (counts[ext] || 0) + 1;
+  const weeklyData = useMemo(() => {
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - index));
+      return {
+        label: date.toLocaleDateString(undefined, { weekday: 'short' }),
+        docs: 0,
+        practice: 0,
+        notes: 0,
+      };
     });
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .map(([ext, count]) => ({ ext, count }))
-      .slice(0, 6);
-  }, [jobs]);
 
-  const statusCounts = useMemo(() => {
-    const base = { queued: 0, running: 0, error: 0 };
-    jobs.forEach((j) => {
-      if (j.status === 'queued') base.queued += 1;
-      if (j.status === 'running' || j.status === 'preprocessing' || j.status === 'postprocessing') base.running += 1;
-      if (j.status === 'error') base.error += 1;
+    documents.forEach((doc) => {
+      const day = new Date(doc.createdAt || doc.updatedAt || 0).toLocaleDateString(undefined, { weekday: 'short' });
+      const item = days.find((entry) => entry.label === day);
+      if (item) item.docs += 1;
     });
-    return base;
-  }, [jobs]);
+    [...quizzes, ...decks].forEach((item: any) => {
+      const day = new Date(item.createdAt || item.updatedAt || 0).toLocaleDateString(undefined, { weekday: 'short' });
+      const entry = days.find((d) => d.label === day);
+      if (entry) entry.practice += 1;
+    });
+    days[days.length - 1].notes = memoryStats.totalFacts;
+    return days;
+  }, [decks, documents, memoryStats.totalFacts, quizzes]);
+
+  const learningScore = Math.min(100, Math.round(
+    readyDocs.length * 8
+    + quizzes.length * 8
+    + decks.length * 7
+    + Math.min(memoryStats.totalFacts, 30)
+  ));
+
+  const statCards = [
+    { label: 'Học liệu sẵn sàng', value: readyDocs.length, hint: `${processingDocs.length} đang xử lý`, icon: FileText, tone: 'text-blue-500', to: '/knowledge' },
+    { label: 'Quiz', value: quizzes.length, hint: `${questionsCount} câu hỏi`, icon: CheckCircle2, tone: 'text-emerald-500', to: '/transformations?tab=quiz' },
+    { label: 'Flashcard', value: decks.length, hint: `${cardsCount} thẻ`, icon: Layers3, tone: 'text-violet-500', to: '/transformations?tab=flashcards' },
+    { label: 'Sổ tay', value: memoryStats.totalFacts, hint: `${memoryStats.totalTriples} quan hệ`, icon: NotebookPen, tone: 'text-cyan-500', to: '/memory' },
+  ];
+
+  const nextActions = [
+    {
+      title: 'Hỏi bài theo học liệu',
+      desc: 'Chat với nguồn, citation và bộ nhớ học tập.',
+      icon: MessageSquareText,
+      to: '/chat',
+    },
+    {
+      title: 'Tạo đề thi thử',
+      desc: 'Sinh đề giống đề thật từ tài liệu đã chọn.',
+      icon: Target,
+      to: '/transformations?tab=mock_exam',
+    },
+    {
+      title: 'Tạo kế hoạch học',
+      desc: 'Lên lịch ôn 7 ngày theo nguồn hiện có.',
+      icon: CalendarDays,
+      to: '/transformations?tab=study_plan',
+    },
+    {
+      title: 'Gia sư Socratic',
+      desc: 'Ôn bài bằng câu hỏi gợi mở từng bước.',
+      icon: Brain,
+      to: '/transformations?tab=socratic_tutor',
+    },
+  ];
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 items-stretch">
-        {[
-          { title: t.dashboard.totalJobs, value: stats.total, color: '#38bdf8' },
-          { title: t.dashboard.successRate, value: `${stats.successRate}%`, color: '#10b981' },
-          { title: t.dashboard.avgConfidence, value: `${stats.avgConfidence}%`, color: '#6366f1' },
-          { title: t.dashboard.recentFiles, value: recent.length, color: '#f97316' },
-        ].map((item) => (
-          <Card key={item.title} title={item.title} description="">
-            <div className="flex items-start justify-between">
-              <p className="text-3xl font-bold">{item.value}</p>
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
-            </div>
-            <div className="mt-3 h-14 rounded-md bg-muted/40 px-1.5">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={stats.spark} margin={{ top: 2, bottom: 0, left: 0, right: 0 }}>
-                  <Tooltip cursor={{ fill: 'rgba(148,163,184,0.15)' }} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-                  <Bar dataKey="value" radius={[4, 4, 0, 0]} fill={item.color} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
-        ))}
+    <div className="flex h-[calc(100vh-5rem)] flex-col gap-2 overflow-hidden">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold leading-tight">{t.dashboard?.continueLearning || 'Tổng quan học tập'}</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Theo dõi học liệu, quiz, flashcard, sổ tay và việc học tiếp theo trong một nơi.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void loadDashboard()}
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          Làm mới
+        </button>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
-        <Card title={t.dashboard.queued} description="" className="p-3">
-          <p className="text-xl font-bold text-amber-500">{statusCounts.queued}</p>
-          <p className="text-xs text-muted-foreground">{t.dashboard.waiting}</p>
-        </Card>
-        <Card title={t.dashboard.running} description="" className="p-3">
-          <p className="text-xl font-bold text-sky-500">{statusCounts.running}</p>
-          <p className="text-xs text-muted-foreground">{t.dashboard.inProgress}</p>
-        </Card>
-        <Card title={t.dashboard.errors} description="" className="p-3">
-          <p className="text-xl font-bold text-rose-500">{statusCounts.error}</p>
-          <p className="text-xs text-muted-foreground">{t.dashboard.needsRetry}</p>
-        </Card>
-      </div>
-
-      <div className="grid gap-3 xl:grid-cols-2 items-stretch">
-        <Card title={t.dashboard.recentActivity} description={t.dashboard.latestJobsTimeline} className="h-full">
-          <div className="space-y-3">
-            {recent.map((job, idx) => (
-              <motion.div
-                key={job.id}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: idx * 0.05 }}
-                className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/40 px-3 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-foreground truncate">{job.fileName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {job.type.toUpperCase()} • {new Date(job.createdAt).toLocaleString()}
-                  </p>
-                </div>
-                <span className="text-xs text-muted-foreground">{job.status}</span>
-              </motion.div>
-            ))}
-            {!recent.length && <p className="text-sm text-muted-foreground">{t.dashboard.noActivityYet}</p>}
+      <div className="grid min-h-0 flex-1 grid-cols-12 gap-2 overflow-hidden">
+        <section className="col-span-12 flex min-h-0 flex-col gap-2 lg:col-span-8">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {statCards.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.label}
+                  onClick={() => navigate(card.to)}
+                  className="rounded-xl border border-border bg-card p-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-muted-foreground">{card.label}</p>
+                      <p className="mt-1 text-2xl font-bold">{card.value}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{card.hint}</p>
+                    </div>
+                    <Icon className={`h-5 w-5 ${card.tone}`} />
+                  </div>
+                </button>
+              );
+            })}
           </div>
-        </Card>
 
-        <Card title={t.dashboard.fileTypesUsage} description={t.dashboard.topFileExtensions} className="h-full">
-          <div className="h-full space-y-3">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{t.dashboard.total}: {stats.total}</span>
-              <span>{t.dashboard.done}: {stats.done}</span>
-            </div>
-            <div className="h-40 rounded-lg border border-border/60 bg-muted/40 p-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={fileUsage.length ? fileUsage : [{ ext: 'none', count: 0 }]}>
-                  <Tooltip cursor={{ fill: 'rgba(148,163,184,0.12)' }} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-                  <Bar dataKey="count" radius={[6, 6, 0, 0]} fill="#22c55e" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="space-y-2 text-sm">
-              {fileUsage.map((f) => (
-                <div key={f.ext} className="flex items-center justify-between rounded-lg border border-border/50 bg-card/70 px-3 py-2">
-                  <span className="font-semibold text-foreground uppercase">{f.ext}</span>
-                  <span className="text-muted-foreground">{f.count} {t.dashboard.jobs}</span>
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-5">
+            <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3 xl:col-span-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold">Tiếp tục học</h2>
+                  <p className="text-xs text-muted-foreground">Gợi ý thao tác học tập có thể làm ngay.</p>
                 </div>
-              ))}
-              {!fileUsage.length && <p className="text-xs text-muted-foreground">{t.dashboard.noJobsYet}</p>}
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Provider Health Section */}
-      {providerHealth.length > 0 && (
-        <Card title={t.dashboard?.providerHealth || 'Provider Health'} description={t.dashboard?.providerHealthDesc || 'AI provider status'}>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {providerHealth.map((provider) => (
-              <div
-                key={provider.name}
-                className={`rounded-xl border p-4 ${
-                  provider.available
-                    ? 'border-green-200 bg-green-50'
-                    : 'border-red-200 bg-red-50'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{provider.name}</span>
-                  <span className={`h-2 w-2 rounded-full ${provider.available ? 'bg-green-500' : 'bg-red-500'}`} />
+                <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">{learningScore}% sẵn sàng</span>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {nextActions.map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <button
+                      key={action.to}
+                      onClick={() => navigate(action.to)}
+                      className="rounded-xl border border-border bg-background p-3 text-left transition hover:border-primary/40 hover:bg-muted/60"
+                    >
+                      <Icon className="h-4 w-4 text-primary" />
+                      <p className="mt-2 text-sm font-semibold">{action.title}</p>
+                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{action.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-3 min-h-0 flex-1 rounded-xl border border-border bg-background p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="text-sm font-semibold">Nhịp học 7 ngày</h3>
+                  <Clock3 className="h-4 w-4 text-muted-foreground" />
                 </div>
-                <div className="mt-2 text-xs text-muted-foreground">
-                  {provider.responseTimeMs && <span>{provider.responseTimeMs}ms</span>}
-                  {provider.quotaExceeded && <span className="ml-2 text-amber-600">Quota exceeded</span>}
+                <div className="h-44">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={weeklyData}>
+                      <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                      <Line type="monotone" dataKey="docs" stroke="#3b82f6" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="practice" stroke="#22c55e" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="notes" stroke="#a855f7" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
                 </div>
               </div>
-            ))}
-          </div>
-        </Card>
-      )}
+            </div>
 
-      {/* Quick Actions */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <button
-          onClick={() => navigate('/extract')}
-          className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary hover:bg-primary/5"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+            <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3 xl:col-span-2">
+              <h2 className="text-sm font-semibold">Học liệu gần đây</h2>
+              <div className="scrollbar-thin mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto">
+                {latestMaterials.map((doc) => (
+                  <button
+                    key={doc.id}
+                    onClick={() => navigate(`/knowledge?docId=${doc.id}`)}
+                    className="w-full rounded-xl border border-border bg-background p-3 text-left transition hover:bg-muted/60"
+                  >
+                    <div className="flex items-start gap-2">
+                      <FileText className="mt-0.5 h-4 w-4 text-primary" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{getDocumentTitle(doc)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{doc.chunkCount || 0} chunks • {formatDate(doc.updatedAt || doc.createdAt)}</p>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+                {!latestMaterials.length && (
+                  <div className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+                    Chưa có học liệu. Hãy tải file hoặc thêm nguồn web trong Kho học liệu.
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-          <div>
-            <div className="font-medium">{t.nav.extract}</div>
-            <div className="text-xs text-muted-foreground">{t.dashboard?.extractDesc || 'Extract text from documents'}</div>
+        </section>
+
+        <aside className="col-span-12 flex min-h-0 flex-col gap-2 lg:col-span-4">
+          <div className="rounded-xl border border-border bg-card p-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-semibold">Tổng quan tiến độ</h2>
+            </div>
+            <div className="mt-3 h-32 rounded-xl bg-muted/30 p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={[
+                  { name: 'Ready', value: readyDocs.length },
+                  { name: 'Process', value: processingDocs.length },
+                  { name: 'Failed', value: failedDocs.length },
+                  { name: 'Quiz', value: quizzes.length },
+                  { name: 'Cards', value: decks.length },
+                ]}>
+                  <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                  <Bar dataKey="value" fill="#3b82f6" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-        </button>
-        <button
-          onClick={() => navigate('/chat')}
-          className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary hover:bg-primary/5"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-            </svg>
+
+          <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-card p-3">
+            <h2 className="text-sm font-semibold">Ôn tập gần đây</h2>
+            <div className="scrollbar-thin mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto">
+              {latestPractice.map((item: any) => {
+                const isQuiz = 'questions' in item;
+                return (
+                  <button
+                    key={`${isQuiz ? 'quiz' : 'deck'}-${item.id}`}
+                    onClick={() => navigate(`/transformations?tab=${isQuiz ? 'quiz' : 'flashcards'}`)}
+                    className="w-full rounded-xl border border-border bg-background p-3 text-left transition hover:bg-muted/60"
+                  >
+                    <div className="flex items-start gap-2">
+                      {isQuiz ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-500" /> : <Layers3 className="mt-0.5 h-4 w-4 text-violet-500" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{item.title}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {isQuiz ? `${item.questions.length} câu hỏi` : `${item.cards.length} thẻ`} • {formatDate(item.updatedAt || item.createdAt)}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+              {!latestPractice.length && (
+                <div className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+                  Chưa có quiz hoặc flashcard.
+                </div>
+              )}
+            </div>
           </div>
-          <div>
-            <div className="font-medium">{t.nav.chat}</div>
-            <div className="text-xs text-muted-foreground">{t.dashboard?.chatDesc || 'Ask questions about documents'}</div>
-          </div>
-        </button>
-        <button
-          onClick={() => navigate('/knowledge')}
-          className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary hover:bg-primary/5"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-            </svg>
-          </div>
-          <div>
-            <div className="font-medium">{t.nav.knowledge}</div>
-            <div className="text-xs text-muted-foreground">{t.dashboard?.knowledgeDesc || 'Manage your knowledge base'}</div>
-          </div>
-        </button>
+        </aside>
       </div>
     </div>
   );
 };
 
 export default Dashboard;
+

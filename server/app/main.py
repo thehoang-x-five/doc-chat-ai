@@ -11,7 +11,7 @@ from slowapi.util import get_remote_address
 
 from app.core.config import settings
 from app.core.jobs import job_store
-from app.api.v1 import ocr, convert, jobs, rag, cloudcode, analytics, models, health
+from app.api.v1 import rag, cloudcode, analytics, models, health
 from app.api.v1 import api_router
 from app.middleware.logging import RequestLoggingMiddleware, setup_logging
 from app.middleware.error_handler import setup_error_handlers
@@ -206,9 +206,6 @@ setup_error_handlers(app, debug=settings.APP_ENV == "dev")
 
 # Include routers
 app.include_router(api_router, prefix="/api/v1")  # Include all v1 API routes
-app.include_router(ocr.router, prefix="/api/ocr", tags=["OCR"])
-app.include_router(convert.router, prefix="/api/convert", tags=["Convert"])
-app.include_router(jobs.router, prefix="/api/jobs", tags=["Jobs"])
 app.include_router(cloudcode.router, prefix="/api/v1", tags=["Cloud Code"])
 app.include_router(analytics.router, prefix="/api/v1", tags=["Analytics"])
 app.include_router(models.router, prefix="/api/v1", tags=["Models"])

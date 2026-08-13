@@ -34,8 +34,8 @@ class CloudCodeProvider(BaseAIProvider):
         self, 
         api_key: str = "",  # Not used, accounts loaded from storage
         base_url: str = "",  # Not used
-        model: str = "claude-sonnet-4-5",  # Default to strongest model
-        vision_model: Optional[str] = "gemini-2.5-flash",
+        model: str = "gemini-3.5-flash",
+        vision_model: Optional[str] = "gemini-3.1-pro-high",
         accounts_dir: Optional[str] = None,
     ):
         """
@@ -44,7 +44,7 @@ class CloudCodeProvider(BaseAIProvider):
         Args:
             api_key: Not used (accounts loaded from storage)
             base_url: Not used
-            model: Default model (claude-sonnet-4-5, gemini-3-flash, etc.)
+            model: Current canonical model ID (Gemini 3.5/3.1 or Claude 4.6)
             vision_model: Vision model for image analysis
             accounts_dir: Directory containing Cloud Code account JSON files
         """
@@ -90,7 +90,7 @@ class CloudCodeProvider(BaseAIProvider):
         
         Args:
             messages: List of message dicts with 'role' and 'content'
-            model: Model to use (claude-sonnet-4-5, gemini-3-flash, etc.)
+            model: Current canonical model ID
             temperature: Sampling temperature
             max_tokens: Maximum tokens to generate
             
@@ -102,7 +102,9 @@ class CloudCodeProvider(BaseAIProvider):
         if not self._manager or not self._manager.list_accounts():
             raise ProviderException("No Cloud Code accounts available")
         
-        model = model or self.model
+        requested_model = model
+        use_auto_routing = not requested_model or requested_model == "auto"
+        model = None if use_auto_routing else requested_model
         
         try:
             logger.debug(f"Sending Cloud Code request with model {model}")
@@ -112,7 +114,7 @@ class CloudCodeProvider(BaseAIProvider):
                 model=model,
                 max_tokens=max_tokens or 2048,
                 temperature=temperature,
-                auto_fallback=True,
+                auto_fallback=use_auto_routing,
             )
             
             if not response.success:
@@ -151,7 +153,9 @@ class CloudCodeProvider(BaseAIProvider):
             yield "" # Or raise exception, but generator usually just stops
             return
         
-        model = model or self.model
+        requested_model = model
+        use_auto_routing = not requested_model or requested_model == "auto"
+        model = None if use_auto_routing else requested_model
         
         try:
             logger.debug(f"Streaming Cloud Code request with model {model}")
@@ -161,7 +165,7 @@ class CloudCodeProvider(BaseAIProvider):
                 model=model,
                 max_tokens=max_tokens or 2048,
                 temperature=temperature,
-                auto_fallback=True,
+                auto_fallback=use_auto_routing,
             ):
                 yield chunk
                 
@@ -192,7 +196,9 @@ class CloudCodeProvider(BaseAIProvider):
         if not self._manager or not self._manager.list_accounts():
             raise ProviderException("No Cloud Code accounts available")
         
-        model = model or self.vision_model or "gemini-2.5-flash"
+        requested_model = model
+        use_auto_routing = not requested_model or requested_model == "auto"
+        model = requested_model or self.vision_model or "gemini-3.1-pro-high"
         
         import base64
         image_base64 = base64.b64encode(image_data).decode('utf-8')
@@ -217,7 +223,7 @@ class CloudCodeProvider(BaseAIProvider):
                 model=model,
                 max_tokens=2048,
                 temperature=0.1,
-                auto_fallback=True,
+                auto_fallback=use_auto_routing,
             )
             
             if not response.success:

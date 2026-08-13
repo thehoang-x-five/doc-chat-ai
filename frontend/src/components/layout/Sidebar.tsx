@@ -3,13 +3,14 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { twMerge } from 'tailwind-merge';
 import { useI18n } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 
 interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
 }
 
-type NavKey = 'dashboard' | 'chat' | 'extract' | 'batch' | 'compare' | 'extraction' | 'summarize' | 'knowledge' | 'memory' | 'workspaces' | 'models' | 'accounts' | 'apikeys' | 'analytics' | 'settings' | 'help';
+type NavKey = 'dashboard' | 'chat' | 'quiz' | 'flashcards' | 'extract' | 'batch' | 'compare' | 'extraction' | 'summarize' | 'transformations' | 'notes' | 'knowledge' | 'memory' | 'workspaces' | 'users' | 'aiConfig' | 'models' | 'accounts' | 'apikeys' | 'analytics' | 'settings' | 'help';
 
 const navIcons: Record<NavKey, () => JSX.Element> = {
   dashboard: () => (
@@ -20,6 +21,18 @@ const navIcons: Record<NavKey, () => JSX.Element> = {
   chat: () => (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
       <path d="M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  quiz: () => (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+      <path d="M9 11h6M9 15h3M8 3h8l3 3v15H5V3h3Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M16 3v4h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  flashcards: () => (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+      <path d="M7 5h12v12H7z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M5 7H3v12h12v-2M10 10h6M10 14h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
   extract: () => (
@@ -51,6 +64,17 @@ const navIcons: Record<NavKey, () => JSX.Element> = {
       <path d="M2 12l10 5 10-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
+  transformations: () => (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+      <path d="M5 4h14M5 20h14M7 8h10l-2 4 2 4H7l2-4-2-4Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  notes: () => (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+      <path d="M6 3h12v18H6z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M9 7h6M9 11h6M9 15h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  ),
   knowledge: () => (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
       <path d="M4 19.5A2.5 2.5 0 016.5 17H20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -69,9 +93,22 @@ const navIcons: Record<NavKey, () => JSX.Element> = {
       <path d="M9 22V12h6v10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
+  users: () => (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M19 8v6M16 11h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  ),
   models: () => (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
       <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
+  aiConfig: () => (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
+      <path d="M12 2L2 7l10 5 10-5-10-5zM2 12l10 5 10-5M7 14.5v4l5 2.5 5-2.5v-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 7.5v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   ),
   accounts: () => (
@@ -106,21 +143,30 @@ const navIcons: Record<NavKey, () => JSX.Element> = {
   ),
 };
 
+interface NavItem {
+  to: string;
+  label: string;
+  key: NavKey;
+  adminOnly?: boolean;
+}
+
 interface NavSection {
   title: string;
   titleKey: 'main' | 'documents' | 'management' | 'aiConfig' | 'other';
-  items: { to: string; label: string; key: NavKey }[];
+  items: NavItem[];
 }
 
 const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
   const { pathname } = useLocation();
   const [hovered, setHovered] = useState<string | null>(null);
   const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   // Section titles
   const sectionTitles = {
     main: t.nav?.sectionMain || 'Main',
-    documents: t.nav?.sectionDocuments || 'Documents',
+    documents: t.nav?.sectionDocuments || 'Study Materials',
     management: t.nav?.sectionManagement || 'Management',
     aiConfig: t.nav?.sectionAiConfig || 'AI Config',
     other: t.nav?.sectionOther || 'Other',
@@ -134,35 +180,30 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
       items: [
         { to: '/dashboard', label: t.nav.dashboard, key: 'dashboard' },
         { to: '/chat', label: t.nav?.chat || 'Chat', key: 'chat' },
+        { to: '/knowledge', label: t.nav?.knowledge || 'Learning Library', key: 'knowledge' },
       ],
     },
     {
       title: sectionTitles.documents,
       titleKey: 'documents',
       items: [
-        { to: '/extract', label: t.nav.extract, key: 'extract' },
-        { to: '/batch', label: t.nav.batch, key: 'batch' },
-        { to: '/compare', label: t.compare?.title || 'Compare', key: 'compare' },
-        { to: '/extraction', label: t.extraction?.title || 'Extraction', key: 'extraction' },
-        { to: '/summarize', label: t.summarize?.title || 'Summarize', key: 'summarize' },
+        { to: '/transformations', label: t.nav?.transformations || 'Study Tools', key: 'transformations' },
       ],
     },
     {
       title: sectionTitles.management,
       titleKey: 'management',
       items: [
-        { to: '/knowledge', label: t.nav?.knowledge || 'Knowledge Base', key: 'knowledge' },
         { to: '/memory', label: t.nav?.memory || 'Memory', key: 'memory' },
         { to: '/workspaces', label: t.nav?.workspaces || 'Workspaces', key: 'workspaces' },
+        { to: '/users', label: t.nav?.users || 'Users', key: 'users', adminOnly: true },
       ],
     },
     {
       title: sectionTitles.aiConfig,
       titleKey: 'aiConfig',
       items: [
-        { to: '/models', label: t.nav?.models || 'Models', key: 'models' },
-        { to: '/accounts', label: t.nav?.accounts || 'Cloud Code', key: 'accounts' },
-        { to: '/apikeys', label: t.nav?.apikeys || 'API Keys', key: 'apikeys' },
+        { to: '/ai-config', label: t.nav?.aiConfig || t.nav?.models || 'AI Config', key: 'aiConfig' },
       ],
     },
     {
@@ -176,42 +217,53 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
     },
   ];
 
-  const allNavLinks = navSections.flatMap(s => s.items);
-  // Sort by URL length descending to match longer paths first (e.g., /extraction before /extract)
+  const filteredNavSections = navSections.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.adminOnly || isAdmin),
+  }));
+
+  const allNavLinks = filteredNavSections.flatMap(s => s.items);
+  // Sort by URL length descending to match longer paths first.
   const sortedNavLinks = useMemo(() => [...allNavLinks].sort((a, b) => b.to.length - a.to.length), [allNavLinks]);
-  const activeKey = useMemo(() => sortedNavLinks.find((l) => pathname.startsWith(l.to))?.to ?? null, [pathname, sortedNavLinks]);
+  const activeKey = useMemo(() => {
+    return sortedNavLinks.find((l) => pathname.startsWith(l.to))?.to ?? null;
+  }, [pathname, sortedNavLinks]);
 
   const quickActions = [
-    { to: '/extract', label: t.nav.newOcrJob },
+    { to: '/knowledge', label: t.nav?.knowledge || 'Kho học liệu' },
     { to: '/chat', label: t.nav?.newChat || 'New Chat' },
   ];
 
   return (
     <motion.aside
-      animate={{ width: collapsed ? 84 : 260 }}
-      style={{ minWidth: collapsed ? 84 : 260, maxWidth: collapsed ? 84 : 260 }}
+      animate={{ width: collapsed ? 68 : 270 }}
+      style={{ minWidth: collapsed ? 68 : 270, maxWidth: collapsed ? 68 : 270 }}
       transition={{ duration: 0.18 }}
       className="sticky top-0 left-0 z-30 flex h-screen flex-col border-r border-border/70 bg-background/80 backdrop-blur-xl shadow-xl shadow-primary/5"
       aria-label="Sidebar"
     >
-      <div className="flex items-center justify-between px-3 pt-3 pb-2">
+      <div className="flex items-center justify-between pl-3 pr-2 pt-3 pb-2">
         {!collapsed && (
-          <div className="flex items-center gap-3 px-1">
-            <div className="relative">
+          <div className="flex items-center gap-3 px-1 min-w-0 flex-1">
+            <div className="relative flex-shrink-0">
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-primary/60 via-accent/60 to-primary/40 blur-md opacity-70" />
               <div className="relative flex h-9 w-9 items-center justify-center rounded-2xl bg-foreground text-background font-semibold text-sm">
-                TD
+                TV
               </div>
             </div>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <b className="text-sm tracking-tight">{t.app?.name || 'TheDocAI'}</b>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50 dark:bg-emerald-900/30 dark:border-emerald-700 px-1.5 py-0.5 text-[9px] font-medium text-emerald-700 dark:text-emerald-400">
+            <div className="flex flex-col min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <b className="text-sm tracking-tight truncate font-bold" title={t.app?.name || 'Trợ lý AI học tập cá nhân'}>
+                  {t.app?.name || 'Trợ lý AI học tập cá nhân'}
+                </b>
+                <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full border border-emerald-200/70 bg-emerald-50 dark:bg-emerald-900/30 dark:border-emerald-700 px-1.5 py-0.5 text-[9px] font-medium text-emerald-700 dark:text-emerald-400">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Live
                 </span>
               </div>
-              <div className="text-[10px] text-muted-foreground">{t.app?.description || 'Intelligent Document Assistant'}</div>
+              <div className="text-[11px] text-muted-foreground/80 truncate leading-snug" title={t.app?.description || 'Quản lý tri thức học tập cá nhân'}>
+                {t.app?.description || 'Quản lý tri thức học tập cá nhân'}
+              </div>
             </div>
           </div>
         )}
@@ -229,7 +281,7 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
       </div>
 
       <nav className="scrollbar-none flex-1 overflow-y-auto px-2 pt-1 pb-2" role="navigation">
-        {navSections.map((section, sectionIndex) => (
+        {filteredNavSections.map((section, sectionIndex) => (
           <div key={section.titleKey} className={sectionIndex > 0 ? 'mt-3' : ''}>
             {/* Section Header */}
             {!collapsed && (

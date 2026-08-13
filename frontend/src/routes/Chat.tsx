@@ -19,7 +19,7 @@ import { normalizeCitations, parseCitations, type ParsedCitation } from '@/utils
 import { globalAbortControllers, useChatStore } from '@/stores/chatStore';
 import { useBubbleStore } from '@/stores/bubbleStore';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
-import { Square, RotateCcw, Pencil, Check, X, Copy, Pin, Archive, FolderArchive, MessageSquare, ChevronDown, Image as ImageIcon, Plus, FileText, Sparkles } from 'lucide-react';
+import { Square, RotateCcw, Pencil, Check, X, Copy, Pin, Archive, FolderArchive, MessageSquare, ChevronDown, Image as ImageIcon, Plus, FileText, Sparkles, MoreHorizontal, Trash } from 'lucide-react';
 import type { AppOutletContext } from '@/App';
 
 interface ChatMessage {
@@ -41,6 +41,7 @@ interface ChatMessage {
   tokenUsage?: { prompt: number; completion: number };
   contextStats?: { memory_tokens: number; chunk_tokens: number; total_tokens: number };
   status?: 'pending' | 'saved' | 'error';
+  createdAt?: string;
   paragraphCitations?: Record<string, number[]>;
   messageMetadata?: Record<string, any>;
   imageGenerationMode?: boolean;
@@ -223,6 +224,17 @@ export default function Chat() {
   const [viewingArchived, setViewingArchived] = useState(false);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
+  const [openMenuConvId, setOpenMenuConvId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = () => {
+      setOpenMenuConvId(null);
+    };
+    document.addEventListener('click', handleOutsideClick);
+    return () => {
+      document.removeEventListener('click', handleOutsideClick);
+    };
+  }, []);
 
 
   const handleUserCopy = async (id: string, text: string) => {
@@ -288,20 +300,22 @@ export default function Chat() {
   const currentStreamContent = currentConversationId ? streamsMap[currentConversationId] || '' : '';
   const displayedMessages = useMemo(() => {
     if (!currentConversationId || !sendingMap[currentConversationId]) return messages;
-    const hasLocalStreamingBubble = messages.some((message) => message.isLocalStreaming);
-    if (hasLocalStreamingBubble) return messages;
+    const localStreamingBubble = messages.find((message) => message.isLocalStreaming);
+    const nonStreamingMessages = messages.filter((message) => !message.isLocalStreaming && !String(message.id).startsWith('streaming-'));
 
     const streamingMessage: ChatMessage = {
-      id: `streaming-${currentConversationId}`,
+      ...localStreamingBubble,
+      id: localStreamingBubble?.id || `streaming-${currentConversationId}`,
       role: 'assistant',
-      content: currentStreamContent,
-      mode: chatMode,
-      displayModel: selectedDisplayModel,
+      content: currentStreamContent || localStreamingBubble?.content || '',
+      mode: (localStreamingBubble?.mode as ChatMode) || chatMode,
+      displayModel: localStreamingBubble?.displayModel || selectedDisplayModel,
       status: 'pending',
       isLocalStreaming: true,
+      createdAt: localStreamingBubble?.createdAt || new Date().toISOString(),
     };
 
-    return [...messages, streamingMessage];
+    return [...nonStreamingMessages, streamingMessage];
   }, [chatMode, currentConversationId, currentStreamContent, messages, selectedDisplayModel, sendingMap]);
 
   const isCurrentLoading = currentConversationId
@@ -374,7 +388,7 @@ export default function Chat() {
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      
+
       // Close upload popover if click is outside
       if (showUploadPopover && uploadPopoverRef.current && !uploadPopoverRef.current.contains(target)) {
         setShowUploadPopover(false);
@@ -742,12 +756,22 @@ export default function Chat() {
     setIsLoading(false);
   };
 
-  const handleRetryLastUserMessage = () => {
+  const handleRetryLastUserMessage = async () => {
     if (!latestUserWithoutAssistant) return;
-    setInput(latestUserWithoutAssistant.content);
-    setTimeout(() => {
-      void handleSend();
-    }, 0);
+    const editableId = await resolveEditableMessageId(latestUserWithoutAssistant);
+    if (editableId) {
+      void handleSend(latestUserWithoutAssistant.content, {
+        id: editableId,
+        content: latestUserWithoutAssistant.content,
+      });
+      return;
+    }
+
+    queryClient.setQueryData(
+      QUERY_KEYS.messages(currentConversationId || ''),
+      (old: any[] | undefined) => old?.filter((message) => message.id !== latestUserWithoutAssistant.id) || []
+    );
+    void handleSend(latestUserWithoutAssistant.content, null);
   };
 
   const resolveEditableMessageId = async (message: ChatMessage): Promise<string | null> => {
@@ -820,15 +844,18 @@ export default function Chat() {
 
   const submitEditedMessage = () => {
     if (!editingMessage?.content.trim() || isLoading || isStreaming) return;
-    void handleSend(editingMessage.content);
+    void handleSend(editingMessage.content, editingMessage);
   };
 
-  const handleSend = async (overrideInput?: string) => {
+  const handleSend = async (
+    overrideInput?: string,
+    overrideEditTarget?: { id: string; content: string } | null
+  ) => {
     const currentInput = (overrideInput ?? input).trim();
     if (!currentInput || isLoading || !selectedWorkspaceId) return;
 
     const isFirstMessage = messages.length === 0;
-    const editTarget = editingMessage;
+    const editTarget = overrideEditTarget === undefined ? editingMessage : overrideEditTarget;
     const isRegenerating = Boolean(
       editTarget &&
       currentConversationId &&
@@ -879,12 +906,14 @@ export default function Chat() {
       }
     }
 
+    const optimisticStartedAt = Date.now();
     const userMessage: ChatMessage = {
-      id: isRegenerating && editTarget ? editTarget.id : `temp-${Date.now()}`,
+      id: isRegenerating && editTarget ? editTarget.id : `temp-${optimisticStartedAt}`,
       role: 'user',
       content: currentInput,
       mode: chatMode,
       attachedImage: imageAttachment?.preview,
+      createdAt: new Date(optimisticStartedAt).toISOString(),
     };
 
     // Cancel any outgoing refetches to prevent overwriting our optimistic data
@@ -938,7 +967,7 @@ export default function Chat() {
       }, 1000);
 
       // Add placeholder assistant message for streaming
-      streamingMsgId = `temp-${Date.now() + 1}`;
+      streamingMsgId = `temp-${optimisticStartedAt + 1}`;
       const placeholderMsg: ChatMessage = {
         id: streamingMsgId,
         role: 'assistant',
@@ -947,6 +976,7 @@ export default function Chat() {
         displayModel: selectedDisplayModel,
         status: 'pending',
         isLocalStreaming: true,
+        createdAt: new Date(optimisticStartedAt + 1).toISOString(),
       };
 
       queryClient.setQueryData(
@@ -1325,16 +1355,10 @@ export default function Chat() {
         <div className="p-2 border-b border-border bg-muted/30">
           {viewingArchived ? (
             <div className="flex items-center justify-between px-1.5 py-1">
-              <span className="text-sm font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5 animate-pulse">
-                <Archive className="w-3.5 h-3.5" />
+              <span className="text-sm font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                <Archive className="w-4 h-4" />
                 {t.chat?.archiveBox || 'Hộp lưu trữ'}
               </span>
-              <button
-                onClick={() => setViewingArchived(false)}
-                className="text-xs font-semibold bg-background hover:bg-muted border border-border px-2 py-0.5 rounded transition shadow-sm"
-              >
-                {t.common?.back || 'Quay lại'}
-              </button>
             </div>
           ) : (
             <div className="flex gap-2">
@@ -1454,56 +1478,89 @@ export default function Chat() {
                   </div>
 
                   {/* Actions Toolbar */}
-                  <div className="flex items-center gap-0.5 ml-1" onClick={(e) => e.stopPropagation()}>
-                    {/* Pin/Unpin */}
-                    <button
-                      onClick={(e) => handleTogglePin(conv, e)}
-                      className={`p-1 rounded hover:bg-muted-foreground/10 transition ${conv.isPinned
-                        ? 'text-primary opacity-100'
-                        : 'opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-primary'
-                        }`}
-                      title={conv.isPinned ? (t.chat?.unpin || 'Bỏ ghim') : (t.chat?.pin || 'Ghim')}
-                    >
-                      <Pin className={`h-3 w-3 ${conv.isPinned ? 'fill-primary' : ''}`} />
-                    </button>
+                  <div className="flex items-center gap-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
+                    {/* Show pin icon next to the 3-dots if pinned */}
+                    {conv.isPinned && (
+                      <Pin className="h-3.5 w-3.5 text-primary fill-primary flex-shrink-0" />
+                    )}
 
-                    {/* Archive/Unarchive */}
-                    <button
-                      onClick={(e) => handleToggleArchive(conv, e)}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 text-muted-foreground hover:text-amber-500 transition"
-                      title={conv.isArchived ? (t.chat?.unarchive || 'Hủy lưu trữ') : (t.chat?.archive || 'Lưu trữ')}
-                    >
-                      <Archive className="h-3 w-3" />
-                    </button>
+                    {/* 3-dots Menu Button */}
+                    <div className="relative">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuConvId(openMenuConvId === conv.id ? null : conv.id);
+                        }}
+                        className={`p-1 rounded hover:bg-muted-foreground/10 text-muted-foreground hover:text-foreground transition ${openMenuConvId === conv.id
+                            ? 'opacity-100 bg-muted-foreground/10 text-foreground'
+                            : 'opacity-0 group-hover:opacity-100'
+                          }`}
+                        title={t.common?.options || 'Tùy chọn'}
+                      >
+                        <MoreHorizontal className="h-3.5 w-3.5" />
+                      </button>
 
-                    {/* Open in Bubble */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        useBubbleStore.getState().openBubble({
-                          conversationId: conv.id,
-                          workspaceId: selectedWorkspaceId || '',
-                          title: conv.title || 'Chat',
-                          model: selectedModel,
-                          mode: chatMode,
-                        });
-                      }}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted-foreground/10 text-muted-foreground hover:text-blue-500 transition"
-                      title={t.chat?.openInBubble || 'Mở trong bong bóng'}
-                    >
-                      <MessageSquare className="h-3 w-3" />
-                    </button>
+                      {openMenuConvId === conv.id && (
+                        <div className="absolute right-0 top-full z-20 mt-1 w-52 rounded-xl border border-border bg-background p-1.5 shadow-xl text-sm animate-in fade-in slide-in-from-top-1 duration-150">
+                          {/* Pin/Unpin */}
+                          <button
+                            onClick={(e) => {
+                              handleTogglePin(conv, e);
+                              setOpenMenuConvId(null);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left font-medium text-foreground hover:bg-muted transition"
+                          >
+                            <Pin className="h-4 w-4 text-muted-foreground" />
+                            <span>{conv.isPinned ? (t.chat?.unpin || 'Bỏ ghim') : (t.chat?.pin || 'Ghim')}</span>
+                          </button>
 
-                    {/* Delete */}
-                    <button
-                      onClick={(e) => handleDeleteConversation(conv.id, e)}
-                      className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/20 text-muted-foreground hover:text-destructive transition"
-                      title={t.common?.delete || 'Xóa'}
-                    >
-                      <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
+                          {/* Archive/Unarchive */}
+                          <button
+                            onClick={(e) => {
+                              handleToggleArchive(conv, e);
+                              setOpenMenuConvId(null);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left font-medium text-foreground hover:bg-muted transition"
+                          >
+                            <Archive className="h-4 w-4 text-muted-foreground" />
+                            <span>{conv.isArchived ? (t.chat?.unarchive || 'Hủy lưu trữ') : (t.chat?.archive || 'Lưu trữ')}</span>
+                          </button>
+
+                          {/* Open in Bubble */}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              useBubbleStore.getState().openBubble({
+                                conversationId: conv.id,
+                                workspaceId: selectedWorkspaceId || '',
+                                title: conv.title || 'Chat',
+                                model: selectedModel,
+                                mode: chatMode,
+                              });
+                              setOpenMenuConvId(null);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left font-medium text-foreground hover:bg-muted transition"
+                          >
+                            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                            <span>{t.chat?.openInBubble || 'Mở trong bong bóng'}</span>
+                          </button>
+
+                          <div className="my-1 border-t border-border" />
+
+                          {/* Delete */}
+                          <button
+                            onClick={(e) => {
+                              handleDeleteConversation(conv.id, e);
+                              setOpenMenuConvId(null);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left font-semibold text-destructive hover:bg-destructive/10 transition"
+                          >
+                            <Trash className="h-4 w-4" />
+                            <span>{t.common?.delete || 'Xóa'}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -1597,7 +1654,7 @@ export default function Chat() {
         <div className="mb-2 flex items-center justify-between">
           <div>
             <h1 className="text-xl font-bold">{t.chat?.title || 'Chat'}</h1>
-            <p className="text-sm text-muted-foreground">{t.chat?.subtitle || 'Ask questions about your documents'}</p>
+            <p className="text-xs text-muted-foreground">{t.chat?.subtitle || 'Ask questions about your documents'}</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -1640,7 +1697,7 @@ export default function Chat() {
                     >
                       <span className="text-sm">{mode.icon}</span>
                       <div>
-                        <p className="text-sm font-semibold">{mode.label}</p>
+                        <p className="text-sm font-normal">{mode.label}</p>
                         <p className="text-xs text-muted-foreground leading-tight">{mode.description}</p>
                       </div>
                     </button>
@@ -1693,7 +1750,7 @@ export default function Chat() {
                       className={`mb-1.5 flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition ${selectAllDocs ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
                         }`}
                     >
-                      <span className="font-semibold">{t.chat?.allDocuments || 'Tất cả tài liệu'}</span>
+                      <span className="font-normal">{t.chat?.allDocuments || 'Tất cả tài liệu'}</span>
                       {selectAllDocs && (
                         <svg className="h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -1739,7 +1796,7 @@ export default function Chat() {
                 onClick={() => setShowModelSelector(!showModelSelector)}
                 className="flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-sm transition hover:bg-muted whitespace-nowrap min-w-0"
               >
-                <span className="font-semibold truncate max-w-[120px] sm:max-w-[150px] block" title={
+                <span className="font-normal truncate max-w-[120px] sm:max-w-[150px] block" title={
                   selectedModel === 'auto'
                     ? (t.chat?.modelAuto || 'Tự động (Auto)')
                     : models.find(m => m.id === selectedModel)?.name || selectedModel
@@ -1847,7 +1904,10 @@ export default function Chat() {
                 return (
                   <div id={`message-${msg.id}`} key={msg.id} className={`flex group ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                     <div className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} max-w-[85%] min-w-0`}>
-                      <div className={`relative w-full rounded-2xl px-4 py-3 break-words ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'} min-w-0`} style={{ wordWrap: 'break-word', overflowWrap: 'break-word' }}>
+                      <div className={`relative w-full rounded-2xl px-4 py-3 break-words ${msg.role === 'user'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'border border-border/70 bg-muted/75 text-foreground shadow-sm'
+                        } min-w-0`} style={{ wordWrap: 'break-word', overflowWrap: 'break-word' }}>
                         {/* Display attached image for user messages */}
                         {msg.role === 'user' && (msg.attachedImage || (currentConversationId && sessionStorage.getItem(`msg_img_${currentConversationId}_${msg.content}`))) && (
                           <div className="mb-2 overflow-hidden rounded-lg cursor-pointer" onClick={(e) => {
@@ -1937,8 +1997,8 @@ export default function Chat() {
                             {msg.images.map((img, idx) => {
                               const fullImgUrl = img.startsWith('data:') || img.startsWith('http') ? img : `data:image/png;base64,${img}`;
                               return (
-                                <div 
-                                  key={idx} 
+                                <div
+                                  key={idx}
                                   className="overflow-hidden rounded-lg cursor-pointer"
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -2139,28 +2199,27 @@ export default function Chat() {
               <button
                 onClick={toggleUploadPopover}
                 disabled={isLoading || Boolean(editingMessage)}
-                className={`rounded-xl border border-border bg-background px-3 py-2 text-sm transition hover:bg-muted disabled:opacity-50 ${
-                  showUploadPopover ? 'border-primary bg-primary/5 text-primary' : ''
-                }`}
+                className={`rounded-xl border border-border bg-background px-3 py-2 text-sm transition hover:bg-muted disabled:opacity-50 ${showUploadPopover ? 'border-primary bg-primary/5 text-primary' : ''
+                  }`}
                 title={t.chat?.plusTooltip || "Thêm tài liệu, ảnh hoặc tạo ảnh"}
               >
                 <Plus className="h-4 w-4" />
               </button>
 
               {showUploadPopover && (
-                <div className="absolute bottom-full left-0 z-50 mb-2 w-56 rounded-xl border border-border bg-background p-1.5 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200">
+                <div className="absolute bottom-full left-0 z-50 mb-2 w-64 rounded-xl border border-border bg-background p-2 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-200">
                   {/* Upload Document / File */}
                   <button
                     onClick={() => {
                       setShowUploadPopover(false);
                       navigate('/knowledge');
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold hover:bg-muted transition-colors text-foreground"
+                    className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted transition-colors text-foreground"
                   >
-                    <FileText className="h-4 w-4 text-sky-500" />
+                    <FileText className="h-5 w-5 text-sky-500 flex-shrink-0 mt-0.5" />
                     <div className="flex flex-col">
-                      <span>{t.chat?.plusFileTitle || "Tài liệu (File)"}</span>
-                      <span className="text-[10px] text-muted-foreground font-normal">{t.chat?.plusFileDesc || "Tải tài liệu lên kho tri thức"}</span>
+                      <span>{t.chat?.plusFileTitle || "Học liệu"}</span>
+                      <span className="text-xs text-muted-foreground font-normal mt-0.5">{t.chat?.plusFileDesc || "Tải lên kho tri thức học tập"}</span>
                     </div>
                   </button>
 
@@ -2170,12 +2229,12 @@ export default function Chat() {
                       setShowUploadPopover(false);
                       fileInputRef.current?.click();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold hover:bg-muted transition-colors text-foreground"
+                    className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted transition-colors text-foreground"
                   >
-                    <ImageIcon className="h-4 w-4 text-emerald-500" />
+                    <ImageIcon className="h-5 w-5 text-emerald-500 flex-shrink-0 mt-0.5" />
                     <div className="flex flex-col">
                       <span>{t.chat?.plusImageTitle || "Hình ảnh (Image)"}</span>
-                      <span className="text-[10px] text-muted-foreground font-normal">{t.chat?.plusImageDesc || "Tải ảnh lên để phân tích"}</span>
+                      <span className="text-xs text-muted-foreground font-normal mt-0.5">{t.chat?.plusImageDesc || "Tải ảnh lên để phân tích"}</span>
                     </div>
                   </button>
 
@@ -2187,14 +2246,13 @@ export default function Chat() {
                       setIsImageGenMode(!isImageGenMode);
                       setShowUploadPopover(false);
                     }}
-                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-semibold hover:bg-muted transition-colors ${
-                      isImageGenMode ? 'bg-primary/10 text-primary' : 'text-foreground'
-                    }`}
+                    className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted transition-colors ${isImageGenMode ? 'bg-primary/10 text-primary' : 'text-foreground'
+                      }`}
                   >
-                    <Sparkles className={`h-4 w-4 ${isImageGenMode ? 'text-primary animate-pulse' : 'text-violet-500'}`} />
+                    <Sparkles className={`h-5 w-5 flex-shrink-0 mt-0.5 ${isImageGenMode ? 'text-primary animate-pulse' : 'text-violet-500'}`} />
                     <div className="flex flex-col">
                       <span>{t.chat?.plusImageGenTitle || "Chế độ tạo ảnh"}</span>
-                      <span className="text-[10px] text-muted-foreground font-normal">
+                      <span className="text-xs text-muted-foreground font-normal mt-0.5">
                         {isImageGenMode ? (t.chat?.plusImageGenActive || "Đang bật") : (t.chat?.plusImageGenInactive || "Bấm để bật tạo ảnh")}
                       </span>
                     </div>
@@ -2344,17 +2402,17 @@ export default function Chat() {
                             handleSelectConversation(item.conversation_id);
                           }
                         }}
-                        className="p-1 rounded bg-black/50 hover:bg-black/70 text-white text-[10px]"
+                        className="p-1 rounded bg-black/50 hover:bg-black/70 text-white text-xs"
                         title={t.chat?.goToConversation || 'Đi tới cuộc trò chuyện'}
                       >
                         <MessageSquare className="w-3 h-3" />
                       </button>
                     </div>
                     <div className="mt-1 flex flex-col gap-0.5">
-                      <span className="text-[10px] font-medium text-muted-foreground truncate">
+                      <span className="text-xs font-medium text-muted-foreground truncate">
                         {item.conversation_title}
                       </span>
-                      <span className="text-[9px] text-muted-foreground/80 self-end">
+                      <span className="text-[11px] text-muted-foreground/80 self-end">
                         {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {new Date(item.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                       </span>
                     </div>
@@ -2363,7 +2421,7 @@ export default function Chat() {
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-muted-foreground/80">
                   <ImageIcon className="w-8 h-8 opacity-40 mb-2" />
-                  <p className="text-xs">{t.chat?.noImages || 'Không có hình ảnh nào'}</p>
+                  <p className="text-sm">{t.chat?.noImages || 'Không có hình ảnh nào'}</p>
                 </div>
               )}
             </div>

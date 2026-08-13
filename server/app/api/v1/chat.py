@@ -17,6 +17,10 @@ from app.api.deps import get_db, get_current_user
 from app.db.models import User, WorkspaceUser, Message, MessageRole, ConversationSummary, Conversation
 from app.services.conversation.conversation_service import ConversationService as ChatService
 from app.services.infrastructure.ai_providers.manager import current_user_id
+from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+    current_cloudcode_account_ids,
+    get_cloudcode_manager,
+)
 from app.schemas.chat import (
     ConversationCreate,
     ConversationUpdate,
@@ -35,6 +39,15 @@ from sqlalchemy import select, func, delete, update
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 logger = logging.getLogger(__name__)
+
+
+async def _get_cloudcode_account_scope(db: AsyncSession, user: User) -> frozenset[str]:
+    """Resolve CloudCode accounts visible to this user, including linked Google identities."""
+    from app.api.v1.cloudcode import _visible_cloudcode_accounts
+
+    manager = get_cloudcode_manager()
+    visible_accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
+    return frozenset(account.id for account in visible_accounts)
 
 
 # =============================================================================
@@ -585,6 +598,7 @@ async def get_messages(
             images=images,
             is_image_response=is_image_response,
             message_metadata=msg.message_metadata or {},
+            created_by=msg.created_by,
         ))
     
     return MessageListResponse(
@@ -696,6 +710,8 @@ async def edit_message_and_reprocess(
 
     # Update user message content and other settings in-place
     target_message.content = data.content
+    if not target_message.created_by:
+        target_message.created_by = current_user.id
     if data.model:
         target_message.model = data.model
 
@@ -730,9 +746,12 @@ async def edit_message_and_reprocess(
         latest_summary.is_latest = True
     await db.commit()
 
+    cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
+
     async def event_generator():
         from app.services.conversation.chat_pipeline import ChatPipeline
         user_context_token = current_user_id.set(str(current_user.id))
+        cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
 
         allowed, reason = _check_rate_limit(
             current_user.id,
@@ -740,6 +759,7 @@ async def edit_message_and_reprocess(
             request.client.host if request.client else "",
         )
         if not allowed:
+            current_cloudcode_account_ids.reset(cloudcode_context_token)
             current_user_id.reset(user_context_token)
             yield f"event: error\ndata: {json.dumps({'message': reason, 'code': 'RATE_LIMIT'}, ensure_ascii=False)}\n\n"
             return
@@ -766,6 +786,7 @@ async def edit_message_and_reprocess(
             logger.error("Edit/reprocess stream failed: %s", exc, exc_info=True)
             yield f"event: error\ndata: {json.dumps({'message': str(exc), 'code': 'EDIT_ERROR'}, ensure_ascii=False)}\n\n"
         finally:
+            current_cloudcode_account_ids.reset(cloudcode_context_token)
             current_user_id.reset(user_context_token)
             _release_stream(current_user.id)
 
@@ -812,7 +833,9 @@ async def send_message(
     try:
         # Use ChatPipeline (buffered mode) instead of removed ChatService.send_message()
         from app.services.conversation.chat_pipeline import ChatPipeline
+        cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
         user_context_token = current_user_id.set(str(current_user.id))
+        cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
         
         pipeline = ChatPipeline(db)
         
@@ -842,6 +865,7 @@ async def send_message(
                 elif event.type.value == "done" and event.data:
                     metadata["total_time_ms"] = event.data.get("total_time_ms", 0)
         finally:
+            current_cloudcode_account_ids.reset(cloudcode_context_token)
             current_user_id.reset(user_context_token)
         
         # Retrieve the saved messages from DB
@@ -923,6 +947,7 @@ async def send_message(
             created_at=user_msg.created_at,
             attached_image=user_msg.attached_image if user_role_str == "user" else None,
             message_metadata=user_msg.message_metadata or {},
+            created_by=user_msg.created_by,
         ),
         assistant_message=MessageResponse(
             id=assistant_msg.id,
@@ -943,6 +968,7 @@ async def send_message(
             images=assistant_images,
             is_image_response=assistant_is_image_response,
             message_metadata=assistant_msg.message_metadata or {},
+            created_by=assistant_msg.created_by,
         ),
     )
 
@@ -995,9 +1021,11 @@ async def stream_query(
     from app.services.conversation.chat_pipeline import ChatPipeline
 
     pipeline = ChatPipeline(db)
+    cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
 
     async def event_generator():
         user_context_token = current_user_id.set(str(current_user.id))
+        cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
         try:
             async for event in pipeline.stream_response(
                 query=data.question,
@@ -1018,6 +1046,7 @@ async def stream_query(
             logger.error(f"Stream error: {e}")
             yield f"event: error\ndata: {json.dumps({'message': str(e)})}\n\n"
         finally:
+            current_cloudcode_account_ids.reset(cloudcode_context_token)
             current_user_id.reset(user_context_token)
             _release_stream(current_user.id)
 

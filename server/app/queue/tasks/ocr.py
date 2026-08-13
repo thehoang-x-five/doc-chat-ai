@@ -17,13 +17,17 @@ Flow:
 import asyncio
 from uuid import UUID
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from celery import shared_task
 from celery.utils.log import get_task_logger
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker, joinedload
 
 logger = get_task_logger(__name__)
+
+
+class NonRetryableOCRTaskError(Exception):
+    """Raised when an OCR/source job cannot succeed by retrying."""
 
 
 # ---------------------------------------------------------------------------
@@ -33,6 +37,11 @@ _sync_engine = None
 _SyncSession = None
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".tiff", ".tif", ".bmp", ".gif"}
+MEDIA_EXTENSIONS = {
+    ".mp3", ".wav", ".ogg", ".oga", ".flac", ".m4a", ".aac", ".opus",
+    ".mp4", ".webm", ".mov", ".mkv", ".avi", ".mpeg", ".mpg", ".3gp", ".3g2",
+}
+_whisper_model = None
 
 
 def _safe_enhanced_text(original_text: str, enhanced_text: str | None) -> str | None:
@@ -194,6 +203,282 @@ def _extract_image_text_tesseract(file_path: Path) -> str:
     return (result.stdout or "").strip()
 
 
+def _get_whisper_model():
+    """Lazy-load faster-whisper for uploaded audio/video learning sources."""
+    global _whisper_model
+    if _whisper_model is not None:
+        return _whisper_model
+
+    import os
+    import time
+
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError as exc:
+        raise RuntimeError(
+            "faster-whisper is required to transcribe uploaded audio/video files."
+        ) from exc
+
+    model_size = os.getenv("WHISPER_MODEL_SIZE", "base")
+    device = os.getenv("WHISPER_DEVICE", "cpu")
+    compute_type = os.getenv("WHISPER_COMPUTE_TYPE", "int8")
+    logger.info(
+        "[Stage1] Loading Whisper model: size=%s, device=%s, compute_type=%s",
+        model_size,
+        device,
+        compute_type,
+    )
+    start = time.time()
+    _whisper_model = WhisperModel(model_size, device=device, compute_type=compute_type)
+    logger.info("[Stage1] Whisper model loaded in %.1fs", time.time() - start)
+    return _whisper_model
+
+
+def _format_media_time(seconds: float) -> str:
+    total = max(0, int(seconds or 0))
+    minutes, sec = divmod(total, 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"{hours:02d}:{minutes:02d}:{sec:02d}"
+    return f"{minutes:02d}:{sec:02d}"
+
+
+def _normalize_asr_text(value: str) -> str:
+    import re
+    import unicodedata
+
+    text = re.sub(r"\[[0-9:]+\]", " ", value or "")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    text = re.sub(r"[^a-zA-Z0-9]+", " ", text.lower())
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _is_probably_asr_hallucination(value: str) -> bool:
+    """Catch common Whisper filler/hallucinations from silent or low-speech media."""
+    normalized = _normalize_asr_text(value)
+    if not normalized:
+        return True
+
+    words = normalized.split()
+    known_fillers = (
+        "hay subscribe",
+        "dang ky kenh",
+        "khong bo lo nhung video hap dan",
+        "ghien mi go",
+        "thanks for watching",
+        "thank you for watching",
+        "like and subscribe",
+        "please subscribe",
+    )
+    if len(words) <= 32 and "subscribe" in normalized and (
+        "video" in normalized or "channel" in normalized or "kenh" in normalized
+    ):
+        return True
+    if len(words) <= 24 and any(phrase in normalized for phrase in known_fillers):
+        return True
+    return False
+
+
+def _clean_asr_transcript(value: str) -> str:
+    lines = [line.strip() for line in (value or "").splitlines() if line.strip()]
+    cleaned = []
+    for line in lines:
+        if _is_probably_asr_hallucination(line):
+            logger.warning("[Stage1] Dropping likely ASR hallucination segment: %s", line[:160])
+            continue
+        cleaned.append(line)
+    text = "\n\n".join(cleaned).strip()
+    if text and _is_probably_asr_hallucination(text):
+        logger.warning("[Stage1] Dropping likely ASR hallucination transcript: %s", text[:200])
+        return ""
+    return text
+
+
+def _format_groq_transcript(payload: Dict[str, Any]) -> str:
+    segments = payload.get("segments") or []
+    lines = []
+    for segment in segments:
+        if not isinstance(segment, dict):
+            continue
+        segment_text = (segment.get("text") or "").strip()
+        if segment_text and not _is_probably_asr_hallucination(segment_text):
+            lines.append(f"[{_format_media_time(segment.get('start') or 0)}] {segment_text}")
+    if lines:
+        return _clean_asr_transcript("\n\n".join(lines))
+    return _clean_asr_transcript((payload.get("text") or "").strip())
+
+
+def _prepare_media_for_transcription(file_path: Path) -> tuple[Path, Optional[Path]]:
+    """Extract and normalize the first audio stream before STT.
+
+    Whisper can decode many video containers directly, but passing full video
+    is slower and less reliable. Normalizing to mono 16 kHz WAV makes both Groq
+    STT and faster-whisper faster and more stable. If ffmpeg is unavailable or
+    extraction fails, fall back to the original file so ingestion still works.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+
+    if not shutil.which("ffmpeg"):
+        logger.warning("[Stage1] ffmpeg is not installed; transcribing original media container")
+        return file_path, None
+
+    output_handle = tempfile.NamedTemporaryFile(delete=False, suffix=".wav")
+    output_path = Path(output_handle.name)
+    output_handle.close()
+
+    command = [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(file_path),
+        "-map",
+        "0:a:0",
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-acodec",
+        "pcm_s16le",
+        str(output_path),
+    ]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
+        if result.returncode != 0 or not output_path.exists() or output_path.stat().st_size <= 44:
+            stderr = (result.stderr or "").strip()
+            logger.warning("[Stage1] ffmpeg audio extraction failed: %s", stderr[:300])
+            output_path.unlink(missing_ok=True)
+            return file_path, None
+        logger.info(
+            "[Stage1] Extracted normalized audio for STT: original=%s bytes, audio=%s bytes",
+            file_path.stat().st_size if file_path.exists() else 0,
+            output_path.stat().st_size,
+        )
+        return output_path, output_path
+    except Exception as exc:
+        logger.warning("[Stage1] ffmpeg audio extraction error: %s", exc)
+        output_path.unlink(missing_ok=True)
+        return file_path, None
+
+
+def _transcribe_media_file_with_groq(file_path: Path) -> Optional[tuple[str, str, float, str]]:
+    """Use Groq Whisper when configured; local faster-whisper remains the fallback."""
+    import os
+
+    if os.getenv("GROQ_STT_ENABLED", "true").lower() not in {"1", "true", "yes", "on"}:
+        return None
+
+    raw_keys = ",".join(
+        key for key in [os.getenv("GROQ_API_KEY", ""), os.getenv("GROQ_API_KEYS", "")]
+        if key
+    )
+    api_keys = [key.strip() for key in raw_keys.split(",") if key.strip()]
+    if not api_keys:
+        return None
+
+    try:
+        import requests
+    except Exception:
+        logger.warning("[Stage1] requests is not available for Groq STT")
+        return None
+
+    model = os.getenv("GROQ_STT_MODEL", "whisper-large-v3-turbo")
+    base_url = os.getenv("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
+    language_hint = os.getenv("WHISPER_LANGUAGE", "auto").strip().lower()
+    endpoint = f"{base_url}/audio/transcriptions"
+    for key_index, api_key in enumerate(api_keys, start=1):
+        try:
+            data = {
+                "model": model,
+                "response_format": "verbose_json",
+                "timestamp_granularities[]": "segment",
+            }
+            if language_hint and language_hint != "auto":
+                data["language"] = language_hint
+            with open(file_path, "rb") as file_handle:
+                response = requests.post(
+                    endpoint,
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    data=data,
+                    files={"file": (file_path.name, file_handle, "audio/wav" if file_path.suffix.lower() == ".wav" else "application/octet-stream")},
+                    timeout=120,
+                )
+            if response.status_code >= 400:
+                logger.warning(
+                    "[Stage1] Groq STT failed with key %s/%s: %s",
+                    key_index,
+                    len(api_keys),
+                    response.text[:300],
+                )
+                continue
+            payload = response.json()
+            text = _format_groq_transcript(payload)
+            if text:
+                return text, payload.get("language") or "unknown", 1.0, "groq-whisper"
+        except Exception as exc:
+            logger.warning("[Stage1] Groq STT attempt failed with key %s/%s: %s", key_index, len(api_keys), exc)
+            continue
+    return None
+
+
+def _transcribe_media_file(file_path: Path) -> tuple[str, str, float, str]:
+    """Transcribe an uploaded audio/video file into indexable text."""
+    import os
+
+    stt_path, cleanup_path = _prepare_media_for_transcription(file_path)
+    try:
+        groq_result = _transcribe_media_file_with_groq(stt_path)
+        if groq_result:
+            logger.info("[Stage1] Media transcription used Groq Whisper")
+            return groq_result
+
+        model = _get_whisper_model()
+        beam_size = int(os.getenv("WHISPER_BEAM_SIZE", "1"))
+        vad_filter = os.getenv("WHISPER_VAD_FILTER", "true").lower() == "true"
+        language_hint = os.getenv("WHISPER_LANGUAGE", "auto").strip().lower()
+        segments, info = model.transcribe(
+            str(stt_path),
+            language=None if language_hint in {"", "auto"} else language_hint,
+            beam_size=beam_size,
+            vad_filter=vad_filter,
+            vad_parameters=dict(
+                min_silence_duration_ms=500,
+                speech_pad_ms=200,
+            ),
+        )
+        lines = []
+        for segment in segments:
+            seg_text = (segment.text or "").strip()
+            if not seg_text:
+                continue
+            no_speech_prob = float(getattr(segment, "no_speech_prob", 0.0) or 0.0)
+            avg_logprob = float(getattr(segment, "avg_logprob", 0.0) or 0.0)
+            if no_speech_prob >= 0.85 and avg_logprob <= -0.5:
+                logger.warning(
+                    "[Stage1] Dropping low-confidence ASR segment: no_speech=%s avg_logprob=%s text=%s",
+                    round(no_speech_prob, 3),
+                    round(avg_logprob, 3),
+                    seg_text[:120],
+                )
+                continue
+            if _is_probably_asr_hallucination(seg_text):
+                logger.warning("[Stage1] Dropping likely ASR hallucination segment: %s", seg_text[:160])
+                continue
+            lines.append(f"[{_format_media_time(segment.start)}] {seg_text}")
+
+        text = _clean_asr_transcript("\n\n".join(lines)) if lines else ""
+        return text, info.language or "unknown", round(info.language_probability or 0.0, 3), "faster-whisper"
+    finally:
+        if cleanup_path:
+            cleanup_path.unlink(missing_ok=True)
+
+
 def _extract_mixed_pdf_page_ocr(
     file_path: Path,
     docling_pages: List[Dict[str, Any]],
@@ -308,7 +593,9 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
             doc_version = result.unique().scalar_one_or_none()
 
             if not doc_version:
-                raise ValueError(f"Document version {document_version_id} not found")
+                raise NonRetryableOCRTaskError(
+                    f"Document version {document_version_id} not found"
+                )
 
             if doc_version.document:
                 if doc_version.document.status in ["CANCELED", "DELETED"]:
@@ -333,6 +620,102 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
 
             storage = ObjectStore()
             file_key = doc_version.original_file_key
+
+            if config.get("pending_url_extraction") and config.get("url"):
+                if job:
+                    job.step = "extracting_source"
+                    job.progress = 12
+                    session.commit()
+                update_doc_progress(
+                    session,
+                    doc_version.document,
+                    12,
+                    "Extracting web or YouTube source...",
+                )
+
+                from app.services.documents.source_extraction_service import (
+                    SourceExtractionError,
+                    SourceExtractionService,
+                )
+                import hashlib
+                import re
+                from urllib.parse import urlparse
+
+                source_url = str(config.get("url"))
+                source_type = str(config.get("source_type") or "web")
+                source_title = config.get("source_title")
+                extractor = SourceExtractionService()
+
+                try:
+                    extraction = asyncio.run(
+                        extractor.extract_url(
+                            url=source_url,
+                            source_type=source_type,
+                            title=source_title,
+                        )
+                    )
+                except SourceExtractionError as exc:
+                    raise NonRetryableOCRTaskError(str(exc)) from exc
+                except Exception as exc:
+                    raise NonRetryableOCRTaskError(str(exc)) from exc
+                if extraction is None:
+                    raise NonRetryableOCRTaskError(
+                        "Không thể trích xuất nội dung từ nguồn này."
+                    )
+                    raise SourceExtractionError(
+                        "Không thể trích xuất nội dung từ nguồn này."
+                    )
+
+                markdown = extractor.build_markdown(
+                    extraction,
+                    source_url,
+                    source_type,
+                )
+                content_bytes = markdown.encode("utf-8")
+                storage.upload(
+                    file_key,
+                    content_bytes,
+                    content_type="text/markdown; charset=utf-8",
+                )
+
+                resolved_title = (
+                    source_title
+                    or extraction.title
+                    or urlparse(source_url).netloc
+                    or source_url
+                )
+                safe_title = re.sub(
+                    r'[<>:"/\\|?*\x00-\x1F]+',
+                    "-",
+                    resolved_title,
+                ).strip(" .-")
+
+                doc_version.mime_type = "text/markdown"
+                doc_version.size_bytes = len(content_bytes)
+                doc_version.checksum_sha256 = hashlib.sha256(content_bytes).hexdigest()
+                if doc_version.document:
+                    doc_version.document.title = safe_title or doc_version.document.title
+                    doc_version.document.content_summary = extraction.content[:1000]
+                    doc_version.document.source = source_type
+
+                config.update(
+                    {
+                        "pending_url_extraction": False,
+                        "extraction_engine": extraction.engine,
+                        "extraction_content_type": extraction.content_type,
+                        "extraction_warnings": extraction.warnings,
+                    }
+                )
+                if job:
+                    job.config_json = dict(config)
+                    job.progress = 18
+                    session.commit()
+                update_doc_progress(
+                    session,
+                    doc_version.document,
+                    18,
+                    "Source extracted. Preparing index...",
+                )
 
             if file_key.startswith("http"):
                 import httpx
@@ -425,13 +808,56 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     except Exception as e:
                         logger.warning(f"[Stage1] Direct text read failed: {e}")
 
+                # Route 0b: Audio / Video transcription
+                if parser_used is None and tmp_path.suffix.lower() in MEDIA_EXTENSIONS:
+                    logger.info("[Stage1] Route 0b: Media transcription for %s", tmp_path.suffix)
+                    update_doc_progress(
+                        session,
+                        doc_version.document,
+                        30,
+                        "Transcribing audio/video...",
+                    )
+                    transcript, detected_language, confidence, media_parser = _transcribe_media_file(tmp_path)
+                    transcript = (transcript or "").strip()
+                    if not transcript:
+                        transcript = (
+                            "Không phát hiện lời thoại đủ rõ trong tệp audio/video này. "
+                            "Hệ thống vẫn lưu file gốc để xem lại, nhưng không có transcript đáng tin cậy để lập chỉ mục nội dung."
+                        )
+                    full_text = transcript
+                    markdown_text = (
+                        f"# Transcript\n\n"
+                        f"- Source file: {tmp_path.name}\n"
+                        f"- Detected language: {detected_language}\n"
+                        f"- Language confidence: {confidence}\n\n"
+                        f"## Content\n\n{transcript}"
+                    )
+                    structured_json = {
+                        "source_format": tmp_path.suffix.lower().lstrip("."),
+                        "parser": media_parser,
+                        "media": {
+                            "detected_language": detected_language,
+                            "language_confidence": confidence,
+                        },
+                    }
+                    page_count = 1
+                    language = detected_language
+                    parser_used = media_parser
+                    routing_metadata["routing_decision"] = f"media_{media_parser}"
+                    logger.info(
+                        "[Stage1] Media transcription OK: %s chars, lang=%s, confidence=%s",
+                        len(full_text),
+                        detected_language,
+                        confidence,
+                    )
+
                 # ── Route 1: PaddleOCREngine (images / scanned PDFs) ──────
                 try:
                     from app.core.engines.paddleocr_engine import (
                         should_use_paddleocr, PaddleOCREngine, PADDLEOCR_AVAILABLE,
                     )
 
-                    if should_use_paddleocr(tmp_path, config):
+                    if parser_used is None and should_use_paddleocr(tmp_path, config):
                         routing_metadata["routing_decision"] = (
                             routing_metadata["routing_decision"]
                             or ("image_paddleocr" if tmp_path.suffix.lower() != ".pdf" else "pdf_paddleocr")
@@ -442,7 +868,6 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                             "PaddleOCR (PPStructureV3 layout)...",
                         )
 
-                        import asyncio
                         loop = asyncio.new_event_loop()
                         asyncio.set_event_loop(loop)
 
@@ -531,7 +956,6 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     try:
                         from app.core.engines.ocr import DocumentEngine
 
-                        import asyncio
                         loop = asyncio.new_event_loop()
                         asyncio.set_event_loop(loop)
 
@@ -1166,5 +1590,10 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
         except Exception:
             pass
 
-        # Retry if possible
+        # Do not retry deterministic failures. Retrying these only blocks the OCR
+        # queue and delays valid uploads behind stale failed jobs.
+        if isinstance(e, NonRetryableOCRTaskError):
+            raise e
+
+        # Retry transient infrastructure/parser failures.
         raise self.retry(exc=e)

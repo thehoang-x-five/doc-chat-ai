@@ -13,6 +13,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name: string) => Promise<User>;
   logout: () => Promise<void>;
+  reloadUser: () => Promise<User | null>;
   clearError: () => void;
 }
 
@@ -72,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login: store.login,
       register: store.register,
       logout: store.logout,
+      reloadUser: store.reloadUser,
       clearError: store.clearError,
     }}>
       {children}

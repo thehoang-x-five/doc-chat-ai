@@ -201,13 +201,11 @@ def register_document_services() -> None:
         from app.services.documents import (
             DocumentService,
             ChunkingService,
-            ExtractionService,
             CategoryService,
         )
         
         ServiceRegistry.register("document", DocumentService)
         ServiceRegistry.register("chunking", ChunkingService)
-        ServiceRegistry.register("extraction", ExtractionService)
         ServiceRegistry.register("category", CategoryService)
         
         logger.info("Document services đã được đăng ký")

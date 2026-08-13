@@ -8,23 +8,19 @@ import Header from '@/components/layout/Header';
 import Toast from '@/components/common/Toast';
 import { FloatingChatBubble } from '@/components/chat/FloatingChatBubble';
 import Dashboard from '@/routes/Dashboard';
-import Extract from '@/routes/Extract';
-import BatchJobs from '@/routes/BatchJobs';
 import Settings from '@/routes/Settings';
 import Help from '@/routes/Help';
 import Login from '@/routes/Login';
-import Register from '@/routes/Register';
+import AuthCallback from '@/routes/AuthCallback';
 import Chat from '@/routes/Chat';
 import KnowledgeBase from '@/routes/KnowledgeBase';
-import Models from '@/routes/Models';
-import Accounts from '@/routes/Accounts';
-import ApiKeys from '@/routes/ApiKeys';
+import AIConfig from '@/routes/AIConfig';
+import Account from '@/routes/Account';
+import Users from '@/routes/Users';
 import Workspaces from '@/routes/Workspaces';
 import Analytics from '@/routes/Analytics';
-import Compare from '@/routes/Compare';
-import Extraction from '@/routes/Extraction';
-import Summarize from '@/routes/Summarize';
 import MemoryManagement from '@/routes/MemoryManagement';
+import Transformations from '@/routes/Transformations';
 import NotFound from '@/pages/NotFound';
 import { useToastQueue } from '@/hooks/useToastQueue';
 import { I18nProvider } from '@/lib/i18n';
@@ -89,7 +85,8 @@ const App = () => (
           <Routes>
             {/* Auth routes (no sidebar, no protection) */}
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/register" element={<Login initialMode="register" />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
 
             {/* Protected routes (with sidebar, require authentication) */}
             <Route element={
@@ -99,18 +96,18 @@ const App = () => (
             }>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/extract" element={<Extract />} />
-              <Route path="/batch" element={<BatchJobs />} />
               <Route path="/chat" element={<Chat />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
-              <Route path="/models" element={<Models />} />
-              <Route path="/accounts" element={<Accounts />} />
-              <Route path="/apikeys" element={<ApiKeys />} />
+              <Route path="/transformations" element={<Transformations />} />
+              <Route path="/ai-config" element={<AIConfig />} />
+              <Route path="/account" element={<Account />} />
+              <Route path="/users" element={
+                <ProtectedRoute requireRole="admin">
+                  <Users />
+                </ProtectedRoute>
+              } />
               <Route path="/workspaces" element={<Workspaces />} />
               <Route path="/analytics" element={<Analytics />} />
-              <Route path="/compare" element={<Compare />} />
-              <Route path="/extraction" element={<Extraction />} />
-              <Route path="/summarize" element={<Summarize />} />
               <Route path="/memory" element={<MemoryManagement />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/help" element={<Help />} />

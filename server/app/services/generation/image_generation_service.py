@@ -112,15 +112,15 @@ class ImageGenerationService:
         errors = []
         
         # Danh sách các nhà cung cấp/mô hình theo thứ tự fallback tối ưu do người dùng yêu cầu:
-        # 1. Imagen 3 (cloudcode: imagen-3)
-        # 2. Gemini 3 Pro Image (cloudcode: gemini-3-pro-image)
+        # 1. Gemini 3.1 Flash Image (current Cloud Code image quota)
+        # 2. Gemini 3 Pro Image (legacy Cloud Code fallback)
         # 3. FLUX (pollinations: flux)
         # 4. Stable Diffusion XL (huggingface: sdxl)
         # 5. Gemini 2.0 Flash Image (gemini: gemini-2.0-flash-img)
         # 6. FLUX.1 Schnell (together: flux-schnell)
         # 7. Stable Diffusion v1.6 (stability: stable-diffusion)
         providers = [
-            ("cloudcode", "cloudcode_imagen3", lambda **kw: self._generate_with_cloudcode(model="imagen-3", **kw), "imagen-3"),
+            ("cloudcode", "cloudcode_gemini31", lambda **kw: self._generate_with_cloudcode(model="gemini-3.1-flash-image", **kw), "gemini-3.1-flash-image"),
             ("cloudcode", "cloudcode_gemini3", lambda **kw: self._generate_with_cloudcode(model="gemini-3-pro-image", **kw), "gemini-3-pro-image"),
             ("pollinations", "pollinations", self._generate_with_pollinations, "flux"),
             ("huggingface", "huggingface", self._generate_with_huggingface, "sdxl"),
@@ -365,7 +365,7 @@ class ImageGenerationService:
         width: int,
         height: int,
         negative_prompt: Optional[str] = None,
-        model: str = "imagen-3",
+        model: str = "gemini-3.1-flash-image",
     ) -> ImageGenerationResult:
         """Cloud Code API với mô hình Imagen-3 / Gemini-3-pro-image."""
         try:
@@ -593,10 +593,10 @@ class ImageGenerationService:
                 "api_key_url": "https://huggingface.co/settings/tokens",
             },
             {
-                "id": "imagen-3",
-                "name": "Imagen 3 (Cloud Code)",
+                "id": "gemini-3.1-flash-image",
+                "name": "Gemini 3.1 Flash Image (Cloud Code)",
                 "provider": "cloudcode",
-                "description": "Google's Imagen via Cloud Code accounts",
+                "description": "Current Cloud Code image generation model",
                 "free_tier": "Free via Cloud Code",
                 "quality": 88,
                 "speed": "medium",

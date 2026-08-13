@@ -66,7 +66,12 @@ class UserResponse(BaseModel):
     id: UUID
     email: str
     full_name: Optional[str]
+    google_id: Optional[str] = None
+    avatar_url: Optional[str] = None
     role_global: str
+    is_active: bool = True
+    email_verified_at: Optional[datetime] = None
+    created_by: Optional[UUID] = None
     created_at: datetime
     last_login_at: Optional[datetime]
     
@@ -93,9 +98,14 @@ class OTPResponse(BaseModel):
     """OTP request response."""
     message: str = "OTP sent to email"
     expires_in: int = 300
+    already_sent: bool = False
+    expires_left: int = 300
+    cooldown_left: int = 60
 
 
 class OTPVerifyResponse(BaseModel):
     """OTP verification response."""
     valid: bool
     message: str
+    attempts_left: Optional[int] = None
+    locked_or_expired: bool = False

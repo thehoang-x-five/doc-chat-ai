@@ -1,0 +1,1236 @@
+"""Backend service for persisted AI-generated quizzes and flashcards."""
+from __future__ import annotations
+
+import json
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+from typing import Any, Optional
+from uuid import UUID, uuid4
+
+from sqlalchemy import desc, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import Chunk, Document, DocumentVersion, StudyArtifact, StudyFlashcardDeck, StudyQuizSet
+
+logger = logging.getLogger(__name__)
+
+READY_STATUSES = ("READY", "READY_BASIC", "READY_ENRICHED")
+
+ARTIFACT_FORMAT_GUIDANCE = {
+    "summary": "Giữ nguyên các heading và số lượng mục mà yêu cầu người dùng quy định; dùng **in đậm** cho thuật ngữ, *in nghiêng* cho lưu ý, blockquote cho kết luận cần nhớ và danh sách có thụt lề khi cần; không lặp ý.",
+    "study_guide": "Dùng các heading Mục tiêu học tập, Kiến thức nền cần có, Nội dung cốt lõi, Ví dụ có giải thích, Câu hỏi tự kiểm tra, Phần cần ôn lại và Checklist hoàn thành.",
+    "key_concepts": "Trả về một bảng Markdown duy nhất với đúng các cột Khái niệm, Định nghĩa, Công thức/Quy tắc, Điều kiện áp dụng, Ví dụ, Liên hệ và Lỗi dễ nhầm. Nếu nguồn không có công thức thì ghi Không áp dụng.",
+    "faq": "Mỗi câu dùng heading '### Câu N: ...', theo sau đúng bốn nhãn in đậm Gợi ý, Đáp án, Giải thích sâu và Ví dụ. Gợi ý phải định hướng nhưng không lộ đáp án; ưu tiên câu hỏi Vì sao, Như thế nào và Khi nào.",
+    "compare_sources": "Bắt buộc có một bảng Markdown với cột đầu là Tiêu chí, các cột sau là từng nguồn; sau bảng có các heading Đồng thuận, Khác biệt hoặc mâu thuẫn và Kết luận học tập.",
+    "mind_map": "Chỉ dùng một heading cấp 1 làm chủ đề trung tâm, 4-6 heading cấp 2 làm nhánh chính và 2-4 bullet ngắn làm ý con của từng nhánh.",
+    "audio_script": "Dùng heading '# Podcast học tập'. Mỗi phân đoạn dùng heading '## Phân đoạn N - [tên]'; sau đó có dòng '**Mục tiêu:** ...' và 3-6 lượt thoại xen kẽ, mỗi lượt đúng dạng '**Giảng viên:** ...' hoặc '**Người học:** ...'. Hai vai phải đối thoại thật, không viết lời dẫn sân khấu ngoài các lượt thoại.",
+    "mock_exam": "Heading đầu phải ghi Thời lượng và Tổng điểm. Bắt buộc có heading '## Phần I - Trắc nghiệm' và '## Phần II - Tự luận', với đúng số lượng người dùng yêu cầu. Câu trắc nghiệm dùng heading '### Câu N [Trắc nghiệm] (x điểm)' và bốn lựa chọn A-D trên bốn bullet riêng; câu tự luận dùng heading '### Câu N [Tự luận] (x điểm)'. Đáp án từng câu và hướng dẫn chấm phải nằm ở phần cuối, tách khỏi đề bài.",
+    "study_plan": "Mỗi ngày dùng heading '## Ngày N - [chủ đề]' và đúng các dòng nhãn: '**Mục tiêu:**', '**Thời lượng:** N phút', '**Nội dung:**', '**Thực hành:**', '**Tự kiểm tra:**', '**Sản phẩm:**'. Không dùng bảng Markdown.",
+    "annotated_reading": "Mỗi đoạn dùng heading cấp 2, một blockquote trích nguyên văn và đúng các nhãn in đậm: Nhãn, Chú thích, Vì sao quan trọng, Câu hỏi bên lề và Liên hệ.",
+    "canvas_board": "Mỗi heading cấp 2 là một cột theo trình tự học; bullet là các thẻ ngắn trong cột. Không dùng bảng Markdown.",
+    "case_study": "Dùng đúng các heading Bối cảnh, Dữ kiện, Nhiệm vụ, Câu hỏi phân tích, Gợi ý theo tầng và Tiêu chí đánh giá. Gợi ý phải nêu bước suy luận cụ thể, không bảo người học xem chunk hoặc đọc lại nguồn. Không đưa lời giải hoàn chỉnh vào phần nhiệm vụ.",
+    "exam_outline": "Mỗi chủ đề dùng heading '## Chủ đề N - [tên]' và đúng các nhãn: '**Ưu tiên:** Cao/Trung bình/Thấp', '**Trọng số:** N%', '**Kiến thức cần làm chủ:**', '**Dạng câu hỏi:**', '**Lỗi thường gặp:**', '**Cách ôn:**', '**Tự xác nhận:**'. Tổng trọng số phải bằng 100%. Không sinh đề thi.",
+    "five_min_lesson": "Mỗi cảnh video dùng heading '## Cảnh N - [tiêu đề]' và đúng các nhãn: '**Thời lượng:** N giây', '**Thông điệp:**', '**Nội dung minh họa:**' theo sau bởi 2-4 bullet, '**Lời dẫn:**', '**Hình minh họa:**'. Tạo 6-8 cảnh, tổng 270-330 giây; lời dẫn tự nhiên, bổ sung cho hình minh họa và không đọc lại bullet.",
+}
+
+
+class StudyPracticeService:
+    """Create, list, and update study practice artifacts."""
+
+    def __init__(self, db: AsyncSession):
+        self.db = db
+
+    async def create_quiz(
+        self,
+        *,
+        workspace_id: UUID,
+        user_id: UUID,
+        title: Optional[str] = None,
+        source_text: Optional[str] = None,
+        topic: Optional[str] = None,
+        instruction: Optional[str] = None,
+        count: int = 8,
+        document_ids: Optional[list[UUID]] = None,
+        tags: Optional[list[str]] = None,
+        model: Optional[str] = None,
+    ) -> StudyQuizSet:
+        count = max(3, min(20, count))
+        context, source_chunks, source_mode = await self._build_context(
+            workspace_id=workspace_id,
+            source_text=source_text,
+            topic=topic,
+            document_ids=document_ids,
+            tags=tags,
+            limit=max(10, count + 4),
+        )
+        if not context.strip():
+            raise ValueError("Không tìm thấy nội dung học liệu để tạo quiz.")
+        quiz_title = (title or topic or "Bộ quiz ôn tập").strip()
+        questions, meta = await self._generate_quiz_questions(
+            context=context,
+            title=quiz_title,
+            count=count,
+            instruction=instruction,
+            model=model,
+            user_id=str(user_id),
+        )
+        quiz = StudyQuizSet(
+            workspace_id=workspace_id,
+            created_by=user_id,
+            title=quiz_title,
+            source_mode=source_mode,
+            document_ids=document_ids or [],
+            tags=tags or [],
+            questions_json=questions,
+            source_chunks_json=source_chunks,
+            meta_json=meta,
+        )
+        self.db.add(quiz)
+        await self.db.commit()
+        await self.db.refresh(quiz)
+        return quiz
+
+    async def create_flashcards(
+        self,
+        *,
+        workspace_id: UUID,
+        user_id: UUID,
+        title: Optional[str] = None,
+        source_text: Optional[str] = None,
+        topic: Optional[str] = None,
+        instruction: Optional[str] = None,
+        count: int = 10,
+        document_ids: Optional[list[UUID]] = None,
+        tags: Optional[list[str]] = None,
+        model: Optional[str] = None,
+    ) -> StudyFlashcardDeck:
+        count = max(3, min(30, count))
+        context, source_chunks, source_mode = await self._build_context(
+            workspace_id=workspace_id,
+            source_text=source_text,
+            topic=topic,
+            document_ids=document_ids,
+            tags=tags,
+            limit=max(10, min(18, count)),
+        )
+        if not context.strip():
+            raise ValueError("Không tìm thấy nội dung học liệu để tạo flashcard.")
+        deck_title = (title or topic or "Bộ flashcard ôn tập").strip()
+        cards, meta = await self._generate_flashcards(
+            context=context,
+            title=deck_title,
+            count=count,
+            instruction=instruction,
+            model=model,
+            user_id=str(user_id),
+        )
+        deck = StudyFlashcardDeck(
+            workspace_id=workspace_id,
+            created_by=user_id,
+            title=deck_title,
+            source_mode=source_mode,
+            document_ids=document_ids or [],
+            tags=tags or [],
+            cards_json=cards,
+            source_chunks_json=source_chunks,
+            meta_json=meta,
+        )
+        self.db.add(deck)
+        await self.db.commit()
+        await self.db.refresh(deck)
+        return deck
+
+    async def generate_artifact(
+        self,
+        *,
+        workspace_id: UUID,
+        user_id: UUID,
+        artifact_type: str,
+        title: str,
+        instruction: str,
+        source_text: Optional[str] = None,
+        document_ids: Optional[list[UUID]] = None,
+        tags: Optional[list[str]] = None,
+        model: Optional[str] = None,
+    ) -> StudyArtifact:
+        """Generate and persist a source-grounded artifact with a stable render payload."""
+        context, source_chunks, source_mode = await self._build_context(
+            workspace_id=workspace_id,
+            source_text=source_text,
+            topic=None,
+            document_ids=document_ids,
+            tags=tags,
+            limit=18,
+        )
+        if not context.strip():
+            raise ValueError("Không tìm thấy nội dung học liệu để tạo kết quả.")
+
+        format_guidance = ARTIFACT_FORMAT_GUIDANCE.get(
+            artifact_type,
+            "Trình bày Markdown có cấu trúc, tiêu đề rõ ràng và dễ học.",
+        )
+        prompt = (
+            "Bạn là trợ lý học tập tạo nội dung bám sát nguồn. "
+            "Không bịa dữ kiện, không thêm markdown fence và không viết lời dẫn ngoài kết quả.\n\n"
+            f"Loại sản phẩm: {artifact_type}\n"
+            f"Yêu cầu của người dùng:\n{instruction.strip()}\n\n"
+            f"Quy ước đầu ra: {format_guidance}\n"
+            "Mọi nhận định factual phải xuất phát từ nội dung nguồn. "
+            "Nếu nguồn thiếu dữ liệu, ghi rõ giới hạn đó trong kết quả.\n\n"
+            f"Nguồn học liệu:\n{context[:22000]}"
+        )
+        content, provider, model_used = await self._call_llm(
+            prompt,
+            model=model,
+            user_id=str(user_id),
+            max_tokens=4800,
+        )
+        content = self._clean_generated_markdown(content)
+        if not content:
+            raise ValueError("AI không trả về nội dung hợp lệ.")
+
+        render_payload = self._build_render_payload(artifact_type, title, content)
+        artifact = StudyArtifact(
+            workspace_id=workspace_id,
+            created_by=user_id,
+            artifact_type=artifact_type,
+            title=title.strip(),
+            content_markdown=content,
+            source_mode=source_mode,
+            document_ids=document_ids or [],
+            tags=tags or [],
+            source_chunks_json=source_chunks,
+            meta_json={
+                "prompt": instruction.strip(),
+                "provider": provider,
+                "model_used": model_used,
+                "render_payload": render_payload,
+                "notebook_saved": False,
+            },
+        )
+        self.db.add(artifact)
+        await self.db.commit()
+        await self.db.refresh(artifact)
+        return artifact
+
+    async def list_quizzes(self, workspace_id: UUID, user_id: UUID) -> list[StudyQuizSet]:
+        result = await self.db.execute(
+            select(StudyQuizSet)
+            .where(StudyQuizSet.workspace_id == workspace_id)
+            .where(StudyQuizSet.created_by == user_id)
+            .order_by(desc(StudyQuizSet.created_at))
+        )
+        return list(result.scalars().all())
+
+    async def list_flashcards(self, workspace_id: UUID, user_id: UUID) -> list[StudyFlashcardDeck]:
+        result = await self.db.execute(
+            select(StudyFlashcardDeck)
+            .where(StudyFlashcardDeck.workspace_id == workspace_id)
+            .where(StudyFlashcardDeck.created_by == user_id)
+            .order_by(desc(StudyFlashcardDeck.created_at))
+        )
+        return list(result.scalars().all())
+
+    async def get_quiz(self, quiz_id: UUID, user_id: UUID) -> Optional[StudyQuizSet]:
+        result = await self.db.execute(
+            select(StudyQuizSet).where(StudyQuizSet.id == quiz_id, StudyQuizSet.created_by == user_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_flashcards(self, deck_id: UUID, user_id: UUID) -> Optional[StudyFlashcardDeck]:
+        result = await self.db.execute(
+            select(StudyFlashcardDeck).where(StudyFlashcardDeck.id == deck_id, StudyFlashcardDeck.created_by == user_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def record_quiz_attempt(
+        self,
+        quiz: StudyQuizSet,
+        score: int,
+        total: int,
+        duration_seconds: Optional[int] = None,
+    ) -> StudyQuizSet:
+        quiz.last_score = score
+        quiz.last_total = total
+        quiz.best_score = max(quiz.best_score or 0, score)
+        meta = dict(quiz.meta_json or {})
+        attempts = list(meta.get("attempts") or [])
+        attempts.append({
+            "score": score,
+            "total": total,
+            "percentage": round((score / max(1, total)) * 100, 1),
+            "duration_seconds": duration_seconds,
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+        })
+        meta["attempts"] = attempts[-20:]
+        quiz.meta_json = meta
+        await self.db.commit()
+        await self.db.refresh(quiz)
+        return quiz
+
+    async def update_flashcard_status(
+        self,
+        deck: StudyFlashcardDeck,
+        card_id: str,
+        status: Optional[str],
+    ) -> StudyFlashcardDeck:
+        cards = [dict(card) for card in (deck.cards_json or [])]
+        now = datetime.now(timezone.utc)
+        for card in cards:
+            if str(card.get("id")) == str(card_id):
+                if status:
+                    card["status"] = status
+                    review_count = int(card.get("review_count") or 0) + 1
+                    previous_interval = int(card.get("interval_days") or 0)
+                    interval_days = (
+                        max(1, round(previous_interval * 2.2))
+                        if status == "known" and previous_interval > 0
+                        else (1 if status == "known" else 0)
+                    )
+                    card["review_count"] = review_count
+                    card["interval_days"] = interval_days
+                    card["last_reviewed_at"] = now.isoformat()
+                    card["next_review_at"] = (now + timedelta(days=interval_days)).isoformat()
+                else:
+                    card.pop("status", None)
+                break
+        deck.cards_json = cards
+        await self.db.commit()
+        await self.db.refresh(deck)
+        return deck
+
+    async def reset_flashcards(self, deck: StudyFlashcardDeck) -> StudyFlashcardDeck:
+        cards = [dict(card) for card in (deck.cards_json or [])]
+        for card in cards:
+            card.pop("status", None)
+            card["review_count"] = 0
+            card["interval_days"] = 0
+            card["last_reviewed_at"] = None
+            card["next_review_at"] = None
+        deck.cards_json = cards
+        await self.db.commit()
+        await self.db.refresh(deck)
+        return deck
+
+    async def delete_quiz(self, quiz: StudyQuizSet) -> None:
+        await self.db.delete(quiz)
+        await self.db.commit()
+
+    async def delete_flashcards(self, deck: StudyFlashcardDeck) -> None:
+        await self.db.delete(deck)
+        await self.db.commit()
+
+    async def ai_edit_text(
+        self,
+        *,
+        instruction: str,
+        selected_text: str,
+        full_text: Optional[str],
+        mode: str,
+        model: Optional[str],
+        user_id: str,
+    ) -> tuple[str, str, str]:
+        mode_label = {
+            "rewrite": "viet lai doan duoc chon",
+            "expand": "mo rong va giai thich them doan duoc chon",
+            "summarize": "tom tat doan duoc chon",
+            "insert_after": "viet noi dung moi de chen sau doan duoc chon",
+        }.get(mode, "chinh sua doan duoc chon")
+        prompt = (
+            "Ban la AI copilot trong trinh soan hoc lieu. "
+            "Hay thuc hien dung yeu cau, giu noi dung bang tieng Viet tu nhien, "
+            "khong them markdown fence, khong giai thich ngoai le. "
+            "Chi tra ve noi dung sau khi chinh sua/chen.\n\n"
+            f"Che do: {mode_label}\n"
+            f"Yeu cau cua nguoi dung: {instruction.strip()}\n\n"
+            f"Doan dang chon:\n{selected_text.strip()[:20000]}\n\n"
+        )
+        if full_text and full_text.strip():
+            prompt += f"Ngu canh tai lieu rut gon:\n{full_text.strip()[:16000]}\n"
+
+        edited, provider, model_used = await self._call_llm(
+            prompt,
+            model=model,
+            user_id=user_id,
+            max_tokens=3600,
+        )
+        return edited.strip(), provider, model_used
+
+    async def _build_context(
+        self,
+        *,
+        workspace_id: UUID,
+        source_text: Optional[str],
+        topic: Optional[str],
+        document_ids: Optional[list[UUID]],
+        tags: Optional[list[str]],
+        limit: int,
+    ) -> tuple[str, list[dict[str, Any]], str]:
+        manual_context = (source_text or "").strip()[:18000]
+        if manual_context and not document_ids and not tags:
+            return manual_context, [], "manual"
+
+        rows = await self._collect_source_chunks(
+            workspace_id=workspace_id,
+            topic=topic,
+            document_ids=document_ids,
+            tags=tags,
+            limit=limit,
+        )
+        source_chunks = [
+            {
+                "chunk_id": str(chunk.id),
+                "document_id": str(doc.id),
+                "document_title": doc.title,
+                "content": (chunk.content or "")[:1800],
+                "page": chunk.page_start,
+                "chunk_index": chunk.chunk_index,
+                "score": float(chunk.importance_score or 0.5),
+            }
+            for chunk, doc in rows
+        ]
+        document_context = "\n\n".join(
+            f"[{item['document_title']} | chunk {item['chunk_index']}]\n{item['content']}"
+            for item in source_chunks
+        )
+        context_parts = []
+        if manual_context:
+            context_parts.append(f"[Nội dung thủ công]\n{manual_context}")
+        if document_context:
+            context_parts.append(document_context)
+        context = "\n\n".join(context_parts)
+        source_mode = "mixed" if manual_context and document_context else "documents"
+        return context[:22000], source_chunks, source_mode
+
+    async def _collect_source_chunks(
+        self,
+        *,
+        workspace_id: UUID,
+        topic: Optional[str],
+        document_ids: Optional[list[UUID]],
+        tags: Optional[list[str]],
+        limit: int,
+    ) -> list[tuple[Chunk, Document]]:
+        base = (
+            select(Chunk, Document)
+            .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
+            .join(Document, DocumentVersion.document_id == Document.id)
+            .where(Document.workspace_id == workspace_id)
+            .where(Document.status.in_(READY_STATUSES))
+        )
+        if document_ids:
+            base = base.where(Document.id.in_(document_ids))
+        if tags:
+            base = base.where(Document.tags.overlap(tags))
+
+        topic_text = (topic or "").strip()
+        if topic_text:
+            term = f"%{topic_text}%"
+            topic_query = base.where(
+                or_(
+                    Document.title.ilike(term),
+                    Chunk.content.ilike(term),
+                    Chunk.summary.ilike(term),
+                    Chunk.section_title.ilike(term),
+                )
+            )
+            topic_result = await self.db.execute(
+                topic_query.order_by(desc(Chunk.importance_score), desc(Document.created_at), Chunk.chunk_index).limit(limit)
+            )
+            rows = list(topic_result.all())
+            if rows:
+                return rows
+
+        if document_ids:
+            balanced_rows: list[tuple[Chunk, Document]] = []
+            per_document = max(2, limit // max(1, len(document_ids)))
+            for document_id in document_ids:
+                document_result = await self.db.execute(
+                    base.where(Document.id == document_id)
+                    .order_by(desc(Chunk.importance_score), Chunk.chunk_index)
+                    .limit(per_document)
+                )
+                balanced_rows.extend(document_result.all())
+            if balanced_rows:
+                return balanced_rows[:limit]
+
+        fallback_result = await self.db.execute(
+            base.order_by(desc(Document.created_at), desc(Chunk.importance_score), Chunk.chunk_index).limit(limit)
+        )
+        return list(fallback_result.all())
+
+    async def _generate_quiz_questions(
+        self,
+        *,
+        context: str,
+        title: str,
+        count: int,
+        instruction: Optional[str],
+        model: Optional[str],
+        user_id: str,
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        prompt = (
+            "Tạo quiz ôn tập bằng tiếng Việt từ nội dung sau. "
+            "Trả về JSON hợp lệ, không markdown, đúng schema: "
+            '{"questions":[{"question":"...","options":["A","B","C","D"],"correct_index":0,"explanation":"...","difficulty":"easy|medium|hard","skill":"Nhớ|Hiểu|Vận dụng|Phân tích","source_hint":"tên nguồn hoặc ý nguồn"}]}.\n'
+            f"Số câu: {count}. Chủ đề: {title}. Mỗi câu có đúng 4 lựa chọn và phương án nhiễu hợp lý; phân bổ khoảng 30% dễ, 50% vừa, 20% khó.\n"
+            f"Yêu cầu bổ sung: {(instruction or 'Bám sát nguồn và phân bổ độ khó hợp lý').strip()}\n\n"
+            f"Nội dung:\n{context[:16000]}"
+        )
+        try:
+            content, provider, model_used = await self._call_llm(prompt, model=model, user_id=user_id, max_tokens=3200)
+            data = self._parse_json_object(content)
+            questions = self._normalize_questions(data.get("questions", []), count)
+            if len(questions) >= 3:
+                return questions[:count], {"generation": "ai", "provider": provider, "model_used": model_used}
+        except Exception as exc:
+            if model:
+                logger.warning("Selected model failed while generating quiz: %s", exc)
+                raise
+            logger.warning("Automatic quiz generation failed, using deterministic fallback: %s", exc)
+
+        return self._fallback_questions(context, count), {"generation": "fallback", "reason": "ai_generation_failed"}
+
+    async def _generate_flashcards(
+        self,
+        *,
+        context: str,
+        title: str,
+        count: int,
+        instruction: Optional[str],
+        model: Optional[str],
+        user_id: str,
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        prompt = (
+            "Tạo flashcard ôn tập bằng tiếng Việt từ nội dung sau. "
+            "Trả về JSON hợp lệ, không markdown, đúng schema: "
+            '{"cards":[{"front":"câu hỏi active recall ngắn","back":"đáp án cô đọng kèm ví dụ nếu cần","source":"tên nguồn hoặc ý nguồn"}]}.\n'
+            f"Số thẻ: {count}. Chủ đề: {title}.\n"
+            f"Yêu cầu bổ sung: {(instruction or 'Ưu tiên active recall và câu trả lời ngắn gọn').strip()}\n\n"
+            f"Nội dung:\n{context[:16000]}"
+        )
+        try:
+            content, provider, model_used = await self._call_llm(prompt, model=model, user_id=user_id, max_tokens=3200)
+            data = self._parse_json_object(content)
+            cards = self._normalize_cards(data.get("cards", []), count)
+            if len(cards) >= 3:
+                return cards[:count], {"generation": "ai", "provider": provider, "model_used": model_used}
+        except Exception as exc:
+            if model:
+                logger.warning("Selected model failed while generating flashcards: %s", exc)
+                raise
+            logger.warning("Automatic flashcard generation failed, using deterministic fallback: %s", exc)
+
+        return self._fallback_cards(context, count), {"generation": "fallback", "reason": "ai_generation_failed"}
+
+    async def _call_llm(
+        self,
+        prompt: str,
+        *,
+        model: Optional[str],
+        user_id: str,
+        max_tokens: int,
+    ) -> tuple[str, str, str]:
+        from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+        return await AIProviderManager().generate_completion(
+            messages=[
+                {"role": "system", "content": "Bạn là trợ lý học tập, tạo học liệu chính xác, ngắn gọn, bám sát nguồn."},
+                {"role": "user", "content": prompt},
+            ],
+            model=model,
+            user_id=user_id,
+            temperature=0.2,
+            max_tokens=max_tokens,
+        )
+
+    @staticmethod
+    def _clean_generated_markdown(text: str) -> str:
+        cleaned = (text or "").strip()
+        cleaned = re.sub(r"^```(?:markdown)?\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+        return cleaned.strip()
+
+    @staticmethod
+    def _content_sections(content: str) -> list[dict[str, Any]]:
+        """Convert Markdown headings and list items into a stable UI-oriented outline."""
+        sections: list[dict[str, Any]] = []
+        current: Optional[dict[str, Any]] = None
+        paragraph_lines: list[str] = []
+
+        def flush_paragraph() -> None:
+            nonlocal paragraph_lines
+            text = " ".join(line for line in paragraph_lines if line).strip()
+            if text:
+                if current is None:
+                    sections.append({"title": "Nội dung", "items": [], "body": text})
+                else:
+                    current["body"] = " ".join(filter(None, [current.get("body", ""), text])).strip()
+            paragraph_lines = []
+
+        for raw_line in content.splitlines():
+            line = raw_line.strip()
+            if not line:
+                flush_paragraph()
+                continue
+            heading = re.match(r"^(#{1,6})\s+(.+)$", line)
+            if heading:
+                flush_paragraph()
+                current = {
+                    "title": re.sub(r"[*_`]", "", heading.group(2)).strip(),
+                    "level": len(heading.group(1)),
+                    "items": [],
+                    "body": "",
+                }
+                sections.append(current)
+                continue
+            bullet = re.match(r"^(?:[-*+]|\d+[.)])\s+(.+)$", line)
+            if bullet:
+                flush_paragraph()
+                if current is None:
+                    current = {"title": "Nội dung", "level": 2, "items": [], "body": ""}
+                    sections.append(current)
+                current["items"].append(re.sub(r"[*_`]", "", bullet.group(1)).strip())
+                continue
+            if not re.match(r"^\|?[-:\s|]+\|?$", line):
+                paragraph_lines.append(re.sub(r"[*_`]", "", line))
+
+        flush_paragraph()
+        normalized = [
+            {
+                "title": str(section.get("title") or "Nội dung")[:180],
+                "level": int(section.get("level") or 2),
+                "body": str(section.get("body") or "")[:2400],
+                "items": [str(item)[:500] for item in section.get("items", [])[:20]],
+            }
+            for section in sections[:16]
+            if section.get("title") or section.get("body") or section.get("items")
+        ]
+        if not normalized:
+            normalized = [{"title": "Nội dung", "level": 1, "body": content[:4000], "items": []}]
+        return normalized
+
+    @staticmethod
+    def _labeled_fields(block: str, labels: list[str]) -> dict[str, str]:
+        """Parse repeated Markdown label blocks without depending on prose order."""
+        if not block or not labels:
+            return {}
+        label_expression = "|".join(re.escape(label) for label in sorted(labels, key=len, reverse=True))
+        field_pattern = re.compile(
+            rf"^\s*(?:[-*+]\s*)?\*\*({label_expression}):\*\*\s*(.*?)(?="
+            rf"^\s*(?:[-*+]\s*)?\*\*(?:{label_expression}):\*\*|\Z)",
+            flags=re.IGNORECASE | re.MULTILINE | re.DOTALL,
+        )
+        fields: dict[str, str] = {}
+        for match in field_pattern.finditer(block):
+            value = match.group(2).strip()
+            value = re.sub(r"^\s*[-*+]\s*", "", value, flags=re.MULTILINE)
+            value = re.sub(r"\s*\n\s*", " • ", value).strip(" •")
+            fields[match.group(1).casefold()] = re.sub(r"[*_`]", "", value).strip()
+        return fields
+
+    @classmethod
+    def _build_render_payload(cls, artifact_type: str, title: str, content: str) -> dict[str, Any]:
+        sections = cls._content_sections(content)
+        payload: dict[str, Any] = {
+            "version": 8,
+            "kind": artifact_type,
+            "title": title,
+            "sections": sections,
+        }
+
+        if artifact_type == "mind_map":
+            root_id = "root"
+            root_label = sections[0]["title"] if sections and sections[0]["level"] == 1 else title
+            branch_sections = sections[1:] if sections and sections[0]["level"] == 1 else sections
+            nodes = [{"id": root_id, "label": root_label[:80], "parent_id": None, "depth": 0}]
+            for section_index, section in enumerate(branch_sections[:6]):
+                branch_id = f"branch-{section_index}"
+                nodes.append({
+                    "id": branch_id,
+                    "label": section["title"][:100],
+                    "parent_id": root_id,
+                    "depth": 1,
+                })
+                child_values = section["items"][:4]
+                if not child_values and section["body"]:
+                    child_values = re.split(r"(?<=[.!?])\s+", section["body"])[:3]
+                for child_index, value in enumerate(child_values):
+                    nodes.append({
+                        "id": f"{branch_id}-child-{child_index}",
+                        "label": value[:120],
+                        "parent_id": branch_id,
+                        "depth": 2,
+                    })
+            payload["nodes"] = nodes
+
+        elif artifact_type == "canvas_board":
+            payload["columns"] = [
+                {
+                    "id": f"column-{index}",
+                    "title": section["title"],
+                    "cards": (section["items"] or ([section["body"]] if section["body"] else []))[:6],
+                }
+                for index, section in enumerate(sections[:6])
+            ]
+
+        elif artifact_type == "compare_sources":
+            lines = content.splitlines()
+            headers: list[str] = []
+            rows: list[dict[str, Any]] = []
+            for line_index in range(len(lines) - 1):
+                header_line = lines[line_index].strip()
+                divider_line = lines[line_index + 1].strip()
+                if "|" not in header_line or not re.fullmatch(r"\|?[\s:|-]+\|?", divider_line):
+                    continue
+
+                def cells(line: str) -> list[str]:
+                    return [
+                        re.sub(r"[*_`]", "", cell).strip()
+                        for cell in line.strip().strip("|").split("|")
+                    ]
+
+                headers = cells(header_line)
+                row_index = line_index + 2
+                while row_index < len(lines) and "|" in lines[row_index]:
+                    values = cells(lines[row_index])
+                    if values and any(values):
+                        rows.append({
+                            "criterion": values[0],
+                            "values": (values[1:] + [""] * max(0, len(headers) - len(values)))[:max(0, len(headers) - 1)],
+                        })
+                    row_index += 1
+                break
+
+            synthesis = [
+                section
+                for section in sections
+                if re.search(r"đồng thuận|giống nhau|khác biệt|mâu thuẫn|kết luận|ưu tiên", section["title"], re.IGNORECASE)
+            ]
+            payload["comparison"] = {
+                "headers": headers,
+                "rows": rows[:16],
+                "synthesis": synthesis[:6],
+            }
+
+        elif artifact_type == "annotated_reading":
+            annotations: list[dict[str, Any]] = []
+            blocks = re.split(r"(?=^##\s+)", content, flags=re.MULTILINE)
+            field_pattern = re.compile(
+                r"^\*\*(Nhãn|Chú thích|Vì sao quan trọng|Câu hỏi bên lề|Liên hệ):\*\*\s*(.*?)(?=^\*\*(?:Nhãn|Chú thích|Vì sao quan trọng|Câu hỏi bên lề|Liên hệ):\*\*|\Z)",
+                flags=re.IGNORECASE | re.MULTILINE | re.DOTALL,
+            )
+            for block_index, block in enumerate(blocks):
+                heading = re.match(r"^##\s+(.+)$", block.strip(), flags=re.MULTILINE)
+                if not heading:
+                    continue
+                quote_lines = re.findall(r"^>\s?(.*)$", block, flags=re.MULTILINE)
+                fields = {
+                    match.group(1).casefold(): match.group(2).strip()
+                    for match in field_pattern.finditer(block)
+                }
+                annotations.append({
+                    "id": f"annotation-{block_index}",
+                    "title": re.sub(r"[*_`]", "", heading.group(1)).strip()[:180],
+                    "excerpt": " ".join(quote_lines).strip()[:1600],
+                    "label": fields.get("nhãn", "Ý quan trọng")[:80],
+                    "annotation": fields.get("chú thích", "")[:2400],
+                    "significance": fields.get("vì sao quan trọng", "")[:1600],
+                    "question": fields.get("câu hỏi bên lề", "")[:1000],
+                    "connection": fields.get("liên hệ", "")[:1600],
+                })
+            if not annotations:
+                annotations = [
+                    {
+                        "id": f"annotation-{index}",
+                        "title": section["title"],
+                        "excerpt": section["body"],
+                        "label": "Ý quan trọng",
+                        "annotation": "\n".join(section["items"]),
+                        "significance": "",
+                        "question": "",
+                        "connection": "",
+                    }
+                    for index, section in enumerate(sections[:8])
+                ]
+            payload["annotations"] = annotations[:10]
+
+        elif artifact_type == "audio_script":
+            word_count = len(re.findall(r"\w+", content, flags=re.UNICODE))
+            payload["estimated_seconds"] = max(15, round(word_count / 2.4))
+            payload["chapters"] = [
+                {
+                    "title": section["title"],
+                    "text": " ".join([section["body"], *section["items"]]).strip()[:4000],
+                }
+                for section in sections
+            ]
+            turns: list[dict[str, Any]] = []
+            segment_title = "Mở đầu"
+            for raw_line in content.splitlines():
+                line = raw_line.strip()
+                heading = re.match(r"^##\s+(.+)$", line)
+                if heading:
+                    segment_title = re.sub(r"[*_`]", "", heading.group(1)).strip()
+                    continue
+                turn = re.match(r"^\*\*(Giảng viên|Người học):\*\*\s*(.+)$", line, flags=re.IGNORECASE)
+                if turn:
+                    speaker_name = "Giảng viên" if turn.group(1).casefold() == "giảng viên" else "Người học"
+                    turns.append({
+                        "speaker": 0 if speaker_name == "Giảng viên" else 1,
+                        "speaker_name": speaker_name,
+                        "segment": segment_title[:160],
+                        "text": turn.group(2).strip()[:2400],
+                    })
+            if not turns:
+                for index, chapter in enumerate(payload["chapters"]):
+                    if chapter["text"]:
+                        turns.append({
+                            "speaker": index % 2,
+                            "speaker_name": "Giảng viên" if index % 2 == 0 else "Người học",
+                            "segment": chapter["title"],
+                            "text": chapter["text"],
+                        })
+            payload["podcast"] = {
+                "speakers": [
+                    {"slot": 0, "name": "Giảng viên", "role": "Giải thích và dẫn dắt"},
+                    {"slot": 1, "name": "Người học", "role": "Đặt câu hỏi và phản biện"},
+                ],
+                "turns": turns[:60],
+            }
+
+        elif artifact_type == "study_plan":
+            payload["steps"] = [
+                {
+                    "title": section["title"],
+                    "description": section["body"],
+                    "tasks": section["items"],
+                }
+                for section in sections[:14]
+            ]
+            days: list[dict[str, Any]] = []
+            total_minutes = 0
+            for block in re.split(r"(?=^##\s+)", content, flags=re.MULTILINE):
+                heading = re.match(r"^##\s+(.+)$", block.strip(), flags=re.MULTILINE)
+                if not heading or not re.search(r"ngày\s*\d+", heading.group(1), flags=re.IGNORECASE):
+                    continue
+                fields = cls._labeled_fields(block, [
+                    "Mục tiêu", "Thời lượng", "Nội dung", "Thực hành", "Tự kiểm tra", "Sản phẩm",
+                ])
+                duration_match = re.search(r"(\d{1,3})", fields.get("thời lượng", ""))
+                duration_minutes = int(duration_match.group(1)) if duration_match else 0
+                total_minutes += duration_minutes
+                days.append({
+                    "title": re.sub(r"[*_`]", "", heading.group(1)).strip()[:180],
+                    "objective": fields.get("mục tiêu", "")[:1200],
+                    "duration_minutes": duration_minutes,
+                    "tasks": [
+                        {"kind": "learn", "label": "Nội dung", "text": fields.get("nội dung", "")[:1600]},
+                        {"kind": "practice", "label": "Thực hành", "text": fields.get("thực hành", "")[:1600]},
+                        {"kind": "check", "label": "Tự kiểm tra", "text": fields.get("tự kiểm tra", "")[:1600]},
+                        {"kind": "deliverable", "label": "Sản phẩm", "text": fields.get("sản phẩm", "")[:1600]},
+                    ],
+                })
+            payload["study_schedule"] = {"days": days[:14], "total_minutes": total_minutes}
+
+        elif artifact_type == "exam_outline":
+            topics: list[dict[str, Any]] = []
+            for block in re.split(r"(?=^##\s+)", content, flags=re.MULTILINE):
+                heading = re.match(r"^##\s+(.+)$", block.strip(), flags=re.MULTILINE)
+                if not heading or not re.search(r"chủ đề\s*\d+", heading.group(1), flags=re.IGNORECASE):
+                    continue
+                fields = cls._labeled_fields(block, [
+                    "Ưu tiên", "Trọng số", "Kiến thức cần làm chủ", "Dạng câu hỏi",
+                    "Lỗi thường gặp", "Cách ôn", "Tự xác nhận",
+                ])
+                weight_match = re.search(r"(\d{1,3})", fields.get("trọng số", ""))
+                topics.append({
+                    "title": re.sub(r"[*_`]", "", heading.group(1)).strip()[:180],
+                    "priority": fields.get("ưu tiên", "Trung bình")[:40],
+                    "weight_percent": int(weight_match.group(1)) if weight_match else 0,
+                    "knowledge": fields.get("kiến thức cần làm chủ", "")[:2000],
+                    "question_types": fields.get("dạng câu hỏi", "")[:1200],
+                    "common_errors": fields.get("lỗi thường gặp", "")[:1200],
+                    "review_method": fields.get("cách ôn", "")[:1200],
+                    "mastery_check": fields.get("tự xác nhận", "")[:1200],
+                })
+            payload["exam_outline"] = {
+                "topics": topics[:12],
+                "total_weight": sum(topic["weight_percent"] for topic in topics),
+            }
+
+        elif artifact_type == "five_min_lesson":
+            scenes: list[dict[str, Any]] = []
+            total_seconds = 0
+            for block in re.split(r"(?=^##\s+)", content, flags=re.MULTILINE):
+                heading = re.match(r"^##\s+(.+)$", block.strip(), flags=re.MULTILINE)
+                if not heading or not re.search(r"(?:cảnh|scene|slide)\s*\d+", heading.group(1), flags=re.IGNORECASE):
+                    continue
+                fields = cls._labeled_fields(block, [
+                    "Thời lượng", "Thông điệp", "Nội dung minh họa", "Nội dung hiển thị",
+                    "Lời dẫn", "Lời giảng", "Hình minh họa", "Gợi ý hình ảnh",
+                ])
+                duration_match = re.search(r"(\d{1,3})", fields.get("thời lượng", ""))
+                duration_seconds = int(duration_match.group(1)) if duration_match else 40
+                total_seconds += duration_seconds
+                bullets = [
+                    item.strip()
+                    for item in re.split(r"\s*[•;|]\s*|\n+", fields.get("nội dung minh họa", "") or fields.get("nội dung hiển thị", ""))
+                    if item.strip()
+                ]
+                scenes.append({
+                    "number": len(scenes) + 1,
+                    "title": re.sub(r"^(?:Cảnh|Scene|Slide)\s*\d+\s*[-–—:]?\s*", "", heading.group(1), flags=re.IGNORECASE).strip()[:180],
+                    "duration_seconds": duration_seconds,
+                    "message": fields.get("thông điệp", "")[:1000],
+                    "bullets": bullets[:5],
+                    "narration": (fields.get("lời dẫn", "") or fields.get("lời giảng", ""))[:3000],
+                    "visual_cue": (fields.get("hình minh họa", "") or fields.get("gợi ý hình ảnh", ""))[:1000],
+                })
+            payload["lesson_video"] = {
+                "scenes": scenes[:10],
+                "slides": scenes[:10],
+                "presenter": {"name": "Người hướng dẫn AI", "style": "learning_host"},
+                "total_seconds": total_seconds,
+            }
+
+        elif artifact_type == "mock_exam":
+            duration_match = re.search(r"(?:thời lượng|thoi luong)\s*[:\-]?\s*(\d{1,3})", content, flags=re.IGNORECASE)
+            points_match = re.search(r"(?:tổng điểm|thang điểm|tong diem)\s*[:\-]?\s*(\d+(?:[.,]\d+)?)", content, flags=re.IGNORECASE)
+            answer_pattern = re.compile(r"đáp án|lời giải|hướng dẫn chấm|answer key", flags=re.IGNORECASE)
+            answer_start = next(
+                (index for index, section in enumerate(sections) if answer_pattern.search(section["title"])),
+                len(sections),
+            )
+            exam_sections = sections[:answer_start]
+            legacy_answer_sections = sections[answer_start:]
+
+            answer_heading = re.search(
+                r"^#{1,6}\s*(?:đáp án|lời giải|hướng dẫn chấm|answer key).*$",
+                content,
+                flags=re.IGNORECASE | re.MULTILINE,
+            )
+            exam_source = content[:answer_heading.start()] if answer_heading else content
+            answer_source = content[answer_heading.end():] if answer_heading else ""
+
+            answer_map: dict[str, dict[str, str]] = {}
+            normalized_answers = re.sub(
+                r"\s+(?=(?:câu|question)\s*\d+\s*[:.\-])",
+                "\n",
+                answer_source,
+                flags=re.IGNORECASE,
+            )
+            current_answer_number: Optional[str] = None
+            current_answer_lines: list[str] = []
+
+            def flush_answer() -> None:
+                nonlocal current_answer_number, current_answer_lines
+                if not current_answer_number:
+                    return
+                # Keep balanced emphasis in multiline explanations such as
+                # `*(Nguồn: ...)*`; stripping `*` from the whole block leaves
+                # old artifacts with a dangling opening marker.
+                answer_text = "\n".join(current_answer_lines).strip()
+                answer_text = re.sub(r"\n{3,}", "\n\n", answer_text)
+                choice_match = re.match(
+                    r"^(?:đáp án\s*[:\-]?\s*)?([A-D])(?:[.)\s:\-]+|$)(.*)$",
+                    answer_text,
+                    flags=re.IGNORECASE | re.DOTALL,
+                )
+                answer_map[current_answer_number] = {
+                    "correct_option": choice_match.group(1).upper() if choice_match else "",
+                    "explanation": (choice_match.group(2) if choice_match else answer_text).strip(" -:\n"),
+                }
+                current_answer_number = None
+                current_answer_lines = []
+
+            for raw_line in normalized_answers.splitlines():
+                cleaned_line = re.sub(r"^\s*(?:#{1,6}\s*|[-*+]\s+)", "", raw_line).strip()
+                answer_match = re.match(
+                    r"^(?:\*\*)?(?:câu|question)\s*(\d+)\s*(?:\*\*)?\s*[:.\-–—]\s*(?:\*\*)?\s*(.*)$",
+                    cleaned_line,
+                    flags=re.IGNORECASE,
+                )
+                if answer_match:
+                    flush_answer()
+                    current_answer_number = answer_match.group(1)
+                    heading_remainder = re.sub(r"\*+\s*$", "", answer_match.group(2)).strip()
+                    if re.fullmatch(
+                        r"(?:hướng dẫn chấm|lời giải)(?:\s*\([^)]*\))?\s*: ?",
+                        heading_remainder,
+                        flags=re.IGNORECASE,
+                    ):
+                        heading_remainder = ""
+                    current_answer_lines = [heading_remainder] if heading_remainder else []
+                elif current_answer_number:
+                    # Blank lines are meaningful in GFM: without them a
+                    # following subsection can be swallowed by the table above.
+                    current_answer_lines.append(cleaned_line)
+            flush_answer()
+
+            exam_questions: list[dict[str, Any]] = []
+            question_matches = list(re.finditer(
+                r"^###\s*((?:câu|question)\s*\d+[^\n]*)$",
+                exam_source,
+                flags=re.IGNORECASE | re.MULTILINE,
+            ))
+            for index, question_match in enumerate(question_matches):
+                title_text = question_match.group(1).strip()
+                number_match = re.search(r"(?:câu|question)\s*(\d+)", title_text, flags=re.IGNORECASE)
+                question_number = number_match.group(1) if number_match else str(index + 1)
+                points = re.search(r"(\d+(?:[.,]\d+)?)\s*điểm", title_text, flags=re.IGNORECASE)
+                question_end = question_matches[index + 1].start() if index + 1 < len(question_matches) else len(exam_source)
+                next_part_heading = re.search(r"^##\s+(?:phần|part)\b", exam_source[question_match.end():question_end], flags=re.IGNORECASE | re.MULTILINE)
+                if next_part_heading:
+                    question_end = question_match.end() + next_part_heading.start()
+                question_body = exam_source[question_match.end():question_end]
+                prior_part_headings = re.findall(
+                    r"^##\s+(.+)$",
+                    exam_source[:question_match.start()],
+                    flags=re.MULTILINE,
+                )
+                part_title = next(
+                    (heading.strip() for heading in reversed(prior_part_headings) if re.search(r"\bphần\s*(?:I|II|1|2)\b|\bpart\s*(?:I|II|1|2)\b", heading, flags=re.IGNORECASE)),
+                    "Phần I - Trắc nghiệm" if "trắc nghiệm" in title_text.lower() else "Phần II - Tự luận",
+                )
+                options: list[dict[str, str]] = []
+                prompt_lines: list[str] = []
+                explicit_multiple_choice = bool(re.search(r"trắc nghiệm|multiple choice", title_text, flags=re.IGNORECASE))
+                explicit_essay = bool(re.search(r"tự luận|essay", title_text, flags=re.IGNORECASE))
+                normalized_question_body = re.sub(
+                    r"(?<![-*+])\s+(?=[A-D]\s*[.)\-:]\s+)",
+                    "\n",
+                    question_body,
+                )
+                for raw_line in normalized_question_body.splitlines():
+                    line = raw_line.strip()
+                    if not line or re.match(r"^##\s+", line) or re.match(r"^[-*_]{3,}$", line):
+                        continue
+                    option_match = None if explicit_essay else re.match(
+                        r"^(?:[-*+]\s*)?([A-D])\s*[.)\-:]\s*(.+)",
+                        line,
+                        flags=re.IGNORECASE if explicit_multiple_choice else 0,
+                    )
+                    if option_match:
+                        option_text = re.sub(r"[*_`]", "", option_match.group(2)).strip()
+                        options.append({"key": option_match.group(1).upper(), "text": option_text})
+                    else:
+                        prompt_line = re.sub(r"^[-*+]\s+", "", line)
+                        prompt_line = re.sub(r"[*_`]", "", prompt_line).strip()
+                        if prompt_line and not re.match(r"^[-–—]{3,}$", prompt_line):
+                            prompt_lines.append(prompt_line)
+                prompt_text = "\n".join(prompt_lines).strip()
+                prompt_text = re.sub(r"\s+(?=[a-d][.)]\s+)", "\n", prompt_text)
+                question_type = "multiple_choice" if len(options) >= 2 or explicit_multiple_choice else "essay"
+                answer = answer_map.get(question_number, {})
+                exam_questions.append({
+                    "id": f"question-{question_number}",
+                    "number": int(question_number),
+                    "type": question_type,
+                    "section": part_title,
+                    "title": re.sub(r"\s*\[(?:trắc nghiệm|tự luận|multiple choice|essay)\]", "", title_text, flags=re.IGNORECASE),
+                    "prompt": prompt_text,
+                    "points": float(points.group(1).replace(",", ".")) if points else None,
+                    "options": options,
+                    "correct_option": answer.get("correct_option", ""),
+                    "explanation": answer.get("explanation", ""),
+                })
+            answer_sections = [
+                {
+                    "title": f"Câu {number}",
+                    "level": 3,
+                    "body": "\n".join(filter(None, [
+                        f"Đáp án: {answer['correct_option']}" if answer.get("correct_option") else "",
+                        answer.get("explanation", ""),
+                    ])),
+                    "items": [],
+                }
+                for number, answer in sorted(answer_map.items(), key=lambda item: int(item[0]))
+            ] or legacy_answer_sections
+            payload["exam"] = {
+                "duration_minutes": int(duration_match.group(1)) if duration_match else 45,
+                "total_points": float(points_match.group(1).replace(",", ".")) if points_match else 10,
+                "instructions": exam_sections[:2],
+                "questions": exam_questions,
+                "answer_sections": answer_sections,
+            }
+
+        elif artifact_type == "case_study":
+            def matching_sections(pattern: str) -> list[dict[str, Any]]:
+                return [section for section in sections if re.search(pattern, section["title"], flags=re.IGNORECASE)]
+
+            hint_sections = matching_sections(r"gợi ý|hint")
+            for hint_index, section in enumerate(hint_sections):
+                values = [section.get("body", ""), *section.get("items", [])]
+                if any(re.search(r"\b(chunk|đoạn nguồn|xem nguồn|đọc lại nguồn)\b", value, flags=re.IGNORECASE) for value in values):
+                    hint_sections[hint_index] = {
+                        **section,
+                        "body": "Xác định dữ kiện ảnh hưởng trực tiếp đến quyết định, sau đó so sánh từng phương án theo tiêu chí đánh giá.",
+                        "items": [
+                            "Nêu giả định đang sử dụng trước khi kết luận.",
+                            "Loại phương án mâu thuẫn với ít nhất một dữ kiện của tình huống.",
+                        ],
+                    }
+            payload["case"] = {
+                "context": matching_sections(r"bối cảnh|tình huống|context"),
+                "evidence": matching_sections(r"dữ kiện|thông tin|evidence|data"),
+                "tasks": matching_sections(r"nhiệm vụ|câu hỏi phân tích|task|question"),
+                "hints": hint_sections,
+                "rubric": matching_sections(r"tiêu chí|rubric|chấm"),
+            }
+
+        elif artifact_type == "faq":
+            exercises: list[dict[str, str]] = []
+            question_blocks = re.split(r"(?=^###\s+)", content, flags=re.MULTILINE)
+            field_pattern = re.compile(
+                r"^\*\*(Gợi ý|Đáp án|Giải thích sâu|Ví dụ):\*\*\s*(.*?)(?=^\*\*(?:Gợi ý|Đáp án|Giải thích sâu|Ví dụ):\*\*|\Z)",
+                flags=re.IGNORECASE | re.MULTILINE | re.DOTALL,
+            )
+            for block in question_blocks:
+                heading = re.match(r"^###\s+(.+)$", block.strip(), flags=re.MULTILINE)
+                if not heading:
+                    continue
+                fields = {match.group(1).lower(): match.group(2).strip() for match in field_pattern.finditer(block)}
+                question = re.sub(r"^(?:câu|question)\s*\d+\s*[:.\-]?\s*", "", heading.group(1), flags=re.IGNORECASE).strip()
+                exercises.append({
+                    "question": question[:600],
+                    "hint": fields.get("gợi ý", "")[:900],
+                    "answer": fields.get("đáp án", "")[:1600],
+                    "explanation": fields.get("giải thích sâu", "")[:2400],
+                    "example": fields.get("ví dụ", "")[:1600],
+                })
+            if not exercises:
+                exercises = [
+                    {
+                        "question": section["title"],
+                        "hint": "Xác định khái niệm trung tâm và mối quan hệ được hỏi trước khi trả lời.",
+                        "answer": section["body"],
+                        "explanation": "\n".join(section["items"]),
+                        "example": "",
+                    }
+                    for section in sections[:12]
+                ]
+            payload["explanations"] = exercises[:12]
+
+        return payload
+
+    @staticmethod
+    def _parse_json_object(text: str) -> dict[str, Any]:
+        cleaned = (text or "").strip()
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+        try:
+            return json.loads(cleaned)
+        except json.JSONDecodeError:
+            match = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
+            if not match:
+                raise
+            return json.loads(match.group(0))
+
+    @staticmethod
+    def _normalize_questions(items: list[Any], count: int) -> list[dict[str, Any]]:
+        normalized: list[dict[str, Any]] = []
+        for index, item in enumerate(items[:count]):
+            if not isinstance(item, dict):
+                continue
+            options = [str(opt).strip() for opt in item.get("options", []) if str(opt).strip()]
+            if len(options) < 4:
+                continue
+            correct_index = int(item.get("correct_index", item.get("correctIndex", 0)) or 0)
+            correct_index = max(0, min(3, correct_index))
+            difficulty = str(item.get("difficulty") or "medium").lower()
+            if difficulty not in {"easy", "medium", "hard"}:
+                difficulty = "medium"
+            normalized.append({
+                "id": str(item.get("id") or uuid4()),
+                "question": str(item.get("question") or f"Câu hỏi {index + 1}").strip(),
+                "options": options[:4],
+                "correct_index": correct_index,
+                "explanation": str(item.get("explanation") or options[correct_index]).strip(),
+                "difficulty": difficulty,
+                "skill": str(item.get("skill") or "Hiểu").strip()[:80],
+                "source_hint": str(item.get("source_hint") or item.get("sourceHint") or "").strip()[:240],
+            })
+        return normalized
+
+    @staticmethod
+    def _normalize_cards(items: list[Any], count: int) -> list[dict[str, Any]]:
+        normalized: list[dict[str, Any]] = []
+        for item in items[:count]:
+            if not isinstance(item, dict):
+                continue
+            front = str(item.get("front") or "").strip()
+            back = str(item.get("back") or "").strip()
+            if not front or not back:
+                continue
+            normalized.append({
+                "id": str(item.get("id") or uuid4()),
+                "front": front,
+                "back": back,
+                "source": str(item.get("source") or "").strip(),
+                "review_count": 0,
+                "interval_days": 0,
+                "last_reviewed_at": None,
+                "next_review_at": None,
+            })
+        return normalized
+
+    @staticmethod
+    def _sentences(text: str) -> list[str]:
+        sentences = [
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?。！？])\s+|\n+", re.sub(r"\s+", " ", text or ""))
+            if len(sentence.strip()) > 32
+        ]
+        return sentences or [text[:400] or "Nội dung chưa đủ để tạo câu hỏi."]
+
+    def _fallback_questions(self, context: str, count: int) -> list[dict[str, Any]]:
+        sentences = self._sentences(context)
+        questions = []
+        for index in range(count):
+            sentence = sentences[index % len(sentences)]
+            key = self._concept(sentence)
+            correct = sentence[:220]
+            options = [
+                correct,
+                f"Một nhận định chưa đủ căn cứ về {key}.",
+                f"Một ý không liên quan trực tiếp đến {key}.",
+                "Một kết luận cần kiểm chứng thêm từ tài liệu.",
+            ]
+            shift = index % 4
+            rotated = options[shift:] + options[:shift]
+            questions.append({
+                "id": str(uuid4()),
+                "question": f"Nhận định nào phù hợp nhất với nội dung về \"{key}\"?",
+                "options": rotated,
+                "correct_index": rotated.index(correct),
+                "explanation": correct,
+                "difficulty": ("easy", "medium", "hard")[index % 3],
+                "skill": "Hiểu",
+                "source_hint": "Tài liệu học tập",
+            })
+        return questions
+
+    def _fallback_cards(self, context: str, count: int) -> list[dict[str, Any]]:
+        sentences = self._sentences(context)
+        cards = []
+        for index in range(count):
+            sentence = sentences[index % len(sentences)]
+            cards.append({
+                "id": str(uuid4()),
+                "front": self._concept(sentence),
+                "back": sentence[:420],
+                "source": "Tài liệu học tập",
+                "review_count": 0,
+                "interval_days": 0,
+                "last_reviewed_at": None,
+                "next_review_at": None,
+            })
+        return cards
+
+    @staticmethod
+    def _concept(sentence: str) -> str:
+        words = re.sub(r"[^\w\s-]", " ", sentence, flags=re.UNICODE).split()
+        meaningful = [word for word in words if len(word) >= 4]
+        return " ".join(meaningful[:5]) or sentence[:48]

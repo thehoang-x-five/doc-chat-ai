@@ -160,6 +160,8 @@ class SemanticTriple:
     valid_at: Optional[Any] = None
     invalid_at: Optional[Any] = None
     confidence: float = 1.0
+    memory_type: str = "memory"
+    source_type: str = "manual"
 
 
 class Conversation:
@@ -262,6 +264,9 @@ class RecalledFact:
     lexical_score: float = 0.0
     rank_score: float = 0.0
     importance_score: float = 1.0
+    is_pinned: bool = False
+    memory_type: str = "memory"
+    source_type: str = "manual"
 
 
 @dataclass

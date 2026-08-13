@@ -21,8 +21,10 @@ interface AuthActions {
   bootstrap: () => void;
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name: string) => Promise<User>;
+  completeOAuthLogin: (accessToken: string, refreshToken: string) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
+  reloadUser: () => Promise<User | null>;
   handleUnauthorized: () => Promise<void>;
   clearError: () => void;
 }
@@ -166,7 +168,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ loading: true, error: null });
 
     try {
-      const user = await apiClient.register(email, password, name);
+      await apiClient.register(email, password, name);
+      const user = await apiClient.login(email, password);
       
       const accessToken = localStorage.getItem('accessToken');
       const refreshToken = localStorage.getItem('refreshToken');
@@ -190,6 +193,43 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Đăng ký thất bại';
       set({ loading: false, error: msg });
+      throw err;
+    }
+  },
+
+  async completeOAuthLogin(accessToken: string, refreshToken: string) {
+    set({ loading: true, error: null });
+
+    try {
+      const user = await apiClient.completeOAuthLogin(accessToken, refreshToken);
+      const authState = {
+        user,
+        accessToken: localStorage.getItem('accessToken'),
+        refreshToken: localStorage.getItem('refreshToken'),
+        accessTokenExpiresAt: null,
+      };
+
+      saveStoredAuth(authState);
+      set({
+        ...authState,
+        bootstrapped: true,
+        loading: false,
+        error: null,
+      });
+
+      return user;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Đăng nhập Google thất bại';
+      saveStoredAuth({});
+      set({
+        user: null,
+        accessToken: null,
+        refreshToken: null,
+        accessTokenExpiresAt: null,
+        bootstrapped: true,
+        loading: false,
+        error: msg,
+      });
       throw err;
     }
   },
@@ -224,6 +264,22 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       });
       throw error;
     }
+  },
+
+  async reloadUser() {
+    const accessToken = get().accessToken || localStorage.getItem('accessToken');
+    if (!accessToken) return null;
+
+    const user = await apiClient.getMe();
+    const authState = {
+      user,
+      accessToken,
+      refreshToken: get().refreshToken || localStorage.getItem('refreshToken'),
+      accessTokenExpiresAt: get().accessTokenExpiresAt,
+    };
+    saveStoredAuth(authState);
+    set(authState);
+    return user;
   },
 
   async handleUnauthorized() {

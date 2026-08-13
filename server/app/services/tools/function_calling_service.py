@@ -30,7 +30,14 @@ _TOOL_KEYWORDS_VI = [
 _TOOL_KEYWORDS_EN = [
     "how many", "count", "list", "total", "enumerate", "how much", "statistics",
 ]
-_ALL_KEYWORDS = _TOOL_KEYWORDS_VI + _TOOL_KEYWORDS_EN
+_STUDY_KEYWORDS = [
+    "quiz", "tao quiz", "tạo quiz", "tao cau hoi", "tạo câu hỏi",
+    "bo cau hoi", "bộ câu hỏi", "flashcard", "tao flashcard",
+    "tạo flashcard", "the on tap", "thẻ ôn tập", "the ghi nho",
+    "thẻ ghi nhớ", "create quiz", "generate quiz", "make quiz",
+    "create flashcard", "generate flashcard", "make flashcard",
+]
+_ALL_KEYWORDS = _TOOL_KEYWORDS_VI + _TOOL_KEYWORDS_EN + _STUDY_KEYWORDS
 
 _CONTEXT_TOOLS = {"get_document_chunks", "search_document_content"}
 
@@ -49,7 +56,8 @@ async def _llm_confirm_tool_use(question: str, model: Optional[str] = None) -> b
             "You are a query router. Answer ONLY 'yes' or 'no'.\n"
             "Should the following query use a workspace document tool before normal chat/RAG? "
             "Tools can count/list/search document metadata, get recent documents, "
-            "get document stats, or retrieve document chunks/content as context.\n\n"
+            "get document stats, retrieve document chunks/content as context, "
+            "or create a quiz/flashcard set from workspace documents.\n\n"
             f"Query: {question}\n\nAnswer (yes/no):"
         )
         content, _provider, _model = await asyncio.wait_for(
@@ -122,6 +130,40 @@ class FunctionCallingService:
                     tail = question[idx + len(marker):].strip(" :.-\n\t")
                     return tail or question
             return question
+
+        def _extract_count(default: int, max_count: int) -> int:
+            import re
+
+            match = re.search(r"\b(\d{1,2})\b", question_lower)
+            if not match:
+                return default
+            return max(3, min(max_count, int(match.group(1))))
+
+        if any(kw in question_lower for kw in [
+            "quiz", "tạo quiz", "tao quiz", "tạo câu hỏi", "tao cau hoi",
+            "bộ câu hỏi", "bo cau hoi", "create quiz", "generate quiz", "make quiz",
+        ]):
+            topic = _extract_quoted_or_tail([
+                "tạo quiz", "tao quiz", "tạo câu hỏi", "tao cau hoi",
+                "bộ câu hỏi", "bo cau hoi", "create quiz", "generate quiz", "make quiz", "quiz",
+            ])
+            return {
+                "tool_name": "create_quiz",
+                "arguments": {"topic": topic, "count": _extract_count(8, 20)},
+            }
+
+        if any(kw in question_lower for kw in [
+            "flashcard", "tạo flashcard", "tao flashcard", "thẻ ôn tập", "the on tap",
+            "thẻ ghi nhớ", "the ghi nho", "create flashcard", "generate flashcard", "make flashcard",
+        ]):
+            topic = _extract_quoted_or_tail([
+                "tạo flashcard", "tao flashcard", "flashcard", "thẻ ôn tập", "the on tap",
+                "thẻ ghi nhớ", "the ghi nho", "create flashcard", "generate flashcard", "make flashcard",
+            ])
+            return {
+                "tool_name": "create_flashcards",
+                "arguments": {"topic": topic, "count": _extract_count(10, 30)},
+            }
 
         if any(kw in question_lower for kw in [
             "thống kê", "thong ke", "stats", "statistics", "báo cáo nhanh", "bao cao nhanh",
