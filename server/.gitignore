@@ -53,9 +53,8 @@ test_output/
 .env.*.local
 
 # Storage
-storage/*/
+storage/*
 !storage/.gitkeep
-!storage/test_files/
 
 # Database
 *.db

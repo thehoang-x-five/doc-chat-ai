@@ -115,15 +115,17 @@ type TransformationConfig = {
   requiresCount?: boolean;
 };
 
+type TransformationFamily = {
+  id: string;
+  icon: typeof Sparkles;
+  title: string;
+  shortTitle: string;
+  desc: string;
+  actions: TransformationId[];
+};
+
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
 const readyStatuses = new Set(['READY', 'READY_BASIC', 'READY_ENRICHED', 'INDEXED']);
-
-const taskGroups: Array<{ id: TaskGroup; label: string; desc: string }> = [
-  { id: 'core', label: 'Ghi chú', desc: 'Tóm tắt, sổ tay, khái niệm' },
-  { id: 'practice', label: 'Luyện tập', desc: 'Quiz, flashcard, hỏi đáp, đề thi' },
-  { id: 'visual', label: 'Trực quan', desc: 'Mind map, bảng vẽ, so sánh' },
-  { id: 'planning', label: 'Kế hoạch', desc: 'Lịch học, đề cương, podcast, bài giảng' },
-];
 
 const summaryLevels: Array<{
   id: SummaryLevel;
@@ -292,7 +294,7 @@ const transformations: TransformationConfig[] = [
     title: 'Kế hoạch học tự động',
     shortTitle: 'Kế hoạch',
     desc: 'Lập lịch học khả thi theo ngày, thời lượng và đầu ra.',
-    defaultPrompt: 'Lập kế hoạch học trong 7 ngày, tổng thời lượng không quá 60 phút mỗi ngày. Phân bổ từ kiến thức nền đến vận dụng và ôn cách quãng. Mỗi ngày phải có một mục tiêu đo được, thời lượng, nội dung cần học, một hoạt động thực hành, một câu tự kiểm tra và một sản phẩm hoàn thành. Ngày cuối có bài kiểm tra tổng hợp và bước điều chỉnh kế hoạch theo kết quả.',
+    defaultPrompt: 'Lập kế hoạch học trong 7 ngày, tổng thời lượng không quá 60 phút mỗi ngày. Phân bổ từ kiến thức nền đến vận dụng và ôn cách quãng. Mỗi ngày phải có một mục tiêu đo được và thời lượng rõ ràng. Dưới từng mục Nội dung, Thực hành, Tự kiểm tra và Sản phẩm, viết mỗi hoạt động trên một dòng checklist riêng theo mẫu - [ ] nội dung; không ghép nhiều ý trên cùng dòng. Nếu cần kèm lời giải cho câu tự kiểm tra, đặt sau dòng **Đáp án đối chiếu từ nguồn:** rồi dùng bullet thường; không thêm checkbox cho tiêu đề hoặc đáp án. Ngày cuối có bài kiểm tra tổng hợp và bước điều chỉnh kế hoạch theo kết quả.',
     outputFormat: 'Lịch học theo ngày có checklist và tiến độ.',
     mode: 'rewrite',
   },
@@ -314,7 +316,7 @@ const transformations: TransformationConfig[] = [
     title: 'Đề cương thi',
     shortTitle: 'Đề cương',
     desc: 'Xác định phạm vi, trọng số và mức làm chủ trước kỳ thi.',
-    defaultPrompt: 'Tạo đề cương ôn thi chỉ dựa trên nguồn. Chia 5-10 chủ đề, gán mức ưu tiên Cao/Trung bình/Thấp và trọng số phần trăm có tổng bằng 100%. Với mỗi chủ đề, nêu kiến thức phải làm chủ, dạng câu hỏi có thể gặp, lỗi thường mất điểm, cách ôn và một tiêu chí tự xác nhận đã sẵn sàng. Không sinh đề thi hoặc đáp án thay cho đề cương.',
+    defaultPrompt: 'Tạo đề cương ôn thi chỉ dựa trên nguồn. Chia 5-10 chủ đề, gán mức ưu tiên Cao/Trung bình/Thấp và trọng số phần trăm có tổng bằng 100%. Với mỗi chủ đề, trình bày Kiến thức cần làm chủ, Dạng câu hỏi, Lỗi thường gặp và Cách ôn; mỗi ý phải nằm trên một dòng bullet riêng và không lặp lại tên mục trong từng bullet. Mục Tự xác nhận dùng từng dòng checklist - [ ] với tiêu chí đo được. Không sinh đề thi hoặc đáp án thay cho đề cương.',
     outputFormat: 'Ma trận trọng tâm ôn thi có checklist làm chủ.',
     mode: 'rewrite',
   },
@@ -328,6 +330,81 @@ const transformations: TransformationConfig[] = [
     defaultPrompt: 'Thiết kế bài giảng video khoảng 5 phút gồm 6-8 cảnh, có một người hướng dẫn AI thuyết minh và phần minh họa trực quan thay đổi theo nội dung. Mỗi cảnh phải có tiêu đề, thời lượng 30-55 giây, một thông điệp chính, tối đa 4 ý ngắn, lời dẫn 2-4 câu tự nhiên và mô tả hình minh họa hoặc sơ đồ đủ cụ thể để dựng trên màn hình. Luồng video gồm móc vấn đề, kiến thức nền, cơ chế, ví dụ, lỗi dễ nhầm, tổng kết và một câu kiểm tra cuối. Không gọi kết quả là slide; tổng thời lượng mục tiêu 270-330 giây.',
     outputFormat: 'Video bài giảng có người dẫn, cảnh minh họa, phụ đề và timeline.',
     mode: 'expand',
+  },
+];
+
+const transformationFamilies: TransformationFamily[] = [
+  {
+    id: 'learning_notes',
+    icon: BookOpen,
+    title: 'Ghi chú học tập',
+    shortTitle: 'Ghi chú',
+    desc: 'Tóm tắt nhanh hoặc biên soạn sổ tay có cấu trúc.',
+    actions: ['summary', 'study_guide'],
+  },
+  {
+    id: 'key_concepts',
+    icon: Brain,
+    title: 'Trích xuất khái niệm',
+    shortTitle: 'Khái niệm',
+    desc: 'Lọc thuật ngữ, định nghĩa, quy tắc và liên hệ.',
+    actions: ['key_concepts'],
+  },
+  {
+    id: 'guided_practice',
+    icon: NotebookPen,
+    title: 'Luyện tập',
+    shortTitle: 'Luyện tập',
+    desc: 'Chọn hỏi đáp có gợi ý hoặc case study vận dụng.',
+    actions: ['faq', 'case_study'],
+  },
+  {
+    id: 'assessment',
+    icon: ListChecks,
+    title: 'Bài kiểm tra',
+    shortTitle: 'Kiểm tra',
+    desc: 'Chọn quiz nhanh hoặc đề thi mô phỏng đầy đủ.',
+    actions: ['quiz', 'mock_exam'],
+  },
+  {
+    id: 'flashcards',
+    icon: Layers3,
+    title: 'Flashcard ôn tập',
+    shortTitle: 'Flashcard',
+    desc: 'Ôn nhớ chủ động và đánh dấu thẻ cần xem lại.',
+    actions: ['flashcards'],
+  },
+  {
+    id: 'knowledge_diagram',
+    icon: MapIcon,
+    title: 'Sơ đồ kiến thức',
+    shortTitle: 'Sơ đồ',
+    desc: 'Chọn cây phân cấp hoặc luồng kiến thức nối tiếp.',
+    actions: ['mind_map', 'canvas_board'],
+  },
+  {
+    id: 'source_overview',
+    icon: GitCompare,
+    title: 'Tổng quan nguồn',
+    shortTitle: 'Tổng quan',
+    desc: 'Chọn so sánh nhiều nguồn hoặc đọc và chú thích.',
+    actions: ['compare_sources', 'annotated_reading'],
+  },
+  {
+    id: 'lesson_media',
+    icon: AudioLines,
+    title: 'Bài giảng',
+    shortTitle: 'Bài giảng',
+    desc: 'Chọn podcast đối thoại hoặc video bài giảng 5 phút.',
+    actions: ['audio_script', 'five_min_lesson'],
+  },
+  {
+    id: 'study_planning',
+    icon: CalendarDays,
+    title: 'Kế hoạch ôn tập',
+    shortTitle: 'Kế hoạch',
+    desc: 'Chọn lịch học theo ngày hoặc đề cương thi.',
+    actions: ['study_plan', 'exam_outline'],
   },
 ];
 
@@ -363,10 +440,10 @@ export default function Transformations() {
   const [models, setModels] = useState<AIModel[]>([]);
   const [selectedModel, setSelectedModel] = useState('auto');
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
+  const [taskPopoverOpen, setTaskPopoverOpen] = useState<string | null>(null);
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>([]);
   const [sourceSearch, setSourceSearch] = useState('');
   const [manualText, setManualText] = useState('');
-  const [activeGroup, setActiveGroup] = useState<TaskGroup>('core');
   const [activeAction, setActiveAction] = useState<TransformationId>(
     artifactTypeToTransformation(searchParams.get('tab') || 'summary')
   );
@@ -397,15 +474,6 @@ export default function Transformations() {
     : current.defaultPrompt;
   const selectedOutput = outputs.find((item) => item.id === selectedOutputId) || outputs[0];
   const runningJobCount = outputs.filter((item) => item.status === 'pending').length;
-
-  const groupedTasks = useMemo(
-    () =>
-      taskGroups.map((group) => ({
-        ...group,
-        items: transformations.filter((item) => item.group === group.id),
-      })),
-    []
-  );
 
   const filteredDocuments = useMemo(() => {
     const keyword = sourceSearch.trim().toLowerCase();
@@ -549,7 +617,6 @@ export default function Transformations() {
   const selectTask = (id: TransformationId) => {
     const next = configById.get(id) || transformations[0];
     setActiveAction(id);
-    setActiveGroup(next.group);
     setInstruction(id === 'summary' ? summaryPrompt(summaryLevel) : next.defaultPrompt);
     setSearchParams({ tab: id });
     if (next.requiresCount) setCount(id === 'flashcards' ? 12 : 8);
@@ -1336,57 +1403,98 @@ export default function Transformations() {
         </aside>
 
         <section className="col-span-12 flex min-h-0 flex-col gap-2 overflow-hidden lg:col-span-6">
-          <div className="rounded-xl border border-border bg-card p-2.5">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold">Tác vụ học tập</h2>
-                <p className="text-xs text-muted-foreground">Mỗi tác vụ có prompt mẫu, có thể sửa trước khi chạy.</p>
-              </div>
-              <div className="flex rounded-lg border border-border bg-background p-1">
-                {taskGroups.map((group) => (
-                  <button
-                    key={group.id}
-                    type="button"
-                    onClick={() => setActiveGroup(group.id)}
-                    className={`rounded-md px-2.5 py-1 text-sm font-semibold transition ${activeGroup === group.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                      }`}
-                    title={group.desc}
-                  >
-                    {group.label}
-                  </button>
-                ))}
-              </div>
+          <div className="flex min-h-0 basis-[60%] flex-col overflow-hidden rounded-xl border border-border bg-card p-2.5">
+            <div className="mb-2">
+              <h2 className="text-sm font-semibold">Tác vụ học tập</h2>
+              <p className="text-xs text-muted-foreground">Chọn tác vụ và điều chỉnh yêu cầu trước khi chạy.</p>
             </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {groupedTasks.find((group) => group.id === activeGroup)?.items.map((item) => {
-                const Icon = item.icon;
-                const selected = activeAction === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selectTask(item.id)}
-                    className={`h-[80px] rounded-lg border p-2.5 text-left transition ${selected
-                        ? 'border-primary/60 bg-primary/10 shadow-sm shadow-primary/10'
-                        : 'border-border bg-background hover:border-primary/30 hover:bg-muted/60'
-                      }`}
-                  >
-                    <div className="flex h-full items-start gap-2">
-                      <div className={`rounded-lg p-1.5 ${selected ? 'bg-primary text-primary-foreground' : 'bg-muted text-primary'}`}>
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <p className="line-clamp-1 min-h-5 text-sm font-semibold">{item.title}</p>
-                        <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{item.desc}</p>
-                      </div>
+            <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {transformationFamilies.map((family) => {
+                const Icon = family.icon;
+                const selected = family.actions.includes(activeAction);
+                const cardContent = (
+                  <div className="flex h-full items-center gap-2">
+                    <div className={`shrink-0 rounded-lg p-2 ${selected ? 'bg-primary text-primary-foreground' : 'bg-muted text-primary'}`}>
+                      <Icon className="h-4 w-4" />
                     </div>
+                    <div className="flex min-w-0 flex-1 flex-col justify-center">
+                      <p className="truncate text-sm font-semibold">{family.shortTitle}</p>
+                      <p className="mt-1 line-clamp-2 text-xs leading-4 text-muted-foreground">{family.desc}</p>
+                    </div>
+                    {family.actions.length > 1 && <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />}
+                  </div>
+                );
+                const cardClassName = `h-full min-h-[72px] w-full rounded-lg border p-2.5 text-left transition ${selected
+                  ? 'border-primary/60 bg-primary/10 shadow-sm shadow-primary/10'
+                  : 'border-border bg-background hover:border-primary/30 hover:bg-muted/60'
+                }`;
+
+                if (family.actions.length === 1) {
+                  return (
+                  <button
+                    key={family.id}
+                    type="button"
+                    onClick={() => selectTask(family.actions[0])}
+                    title={`${family.title}: ${family.desc}`}
+                    className={cardClassName}
+                  >
+                    {cardContent}
                   </button>
+                  );
+                }
+
+                return (
+                  <Popover
+                    key={family.id}
+                    open={taskPopoverOpen === family.id}
+                    onOpenChange={(open) => setTaskPopoverOpen(open ? family.id : null)}
+                  >
+                    <PopoverTrigger asChild>
+                      <button type="button" title={`${family.title}: ${family.desc}`} className={cardClassName}>
+                        {cardContent}
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-72 p-1.5" align="start">
+                      <div className="space-y-1">
+                        {family.actions.map((action) => {
+                          const actionConfig = configById.get(action);
+                          const actionSelected = activeAction === action;
+                          if (!actionConfig) return null;
+                          const ActionIcon = actionConfig.icon;
+                          return (
+                            <button
+                              key={action}
+                              type="button"
+                              onClick={() => {
+                                selectTask(action);
+                                setTaskPopoverOpen(null);
+                              }}
+                              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
+                                actionSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
+                              }`}
+                            >
+                              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                                actionSelected ? 'bg-primary text-primary-foreground' : 'bg-muted text-primary'
+                              }`}>
+                                <ActionIcon className="h-4 w-4" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-semibold">{actionConfig.shortTitle}</span>
+                                <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">{actionConfig.desc}</span>
+                              </span>
+                              {actionSelected && <Check className="ml-auto h-4 w-4 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 );
               })}
             </div>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-card p-2.5">
+          <div className="flex min-h-0 basis-[40%] flex-col rounded-xl border border-border bg-card p-2.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label className="text-sm font-semibold">Yêu cầu cho AI</label>
               <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -1560,7 +1668,7 @@ export default function Transformations() {
               value={instruction}
               onChange={(event) => setInstruction(event.target.value)}
               placeholder="Nhập yêu cầu cho AI..."
-              className="min-h-[132px] flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary/50"
+              className="min-h-28 flex-1 resize-none overflow-y-auto rounded-lg border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary/50"
             />
             {!loadingDocs && models.length === 0 && (
               <p className="mt-2 text-xs text-amber-600 dark:text-amber-300">

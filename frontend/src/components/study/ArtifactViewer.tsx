@@ -257,6 +257,102 @@ const plainText = (text: string) =>
 const isMarkdownTableDivider = (line: string) =>
   line.includes('-') && [...line].every((character) => '-:| \t'.includes(character));
 
+const stripChecklistMarker = (text: string) =>
+  (text || '')
+    .replace(/^\s*(?:(?:[-*+]|\d+[.)])\s*)?(?:\[\s*[xX]?\s*\])?\s*/, '')
+    .trim();
+
+const splitPlanTaskText = (text: string) =>
+  (text || '')
+    .split(/\s*(?:•|\n+)\s*/)
+    .map(stripChecklistMarker)
+    .filter(Boolean);
+
+const OUTLINE_LABEL_PREFIX = /^(?:Kiến thức cần làm chủ|Cần làm chủ|Dạng câu hỏi|Lỗi thường gặp|Cách ôn|Tự xác nhận)\s*:\s*/i;
+
+const splitOutlineItems = (text: string) =>
+  splitPlanTaskText(text)
+    .map((item) => item.replace(OUTLINE_LABEL_PREFIX, '').trim())
+    .filter((item) => /[\p{L}\p{N}]/u.test(item));
+
+type PlanTask = { kind?: string; label?: string; text: string };
+
+const PLAN_REFERENCE_HEADING = /^\(?\s*(?:Đáp án|Gợi ý)(?:\s+đối chiếu)?(?:\s+từ nguồn)?\s*:\s*(.*)$/i;
+
+const normalizePlanTasks = (tasks: PlanTask[] = []) => {
+  const normalized: PlanTask[] = [];
+  let referenceLabel = '';
+  let referenceParts: string[] = [];
+
+  const flushReference = () => {
+    if (referenceParts.length > 0) {
+      normalized.push({
+        kind: 'reference',
+        label: referenceLabel || 'Tự kiểm tra',
+        text: referenceParts.join('\n'),
+      });
+    }
+    referenceLabel = '';
+    referenceParts = [];
+  };
+
+  tasks.forEach((task) => {
+    const label = task.label || 'Hoạt động';
+    if (referenceLabel && label !== referenceLabel) flushReference();
+
+    if (task.kind === 'reference') {
+      flushReference();
+      const referenceText = splitPlanTaskText(task.text).join('\n');
+      if (referenceText) normalized.push({ ...task, label, text: referenceText });
+      return;
+    }
+
+    splitPlanTaskText(task.text).forEach((text) => {
+      const referenceHeading = text.match(PLAN_REFERENCE_HEADING);
+      if (referenceHeading) {
+        flushReference();
+        referenceLabel = label;
+        const headingRemainder = referenceHeading[1].replace(/\)\s*$/, '').trim();
+        if (headingRemainder) referenceParts.push(headingRemainder);
+        return;
+      }
+      if (referenceLabel === label) {
+        const referenceLine = text.replace(/\)\s*$/, '').trim();
+        if (referenceLine) referenceParts.push(referenceLine);
+        return;
+      }
+      normalized.push({ ...task, label, text });
+    });
+  });
+  flushReference();
+  return normalized;
+};
+
+const groupPlanTasks = (tasks: PlanTask[] = []) => {
+  const groups: Array<{
+    label: string;
+    items: Array<{ task: PlanTask; taskIndex: number }>;
+    references: Array<{ task: PlanTask; taskIndex: number }>;
+  }> = [];
+
+  tasks.forEach((task, taskIndex) => {
+    if (!task.text) return;
+    const label = task.label || 'Hoạt động';
+    let group = groups.find((item) => item.label === label);
+    if (!group) {
+      group = { label, items: [], references: [] };
+      groups.push(group);
+    }
+    if (task.kind === 'reference') {
+      group.references.push({ task, taskIndex });
+    } else {
+      group.items.push({ task, taskIndex });
+    }
+  });
+
+  return groups;
+};
+
 const parseSections = (content: string): ArtifactSection[] => {
   const sections: ArtifactSection[] = [];
   let current: ArtifactSection | null = null;
@@ -295,7 +391,7 @@ const parseSections = (content: string): ArtifactSection[] => {
         sections.push(current);
         return;
       }
-      const bullet = line.match(/^(?:[-*+]|\d+[.)])\s+(.+)$/);
+      const bullet = line.match(/^(?:(?:[-*+]|\d+[.)])\s+(?:\[\s*[xX]?\s*\]\s*)?|\[\s*[xX]?\s*\]\s*)(.+)$/);
       if (bullet) {
         flush();
         if (!current) {
@@ -1346,7 +1442,7 @@ function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 
       </section>
       <details className="rounded-xl border border-border bg-card">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Xem nội dung dạng văn bản</summary>
-        <div className="border-t border-border p-4">{markdown(content)}</div>
+        <div className="border-t border-border p-4 text-sm">{markdown(content)}</div>
       </details>
     </div>
   );
@@ -1425,7 +1521,7 @@ function CanvasBoard({ content, payload }: Pick<Props, 'content' | 'payload'>) {
       </section>
       <details className="rounded-xl border border-border bg-card">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Xem nội dung chi tiết</summary>
-        <div className="border-t border-border p-4">{markdown(content)}</div>
+        <div className="border-t border-border p-4 text-sm">{markdown(content)}</div>
       </details>
     </div>
   );
@@ -1656,7 +1752,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
   const fallbackSteps = payload?.steps?.length
     ? payload.steps
     : sections.map((section) => ({ title: section.title, description: section.body, tasks: section.items || [] }));
-  const days = payload?.study_schedule?.days?.length
+  const rawDays = payload?.study_schedule?.days?.length
     ? payload.study_schedule.days
     : fallbackSteps.map((step) => ({
         title: step.title,
@@ -1664,16 +1760,24 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
         duration_minutes: 0,
         tasks: (step.tasks || []).map((task) => ({ label: 'Hoạt động', text: task })),
       }));
+  const days = rawDays.map((day) => ({
+    ...day,
+    tasks: normalizePlanTasks(day.tasks || []),
+  }));
   const [completed, setCompleted] = useState<Record<string, boolean>>(initialProgress?.completed_tasks || {});
   const [saving, setSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'video' | 'checklist'>('video');
+  const [viewMode] = useState<'video' | 'checklist'>('checklist');
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const [playbackState, setPlaybackState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [rate, setRate] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const playbackTokenRef = useRef(0);
 
-  const allTasks = days.flatMap((day, dayIndex) => (day.tasks || []).filter((task) => task.text).map((_, taskIndex) => `${dayIndex}-${taskIndex}`));
+  const allTasks = days.flatMap((day, dayIndex) =>
+    (day.tasks || []).flatMap((task, taskIndex) =>
+      task.text && task.kind !== 'reference' ? [`${dayIndex}-${taskIndex}`] : [],
+    ),
+  );
   const completedCount = allTasks.filter((key) => completed[key]).length;
   const progress = allTasks.length ? Math.round((completedCount / allTasks.length) * 100) : 0;
   const totalMinutes = payload?.study_schedule?.total_minutes || days.reduce((total, day) => total + (day.duration_minutes || 0), 0);
@@ -1756,51 +1860,6 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
 
   return (
     <div className={`space-y-4 ${isFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-slate-950 p-4 sm:p-6 text-white' : ''}`}>
-      {/* Top Header Mode Toggle */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <CalendarDays className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold">Kế hoạch học tập NotebookLM</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{days.length} ngày · {totalMinutes || 'Chưa xác định'}{totalMinutes ? ' phút' : ''} · Đã xong {progress}%</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-border bg-muted/40 p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('video')}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${viewMode === 'video' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <Tv className="h-3.5 w-3.5" />
-              Video Kế Hoạch
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('checklist')}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${viewMode === 'checklist' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <ListChecks className="h-3.5 w-3.5" />
-              Checklist Tiến Độ
-            </button>
-          </div>
-          <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
-            <Save className="h-3.5 w-3.5" />
-            {saving ? 'Đang lưu' : 'Lưu tiến độ'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((prev) => !prev)}
-            className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted"
-            title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
-          >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          </button>
-        </div>
-      </section>
-
       {viewMode === 'video' ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
           {/* Main Video Presentation Stage */}
@@ -1989,14 +2048,22 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                 <p className="text-sm font-semibold">Tiến độ kế hoạch</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">{days.length} ngày · {totalMinutes || 'Chưa xác định'}{totalMinutes ? ' phút' : ''}</p>
               </div>
-              <span className="text-sm font-bold text-primary">{progress}%</span>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-primary">{progress}%</span>
+                <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
+                  <Save className="h-3.5 w-3.5" />
+                  {saving ? 'Đang lưu' : 'Lưu tiến độ'}
+                </button>
+              </div>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
               <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${progress}%` }} />
             </div>
           </section>
           <div className="space-y-0">
-            {days.slice(0, 14).map((day, index) => (
+            {days.slice(0, 14).map((day, index) => {
+              const taskGroups = groupPlanTasks(day.tasks);
+              return (
               <div key={`${day.title}-${index}`} className="relative grid grid-cols-[42px_1fr] gap-3 pb-5">
                 <div className="relative flex justify-center">
                   <span className="z-10 flex h-9 w-9 items-center justify-center rounded-full border border-primary/30 bg-primary text-sm font-bold text-primary-foreground">
@@ -2012,23 +2079,49 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                     </div>
                     {Boolean(day.duration_minutes) && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />{day.duration_minutes} phút</span>}
                   </div>
-                  {day.tasks && day.tasks.length > 0 && (
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      {day.tasks.filter((task) => task.text).map((task, taskIndex) => {
-                        const key = `${index}-${taskIndex}`;
-                        const checked = Boolean(completed[key]);
-                        return (
-                          <button key={key} type="button" onClick={() => setCompleted((current) => ({ ...current, [key]: !checked }))} className={`flex gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${checked ? 'border-emerald-500/30 bg-emerald-500/10 text-muted-foreground' : 'border-border bg-muted/30 hover:bg-muted/60'}`}>
-                            <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-muted-foreground/40'}`}>{checked && <Check className="h-3 w-3" />}</span>
-                            <span><strong className="font-semibold text-foreground">{task.label || 'Hoạt động'}:</strong> {task.text}</span>
-                          </button>
-                        );
-                      })}
+                  {taskGroups.length > 0 && (
+                    <div className="mt-4 space-y-3">
+                      {taskGroups.map((group) => (
+                        <section key={group.label}>
+                          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {group.label}
+                          </h4>
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            {group.items.map(({ task, taskIndex }) => {
+                              const key = `${index}-${taskIndex}`;
+                              const checked = Boolean(completed[key]);
+                              return (
+                                <button key={key} type="button" onClick={() => setCompleted((current) => ({ ...current, [key]: !checked }))} className={`flex gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${checked ? 'border-emerald-500/30 bg-emerald-500/10 text-muted-foreground' : 'border-border bg-muted/30 hover:bg-muted/60'}`}>
+                                  <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-muted-foreground/40'}`}>{checked && <Check className="h-3 w-3" />}</span>
+                                  <span className={checked ? 'line-through decoration-emerald-500/50' : ''}>{task.text}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {group.references.map(({ task, taskIndex }) => (
+                            <details key={`reference-${index}-${taskIndex}`} className="mt-2 rounded-lg border border-sky-500/20 bg-sky-500/[0.06] px-3 py-2 text-sm">
+                              <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-sky-700 dark:text-sky-300">
+                                <BookOpenCheck className="h-4 w-4" />
+                                Đáp án đối chiếu từ nguồn
+                              </summary>
+                              <ul className="mt-2 space-y-1.5 border-t border-sky-500/15 pt-2 text-foreground">
+                                {task.text.split('\n').filter(Boolean).map((line, lineIndex) => (
+                                  <li key={lineIndex} className="flex gap-2 leading-relaxed">
+                                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                                    <span>{line}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          ))}
+                        </section>
+                      ))}
                     </div>
                   )}
                 </section>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -2041,7 +2134,7 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
   const [mastered, setMastered] = useState<Record<string, boolean>>(initialProgress?.mastered_topics || {});
   const [priority, setPriority] = useState<'all' | 'high' | 'medium' | 'low'>('all');
   const [saving, setSaving] = useState(false);
-  const [viewMode, setViewMode] = useState<'video' | 'matrix'>('video');
+  const [viewMode] = useState<'video' | 'matrix'>('matrix');
   const [activeTopicIndex, setActiveTopicIndex] = useState(0);
   const [playbackState, setPlaybackState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [rate, setRate] = useState(1);
@@ -2132,47 +2225,6 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
 
   return (
     <div className={`space-y-4 ${isFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-slate-950 p-4 sm:p-6 text-white' : ''}`}>
-      {/* Top Header Controls */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-        <div>
-          <p className="text-sm font-semibold">Mức làm chủ đề cương</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">{masteredCount}/{topics.length} chủ đề · Tổng trọng số {payload?.exam_outline?.total_weight || 0}%</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-border bg-muted/40 p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('video')}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${viewMode === 'video' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <Tv className="h-3.5 w-3.5" />
-              Video Đề Cương
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('matrix')}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${viewMode === 'matrix' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-            >
-              <ClipboardList className="h-3.5 w-3.5" />
-              Ma Trận Trọng Tâm
-            </button>
-          </div>
-
-          <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
-            <Save className="h-3.5 w-3.5" />
-            {saving ? 'Đang lưu' : 'Lưu'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((prev) => !prev)}
-            className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted"
-            title={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
-          >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          </button>
-        </div>
-      </section>
-
       {viewMode === 'video' ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
           {/* Main Video Presentation Canvas */}
@@ -2354,21 +2406,27 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
       ) : (
         /* Standard Topic Matrix View */
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {(['all', 'high', 'medium', 'low'] as const).map((value) => (
-              <button key={value} type="button" onClick={() => setPriority(value)} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${priority === value ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}>
-                {{ all: 'Tất cả', high: 'Ưu tiên cao', medium: 'Trung bình', low: 'Thấp' }[value]}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {(['all', 'high', 'medium', 'low'] as const).map((value) => (
+                <button key={value} type="button" onClick={() => setPriority(value)} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${priority === value ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}>
+                  {{ all: 'Tất cả', high: 'Ưu tiên cao', medium: 'Trung bình', low: 'Thấp' }[value]}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
+              <Save className="h-3.5 w-3.5" />
+              {saving ? 'Đang lưu' : 'Lưu tiến độ'}
+            </button>
           </div>
-          <div className="grid items-start gap-3 lg:grid-cols-2">
+          <div className="grid items-stretch gap-3 lg:grid-cols-2">
             {visibleTopics.map((topic) => {
               const originalIndex = topics.indexOf(topic);
               const key = `topic-${originalIndex}`;
               const checked = Boolean(mastered[key]);
               const tone = priorityKey(topic.priority);
               return (
-                <article key={key} className={`overflow-hidden rounded-xl border bg-card ${checked ? 'border-emerald-500/30' : 'border-border'}`}>
+                <article key={key} className={`flex h-[440px] min-h-0 flex-col overflow-hidden rounded-xl border bg-card ${checked ? 'border-emerald-500/30' : 'border-border'}`}>
                   <header className="flex items-start justify-between gap-3 border-b border-border p-4">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -2379,10 +2437,23 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                     </div>
                     <button type="button" onClick={() => setMastered((current) => ({ ...current, [key]: !checked }))} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-border hover:bg-muted'}`} aria-label={checked ? 'Bỏ đánh dấu đã làm chủ' : 'Đánh dấu đã làm chủ'}>{checked && <Check className="h-4 w-4" />}</button>
                   </header>
-                  <div className="grid gap-3 p-4 text-sm">
-                    {[['Cần làm chủ', topic.knowledge], ['Dạng câu hỏi', topic.question_types], ['Lỗi thường gặp', topic.common_errors], ['Cách ôn', topic.review_method], ['Tự xác nhận', topic.mastery_check]].filter(([, value]) => value).map(([label, value]) => (
-                      <div key={label}><p className="text-xs font-semibold text-muted-foreground">{label}</p><p className="mt-1 leading-relaxed">{value}</p></div>
-                    ))}
+                  <div className="scrollbar-thin grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4 text-sm">
+                    {[['Cần làm chủ', topic.knowledge], ['Dạng câu hỏi', topic.question_types], ['Lỗi thường gặp', topic.common_errors], ['Cách ôn', topic.review_method], ['Tự xác nhận', topic.mastery_check]].filter(([, value]) => value).map(([label, value]) => {
+                      const items = splitOutlineItems(String(value));
+                      return (
+                        <section key={label}>
+                          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</h4>
+                          <ul className="mt-1.5 space-y-1.5">
+                            {items.map((item, itemIndex) => (
+                              <li key={`${label}-${itemIndex}`} className="flex gap-2 leading-relaxed">
+                                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/70" />
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      );
+                    })}
                   </div>
                 </article>
               );

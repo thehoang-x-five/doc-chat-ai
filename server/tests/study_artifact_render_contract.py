@@ -145,6 +145,45 @@ def test_planning_payloads_are_structured_for_product_renderers():
     assert lesson["lesson_video"]["presenter"]["name"] == "Người hướng dẫn AI"
 
 
+def test_study_plan_separates_source_answers_from_progress_tasks():
+    plan = StudyPracticeService._build_render_payload(
+        "study_plan",
+        "Kế hoạch có đáp án đối chiếu",
+        """# Kế hoạch
+## Ngày 1 - Kiến thức nền
+**Mục tiêu:** Hiểu quy trình phân tích dữ liệu.
+**Thời lượng:** 45 phút
+**Nội dung:**
+- [ ] Học ba bước đầu tiên.
+**Thực hành:**
+- [ ] Vẽ lại quy trình.
+**Tự kiểm tra:**
+- [ ] Câu 1: Bước đầu tiên là gì?
+- [ ] (Đáp án đối chiếu từ nguồn:
+- C1: Business understanding.
+- C2: Data understanding.
+)
+**Sản phẩm:**
+- [ ] Một sơ đồ quy trình.
+""",
+    )
+
+    tasks = plan["study_schedule"]["days"][0]["tasks"]
+    progress_tasks = [task for task in tasks if task["kind"] != "reference"]
+    references = [task for task in tasks if task["kind"] == "reference"]
+
+    assert [task["text"] for task in progress_tasks if task["kind"] == "check"] == [
+        "Câu 1: Bước đầu tiên là gì?"
+    ]
+    assert len(references) == 1
+    assert references[0]["label"] == "Tự kiểm tra"
+    assert references[0]["text"].splitlines() == [
+        "C1: Business understanding.",
+        "C2: Data understanding.",
+    ]
+    assert StudyPracticeService._split_checklist_items("- • [ ] • --") == []
+
+
 def test_canvas_payload_creates_columns():
     content = """## Cần biết
 - Khái niệm A

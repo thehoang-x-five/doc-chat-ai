@@ -1,86 +1,84 @@
-# Python-related files
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.local
+
+# Python environments and generated files
 __pycache__/
 *.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+ENV/
 *.egg-info/
 .eggs/
-*.tgz
-*.tar.gz
-*.ini
 
-# Virtual Environment
-.venv/
-env/
-venv/
-
-*.env*
-.env_example
-!frontend/.env.example
-
-# Node.js
+# JavaScript dependencies and generated files
 node_modules/
-
-# Build / Distribution
 dist/
+dist-ssr/
 build/
 site/
+*.tsbuildinfo
+vite.config.*.timestamp-*.mjs
 
-# Logs / Reports
+# Test, lint, type-check, and coverage output
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+.deepeval/
+test_output/
+
+# Logs, temporary files, and local history
 *.log
 *.log.*
 *.logfire
-*.coverage/
+logs/
 log/
-
-# Caches
-.cache/
-.mypy_cache/
-.pytest_cache/
-.ruff_cache/
-.gradio/
-.history/
 temp/
+tmp/
+*.tmp
+*.bak
+*.orig
+*.rej
+.cache/
+.history/
 
-# IDE / Editor Files
+# Runtime data and credentials
+/storage/
+/server/storage/*
+!/server/storage/.gitkeep
+/inputs/
+/rag_storage*/
+/output/
+/outputs/
+/local_neo4jWorkDir/
+/neo4jWorkDir/
+/tiktoken_cache/
+
+# Generated AI/debug artifacts
+/server/triple_*_response*.txt
+/server/contradiction_*_response*.txt
+
+# IDE, OS, and local AI-tool state
 .idea/
-.vscode/
-.vscode/settings.json
-
-# Framework-specific files
-local_neo4jWorkDir/
-neo4jWorkDir/
-
-# Data & Storage
-inputs/
-rag_storage*/
-examples/input/
-examples/output/
-output*/
-
-# Miscellaneous
+.vscode/*
+!.vscode/extensions.json
 .DS_Store
-TODO.md
-ignore_this.txt
-*.ignore.*
-
-# Project-specific files
-dickens*/
-book.txt
-LightRAG.pdf
-LightRAG_2-4.pdf
-download_models_hf.py
-lightrag-dev/
-gui/
-tiktoken_cache/
-
-# unit-test files
-test_*
-
-# Cline files
-memory-bank/
-
-# AI
+Thumbs.db
+*.swp
+*.swo
+*~
 .claude/
 .cursor/
-CLAUDE.md
-.hypothesis
-.kiro
+.kiro/
+memory-bank/

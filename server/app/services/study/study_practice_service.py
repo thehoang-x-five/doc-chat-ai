@@ -26,11 +26,11 @@ ARTIFACT_FORMAT_GUIDANCE = {
     "mind_map": "Chỉ dùng một heading cấp 1 làm chủ đề trung tâm, 4-6 heading cấp 2 làm nhánh chính và 2-4 bullet ngắn làm ý con của từng nhánh.",
     "audio_script": "Dùng heading '# Podcast học tập'. Mỗi phân đoạn dùng heading '## Phân đoạn N - [tên]'; sau đó có dòng '**Mục tiêu:** ...' và 3-6 lượt thoại xen kẽ, mỗi lượt đúng dạng '**Giảng viên:** ...' hoặc '**Người học:** ...'. Hai vai phải đối thoại thật, không viết lời dẫn sân khấu ngoài các lượt thoại.",
     "mock_exam": "Heading đầu phải ghi Thời lượng và Tổng điểm. Bắt buộc có heading '## Phần I - Trắc nghiệm' và '## Phần II - Tự luận', với đúng số lượng người dùng yêu cầu. Câu trắc nghiệm dùng heading '### Câu N [Trắc nghiệm] (x điểm)' và bốn lựa chọn A-D trên bốn bullet riêng; câu tự luận dùng heading '### Câu N [Tự luận] (x điểm)'. Đáp án từng câu và hướng dẫn chấm phải nằm ở phần cuối, tách khỏi đề bài.",
-    "study_plan": "Mỗi ngày dùng heading '## Ngày N - [chủ đề]' và đúng các dòng nhãn: '**Mục tiêu:**', '**Thời lượng:** N phút', '**Nội dung:**', '**Thực hành:**', '**Tự kiểm tra:**', '**Sản phẩm:**'. Không dùng bảng Markdown.",
+    "study_plan": "Mỗi ngày dùng heading '## Ngày N - [chủ đề]' và đúng các nhãn trên dòng riêng: '**Mục tiêu:**', '**Thời lượng:** N phút', '**Nội dung:**', '**Thực hành:**', '**Tự kiểm tra:**', '**Sản phẩm:**'. Sau mỗi nhãn Nội dung/Thực hành/Tự kiểm tra/Sản phẩm, mỗi hoạt động phải nằm trên một dòng checklist riêng theo mẫu '- [ ] nội dung'; không ghép nhiều hoạt động trên cùng dòng. Nếu cần kèm đáp án, đặt sau dòng '**Đáp án đối chiếu từ nguồn:**' và dùng bullet thường, tuyệt đối không biến tiêu đề hoặc đáp án thành checklist. Không dùng bảng Markdown.",
     "annotated_reading": "Mỗi đoạn dùng heading cấp 2, một blockquote trích nguyên văn và đúng các nhãn in đậm: Nhãn, Chú thích, Vì sao quan trọng, Câu hỏi bên lề và Liên hệ.",
     "canvas_board": "Mỗi heading cấp 2 là một cột theo trình tự học; bullet là các thẻ ngắn trong cột. Không dùng bảng Markdown.",
     "case_study": "Dùng đúng các heading Bối cảnh, Dữ kiện, Nhiệm vụ, Câu hỏi phân tích, Gợi ý theo tầng và Tiêu chí đánh giá. Gợi ý phải nêu bước suy luận cụ thể, không bảo người học xem chunk hoặc đọc lại nguồn. Không đưa lời giải hoàn chỉnh vào phần nhiệm vụ.",
-    "exam_outline": "Mỗi chủ đề dùng heading '## Chủ đề N - [tên]' và đúng các nhãn: '**Ưu tiên:** Cao/Trung bình/Thấp', '**Trọng số:** N%', '**Kiến thức cần làm chủ:**', '**Dạng câu hỏi:**', '**Lỗi thường gặp:**', '**Cách ôn:**', '**Tự xác nhận:**'. Tổng trọng số phải bằng 100%. Không sinh đề thi.",
+    "exam_outline": "Mỗi chủ đề dùng heading '## Chủ đề N - [tên]' và đúng các nhãn: '**Ưu tiên:** Cao/Trung bình/Thấp', '**Trọng số:** N%', '**Kiến thức cần làm chủ:**', '**Dạng câu hỏi:**', '**Lỗi thường gặp:**', '**Cách ôn:**', '**Tự xác nhận:**'. Sau mỗi nhãn nội dung, mỗi ý phải nằm trên một dòng bullet riêng; riêng Tự xác nhận dùng checklist '- [ ] ...'. Không lặp lại tên nhãn trong từng bullet. Tổng trọng số phải bằng 100%. Không sinh đề thi.",
     "five_min_lesson": "Mỗi cảnh video dùng heading '## Cảnh N - [tiêu đề]' và đúng các nhãn: '**Thời lượng:** N giây', '**Thông điệp:**', '**Nội dung minh họa:**' theo sau bởi 2-4 bullet, '**Lời dẫn:**', '**Hình minh họa:**'. Tạo 6-8 cảnh, tổng 270-330 giây; lời dẫn tự nhiên, bổ sung cho hình minh họa và không đọc lại bullet.",
 }
 
@@ -630,6 +630,46 @@ class StudyPracticeService:
             fields[match.group(1).casefold()] = re.sub(r"[*_`]", "", value).strip()
         return fields
 
+    @staticmethod
+    def _split_checklist_items(value: str) -> list[str]:
+        """Normalize LLM checklist variants into individual persisted tasks."""
+        if not value:
+            return []
+        items: list[str] = []
+        for candidate in re.split(r"\s*(?:•|\n+)\s*", value):
+            cleaned = re.sub(
+                r"^\s*(?:(?:[-*+]|\d+[.)])\s*)?(?:\[\s*[xX]?\s*\])?\s*",
+                "",
+                candidate,
+            ).strip(" -•\t")
+            if cleaned and re.search(r"\w", cleaned, flags=re.UNICODE):
+                items.append(cleaned[:1600])
+        return items
+
+    @classmethod
+    def _split_plan_check_items(cls, value: str) -> tuple[list[str], list[str]]:
+        """Separate self-check questions from an optional source answer block."""
+        questions: list[str] = []
+        references: list[str] = []
+        in_reference = False
+        heading_pattern = re.compile(
+            r"^\(?\s*(?:Đáp án|Gợi ý)(?:\s+đối chiếu)?(?:\s+từ nguồn)?\s*:\s*(.*)$",
+            flags=re.IGNORECASE,
+        )
+        for item in cls._split_checklist_items(value):
+            heading = heading_pattern.match(item)
+            if heading:
+                in_reference = True
+                remainder = re.sub(r"\)\s*$", "", heading.group(1)).strip()
+                if remainder:
+                    references.append(remainder)
+                continue
+            cleaned = re.sub(r"\)\s*$", "", item).strip()
+            if not cleaned:
+                continue
+            (references if in_reference else questions).append(cleaned)
+        return questions, references
+
     @classmethod
     def _build_render_payload(cls, artifact_type: str, title: str, content: str) -> dict[str, Any]:
         sections = cls._content_sections(content)
@@ -821,16 +861,31 @@ class StudyPracticeService:
                 duration_match = re.search(r"(\d{1,3})", fields.get("thời lượng", ""))
                 duration_minutes = int(duration_match.group(1)) if duration_match else 0
                 total_minutes += duration_minutes
+                task_fields = [
+                    ("learn", "Nội dung", "nội dung"),
+                    ("practice", "Thực hành", "thực hành"),
+                    ("check", "Tự kiểm tra", "tự kiểm tra"),
+                    ("deliverable", "Sản phẩm", "sản phẩm"),
+                ]
+                tasks: list[dict[str, str]] = []
+                for kind, label, field_key in task_fields:
+                    if kind == "check":
+                        field_items, reference_items = cls._split_plan_check_items(fields.get(field_key, ""))
+                    else:
+                        field_items = cls._split_checklist_items(fields.get(field_key, ""))
+                        reference_items = []
+                    tasks.extend({"kind": kind, "label": label, "text": item} for item in field_items)
+                    if reference_items:
+                        tasks.append({
+                            "kind": "reference",
+                            "label": label,
+                            "text": "\n".join(reference_items),
+                        })
                 days.append({
                     "title": re.sub(r"[*_`]", "", heading.group(1)).strip()[:180],
                     "objective": fields.get("mục tiêu", "")[:1200],
                     "duration_minutes": duration_minutes,
-                    "tasks": [
-                        {"kind": "learn", "label": "Nội dung", "text": fields.get("nội dung", "")[:1600]},
-                        {"kind": "practice", "label": "Thực hành", "text": fields.get("thực hành", "")[:1600]},
-                        {"kind": "check", "label": "Tự kiểm tra", "text": fields.get("tự kiểm tra", "")[:1600]},
-                        {"kind": "deliverable", "label": "Sản phẩm", "text": fields.get("sản phẩm", "")[:1600]},
-                    ],
+                    "tasks": tasks,
                 })
             payload["study_schedule"] = {"days": days[:14], "total_minutes": total_minutes}
 
@@ -845,15 +900,22 @@ class StudyPracticeService:
                     "Lỗi thường gặp", "Cách ôn", "Tự xác nhận",
                 ])
                 weight_match = re.search(r"(\d{1,3})", fields.get("trọng số", ""))
+                normalized_items = {
+                    field_key: " • ".join(cls._split_checklist_items(fields.get(field_key, "")))
+                    for field_key in (
+                        "kiến thức cần làm chủ", "dạng câu hỏi", "lỗi thường gặp",
+                        "cách ôn", "tự xác nhận",
+                    )
+                }
                 topics.append({
                     "title": re.sub(r"[*_`]", "", heading.group(1)).strip()[:180],
                     "priority": fields.get("ưu tiên", "Trung bình")[:40],
                     "weight_percent": int(weight_match.group(1)) if weight_match else 0,
-                    "knowledge": fields.get("kiến thức cần làm chủ", "")[:2000],
-                    "question_types": fields.get("dạng câu hỏi", "")[:1200],
-                    "common_errors": fields.get("lỗi thường gặp", "")[:1200],
-                    "review_method": fields.get("cách ôn", "")[:1200],
-                    "mastery_check": fields.get("tự xác nhận", "")[:1200],
+                    "knowledge": normalized_items["kiến thức cần làm chủ"][:2000],
+                    "question_types": normalized_items["dạng câu hỏi"][:1200],
+                    "common_errors": normalized_items["lỗi thường gặp"][:1200],
+                    "review_method": normalized_items["cách ôn"][:1200],
+                    "mastery_check": normalized_items["tự xác nhận"][:1200],
                 })
             payload["exam_outline"] = {
                 "topics": topics[:12],

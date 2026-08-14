@@ -1,0 +1,135 @@
+"""
+⑤ Memory + ⑤b Context Budget + ⑤c Latency Budget.
+Tests real ParallelMemoryExecutor, MemoryCacheManager, ContextBudget, LatencyBudget.
+"""
+import pytest
+from uuid import uuid4
+
+
+@pytest.mark.asyncio
+async def test_memory_cache_set_get(redis_client):
+    """MemoryCacheManager should store and retrieve memory."""
+    if not redis_client:
+        pytest.skip("Redis not available")
+
+    from app.services.conversation.memory_cache import MemoryCacheManager
+
+    mgr = MemoryCacheManager(redis_client)
+    conv_id = uuid4()
+
+    await mgr.set_memory(conv_id, "User tên là Hoàng, đang học ML")
+    result = await mgr.get_memory(conv_id)
+    assert result is not None, "Should retrieve cached memory"
+    assert "Hoàng" in result
+
+
+@pytest.mark.asyncio
+async def test_memory_cache_memori(redis_client):
+    """Memori context should be cacheable per query."""
+    if not redis_client:
+        pytest.skip("Redis not available")
+
+    from app.services.conversation.memory_cache import MemoryCacheManager
+
+    mgr = MemoryCacheManager(redis_client)
+    conv_id = uuid4()
+    query = "Máy học là gì?"
+
+    await mgr.set_memori(conv_id, query, "Facts: user thích AI, đang học Python")
+    result = await mgr.get_memori(conv_id, query)
+    assert result is not None
+
+
+@pytest.mark.asyncio
+async def test_parallel_memory_executor(db_session, conversation_with_messages, workspace_id, user_id):
+    """ParallelMemoryExecutor should run all 3 retrievers."""
+    from app.services.conversation.parallel_executor import ParallelMemoryExecutor
+
+    executor = ParallelMemoryExecutor(db_session)
+    memory, memori, graph = await executor.execute_memory_recall(
+        conversation_id=conversation_with_messages,
+        query="Tìm tài liệu về AI",
+        workspace_id=workspace_id,
+        user_id=user_id,
+        timeout=10.0,
+        include_graph_search=True,
+    )
+
+    # At minimum, should return strings (even if empty)
+    assert isinstance(memory, str)
+    assert isinstance(memori, str)
+    assert isinstance(graph, str)
+
+
+@pytest.mark.asyncio
+async def test_context_budget_allocation():
+    """ContextBudgetManager should allocate and trim tokens."""
+    from app.services.core.context_budget import get_context_budget_manager
+
+    mgr = get_context_budget_manager(max_tokens=500)
+
+    memory_facts = [
+        "User tên là Hoàng",
+        "User đang học machine learning",
+        "User thích Python programming",
+    ]
+    history = [
+        {"role": "user", "content": "Xin chào"},
+        {"role": "assistant", "content": "Chào bạn! Tôi có thể giúp gì?"},
+    ]
+
+    allocated = mgr.allocate_context(
+        query="Transformer architecture là gì?",
+        memory_facts=memory_facts,
+        retrieved_chunks=[],
+        conversation_history=history,
+    )
+
+    assert allocated.total_tokens <= 500, \
+        f"Should stay within budget, got {allocated.total_tokens}"
+    assert allocated.total_tokens > 0, "Should allocate some tokens"
+
+
+@pytest.mark.asyncio
+async def test_latency_budget_allocation():
+    """LatencyBudgetManager should allocate timing budgets."""
+    from app.services.core.latency_budget_service import LatencyBudgetManager
+
+    mgr = LatencyBudgetManager()
+    allocation = mgr.allocate_budget(
+        complexity="moderate",
+        num_nodes=4,
+        user_tier="free",
+        node_weights={
+            "guardrails": 0.1,
+            "intent": 0.1,
+            "rag": 0.6,
+            "quality": 0.2,
+        },
+    )
+
+    assert allocation.total_budget_ms > 0, "Should have a positive total budget"
+
+    # Check budget check works
+    within = mgr.check_budget(allocation, "rag", 500)
+    assert isinstance(within, bool)
+
+
+@pytest.mark.asyncio
+async def test_retry_handler():
+    """RetryHandler should retry on failure and succeed on recovery."""
+    from app.services.infrastructure.retry_handler import RetryHandler
+
+    retry = RetryHandler(max_retries=2, base_delay=0.1, max_delay=0.5)
+    call_count = 0
+
+    async def flaky_func():
+        nonlocal call_count
+        call_count += 1
+        if call_count < 2:
+            raise ConnectionError("Transient error")
+        return "success"
+
+    result = await retry.execute(flaky_func)
+    assert result == "success"
+    assert call_count == 2, "Should retry once before succeeding"

@@ -1,0 +1,106 @@
+"""
+⑥ RAG Stream + ⑥a PromptBuilder + ⑥b Reranker.
+Tests real RAGService streaming, prompt construction, and citation reranking.
+"""
+import pytest
+
+
+@pytest.mark.asyncio
+async def test_rag_service_init(db_session):
+    """RAGService.get_instance should return a valid instance."""
+    from app.services.core.rag import RAGService
+
+    rag = await RAGService.get_instance(db_session)
+    assert rag is not None, "RAGService should initialize"
+    assert hasattr(rag, "query_stream"), "Should have query_stream method"
+    assert hasattr(rag, "query"), "Should have query method"
+
+
+@pytest.mark.asyncio
+async def test_rag_query_stream(db_session, workspace_id):
+    """query_stream should yield chunks (tokens and/or dicts)."""
+    from app.services.core.rag import RAGService
+
+    rag = await RAGService.get_instance(db_session)
+
+    chunks = []
+    async for chunk in rag.query_stream(
+        question="Machine learning là gì?",
+        workspace_id=workspace_id,
+        memory_context="",
+        conversation_history=[],
+    ):
+        chunks.append(chunk)
+        if len(chunks) > 50:  # Safety limit
+            break
+
+    assert len(chunks) > 0, "Should yield at least one chunk"
+    # Check that we get some text tokens
+    text_chunks = [c for c in chunks if isinstance(c, str)]
+    assert len(text_chunks) > 0, "Should yield text tokens"
+
+
+@pytest.mark.asyncio
+async def test_prompt_builder_vietnamese():
+    """PromptBuilder should build vi prompt with memory context."""
+    from app.services.generation.prompt_builder import PromptBuilder
+
+    pb = PromptBuilder(language="vi")
+    system_prompt, user_prompt = pb.build_rag_prompt(
+        question="Transformer là gì?",
+        context="Transformer là kiến trúc neural network dùng attention.",
+        memory_context="User đang nghiên cứu NLP",
+    )
+
+    assert system_prompt, "Should have system prompt"
+    assert isinstance(system_prompt, str)
+    assert len(system_prompt) > 10, "System prompt should be substantial"
+
+
+@pytest.mark.asyncio
+async def test_prompt_builder_no_memory():
+    """PromptBuilder should work without memory context."""
+    from app.services.generation.prompt_builder import PromptBuilder
+
+    pb = PromptBuilder(language="vi")
+    system_prompt, user_prompt = pb.build_rag_prompt(
+        question="Deep learning là gì?",
+        context="Deep learning là nhánh con của machine learning.",
+        memory_context=None,
+    )
+
+    assert system_prompt, "Should still generate system prompt"
+
+
+@pytest.mark.asyncio
+async def test_reranker_service():
+    """RerankerService should rerank citation results."""
+    from app.services.core.reranker_service import get_reranker_service
+    from app.services.core.retriever_service import RetrievalResult
+
+    reranker = get_reranker_service()
+    if not reranker:
+        pytest.skip("Reranker not available (sentence-transformers missing)")
+
+    results = [
+        RetrievalResult(
+            chunk_id="c1", content="Transformer uses self-attention mechanism",
+            score=0.8, document_id="d1", document_title="NLP Guide",
+        ),
+        RetrievalResult(
+            chunk_id="c2", content="CNN uses convolutional layers",
+            score=0.7, document_id="d1", document_title="NLP Guide",
+        ),
+        RetrievalResult(
+            chunk_id="c3", content="Attention is all you need paper introduced transformers",
+            score=0.6, document_id="d2", document_title="Papers",
+        ),
+        RetrievalResult(
+            chunk_id="c4", content="RNN processes sequences step by step",
+            score=0.5, document_id="d2", document_title="Papers",
+        ),
+    ]
+
+    reranked = await reranker.rerank("transformer architecture", results, top_k=2)
+    assert len(reranked) <= 2, "Should return at most top_k results"
+    assert len(reranked) > 0, "Should return at least one result"
