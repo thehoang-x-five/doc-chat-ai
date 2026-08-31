@@ -11,7 +11,12 @@ from app.services.rag_patterns.pipeline.resilience import async_retry
 
 logger = logging.getLogger(__name__)
 
-def create_llm_wrapper(ai_manager: Any, generate_answer_func: Callable) -> Callable:
+def create_llm_wrapper(
+    ai_manager: Any,
+    generate_answer_func: Callable,
+    default_model: str | None = None,
+    fallback_models: list[str] | None = None,
+) -> Callable:
     """
     Create LLM wrapper for RAGAnything and Patterns.
     Adapts AIProviderManager.generate_completion(messages, model) to the
@@ -81,16 +86,39 @@ def create_llm_wrapper(ai_manager: Any, generate_answer_func: Callable) -> Calla
         
         # 5. Call AIProviderManager.generate_completion(messages, model)
         #    Returns: (response_text, provider_name, model_name)
-        try:
-            answer, provider, model = await generate_answer_func(
-                messages=messages,
-                model=kwargs.get("model"),
-            )
-            logger.debug(f"RAG LLM via {provider} ({model})")
-            return answer
-        except Exception as e:
-            logger.error(f"LLM wrapper generate failed: {e}")
-            raise
+        requested_model = kwargs.get("model")
+        model_candidates = [requested_model] if requested_model else [
+            default_model,
+            *(fallback_models or []),
+        ]
+        model_candidates = list(dict.fromkeys(m for m in model_candidates if m))
+        if not model_candidates:
+            model_candidates = [None]
+
+        last_error: Exception | None = None
+        for candidate in model_candidates:
+            try:
+                answer, provider, model = await generate_answer_func(
+                    messages=messages,
+                    model=candidate,
+                )
+                logger.debug(f"RAG LLM via {provider} ({model})")
+                return answer
+            except Exception as exc:
+                last_error = exc
+                logger.warning(
+                    "RAG LLM model %s failed%s: %s",
+                    candidate or "auto",
+                    "; trying internal fallback" if not requested_model else "",
+                    exc,
+                )
+                if requested_model:
+                    break
+
+        logger.error("LLM wrapper generate failed: %s", last_error)
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("No RAG LLM model candidate is configured")
 
     return llm_func
 

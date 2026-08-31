@@ -377,6 +377,46 @@ class Chunk(Base):
     )
 
 
+class GraphChunkMapping(Base):
+    """Durable mapping from a workspace LightRAG chunk to a canonical source chunk."""
+    __tablename__ = "graph_chunk_mappings"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    document_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
+    )
+    document_version_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("document_versions.id", ondelete="CASCADE"), nullable=False
+    )
+    chunk_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("chunks.id", ondelete="CASCADE"), nullable=False
+    )
+    lightrag_chunk_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    source_path: Mapped[Optional[str]] = mapped_column(String(500))
+    match_score: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "workspace_id",
+            "lightrag_chunk_id",
+            name="uq_graph_chunk_mapping_workspace_chunk",
+        ),
+        Index("idx_graph_chunk_mapping_document", "document_id"),
+        Index("idx_graph_chunk_mapping_chunk", "chunk_id"),
+    )
+
+
 
 # Add embedding column conditionally (pgvector may not be available)
 if PGVECTOR_AVAILABLE and Vector is not None:
@@ -397,6 +437,9 @@ class Job(Base):
     workspace_id: Mapped[uuid_module.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
     )
+    created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
     document_version_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("document_versions.id", ondelete="SET NULL")
     )
@@ -405,11 +448,20 @@ class Job(Base):
     progress: Mapped[int] = mapped_column(Integer, default=0)
     step: Mapped[str] = mapped_column(String(100), default="queued")
     error_message: Mapped[Optional[str]] = mapped_column(Text)
-    config_json: Mapped[Optional[dict]] = mapped_column(JSONB, default={})
+    config_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
+    result_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
+    runtime_metadata_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    celery_task_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    attempt: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     
     # Relationships
@@ -420,6 +472,14 @@ class Job(Base):
     __table_args__ = (
         Index("idx_jobs_workspace_status", "workspace_id", "status"),
         Index("idx_jobs_status", "status"),
+        Index("idx_jobs_created_by", "created_by"),
+        Index("idx_jobs_type_created", "type", "created_at"),
+        UniqueConstraint(
+            "workspace_id",
+            "created_by",
+            "idempotency_key",
+            name="uq_jobs_workspace_user_idempotency",
+        ),
     )
 
 
@@ -496,11 +556,16 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
     
     # Relationships
     conversation: Mapped["Conversation"] = relationship(back_populates="messages")
     citations: Mapped[List["Citation"]] = relationship(
-        back_populates="message", cascade="all, delete-orphan"
+        back_populates="message",
+        cascade="all, delete-orphan",
+        order_by=lambda: (Citation.position, Citation.created_at, Citation.id),
     )
     ai_usages: Mapped[List["AIUsage"]] = relationship(back_populates="message")
     creator: Mapped[Optional["User"]] = relationship(foreign_keys=[created_by])
@@ -525,6 +590,7 @@ class Citation(Base):
         UUID(as_uuid=True), ForeignKey("chunks.id", ondelete="CASCADE"), nullable=False
     )
     score: Mapped[float] = mapped_column(Float, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     quote: Mapped[Optional[str]] = mapped_column(Text)
     page: Mapped[Optional[int]] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(
@@ -716,11 +782,13 @@ class JobType:
     OCR = "OCR"
     INDEX = "INDEX"
     ENRICHMENT = "ENRICHMENT"
+    TRANSFORMATION = "TRANSFORMATION"
 
 
 class JobStatus:
     QUEUED = "QUEUED"
     RUNNING = "RUNNING"
+    RETRYING = "RETRYING"
     DONE = "DONE"
     ERROR = "ERROR"
     CANCELED = "CANCELED"
@@ -750,7 +818,7 @@ class EmbeddingModel(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
     )
     name: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    provider: Mapped[str] = mapped_column(String(50), nullable=False)  # sentence-transformers, ollama, openai
+    provider: Mapped[str] = mapped_column(String(50), nullable=False)  # sentence-transformers, openai
     dimension: Mapped[int] = mapped_column(Integer, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -801,7 +869,6 @@ if PGVECTOR_AVAILABLE and Vector is not None:
 class EmbeddingProvider:
     """Embedding provider types."""
     SENTENCE_TRANSFORMERS = "sentence-transformers"
-    OLLAMA = "ollama"
     OPENAI = "openai"
 
 

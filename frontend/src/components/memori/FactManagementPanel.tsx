@@ -3,6 +3,8 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import {
+  BookOpen,
+  Brain,
   Clock3,
   Loader2,
   NotebookPen,
@@ -27,6 +29,8 @@ interface FactManagementPanelProps {
   onMemoryChanged?: () => void;
   onStatsChanged?: () => void;
   memoryTypeFilter?: MemoryType | 'all';
+  memoryFacts?: number;
+  studyFacts?: number;
 }
 
 export function FactManagementPanel({
@@ -35,6 +39,8 @@ export function FactManagementPanel({
   onMemoryChanged,
   onStatsChanged,
   memoryTypeFilter,
+  memoryFacts = 0,
+  studyFacts = 0,
 }: FactManagementPanelProps) {
   const { t, language } = useI18n();
   const { pushToast } = useOutletContext<AppOutletContext>();
@@ -63,7 +69,6 @@ export function FactManagementPanel({
   const [importanceDrafts, setImportanceDrafts] = useState<Record<number, number>>({});
   const [savingImportanceIds, setSavingImportanceIds] = useState<Set<number>>(new Set());
   const savingImportanceRef = useRef<Set<number>>(new Set());
-  const searchRequestIdRef = useRef(0);
   const lockedFactType = memoryTypeFilter && memoryTypeFilter !== 'all'
     ? memoryTypeFilter
     : undefined;
@@ -71,23 +76,14 @@ export function FactManagementPanel({
   const isStudyMode = activeFactType === 'study';
   const isStudyFilter = memoryTypeFilter === 'study';
   const activeListType = memoryTypeFilter === 'all' ? undefined : activeFactType;
-  const panelTone = isStudyMode
-    ? {
-        shell: 'bg-sky-500/[0.03]',
-        soft: 'bg-sky-500/5',
-        border: 'border-sky-500/20',
-        button: 'bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600',
-        focus: 'focus:border-sky-500/55',
-        emptyIcon: 'text-sky-500',
-      }
-    : {
-        shell: 'bg-emerald-500/[0.03]',
-        soft: 'bg-emerald-500/5',
-        border: 'border-emerald-500/20',
-        button: 'bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600',
-        focus: 'focus:border-emerald-500/55',
-        emptyIcon: 'text-emerald-500',
-      };
+  const panelTone = {
+    shell: '',
+    soft: 'bg-transparent',
+    border: 'border-primary/15',
+    button: 'bg-primary hover:bg-primary/90',
+    focus: 'focus:border-primary/55 focus:ring-2 focus:ring-primary/10',
+    emptyIcon: 'text-primary',
+  };
 
   useEffect(() => {
     setSearchQuery('');
@@ -118,45 +114,32 @@ export function FactManagementPanel({
 
   useEffect(() => {
     if (!workspaceId || !entityId) return;
-    searchRequestIdRef.current += 1;
     setSearchQuery('');
     setIsSearchMode(false);
-    void listFacts(100, 0, activeListType);
-  }, [activeListType, entityId, listFacts, workspaceId]);
+  }, [activeListType, entityId, workspaceId]);
+
+  useEffect(() => {
+    if (!workspaceId || !entityId) return;
+
+    const query = searchQuery.trim();
+    const timeoutId = window.setTimeout(() => {
+      if (query) {
+        setIsSearchMode(true);
+        void recallFacts(query, 50, activeListType).catch(() => undefined);
+      } else {
+        setIsSearchMode(false);
+        void listFacts(100, 0, activeListType);
+      }
+    }, query ? 300 : 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeListType, entityId, listFacts, recallFacts, searchQuery, workspaceId]);
 
   useEffect(() => {
     if (memoryTypeFilter && memoryTypeFilter !== 'all') {
       setNewFactType(memoryTypeFilter);
     }
   }, [memoryTypeFilter]);
-
-  const handleSearch = async () => {
-    if (searchQuery.trim()) {
-      const requestId = ++searchRequestIdRef.current;
-      setIsSearchMode(true);
-      try {
-        const results = await recallFacts(searchQuery, 50, activeListType);
-        if (requestId !== searchRequestIdRef.current) return;
-        pushToast({
-          type: 'success',
-          title: t.memory?.searchSuccess || "Search completed",
-          message: `${t.memory?.found || 'Found'} ${results.length} ${t.memory?.facts || 'facts'}`,
-        });
-      } catch (err) {
-        if (requestId !== searchRequestIdRef.current) return;
-        pushToast({
-          type: 'error',
-          title: t.memory?.searchError || "Search failed",
-          message: err instanceof Error ? err.message : String(err),
-        });
-      }
-    } else {
-      // If search is cleared, reload all facts
-      searchRequestIdRef.current += 1;
-      setIsSearchMode(false);
-      await listFacts(100, 0, activeListType);
-    }
-  };
 
   const handleAddFact = async () => {
     if (!newFactContent.trim()) {
@@ -358,41 +341,27 @@ export function FactManagementPanel({
 
   return (
     <div className={`flex h-full flex-col bg-card transition-colors ${panelTone.shell}`}>
-      {/* Search */}
-      <div className={`border-b border-border p-3 ${panelTone.soft}`}>
-        <div className="flex gap-2">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-              placeholder={isStudyFilter
-                ? (t.memory?.studySearchPlaceholder || 'Tìm trong sổ tay học tập...')
-                : (t.memory?.searchPlaceholder || 'Search facts by semantic similarity...')}
-              className={`w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none ${panelTone.focus}`}
-            />
-          </div>
-          <button
-            onClick={handleSearch}
-            disabled={loading || (!searchQuery.trim() && !isSearchMode)}
-            className={`rounded-lg px-3 py-2 text-sm text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${panelTone.button}`}
-          >
-            {t.memory?.search || 'Search'}
-          </button>
-        </div>
-      </div>
-
       {/* Add New Fact */}
       <div className={`border-b p-3 ${panelTone.border} ${panelTone.soft}`}>
-        <div className="mb-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">
             {isStudyMode
               ? (t.memory?.addStudyNote || t.notes?.newNote || 'Thêm ghi chú học tập')
               : (t.memory?.addNewFact || 'Add New Fact')}
           </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
+              <Brain className="h-3 w-3" />
+              {t.memory?.shortMemoryLabel || 'Memory'}
+              <strong className="font-semibold tabular-nums">{memoryFacts}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-xs text-sky-700 dark:text-sky-300">
+              <BookOpen className="h-3 w-3" />
+              {t.memory?.studyLabel || 'Notebook'}
+              <strong className="font-semibold tabular-nums">{studyFacts}</strong>
+            </span>
+          </div>
+          <p className="basis-full text-xs text-muted-foreground">
             {isStudyMode
               ? (t.memory?.studyModeDescription || 'Lưu kiến thức, insight và ý cần ôn tập. Chat có thể gợi nhớ khi cần.')
               : (t.memory?.memoryModeDescription || 'Lưu thông tin dài hạn để trợ lý hiểu bạn qua các phiên chat.')}
@@ -419,9 +388,7 @@ export function FactManagementPanel({
                   disabled={isAdding || disabledByFilter}
                   className={`rounded-lg border px-2.5 py-2.5 text-left transition ${
                     activeFactType === option.value
-                      ? option.value === 'study'
-                        ? 'border-sky-500/45 bg-sky-500/10 text-foreground shadow-sm ring-1 ring-sky-500/15'
-                        : 'border-emerald-500/45 bg-emerald-500/10 text-foreground shadow-sm ring-1 ring-emerald-500/15'
+                      ? 'border-primary/45 bg-primary/10 text-primary shadow-sm ring-1 ring-primary/15'
                       : 'border-border bg-background hover:bg-muted/60'
                   } disabled:cursor-not-allowed disabled:bg-muted/30 disabled:text-muted-foreground disabled:opacity-40`}
                 >
@@ -476,6 +443,22 @@ export function FactManagementPanel({
         </div>
       </div>
 
+      {/* Instant search */}
+      <div className="border-b border-border px-3 py-2">
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={isStudyFilter
+              ? (t.memory?.studySearchPlaceholder || 'Tìm trong sổ tay học tập...')
+              : (t.memory?.searchPlaceholder || 'Search facts by semantic similarity...')}
+            className={`w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none transition ${panelTone.focus}`}
+          />
+        </label>
+      </div>
+
       {/* Facts List */}
       <div className="flex-1 overflow-y-auto">
         {loading && facts.length === 0 && (
@@ -502,7 +485,7 @@ export function FactManagementPanel({
         )}
 
         {facts.length > 0 && (
-          <div className="p-3 space-y-2">
+          <div className="space-y-2 py-2">
             {facts.map((fact) => {
               const displayImportance = getDisplayImportance(fact.id, fact.importanceScore);
               const isPinned = fact.isPinned ?? false;
@@ -511,16 +494,14 @@ export function FactManagementPanel({
               return (
                 <div
                   key={fact.id}
-                  className={`p-3 border rounded-lg transition-all ${isPinned
+                  className={`rounded-lg border px-3 py-2.5 transition-all ${isPinned
                     ? 'border-blue-300 bg-blue-50/75 shadow-sm ring-1 ring-blue-200/70 dark:border-blue-700/65 dark:bg-blue-950/20 dark:ring-blue-950/60'
-                    : fact.memoryType === 'study'
-                      ? 'border-sky-500/15 bg-sky-500/[0.04] hover:border-sky-500/30 hover:bg-sky-500/[0.07]'
-                      : 'border-border hover:bg-muted/30'
+                    : 'border-border bg-background/40 hover:border-primary/20 hover:bg-primary/[0.03]'
                     }`}
                 >
-                  <div className="flex items-start gap-2">
-                    <div className="flex-1 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${getFactTypeClass(fact.memoryType, fact.sourceType)}`}>
                           {getFactTypeLabel(fact.memoryType, fact.sourceType)}
                         </span>
@@ -531,110 +512,110 @@ export function FactManagementPanel({
                           </span>
                         )}
                       </div>
-                      {/* Fact Content */}
-                      <p className="text-sm leading-relaxed">{fact.content}</p>
-
-                      {/* Importance Score Display & Control */}
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Star className="w-3 h-3 text-yellow-600" />
-                            <span className="text-xs font-medium text-muted-foreground">
-                              {t.memory?.importance || 'Importance'}: {displayImportance.toFixed(1)}/10
-                            </span>
-                          </div>
-                          <input
-                            type="range"
-                            min="0"
-                            max="10"
-                            step="0.5"
-                            value={displayImportance}
-                            disabled={isPinned || isSavingImportance}
-                            onChange={(e) => {
-                              const nextScore = parseFloat(e.target.value);
-                              setImportanceDrafts(prev => ({ ...prev, [fact.id]: nextScore }));
-                            }}
-                            onPointerUp={() => commitImportance(fact.id, fact.importanceScore)}
-                            onBlur={() => commitImportance(fact.id, fact.importanceScore)}
-                            onKeyUp={(e) => {
-                              if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
-                                commitImportance(fact.id, fact.importanceScore);
-                              }
-                            }}
-                            className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary disabled:opacity-60 disabled:cursor-wait"
-                            style={{
-                              background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${(displayImportance / 10) * 100}%, hsl(var(--muted)) ${(displayImportance / 10) * 100}%, hsl(var(--muted)) 100%)`
-                            }}
-                          />
-                        </div>
-
-                        {/* Pin Button */}
-                        <button
-                          onClick={async () => {
-                            try {
-                              const success = await pinFact(fact.id, !isPinned);
-                              if (!success) return;
-                              onStatsChanged?.();
-                              pushToast({
-                                type: 'success',
-                                title: isPinned ? (t.memory?.unpinned || 'Unpinned') : (t.memory?.pinned || 'Pinned'),
-                                message: isPinned ? (t.memory?.factImportanceReset || 'Fact importance reset') : (t.memory?.factAlwaysIncluded || 'Fact always included'),
-                              });
-                            } catch (err) {
-                              pushToast({
-                                type: 'error',
-                                title: t.memory?.pinFactError || 'Could not update pin',
-                                message: err instanceof Error ? err.message : String(err),
-                              });
-                            }
-                          }}
-                          disabled={loading || isSavingImportance}
-                          className={`p-2 rounded transition-colors ${isPinned
-                            ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-300/70 hover:bg-blue-700 dark:bg-blue-800/85 dark:ring-blue-950/60 dark:hover:bg-blue-800'
-                            : 'bg-muted hover:bg-muted/80 text-muted-foreground'
-                            } disabled:cursor-wait disabled:opacity-50`}
-                          title={isPinned ? (t.memory?.unpinned || 'Unpin') : (t.memory?.pinned || 'Pin (always include)')}
-                        >
-                          <Pin className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      {/* Search Scores */}
-                      {isSearchMode && (fact.similarity > 0 || fact.lexicalScore > 0) && (
-                        <div className="flex gap-2 text-xs text-muted-foreground">
-                          {fact.similarity > 0 && (
-                            <span>{t.memory?.similarity || 'Similarity'}: {(fact.similarity * 100).toFixed(0)}%</span>
-                          )}
-                          {fact.lexicalScore > 0 && (
-                            <span>{t.memory?.lexical || 'Lexical'}: {(fact.lexicalScore * 100).toFixed(0)}%</span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex shrink-0 items-center gap-1">
-                      {fact.memoryType === 'study' && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        {fact.memoryType === 'study' && (
+                          <button
+                            type="button"
+                            onClick={() => openStudyNote(fact)}
+                            disabled={loading || isSavingImportance}
+                            className="rounded-md p-1.5 text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
+                            title={t.memory?.openStudyNote || 'Open notebook'}
+                            aria-label={t.memory?.openStudyNote || 'Open notebook'}
+                          >
+                            <NotebookPen className="h-4 w-4" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => openStudyNote(fact)}
+                          onClick={() => setDeleteConfirmFactId(fact.id)}
                           disabled={loading || isSavingImportance}
-                          className="rounded-md p-1.5 text-sky-600 transition-colors hover:bg-sky-500/10 hover:text-sky-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-sky-300 dark:hover:text-sky-200"
-                          title={t.memory?.openStudyNote || 'Open notebook'}
-                          aria-label={t.memory?.openStudyNote || 'Open notebook'}
+                          className="rounded-md p-1.5 text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"
+                          title={t.memory?.deleteFact || 'Delete'}
                         >
-                          <NotebookPen className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
-                      )}
+                      </div>
+                    </div>
+
+                    {/* Fact Content */}
+                    <p className="text-sm leading-relaxed">{fact.content}</p>
+
+                    {/* Importance Score Display & Control */}
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1">
+                        <div className="mb-1 flex items-center gap-2">
+                          <Star className="h-3 w-3 text-yellow-600" />
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {t.memory?.importance || 'Importance'}: {displayImportance.toFixed(1)}/10
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="10"
+                          step="0.5"
+                          value={displayImportance}
+                          disabled={isPinned || isSavingImportance}
+                          onChange={(e) => {
+                            const nextScore = parseFloat(e.target.value);
+                            setImportanceDrafts(prev => ({ ...prev, [fact.id]: nextScore }));
+                          }}
+                          onPointerUp={() => commitImportance(fact.id, fact.importanceScore)}
+                          onBlur={() => commitImportance(fact.id, fact.importanceScore)}
+                          onKeyUp={(e) => {
+                            if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+                              commitImportance(fact.id, fact.importanceScore);
+                            }
+                          }}
+                          className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-muted accent-primary disabled:cursor-wait disabled:opacity-60"
+                          style={{
+                            background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${(displayImportance / 10) * 100}%, hsl(var(--muted)) ${(displayImportance / 10) * 100}%, hsl(var(--muted)) 100%)`
+                          }}
+                        />
+                      </div>
+
+                      {/* Pin Button */}
                       <button
-                        type="button"
-                        onClick={() => setDeleteConfirmFactId(fact.id)}
+                        onClick={async () => {
+                          try {
+                            const success = await pinFact(fact.id, !isPinned);
+                            if (!success) return;
+                            onStatsChanged?.();
+                            pushToast({
+                              type: 'success',
+                              title: isPinned ? (t.memory?.unpinned || 'Unpinned') : (t.memory?.pinned || 'Pinned'),
+                              message: isPinned ? (t.memory?.factImportanceReset || 'Fact importance reset') : (t.memory?.factAlwaysIncluded || 'Fact always included'),
+                            });
+                          } catch (err) {
+                            pushToast({
+                              type: 'error',
+                              title: t.memory?.pinFactError || 'Could not update pin',
+                              message: err instanceof Error ? err.message : String(err),
+                            });
+                          }
+                        }}
                         disabled={loading || isSavingImportance}
-                        className="rounded-md p-1.5 text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"
-                        title={t.memory?.deleteFact || 'Delete'}
+                        className={`rounded p-2 transition-colors ${isPinned
+                          ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-300/70 hover:bg-blue-700 dark:bg-blue-800/85 dark:ring-blue-950/60 dark:hover:bg-blue-800'
+                          : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                          } disabled:cursor-wait disabled:opacity-50`}
+                        title={isPinned ? (t.memory?.unpinned || 'Unpin') : (t.memory?.pinned || 'Pin (always include)')}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Pin className="h-4 w-4" />
                       </button>
                     </div>
+
+                    {/* Search Scores */}
+                    {isSearchMode && (fact.similarity > 0 || fact.lexicalScore > 0) && (
+                      <div className="flex gap-2 text-xs text-muted-foreground">
+                        {fact.similarity > 0 && (
+                          <span>{t.memory?.similarity || 'Similarity'}: {(fact.similarity * 100).toFixed(0)}%</span>
+                        )}
+                        {fact.lexicalScore > 0 && (
+                          <span>{t.memory?.lexical || 'Lexical'}: {(fact.lexicalScore * 100).toFixed(0)}%</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -656,9 +637,9 @@ export function FactManagementPanel({
             aria-labelledby="study-note-editor-title"
             className="flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-border bg-sky-500/[0.05] px-5 py-4">
+            <header className="flex items-start justify-between gap-4 border-b border-border bg-primary/[0.04] px-5 py-4">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-600 dark:text-sky-300">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <NotebookPen className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
@@ -688,7 +669,7 @@ export function FactManagementPanel({
                 onChange={(event) => setEditContent(event.target.value)}
                 placeholder={t.memory?.editStudyNotePlaceholder || 'Enter study note content...'}
                 disabled={isSavingNote}
-                className="min-h-[320px] flex-1 resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm leading-6 text-foreground outline-none transition focus:border-sky-500/60 focus:ring-2 focus:ring-sky-500/10 disabled:cursor-wait disabled:opacity-60"
+                className="min-h-[320px] flex-1 resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm leading-6 text-foreground outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/10 disabled:cursor-wait disabled:opacity-60"
               />
               <div className="mt-2 text-right text-xs text-muted-foreground">
                 {editContent.length.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')}{' '}
@@ -709,7 +690,7 @@ export function FactManagementPanel({
                 type="button"
                 onClick={handleSaveStudyNote}
                 disabled={isSavingNote || !editContent.trim() || editContent.trim() === editingFact.content}
-                className="inline-flex min-w-[130px] items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-sky-500 dark:hover:bg-sky-600"
+                className="inline-flex min-w-[130px] items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSavingNote ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 {t.memory?.saveStudyNote || 'Save note'}

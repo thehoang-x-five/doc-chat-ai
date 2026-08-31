@@ -561,8 +561,9 @@ async def get_messages(
                     score=c.score,
                     quote=c.quote,
                     page=c.page,
+                    display_index=c.position or position,
                 )
-                for c in msg.citations
+                for position, c in enumerate(msg.citations, start=1)
             ]
         
         # Determine if this is an AI image response
@@ -658,8 +659,9 @@ async def get_message_citations(
             score=c.score,
             quote=c.quote,
             page=c.page,
+            display_index=c.position or position,
         )
-        for c in (message.citations or [])
+        for position, c in enumerate((message.citations or []), start=1)
     ]
     
     return citations
@@ -909,8 +911,9 @@ async def send_message(
             score=c.score,
             quote=c.quote,
             page=c.page,
+            display_index=c.position or position,
         )
-        for c in (assistant_msg.citations or [])
+        for position, c in enumerate((assistant_msg.citations or []), start=1)
     ]
     
     user_role_str = user_msg.role.value if hasattr(user_msg.role, 'value') else user_msg.role

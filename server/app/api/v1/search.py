@@ -21,7 +21,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from slowapi import Limiter
@@ -55,8 +55,7 @@ class ChunkIndex(BaseModel):
     page_start: Optional[int] = None
     created_at: str
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SearchQueryParams(BaseModel):
@@ -65,7 +64,8 @@ class SearchQueryParams(BaseModel):
     workspace_id: UUID
     limit: int = Field(default=20, ge=1, le=50)
     
-    @validator('query')
+    @field_validator('query')
+    @classmethod
     def validate_query(cls, v):
         """Validate and sanitize search query."""
         # Remove leading/trailing whitespace
@@ -86,7 +86,8 @@ class SearchQueryParams(BaseModel):
         
         return v
     
-    @validator('limit')
+    @field_validator('limit')
+    @classmethod
     def validate_limit(cls, v):
         """Validate result limit."""
         if v < 1:
@@ -105,8 +106,7 @@ class TimelineItemSchema(BaseModel):
     created_at: str
     is_anchor: bool
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ChunkDetail(BaseModel):
@@ -120,8 +120,7 @@ class ChunkDetail(BaseModel):
     section_title: Optional[str] = None
     created_at: str
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ============================================================================

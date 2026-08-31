@@ -9,6 +9,7 @@ Enhanced with Graph Search for richer knowledge retrieval.
 
 import asyncio
 import hashlib
+import importlib
 import logging
 import time
 from typing import Optional, Tuple
@@ -17,6 +18,11 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
+
+
+async def _import_module(module_name: str):
+    """Import optional/heavy recall modules without blocking FastAPI's loop."""
+    return await asyncio.to_thread(importlib.import_module, module_name)
 
 
 class ParallelMemoryExecutor:
@@ -123,10 +129,19 @@ class ParallelMemoryExecutor:
         start_time = time.time()
         
         try:
-            from app.services.conversation.memory_service import MemoryManager
-            
-            memory_manager = MemoryManager(self.session)
-            memory = await memory_manager.get_memory(conversation_id)
+            from app.db.session import AsyncSessionLocal
+
+            memory_module = await _import_module(
+                "app.services.conversation.memory_service"
+            )
+            MemoryManager = memory_module.MemoryManager
+
+            # AsyncSession is not safe for concurrent tasks. Each recall branch
+            # owns a short-lived read session so Memory/Memori/Graph can truly
+            # run in parallel without deadlocking the request session.
+            async with AsyncSessionLocal() as session:
+                memory_manager = MemoryManager(session)
+                memory = await memory_manager.get_memory(conversation_id)
             context = memory.to_context_string()
             
             elapsed = (time.time() - start_time) * 1000
@@ -152,7 +167,11 @@ class ParallelMemoryExecutor:
         start_time = time.time()
         
         try:
-            from app.services.memori import MemoriManager, MemoriConfig
+            from app.db.session import AsyncSessionLocal
+
+            memori_module = await _import_module("app.services.memori")
+            MemoriManager = memori_module.MemoriManager
+            MemoriConfig = memori_module.MemoriConfig
             
             memori_config = MemoriConfig.from_conversation(
                 conversation_id=conversation_id,
@@ -160,17 +179,17 @@ class ParallelMemoryExecutor:
                 user_id=user_id,
             )
             
-            memori_manager = MemoriManager(self.session, memori_config)
-            
-            recalled_facts = await memori_manager.recall_for_query(
-                query=query,
-                conversation_id=conversation_id,
-                limit=5,
-            )
-            
-            context = ""
-            if recalled_facts:
-                context = memori_manager.format_recalled_facts(recalled_facts)
+            async with AsyncSessionLocal() as session:
+                memori_manager = MemoriManager(session, memori_config)
+                recalled_facts = await memori_manager.recall_for_query(
+                    query=query,
+                    conversation_id=conversation_id,
+                    limit=5,
+                )
+
+                context = ""
+                if recalled_facts:
+                    context = memori_manager.format_recalled_facts(recalled_facts)
             
             elapsed = (time.time() - start_time) * 1000
             logger.debug(f"Memori recall: {elapsed:.0f}ms, facts: {len(recalled_facts) if recalled_facts else 0}")
@@ -197,22 +216,29 @@ class ParallelMemoryExecutor:
         start_time = time.time()
         
         try:
-            from app.services.memori.graph_search_service import GraphSearchService, SearchType
-            
-            graph_service = GraphSearchService(self.session)
-            
-            # Use combined search for best coverage
-            results = await graph_service.search(
-                query=query,
-                entity_id=str(user_id),
-                workspace_id=workspace_id,
-                search_type=SearchType.COMBINED,
-                limit=5,
+            from app.db.session import AsyncSessionLocal
+
+            graph_module = await _import_module(
+                "app.services.memori.graph_search_service"
             )
-            
-            context = ""
-            if results:
-                context = graph_service.format_results_for_prompt(results, max_chars=1500)
+            GraphSearchService = graph_module.GraphSearchService
+            SearchType = graph_module.SearchType
+
+            async with AsyncSessionLocal() as session:
+                graph_service = GraphSearchService(session)
+
+                # Use combined search for best coverage.
+                results = await graph_service.search(
+                    query=query,
+                    entity_id=str(user_id),
+                    workspace_id=workspace_id,
+                    search_type=SearchType.COMBINED,
+                    limit=5,
+                )
+
+                context = ""
+                if results:
+                    context = graph_service.format_results_for_prompt(results, max_chars=1500)
             
             elapsed = (time.time() - start_time) * 1000
             logger.debug(f"Graph recall: {elapsed:.0f}ms, results: {len(results) if results else 0}")

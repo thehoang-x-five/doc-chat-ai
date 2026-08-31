@@ -14,6 +14,20 @@ from app.services.conversation.chat_pipeline import (
 )
 
 
+async def _collect_until_terminal(stream, timeout: float = 240.0):
+    """Collect one SSE stream until DONE without truncating valid event bursts."""
+    events = []
+
+    async def collect():
+        async for event in stream:
+            events.append(event)
+            if event.type == StreamEventType.DONE:
+                break
+
+    await asyncio.wait_for(collect(), timeout=timeout)
+    return events
+
+
 @pytest.mark.asyncio
 async def test_e2e_greeting_flow(db_session, conversation_id, workspace_id):
     """
@@ -45,6 +59,41 @@ async def test_e2e_greeting_flow(db_session, conversation_id, workspace_id):
 
 
 @pytest.mark.asyncio
+async def test_rag_only_greeting_short_circuits_without_retrieval(
+    db_session, conversation_id, workspace_id
+):
+    """A greeting is non-factual and must not enter the expensive RAG path."""
+    pipeline = ChatPipeline(db_session)
+
+    events = []
+    async for event in pipeline.stream_response(
+        query="Chào",
+        workspace_id=workspace_id,
+        conversation_id=conversation_id,
+        rag_only=True,
+        llm_only=False,
+    ):
+        events.append(event)
+
+    event_types = [event.type for event in events]
+    assert StreamEventType.TOKEN in event_types
+    assert StreamEventType.ERROR not in event_types
+
+    progress_steps = [
+        event.data.get("step")
+        for event in events
+        if event.type == StreamEventType.PROGRESS
+    ]
+    assert "retrieving" not in progress_steps
+
+    metadata = next(
+        event.data for event in events if event.type == StreamEventType.METADATA
+    )
+    assert metadata["model"] == "intent_direct"
+    assert metadata.get("citations") == []
+
+
+@pytest.mark.asyncio
 async def test_e2e_document_query_flow(db_session, conversation_id, workspace_id):
     """
     Full RAG flow: ① → ② → ③ (DOCUMENT_QUERY) → ④ → ⑤ → ⑥ → ⑦ → ⑧ → ⑨.
@@ -52,15 +101,11 @@ async def test_e2e_document_query_flow(db_session, conversation_id, workspace_id
     """
     pipeline = ChatPipeline(db_session)
 
-    events = []
-    async for event in pipeline.stream_response(
+    events = await _collect_until_terminal(pipeline.stream_response(
         query="Trong tài liệu có nói gì về machine learning?",
         workspace_id=workspace_id,
         conversation_id=conversation_id,
-    ):
-        events.append(event)
-        if len(events) > 200:  # Safety limit
-            break
+    ))
 
     event_types = [e.type for e in events]
 
@@ -68,6 +113,9 @@ async def test_e2e_document_query_flow(db_session, conversation_id, workspace_id
     assert StreamEventType.PROGRESS in event_types, "Should have PROGRESS events"
     assert StreamEventType.TOKEN in event_types, "Should have TOKEN events"
     assert StreamEventType.DONE in event_types, "Should have DONE event"
+    assert StreamEventType.ERROR not in event_types, (
+        "A document-query E2E run must not complete with a hidden SSE error"
+    )
 
     # Check PROGRESS stages
     progress_msgs = [
@@ -94,7 +142,9 @@ async def test_e2e_document_query_flow(db_session, conversation_id, workspace_id
         e.data.get("content", "")
         for e in events if e.type == StreamEventType.TOKEN
     )
-    assert len(full_answer) > 0, "Should have accumulated non-empty answer"
+    assert len(full_answer.strip()) >= 40, "Should have a substantive answer"
+    assert "[System Error:" not in full_answer
+    assert "[ERROR:" not in full_answer
 
 
 @pytest.mark.asyncio
@@ -130,27 +180,23 @@ async def test_e2e_guardrails_block(db_session, conversation_id, workspace_id):
 
 
 @pytest.mark.asyncio
-async def test_e2e_stateless_flow(db_session, workspace_id):
+async def test_e2e_requires_conversation(db_session, workspace_id):
     """
     Stateless flow: No conversation_id → _stream_with_rag or _fallback_stream.
     Should still return tokens and DONE.
     """
     pipeline = ChatPipeline(db_session)
 
-    events = []
-    async for event in pipeline.stream_response(
+    events = await _collect_until_terminal(pipeline.stream_response(
         query="Machine learning là gì?",
         workspace_id=workspace_id,
         # No conversation_id → stateless
-    ):
-        events.append(event)
-        if len(events) > 100:
-            break
+    ))
 
     event_types = [e.type for e in events]
     assert StreamEventType.DONE in event_types, "Should have DONE event"
-    assert StreamEventType.TOKEN in event_types or StreamEventType.ERROR in event_types, \
-        "Should have TOKEN or ERROR events"
+    error = next(e for e in events if e.type == StreamEventType.ERROR)
+    assert error.data.get("code") == "CONVERSATION_REQUIRED"
 
 
 @pytest.mark.asyncio
@@ -177,11 +223,18 @@ async def test_e2e_cancel_stream(db_session, conversation_id, workspace_id):
 
 
 @pytest.mark.asyncio
-async def test_e2e_conversation_auto_title(db_session, workspace_id, user_id):
-    """
-    Auto-title: New conversation with default title should be auto-titled after first Q&A.
-    """
+async def test_e2e_conversation_auto_title(db_session, workspace_id, user_id, monkeypatch):
+    """AI auto-title runs once only after the configured USER-message threshold."""
     from app.services.conversation.conversation_service import ConversationService
+    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+    async def fake_generate_completion(self, messages, model=None, user_id=None, **kwargs):
+        assert len(messages) == 2
+        assert user_id == str(user_id_fixture)
+        return "Kiến trúc và ứng dụng Transformer", "test", "test-model"
+
+    user_id_fixture = user_id
+    monkeypatch.setattr(AIProviderManager, "generate_completion", fake_generate_completion)
 
     svc = ConversationService(db_session)
     conv = await svc.create_conversation(
@@ -190,19 +243,55 @@ async def test_e2e_conversation_auto_title(db_session, workspace_id, user_id):
         title="Cuộc hội thoại mới",  # Default title
     )
 
-    pipeline = ChatPipeline(db_session)
-    events = []
-    async for event in pipeline.stream_response(
-        query="Transformer architecture hoạt động như thế nào?",
-        workspace_id=workspace_id,
-        conversation_id=conv.id,
-    ):
-        events.append(event)
-        if len(events) > 100:
-            break
+    await svc.add_user_message(
+        conv.id,
+        "Transformer architecture hoạt động như thế nào?",
+        created_by=user_id,
+    )
+    assert await svc.auto_title_conversation(conv.id, min_user_messages=2) is None
 
-    # Check if title was updated (using conv_service — the bug we fixed)
-    updated_conv = await svc.get_conversation(conv.id, include_messages=False)
-    if updated_conv:
-        # Title may or may not have changed depending on LLM availability
-        assert updated_conv.title is not None
+    await svc.add_user_message(
+        conv.id,
+        "Cho tôi ví dụ ứng dụng trong xử lý ngôn ngữ.",
+        created_by=user_id,
+    )
+    title = await svc.auto_title_conversation(conv.id, min_user_messages=2)
+    assert title == "Kiến trúc và ứng dụng Transformer"
+
+    # Once the title is no longer default, subsequent turns never call AI again.
+    title_again = await svc.auto_title_conversation(conv.id, min_user_messages=2)
+    assert title_again is None
+
+
+@pytest.mark.asyncio
+async def test_conversation_auto_title_fallback_is_not_retried(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+):
+    """An unavailable AI persists a fallback title, preventing repeated calls."""
+    from app.services.conversation.conversation_service import ConversationService
+    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+    calls = 0
+
+    async def fail_generate_completion(self, messages, model=None, user_id=None, **kwargs):
+        nonlocal calls
+        calls += 1
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(AIProviderManager, "generate_completion", fail_generate_completion)
+    svc = ConversationService(db_session)
+    conv = await svc.create_conversation(
+        workspace_id=workspace_id,
+        user_id=user_id,
+        title="New Chat",
+    )
+    await svc.add_user_message(conv.id, "Giải thích thuật toán học máy", created_by=user_id)
+    await svc.add_user_message(conv.id, "Cho ví dụ dễ hiểu", created_by=user_id)
+
+    fallback = await svc.auto_title_conversation(conv.id, min_user_messages=2)
+    assert fallback == "Giải thích thuật toán học máy"
+    assert await svc.auto_title_conversation(conv.id, min_user_messages=2) is None
+    assert calls == 1

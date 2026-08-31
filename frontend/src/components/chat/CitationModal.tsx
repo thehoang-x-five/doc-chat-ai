@@ -24,9 +24,7 @@ export function CitationModal({ isOpen, onClose, citation, allCitations }: Citat
   if (!citation) return null;
 
   const documentTitle = citation.citationData?.document_title || citation.documentTitle;
-  const relatedChunks = allCitations
-    .filter((item) => item.document_title === documentTitle)
-    .sort((a, b) => (b.relevance_score || 0) - (a.relevance_score || 0));
+  const selectedChunk = citation.citationData || allCitations[citation.index - 1] || null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -51,21 +49,21 @@ export function CitationModal({ isOpen, onClose, citation, allCitations }: Citat
 
         <ScrollArea className="max-h-[calc(84vh-150px)]">
           <div className="space-y-3 px-5 py-4">
-            {relatedChunks.length === 0 ? (
+            {!selectedChunk ? (
               <div className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
                 {t.chat.noSnippets}
               </div>
             ) : (
-              relatedChunks.map((chunk, index) => {
+              [selectedChunk].map((chunk) => {
                 const quote = cleanQuote(chunk.quote);
                 return (
-                  <article key={`${chunk.chunk_id || index}-${chunk.page_number || 'no-page'}`} className="overflow-hidden rounded-lg border border-border">
+                  <article key={`${chunk.chunk_id || citation.index}-${chunk.page_number || 'no-page'}`} className="overflow-hidden rounded-lg border border-border">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-3.5 py-2">
                       <div className="flex items-center gap-2">
                         <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">
-                           {index + 1}
-                        </span>
-                        <span className="text-xs font-semibold">{t.chat.snippetLabel} {index + 1}</span>
+                           {citation.index}
+                         </span>
+                        <span className="text-xs font-semibold">{t.chat.snippetLabel} [{citation.index}]</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         {chunk.page_number ? (

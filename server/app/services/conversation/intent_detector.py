@@ -3,7 +3,7 @@ Intent Detection Service — Phân loại Truy vấn Thông minh
 
 Kiến trúc Hybrid Routing 2 lớp:
 - Lớp 1: Semantic Router (embedding similarity) — xử lý 70-80% queries, ~5-10ms
-- Lớp 2: LLM Classification (CHỈ free models: Groq + Ollama) — ~500ms-2s
+- Lớp 2: LLM Classification (Groq free tier) — ~500ms-2s
 
 Phân loại truy vấn của người dùng thành các ý định (intents):
 - GREETING: Lời chào đơn giản cần phản hồi thân thiện
@@ -12,6 +12,7 @@ Phân loại truy vấn của người dùng thành các ý định (intents):
 - IMAGE_GENERATION: Yêu cầu tạo/vẽ ảnh
 - CODE_GENERATION: Yêu cầu viết/tạo code
 """
+import asyncio
 import json
 import logging
 import re
@@ -22,7 +23,6 @@ from typing import Dict, List, Optional
 
 import httpx
 
-from app.core.config import settings
 from app.services.conversation.intent_cache import get_intent_cache
 
 logger = logging.getLogger(__name__)
@@ -137,7 +137,7 @@ class IntentDetector:
        - Score > 0.75 → fast-exit với intent tương ứng
     2. Layer 2: LLM Classification (CHỈ free models) — ~500ms-2s
        - Groq (llama3, free tier) — song song
-       - Ollama (local, free) — fallback
+       - Semantic/rule classifier — fallback khi Groq không khả dụng
        ⚠️ KHÔNG dùng CloudCode/DeepSeek/Gemini ở tầng intent
     3. Fallback: DOCUMENT_QUERY (default an toàn)
     """
@@ -148,9 +148,10 @@ class IntentDetector:
         self._document_context: str = ""
         self._category_context: str = ""
         
-        # Layer 1: Semantic Router
-        from app.services.conversation.semantic_router import get_semantic_router
-        self._router = get_semantic_router(language=language)
+        # Route vectors are loaded lazily or by application pre-warm. Building
+        # them synchronously here made the first chat request block for tens of
+        # seconds.
+        self._router = None
         
         # Caching và metrics
         self._cache = get_intent_cache()
@@ -158,7 +159,7 @@ class IntentDetector:
             "total_queries": 0,
             "cache_hits": 0,
             "cache_misses": 0,
-            "provider_counts": {"semantic": 0, "cache": 0, "llm": 0},
+            "provider_counts": {"rules": 0, "semantic": 0, "cache": 0, "llm": 0},
             "latencies": [],
             "intent_counts": {intent.value: 0 for intent in QueryIntent},
         }
@@ -196,6 +197,17 @@ class IntentDetector:
     # =========================================================================
     # MAIN DETECTION METHODS
     # =========================================================================
+
+    async def _ensure_router(self):
+        """Load the shared semantic router outside the FastAPI event loop."""
+        if self._router is None:
+            from app.services.conversation.semantic_router import get_semantic_router
+
+            self._router = await asyncio.to_thread(
+                get_semantic_router,
+                language=self.language,
+            )
+        return self._router
     
     async def detect(
         self,
@@ -224,6 +236,9 @@ class IntentDetector:
             )
         
         query = query.strip()
+        deterministic_result = self._classify_deterministic(query)
+        if deterministic_result is not None:
+            return deterministic_result
         if self._is_obvious_chitchat(query):
             return IntentResult(
                 intent=QueryIntent.CHITCHAT,
@@ -234,7 +249,8 @@ class IntentDetector:
             )
         
         # Layer 1: Semantic Router (nhanh, ~5-10ms)
-        semantic_result = self._classify_by_semantic(query)
+        await self._ensure_router()
+        semantic_result = await asyncio.to_thread(self._classify_by_semantic, query)
         if semantic_result and semantic_result.confidence >= 0.75:
             logger.info(f"Intent detected by semantic: {semantic_result.intent.value} ({semantic_result.reason})")
             return semantic_result
@@ -245,7 +261,7 @@ class IntentDetector:
         elif document_titles:
             self.set_document_context(document_titles)
         
-        # Layer 2: LLM Classification (CHỈ Groq + Ollama)
+        # Layer 2: LLM Classification (Groq)
         llm_result = await self._classify_with_free_llm(query)
         if llm_result:
             return llm_result
@@ -301,6 +317,25 @@ class IntentDetector:
             )
         
         query = query.strip()
+        deterministic_result = self._classify_deterministic(query)
+        if deterministic_result is not None:
+            latency_ms = (time.time() - start_time) * 1000
+            self._metrics["latencies"].append(latency_ms)
+            self._metrics["provider_counts"]["rules"] += 1
+            self._metrics["intent_counts"][deterministic_result.intent.value] += 1
+            if use_cache:
+                await self._cache_result(query, deterministic_result)
+            return IntentResultWithMetrics(
+                intent=deterministic_result.intent,
+                confidence=deterministic_result.confidence,
+                reason=deterministic_result.reason,
+                should_search=deterministic_result.should_search,
+                cache_hit=False,
+                latency_ms=latency_ms,
+                provider_used="rules",
+                direct_response=deterministic_result.direct_response,
+                suggested_model=deterministic_result.suggested_model,
+            )
         if self._is_obvious_chitchat(query):
             latency_ms = (time.time() - start_time) * 1000
             self._metrics["latencies"].append(latency_ms)
@@ -352,7 +387,8 @@ class IntentDetector:
                 self._metrics["cache_misses"] += 1
         
         # Bước 2: Layer 1 — Semantic Router (nhanh, ~5-10ms)
-        semantic_result = self._classify_by_semantic(query)
+        await self._ensure_router()
+        semantic_result = await asyncio.to_thread(self._classify_by_semantic, query)
         if semantic_result and semantic_result.confidence >= 0.75:
             latency_ms = (time.time() - start_time) * 1000
             self._metrics["latencies"].append(latency_ms)
@@ -383,7 +419,7 @@ class IntentDetector:
         elif document_titles:
             self.set_document_context(document_titles)
         
-        # Bước 4: Layer 2 — LLM Classification (CHỈ free: Groq + Ollama)
+        # Bước 4: Layer 2 — LLM Classification (Groq free tier)
         llm_result = await self._classify_with_free_llm(query)
         if llm_result:
             latency_ms = (time.time() - start_time) * 1000
@@ -468,6 +504,76 @@ class IntentDetector:
             })
         except Exception as e:
             logger.debug(f"Failed to cache intent result: {e}")
+
+    def _classify_deterministic(self, query: str) -> Optional[IntentResult]:
+        """Classify explicit high-precision commands without loading ML models."""
+        q = re.sub(r"\s+", " ", (query or "").strip().casefold())
+        greeting_patterns = (
+            r"^(xin chào|xin chao|chào|chao|hello|hi|hey|good (morning|afternoon|evening))[!.? ]*$",
+        )
+        if any(re.fullmatch(pattern, q) for pattern in greeting_patterns):
+            return IntentResult(
+                intent=QueryIntent.GREETING,
+                confidence=0.99,
+                reason="Deterministic explicit greeting",
+                should_search=False,
+                direct_response="Xin chào! Tôi có thể giúp gì cho bạn?",
+            )
+
+        generic_help_greetings = (
+            "xin chào, tôi cần giúp đỡ",
+            "xin chao, toi can giup do",
+            "chào, tôi cần giúp đỡ",
+            "chao, toi can giup do",
+            "hello, i need help",
+            "hi, i need help",
+        )
+        if q.rstrip("!.? ") in generic_help_greetings:
+            return IntentResult(
+                intent=QueryIntent.GREETING,
+                confidence=0.98,
+                reason="Deterministic greeting with generic help request",
+                should_search=False,
+                direct_response="Xin chào! Bạn cần tôi hỗ trợ nội dung học tập nào?",
+            )
+
+        if re.search(r"\b(bạn là ai|ban la ai|who are you|tên bạn là gì|ten ban la gi)\b", q):
+            return IntentResult(
+                intent=QueryIntent.CHITCHAT,
+                confidence=0.99,
+                reason="Deterministic assistant identity question",
+                should_search=False,
+                direct_response=(
+                    "Tôi là trợ lý AI học tập cá nhân, hỗ trợ bạn làm việc với học liệu, "
+                    "ghi nhớ kiến thức và luyện tập."
+                ),
+            )
+
+        image_markers = (
+            "vẽ cho tôi", "ve cho toi", "tạo ảnh", "tao anh",
+            "generate an image", "create an image", "draw a picture",
+        )
+        if any(marker in q for marker in image_markers):
+            return IntentResult(
+                intent=QueryIntent.IMAGE_GENERATION,
+                confidence=0.96,
+                reason="Deterministic image-generation command",
+                should_search=False,
+            )
+
+        document_markers = (
+            "trong tài liệu", "trong tai lieu", "tài liệu này", "tai lieu nay",
+            "theo tài liệu", "theo tai lieu", "trong học liệu", "trong hoc lieu",
+            "the document", "these documents", "according to the document",
+        )
+        if any(marker in q for marker in document_markers):
+            return IntentResult(
+                intent=QueryIntent.DOCUMENT_QUERY,
+                confidence=0.97,
+                reason="Deterministic explicit document query",
+                should_search=True,
+            )
+        return None
 
     def _is_obvious_chitchat(self, query: str) -> bool:
         """Fast deterministic guard for common non-document casual queries."""
@@ -614,12 +720,10 @@ class IntentDetector:
         Layer 2: Phân loại sử dụng LLM — CHỈ FREE models.
         
         ⚠️ KHÔNG dùng CloudCode/DeepSeek/Gemini ở tầng intent.
-        Chỉ dùng: Groq (free tier) + Ollama (local).
+        Chỉ dùng Groq free tier; nếu không khả dụng thì dùng semantic/rule fallback.
         
         Chạy song song với timeout 2s.
         """
-        import asyncio
-        
         LLM_TIMEOUT = 2.0  # 2 giây timeout
         
         async def _try_provider(coro, name: str) -> Optional[IntentResult]:
@@ -646,19 +750,19 @@ class IntentDetector:
             if isinstance(r, IntentResult):
                 return r
         
-        # Fallback: Ollama (local, free) nếu Groq fail
-        result = await _try_provider(self._classify_with_ollama(query), "Ollama")
-        if result:
-            return result
-        
         return None
     
     async def _classify_with_groq(self, query: str) -> Optional[IntentResult]:
         """Phân loại sử dụng Groq API (free tier, suy luận nhanh)."""
         try:
-            api_key = settings.GROQ_API_KEY
+            from app.services.auth.user_api_key_store import get_user_api_key
+            from app.services.infrastructure.ai_providers.manager import current_user_id
+
+            user_id = current_user_id.get()
+            api_key = get_user_api_key(str(user_id), "groq") if user_id else None
             if not api_key:
                 return None
+            api_key = api_key.split(",", 1)[0].strip()
             
             prompt = self._build_classification_prompt(query)
             
@@ -681,36 +785,7 @@ class IntentDetector:
                 return self._parse_llm_response(content, query, "groq")
                 
         except Exception as e:
-            logger.warning(f"Groq classification error: {e}")
-            return None
-    
-    async def _classify_with_ollama(self, query: str) -> Optional[IntentResult]:
-        """Phân loại sử dụng local Ollama (free, fallback)."""
-        try:
-            prompt = self._build_classification_prompt(query)
-            
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    f"{settings.OLLAMA_BASE_URL}/api/generate",
-                    json={
-                        "model": settings.OLLAMA_MODEL or "qwen2.5:7b",
-                        "prompt": prompt,
-                        "stream": False,
-                        "options": {
-                            "temperature": 0.0,
-                            "num_predict": 150,
-                        },
-                    },
-                    timeout=10.0,  # Longer timeout for local
-                )
-                response.raise_for_status()
-                
-                data = response.json()
-                content = data.get("response", "").strip()
-                return self._parse_llm_response(content, query, "ollama")
-                
-        except Exception as e:
-            logger.warning(f"Ollama classification error: {e}")
+            logger.warning("Groq classification error: %s", e, exc_info=True)
             return None
     
     # =========================================================================

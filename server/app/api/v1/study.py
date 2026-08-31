@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import base64
 import asyncio
-from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import re
 from urllib.parse import quote
@@ -17,6 +16,7 @@ from app.api.deps import get_current_user, get_db, resolve_workspace_id
 from app.db.models import StudyArtifact, StudyFlashcardDeck, StudyQuizSet, User, WorkspaceUser
 from app.schemas.study import (
     CreateStudyArtifactRequest,
+    CreateStudyTransformationRunRequest,
     CreateFlashcardDeckRequest,
     CreateQuizRequest,
     FlashcardStatusRequest,
@@ -35,6 +35,8 @@ from app.schemas.study import (
     StudyFlashcardListResponse,
     StudyQuizListResponse,
     StudyQuizSetResponse,
+    StudyTransformationRunListResponse,
+    StudyTransformationRunResponse,
 )
 from app.services.infrastructure.ai_providers.base_provider import (
     ProviderException,
@@ -43,6 +45,12 @@ from app.services.infrastructure.ai_providers.base_provider import (
 )
 from app.services.study.study_practice_service import StudyPracticeService
 from app.services.study.study_artifact_export_service import StudyArtifactExportService
+from app.services.study.study_ai_scope import study_user_ai_scope
+from app.services.study.study_transformation_service import (
+    StudyRunCapacityError,
+    StudyTransformationService,
+    transformation_run_payload,
+)
 
 router = APIRouter(prefix="/study", tags=["Study Practice"])
 
@@ -81,27 +89,7 @@ async def _ensure_workspace_access(db: AsyncSession, user_id: UUID, workspace_id
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Workspace access denied")
 
 
-@asynccontextmanager
-async def _user_ai_scope(db: AsyncSession, user: User):
-    """Scope provider routing to the current user's API keys and linked CloudCode accounts."""
-    from app.api.v1.cloudcode import _visible_cloudcode_accounts
-    from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
-        current_cloudcode_account_ids,
-        get_cloudcode_manager,
-    )
-    from app.services.infrastructure.ai_providers.manager import current_user_id
-
-    manager = get_cloudcode_manager()
-    visible_accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
-    user_token = current_user_id.set(str(user.id))
-    cloudcode_token = current_cloudcode_account_ids.set(
-        frozenset(account.id for account in visible_accounts)
-    )
-    try:
-        yield
-    finally:
-        current_cloudcode_account_ids.reset(cloudcode_token)
-        current_user_id.reset(user_token)
+_user_ai_scope = study_user_ai_scope
 
 
 def _quiz_response(quiz: StudyQuizSet) -> StudyQuizSetResponse:
@@ -180,6 +168,148 @@ def _artifact_response(artifact: StudyArtifact) -> StudyArtifactResponse:
     )
 
 
+@router.post(
+    "/runs",
+    response_model=StudyTransformationRunResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def create_transformation_run(
+    payload: CreateStudyTransformationRunRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Create an idempotent, durable transformation and enqueue it for processing."""
+    workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, workspace_id)
+    service = StudyTransformationService(db)
+    config = {
+        "artifact_type": payload.artifact_type,
+        "title": payload.title,
+        "instruction": payload.instruction,
+        "source_text": payload.source_text,
+        "document_ids": [str(value) for value in payload.document_ids or []],
+        "tags": payload.tags or [],
+        "model": payload.model,
+        "count": payload.count,
+        "output_language": payload.output_language,
+        "multiple_choice_count": payload.multiple_choice_count,
+        "essay_count": payload.essay_count,
+        "summary_level": payload.summary_level,
+    }
+    try:
+        run, created = await service.create_run(
+            workspace_id=workspace_id,
+            user_id=current_user.id,
+            config=config,
+            idempotency_key=payload.idempotency_key,
+        )
+        if created:
+            run = await service.enqueue(run)
+    except StudyRunCapacityError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except Exception as exc:
+        if "run" in locals():
+            await service.mark_failed(run.id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Transformation queue is unavailable. Please try again.",
+        ) from exc
+    return StudyTransformationRunResponse(**transformation_run_payload(run))
+
+
+@router.get("/runs", response_model=StudyTransformationRunListResponse)
+async def list_transformation_runs(
+    workspace_id: str = Query("default"),
+    active_only: bool = Query(False),
+    limit: int = Query(30, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    runs = await StudyTransformationService(db).list_runs(
+        actual_workspace_id,
+        current_user.id,
+        active_only=active_only,
+        limit=limit,
+    )
+    items = [StudyTransformationRunResponse(**transformation_run_payload(run)) for run in runs]
+    return StudyTransformationRunListResponse(items=items, total=len(items))
+
+
+@router.get("/runs/{run_id}", response_model=StudyTransformationRunResponse)
+async def get_transformation_run(
+    run_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    run = await StudyTransformationService(db).get_run(run_id, current_user.id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Transformation run not found")
+    await _ensure_workspace_access(db, current_user.id, run.workspace_id)
+    return StudyTransformationRunResponse(**transformation_run_payload(run))
+
+
+@router.post("/runs/{run_id}/cancel", response_model=StudyTransformationRunResponse)
+async def cancel_transformation_run(
+    run_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyTransformationService(db)
+    run = await service.get_run(run_id, current_user.id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Transformation run not found")
+    await _ensure_workspace_access(db, current_user.id, run.workspace_id)
+    run = await service.cancel(run)
+    return StudyTransformationRunResponse(**transformation_run_payload(run))
+
+
+@router.post("/runs/{run_id}/retry", response_model=StudyTransformationRunResponse)
+async def retry_transformation_run(
+    run_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyTransformationService(db)
+    run = await service.get_run(run_id, current_user.id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Transformation run not found")
+    await _ensure_workspace_access(db, current_user.id, run.workspace_id)
+    try:
+        run = await service.retry(run)
+    except StudyRunCapacityError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:
+        await service.mark_failed(run.id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Transformation queue is unavailable. Please try again.",
+        ) from exc
+    return StudyTransformationRunResponse(**transformation_run_payload(run))
+
+
+@router.delete("/runs/{run_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_transformation_run(
+    run_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = StudyTransformationService(db)
+    run = await service.get_run(run_id, current_user.id)
+    if not run:
+        raise HTTPException(status_code=404, detail="Transformation run not found")
+    await _ensure_workspace_access(db, current_user.id, run.workspace_id)
+    try:
+        await service.delete_run(run)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
 @router.get("/quizzes", response_model=StudyQuizListResponse)
 async def list_quizzes(
     workspace_id: str = Query("default"),
@@ -215,6 +345,7 @@ async def create_quiz(
                 document_ids=payload.document_ids,
                 tags=payload.tags,
                 model=payload.model,
+                output_language=payload.output_language,
             )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -295,6 +426,7 @@ async def generate_artifact(
                 document_ids=payload.document_ids,
                 tags=payload.tags,
                 model=payload.model,
+                output_language=payload.output_language,
             )
             if artifact.artifact_type == "five_min_lesson":
                 render_payload = dict((artifact.meta_json or {}).get("render_payload") or {})
@@ -350,6 +482,26 @@ async def create_artifact(
     return _artifact_response(artifact)
 
 
+@router.get("/artifacts/{artifact_id}", response_model=StudyArtifactResponse)
+async def get_artifact(
+    artifact_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return one persisted artifact for Chat and Transformations viewers."""
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        )
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+    return _artifact_response(artifact)
+
+
 @router.delete("/artifacts/{artifact_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_artifact(
     artifact_id: UUID,
@@ -365,6 +517,7 @@ async def delete_artifact(
     artifact = result.scalar_one_or_none()
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
     await _delete_artifact_with_visuals(db, artifact)
 
 
@@ -402,6 +555,7 @@ async def download_artifact(
     artifact = result.scalar_one_or_none()
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
 
     service = StudyArtifactExportService()
     expected_extension = (
@@ -572,6 +726,7 @@ async def generate_artifact_visual(
     artifact = result.scalar_one_or_none()
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
     async with _user_ai_scope(db, current_user):
         return await _generate_and_persist_artifact_visual(
             artifact=artifact,
@@ -597,6 +752,7 @@ async def get_artifact_visual(
     artifact = result.scalar_one_or_none()
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
     asset = dict((artifact.meta_json or {}).get("visual_assets") or {}).get(str(scene_index))
     if not isinstance(asset, dict) or not asset.get("key"):
         raise HTTPException(status_code=404, detail="Lesson scene illustration not found")
@@ -630,6 +786,7 @@ async def update_artifact_progress(
     artifact = result.scalar_one_or_none()
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
     meta = dict(artifact.meta_json or {})
     meta["learning_progress"] = payload.progress
     meta["progress_updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -675,17 +832,25 @@ async def save_output_to_notebook(
         db,
         MemoriConfig(entity_id=str(current_user.id), workspace_id=actual_workspace_id),
     )
-    async with _user_ai_scope(db, current_user):
-        await manager.add_facts(
-            entity_id=str(current_user.id),
-            facts=[f"# {payload.title}\n\n{payload.content}"],
-            importance_score=6,
-            memory_type="study",
-            source_type="study_artifact",
-        )
+    created_fact_ids = await manager.add_facts(
+        entity_id=str(current_user.id),
+        facts=[f"# {payload.title}\n\n{payload.content}"],
+        importance_score=6,
+        memory_type="study",
+        source_type="study_artifact",
+        defer_enrichment=True,
+    )
     meta["notebook_saved"] = True
     output.meta_json = meta
     await db.commit()
+    if created_fact_ids:
+        from app.queue.tasks.memori_tasks import queue_memori_fact_enrichment
+
+        queue_memori_fact_enrichment(
+            fact_ids=created_fact_ids,
+            entity_id=str(current_user.id),
+            workspace_id=str(actual_workspace_id),
+        )
     return SaveStudyOutputToNotebookResponse(saved=True, already_saved=False)
 
 
@@ -698,6 +863,7 @@ async def get_quiz(
     quiz = await StudyPracticeService(db).get_quiz(quiz_id, current_user.id)
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz not found")
+    await _ensure_workspace_access(db, current_user.id, quiz.workspace_id)
     return _quiz_response(quiz)
 
 
@@ -712,6 +878,7 @@ async def record_quiz_attempt(
     quiz = await service.get_quiz(quiz_id, current_user.id)
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz not found")
+    await _ensure_workspace_access(db, current_user.id, quiz.workspace_id)
     quiz = await service.record_quiz_attempt(
         quiz,
         payload.score,
@@ -731,6 +898,7 @@ async def delete_quiz(
     quiz = await service.get_quiz(quiz_id, current_user.id)
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz not found")
+    await _ensure_workspace_access(db, current_user.id, quiz.workspace_id)
     await service.delete_quiz(quiz)
 
 
@@ -769,6 +937,7 @@ async def create_flashcards(
                 document_ids=payload.document_ids,
                 tags=payload.tags,
                 model=payload.model,
+                output_language=payload.output_language,
             )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -786,6 +955,7 @@ async def get_flashcards(
     deck = await StudyPracticeService(db).get_flashcards(deck_id, current_user.id)
     if not deck:
         raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    await _ensure_workspace_access(db, current_user.id, deck.workspace_id)
     return _deck_response(deck)
 
 
@@ -801,6 +971,7 @@ async def update_flashcard_status(
     deck = await service.get_flashcards(deck_id, current_user.id)
     if not deck:
         raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    await _ensure_workspace_access(db, current_user.id, deck.workspace_id)
     deck = await service.update_flashcard_status(deck, card_id, payload.status)
     return _deck_response(deck)
 
@@ -815,6 +986,7 @@ async def reset_flashcards(
     deck = await service.get_flashcards(deck_id, current_user.id)
     if not deck:
         raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    await _ensure_workspace_access(db, current_user.id, deck.workspace_id)
     deck = await service.reset_flashcards(deck)
     return _deck_response(deck)
 
@@ -829,4 +1001,5 @@ async def delete_flashcards(
     deck = await service.get_flashcards(deck_id, current_user.id)
     if not deck:
         raise HTTPException(status_code=404, detail="Flashcard deck not found")
+    await _ensure_workspace_access(db, current_user.id, deck.workspace_id)
     await service.delete_flashcards(deck)

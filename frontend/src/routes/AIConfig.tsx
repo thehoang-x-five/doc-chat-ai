@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
   CheckCircle2,
+  ChevronDown,
   Clock3,
   Eye,
   ExternalLink,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { apiClient, type AIModel } from '@/lib/api';
+import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
 import type { AppOutletContext } from '@/App';
 import {
   AlertDialog,
@@ -31,6 +33,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 type ModelFilter = 'all' | 'text' | 'image' | 'thinking';
 type ApiKeyCategory = 'all' | 'text' | 'image';
@@ -75,6 +78,25 @@ interface CloudCodeAccountDetails extends CloudCodeAccount {
   weeklyRequests?: number;
 }
 
+interface RawCloudCodeAccount {
+  id: string | number;
+  email?: string;
+  name?: string;
+  full_name?: string;
+  isDefault?: boolean;
+  is_default?: boolean;
+  isOwn?: boolean;
+  is_own?: boolean;
+  totalRequests?: number;
+  total_requests?: number;
+  totalFailures?: number;
+  total_failures?: number;
+  lastUsed?: string;
+  last_used?: string;
+  createdAt?: string;
+  created_at?: string;
+}
+
 interface ApiKeyConfig {
   provider: string;
   name: string;
@@ -82,7 +104,6 @@ interface ApiKeyConfig {
     | 'providerGroqDesc'
     | 'providerGeminiDesc'
     | 'providerDeepSeekDesc'
-    | 'providerOllamaDesc'
     | 'providerTogetherDesc'
     | 'providerHuggingFaceDesc'
     | 'providerStabilityDesc';
@@ -117,14 +138,6 @@ const API_KEY_CONFIGS: ApiKeyConfig[] = [
     category: 'text',
   },
   {
-    provider: 'ollama',
-    name: 'Ollama',
-    descriptionKey: 'providerOllamaDesc',
-    placeholder: 'http://localhost:11434',
-    docsUrl: 'https://ollama.com',
-    category: 'text',
-  },
-  {
     provider: 'together',
     name: 'Together.ai',
     descriptionKey: 'providerTogetherDesc',
@@ -153,7 +166,7 @@ const API_KEY_CONFIGS: ApiKeyConfig[] = [
 const getErrorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const wait = (durationMs: number) => new Promise((resolve) => window.setTimeout(resolve, durationMs));
 
-const normalizeAccount = (account: any): CloudCodeAccount => ({
+const normalizeAccount = (account: RawCloudCodeAccount): CloudCodeAccount => ({
   id: String(account.id),
   email: account.email || '',
   name: account.name || account.full_name || account.email?.split('@')[0] || 'Cloud Code',
@@ -171,14 +184,29 @@ export default function AIConfig() {
   const { pushToast } = useOutletContext<AppOutletContext>();
 
   const [models, setModels] = useState<AIModel[]>([]);
-  const [accounts, setAccounts] = useState<CloudCodeAccount[]>([]);
-  const [apiKeys, setApiKeys] = useState<SavedApiKey[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [accounts, setAccounts] = useState<CloudCodeAccount[]>(() => (
+    queryClient.getQueryData<RawCloudCodeAccount[]>(QUERY_KEYS.cloudCodeAccounts()) || []
+  ).map(normalizeAccount));
+  const [apiKeys, setApiKeys] = useState<SavedApiKey[]>(() => (
+    queryClient.getQueryData<SavedApiKey[]>(QUERY_KEYS.apiKeys()) || []
+  ));
+  const [isLoading, setIsLoading] = useState(() => (
+    !queryClient.getQueryData<AIModel[]>(QUERY_KEYS.models())
+    && !queryClient.getQueryData<RawCloudCodeAccount[]>(QUERY_KEYS.cloudCodeAccounts())
+    && !queryClient.getQueryData<SavedApiKey[]>(QUERY_KEYS.apiKeys())
+  ));
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const [modelSearch, setModelSearch] = useState('');
-  const [modelFilter, setModelFilter] = useState<ModelFilter>('all');
-  const [apiKeyFilter, setApiKeyFilter] = useState<ApiKeyCategory>('all');
+  const [modelSearch, setModelSearch] = useState(() => sessionStorage.getItem('ai-config-model-search') || '');
+  const [modelFilter, setModelFilter] = useState<ModelFilter>(() => {
+    const saved = sessionStorage.getItem('ai-config-model-filter');
+    return saved === 'text' || saved === 'image' || saved === 'thinking' ? saved : 'all';
+  });
+  const [apiKeyFilter, setApiKeyFilter] = useState<ApiKeyCategory>(() => {
+    const saved = sessionStorage.getItem('ai-config-key-filter');
+    return saved === 'text' || saved === 'image' ? saved : 'all';
+  });
+  const [isAddingApiConfig, setIsAddingApiConfig] = useState(false);
   const [editingProvider, setEditingProvider] = useState<string | null>(null);
   const [keyInputs, setKeyInputs] = useState<string[]>(['']);
   const [busyProviders, setBusyProviders] = useState<Set<string>>(() => new Set());
@@ -191,6 +219,12 @@ export default function AIConfig() {
   const busyAccountActionsRef = useRef(new Map<string, AccountAction>());
   const loadRequestIdRef = useRef(0);
   const accountDetailsRequestIdRef = useRef(0);
+
+  useEffect(() => {
+    sessionStorage.setItem('ai-config-model-search', modelSearch);
+    sessionStorage.setItem('ai-config-model-filter', modelFilter);
+    sessionStorage.setItem('ai-config-key-filter', apiKeyFilter);
+  }, [apiKeyFilter, modelFilter, modelSearch]);
 
   const setProviderBusy = (provider: string, busy: boolean) => {
     if (busy) busyProvidersRef.current.add(provider);
@@ -208,9 +242,21 @@ export default function AIConfig() {
     const requestId = ++loadRequestIdRef.current;
     if (showLoader) setIsLoading(true);
     const results = await Promise.allSettled([
-      apiClient.getModels(),
-      apiClient.getCloudCodeAccounts(),
-      apiClient.getApiKeys(),
+      queryClient.fetchQuery({
+        queryKey: QUERY_KEYS.models(),
+        queryFn: () => apiClient.getModels(),
+        staleTime: showLoader ? 5 * 60_000 : 0,
+      }),
+      queryClient.fetchQuery({
+        queryKey: QUERY_KEYS.cloudCodeAccounts(),
+        queryFn: () => apiClient.getCloudCodeAccounts(),
+        staleTime: showLoader ? 60_000 : 0,
+      }),
+      queryClient.fetchQuery({
+        queryKey: QUERY_KEYS.apiKeys(),
+        queryFn: () => apiClient.getApiKeys(),
+        staleTime: showLoader ? 60_000 : 0,
+      }),
     ]);
 
     if (requestId !== loadRequestIdRef.current) return false;
@@ -281,10 +327,21 @@ export default function AIConfig() {
       });
   }, [modelFilter, modelSearch, models]);
 
-  const visibleApiConfigs = useMemo(
-    () => API_KEY_CONFIGS.filter((config) => apiKeyFilter === 'all' || config.category === apiKeyFilter),
-    [apiKeyFilter],
-  );
+  const visibleApiConfigs = useMemo(() => {
+    const configuredProviders = new Set(
+      apiKeys.filter((key) => key.hasKey).map((key) => key.provider),
+    );
+    return API_KEY_CONFIGS.filter(
+      (config) => configuredProviders.has(config.provider) || editingProvider === config.provider,
+    ).filter((config) => apiKeyFilter === 'all' || config.category === apiKeyFilter);
+  }, [apiKeyFilter, apiKeys, editingProvider]);
+
+  const availableApiConfigs = useMemo(() => {
+    const configuredProviders = new Set(
+      apiKeys.filter((key) => key.hasKey).map((key) => key.provider),
+    );
+    return API_KEY_CONFIGS.filter((config) => !configuredProviders.has(config.provider));
+  }, [apiKeys]);
 
   const stats = useMemo(() => {
     const availableModels = models.filter((model) => model.available).length;
@@ -541,29 +598,32 @@ export default function AIConfig() {
           icon={<LayersIcon />}
           title={labels.modelsSection}
           action={
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input
-                aria-label={labels.searchModels}
-                value={modelSearch}
-                onChange={(event) => setModelSearch(event.target.value)}
-                placeholder={labels.searchModels}
-                className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary/40 focus:ring-2 focus:ring-primary/10"
+            <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+              <div className="relative min-w-0 flex-1 sm:w-40 sm:flex-none xl:w-36 2xl:w-44">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  aria-label={labels.searchModels}
+                  value={modelSearch}
+                  onChange={(event) => setModelSearch(event.target.value)}
+                  placeholder={labels.searchModels}
+                  className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none transition focus:border-primary/40 focus:ring-2 focus:ring-primary/10"
+                />
+              </div>
+              <FilterCombobox
+                value={modelFilter}
+                onChange={(value) => setModelFilter(value as ModelFilter)}
+                label={labels.filterModels}
+                items={[
+                  { value: 'all', label: labels.filterAll },
+                  { value: 'text', label: labels.filterText },
+                  { value: 'image', label: labels.filterImage },
+                  { value: 'thinking', label: labels.filterThinking },
+                ]}
               />
             </div>
           }
         >
-          <FilterRow
-            value={modelFilter}
-            onChange={(value) => setModelFilter(value as ModelFilter)}
-            items={[
-              { value: 'all', label: labels.filterAll },
-              { value: 'text', label: labels.filterText },
-              { value: 'image', label: labels.filterImage },
-              { value: 'thinking', label: labels.filterThinking },
-            ]}
-          />
-          <div className="mt-3 space-y-2">
+          <div className="space-y-2">
             {visibleModels.map((model) => (
               <ModelRow key={model.id} model={model} labels={labels} />
             ))}
@@ -581,8 +641,8 @@ export default function AIConfig() {
               disabled={isStartingOAuth}
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isStartingOAuth ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              {labels.addAccount}
+              {isStartingOAuth ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 " />}
+
             </button>
           }
         >
@@ -606,17 +666,65 @@ export default function AIConfig() {
         <Panel
           icon={<KeyRound className="h-4 w-4" />}
           title={labels.apiKeysSection}
+          action={
+            <div className="flex w-full min-w-0 items-center justify-end gap-2 sm:w-auto">
+              <FilterCombobox
+                value={apiKeyFilter}
+                onChange={(value) => setApiKeyFilter(value as ApiKeyCategory)}
+                label={labels.filterApiKeys}
+                items={[
+                  { value: 'all', label: labels.filterAll },
+                  { value: 'text', label: labels.filterText },
+                  { value: 'image', label: labels.filterImage },
+                ]}
+              />
+              <Popover open={isAddingApiConfig} onOpenChange={setIsAddingApiConfig}>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <Plus className="h-4 w-4 " />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" sideOffset={8} className="w-72 p-2">
+                  <p className="px-2 pb-2 pt-1 text-xs font-medium text-muted-foreground">
+                    {labels.chooseProvider}
+                  </p>
+                  <div className="max-h-72 space-y-1 overflow-y-auto">
+                    {availableApiConfigs.map((config) => (
+                      <button
+                        key={config.provider}
+                        type="button"
+                        onClick={() => {
+                          setApiKeyFilter('all');
+                          setEditingProvider(config.provider);
+                          setKeyInputs(['']);
+                          setIsAddingApiConfig(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-muted"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium">{config.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {labels[config.descriptionKey]}
+                          </span>
+                        </span>
+                        <Plus className="h-4 w-4 shrink-0 text-primary" />
+                      </button>
+                    ))}
+                    {availableApiConfigs.length === 0 && (
+                      <p className="px-2.5 py-4 text-center text-sm text-muted-foreground">
+                        {labels.allProvidersConfigured}
+                      </p>
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          }
         >
-          <FilterRow
-            value={apiKeyFilter}
-            onChange={(value) => setApiKeyFilter(value as ApiKeyCategory)}
-            items={[
-              { value: 'all', label: labels.filterAll },
-              { value: 'text', label: labels.filterText },
-              { value: 'image', label: labels.filterImage },
-            ]}
-          />
-          <div className="mt-3 space-y-2">
+          <div className="space-y-2">
             {visibleApiConfigs.map((config) => {
               const saved = getSavedKey(config.provider);
               const isEditing = editingProvider === config.provider;
@@ -655,6 +763,7 @@ export default function AIConfig() {
                 />
               );
             })}
+            {visibleApiConfigs.length === 0 && <EmptyState text={labels.noApiKeyConfigs} />}
           </div>
         </Panel>
       </main>
@@ -710,7 +819,7 @@ function Panel({
 }) {
   return (
     <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card">
-      <div className="flex flex-none flex-col gap-3 border-b border-border p-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-none flex-wrap items-center gap-3 border-b border-border p-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</div>
           <div className="min-w-0">
@@ -718,39 +827,60 @@ function Panel({
             {subtitle && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
-        {action}
+        {action && <div className="ml-auto min-w-0 max-w-full">{action}</div>}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
     </section>
   );
 }
 
-function FilterRow({
+function FilterCombobox({
   value,
   onChange,
+  label,
   items,
 }: {
   value: string;
   onChange: (value: string) => void;
+  label: string;
   items: Array<{ value: string; label: string }>;
 }) {
+  const [open, setOpen] = useState(false);
+  const selectedLabel = items.find((item) => item.value === value)?.label || items[0]?.label || label;
+
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((item) => (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <button
           type="button"
-          key={item.value}
-          onClick={() => onChange(item.value)}
-          className={`rounded-lg border px-2.5 py-1.5 text-sm font-medium transition ${
-            value === item.value
-              ? 'border-primary/25 bg-primary/10 text-primary'
-              : 'border-border bg-background text-muted-foreground hover:border-primary/20 hover:text-foreground'
-          }`}
+          aria-label={label}
+          className="inline-flex h-9 min-w-0 max-w-32 items-center justify-between gap-2 rounded-lg border border-border bg-background px-2.5 text-sm font-medium transition hover:border-primary/25 hover:bg-muted"
         >
-          {item.label}
+          <span className="truncate">{selectedLabel}</span>
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         </button>
-      ))}
-    </div>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={8} className="w-44 p-1.5">
+        {items.map((item) => (
+          <button
+            type="button"
+            key={item.value}
+            onClick={() => {
+              onChange(item.value);
+              setOpen(false);
+            }}
+            className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-left text-sm transition ${
+              value === item.value
+                ? 'bg-primary/10 font-medium text-primary'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            <span>{item.label}</span>
+            {value === item.value && <CheckCircle2 className="h-3.5 w-3.5" />}
+          </button>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -997,7 +1127,7 @@ function ApiKeyRow({
               <input
                 value={keyInput}
                 onChange={(event) => onKeyInput(index, event.target.value)}
-                type={config.provider === 'ollama' ? 'text' : 'password'}
+                type="password"
                 placeholder={`${config.placeholder}${keyInputs.length > 1 ? ` · Key ${index + 1}` : ''}`}
                 autoComplete="new-password"
                 className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-mono outline-none transition focus:border-primary/40 focus:ring-2 focus:ring-primary/10"
@@ -1015,16 +1145,14 @@ function ApiKeyRow({
               )}
             </div>
           ))}
-          {config.provider !== 'ollama' && (
-            <button
-              type="button"
-              onClick={onAddKey}
-              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-primary/35 bg-primary/5 text-sm font-semibold text-primary transition hover:bg-primary/10"
-            >
-              <Plus className="h-4 w-4" />
-              {labels.addAnotherKey}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onAddKey}
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-primary/35 bg-primary/5 text-sm font-semibold text-primary transition hover:bg-primary/10"
+          >
+            <Plus className="h-4 w-4" />
+            {labels.addAnotherKey}
+          </button>
           <div className="flex gap-2">
             <button type="button" onClick={onCancel} className="flex-1 rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition hover:bg-muted">
               {labels.cancel}

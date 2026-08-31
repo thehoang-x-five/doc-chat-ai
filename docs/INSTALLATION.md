@@ -1,201 +1,124 @@
-# 🚀 Hướng dẫn cài đặt TheDocAI
+# Cài đặt TheDocAI
 
 ## Yêu cầu
 
-- Docker & Docker Compose
-- Hoặc: Python 3.10+, Node.js 18+, PostgreSQL 16, Redis
+- Docker Desktop hoặc Docker Engine có Compose v2.
+- Tối thiểu 8 GB RAM; OCR/ASR local và enrichment cần nhiều tài nguyên hơn.
+- Một AI account/key được cấu hình qua trang Cấu hình AI sau khi đăng nhập, hoặc biến môi trường cho bootstrap.
 
----
+## Khởi chạy bằng Docker
 
-## 🐳 Cách 1: Docker (Khuyến nghị)
-
-### Bước 1: Clone & Cấu hình
-
-```bash
-git clone https://github.com/your-username/TheDocAI.git
-cd TheDocAI
-
-# Copy file cấu hình
-cp server/.env.example server/.env
+```powershell
+cd C:\Users\THINKPAD\Documents\GitHub\doc-chat-ai
+Copy-Item server\.env.example server\.env
+docker compose up -d --build
+docker compose exec backend alembic upgrade head
+docker compose ps
 ```
 
-### Bước 2: Chỉnh sửa server/.env
+Các service mặc định:
+
+| Service | Container | URL/port host |
+|---|---|---|
+| Frontend | `thedocai-frontend` | `http://localhost:5173` |
+| Backend | `thedocai-backend` | `http://localhost:8000` |
+| Swagger | backend | `http://localhost:8000/docs` |
+| PostgreSQL | `thedocai-postgres` | `5432` |
+| Redis | `thedocai-redis` | `6380` |
+| Neo4j Browser | `thedocai-neo4j` | `http://localhost:7474` |
+| MinIO API | `thedocai-minio` | `9000` |
+| MinIO Console | `thedocai-minio` | `http://localhost:9001` |
+
+Worker bắt buộc:
+
+| Worker | Queue | Trách nhiệm |
+|---|---|---|
+| `thedocai-celery-ocr` | `ocr,convert` | Parse file, OCR và ASR/media extraction |
+| `thedocai-celery-index` | `index,default` | Chunk, embedding và pgvector index |
+| `thedocai-celery-enrichment` | `enrichment` | Neo4j/knowledge graph enrichment |
+
+## Cấu hình tối thiểu
+
+Không commit `server/.env`. Trước production cần thay đổi ít nhất:
 
 ```env
-# Tối thiểu cần 1 API key
-GROQ_API_KEY=gsk_your_key      # https://console.groq.com/keys
-# hoặc
-DEEPSEEK_API_KEY=sk_your_key   # https://platform.deepseek.com
-# hoặc
-GEMINI_API_KEY=AIza_your_key   # https://aistudio.google.com/apikey
-
-# JWT Secret (thay đổi!)
-JWT_SECRET_KEY=your-secret-key-here
+APP_ENV=prod
+JWT_SECRET_KEY=<random-secret>
+DATABASE_URL=postgresql+asyncpg://...
+REDIS_URL=redis://...
+MINIO_ENDPOINT=...
+NEO4J_URI=...
+NEO4J_USERNAME=...
+NEO4J_PASSWORD=...
 ```
 
-### Bước 3: Chạy Docker
+API key Gemini, Groq và DeepSeek phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, database, Redis, MinIO và Neo4j.
 
-```bash
-# Start tất cả services
-docker-compose up -d
+## Kiểm tra sau khi chạy
 
-# Kiểm tra status
-docker-compose ps
-```
-
-### Bước 4: Chạy Migrations (lần đầu)
-
-```bash
-docker exec -it thedocai-backend alembic upgrade head
-```
-
-### Bước 5: Truy cập
-
-| Service | URL |
-|---------|-----|
-| Frontend | http://localhost:3000 |
-| Backend API | http://localhost:8000 |
-| API Docs | http://localhost:8000/docs |
-
-### Lệnh Docker hữu ích
-
-```bash
-# Xem logs
-docker-compose logs -f
-docker-compose logs -f backend
-
-# Dừng
-docker-compose down
-
-# Reset database
-docker-compose down -v
-docker-compose up -d
-docker exec -it thedocai-backend alembic upgrade head
-
-# Rebuild
-docker-compose build --no-cache
-docker-compose up -d
-
-# Vào shell backend
-docker exec -it thedocai-backend bash
-
-# Vào PostgreSQL
-docker exec -it thedocai-postgres psql -U postgres -d thedocai
-```
-
----
-
-## 💻 Cách 2: Chạy thủ công
-
-### 2.1 Cài đặt PostgreSQL + pgvector
-
-**Windows:**
 ```powershell
-# Tải PostgreSQL từ https://www.postgresql.org/download/windows/
-# Cài pgvector extension
-
-psql -U postgres
-CREATE DATABASE thedocai;
-\c thedocai
-CREATE EXTENSION vector;
-\q
+Invoke-RestMethod http://localhost:8000/api/v1/health
+Invoke-RestMethod http://localhost:8000/api/v1/health/ready
+docker compose logs --tail 100 backend
+docker compose logs --tail 100 celery-worker-ocr
+docker compose logs --tail 100 celery-worker-index
+docker compose logs --tail 100 celery-worker-enrichment
 ```
 
-**Ubuntu:**
-```bash
-sudo apt install postgresql postgresql-16-pgvector
-sudo -u postgres psql
-CREATE DATABASE thedocai;
-\c thedocai
-CREATE EXTENSION vector;
-\q
-```
+Pass khi frontend mở được, backend healthy, migration ở head và ba Celery worker đều kết nối Redis.
 
-### 2.2 Cài đặt Redis
+## Lệnh vận hành
 
-**Windows:**
 ```powershell
-# Dùng Docker
-docker run -d -p 6379:6379 redis:7-alpine
+# Rebuild riêng backend/frontend
+docker compose up -d --build backend frontend
+
+# Restart worker
+docker compose restart celery-worker-ocr celery-worker-index celery-worker-enrichment
+
+# Theo dõi toàn bộ log
+docker compose logs -f
+
+# Chạy migration
+docker compose exec backend alembic upgrade head
+
+# Dừng nhưng giữ volume
+docker compose down
 ```
 
-**Ubuntu:**
-```bash
-sudo apt install redis-server
-sudo systemctl start redis
-```
+Không dùng `docker compose down -v` trừ khi chủ động muốn xóa PostgreSQL, Redis, MinIO, Neo4j và model cache.
 
-### 2.3 Chạy Backend
+## Chạy frontend ngoài Docker
 
-```bash
-cd server
-
-# Tạo virtual environment
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# Linux/Mac:
-source venv/bin/activate
-
-# Cài dependencies
-pip install -r requirements.txt
-
-# Cấu hình
-cp .env.example .env
-# Chỉnh sửa .env
-
-# Chạy migrations
-alembic upgrade head
-
-# Start server
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-### 2.4 Chạy Frontend
-
-```bash
-cd ../OCR_Ink
-
-# Cài dependencies
+```powershell
+cd frontend
 npm install
-
-# Start dev server
 npm run dev
 ```
 
-### 2.5 Chạy Celery Worker (optional)
+Vite chạy mặc định tại `http://localhost:5173`.
 
-```bash
+## Chạy backend ngoài Docker
+
+Backend local vẫn cần PostgreSQL, Redis, MinIO và Neo4j hoặc các cấu hình thay thế hợp lệ.
+
+```powershell
 cd server
-celery -A app.queue.celery_app worker --loglevel=info
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+alembic upgrade head
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
----
+Mỗi Celery queue phải có worker riêng tương tự command trong `docker-compose.yml`.
 
-## 🤖 Cài Ollama (Optional - Local AI)
+## Production checklist
 
-```bash
-# Windows: Tải từ https://ollama.com/download/windows
-# Linux:
-curl -fsSL https://ollama.com/install.sh | sh
-
-# Tải models
-ollama pull qwen2.5:7b
-ollama pull nomic-embed-text
-```
-
----
-
-## ✅ Kiểm tra
-
-```bash
-# Health check
-curl http://localhost:8000/api/health
-
-# Expected response
-{
-  "ok": true,
-  "version": "1.0.0",
-  "enableRag": true
-}
-```
+- Đổi toàn bộ secret/password mặc định.
+- Không expose PostgreSQL, Redis, MinIO hoặc Neo4j ra Internet.
+- Đặt reverse proxy TLS trước frontend/backend.
+- Giới hạn CORS theo domain thực.
+- Bật backup cho PostgreSQL, MinIO và Neo4j.
+- Theo dõi hàng đợi, retry, dead task và dung lượng object storage.
+- Chạy migration trước khi chuyển traffic sang backend mới.

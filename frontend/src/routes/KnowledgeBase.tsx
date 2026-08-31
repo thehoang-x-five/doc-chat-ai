@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo, type DragEvent } fro
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { apiClient, type Document, type Category } from '@/lib/api';
+import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
 import type { AppOutletContext } from '@/App';
 import DocumentViewer, { FILE_INPUT_ACCEPT } from '@/components/common/DocumentViewer';
 import { validateFile } from '@/utils/file';
@@ -56,7 +57,10 @@ const isFailedDocumentStatus = (status?: string) => (
 );
 
 const makeSafeTextFilename = (title: string) => {
-  const safe = title.trim().replace(/[<>:"/\\|?*\x00-\x1F]+/g, '-').replace(/\s+/g, ' ').trim();
+  const printable = Array.from(title.trim())
+    .map((char) => char.charCodeAt(0) < 32 ? '-' : char)
+    .join('');
+  const safe = printable.replace(/[<>:"/\\|?*]+/g, '-').replace(/\s+/g, ' ').trim();
   return `${(safe || 'pasted-study-note').slice(0, 80)}.md`;
 };
 
@@ -66,10 +70,19 @@ export default function KnowledgeBase() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('kb-search') || '');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(() => (
+    sessionStorage.getItem('kb-selected-category') || null
+  ));
+  const [selectedTags, setSelectedTags] = useState<string[]>(() => {
+    try {
+      const stored = JSON.parse(sessionStorage.getItem('kb-selected-tags') || '[]');
+      return Array.isArray(stored) ? stored.filter((item): item is string => typeof item === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
   const [uploadState, setUploadState] = useState<UploadState>({
     isUploading: false,
     currentFile: '',
@@ -98,7 +111,9 @@ export default function KnowledgeBase() {
   const sourceFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // --- New states for enhancements ---
-  const [viewMode, setViewMode] = useState<'active' | 'archived'>('active');
+  const [viewMode, setViewMode] = useState<'active' | 'archived'>(() => (
+    sessionStorage.getItem('kb-view-mode') === 'archived' ? 'archived' : 'active'
+  ));
   const [deletePopoverId, setDeletePopoverId] = useState<string | null>(null);
   const [deleteCatPopoverId, setDeleteCatPopoverId] = useState<string | null>(null);
   const [deletingDocIds, setDeletingDocIds] = useState<Set<string>>(new Set());
@@ -110,9 +125,24 @@ export default function KnowledgeBase() {
   const [cardMenuOpenId, setCardMenuOpenId] = useState<string | null>(null);
 
   // --- Sort state ---
-  const [sortBy, setSortBy] = useState<'date' | 'name' | 'size' | 'status'>('date');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [sortBy, setSortBy] = useState<'date' | 'name' | 'size' | 'status'>(() => {
+    const saved = sessionStorage.getItem('kb-sort-by');
+    return saved === 'name' || saved === 'size' || saved === 'status' ? saved : 'date';
+  });
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>(() => (
+    sessionStorage.getItem('kb-sort-order') === 'asc' ? 'asc' : 'desc'
+  ));
   const [showSortMenu, setShowSortMenu] = useState(false);
+
+  useEffect(() => {
+    sessionStorage.setItem('kb-search', searchQuery);
+    sessionStorage.setItem('kb-view-mode', viewMode);
+    sessionStorage.setItem('kb-sort-by', sortBy);
+    sessionStorage.setItem('kb-sort-order', sortOrder);
+    if (selectedCategory) sessionStorage.setItem('kb-selected-category', selectedCategory);
+    else sessionStorage.removeItem('kb-selected-category');
+    sessionStorage.setItem('kb-selected-tags', JSON.stringify(selectedTags));
+  }, [searchQuery, selectedCategory, selectedTags, sortBy, sortOrder, viewMode]);
 
   // --- Batch selection state ---
   const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
@@ -131,10 +161,15 @@ export default function KnowledgeBase() {
     try {
       const saved = localStorage.getItem('ocr_ink_download_history');
       if (saved) {
-        return JSON.parse(saved).map((item: any) => ({
-          ...item,
-          time: new Date(item.time)
-        }));
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.flatMap((item) => {
+            if (!item || typeof item !== 'object') return [];
+            const value = item as { id?: unknown; name?: unknown; time?: unknown };
+            if (typeof value.id !== 'string' || typeof value.name !== 'string') return [];
+            return [{ id: value.id, name: value.name, time: new Date(String(value.time || '')) }];
+          });
+        }
       }
     } catch (e) {
       console.error('Failed to parse download history', e);
@@ -245,8 +280,12 @@ export default function KnowledgeBase() {
     if (!workspaceId) return;
 
     try {
-      if (!silent) setIsLoading(true);
       const includeArchived = viewMode === 'archived';
+      const cachedDocs = selectedTags.length === 0
+        ? queryClient.getQueryData<Document[]>(QUERY_KEYS.documents(workspaceId, includeArchived))
+        : undefined;
+      if (cachedDocs) setDocuments(cachedDocs);
+      if (!silent && !cachedDocs) setIsLoading(true);
       const [docs, cats] = await Promise.all([
         apiClient.getDocuments(workspaceId, {
           tags: selectedTags.length > 0 ? selectedTags : undefined,
@@ -256,6 +295,9 @@ export default function KnowledgeBase() {
       ]);
       setDocuments(docs);
       setCategories(cats);
+      if (selectedTags.length === 0) {
+        queryClient.setQueryData(QUERY_KEYS.documents(workspaceId, includeArchived), docs);
+      }
 
       // Track processing documents with their info
       const processing = new Set<string>();
@@ -403,7 +445,7 @@ export default function KnowledgeBase() {
           return next;
         });
       }, 3000);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Download failed:', error);
       setDownloadQueue(prev => {
         const next = new Map(prev);

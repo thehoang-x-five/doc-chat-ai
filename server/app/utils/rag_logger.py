@@ -1,6 +1,7 @@
 import logging
 import json
 from datetime import datetime
+from app.utils.time import utc_now
 from typing import Optional, Dict, Any
 from uuid import UUID
 
@@ -42,7 +43,7 @@ class RAGLogger:
         """
         event = {
             "event_type": "rag_query",
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utc_now().isoformat(),
             "query": query[:500],  # Truncate for safety
             "workspace_id": str(workspace_id),
             "intent": intent,
@@ -80,7 +81,7 @@ class RAGLogger:
         """Log user feedback."""
         event = {
             "event_type": "user_feedback",
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": utc_now().isoformat(),
             "query_id": query_id,
             "score": score,
             "feedback": feedback_text,

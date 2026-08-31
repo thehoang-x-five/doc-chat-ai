@@ -6,8 +6,8 @@ from typing import Dict, Any
 from fastapi import APIRouter, HTTPException
 
 from app.core.config import settings
-from app.core.ollama_client import ollama_client
 from app.models.schemas import RagIngestRequest, RagQueryRequest, RagQueryResponse
+from app.services.infrastructure.ai_providers.manager import provider_manager
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -28,7 +28,7 @@ async def ingest_document(request: RagIngestRequest):
     # TODO: Implement RAG ingestion
     # This would involve:
     # 1. Get extracted content from job result
-    # 2. Create embeddings using Ollama
+    # 2. Create embeddings using the configured embedding provider
     # 3. Store in vector database
     # 4. Build knowledge graph
     
@@ -58,10 +58,10 @@ async def query_rag(request: RagQueryRequest):
         # 1. Create query embedding
         # 2. Search vector database
         # 3. Retrieve relevant contexts
-        # 4. Generate answer using Ollama LLM
+        # 4. Generate answer using the configured AI provider router
         # 5. Optionally use vision model for image analysis
         
-        # For now, return a simple response using Ollama
+        # Compatibility endpoint; the main product chat uses /api/v1/chat/stream.
         messages = [
             {
                 "role": "system",
@@ -73,8 +73,7 @@ async def query_rag(request: RagQueryRequest):
             }
         ]
         
-        response = await ollama_client.chat(messages)
-        answer = response.get("message", {}).get("content", "No response generated")
+        answer, _, _ = await provider_manager.generate_completion(messages=messages)
         
         return RagQueryResponse(
             answer=answer,
@@ -96,22 +95,14 @@ async def get_rag_status():
             "message": "RAG functionality is disabled"
         }
     
-    # Check Ollama connection
-    from app.core.ollama_client import check_ollama_connection
-    ollama_connected = await check_ollama_connection()
-    
     return {
         "enabled": True,
-        "ollamaConnected": ollama_connected,
-        "models": {
-            "llm": settings.OLLAMA_LLM_MODEL,
-            "embedding": settings.OLLAMA_EMBED_MODEL,
-            "vision": settings.OLLAMA_VISION_MODEL
-        },
+        "embeddingProvider": settings.EMBEDDING_PROVIDER,
+        "embeddingModel": settings.EMBEDDING_MODEL,
         "features": {
             "ingestion": False,  # Not implemented
             "query": True,       # Basic implementation
-            "vlmEnhanced": ollama_connected,
+            "vlmEnhanced": True,
             "multimodal": False  # Not implemented
         }
     }

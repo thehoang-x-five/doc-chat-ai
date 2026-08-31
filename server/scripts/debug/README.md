@@ -119,7 +119,6 @@ AI Providers:
 ✅ DeepSeek: Available
 ✅ Gemini: Available
 ⚠️  Groq: Rate limited
-✅ Ollama: Running
 
 Storage:
 ✅ Documents: Accessible

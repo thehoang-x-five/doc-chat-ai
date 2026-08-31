@@ -14,6 +14,7 @@ CHIẾN LƯỢC:
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from app.utils.time import utc_now
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Union
 from uuid import UUID
@@ -129,7 +130,7 @@ class FunctionCall:
     status: FunctionStatus = FunctionStatus.PENDING
     error_message: Optional[str] = None
     execution_time_ms: Optional[int] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utc_now)
 
 
 @dataclass
@@ -671,16 +672,17 @@ def _builtin_get_current_time(
 ) -> Dict[str, Any]:
     """Lấy thời gian hiện tại theo timezone chỉ định."""
     from datetime import datetime
+
     try:
         import pytz
         tz = pytz.timezone(timezone)
         now = datetime.now(tz)
     except ImportError:
         # Fallback nếu pytz không có
-        now = datetime.utcnow()
+        now = utc_now()
         timezone = "UTC"
     except Exception:
-        now = datetime.utcnow()
+        now = utc_now()
         timezone = "UTC"
     
     if format:

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import {
   AudioLines,
@@ -33,10 +33,19 @@ import {
   type Document,
   type StudyArtifact,
   type StudyFlashcard,
+  type StudyFlashcardDeck,
   type StudyQuizQuestion,
+  type StudyQuizSet,
   type StudySourceChunk,
+  type StudyTransformationRun,
 } from '@/lib/api';
 import type { AppOutletContext } from '@/App';
+import { useI18n } from '@/lib/i18n';
+import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
+import {
+  type TransformationsUiSnapshot,
+  useTransformationsStore,
+} from '@/stores/transformationsStore';
 import {
   ArtifactViewer,
   type ArtifactRenderPayload,
@@ -94,11 +103,14 @@ type OutputItem = {
   createdAt: string;
   persisted: boolean;
   status?: 'pending' | 'completed' | 'failed';
+  runId?: string;
+  progress?: number;
+  stage?: string;
   error?: string;
   notebookSaved?: boolean;
   sources: string[];
   sourceChunks: StudySourceChunk[];
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
   artifact: OutputArtifact;
 };
 
@@ -124,8 +136,17 @@ type TransformationFamily = {
   actions: TransformationId[];
 };
 
+type TransformationsBootstrap = {
+  documents: Document[];
+  quizzes: StudyQuizSet[];
+  decks: StudyFlashcardDeck[];
+  artifacts: StudyArtifact[];
+  models: AIModel[];
+  runs: StudyTransformationRun[];
+};
+
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
-const readyStatuses = new Set(['READY', 'READY_BASIC', 'READY_ENRICHED', 'INDEXED']);
+const readyStatuses = new Set(['READY', 'READY_BASIC', 'READY_ENRICHED']);
 
 const summaryLevels: Array<{
   id: SummaryLevel;
@@ -429,33 +450,119 @@ const artifactTypeToTransformation = (type: string): TransformationId => {
   return transformations.some((item) => item.id === type) ? (type as TransformationId) : 'study_guide';
 };
 
-const configById = new Map(transformations.map((item) => [item.id, item]));
+const baseConfigById = new Map(transformations.map((item) => [item.id, item]));
+
+const RUN_STAGE_LABELS: Record<string, string> = {
+  queued: 'Đang chờ xử lý',
+  retrying: 'Đang chờ thử lại',
+  initializing: 'Đang khởi tạo',
+  retrieving: 'Đang tìm nguồn phù hợp',
+  generating: 'Đang tạo nội dung',
+  validating: 'Đang kiểm tra chất lượng',
+  correcting: 'Đang hiệu chỉnh kết quả',
+  rendering_media: 'Đang dựng nội dung đa phương tiện',
+  completed: 'Đã hoàn tất',
+  failed: 'Xử lý thất bại',
+  canceled: 'Đã hủy',
+};
+
+const runStageLabel = (stage?: string) => RUN_STAGE_LABELS[stage || 'queued'] || 'Đang xử lý';
+
+const runToOutput = (run: StudyTransformationRun): OutputItem => {
+  const type = artifactTypeToTransformation(run.artifactType);
+  const failed = run.status === 'ERROR';
+  return {
+    id: `run-${run.id}`,
+    runId: run.id,
+    type,
+    title: run.title,
+    content: failed
+      ? run.error || 'Tạo nội dung thất bại.'
+      : `${runStageLabel(run.stage)} · ${run.progress}%`,
+    createdAt: run.createdAt,
+    persisted: true,
+    status: failed ? 'failed' : 'pending',
+    error: run.error,
+    progress: run.progress,
+    stage: runStageLabel(run.stage),
+    sources: [],
+    sourceChunks: [],
+    meta: {
+      trace_id: run.traceId,
+      quality: run.quality,
+      attempt: run.attempt,
+      max_attempts: run.maxAttempts,
+    },
+    artifact: type === 'quiz'
+      ? { kind: 'quiz', questions: [] }
+      : type === 'flashcards'
+        ? { kind: 'flashcards', cards: [] }
+        : { kind: type === 'mind_map' || type === 'canvas_board' ? 'diagram' : 'markdown' },
+  };
+};
 
 export default function Transformations() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { pushToast } = useOutletContext<AppOutletContext>();
+  const { t, language } = useI18n();
+  const tx = t.transformations;
+  const localizedSummaryLevels = useMemo(() => summaryLevels.map((level) => ({
+    ...level,
+    ...tx.summaryLevels[level.id],
+  })), [tx]);
+  const localizedTransformations = useMemo(() => transformations.map((item) => ({
+    ...item,
+    ...tx.tasks[item.id],
+    defaultPrompt: item.id === 'summary'
+      ? tx.summaryLevels.standard.prompt
+      : tx.tasks[item.id].prompt || item.defaultPrompt,
+  })), [tx]);
+  const configById = useMemo(
+    () => new Map(localizedTransformations.map((item) => [item.id, item])),
+    [localizedTransformations]
+  );
+  const localizedFamilies = useMemo(() => transformationFamilies.map((family) => ({
+    ...family,
+    ...tx.families[family.id as keyof typeof tx.families],
+  })), [tx]);
+  const localizedSummaryPrompt = (level: SummaryLevel) =>
+    localizedSummaryLevels.find((item) => item.id === level)?.prompt
+    || localizedSummaryLevels[1].prompt;
 
   const [workspaceId, setWorkspaceId] = useState(() => localStorage.getItem('currentWorkspaceId') || 'default');
+  const initialUiStateRef = useRef(
+    useTransformationsStore.getState().workspaceState[workspaceId]
+  );
+  const initialUiState = initialUiStateRef.current;
+  const saveWorkspaceState = useTransformationsStore((state) => state.saveWorkspaceState);
   const [documents, setDocuments] = useState<Document[]>([]);
   const [models, setModels] = useState<AIModel[]>([]);
-  const [selectedModel, setSelectedModel] = useState('auto');
+  const [selectedModel, setSelectedModel] = useState(initialUiState?.selectedModel || 'auto');
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
   const [taskPopoverOpen, setTaskPopoverOpen] = useState<string | null>(null);
-  const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>([]);
-  const [sourceSearch, setSourceSearch] = useState('');
-  const [manualText, setManualText] = useState('');
+  const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>(initialUiState?.selectedDocumentIds || []);
+  const [sourceSearch, setSourceSearch] = useState(initialUiState?.sourceSearch || '');
+  const [manualText, setManualText] = useState(initialUiState?.manualText || '');
   const [activeAction, setActiveAction] = useState<TransformationId>(
-    artifactTypeToTransformation(searchParams.get('tab') || 'summary')
+    artifactTypeToTransformation(searchParams.get('tab') || initialUiState?.activeAction || 'summary')
   );
-  const [summaryLevel, setSummaryLevel] = useState<SummaryLevel>('standard');
-  const [instruction, setInstruction] = useState(configById.get(activeAction)?.defaultPrompt || '');
-  const [count, setCount] = useState(8);
-  const [mockExamChoiceCount, setMockExamChoiceCount] = useState(8);
-  const [mockExamEssayCount, setMockExamEssayCount] = useState(2);
+  const [summaryLevel, setSummaryLevel] = useState<SummaryLevel>(
+    (initialUiState?.summaryLevel as SummaryLevel) || 'standard'
+  );
+  const [instruction, setInstruction] = useState(
+    initialUiState?.instruction
+    || configById.get(activeAction)?.defaultPrompt
+    || baseConfigById.get(activeAction)?.defaultPrompt
+    || ''
+  );
+  const [count, setCount] = useState(initialUiState?.count || 8);
+  const [mockExamChoiceCount, setMockExamChoiceCount] = useState(initialUiState?.mockExamChoiceCount || 8);
+  const [mockExamEssayCount, setMockExamEssayCount] = useState(initialUiState?.mockExamEssayCount || 2);
   const [outputs, setOutputs] = useState<OutputItem[]>([]);
-  const [selectedOutputId, setSelectedOutputId] = useState<string | null>(null);
+  const [selectedOutputId, setSelectedOutputId] = useState<string | null>(initialUiState?.selectedOutputId || null);
   const [studyModalOpen, setStudyModalOpen] = useState(false);
   const [loadingDocs, setLoadingDocs] = useState(false);
+  const [creatingRun, setCreatingRun] = useState(false);
   const [savingNotebookId, setSavingNotebookId] = useState<string | null>(null);
   const [deletingOutputId, setDeletingOutputId] = useState<string | null>(null);
   const [downloadingOutputId, setDownloadingOutputId] = useState<string | null>(null);
@@ -467,10 +574,20 @@ export default function Transformations() {
   const [quizSubmitted, setQuizSubmitted] = useState<Record<string, boolean>>({});
   const [revealedCards, setRevealedCards] = useState<Record<string, boolean>>({});
   const [activeFlashcardIndexes, setActiveFlashcardIndexes] = useState<Record<string, number>>({});
+  const completedRunIds = useRef(new Set<string>());
+  const reportedFailedRunIds = useRef(new Set<string>());
+  const pollingRuns = useRef(false);
+  const runsHydrated = useRef(false);
+  const hasActiveRuns = useRef(false);
+  const lastIdlePollAt = useRef(0);
+  const loadInitialDataRef = useRef<(workspaceId: string, forceRefresh?: boolean) => Promise<void>>(async () => undefined);
+  const syncTransformationRunsRef = useRef<(workspaceId: string) => Promise<void>>(async () => undefined);
+  const activeWorkspaceId = useRef(workspaceId);
+  activeWorkspaceId.current = workspaceId;
 
-  const current = configById.get(activeAction) || transformations[0];
+  const current = configById.get(activeAction) || localizedTransformations[0];
   const currentPromptTemplate = activeAction === 'summary'
-    ? summaryPrompt(summaryLevel)
+    ? localizedSummaryPrompt(summaryLevel)
     : current.defaultPrompt;
   const selectedOutput = outputs.find((item) => item.id === selectedOutputId) || outputs[0];
   const runningJobCount = outputs.filter((item) => item.status === 'pending').length;
@@ -494,7 +611,7 @@ export default function Transformations() {
     && selectableDocumentIds.every((id) => selectedDocumentIds.includes(id));
   const selectedModelLabel =
     selectedModel === 'auto'
-      ? 'Auto'
+      ? tx.autoModel
       : models.find((model) => model.id === selectedModel)?.name || selectedModel;
   const groupedModels = useMemo(
     () =>
@@ -504,19 +621,102 @@ export default function Transformations() {
       }, {}),
     [models]
   );
+  const localizedRunToOutput = (run: StudyTransformationRun): OutputItem => {
+    const output = runToOutput(run);
+    const stageKey = (run.stage || 'queued') as keyof typeof tx.stages;
+    const stage = tx.stages[stageKey] || tx.stages.processing;
+    return {
+      ...output,
+      content: run.status === 'ERROR'
+        ? run.error || tx.messages.generationFailed
+        : `${stage} · ${run.progress}%`,
+      stage,
+    };
+  };
+
+  useEffect(() => {
+    const nextDefault = activeAction === 'summary'
+      ? localizedSummaryLevels.find((item) => item.id === summaryLevel)?.prompt || localizedSummaryLevels[1].prompt
+      : configById.get(activeAction)?.defaultPrompt || '';
+    setInstruction((currentInstruction) => {
+      const knownDefaults = [
+        baseConfigById.get(activeAction)?.defaultPrompt,
+        ...summaryLevels.map((item) => item.prompt),
+        ...localizedSummaryLevels.map((item) => item.prompt),
+      ].filter(Boolean);
+      return !currentInstruction.trim() || knownDefaults.includes(currentInstruction)
+        ? nextDefault
+        : currentInstruction;
+    });
+  }, [activeAction, configById, language, localizedSummaryLevels, summaryLevel]);
 
   useEffect(() => {
     const handleWorkspaceChange = (event: Event) => {
-      const nextWorkspaceId = (event as CustomEvent<string>).detail || localStorage.getItem('currentWorkspaceId') || 'default';
+      const nextWorkspaceId = (event as CustomEvent<{ workspaceId?: string | null }>).detail?.workspaceId
+        || localStorage.getItem('currentWorkspaceId')
+        || 'default';
+      const restored = useTransformationsStore.getState().workspaceState[nextWorkspaceId];
       setWorkspaceId(nextWorkspaceId);
-      setSelectedDocumentIds([]);
+      setSelectedModel(restored?.selectedModel || 'auto');
+      setSelectedDocumentIds(restored?.selectedDocumentIds || []);
+      setSourceSearch(restored?.sourceSearch || '');
+      setManualText(restored?.manualText || '');
+      const restoredAction = artifactTypeToTransformation(restored?.activeAction || 'summary');
+      setActiveAction(restoredAction);
+      setSummaryLevel((restored?.summaryLevel as SummaryLevel) || 'standard');
+      setInstruction(
+        restored?.instruction
+        || configById.get(restoredAction)?.defaultPrompt
+        || baseConfigById.get(restoredAction)?.defaultPrompt
+        || ''
+      );
+      setCount(restored?.count || 8);
+      setMockExamChoiceCount(restored?.mockExamChoiceCount || 8);
+      setMockExamEssayCount(restored?.mockExamEssayCount || 2);
+      setSelectedOutputId(restored?.selectedOutputId || null);
     };
     window.addEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChange as EventListener);
     return () => window.removeEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChange as EventListener);
-  }, []);
+  }, [configById]);
 
   useEffect(() => {
-    void loadInitialData();
+    const snapshot: TransformationsUiSnapshot = {
+      selectedModel,
+      selectedDocumentIds,
+      sourceSearch,
+      manualText,
+      activeAction,
+      summaryLevel,
+      instruction,
+      count,
+      mockExamChoiceCount,
+      mockExamEssayCount,
+      selectedOutputId,
+    };
+    saveWorkspaceState(workspaceId, snapshot);
+  }, [
+    activeAction,
+    count,
+    instruction,
+    manualText,
+    mockExamChoiceCount,
+    mockExamEssayCount,
+    saveWorkspaceState,
+    selectedDocumentIds,
+    selectedModel,
+    selectedOutputId,
+    sourceSearch,
+    summaryLevel,
+    workspaceId,
+  ]);
+
+  useEffect(() => {
+    runsHydrated.current = false;
+    hasActiveRuns.current = false;
+    lastIdlePollAt.current = 0;
+    completedRunIds.current.clear();
+    reportedFailedRunIds.current.clear();
+    void loadInitialDataRef.current(workspaceId);
   }, [workspaceId]);
 
   useEffect(() => {
@@ -528,16 +728,19 @@ export default function Transformations() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [studyModalOpen]);
 
-  const loadInitialData = async () => {
-    setLoadingDocs(true);
-    try {
-      const [docs, quizzes, decks, artifacts, availableModels] = await Promise.all([
-        apiClient.getDocuments(workspaceId, { includeArchived: false }),
-        apiClient.listStudyQuizzes(workspaceId).catch(() => []),
-        apiClient.listStudyFlashcards(workspaceId).catch(() => []),
-        apiClient.listStudyArtifacts(workspaceId).catch(() => []),
-        apiClient.getModels().catch(() => []),
-      ]);
+  const loadInitialData = async (requestedWorkspaceId: string, forceRefresh = false) => {
+    const cacheKey = QUERY_KEYS.transformations(requestedWorkspaceId);
+    const cached = queryClient.getQueryData<TransformationsBootstrap>(cacheKey);
+
+    const hydrate = ({
+      documents: docs,
+      quizzes,
+      decks,
+      artifacts,
+      models: availableModels,
+      runs,
+    }: TransformationsBootstrap) => {
+      if (activeWorkspaceId.current !== requestedWorkspaceId) return;
 
       setDocuments(docs);
       const textModels = availableModels.filter(
@@ -560,7 +763,7 @@ export default function Transformations() {
           id: `quiz-${quiz.id}`,
           type: 'quiz',
           title: quiz.title,
-          content: `Quiz gồm ${quiz.questions.length} câu hỏi.`,
+          content: `${tx.dynamic.quizContains} ${quiz.questions.length} ${tx.dynamic.question.toLowerCase()}.`,
           createdAt: quiz.createdAt,
           persisted: true,
           notebookSaved: Boolean(quiz.meta?.notebook_saved ?? quiz.meta?.notebookSaved),
@@ -573,7 +776,7 @@ export default function Transformations() {
           id: `flashcards-${deck.id}`,
           type: 'flashcards',
           title: deck.title,
-          content: `Bộ flashcard gồm ${deck.cards.length} thẻ.`,
+          content: `${tx.dynamic.deckContains} ${deck.cards.length} ${tx.dynamic.card.toLowerCase()}.`,
           createdAt: deck.createdAt,
           persisted: true,
           notebookSaved: Boolean(deck.meta?.notebook_saved ?? deck.meta?.notebookSaved),
@@ -585,14 +788,112 @@ export default function Transformations() {
         ...artifacts.map(artifactToOutput),
       ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-      setOutputs(persistedOutputs);
-      setSelectedOutputId((prev) => prev || persistedOutputs[0]?.id || null);
+      const activeRuns = runs.filter((run) =>
+        run.status === 'QUEUED' || run.status === 'RUNNING' || run.status === 'RETRYING' || run.status === 'ERROR'
+      );
+      hasActiveRuns.current = runs.some((run) =>
+        run.status === 'QUEUED' || run.status === 'RUNNING' || run.status === 'RETRYING'
+      );
+      runs.filter((run) => run.status === 'DONE').forEach((run) => completedRunIds.current.add(run.id));
+      runs.filter((run) => run.status === 'ERROR').forEach((run) => reportedFailedRunIds.current.add(run.id));
+      runsHydrated.current = true;
+      const combinedOutputs = [
+        ...activeRuns.map(localizedRunToOutput),
+        ...persistedOutputs,
+      ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      setOutputs(combinedOutputs);
+      const requestedRunId = searchParams.get('run');
+      const requestedRun = requestedRunId ? runs.find((run) => run.id === requestedRunId) : undefined;
+      let requestedOutputId: string | null = null;
+      if (requestedRun?.status === 'DONE' && requestedRun.result?.output_id) {
+        const prefix = requestedRun.result.kind === 'quiz'
+          ? 'quiz'
+          : requestedRun.result.kind === 'flashcards'
+            ? 'flashcards'
+            : 'artifact';
+        requestedOutputId = `${prefix}-${requestedRun.result.output_id}`;
+      } else if (requestedRun) {
+        requestedOutputId = `run-${requestedRun.id}`;
+      }
+      const resolvedOutputId = requestedOutputId && combinedOutputs.some((item) => item.id === requestedOutputId)
+        ? requestedOutputId
+        : null;
+      setSelectedOutputId((prev) => resolvedOutputId || prev || persistedOutputs[0]?.id || null);
+      if (resolvedOutputId && requestedRun?.status === 'DONE') setStudyModalOpen(true);
+    };
+
+    if (cached) {
+      hydrate(cached);
+      setLoadingDocs(forceRefresh);
+    } else {
+      setLoadingDocs(true);
+    }
+
+    try {
+      if (forceRefresh) {
+        await queryClient.invalidateQueries({ queryKey: cacheKey, exact: true });
+      }
+      const data = await queryClient.fetchQuery<TransformationsBootstrap>({
+        queryKey: cacheKey,
+        staleTime: forceRefresh ? 0 : 60_000,
+        queryFn: async () => {
+          const results = await Promise.allSettled([
+            queryClient.fetchQuery({
+              queryKey: QUERY_KEYS.documents(requestedWorkspaceId, false),
+              queryFn: () => apiClient.getDocuments(requestedWorkspaceId, { includeArchived: false }),
+              staleTime: 60_000,
+            }),
+            apiClient.listStudyQuizzes(requestedWorkspaceId),
+            apiClient.listStudyFlashcards(requestedWorkspaceId),
+            apiClient.listStudyArtifacts(requestedWorkspaceId),
+            queryClient.fetchQuery({
+              queryKey: QUERY_KEYS.models(),
+              queryFn: () => apiClient.getModels(),
+              staleTime: 5 * 60_000,
+            }),
+            apiClient.listStudyTransformationRuns(requestedWorkspaceId, { limit: 30 }),
+          ]);
+
+          const previous = queryClient.getQueryData<TransformationsBootstrap>(cacheKey);
+          const failedSections: string[] = [];
+          const resolveSection = <T,>(
+            result: PromiseSettledResult<T>,
+            fallback: T,
+            section: string,
+          ): T => {
+            if (result.status === 'fulfilled') return result.value;
+            failedSections.push(section);
+            return fallback;
+          };
+
+          const documents = resolveSection(results[0], previous?.documents ?? [], 'documents');
+          const quizzes = resolveSection(results[1], previous?.quizzes ?? [], 'quizzes');
+          const decks = resolveSection(results[2], previous?.decks ?? [], 'flashcards');
+          const artifacts = resolveSection(results[3], previous?.artifacts ?? [], 'artifacts');
+          const models = resolveSection(results[4], previous?.models ?? [], 'models');
+          const runs = resolveSection(results[5], previous?.runs ?? [], 'runs');
+
+          if (failedSections.length > 0) {
+            pushToast({
+              type: 'error',
+              message: `${tx.messages.partialLoadFailed} (${failedSections.join(', ')})`,
+            });
+          }
+          return { documents, quizzes, decks, artifacts, models, runs };
+        },
+      });
+      hydrate(data);
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : 'Không thể tải dữ liệu học tập' });
+      if (activeWorkspaceId.current === requestedWorkspaceId) {
+        runsHydrated.current = true;
+        pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.loadFailed });
+      }
     } finally {
-      setLoadingDocs(false);
+      if (activeWorkspaceId.current === requestedWorkspaceId) setLoadingDocs(false);
     }
   };
+  loadInitialDataRef.current = loadInitialData;
 
   const artifactToOutput = (artifact: StudyArtifact): OutputItem => {
     const type = artifactTypeToTransformation(artifact.artifactType);
@@ -614,17 +915,140 @@ export default function Transformations() {
     };
   };
 
+  const syncTransformationRuns = async (requestedWorkspaceId: string) => {
+    const runs = await apiClient.listStudyTransformationRuns(requestedWorkspaceId, { limit: 30 });
+    if (activeWorkspaceId.current !== requestedWorkspaceId) return;
+    const cacheKey = QUERY_KEYS.transformations(requestedWorkspaceId);
+    queryClient.setQueryData<TransformationsBootstrap>(cacheKey, (previous) =>
+      previous ? { ...previous, runs } : previous
+    );
+    const newCompletedRuns = runs.filter(
+      (run) => run.status === 'DONE' && !completedRunIds.current.has(run.id)
+    );
+    const newFailedRuns = runs.filter(
+      (run) => run.status === 'ERROR' && !reportedFailedRunIds.current.has(run.id)
+    );
+    hasActiveRuns.current = runs.some((run) =>
+      run.status === 'QUEUED' || run.status === 'RUNNING' || run.status === 'RETRYING'
+    );
+    let refreshedOutputs: OutputItem[] | null = null;
+    if (newCompletedRuns.length > 0) {
+      const [quizzes, decks, artifacts] = await Promise.all([
+        apiClient.listStudyQuizzes(requestedWorkspaceId),
+        apiClient.listStudyFlashcards(requestedWorkspaceId),
+        apiClient.listStudyArtifacts(requestedWorkspaceId),
+      ]);
+      if (activeWorkspaceId.current !== requestedWorkspaceId) return;
+      queryClient.setQueryData<TransformationsBootstrap>(cacheKey, (previous) =>
+        previous ? { ...previous, quizzes, decks, artifacts, runs } : previous
+      );
+      refreshedOutputs = [
+        ...quizzes.map((quiz): OutputItem => ({
+          id: `quiz-${quiz.id}`,
+          type: 'quiz',
+          title: quiz.title,
+          content: `${tx.dynamic.quizContains} ${quiz.questions.length} ${tx.dynamic.question.toLowerCase()}.`,
+          createdAt: quiz.createdAt,
+          persisted: true,
+          notebookSaved: Boolean(quiz.meta?.notebook_saved ?? quiz.meta?.notebookSaved),
+          sources: quiz.documentIds,
+          sourceChunks: quiz.sourceChunks,
+          meta: quiz.meta,
+          artifact: { kind: 'quiz', quizId: quiz.id, questions: quiz.questions },
+        })),
+        ...decks.map((deck): OutputItem => ({
+          id: `flashcards-${deck.id}`,
+          type: 'flashcards',
+          title: deck.title,
+          content: `${tx.dynamic.deckContains} ${deck.cards.length} ${tx.dynamic.card.toLowerCase()}.`,
+          createdAt: deck.createdAt,
+          persisted: true,
+          notebookSaved: Boolean(deck.meta?.notebook_saved ?? deck.meta?.notebookSaved),
+          sources: deck.documentIds,
+          sourceChunks: deck.sourceChunks,
+          meta: deck.meta,
+          artifact: { kind: 'flashcards', deckId: deck.id, cards: deck.cards },
+        })),
+        ...artifacts.map(artifactToOutput),
+      ];
+    }
+
+    runs.filter((run) => run.status === 'DONE').forEach((run) => completedRunIds.current.add(run.id));
+    newFailedRuns.forEach((run) => reportedFailedRunIds.current.add(run.id));
+    const runOutputs = runs
+      .filter((run) => run.status === 'QUEUED' || run.status === 'RUNNING' || run.status === 'RETRYING' || run.status === 'ERROR')
+      .map(localizedRunToOutput);
+    setOutputs((previous) => {
+      const persisted = refreshedOutputs || previous.filter((item) => !item.runId);
+      return [...runOutputs, ...persisted]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    });
+    if (newCompletedRuns.length === 1) {
+      pushToast({ type: 'success', message: `${newCompletedRuns[0].title} ${tx.messages.resultReady}` });
+    } else if (newCompletedRuns.length > 1) {
+      pushToast({ type: 'success', message: `${newCompletedRuns.length} ${tx.messages.resultsReady}` });
+    }
+    if (newFailedRuns.length > 0) {
+      pushToast({
+        type: 'error',
+        message: newFailedRuns.length === 1
+          ? newFailedRuns[0].error || `${newFailedRuns[0].title} ${tx.dynamic.failedProcessing}`
+          : `${newFailedRuns.length} ${tx.messages.tasksFailed}`,
+      });
+    }
+
+    const requestedRunId = searchParams.get('run');
+    const requestedCompletedRun = requestedRunId
+      ? newCompletedRuns.find((run) => run.id === requestedRunId)
+      : undefined;
+    if (requestedCompletedRun?.result?.output_id) {
+      const prefix = requestedCompletedRun.result.kind === 'quiz'
+        ? 'quiz'
+        : requestedCompletedRun.result.kind === 'flashcards'
+          ? 'flashcards'
+          : 'artifact';
+      setSelectedOutputId(`${prefix}-${requestedCompletedRun.result.output_id}`);
+      setStudyModalOpen(true);
+    }
+  };
+  syncTransformationRunsRef.current = syncTransformationRuns;
+
+  useEffect(() => {
+    let disposed = false;
+    const requestedWorkspaceId = workspaceId;
+    const poll = async () => {
+      if (!runsHydrated.current || pollingRuns.current || document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (!hasActiveRuns.current && now - lastIdlePollAt.current < 15_000) return;
+      if (!hasActiveRuns.current) lastIdlePollAt.current = now;
+      pollingRuns.current = true;
+      try {
+        if (!disposed) await syncTransformationRunsRef.current(requestedWorkspaceId);
+      } catch {
+        // Keep the last durable state visible during transient network failures.
+      } finally {
+        pollingRuns.current = false;
+      }
+    };
+    void poll();
+    const interval = window.setInterval(() => void poll(), 2000);
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+    };
+  }, [workspaceId]);
+
   const selectTask = (id: TransformationId) => {
-    const next = configById.get(id) || transformations[0];
+    const next = configById.get(id) || localizedTransformations[0];
     setActiveAction(id);
-    setInstruction(id === 'summary' ? summaryPrompt(summaryLevel) : next.defaultPrompt);
+    setInstruction(id === 'summary' ? localizedSummaryPrompt(summaryLevel) : next.defaultPrompt);
     setSearchParams({ tab: id });
     if (next.requiresCount) setCount(id === 'flashcards' ? 12 : 8);
   };
 
   const toggleDocument = (doc: Document) => {
     if (!isReadyDocument(doc)) {
-      pushToast({ type: 'info', message: 'Học liệu này chưa xử lý xong nên chưa dùng để tạo nội dung được.' });
+      pushToast({ type: 'info', message: tx.messages.sourceNotReady });
       return;
     }
     setSelectedDocumentIds((prev) =>
@@ -640,36 +1064,7 @@ export default function Transformations() {
     setSelectedDocumentIds([]);
   };
 
-  const buildInstruction = (config: TransformationConfig) => {
-    const sourceList = selectedDocuments.map((doc) => `- ${documentTitle(doc)}`).join('\n') || '- Nội dung thủ công';
-    const examRequirements = config.id === 'mock_exam'
-      ? [
-          '',
-          'Cấu trúc đề thi bắt buộc:',
-          `- ## Phần I - Trắc nghiệm: đúng ${mockExamChoiceCount} câu, mỗi câu có đúng 4 lựa chọn A-D.`,
-          `- ## Phần II - Tự luận: đúng ${mockExamEssayCount} câu có thang điểm hoặc rubric chấm.`,
-          `- Tổng cộng đúng ${mockExamChoiceCount + mockExamEssayCount} câu; đánh số liên tục từ Câu 1.`,
-        ]
-      : [];
-    return [
-      instruction.trim() || currentPromptTemplate,
-      ...examRequirements,
-      '',
-      `Định dạng mong muốn: ${config.outputFormat}.`,
-      'Yêu cầu chất lượng:',
-      '- Viết bằng tiếng Việt rõ ràng, dễ học.',
-      '- Không bịa thông tin ngoài nguồn.',
-      '- Nếu thiếu dữ liệu, nêu rõ phần còn thiếu.',
-      '',
-      `Nguồn đang dùng:\n${sourceList}`,
-    ].join('\n');
-  };
-
-  const completeBackgroundJob = (jobId: string, item: OutputItem) => {
-    setOutputs((previous) => previous.map((output) => (
-      output.id === jobId ? { ...item, status: 'completed' } : output
-    )));
-  };
+  const buildInstruction = () => instruction.trim() || currentPromptTemplate;
 
   const failBackgroundJob = (jobId: string, message: string) => {
     setOutputs((previous) => previous.map((output) => (
@@ -680,6 +1075,7 @@ export default function Transformations() {
   };
 
   const runTransformation = async () => {
+    if (creatingRun) return;
     const jobType = activeAction;
     const jobConfig = current;
     const jobCount = count;
@@ -692,28 +1088,31 @@ export default function Transformations() {
     if (requestedModel && !requestedModelConfig?.available) {
       pushToast({
         type: 'error',
-        message: 'Mô hình đã chọn hiện không khả dụng. Hãy chọn model khác hoặc dùng Tự động.',
+        message: tx.messages.modelUnavailable,
       });
       return;
     }
     if (!sourceText && readyDocumentIds.length === 0) {
-      pushToast({ type: 'error', message: 'Chọn học liệu hoặc dán nội dung thủ công trước khi tạo.' });
+      pushToast({ type: 'error', message: tx.messages.sourceRequired });
       return;
     }
     if (jobType === 'compare_sources' && readyDocumentIds.length + (sourceText ? 1 : 0) < 2) {
-      pushToast({ type: 'error', message: 'Tác vụ So sánh nguồn cần ít nhất hai học liệu hoặc một học liệu kèm nội dung thủ công.' });
+      pushToast({ type: 'error', message: tx.messages.compareNeedsTwo });
       return;
     }
 
-    const instructionSnapshot = buildInstruction(jobConfig);
-    const jobId = `job-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    const instructionSnapshot = buildInstruction();
+    const idempotencyKey = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `study-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    const jobId = `optimistic-${idempotencyKey}`;
     const jobStartedAt = new Date().toISOString();
     const modelLabel = requestedModelConfig?.name || (requestedModel ? requestedModel : 'Auto');
     const pendingOutput: OutputItem = {
       id: jobId,
       type: jobType,
-      title: `${jobConfig.shortTitle} đang tạo`,
-      content: `Đang xử lý bằng ${modelLabel}...`,
+      title: `${jobConfig.shortTitle} ${tx.dynamic.creating}`,
+      content: `${tx.messages.processingWith} ${modelLabel}...`,
       createdAt: jobStartedAt,
       persisted: false,
       status: 'pending',
@@ -724,62 +1123,9 @@ export default function Transformations() {
     };
     setOutputs((previous) => [pendingOutput, ...previous]);
 
+    setCreatingRun(true);
     try {
-      if (jobType === 'quiz') {
-        const quiz = await apiClient.createStudyQuiz({
-          workspaceId: jobWorkspaceId,
-          title: `Quiz - ${new Date().toLocaleDateString('vi-VN')}`,
-          sourceText: sourceText || undefined,
-          instruction: instructionSnapshot,
-          count: jobCount,
-          documentIds: readyDocumentIds.length ? readyDocumentIds : undefined,
-          model: requestedModel,
-        });
-        completeBackgroundJob(jobId, {
-          id: `quiz-${quiz.id}`,
-          type: 'quiz',
-          title: quiz.title,
-          content: `Quiz gồm ${quiz.questions.length} câu hỏi.`,
-          createdAt: quiz.createdAt,
-          persisted: true,
-          notebookSaved: Boolean(quiz.meta?.notebook_saved ?? quiz.meta?.notebookSaved),
-          sources: quiz.documentIds,
-          sourceChunks: quiz.sourceChunks,
-          meta: quiz.meta,
-          artifact: { kind: 'quiz', quizId: quiz.id, questions: quiz.questions },
-        });
-        pushToast({ type: 'success', message: 'Quiz đã tạo xong và được lưu vào DB.' });
-        return;
-      }
-
-      if (jobType === 'flashcards') {
-        const deck = await apiClient.createStudyFlashcards({
-          workspaceId: jobWorkspaceId,
-          title: `Flashcard - ${new Date().toLocaleDateString('vi-VN')}`,
-          sourceText: sourceText || undefined,
-          instruction: instructionSnapshot,
-          count: jobCount,
-          documentIds: readyDocumentIds.length ? readyDocumentIds : undefined,
-          model: requestedModel,
-        });
-        completeBackgroundJob(jobId, {
-          id: `flashcards-${deck.id}`,
-          type: 'flashcards',
-          title: deck.title,
-          content: `Bộ flashcard gồm ${deck.cards.length} thẻ.`,
-          createdAt: deck.createdAt,
-          persisted: true,
-          notebookSaved: Boolean(deck.meta?.notebook_saved ?? deck.meta?.notebookSaved),
-          sources: deck.documentIds,
-          sourceChunks: deck.sourceChunks,
-          meta: deck.meta,
-          artifact: { kind: 'flashcards', deckId: deck.id, cards: deck.cards },
-        });
-        pushToast({ type: 'success', message: 'Flashcard đã tạo xong và được lưu vào DB.' });
-        return;
-      }
-
-      const artifact = await apiClient.generateStudyArtifact({
+      const run = await apiClient.createStudyTransformationRun({
         workspaceId: jobWorkspaceId,
         artifactType: jobType,
         title: `${jobConfig.shortTitle} - ${new Date().toLocaleDateString('vi-VN')}`,
@@ -787,13 +1133,23 @@ export default function Transformations() {
         sourceText: sourceText || undefined,
         documentIds: readyDocumentIds.length ? readyDocumentIds : undefined,
         model: requestedModel,
+        count: jobType === 'mock_exam' ? mockExamChoiceCount + mockExamEssayCount : jobCount,
+        outputLanguage: language,
+        multipleChoiceCount: jobType === 'mock_exam' ? mockExamChoiceCount : undefined,
+        essayCount: jobType === 'mock_exam' ? mockExamEssayCount : undefined,
+        summaryLevel: jobType === 'summary' ? summaryLevel : undefined,
+        idempotencyKey,
       });
-      completeBackgroundJob(jobId, artifactToOutput(artifact));
-      pushToast({ type: 'success', message: `${jobConfig.shortTitle} đã tạo xong.` });
+      setOutputs((previous) => previous.map((output) => (
+        output.id === jobId ? localizedRunToOutput(run) : output
+      )));
+      pushToast({ type: 'success', message: `${jobConfig.shortTitle} ${tx.messages.queued}` });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Tạo nội dung thất bại';
+      const message = error instanceof Error ? error.message : tx.messages.generationFailed;
       failBackgroundJob(jobId, message);
       pushToast({ type: 'error', message });
+    } finally {
+      setCreatingRun(false);
     }
   };
 
@@ -802,14 +1158,14 @@ export default function Transformations() {
       return item.artifact.questions
         .map(
           (question, index) =>
-            `## Câu ${index + 1}. ${question.question}\n\n` +
-            `**Đáp án:** ${question.options[question.correctIndex] || ''}\n\n${question.explanation || ''}`
+            `## ${tx.dynamic.question} ${index + 1}. ${question.question}\n\n` +
+            `**${tx.practice.answer}:** ${question.options[question.correctIndex] || ''}\n\n${question.explanation || ''}`
         )
         .join('\n\n');
     }
     if (item.artifact.kind === 'flashcards') {
       return item.artifact.cards
-        .map((card, index) => `## Thẻ ${index + 1}. ${card.front}\n\n${card.back}`)
+        .map((card, index) => `## ${tx.dynamic.card} ${index + 1}. ${card.front}\n\n${card.back}`)
         .join('\n\n');
     }
     return item.content;
@@ -824,7 +1180,7 @@ export default function Transformations() {
           ? { outputKind: 'flashcards' as const, outputId: item.artifact.deckId }
           : { outputKind: 'artifact' as const, outputId: item.artifact.artifactId };
     if (!identity.outputId) {
-      pushToast({ type: 'error', message: 'Kết quả chưa được lưu nên chưa thể ghi vào Sổ tay.' });
+      pushToast({ type: 'error', message: tx.messages.notebookRequiresSaved });
       return;
     }
     setSavingNotebookId(item.id);
@@ -837,12 +1193,15 @@ export default function Transformations() {
         content: notebookContent(item),
       });
       setOutputs((prev) => prev.map((old) => (old.id === item.id ? { ...old, notebookSaved: true } : old)));
+      void queryClient.invalidateQueries({ queryKey: ['memory', 'facts', workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: ['memory', 'graph', workspaceId] });
+      void queryClient.invalidateQueries({ queryKey: ['memory', 'stats', workspaceId] });
       pushToast({
         type: result.alreadySaved ? 'info' : 'success',
-        message: result.alreadySaved ? 'Kết quả này đã có trong Sổ tay học tập.' : 'Đã ghi vào Sổ tay học tập.',
+        message: result.alreadySaved ? tx.messages.notebookExists : tx.messages.notebookSaved,
       });
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : 'Không thể lưu vào sổ tay' });
+      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.notebookFailed });
     } finally {
       setSavingNotebookId(null);
     }
@@ -852,7 +1211,13 @@ export default function Transformations() {
     if (deletingOutputId) return;
     setDeletingOutputId(item.id);
     try {
-      if (item.artifact.kind === 'markdown' || item.artifact.kind === 'diagram') {
+      if (item.runId) {
+        if (item.status === 'pending') {
+          await apiClient.cancelStudyTransformationRun(item.runId);
+        } else {
+          await apiClient.deleteStudyTransformationRun(item.runId);
+        }
+      } else if (item.artifact.kind === 'markdown' || item.artifact.kind === 'diagram') {
         const artifactId = item.artifact.artifactId;
         if (artifactId) await apiClient.deleteStudyArtifact(artifactId);
       } else if (item.artifact.kind === 'quiz' && item.artifact.quizId) {
@@ -865,11 +1230,27 @@ export default function Transformations() {
       setStudyModalOpen(false);
       setPendingDelete(null);
       setDeletePopoverId(null);
-      pushToast({ type: 'success', message: 'Đã xóa kết quả.' });
+      pushToast({ type: 'success', message: tx.messages.deleted });
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : 'Không thể xóa kết quả' });
+      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.deleteFailed });
     } finally {
       setDeletingOutputId(null);
+    }
+  };
+
+  const retryTransformation = async (item: OutputItem) => {
+    if (!item.runId || creatingRun) return;
+    setCreatingRun(true);
+    try {
+      const run = await apiClient.retryStudyTransformationRun(item.runId);
+      setOutputs((previous) => previous.map((output) => (
+        output.id === item.id ? localizedRunToOutput(run) : output
+      )));
+      pushToast({ type: 'success', message: tx.messages.retryQueued });
+    } catch (error) {
+      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.retryFailed });
+    } finally {
+      setCreatingRun(false);
     }
   };
 
@@ -905,9 +1286,9 @@ export default function Transformations() {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      pushToast({ type: 'success', message: 'Đã tải kết quả học tập.' });
+      pushToast({ type: 'success', message: tx.messages.downloaded });
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : 'Không thể tải kết quả' });
+      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.downloadFailed });
     } finally {
       setDownloadingOutputId(null);
     }
@@ -931,8 +1312,8 @@ export default function Transformations() {
         pushToast({
           type: 'error',
           message: error instanceof Error
-            ? `Đã chấm trên thiết bị nhưng chưa lưu được điểm: ${error.message}`
-            : 'Đã chấm trên thiết bị nhưng chưa lưu được điểm.',
+            ? `${tx.dynamic.scoringNotSaved}: ${error.message}`
+            : tx.dynamic.scoringNotSaved,
         });
       }
     }
@@ -953,7 +1334,7 @@ export default function Transformations() {
         )
       );
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : 'Không thể cập nhật flashcard.' });
+      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.flashcardUpdateFailed });
     } finally {
       setUpdatingCardKey(null);
     }
@@ -971,9 +1352,9 @@ export default function Transformations() {
             : old
         )
       );
-      pushToast({ type: 'success', message: 'Đã đặt lại tiến độ flashcard.' });
+      pushToast({ type: 'success', message: tx.messages.flashcardReset });
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : 'Không thể đặt lại flashcard.' });
+      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.flashcardResetFailed });
     } finally {
       setResettingDeckId(null);
     }
@@ -988,9 +1369,11 @@ export default function Transformations() {
         <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold">Bài làm</p>
+              <p className="text-sm font-semibold">{tx.practice.quizWork}</p>
               <p className="text-xs text-muted-foreground">
-                {submitted ? `Kết quả: ${quizScore(item, questions)}/${questions.length}` : `Đã trả lời ${answeredCount}/${questions.length} câu`}
+                {submitted
+                  ? `${tx.practice.result}: ${quizScore(item, questions)}/${questions.length}`
+                  : `${tx.practice.answered} ${answeredCount}/${questions.length} ${tx.practice.questions}`}
               </p>
             </div>
             {submitted && (
@@ -1003,7 +1386,7 @@ export default function Transformations() {
                 className="flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium hover:bg-muted"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Làm lại
+                {tx.practice.retryQuiz}
               </button>
             )}
           </div>
@@ -1016,7 +1399,7 @@ export default function Transformations() {
         {questions.map((question, index) => (
           <div key={question.id || index} className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-semibold">Câu {index + 1}. {question.question}</p>
+              <p className="text-sm font-semibold">{tx.dynamic.question} {index + 1}. {question.question}</p>
               <div className="flex shrink-0 items-center gap-1.5">
                 {question.skill && <span className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">{question.skill}</span>}
                 <span className={`rounded-full px-2 py-1 text-xs font-semibold ${
@@ -1026,7 +1409,7 @@ export default function Transformations() {
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
                       : 'bg-amber-500/10 text-amber-600 dark:text-amber-300'
                 }`}>
-                  {question.difficulty === 'hard' ? 'Khó' : question.difficulty === 'easy' ? 'Dễ' : 'Vừa'}
+                  {question.difficulty === 'hard' ? tx.practice.hard : question.difficulty === 'easy' ? tx.practice.easy : tx.practice.medium}
                 </span>
               </div>
             </div>
@@ -1066,7 +1449,7 @@ export default function Transformations() {
             {submitted && question.explanation && (
               <div className="mt-3 rounded-lg bg-muted/70 p-3 text-xs leading-relaxed text-muted-foreground">
                 <p>{question.explanation}</p>
-                {question.sourceHint && <p className="mt-2 border-t border-border pt-2">Nguồn gợi ý: {question.sourceHint}</p>}
+                {question.sourceHint && <p className="mt-2 border-t border-border pt-2">{tx.practice.sourceHint}: {question.sourceHint}</p>}
               </div>
             )}
           </div>
@@ -1078,7 +1461,9 @@ export default function Transformations() {
             disabled={answeredCount !== questions.length}
             className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {answeredCount === questions.length ? 'Nộp bài' : `Còn ${questions.length - answeredCount} câu chưa trả lời`}
+            {answeredCount === questions.length
+              ? tx.practice.submit
+              : `${tx.practice.unansweredPrefix} ${questions.length - answeredCount} ${tx.practice.unansweredSuffix}`.trim()}
           </button>
         )}
       </div>
@@ -1090,7 +1475,7 @@ export default function Transformations() {
     const reviewCount = cards.filter((card) => card.status === 'review').length;
     const activeIndex = Math.min(activeFlashcardIndexes[item.id] || 0, Math.max(0, cards.length - 1));
     const card = cards[activeIndex];
-    if (!card) return <p className="text-sm text-muted-foreground">Bộ thẻ chưa có nội dung.</p>;
+    if (!card) return <p className="text-sm text-muted-foreground">{tx.practice.emptyCards}</p>;
     const key = `${item.id}-${card.id || activeIndex}`;
     const revealed = Boolean(revealedCards[key]);
     const setActiveIndex = (next: number) => {
@@ -1101,8 +1486,8 @@ export default function Transformations() {
       <section className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold">Tiến độ bộ thẻ</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">{knownCount} đã nhớ · {reviewCount} cần ôn · {cards.length - knownCount - reviewCount} chưa học</p>
+            <p className="text-sm font-semibold">{tx.practice.deckProgress}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{knownCount} {tx.practice.known} · {reviewCount} {tx.practice.review} · {cards.length - knownCount - reviewCount} {tx.practice.unseen}</p>
           </div>
           <span className="text-sm font-semibold text-primary">{Math.round((knownCount / Math.max(1, cards.length)) * 100)}%</span>
         </div>
@@ -1112,10 +1497,10 @@ export default function Transformations() {
       </section>
       <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">Thẻ {activeIndex + 1}/{cards.length}</span>
+              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">{tx.practice.card} {activeIndex + 1}/{cards.length}</span>
               <div className="text-right text-xs text-muted-foreground">
-                {card.status && <p>{card.status === 'known' ? 'Đã nhớ' : 'Cần ôn'}</p>}
-                {card.nextReviewAt && <p className="mt-0.5">Ôn lại: {new Date(card.nextReviewAt).toLocaleDateString('vi-VN')}</p>}
+                {card.status && <p>{card.status === 'known' ? tx.practice.remembered : tx.practice.needReview}</p>}
+                {card.nextReviewAt && <p className="mt-0.5">{tx.practice.nextReview}: {new Date(card.nextReviewAt).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}</p>}
               </div>
         </div>
             <button
@@ -1123,10 +1508,10 @@ export default function Transformations() {
               onClick={() => setRevealedCards((prev) => ({ ...prev, [key]: !prev[key] }))}
               className="flex min-h-[290px] w-full flex-col items-center justify-center bg-gradient-to-b from-background to-muted/20 px-8 py-10 text-center transition hover:bg-muted/30"
             >
-              <span className="mb-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{revealed ? 'Đáp án' : 'Câu hỏi'}</span>
+              <span className="mb-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{revealed ? tx.practice.answer : tx.practice.question}</span>
               <p className="max-w-2xl whitespace-pre-line text-lg font-semibold leading-relaxed">{revealed ? card.back : card.front}</p>
-              {revealed && card.source && <p className="mt-5 text-xs text-muted-foreground">Nguồn: {card.source}</p>}
-              <p className="mt-6 text-xs text-muted-foreground">{revealed ? 'Bấm để xem lại câu hỏi' : 'Bấm để lật thẻ'}</p>
+              {revealed && card.source && <p className="mt-5 text-xs text-muted-foreground">{tx.dynamic.source}: {card.source}</p>}
+              <p className="mt-6 text-xs text-muted-foreground">{revealed ? tx.practice.clickForQuestion : tx.practice.clickToReveal}</p>
             </button>
             <div className="grid grid-cols-2 gap-2 border-t border-border p-4">
               <button
@@ -1135,7 +1520,7 @@ export default function Transformations() {
                 disabled={Boolean(updatingCardKey)}
                 className="rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-50"
               >
-                Cần ôn
+                {tx.practice.needReview}
               </button>
               <button
                 type="button"
@@ -1143,7 +1528,7 @@ export default function Transformations() {
                 disabled={Boolean(updatingCardKey)}
                 className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
               >
-                Đã nhớ
+                {tx.practice.remembered}
               </button>
             </div>
       </section>
@@ -1155,7 +1540,7 @@ export default function Transformations() {
           className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-40"
         >
           <ChevronDown className="h-4 w-4 rotate-90" />
-          Trước
+          {tx.practice.previous}
         </button>
         <div className="flex max-w-[55%] gap-1 overflow-hidden">
           {cards.map((_, index) => (
@@ -1164,7 +1549,7 @@ export default function Transformations() {
               type="button"
               onClick={() => setActiveIndex(index)}
               className={`h-2 rounded-full transition-all ${index === activeIndex ? 'w-7 bg-primary' : 'w-2 bg-muted-foreground/25 hover:bg-muted-foreground/50'}`}
-              aria-label={`Mở thẻ ${index + 1}`}
+              aria-label={`${tx.dynamic.openCard} ${index + 1}`}
             />
           ))}
         </div>
@@ -1174,7 +1559,7 @@ export default function Transformations() {
           disabled={activeIndex === cards.length - 1}
           className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted disabled:opacity-40"
         >
-          Sau
+          {tx.practice.next}
           <ChevronDown className="h-4 w-4 -rotate-90" />
         </button>
       </div>
@@ -1182,7 +1567,7 @@ export default function Transformations() {
     );
   };
 
-  const saveArtifactProgress = async (item: OutputItem, progress: Record<string, any>) => {
+  const saveArtifactProgress = async (item: OutputItem, progress: Record<string, unknown>) => {
     if (item.artifact.kind !== 'markdown' && item.artifact.kind !== 'diagram') return;
     if (!item.artifact.artifactId) return;
     try {
@@ -1190,9 +1575,9 @@ export default function Transformations() {
       setOutputs((current) => current.map((output) => output.id === item.id
         ? { ...output, meta: updated.meta }
         : output));
-      pushToast({ type: 'success', message: 'Đã lưu tiến độ học.' });
+      pushToast({ type: 'success', message: tx.messages.progressSaved });
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : 'Không thể lưu tiến độ học.' });
+      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.progressSaveFailed });
       throw error;
     }
   };
@@ -1233,8 +1618,8 @@ export default function Transformations() {
           onClick={() => void resetFlashcards(item)}
           disabled={resettingDeckId === item.id}
           className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
-          title="Đặt lại tiến độ flashcard"
-          aria-label="Đặt lại tiến độ flashcard"
+          title={tx.dynamic.resetFlashcards}
+          aria-label={tx.dynamic.resetFlashcards}
         >
           <RefreshCw className={`h-4 w-4 ${resettingDeckId === item.id ? 'animate-spin' : ''}`} />
         </button>
@@ -1244,8 +1629,8 @@ export default function Transformations() {
         onClick={() => saveToNotebook(item)}
         disabled={savingNotebookId === item.id || item.notebookSaved}
         className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
-        title="Ghi vào Sổ tay học tập"
-        aria-label="Ghi vào Sổ tay học tập"
+        title={tx.saveNotebook}
+        aria-label={tx.saveNotebook}
       >
         {savingNotebookId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <NotebookPen className="h-4 w-4" />}
       </button>
@@ -1254,8 +1639,8 @@ export default function Transformations() {
         onClick={() => void downloadOutput(item)}
         disabled={downloadingOutputId === item.id || item.status === 'pending'}
         className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
-        title="Tải về"
-        aria-label="Tải kết quả"
+        title={tx.downloadResult}
+        aria-label={tx.downloadResult}
       >
         {downloadingOutputId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
       </button>
@@ -1264,8 +1649,8 @@ export default function Transformations() {
         onClick={() => setPendingDelete(item)}
         disabled={deletingOutputId === item.id}
         className="rounded-lg border border-border p-1.5 text-red-500 hover:bg-red-500/10 disabled:opacity-50"
-        title="Xóa"
-        aria-label="Xóa kết quả"
+        title={tx.deleteResult}
+        aria-label={tx.deleteResult}
       >
         {deletingOutputId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
       </button>
@@ -1276,18 +1661,17 @@ export default function Transformations() {
     <div className="flex h-[calc(100vh-5rem)] min-h-0 flex-col overflow-hidden">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Xưởng học tập</h1>
-          <p className="text-xs text-muted-foreground">
-            Tạo ghi chú, bài luyện tập, mind map và kế hoạch học từ Kho học liệu.
-          </p>
+          <h1 className="text-xl font-bold tracking-tight">{tx.title}</h1>
+          <p className="text-xs text-muted-foreground">{tx.subtitle}</p>
         </div>
         <button
           type="button"
           onClick={runTransformation}
-          className="inline-flex min-w-[132px] items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+          disabled={creatingRun}
+          className="inline-flex min-w-[132px] items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <Sparkles className="h-4 w-4" />
-          {`Tạo ${current.shortTitle}`}
+          {creatingRun ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {`${tx.create} ${current.shortTitle}`}
           {runningJobCount > 0 && (
             <span className="rounded-full bg-primary-foreground/20 px-1.5 py-0.5 text-xs tabular-nums">
               {runningJobCount}
@@ -1301,15 +1685,15 @@ export default function Transformations() {
           <div className="border-b border-border p-2.5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold">Nguồn học liệu</h2>
-                <p className="text-xs text-muted-foreground">{selectedDocumentIds.length} nguồn đang chọn</p>
+                <h2 className="text-sm font-semibold">{tx.sourceLibrary}</h2>
+                <p className="text-xs text-muted-foreground">{selectedDocumentIds.length} {tx.selectedSources}</p>
               </div>
               <div className="flex items-center gap-1">
                 <Link
                   to="/knowledge"
                   className="rounded-lg border border-border p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                  title="Mở Kho học liệu"
-                  aria-label="Mở Kho học liệu"
+                  title={tx.openLibrary}
+                  aria-label={tx.openLibrary}
                 >
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>
@@ -1322,19 +1706,19 @@ export default function Transformations() {
                       ? 'border-primary/50 bg-primary/10 text-primary'
                       : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
-                  title={allVisibleDocumentsSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
-                  aria-label={allVisibleDocumentsSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+                  title={allVisibleDocumentsSelected ? tx.clearSelection : tx.selectAll}
+                  aria-label={allVisibleDocumentsSelected ? tx.clearSelection : tx.selectAll}
                   aria-pressed={allVisibleDocumentsSelected}
                 >
                   <Check className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={loadInitialData}
+                  onClick={() => void loadInitialData(workspaceId, true)}
                   disabled={loadingDocs}
                   className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-                  title="Làm mới"
-                  aria-label="Làm mới học liệu và kết quả"
+                  title={tx.refresh}
+                  aria-label={tx.refresh}
                 >
                   <RefreshCw className={`h-4 w-4 ${loadingDocs ? 'animate-spin' : ''}`} />
                 </button>
@@ -1345,7 +1729,7 @@ export default function Transformations() {
               <input
                 value={sourceSearch}
                 onChange={(event) => setSourceSearch(event.target.value)}
-                placeholder="Tìm học liệu..."
+                placeholder={tx.searchSources}
                 className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
               />
             </div>
@@ -1370,11 +1754,11 @@ export default function Transformations() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{documentTitle(doc)}</p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {doc.chunkCount || 0} đoạn · {formatDate(doc.updatedAt || doc.createdAt)}
+                        {doc.chunkCount || 0} {tx.chunkUnit} · {formatDate(doc.updatedAt || doc.createdAt)}
                       </p>
                       <span className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${usable ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500/10 text-amber-600 dark:text-amber-300'
                         }`}>
-                        {normalizeStatus(doc.status) || 'UNKNOWN'}
+                        {normalizeStatus(doc.status) || tx.unknownStatus}
                       </span>
                     </div>
                     {selected && <CheckCircle2 className="h-4 w-4 flex-shrink-0" />}
@@ -1384,19 +1768,17 @@ export default function Transformations() {
             })}
             {filteredDocuments.length === 0 && (
               <div className="rounded-lg border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                Chưa có học liệu phù hợp.
+                {tx.noSources}
               </div>
             )}
           </div>
           <div className="border-t border-border p-2.5">
-            <label className="text-sm font-semibold">Nội dung thủ công</label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Dán ghi chú, đề cương hoặc transcript nếu chưa muốn chọn học liệu.
-            </p>
+            <label className="text-sm font-semibold">{tx.manualContent}</label>
+            <p className="mt-0.5 text-xs text-muted-foreground">{tx.manualContentHint}</p>
             <textarea
               value={manualText}
               onChange={(event) => setManualText(event.target.value)}
-              placeholder="Dán nội dung cần chuyển đổi..."
+              placeholder={tx.manualContentPlaceholder}
               className="mt-1.5 h-28 w-full resize-none rounded-lg border border-border bg-background px-2.5 py-2 text-sm leading-relaxed outline-none focus:border-primary/50"
             />
           </div>
@@ -1405,11 +1787,11 @@ export default function Transformations() {
         <section className="col-span-12 flex min-h-0 flex-col gap-2 overflow-hidden lg:col-span-6">
           <div className="flex min-h-0 basis-[60%] flex-col overflow-hidden rounded-xl border border-border bg-card p-2.5">
             <div className="mb-2">
-              <h2 className="text-sm font-semibold">Tác vụ học tập</h2>
-              <p className="text-xs text-muted-foreground">Chọn tác vụ và điều chỉnh yêu cầu trước khi chạy.</p>
+              <h2 className="text-sm font-semibold">{tx.learningTasks}</h2>
+              <p className="text-xs text-muted-foreground">{tx.learningTasksHint}</p>
             </div>
             <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-1.5 sm:grid-cols-3">
-              {transformationFamilies.map((family) => {
+              {localizedFamilies.map((family) => {
                 const Icon = family.icon;
                 const selected = family.actions.includes(activeAction);
                 const cardContent = (
@@ -1496,15 +1878,15 @@ export default function Transformations() {
 
           <div className="flex min-h-0 basis-[40%] flex-col rounded-xl border border-border bg-card p-2.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <label className="text-sm font-semibold">Yêu cầu cho AI</label>
+              <label className="text-sm font-semibold">{tx.aiInstruction}</label>
               <div className="flex flex-wrap items-center justify-end gap-1.5">
                 {activeAction === 'summary' && (
                   <div
                     className="inline-flex items-center rounded-lg border border-border bg-background p-0.5"
                     role="group"
-                    aria-label="Mức độ tóm tắt"
+                    aria-label={tx.summaryLevel}
                   >
-                    {summaryLevels.map((level) => (
+                    {localizedSummaryLevels.map((level) => (
                       <button
                         key={level.id}
                         type="button"
@@ -1526,7 +1908,7 @@ export default function Transformations() {
                 )}
                 {current.requiresCount && (
                   <label className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-medium">
-                    <span>Số lượng</span>
+                    <span>{tx.quantity}</span>
                     <input
                       type="number"
                       min={3}
@@ -1543,7 +1925,7 @@ export default function Transformations() {
                 {activeAction === 'mock_exam' && (
                   <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-background p-1">
                     <label className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium">
-                      <span>Trắc nghiệm</span>
+                      <span>{tx.multipleChoice}</span>
                       <input
                         type="number"
                         min={1}
@@ -1551,12 +1933,12 @@ export default function Transformations() {
                         value={mockExamChoiceCount}
                         onChange={(event) => setMockExamChoiceCount(Math.max(1, Math.min(30, Number(event.target.value) || 1)))}
                         className="w-10 bg-transparent text-center text-sm outline-none"
-                        aria-label="Số câu trắc nghiệm"
+                        aria-label={`${tx.multipleChoice}: ${tx.quantity}`}
                       />
                     </label>
                     <span className="h-5 w-px bg-border" />
                     <label className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium">
-                      <span>Tự luận</span>
+                      <span>{tx.essay}</span>
                       <input
                         type="number"
                         min={1}
@@ -1564,7 +1946,7 @@ export default function Transformations() {
                         value={mockExamEssayCount}
                         onChange={(event) => setMockExamEssayCount(Math.max(1, Math.min(10, Number(event.target.value) || 1)))}
                         className="w-10 bg-transparent text-center text-sm outline-none"
-                        aria-label="Số câu tự luận"
+                        aria-label={`${tx.essay}: ${tx.quantity}`}
                       />
                     </label>
                   </div>
@@ -1575,8 +1957,8 @@ export default function Transformations() {
                         <button
                           type="button"
                           className="flex max-w-52 items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-medium transition hover:bg-muted"
-                          title="Mô hình dùng để tạo kết quả"
-                          aria-label="Chọn mô hình AI"
+                          title={tx.modelForResult}
+                          aria-label={tx.chooseModel}
                           aria-expanded={modelPopoverOpen}
                         >
                           <span className="truncate">{selectedModelLabel}</span>
@@ -1594,7 +1976,7 @@ export default function Transformations() {
                             selectedModel === 'auto' ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
                           }`}
                         >
-                          <span className="truncate font-medium">Tự động (Auto)</span>
+                          <span className="truncate font-medium">{tx.autoModel}</span>
                           {selectedModel === 'auto' && <Check className="h-4 w-4 shrink-0" />}
                         </button>
                         <div className="my-1.5 border-t border-border" />
@@ -1628,7 +2010,7 @@ export default function Transformations() {
                                       <span className="block truncate font-medium">{model.name}</span>
                                       {!model.available && (
                                         <span className="block text-xs font-normal text-muted-foreground">
-                                          Không khả dụng
+                                          {tx.practice.unavailable}
                                         </span>
                                       )}
                                     </span>
@@ -1652,13 +2034,13 @@ export default function Transformations() {
                           <button
                             type="button"
                             onClick={() => setInstruction(currentPromptTemplate)}
-                            aria-label="Dùng prompt mẫu"
+                            aria-label={tx.practice.templatePrompt}
                             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"
                           >
                             <Sparkles className="h-4 w-4" />
                           </button>
                         </TooltipTrigger>
-                        <TooltipContent side="top">Dùng prompt mẫu</TooltipContent>
+                        <TooltipContent side="top">{tx.practice.templatePrompt}</TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
                   </div>
@@ -1667,17 +2049,9 @@ export default function Transformations() {
             <textarea
               value={instruction}
               onChange={(event) => setInstruction(event.target.value)}
-              placeholder="Nhập yêu cầu cho AI..."
+              placeholder={tx.practice.instructionPlaceholder}
               className="min-h-28 flex-1 resize-none overflow-y-auto rounded-lg border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary/50"
             />
-            {!loadingDocs && models.length === 0 && (
-              <p className="mt-2 text-xs text-amber-600 dark:text-amber-300">
-                Chưa có mô hình khả dụng.{' '}
-                <Link to="/ai-config" className="font-semibold underline underline-offset-2">
-                  Mở Cấu hình AI
-                </Link>
-              </p>
-            )}
           </div>
 
         </section>
@@ -1686,14 +2060,14 @@ export default function Transformations() {
           <div className="border-b border-border p-2.5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-semibold">Kết quả học tập</h2>
+                <h2 className="text-sm font-semibold">{tx.learningResults}</h2>
                 <p className="text-xs text-muted-foreground">
-                  {outputs.filter((item) => item.status !== 'pending' && item.status !== 'failed').length} kết quả
-                  {runningJobCount > 0 ? ` · ${runningJobCount} đang chạy` : ''}
+                  {outputs.filter((item) => item.status !== 'pending' && item.status !== 'failed').length} {tx.dynamic.resultUnit}
+                  {runningJobCount > 0 ? ` · ${runningJobCount} ${tx.dynamic.running}` : ''}
                 </p>
               </div>
               <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
-                Học ngay
+                {tx.learnNow}
               </span>
             </div>
           </div>
@@ -1705,6 +2079,7 @@ export default function Transformations() {
               const pending = item.status === 'pending';
               const failed = item.status === 'failed';
               const selected = !pending && !failed && selectedOutputId === item.id;
+              const quality = item.meta?.quality as { status?: string; score?: number } | undefined;
               return (
                 <div
                   key={item.id}
@@ -1723,7 +2098,7 @@ export default function Transformations() {
                     disabled={pending}
                     onClick={() => {
                       if (failed) {
-                        pushToast({ type: 'error', message: item.error || 'Tạo nội dung thất bại.' });
+                        pushToast({ type: 'error', message: item.error || tx.messages.generationFailed });
                         return;
                       }
                       openOutputForStudy(item.id);
@@ -1742,23 +2117,59 @@ export default function Transformations() {
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{cleanMarkdown(item.content)}</p>
                       <p className={`mt-2 text-xs ${failed ? 'text-red-500' : pending ? 'text-primary' : 'text-muted-foreground'}`}>
-                        {pending ? 'Đang chạy nền' : failed ? 'Thất bại · Bấm để xem lỗi' : `${formatDate(item.createdAt)} · ${config?.shortTitle}`}
+                        {pending
+                          ? `${item.stage || 'queued'} · ${item.progress || 0}%`
+                          : failed
+                            ? `${tx.stages.failed} · ${tx.retry}`
+                            : `${formatDate(item.createdAt)} · ${config?.shortTitle}`}
                       </p>
+                      {!pending && !failed && quality?.status && (
+                        <span className={`mt-1.5 inline-flex rounded-full px-1.5 py-0.5 text-xs font-medium ${
+                          quality.status === 'pass'
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300'
+                            : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                        }`}>
+                          {quality.status === 'pass' ? tx.practice.verified : tx.practice.reviewNeeded}
+                          {typeof quality.score === 'number' ? ` · ${Math.round(quality.score * 100)}%` : ''}
+                        </span>
+                      )}
+                      {pending && (
+                        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary/10">
+                          <div
+                            className="h-full rounded-full bg-primary transition-[width] duration-500"
+                            style={{ width: `${Math.max(4, item.progress || 0)}%` }}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                   </button>
-                  {!pending && (
+                  {(item.runId || !pending) && (
                     <div className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-card/90 p-0.5 opacity-80 shadow-sm backdrop-blur transition group-hover:opacity-100">
-                      <button
-                        type="button"
-                        onClick={() => void downloadOutput(item)}
-                        disabled={downloadingOutputId === item.id || failed}
-                        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
-                        title="Tải về"
-                        aria-label={`Tải ${item.title}`}
-                      >
-                        {downloadingOutputId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                      </button>
+                      {!item.runId && (
+                        <button
+                          type="button"
+                          onClick={() => void downloadOutput(item)}
+                          disabled={downloadingOutputId === item.id || failed}
+                          className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+                          title={tx.downloadResult}
+                          aria-label={`${tx.downloadResult}: ${item.title}`}
+                        >
+                          {downloadingOutputId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                        </button>
+                      )}
+                      {failed && item.runId && (
+                        <button
+                          type="button"
+                          onClick={() => void retryTransformation(item)}
+                          disabled={creatingRun}
+                          className="rounded-md p-1.5 text-muted-foreground hover:bg-primary/10 hover:text-primary disabled:opacity-40"
+                          title={tx.retry}
+                          aria-label={`${tx.retry}: ${item.title}`}
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${creatingRun ? 'animate-spin' : ''}`} />
+                        </button>
+                      )}
                       <Popover
                         open={deletePopoverId === item.id}
                         onOpenChange={(open) => setDeletePopoverId(open ? item.id : null)}
@@ -1768,16 +2179,18 @@ export default function Transformations() {
                             type="button"
                             disabled={deletingOutputId === item.id}
                             className="rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
-                            title="Xóa"
-                            aria-label={`Xóa ${item.title}`}
+                            title={tx.deleteResult}
+                            aria-label={`${tx.deleteResult}: ${item.title}`}
                           >
                             {deletingOutputId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                           </button>
                         </PopoverTrigger>
                         <PopoverContent align="end" side="left" sideOffset={8} className="w-64 p-3">
-                          <p className="text-sm font-semibold">Xóa kết quả này?</p>
+                          <p className="text-sm font-semibold">{pending ? `${tx.cancelTask}?` : tx.deleteResultQuestion}</p>
                           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                            “{item.title}” sẽ bị xóa khỏi lịch sử học tập.
+                            {pending
+                              ? `“${item.title}” ${tx.practice.checkpointStop}`
+                              : `“${item.title}” ${tx.practice.historyDelete}`}
                           </p>
                           <div className="mt-3 flex justify-end gap-2">
                             <button
@@ -1785,14 +2198,14 @@ export default function Transformations() {
                               onClick={() => setDeletePopoverId(null)}
                               className="rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"
                             >
-                              Hủy
+                              {tx.practice.cancel}
                             </button>
                             <button
                               type="button"
                               onClick={() => void deleteOutput(item)}
                               className="rounded-md bg-destructive px-2.5 py-1.5 text-xs font-semibold text-destructive-foreground hover:bg-destructive/90"
                             >
-                              Xóa
+                              {pending ? tx.cancelTask : tx.deleteResult}
                             </button>
                           </div>
                         </PopoverContent>
@@ -1805,8 +2218,8 @@ export default function Transformations() {
             {outputs.length === 0 && (
               <div className="rounded-lg border border-dashed border-border p-4 text-center">
                 <Sparkles className="mx-auto h-7 w-7 text-muted-foreground" />
-                <p className="mt-2 text-sm font-semibold">Chưa có kết quả</p>
-                <p className="mt-1 text-xs text-muted-foreground">Chọn nguồn và tác vụ để tạo nội dung học tập.</p>
+                <p className="mt-2 text-sm font-semibold">{tx.learningResults}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{tx.emptyResults}</p>
               </div>
             )}
           </div>
@@ -1824,14 +2237,14 @@ export default function Transformations() {
           >
             <div className="flex items-start justify-between gap-3 border-b border-border p-4">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-primary">Học ngay</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">{tx.learnNow}</p>
                 <h2 className="truncate text-lg font-bold">{selectedOutput.title}</h2>
                 <p className="text-sm text-muted-foreground">
                   {formatDate(selectedOutput.createdAt)} · {configById.get(selectedOutput.type)?.title}
                   {selectedOutput.meta?.model_used || selectedOutput.meta?.modelUsed
                     ? ` · ${selectedOutput.meta?.model_used || selectedOutput.meta?.modelUsed}`
                     : ''}
-                  {selectedOutput.sourceChunks.length ? ` · ${selectedOutput.sourceChunks.length} nguồn` : ''}
+                  {selectedOutput.sourceChunks.length ? ` · ${selectedOutput.sourceChunks.length} ${tx.dynamic.sourceUnit}` : ''}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -1840,7 +2253,7 @@ export default function Transformations() {
                   type="button"
                   onClick={() => setStudyModalOpen(false)}
                   className="rounded-lg border border-border px-2.5 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-muted"
-                  aria-label="Đóng"
+                  aria-label={tx.closeViewer}
                 >
                   ×
                 </button>
@@ -1856,18 +2269,18 @@ export default function Transformations() {
       <AlertDialog open={Boolean(pendingDelete)} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent className="max-w-sm">
           <AlertDialogHeader>
-            <AlertDialogTitle>Xóa kết quả học tập?</AlertDialogTitle>
+            <AlertDialogTitle>{tx.deleteResultQuestion}</AlertDialogTitle>
             <AlertDialogDescription>
-              Kết quả “{pendingDelete?.title}” sẽ bị xóa khỏi lịch sử. Nội dung đã lưu vào Sổ tay học tập không bị xóa theo.
+              {tx.deleteResultDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogCancel>{tx.practice.cancel}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => pendingDelete && void deleteOutput(pendingDelete)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Xóa
+              {tx.deleteResult}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

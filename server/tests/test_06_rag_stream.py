@@ -73,6 +73,24 @@ async def test_prompt_builder_no_memory():
 
 
 @pytest.mark.asyncio
+async def test_prompt_builder_hybrid_can_supplement_missing_document_evidence():
+    """Hybrid must not silently inherit the document-only RAG policy."""
+    from app.services.generation.prompt_builder import PromptBuilder
+
+    pb = PromptBuilder(language="vi")
+    system_prompt, _ = pb.build_rag_prompt(
+        question="Tôi muốn học deep learning",
+        context="Các đoạn truy xuất hiện chỉ mô tả quy trình machine learning.",
+        allow_general_knowledge=True,
+    )
+
+    assert "Học liệu + AI" in system_prompt
+    assert "Kiến thức AI bổ sung" in system_prompt
+    assert "vẫn phải trả lời" in system_prompt
+    assert "Chỉ sử dụng thông tin từ ngữ cảnh" not in system_prompt
+
+
+@pytest.mark.asyncio
 async def test_reranker_service():
     """RerankerService should rerank citation results."""
     from app.services.core.reranker_service import get_reranker_service

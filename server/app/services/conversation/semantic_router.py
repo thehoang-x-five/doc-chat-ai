@@ -7,7 +7,7 @@ Thay thế regex/keyword matching bằng vector similarity:
 3. Score > threshold → fast-exit với intent tương ứng
 
 Chi phí: $0 (dùng EmbeddingService local)
-Latency: ~5-10ms (sentence-transformers) hoặc ~20-30ms (Ollama)
+Latency: typically ~5-10ms after the sentence-transformers model is warm.
 """
 import logging
 import math

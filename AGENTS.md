@@ -3,6 +3,8 @@
 ## Project Overview
 TheDocAI (formerly doc-chat-ai/RAG-Anything) is a full-stack AI knowledge assistant system leveraging RAG (Retrieval-Augmented Generation), advanced OCR (**PaddleOCR PP-OCRv5 / PPStructureV3** for images, scanned PDFs, and mixed-PDF page/sub-OCR, **Docling** for digital docs, Surya legacy retained, PDF routing via `server/app/core/engines/pdf_routing.py`), structure-aware chunking built on LlamaIndex SentenceSplitter, configurable local embeddings, and a specialized Memory Graph (Memori) with optional strict Neo4j enforcement.
 
+The current runtime is still centered on the conversation-aware `ChatPipeline`. The thesis target is a stateful multi-agent learning workflow with explicit Agent/Tool contracts, evidence, verification and traceability. Treat `docs/MULTI_AGENT_THESIS_UPGRADE_PLAN.md` and `docs/uml/multi_agent_target.puml` as target-state documentation; never describe those Agent capabilities as implemented until the corresponding runtime code and tests exist.
+
 ## Target Audience for this Document
 **AI Coding Agents**: When performing tasks in this repository, you MUST follow these directory structures, dependency rules, and architectural guidelines to maintain consistency.
 
@@ -17,7 +19,23 @@ TheDocAI/
 ├── docs/                     # 📚 System Architecture & Documentation
 │   ├── README.md             # Project & Setup documentation
 │   ├── ERD_DIAGRAM.md        # Database schema diagrams
-│   └── SYSTEM_ARCHITECTURE_DIAGRAM.md
+│   ├── MANUAL_CHAT_TEST_PLAN.md # Current manual chat regression plan
+│   ├── MULTI_AGENT_THESIS_UPGRADE_PLAN.md # Multi-agent thesis implementation roadmap
+│   ├── MULTI_AGENT_TWO_PERSON_WORK_BREAKDOWN.md # Two-person implementation ownership and task breakdown
+│   ├── RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md # Thesis problem, datasets, baselines, metrics and experiment protocol
+│   ├── WEEK_04_RESEARCH_PROGRESS_REPORT.md # Week 4 response to advisor feedback and research progress
+│   ├── SYSTEM_ARCHITECTURE_DIAGRAM.md
+│   ├── archive/              # Historical audits retained for traceability
+│   ├── research/             # Research notes and engineering references
+│   │   └── THEDOCAI_PAPER_REVIEW_MATRIX.xlsx # Generated 60/15/5 paper, dataset and experiment tracker
+│   └── uml/                  # Current and target PlantUML diagrams
+│       ├── transformations_workflow.puml # Current Transformations overview
+│       ├── transformations_workflow_v1_detailed.puml # Current end-to-end study flow
+│       ├── transformations_artifact_viewer_workflow.puml # Current Hoc ngay renderer flow
+│       └── multi_agent_target.puml # Target architecture, not current runtime
+├── scripts/                  # Repository maintenance scripts
+│   ├── generate_codebase_inventory.py
+│   └── generate_paper_review_workbook.py # Regenerates the thesis paper-review workbook
 ├── frontend/                 # 💻 Web UI (React + Vite)
 │   ├── Dockerfile            # Vite Dev Server Setup (Hot Reload)
 │   ├── package.json          # Node dependencies & UI scripts
@@ -64,7 +82,7 @@ TheDocAI/
         ├── schemas/          # Pydantic Request/Response DTOs (auth, chat, etc.)
         ├── queue/            # ⚡ Celery Background Task Definitions
         │   ├── celery_app.py
-        │   └── tasks/        # Workers (ocr, index, enrichment)
+        │   └── tasks/        # Queue-isolated workers (ocr, index, enrichment, study)
         ├── storage/          # 🗄️ MinIO/S3 integrations
         ├── utils/            # Helper functions
         └── services/         # 🏢 Core Business Logic Domains
@@ -72,7 +90,7 @@ TheDocAI/
             ├── auth/                 # API Key & JWT authorization logic
             ├── conversation/         # Chat pipelines, Intent detectors, Semantic Routers
             ├── core/                 # Retrieval, Embeddings, Context Budget
-            │   └── rag/              # RAG Wrappers & Factory
+            │   └── rag/              # RAG wrappers, factory, service and persisted Graph status validation
             ├── documents/            # Chunking (LlamaIndex SentenceSplitter) and file processing
             ├── generation/           # Prompt Builders, Response Formatters, image generation
             ├── infrastructure/       # Telemetry, Cache
@@ -80,11 +98,13 @@ TheDocAI/
             ├── memori/               # 🧠 Graph memory, Entity extraction
             ├── quality/              # NeMo Guardrails, Verification
             ├── rag_patterns/         # Advanced Orchestration
-            │   ├── orchestration/
+             │   ├── contracts.py       # Typed execution plan, evidence bundle, pattern result
+             │   ├── orchestration/     # Smart routing + evidence-first pattern execution
+             │   │   └── evidence_first.py
             │   ├── pipeline/
             │   └── patterns/         # Specialized RAG (accuracy, optimization)
             ├── search/               # Hybrid search
-            ├── study/                # Quiz/flashcard/artifact generation, podcast payloads, and persisted lesson visuals
+            ├── study/                # Durable study runs, hybrid retrieval, generation, quality/evidence, export and visuals
             └── tools/                # Agentic function calling integrations
 ```
 

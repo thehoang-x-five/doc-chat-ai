@@ -171,7 +171,7 @@ class CloudCodeProvider(BaseAIProvider):
                 
         except Exception as e:
             logger.error(f"Cloud Code stream failed: {e}")
-            yield f"[ERROR: {str(e)}]"
+            raise ProviderException(f"Cloud Code stream failed: {e}") from e
 
     
     async def vision_completion(

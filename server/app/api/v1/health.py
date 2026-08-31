@@ -5,6 +5,7 @@ Provides comprehensive health monitoring for all system components.
 import asyncio
 import time
 from datetime import datetime
+from app.utils.time import utc_now
 from typing import Dict, List, Optional, Any
 
 from fastapi import APIRouter, Depends
@@ -48,14 +49,14 @@ class HealthResponse(BaseModel):
     """Basic health check response."""
     status: str
     version: str = "1.0.0"
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
 
 
 class DetailedHealthResponse(BaseModel):
     """Detailed health check response with all components."""
     status: str
     version: str = "1.0.0"
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=utc_now)
     uptime_seconds: Optional[float] = None
     components: List[ComponentHealth] = []
     providers: List[ProviderHealthInfo] = []
@@ -480,7 +481,6 @@ async def provider_health():
     Returns detailed information about:
     - Cloud Code accounts and quotas
     - DeepSeek, Gemini, Groq availability
-    - Ollama local status
     - Request statistics and latency
     - Health monitor status
     """
@@ -508,7 +508,7 @@ async def provider_health():
         "providers": [p.model_dump() for p in providers],
         "cloudcode_details": cloudcode_stats,
         "health_monitor": monitor_status,
-        "timestamp": datetime.utcnow().isoformat(),
+        "timestamp": utc_now().isoformat(),
     }
 
 
@@ -518,7 +518,7 @@ async def provider_health_history(provider: str, limit: int = 20):
     Get health check history for a specific provider.
     
     Args:
-        provider: Provider name (cloudcode, deepseek, gemini, groq, ollama)
+        provider: Provider name (cloudcode, deepseek, gemini, groq)
         limit: Number of history entries to return
     """
     try:

@@ -18,11 +18,6 @@ const Settings = () => {
   // Backend settings
   const [parser, setParser] = useState<'docling' | 'mineru'>('docling');
   const [parseMethod, setParseMethod] = useState<'auto' | 'ocr' | 'txt'>('auto');
-  const [useLocalOllama, setUseLocalOllama] = useState(false);
-  const [ollamaBaseUrl, setOllamaBaseUrl] = useState('http://localhost:11434/api');
-  const [ollamaLlmModel, setOllamaLlmModel] = useState('qwen2.5:7b');
-  const [ollamaEmbedModel, setOllamaEmbedModel] = useState('nomic-embed-text');
-  const [ollamaVisionModel, setOllamaVisionModel] = useState('llava:7b');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -36,7 +31,6 @@ const Settings = () => {
     version?: string;
     parserDefault?: string;
     enableRag?: boolean;
-    ollamaReachable?: boolean;
   }>({ connected: false });
 
   useEffect(() => {
@@ -51,13 +45,11 @@ const Settings = () => {
         version: health.version,
         parserDefault: health.parserDefault,
         enableRag: health.enableRag,
-        ollamaReachable: health.ollamaReachable
       });
       
       if (health.parserDefault) {
         setParser(health.parserDefault as 'docling' | 'mineru');
       }
-      setUseLocalOllama(health.enableRag);
     } catch (error) {
       setBackendStatus({ connected: false });
       console.warn('Backend health check failed:', error);
@@ -267,10 +259,6 @@ const Settings = () => {
                   <span className="text-muted-foreground">{t.settings.rag}:</span>{' '}
                   <span className="font-medium">{backendStatus.enableRag ? t.settings.enabled : t.settings.disabled}</span>
                 </div>
-                <div>
-                  <span className="text-muted-foreground">{t.settings.ollama}:</span>{' '}
-                  <span className="font-medium">{backendStatus.ollamaReachable ? t.settings.connected : t.settings.disconnected}</span>
-                </div>
               </div>
             )}
             
@@ -330,78 +318,6 @@ const Settings = () => {
               <input type="checkbox" checked={autosave} onChange={(e) => setAutosave(e.target.checked)} />
               {t.settings.autosaveResults}
             </label>
-          </div>
-        </Card>
-
-        <Card title={t.settings.localOllamaSettings} description={t.settings.localOllamaDesc}>
-          <div className="space-y-3">
-            <label className="flex items-center gap-2">
-              <input 
-                type="checkbox" 
-                checked={useLocalOllama} 
-                onChange={(e) => setUseLocalOllama(e.target.checked)} 
-              />
-              {t.settings.useLocalOllama}
-            </label>
-            
-            {useLocalOllama && (
-              <div className="space-y-3 pl-6 border-l-2 border-border/50">
-                <label className="flex flex-col gap-1">
-                  {t.settings.baseUrl}
-                  <input 
-                    type="text" 
-                    value={ollamaBaseUrl} 
-                    onChange={(e) => setOllamaBaseUrl(e.target.value)}
-                    className="input-modern text-sm"
-                    placeholder="http://localhost:11434/api"
-                  />
-                </label>
-                
-                <div className="grid grid-cols-1 gap-2">
-                  <label className="flex flex-col gap-1">
-                    {t.settings.llmModel}
-                    <input 
-                      type="text" 
-                      value={ollamaLlmModel} 
-                      onChange={(e) => setOllamaLlmModel(e.target.value)}
-                      className="input-modern text-sm"
-                      placeholder="qwen2.5:7b"
-                    />
-                  </label>
-                  
-                  <label className="flex flex-col gap-1">
-                    {t.settings.embeddingModel}
-                    <input 
-                      type="text" 
-                      value={ollamaEmbedModel} 
-                      onChange={(e) => setOllamaEmbedModel(e.target.value)}
-                      className="input-modern text-sm"
-                      placeholder="nomic-embed-text"
-                    />
-                  </label>
-                  
-                  <label className="flex flex-col gap-1">
-                    {t.settings.visionModel}
-                    <input 
-                      type="text" 
-                      value={ollamaVisionModel} 
-                      onChange={(e) => setOllamaVisionModel(e.target.value)}
-                      className="input-modern text-sm"
-                      placeholder="llava:7b"
-                    />
-                  </label>
-                </div>
-                
-                <div className="text-xs text-muted-foreground">
-                  <p>{t.settings.ollamaInstructions}</p>
-                  <code className="block mt-1 p-2 bg-muted rounded text-xs">
-                    ollama pull {ollamaLlmModel}<br/>
-                    ollama pull {ollamaEmbedModel}<br/>
-                    ollama pull {ollamaVisionModel}
-                  </code>
-                </div>
-              </div>
-            )}
           </div>
         </Card>
 

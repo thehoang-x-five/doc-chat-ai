@@ -367,17 +367,19 @@ def _prepare_media_for_transcription(file_path: Path) -> tuple[Path, Optional[Pa
         return file_path, None
 
 
-def _transcribe_media_file_with_groq(file_path: Path) -> Optional[tuple[str, str, float, str]]:
+def _transcribe_media_file_with_groq(
+    file_path: Path,
+    user_id: Optional[str] = None,
+) -> Optional[tuple[str, str, float, str]]:
     """Use Groq Whisper when configured; local faster-whisper remains the fallback."""
     import os
 
     if os.getenv("GROQ_STT_ENABLED", "true").lower() not in {"1", "true", "yes", "on"}:
         return None
 
-    raw_keys = ",".join(
-        key for key in [os.getenv("GROQ_API_KEY", ""), os.getenv("GROQ_API_KEYS", "")]
-        if key
-    )
+    from app.services.auth.user_api_key_store import get_user_api_key
+
+    raw_keys = get_user_api_key(str(user_id), "groq") if user_id else ""
     api_keys = [key.strip() for key in raw_keys.split(",") if key.strip()]
     if not api_keys:
         return None
@@ -427,13 +429,16 @@ def _transcribe_media_file_with_groq(file_path: Path) -> Optional[tuple[str, str
     return None
 
 
-def _transcribe_media_file(file_path: Path) -> tuple[str, str, float, str]:
+def _transcribe_media_file(
+    file_path: Path,
+    user_id: Optional[str] = None,
+) -> tuple[str, str, float, str]:
     """Transcribe an uploaded audio/video file into indexable text."""
     import os
 
     stt_path, cleanup_path = _prepare_media_for_transcription(file_path)
     try:
-        groq_result = _transcribe_media_file_with_groq(stt_path)
+        groq_result = _transcribe_media_file_with_groq(stt_path, user_id=user_id)
         if groq_result:
             logger.info("[Stage1] Media transcription used Groq Whisper")
             return groq_result
@@ -652,6 +657,7 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                             url=source_url,
                             source_type=source_type,
                             title=source_title,
+                            user_id=(str(job.created_by) if job and job.created_by else None),
                         )
                     )
                 except SourceExtractionError as exc:
@@ -817,7 +823,17 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         30,
                         "Transcribing audio/video...",
                     )
-                    transcript, detected_language, confidence, media_parser = _transcribe_media_file(tmp_path)
+                    source_user_id = (
+                        str(job.created_by)
+                        if job and job.created_by
+                        else str(doc_version.document.created_by)
+                        if doc_version.document and doc_version.document.created_by
+                        else None
+                    )
+                    transcript, detected_language, confidence, media_parser = _transcribe_media_file(
+                        tmp_path,
+                        user_id=source_user_id,
+                    )
                     transcript = (transcript or "").strip()
                     if not transcript:
                         transcript = (

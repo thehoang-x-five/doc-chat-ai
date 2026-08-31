@@ -89,3 +89,19 @@ async def test_cache_hit_runs_safety_check():
     # Heuristics/safety check returns warnings for harmful words
     warnings = pipeline._collect_output_safety_warnings("This contains unsafe content related to violence")
     assert len(warnings) >= 0  # Heuristics may flag or not based on configuration
+
+
+def test_rag_only_rejects_synthetic_graph_source():
+    """A generated Graph-RAG answer is not a persisted document citation."""
+    pipeline = ChatPipeline(MagicMock())
+
+    relevant = pipeline._relevant_citations([
+        {
+            "chunk_id": "00000000-0000-0000-0000-000000000000",
+            "document_id": "00000000-0000-0000-0000-000000000000",
+            "content": "Synthetic graph answer",
+            "score": 1.0,
+        }
+    ])
+
+    assert relevant == []

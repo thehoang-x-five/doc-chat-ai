@@ -129,7 +129,11 @@ def test_request_and_runtime_message_metadata_fields_are_persisted():
     ]:
         assert field in request_meta
 
-    runtime_meta = between(pipeline, "async def _emit_saved_and_schedule_summary", "async def _create_rolling_summary_background")
+    runtime_meta = between(
+        pipeline,
+        "async def _emit_saved_and_schedule_summary",
+        "def _build_dedup_cache_query",
+    )
     for field in [
         "mode",
         "provider",
@@ -155,6 +159,18 @@ def test_empty_document_filter_only_blocks_rag_only():
     assert "requires_rag = rag_only and not llm_only" in block
     assert "if empty_document_filter and requires_rag" in block
     assert "if empty_document_filter:\n            document_ids = None" in block
+
+
+def test_rag_only_safe_chitchat_does_not_fall_through_to_retrieval():
+    pipeline = read("server/app/services/conversation/chat_pipeline.py")
+    intent_block = between(pipeline, "# ③ INTENT DETECTION", "# ④ FUNCTION CALLING")
+
+    assert "direct_non_llm_chitchat" in intent_block
+    assert "not llm_only" in intent_block
+    assert "intent_result.intent == QueryIntent.CHITCHAT" in intent_block
+    assert "bool(intent_result.direct_response)" in intent_block
+    assert "if direct_greeting or direct_non_llm_chitchat" in intent_block
+    assert 'return' in intent_block
 
 
 def test_llm_only_skips_function_calling_and_uses_only_history_summary_context():
@@ -228,9 +244,68 @@ def test_rag_pipeline_contains_required_backbone_steps():
         "confidence_scorer",
         "PolicyService",
         "result_validator",
+        "EvidenceFirstRAGOrchestrator",
+        "EvidenceBundle",
+        "processing_evidence",
+        "ai_manager.stream_chat_completion",
+        "allow_general_knowledge=not rag_only",
     ]
     for symbol in required_symbols:
         assert symbol in pipeline
+
+
+def test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls():
+    pipeline = read("server/app/services/conversation/chat_pipeline.py")
+    contracts = read("server/app/services/rag_patterns/contracts.py")
+    evidence_orchestrator = read(
+        "server/app/services/rag_patterns/orchestration/evidence_first.py"
+    )
+
+    rewrite_block = between(
+        pipeline,
+        "# ⑥0 QUERY REWRITE",
+        '_perf("⑥ RAG PIPELINE',
+    )
+    assert 'orchestration_mode != "evidence_first"' in rewrite_block
+    assert '"on_demand_after_weak_evidence"' in rewrite_block
+
+    assert "class RAGExecutionPlan" in contracts
+    assert "class EvidenceBundle" in contracts
+    assert "class PatternResult" in contracts
+    assert '"internal_llm_calls": 0' in evidence_orchestrator
+    assert "generate_completion" not in evidence_orchestrator
+
+
+def test_rag_citations_use_one_persisted_display_order_end_to_end():
+    pipeline = read("server/app/services/conversation/chat_pipeline.py")
+    models = read("server/app/db/models.py")
+    chat_api = read("server/app/api/v1/chat.py")
+    parser = read("frontend/src/utils/citationParser.ts")
+    modal = read("frontend/src/components/chat/CitationModal.tsx")
+
+    assert 'citation["display_index"] = display_index' in pipeline
+    assert 'f"[Source {display_index}]' in pipeline
+    assert '"display_index": display_index' in pipeline
+    source_filter_block = between(
+        pipeline,
+        "# Numbered sources must be real DB chunks",
+        "if rag_only:",
+    )
+    assert "await self._filter_persistable_citations" in source_filter_block
+    assert "self._relevant_citations(raw_citations" in source_filter_block
+    assert "ai_manager.stream_chat_completion" in pipeline
+    assert "rag_service.query_stream" not in pipeline
+    assert "orchestration_prebuilt_answer or" not in pipeline
+
+    assert "position: Mapped[int]" in models
+    assert "order_by=lambda: (Citation.position" in models
+    assert "display_index=c.position or position" in chat_api
+
+    assert "citations[(num - 1) %" not in parser
+    assert "validNumbers" in parser
+    assert "canonicalizeCitationOrder" in parser
+    assert "oldToNew.size + 1" in parser
+    assert "const selectedChunk = citation.citationData" in modal
 
 
 def test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only():
@@ -239,5 +314,9 @@ def test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only
     assert "if rag_only:" in pipeline
     assert "no_relevant_internal_sources" in pipeline
     assert "Không tìm thấy thông tin liên quan trong tài liệu nội bộ" in pipeline
-    assert "faithfulness < 0.5 and not rag_only" in pipeline
-    assert "not policy_result.approved and not rag_only" in pipeline
+    assert "faithfulness < 0.5" in pipeline
+    assert "and not rag_only" in pipeline
+    assert "and not hybrid_external_section_used" in pipeline
+    assert '"allow_general_knowledge": not rag_only' in pipeline
+    assert 'not policy_result.approved' in pipeline
+    assert '"allow_general_knowledge", False' in pipeline

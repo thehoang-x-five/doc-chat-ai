@@ -171,6 +171,53 @@ export interface Citation {
   rawScore?: number;
   scoreSource?: string;
   quote?: string;
+  displayIndex?: number;
+}
+
+export interface ChatQualityWarning {
+  type: string;
+  severity: string;
+  message: string;
+}
+
+export interface StudyToolCall {
+  tool?: string;
+  result?: {
+    run_id?: string;
+    artifact_type?: string;
+    title?: string;
+    status?: StudyTransformationRun['status'];
+    stage?: string;
+    progress?: number;
+    url?: string;
+  };
+}
+
+export interface ChatRuntimeMetadata {
+  model?: string;
+  provider?: string;
+  citations?: Citation[];
+  paragraph_citations?: Record<string, number[]>;
+  quality?: Record<string, unknown>;
+  quality_warnings?: ChatQualityWarning[];
+  images?: string[];
+  is_image_response?: boolean;
+  mode?: 'rag_only' | 'hybrid' | 'llm_only';
+  image_generation_mode?: boolean;
+  cache?: { hit?: boolean; [key: string]: unknown };
+  tool_calls?: StudyToolCall[];
+  model_requested?: string;
+  model_used?: string;
+  [key: string]: unknown;
+}
+
+export interface WorkspaceImage {
+  url: string;
+  conversation_id: string;
+  conversation_title?: string;
+  message_id?: string;
+  role?: string;
+  created_at: string;
 }
 
 export interface ChatStreamOptions {
@@ -186,12 +233,12 @@ export interface ChatStreamOptions {
   imageGenerationMode?: boolean;
   onProgress?: (step: string, progress: number, message?: string) => void;
   onToken?: (token: string, index: number) => void;
-  onMetadata?: (metadata: { model?: string; provider?: string; citations?: Citation[]; paragraph_citations?: Record<string, number[]>; quality?: Record<string, any>; quality_warnings?: any[]; images?: string[]; is_image_response?: boolean; mode?: 'rag_only' | 'hybrid' | 'llm_only'; image_generation_mode?: boolean; cache?: Record<string, any>; tool_calls?: any[]; model_requested?: string }) => void;
+  onMetadata?: (metadata: ChatRuntimeMetadata) => void;
   onError?: (message: string, code?: string) => void;
   onDone?: (totalTimeMs: number) => void;
   onCitations?: (citations: Citation[]) => void;
-  onSaved?: (messageId: string, conversationId?: string) => void;
-  onQualityWarning?: (warning: { type: string; severity: string; message: string }) => void;
+  onSaved?: (messageId: string, conversationId?: string, conversationTitle?: string) => void;
+  onQualityWarning?: (warning: ChatQualityWarning) => void;
   onReplaceResponse?: (newContent: string) => void;
   signal?: AbortSignal;
 }
@@ -275,6 +322,52 @@ export interface StudySourceChunk {
   page?: number;
   chunkIndex?: number;
   score?: number;
+  scoreSource?: string;
+}
+
+export type StudyTransformationRunStatus =
+  | 'QUEUED'
+  | 'RUNNING'
+  | 'RETRYING'
+  | 'DONE'
+  | 'ERROR'
+  | 'CANCELED';
+
+export interface StudyTransformationRun {
+  id: string;
+  workspaceId: string;
+  artifactType: string;
+  title: string;
+  status: StudyTransformationRunStatus;
+  stage: string;
+  progress: number;
+  error?: string;
+  traceId: string;
+  attempt: number;
+  maxAttempts: number;
+  result: Record<string, any>;
+  quality: Record<string, any>;
+  createdAt: string;
+  updatedAt?: string;
+  startedAt?: string;
+  finishedAt?: string;
+}
+
+export interface CreateStudyTransformationRunPayload {
+  workspaceId: string;
+  artifactType: string;
+  title: string;
+  instruction: string;
+  sourceText?: string;
+  documentIds?: string[];
+  tags?: string[];
+  model?: string;
+  count: number;
+  outputLanguage?: 'vi' | 'en';
+  multipleChoiceCount?: number;
+  essayCount?: number;
+  summaryLevel?: 'short' | 'standard' | 'detailed';
+  idempotencyKey: string;
 }
 
 export interface StudyQuizSet {
@@ -409,6 +502,7 @@ class ApiClient {
   private baseUrl: string;
   private accessToken: string | null = null;
   private refreshToken: string | null = null;
+  private refreshPromise: Promise<boolean> | null = null;
 
   constructor(baseUrl: string = API_BASE_URL) {
     this.baseUrl = baseUrl;
@@ -440,6 +534,45 @@ class ApiClient {
     this.refreshToken = null;
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
+  }
+
+  private emitUnauthorized() {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+    }
+  }
+
+  /**
+   * Fetch an authenticated resource and retry once after refreshing the token.
+   * This is required for streaming requests, which do not use request().
+   */
+  private async fetchWithAuthRetry(input: RequestInfo | URL, options: RequestInit): Promise<Response> {
+    const execute = () => {
+      const headers = new Headers(options.headers);
+      if (this.accessToken) {
+        headers.set('Authorization', `Bearer ${this.accessToken}`);
+      } else {
+        headers.delete('Authorization');
+      }
+      return fetch(input, { ...options, headers });
+    };
+
+    let response = await execute();
+    if (response.status !== 401) return response;
+
+    if (this.refreshToken && await this.refreshAccessToken()) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // The 401 response may not expose a readable body in every browser.
+      }
+      response = await execute();
+    }
+
+    if (response.status === 401) {
+      this.emitUnauthorized();
+    }
+    return response;
   }
 
   public async request<T>(
@@ -586,28 +719,38 @@ class ApiClient {
   }
 
   private async refreshAccessToken(): Promise<boolean> {
-    try {
-      const data = await this.request<{
-        access_token: string;
-        refresh_token: string;
-        token_type: string;
-        expires_in: number;
-        user: any;
-      }>('/api/v1/auth/refresh', {
-        method: 'POST',
-        body: JSON.stringify({ refresh_token: this.refreshToken }),
-      });
+    if (this.refreshPromise) return this.refreshPromise;
 
-      this.saveTokens({
-        accessToken: data.access_token,
-        refreshToken: data.refresh_token,
-        tokenType: data.token_type,
-        expiresIn: data.expires_in,
-      });
-      return true;
-    } catch {
-      this.clearTokens();
-      return false;
+    this.refreshPromise = (async () => {
+      try {
+        const data = await this.request<{
+          access_token: string;
+          refresh_token: string;
+          token_type: string;
+          expires_in: number;
+          user: any;
+        }>('/api/v1/auth/refresh', {
+          method: 'POST',
+          body: JSON.stringify({ refresh_token: this.refreshToken }),
+        });
+
+        this.saveTokens({
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token,
+          tokenType: data.token_type,
+          expiresIn: data.expires_in,
+        });
+        return true;
+      } catch {
+        this.clearTokens();
+        return false;
+      }
+    })();
+
+    try {
+      return await this.refreshPromise;
+    } finally {
+      this.refreshPromise = null;
     }
   }
 
@@ -1189,8 +1332,8 @@ class ApiClient {
     return (data.items || []).map((item: any) => this.normalizeConversation(item));
   }
 
-  async getWorkspaceImages(workspaceId: string): Promise<any[]> {
-    return await this.request<any[]>(`/api/v1/chat/workspace/${workspaceId}/images`, {}, true);
+  async getWorkspaceImages(workspaceId: string): Promise<WorkspaceImage[]> {
+    return await this.request<WorkspaceImage[]>(`/api/v1/chat/workspace/${workspaceId}/images`, {}, true);
   }
 
   async createConversation(workspaceId: string, title?: string): Promise<Conversation> {
@@ -1278,6 +1421,7 @@ class ApiClient {
       relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
       rawScore: c.raw_score ?? c.rawScore,
       scoreSource: c.score_source ?? c.scoreSource,
+      displayIndex: c.display_index ?? c.displayIndex,
     }));
   }
 
@@ -1312,6 +1456,7 @@ class ApiClient {
         relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
         rawScore: c.raw_score ?? c.rawScore,
         scoreSource: c.score_source ?? c.scoreSource,
+        displayIndex: c.display_index ?? c.displayIndex,
       })),
       contextStats: data.context_stats || data.contextStats,
       paragraphCitations: data.paragraph_citations || data.paragraphCitations,
@@ -1368,11 +1513,10 @@ class ApiClient {
   ): Promise<void> {
     const url = `${this.baseUrl}/api/v1/chat/stream`;
 
-    const response = await fetch(url, {
+    const response = await this.fetchWithAuthRetry(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.accessToken}`,
         'Accept': 'text/event-stream',
       },
       body: JSON.stringify({
@@ -1408,11 +1552,10 @@ class ApiClient {
   ): Promise<void> {
     const url = `${this.baseUrl}/api/v1/chat/conversations/${conversationId}/messages/${messageId}/edit`;
 
-    const response = await fetch(url, {
+    const response = await this.fetchWithAuthRetry(url, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.accessToken}`,
         'Accept': 'text/event-stream',
       },
       body: JSON.stringify({
@@ -1494,6 +1637,7 @@ class ApiClient {
                       relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
                       rawScore: c.raw_score ?? c.rawScore,
                       scoreSource: c.score_source ?? c.scoreSource,
+                      displayIndex: c.display_index ?? c.displayIndex,
                     })),
                     quality: data.quality,
                     quality_warnings: data.quality_warnings,
@@ -1515,10 +1659,15 @@ class ApiClient {
                     relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
                     rawScore: c.raw_score ?? c.rawScore,
                     scoreSource: c.score_source ?? c.scoreSource,
+                    displayIndex: c.display_index ?? c.displayIndex,
                   })));
                   break;
                 case 'saved':
-                  options.onSaved?.(data.message_id || data.messageId, data.conversation_id || data.conversationId);
+                  options.onSaved?.(
+                    data.message_id || data.messageId,
+                    data.conversation_id || data.conversationId,
+                    data.conversation_title || data.conversationTitle,
+                  );
                   break;
                 case 'error':
                   options.onError?.(data.message, data.code);
@@ -1555,6 +1704,7 @@ class ApiClient {
                         relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
                         rawScore: c.raw_score ?? c.rawScore,
                         scoreSource: c.score_source ?? c.scoreSource,
+                        displayIndex: c.display_index ?? c.displayIndex,
                       })),
                       quality: data.quality,
                       quality_warnings: data.quality_warnings,
@@ -1596,6 +1746,29 @@ class ApiClient {
       page: chunk.page ?? undefined,
       chunkIndex: chunk.chunk_index ?? chunk.chunkIndex,
       score: chunk.score ?? undefined,
+      scoreSource: chunk.score_source ?? chunk.scoreSource ?? undefined,
+    };
+  }
+
+  private normalizeStudyTransformationRun(item: any): StudyTransformationRun {
+    return {
+      id: item.id,
+      workspaceId: item.workspace_id || item.workspaceId,
+      artifactType: item.artifact_type || item.artifactType,
+      title: item.title || 'Transformation',
+      status: item.status || 'QUEUED',
+      stage: item.stage || 'queued',
+      progress: Number(item.progress || 0),
+      error: item.error || undefined,
+      traceId: item.trace_id || item.traceId || '',
+      attempt: Number(item.attempt || 0),
+      maxAttempts: Number(item.max_attempts || item.maxAttempts || 2),
+      result: item.result || {},
+      quality: item.quality || {},
+      createdAt: item.created_at || item.createdAt,
+      updatedAt: item.updated_at || item.updatedAt,
+      startedAt: item.started_at || item.startedAt,
+      finishedAt: item.finished_at || item.finishedAt,
     };
   }
 
@@ -1739,12 +1912,84 @@ class ApiClient {
     await this.request<void>(`/api/v1/study/flashcards/${deckId}`, { method: 'DELETE' }, true);
   }
 
+  async createStudyTransformationRun(
+    payload: CreateStudyTransformationRunPayload
+  ): Promise<StudyTransformationRun> {
+    const data = await this.request<any>('/api/v1/study/runs', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: payload.workspaceId,
+        artifact_type: payload.artifactType,
+        title: payload.title,
+        instruction: payload.instruction,
+        source_text: payload.sourceText || undefined,
+        document_ids: payload.documentIds || undefined,
+        tags: payload.tags || undefined,
+        model: payload.model || undefined,
+        count: payload.count,
+        output_language: payload.outputLanguage || 'vi',
+        multiple_choice_count: payload.multipleChoiceCount,
+        essay_count: payload.essayCount,
+        summary_level: payload.summaryLevel,
+        idempotency_key: payload.idempotencyKey,
+      }),
+    }, true, 30000);
+    return this.normalizeStudyTransformationRun(data);
+  }
+
+  async listStudyTransformationRuns(
+    workspaceId: string,
+    options: { activeOnly?: boolean; limit?: number } = {}
+  ): Promise<StudyTransformationRun[]> {
+    const query = new URLSearchParams({
+      workspace_id: workspaceId,
+      active_only: options.activeOnly ? 'true' : 'false',
+      limit: String(options.limit || 30),
+    });
+    const data = await this.request<any>(`/api/v1/study/runs?${query}`, {}, true);
+    return (data.items || []).map((item: any) => this.normalizeStudyTransformationRun(item));
+  }
+
+  async getStudyTransformationRun(runId: string): Promise<StudyTransformationRun> {
+    const data = await this.request<any>(`/api/v1/study/runs/${runId}`, {}, true);
+    return this.normalizeStudyTransformationRun(data);
+  }
+
+  async cancelStudyTransformationRun(runId: string): Promise<StudyTransformationRun> {
+    const data = await this.request<any>(`/api/v1/study/runs/${runId}/cancel`, { method: 'POST' }, true);
+    return this.normalizeStudyTransformationRun(data);
+  }
+
+  async retryStudyTransformationRun(runId: string): Promise<StudyTransformationRun> {
+    const data = await this.request<any>(`/api/v1/study/runs/${runId}/retry`, { method: 'POST' }, true);
+    return this.normalizeStudyTransformationRun(data);
+  }
+
+  async deleteStudyTransformationRun(runId: string): Promise<void> {
+    await this.request<void>(`/api/v1/study/runs/${runId}`, { method: 'DELETE' }, true);
+  }
+
   async listStudyArtifacts(workspaceId: string, artifactType?: string): Promise<StudyArtifact[]> {
     const query = new URLSearchParams();
     query.set('workspace_id', workspaceId);
     if (artifactType) query.set('artifact_type', artifactType);
     const data = await this.request<any>(`/api/v1/study/artifacts?${query.toString()}`, {}, true);
     return (data.items || []).map((item: any) => this.normalizeStudyArtifact(item));
+  }
+
+  async getStudyQuiz(quizId: string): Promise<StudyQuizSet> {
+    const data = await this.request<any>(`/api/v1/study/quizzes/${quizId}`, {}, true);
+    return this.normalizeQuizSet(data);
+  }
+
+  async getStudyFlashcards(deckId: string): Promise<StudyFlashcardDeck> {
+    const data = await this.request<any>(`/api/v1/study/flashcards/${deckId}`, {}, true);
+    return this.normalizeFlashcardDeck(data);
+  }
+
+  async getStudyArtifact(artifactId: string): Promise<StudyArtifact> {
+    const data = await this.request<any>(`/api/v1/study/artifacts/${artifactId}`, {}, true);
+    return this.normalizeStudyArtifact(data);
   }
 
   async createStudyArtifact(payload: CreateStudyArtifactPayload): Promise<StudyArtifact> {
@@ -2095,7 +2340,7 @@ class ApiClient {
     return response.json();
   }
 
-  async checkHealth(): Promise<{ ok: boolean; version: string; parserDefault: string; enableRag: boolean; ollamaReachable: boolean; aiProviders?: any; cloudCode?: any }> {
+  async checkHealth(): Promise<{ ok: boolean; version: string; parserDefault: string; enableRag: boolean; aiProviders?: any; cloudCode?: any }> {
     const response = await fetch(`${this.baseUrl}/api/health`);
     if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`);
     return response.json();

@@ -12,6 +12,7 @@ import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from app.utils.time import utc_now
 from typing import List, Optional, Dict, Any, Tuple
 from enum import Enum
 import random
@@ -47,7 +48,7 @@ class RoutingAdjustment:
     test_end_date: Optional[datetime] = None
     test_results: Dict[str, Any] = field(default_factory=dict)
     
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utc_now)
     
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -226,7 +227,7 @@ class LearningPipeline:
         try:
             summary = await self.feedback_collector.get_summary(
                 pattern_name=pattern_name,
-                since=datetime.utcnow() - timedelta(days=30),
+                since=utc_now() - timedelta(days=30),
             )
         except Exception as e:
             logger.warning(f"Failed to get feedback summary: {e}")
@@ -349,8 +350,8 @@ class LearningPipeline:
         """
         adjustment.status = AdjustmentStatus.TESTING
         adjustment.test_percentage = test_percentage
-        adjustment.test_start_date = datetime.utcnow()
-        adjustment.test_end_date = datetime.utcnow() + timedelta(days=duration_days)
+        adjustment.test_start_date = utc_now()
+        adjustment.test_end_date = utc_now() + timedelta(days=duration_days)
         
         self._active_tests[adjustment.adjustment_id] = adjustment
         
@@ -395,7 +396,7 @@ class LearningPipeline:
             return False
         
         # Check if test duration completed
-        if datetime.utcnow() < adjustment.test_end_date:
+        if utc_now() < adjustment.test_end_date:
             return False  # Test still running
         
         # Get metrics for control and test groups
@@ -416,7 +417,7 @@ class LearningPipeline:
         improvement = (test_approval - control_approval) / control_approval
         
         adjustment.test_results["improvement"] = improvement
-        adjustment.test_results["evaluated_at"] = datetime.utcnow().isoformat()
+        adjustment.test_results["evaluated_at"] = utc_now().isoformat()
         
         return improvement >= self.promotion_threshold
     

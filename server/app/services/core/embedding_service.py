@@ -1,7 +1,7 @@
 """
 Embedding service for the RAG pipeline.
 
-Supports sentence-transformers, Ollama, and optional OpenAI embeddings while
+Supports sentence-transformers and optional OpenAI embeddings while
 keeping runtime behavior aligned with server settings instead of silently
 hardcoding a different model.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -77,6 +78,7 @@ class EmbeddingService:
 
         self._st_model = None
         self._st_models: Dict[str, Any] = {}
+        self._model_load_lock = threading.Lock()
         self._st_available = self._check_sentence_transformers_available()
 
         self._default_model = self._build_default_model_info()
@@ -89,7 +91,7 @@ class EmbeddingService:
 
     def _resolve_model_name(self, model_name: Optional[str]) -> str:
         if not model_name:
-            return settings.OLLAMA_EMBED_MODEL
+            return settings.EMBEDDING_MODEL
         alias = model_name.strip()
         if alias.lower() == "bge-m3":
             return settings.BGE_MODEL
@@ -112,20 +114,17 @@ class EmbeddingService:
         model_name = self.model_name
 
         if provider == "sentence-transformers" and not self._st_available:
-            logger.warning(
-                "sentence-transformers provider configured but package unavailable; "
-                "falling back to Ollama"
+            raise RuntimeError(
+                "sentence-transformers embedding provider is configured but unavailable"
             )
-            provider = "ollama"
-            model_name = settings.OLLAMA_EMBED_MODEL
 
         if provider == "openai" and not settings.OPENAI_API_KEY:
             logger.warning(
-                "openai embedding provider configured without OPENAI_API_KEY; "
-                "falling back to Ollama"
+                "openai embedding provider configured without OPENAI_API_KEY"
             )
-            provider = "ollama"
-            model_name = settings.OLLAMA_EMBED_MODEL
+            raise RuntimeError("OPENAI_API_KEY is required for OpenAI embeddings")
+        if provider not in {"sentence-transformers", "openai"}:
+            raise ValueError(f"Unsupported embedding provider: {provider}")
 
         return EmbeddingModelInfo(
             model_id=uuid.uuid4(),
@@ -158,7 +157,7 @@ class EmbeddingService:
             return self._default_model
         return EmbeddingModelInfo(
             model_id=uuid.uuid4(),
-            name=self.model_name or settings.OLLAMA_EMBED_MODEL,
+            name=self.model_name or settings.EMBEDDING_MODEL,
             provider=self.provider,
             dimension=self.dimension,
             is_default=True,
@@ -188,7 +187,7 @@ class EmbeddingService:
         elif model_info.provider == "openai":
             embedding = self._embed_with_openai(text, model_info)
         else:
-            embedding = self._embed_with_ollama(text, model_info)
+            raise ValueError(f"Unsupported embedding provider: {model_info.provider}")
 
         embedding = self._normalize_embedding_dim(embedding)
         if self.cache_enabled:
@@ -229,7 +228,7 @@ class EmbeddingService:
             elif model_info.provider == "openai":
                 embedded = self._embed_batch_with_openai(texts_to_embed, model_info)
             else:
-                embedded = self._embed_batch_with_ollama(texts_to_embed, model_info)
+                raise ValueError(f"Unsupported embedding provider: {model_info.provider}")
 
             for idx, embedding in zip(indices_to_embed, embedded):
                 normalized = self._normalize_embedding_dim(embedding)
@@ -262,7 +261,15 @@ class EmbeddingService:
 
     def _get_st_model(self, model_info: EmbeddingModelInfo):
         model_name = model_info.name
-        if model_name not in self._st_models:
+        if model_name in self._st_models:
+            return self._st_models[model_name]
+
+        # Memory, Memori and Graph recall run concurrently. Without this lock,
+        # a cold process can load the same 1+ GB model two or three times.
+        with self._model_load_lock:
+            if model_name in self._st_models:
+                return self._st_models[model_name]
+
             from sentence_transformers import SentenceTransformer
 
             load_name = model_name
@@ -272,7 +279,12 @@ class EmbeddingService:
             model = SentenceTransformer(load_name)
             self._st_models[model_name] = model
             self._st_model = model
-            native_dim = model.get_sentence_embedding_dimension()
+            get_dimension = getattr(model, "get_embedding_dimension", None)
+            native_dim = (
+                get_dimension()
+                if callable(get_dimension)
+                else model.get_sentence_embedding_dimension()
+            )
             model_info.config["native_dimension"] = native_dim
         return self._st_models[model_name]
 
@@ -290,26 +302,6 @@ class EmbeddingService:
             show_progress_bar=False,
         )
         return [embedding.tolist() for embedding in embeddings]
-
-    def _embed_with_ollama(self, text: str, model_info: EmbeddingModelInfo) -> List[float]:
-        try:
-            response = httpx.post(
-                f"{settings.OLLAMA_BASE_URL}/embeddings",
-                json={
-                    "model": model_info.name or settings.OLLAMA_EMBED_MODEL,
-                    "prompt": text,
-                },
-                timeout=30.0,
-            )
-            response.raise_for_status()
-            data = response.json()
-            return data.get("embedding", [])
-        except Exception as exc:
-            logger.error("Ollama embedding failed: %s", exc)
-            return [0.0] * self.dimension
-
-    def _embed_batch_with_ollama(self, texts: List[str], model_info: EmbeddingModelInfo) -> List[List[float]]:
-        return [self._embed_with_ollama(text, model_info) for text in texts]
 
     def _embed_with_openai(self, text: str, model_info: EmbeddingModelInfo) -> List[float]:
         embeddings = self._embed_batch_with_openai([text], model_info)
@@ -381,6 +373,3 @@ def init_embedding_service() -> None:
     service = get_embedding_service()
     service.ensure_model_loaded()
     logger.info("EmbeddingService initialized and ready")
-
-
-embedding_service = get_embedding_service()

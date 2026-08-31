@@ -4,8 +4,10 @@ Main entry point for all RAG operations.
 """
 import asyncio
 import logging
+from collections import OrderedDict
 from typing import Any, Callable, Optional, AsyncGenerator
 from pathlib import Path
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -47,6 +49,8 @@ class RAGService:
         self._pattern_registry = None
         self._query_analyzer = None
         self._pattern_orchestrator = None
+        self._legacy_initialized = False
+        self._legacy_init_lock = asyncio.Lock()
         
         self._session: AsyncSession | None = None
         self._ai_manager = None
@@ -55,6 +59,8 @@ class RAGService:
         self._working_dir: Path = settings.STORAGE_DIR / "rag_storage"
         self._parser: str = getattr(settings, "DEFAULT_PARSER", "auto")
         self._parse_method: str = getattr(settings, "DEFAULT_PARSE_METHOD", "auto")
+        self._workspace_graph_pipelines: OrderedDict[str, Any] = OrderedDict()
+        self._workspace_graph_locks: dict[str, asyncio.Lock] = {}
 
     @classmethod
     async def get_instance(cls, session: AsyncSession | None = None) -> "RAGService":
@@ -82,7 +88,8 @@ class RAGService:
             return False
 
     async def _initialize(self, session: AsyncSession) -> None:
-        logger.info("Initializing RAG Service (Refactored)...")
+        """Initialize dependencies shared by Graph and legacy RAG paths."""
+        logger.info("Initializing RAG Service core dependencies...")
         self._session = session
         
         # 1. AI Manager
@@ -97,47 +104,40 @@ class RAGService:
             except Exception:
                 logger.warning("EmbeddingService failed to init, using defaults")
 
-        try:
-            # 3. RAGAnything
-            self._raganything = await initialize_raganything(
-                working_dir=self._working_dir,
-                parser=self._parser,
-                parse_method=self._parse_method,
-                ai_manager=self._ai_manager,
-                embedding_service=self._embedding_service
-            )
+        logger.info("RAG Service core initialized successfully")
 
-            # 4. Patterns
-            # Create wrappers for patterns if needed
-            wrappers = {
-                "vision_func": None # Add vision wrapper if needed separately
-                # Note: Factory handles creation inside initialize_raganything for RAGAnything
-                # But initialize_patterns might need them too.
-            }
-            # For REVEAL, we need a vision wrapper factory or instance
-            # pass create_vision_wrapper function? No, factory.py imports it.
-            # We just need to pass services.
-            
-            # Re-create wrappers map for factory if it needs specific instances
-            # But factory.py imports create_*_wrapper directly.
-            # It mainly needs services.
-            
-            self._patterns = await initialize_patterns(
-                raganything_instance=self._raganything,
-                embedding_service=self._embedding_service,
-                wrappers=wrappers
-            )
+    async def _ensure_legacy_initialized(self) -> None:
+        """Load the legacy pattern pipeline only for explicit legacy callers."""
+        if self._legacy_initialized:
+            return
 
-            # 5. Orchestration
-            (self._pattern_registry, 
-             self._query_analyzer, 
-             self._pattern_orchestrator) = initialize_orchestration(self._patterns)
-            
-            logger.info("RAG Service initialized successfully")
-
-        except Exception as e:
-            logger.error(f"RAG Service init failed: {e}")
-            raise
+        async with self._legacy_init_lock:
+            if self._legacy_initialized:
+                return
+            try:
+                logger.info("Lazy-initializing legacy RAG pattern pipeline...")
+                self._raganything = await initialize_raganything(
+                    working_dir=self._working_dir,
+                    parser=self._parser,
+                    parse_method=self._parse_method,
+                    ai_manager=self._ai_manager,
+                    embedding_service=self._embedding_service,
+                )
+                self._patterns = await initialize_patterns(
+                    raganything_instance=self._raganything,
+                    embedding_service=self._embedding_service,
+                    wrappers={"vision_func": None},
+                )
+                (
+                    self._pattern_registry,
+                    self._query_analyzer,
+                    self._pattern_orchestrator,
+                ) = initialize_orchestration(self._patterns)
+                self._legacy_initialized = True
+                logger.info("Legacy RAG pattern pipeline initialized successfully")
+            except Exception as exc:
+                logger.error("Legacy RAG pipeline initialization failed: %s", exc)
+                raise
 
     # =========================================================================
     # Public API
@@ -152,6 +152,7 @@ class RAGService:
     ) -> RAGResponse:
         """Main query method."""
         await self._ensure_valid_session()
+        await self._ensure_legacy_initialized()
         
         # Inject dependencies into kwargs/context for Orchestrator/Wrappers
         if "workspace_id" in kwargs:
@@ -253,6 +254,7 @@ class RAGService:
         Prioritizes REAL streaming from pattern if available.
         """
         await self._ensure_valid_session()
+        await self._ensure_legacy_initialized()
         
         # 1. Setup Retriever (Shared)
         # We create a retriever wrapper to pass to patterns that need it (like Hybrid)
@@ -332,23 +334,138 @@ class RAGService:
         Direct access to Graph RAG query (RAGAnything).
         Used by HybridRetriever and other components requiring direct graph access.
         """
-        await self._ensure_valid_session()
-        
-        if not self._raganything:
-            logger.warning("RAGAnything not initialized")
-            return ""
+        pipeline = await self._get_workspace_graph_pipeline(workspace_id)
 
         try:
-            # RAGAnything (LightRAG) query
-            response = await self._raganything.aquery(
+            response = await pipeline.aquery(
                 query=question,
-                mode=mode, 
+                mode=mode,
                 **kwargs
             )
             return response
         except Exception as e:
             logger.error(f"Graph query failed: {e}")
             return ""
+
+    async def graph_query_data(
+        self,
+        question: str,
+        workspace_id: Any,
+        mode: str = "hybrid",
+        **kwargs,
+    ) -> dict[str, Any]:
+        """Return workspace-scoped structured graph evidence without final generation."""
+        pipeline = await self._get_workspace_graph_pipeline(workspace_id)
+        try:
+            return await pipeline.aquery_data(query=question, mode=mode, **kwargs)
+        except Exception as exc:
+            logger.error(
+                "Workspace Graph RAG data query failed (workspace=%s): %s",
+                workspace_id,
+                exc,
+            )
+            raise
+
+    async def warm_workspace_graph(self, workspace_id: Any) -> None:
+        """Initialize one workspace Graph RAG pipeline before user traffic.
+
+        Constructing the pipeline alone is insufficient because LightRAG opens
+        its stores lazily on the first query. Complete that work during pre-warm
+        so request handlers do not own storage worker startup.
+        """
+        pipeline = await self._get_workspace_graph_pipeline(workspace_id)
+        result = await pipeline._ensure_lightrag_initialized(validate_parser=False)
+        if not result.get("success"):
+            raise RuntimeError(
+                result.get("error") or f"Graph RAG pre-warm failed for workspace {workspace_id}"
+            )
+
+    @staticmethod
+    async def _finalize_pipeline(pipeline: Any) -> None:
+        """Stop LightRAG priority workers and then finalize persistent stores."""
+        lightrag = getattr(pipeline, "lightrag", None)
+        if lightrag is not None:
+            for function_name in ("embedding_func", "llm_model_func"):
+                function = getattr(lightrag, function_name, None)
+                shutdown = getattr(function, "shutdown", None)
+                if not callable(shutdown):
+                    shutdown = getattr(getattr(function, "func", None), "shutdown", None)
+                if callable(shutdown):
+                    try:
+                        await shutdown()
+                    except Exception as exc:
+                        logger.warning("Failed to stop LightRAG %s workers: %s", function_name, exc)
+        await pipeline.finalize_storages()
+
+    async def _get_workspace_graph_pipeline(self, workspace_id: Any) -> Any:
+        """Get or initialize an LRU-cached, isolated LightRAG pipeline."""
+        workspace_key = str(UUID(str(workspace_id)))
+        cached = self._workspace_graph_pipelines.get(workspace_key)
+        if cached is not None:
+            self._workspace_graph_pipelines.move_to_end(workspace_key)
+            return cached
+
+        lock = self._workspace_graph_locks.setdefault(workspace_key, asyncio.Lock())
+        async with lock:
+            cached = self._workspace_graph_pipelines.get(workspace_key)
+            if cached is not None:
+                self._workspace_graph_pipelines.move_to_end(workspace_key)
+                return cached
+
+            working_dir = self._working_dir / "workspaces" / workspace_key
+            pipeline = await initialize_raganything(
+                working_dir=working_dir,
+                parser=self._parser,
+                parse_method=self._parse_method,
+                ai_manager=self._ai_manager,
+                embedding_service=self._embedding_service,
+                workspace_id=workspace_key,
+            )
+            self._workspace_graph_pipelines[workspace_key] = pipeline
+            self._workspace_graph_pipelines.move_to_end(workspace_key)
+
+            cache_size = int(getattr(settings, "GRAPH_RAG_WORKSPACE_CACHE_SIZE", 8))
+            while len(self._workspace_graph_pipelines) > cache_size:
+                evicted_key, evicted = self._workspace_graph_pipelines.popitem(last=False)
+                self._workspace_graph_locks.pop(evicted_key, None)
+                try:
+                    await self._finalize_pipeline(evicted)
+                except Exception as exc:
+                    logger.warning(
+                        "Failed to finalize evicted Graph RAG workspace %s: %s",
+                        evicted_key,
+                        exc,
+                    )
+
+            logger.info("Initialized isolated Graph RAG workspace %s", workspace_key)
+            return pipeline
+
+    @classmethod
+    async def shutdown(cls) -> None:
+        """Finalize Graph stores and reset loop-bound singleton state."""
+        instance = cls._instance
+        if instance is None:
+            cls._lock = asyncio.Lock()
+            cls._initialized = False
+            return
+
+        pipelines = [instance._raganything, *instance._workspace_graph_pipelines.values()]
+        seen: set[int] = set()
+        for pipeline in pipelines:
+            if pipeline is None or id(pipeline) in seen:
+                continue
+            seen.add(id(pipeline))
+            try:
+                await instance._finalize_pipeline(pipeline)
+            except Exception as exc:
+                logger.warning("Failed to finalize RAG storage during shutdown: %s", exc)
+
+        instance._workspace_graph_pipelines.clear()
+        instance._workspace_graph_locks.clear()
+        instance._session = None
+        cls._instance = None
+        cls._initialized = False
+        cls._lock = asyncio.Lock()
 
     async def _generate_answer_with_fallback(
         self,
@@ -391,18 +508,23 @@ class RAGService:
     # =========================================================================
     
     async def query_with_corrective_rag(self, question: str, documents: list[Any], **kwargs):
+        await self._ensure_legacy_initialized()
         return await self._patterns["corrective_rag"].query(question, documents, **kwargs)
 
     async def query_with_self_rag(self, question: str, documents: list[Any], **kwargs):
+        await self._ensure_legacy_initialized()
         return await self._patterns["self_rag"].query(question, documents, **kwargs)
 
     async def query_with_adaptive_rag(self, question: str, documents: list[Any], **kwargs):
+        await self._ensure_legacy_initialized()
         return await self._patterns["adaptive_rag"].query(question, documents, **kwargs)
 
     async def query_with_corag(self, question: str, documents: list[Any], **kwargs):
+        await self._ensure_legacy_initialized()
         return await self._patterns["corag"].query(question, documents, **kwargs)
         
     async def query_with_coral(self, user_message: str, conversation_id: str, **kwargs):
+        await self._ensure_legacy_initialized()
         # Fix DEFAULT RETRIEVER here
         retrieve_func = kwargs.get("retrieve_func")
         if retrieve_func is None:

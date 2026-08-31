@@ -4,7 +4,6 @@ Uses REAL DB (PostgreSQL) and REAL Redis — no mocks.
 """
 import sys
 import os
-import asyncio
 import pytest
 import pytest_asyncio
 from uuid import uuid4
@@ -16,24 +15,35 @@ os.environ.setdefault("USE_TF", "0")
 os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 os.environ["DEBUG"] = "false"
-os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://postgres:postgres@localhost:5432/thedocai")
-os.environ.setdefault("NEO4J_URI", "bolt://localhost:7687")
-os.environ.setdefault("NEO4J_USERNAME", "neo4j")
-os.environ.setdefault("NEO4J_PASSWORD", "password")
+os.environ["DATABASE_URL"] = os.environ.get(
+    "TEST_DATABASE_URL",
+    "postgresql+asyncpg://postgres:postgres@localhost:5432/thedocai",
+)
+os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6380/0")
+os.environ["NEO4J_URI"] = os.environ.get("TEST_NEO4J_URI", "bolt://localhost:7687")
+os.environ["NEO4J_USERNAME"] = "neo4j"
+os.environ["NEO4J_PASSWORD"] = "neo4jpassword"
 
 # Ensure server is on sys.path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from app.db.session import AsyncSessionLocal
+from app.db.session import AsyncSessionLocal, async_engine
 from app.core.config import settings
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create a session-scoped event loop."""
-    loop = asyncio.new_event_loop()
-    yield loop
-    loop.close()
+@pytest_asyncio.fixture(autouse=True)
+async def cleanup_async_singletons():
+    """Drain shared resources before pytest closes each isolated test loop."""
+    yield
+
+    from app.services.core.rag.service import RAGService
+    from app.services.infrastructure.redis_manager import RedisManager
+    from app.services.search.hybrid_retriever_service import HybridRetriever
+
+    await HybridRetriever.drain_background_graph_tasks(timeout=5.0)
+    await RAGService.shutdown()
+    await RedisManager.close()
+    await async_engine.dispose()
 
 
 @pytest_asyncio.fixture

@@ -28,6 +28,19 @@ async def test_intent_chitchat():
 
 
 @pytest.mark.asyncio
+async def test_intent_assistant_identity_has_direct_response():
+    """Assistant identity is social chitchat and must never require retrieval."""
+    from app.services.conversation.intent_detector import IntentDetector, QueryIntent
+
+    detector = IntentDetector(language="vi")
+    result = await detector.detect_with_caching("Bạn là ai?")
+
+    assert result.intent == QueryIntent.CHITCHAT
+    assert result.should_search is False
+    assert result.direct_response
+
+
+@pytest.mark.asyncio
 async def test_intent_document_query():
     """Document-related question should be DOCUMENT_QUERY."""
     from app.services.conversation.intent_detector import IntentDetector, QueryIntent

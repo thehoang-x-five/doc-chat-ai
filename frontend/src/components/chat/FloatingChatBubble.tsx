@@ -12,6 +12,7 @@ import { useMessages } from '@/lib/hooks/useMessages';
 import { apiClient, type ChatStreamOptions } from '@/lib/api';
 import { queryClient, QUERY_KEYS } from '@/lib/queryClient';
 import { MessageContent } from '@/components/chat/MessageContent';
+import { StudyRunStatusCard } from '@/components/study/StudyRunStatusCard';
 import { VoiceMicButton } from '@/components/chat/VoiceMicButton';
 import { useTranslation } from '@/lib/i18n';
 
@@ -21,6 +22,8 @@ interface BubbleMessage {
   content: string;
   model?: string;
   status?: 'pending' | 'saved' | 'error';
+  messageMetadata?: Record<string, any>;
+  toolCalls?: any[];
 }
 
 export function FloatingChatBubble() {
@@ -47,7 +50,7 @@ export function FloatingChatBubble() {
     clearStream,
     setProgress,
     clearProgress,
-    setElapsed,
+    startElapsed,
     clearElapsed,
   } = useChatStore();
 
@@ -56,7 +59,6 @@ export function FloatingChatBubble() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const streamedContentRef = useRef('');
   const preVoiceInputRef = useRef('');
-  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Load messages for active conversation
   const {
@@ -80,16 +82,6 @@ export function FloatingChatBubble() {
     }
   }, [isOpen, isMinimized]);
 
-  // Cleanup on close
-  useEffect(() => {
-    if (!isOpen && conversationId) {
-      if (elapsedTimerRef.current) {
-        clearInterval(elapsedTimerRef.current);
-        elapsedTimerRef.current = null;
-      }
-    }
-  }, [isOpen, conversationId]);
-
   const stopGeneration = useCallback(() => {
     if (!conversationId) return;
     globalAbortControllers.get(conversationId)?.abort();
@@ -98,10 +90,6 @@ export function FloatingChatBubble() {
     clearProgress(conversationId);
     clearStream(conversationId);
     clearElapsed(conversationId);
-    if (elapsedTimerRef.current) {
-      clearInterval(elapsedTimerRef.current);
-      elapsedTimerRef.current = null;
-    }
 
     // Update pending placeholder message — show partial content or "Đã dừng"
     const stoppedContent = streamedContentRef.current || (t.chat?.stoppedGenerating || '⏹ Đã dừng tạo phản hồi.');
@@ -143,12 +131,7 @@ export function FloatingChatBubble() {
     setSending(conversationId, true);
     setStream(conversationId, '');
     setProgress(conversationId, { step: 'starting', progress: 0, message: t.chat?.thinking || 'Đang suy nghĩ...' });
-    setElapsed(conversationId, 0);
-
-    const startTime = Date.now();
-    elapsedTimerRef.current = setInterval(() => {
-      setElapsed(conversationId, Math.floor((Date.now() - startTime) / 1000));
-    }, 1000);
+    startElapsed(conversationId);
 
     // Placeholder assistant message
     const assistantMsgId = (Date.now() + 1).toString();
@@ -162,6 +145,7 @@ export function FloatingChatBubble() {
       }]
     );
 
+    let savedConfirmed = false;
     try {
       const streamOptions: ChatStreamOptions & { workspaceId: string } = {
         workspaceId,
@@ -192,15 +176,31 @@ export function FloatingChatBubble() {
                 ...m,
                 model: metadata.model || '',
                 citations: metadata.citations || [],
+                messageMetadata: metadata,
+                toolCalls: metadata.tool_calls,
               } : m) || []
           );
         },
-        onSaved: (messageId) => {
+        onSaved: (messageId, _savedConversationId, savedConversationTitle) => {
+          savedConfirmed = true;
           queryClient.setQueryData(
             QUERY_KEYS.messages(conversationId),
             (old: any[] | undefined) =>
               old?.map(m => m.id === assistantMsgId ? { ...m, id: messageId, status: 'saved' } : m) || []
           );
+          if (savedConversationTitle) {
+            useBubbleStore.setState({ conversationTitle: savedConversationTitle });
+            for (const includeArchived of [false, true]) {
+              queryClient.setQueryData(
+                QUERY_KEYS.conversations(workspaceId, includeArchived),
+                (old: any[] | undefined) => old?.map(conversation =>
+                  conversation.id === conversationId
+                    ? { ...conversation, title: savedConversationTitle }
+                    : conversation
+                ) || []
+              );
+            }
+          }
         },
         onError: (message) => {
           queryClient.setQueryData(
@@ -231,14 +231,12 @@ export function FloatingChatBubble() {
       clearStream(conversationId);
       clearProgress(conversationId);
       clearElapsed(conversationId);
-      if (elapsedTimerRef.current) {
-        clearInterval(elapsedTimerRef.current);
-        elapsedTimerRef.current = null;
+      // Keep optimistic user/error messages when the backend failed before SAVED.
+      if (savedConfirmed) {
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
       }
-      // Invalidate to sync with server
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
     }
-  }, [input, conversationId, workspaceId, isStreaming, model, mode, setSending, clearSending, setStream, clearStream, setProgress, clearProgress, setElapsed, clearElapsed, t]);
+  }, [input, conversationId, workspaceId, isStreaming, model, mode, setSending, clearSending, setStream, clearStream, setProgress, clearProgress, startElapsed, clearElapsed, t]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -363,6 +361,7 @@ export function FloatingChatBubble() {
               ) : (
                 <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:m-0 [&_ul]:m-0 [&_ol]:m-0 [&_li]:m-0 text-sm">
                   <MessageContent content={msg.content} />
+                  <StudyRunStatusCard toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
                 </div>
               )}
             </div>

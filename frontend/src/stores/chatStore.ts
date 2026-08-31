@@ -13,14 +13,44 @@ interface ChatStore {
   streamsMap: Record<string, string>;
   progressMap: Record<string, ChatProgress | null>;
   elapsedMap: Record<string, number>;
+  elapsedStartedAtMap: Record<string, number>;
   setSending: (conversationId: string, isSending: boolean) => void;
   clearSending: (conversationId: string) => void;
   setStream: (conversationId: string, content: string) => void;
   clearStream: (conversationId: string) => void;
   setProgress: (conversationId: string, progress: ChatProgress | null) => void;
   clearProgress: (conversationId: string) => void;
-  setElapsed: (conversationId: string, elapsedSeconds: number) => void;
+  startElapsed: (conversationId: string) => void;
   clearElapsed: (conversationId: string) => void;
+}
+
+let elapsedTicker: ReturnType<typeof setInterval> | null = null;
+
+function stopElapsedTickerIfIdle() {
+  if (!elapsedTicker) return;
+  if (Object.keys(useChatStore.getState().elapsedStartedAtMap).length > 0) return;
+  clearInterval(elapsedTicker);
+  elapsedTicker = null;
+}
+
+function ensureElapsedTicker() {
+  if (elapsedTicker) return;
+
+  elapsedTicker = setInterval(() => {
+    const state = useChatStore.getState();
+    const startedEntries = Object.entries(state.elapsedStartedAtMap);
+    if (startedEntries.length === 0) {
+      stopElapsedTickerIfIdle();
+      return;
+    }
+
+    const now = performance.now();
+    const elapsedMap = { ...state.elapsedMap };
+    startedEntries.forEach(([conversationId, startedAt]) => {
+      elapsedMap[conversationId] = Math.max(0, Math.floor((now - startedAt) / 1000));
+    });
+    useChatStore.setState({ elapsedMap });
+  }, 1000);
 }
 
 export const useChatStore = create<ChatStore>((set) => ({
@@ -28,6 +58,7 @@ export const useChatStore = create<ChatStore>((set) => ({
   streamsMap: {},
   progressMap: {},
   elapsedMap: {},
+  elapsedStartedAtMap: {},
   setSending: (conversationId, isSending) =>
     set((state) => ({
       sendingMap: { ...state.sendingMap, [conversationId]: isSending },
@@ -55,13 +86,22 @@ export const useChatStore = create<ChatStore>((set) => ({
       const { [conversationId]: _removed, ...rest } = state.progressMap;
       return { progressMap: rest };
     }),
-  setElapsed: (conversationId, elapsedSeconds) =>
+  startElapsed: (conversationId) => {
     set((state) => ({
-      elapsedMap: { ...state.elapsedMap, [conversationId]: elapsedSeconds },
-    })),
-  clearElapsed: (conversationId) =>
+      elapsedMap: { ...state.elapsedMap, [conversationId]: 0 },
+      elapsedStartedAtMap: {
+        ...state.elapsedStartedAtMap,
+        [conversationId]: performance.now(),
+      },
+    }));
+    ensureElapsedTicker();
+  },
+  clearElapsed: (conversationId) => {
     set((state) => {
-      const { [conversationId]: _removed, ...rest } = state.elapsedMap;
-      return { elapsedMap: rest };
-    }),
+      const { [conversationId]: _removedElapsed, ...elapsedMap } = state.elapsedMap;
+      const { [conversationId]: _removedStartedAt, ...elapsedStartedAtMap } = state.elapsedStartedAtMap;
+      return { elapsedMap, elapsedStartedAtMap };
+    });
+    stopElapsedTickerIfIdle();
+  },
 }));

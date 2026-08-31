@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user_optional
-from app.api.v1.apikeys import get_user_api_key
+from app.services.auth.user_api_key_store import get_user_api_key
 from app.db.models import User
 from app.db.session import get_db
 
@@ -364,18 +364,6 @@ OTHER_MODELS = [
         "recommended_for": ["fast chat", "open model tasks"],
         "ranking_reason": "Good low-latency Groq-hosted model.",
     },
-    {
-        "id": "qwen2.5:7b",
-        "name": "Qwen 2.5 7B",
-        "provider": "ollama",
-        "type": "text",
-        "priority": 100,
-        "description": "Local Qwen model via Ollama.",
-        "quality_score": 62,
-        "quality_tier": "basic",
-        "recommended_for": ["local fallback", "private quick tasks"],
-        "ranking_reason": "Local small model; privacy-friendly but lower capability.",
-    },
 ]
 
 IMAGE_GEN_MODELS = [
@@ -526,9 +514,6 @@ async def list_all_models(
             available = _has_provider_key("gemini", user)
         elif provider == "groq":
             available = _has_provider_key("groq", user)
-        elif provider == "ollama":
-            available = _has_provider_key("ollama", user)
-
         models.append(_model_info(model_def, provider, available, None))
 
     for model_def in IMAGE_GEN_MODELS:

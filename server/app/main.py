@@ -1,6 +1,7 @@
 """
 FastAPI OCR Service - Main application
 """
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -76,49 +77,78 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"Could not register services: {e}")
     
-    # Pre-warm heavy services in a background thread so we don't block lifespan
-    # FastAPI won't serve ANY requests until yield, so we must yield first
-    import threading
-    
-    def _background_prewarm():
-        """Load models in background thread - runs AFTER Uvicorn is serving."""
-        import asyncio
+    # Keep async services on the application loop. A temporary thread loop
+    # would leave loop-bound locks and LightRAG workers unusable.
+    async def _background_prewarm():
+        """Load heavy services without blocking request handling."""
         
         # 1. Pre-warm EmbeddingService (sentence-transformers model)
         try:
             from app.services.core.embedding_service import get_embedding_service
             logger.info("🔥 [Background] Pre-warming EmbeddingService...")
             emb_service = get_embedding_service()
-            emb_service.ensure_model_loaded()
+            await asyncio.to_thread(emb_service.ensure_model_loaded)
             logger.info("✅ [Background] EmbeddingService pre-warmed successfully")
         except Exception as e:
             logger.warning(f"⚠️ [Background] EmbeddingService pre-warm failed: {e}")
+
+        # Build semantic route vectors after the shared embedding model is
+        # resident. IntentDetector then only performs a fast query embedding.
+        try:
+            from app.services.conversation.semantic_router import get_semantic_router
+
+            await asyncio.to_thread(get_semantic_router, language="vi")
+            logger.info("[Background] Semantic router pre-warmed successfully")
+        except Exception as e:
+            logger.warning("[Background] Semantic router pre-warm failed: %s", e)
         
-        # 2. Pre-warm RAGService
+        # 3. Pre-warm the cached cross-encoder outside request handling.
+        try:
+            from app.services.core.reranker_service import get_reranker_service
+
+            reranker = get_reranker_service()
+            if settings.ENABLE_RERANKING:
+                loaded = await reranker.warmup()
+                if not loaded:
+                    raise RuntimeError(reranker._load_error or "model unavailable")
+                logger.info("[Background] Reranker pre-warmed successfully")
+        except Exception as e:
+            logger.warning("[Background] Reranker pre-warm failed: %s", e)
+
+        # 4. Pre-warm RAGService
         try:
             from app.db.session import AsyncSessionLocal
+            from app.db.models import Workspace
             from app.services.core.rag import RAGService
+            from sqlalchemy import select
             
             logger.info("🔥 [Background] Pre-warming RAGService...")
             
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                async def _warm_rag():
-                    async with AsyncSessionLocal() as session:
-                        await RAGService.get_instance(session)
-                loop.run_until_complete(_warm_rag())
+            async with AsyncSessionLocal() as session:
+                rag_service = await RAGService.get_instance(session)
                 logger.info("✅ [Background] RAGService pre-warmed successfully")
-            finally:
-                loop.close()
+
+                prewarm_count = int(settings.GRAPH_RAG_PREWARM_WORKSPACES)
+                if prewarm_count:
+                    result = await session.execute(
+                        select(Workspace.id)
+                        .order_by(Workspace.created_at.desc())
+                        .limit(prewarm_count)
+                    )
+                    workspace_ids = list(result.scalars())
+                    for workspace_id in workspace_ids:
+                        await rag_service.warm_workspace_graph(workspace_id)
+                    logger.info(
+                        "[Background] Pre-warmed %d workspace Graph RAG pipeline(s)",
+                        len(workspace_ids),
+                    )
         except Exception as e:
             logger.warning(f"⚠️ [Background] RAGService pre-warm failed: {e}")
             logger.warning("First chat request will be slow due to cold start")
         
         logger.info("🎉 [Background] All pre-warming complete!")
     
-    prewarm_thread = threading.Thread(target=_background_prewarm, daemon=True)
-    prewarm_thread.start()
+    prewarm_task = asyncio.create_task(_background_prewarm(), name="service-prewarm")
     
     yield
     
@@ -129,6 +159,31 @@ async def lifespan(app: FastAPI):
         logger.info("Health Monitor stopped")
     except Exception:
         pass
+
+    if not prewarm_task.done():
+        prewarm_task.cancel()
+    await asyncio.gather(prewarm_task, return_exceptions=True)
+
+    try:
+        from app.services.search.hybrid_retriever_service import HybridRetriever
+
+        await HybridRetriever.drain_background_graph_tasks(timeout=5.0)
+    except Exception as exc:
+        logger.warning("Graph background task cleanup failed: %s", exc)
+
+    try:
+        from app.services.core.rag import RAGService
+
+        await RAGService.shutdown()
+    except Exception as exc:
+        logger.warning("RAG shutdown failed: %s", exc)
+
+    try:
+        from app.services.infrastructure.redis_manager import RedisManager
+
+        await RedisManager.close()
+    except Exception as exc:
+        logger.warning("Redis shutdown failed: %s", exc)
     
     logger.info("Shutting down OCR Service...")
     # Cleanup jobs
@@ -144,7 +199,7 @@ app = FastAPI(
 - **OCR Processing**: Extract text from PDF, images, and documents using Docling
 - **Document Conversion**: Convert documents to TXT, MD, JSON, PDF, DOCX, HTML, RTF
 - **RAG Pipeline**: Retrieval-Augmented Generation for intelligent Q&A
-- **Multi-Provider AI**: Cloud Code (FREE Claude/Gemini), DeepSeek, Gemini, Groq, Ollama
+- **Multi-Provider AI**: Cloud Code (Claude/Gemini), DeepSeek, Gemini and Groq
 - **Smart Model Selection**: Auto-select best model based on quota and request type
 
 ### Authentication
@@ -222,14 +277,6 @@ app.include_router(rag.router, prefix="/api/rag", tags=["RAG"])
 @app.get("/api/health")
 async def health_check():
     """Health check endpoint"""
-    from app.core.ollama_client import check_ollama_connection
-    
-    ollama_reachable = False
-    try:
-        ollama_reachable = await check_ollama_connection()
-    except Exception as e:
-        logger.warning(f"Ollama connection check failed: {e}")
-    
     # Check AI provider status
     ai_providers_status = {}
     if settings.AI_ENHANCEMENT_ENABLED:
@@ -271,7 +318,6 @@ async def health_check():
         "version": "1.0.0",
         "parserDefault": settings.DEFAULT_PARSER,
         "enableRag": True,  # RAG is always enabled
-        "ollamaReachable": ollama_reachable,
         "aiEnhancementEnabled": settings.AI_ENHANCEMENT_ENABLED,
         "aiProviders": ai_providers_status if ai_providers_status else None,
         "apiKeyManager": api_key_stats,

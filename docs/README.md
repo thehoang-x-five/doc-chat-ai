@@ -1,113 +1,55 @@
-# RAG-Anything Documentation
+# TheDocAI Documentation
 
-## 📁 PlantUML Diagrams
+Thư mục này chứa tài liệu kỹ thuật của TheDocAI, trợ lý AI quản lý tri thức và học tập cá nhân. Tài liệu được chia thành bốn nhóm để tránh nhầm kiến trúc đang chạy với kế hoạch nghiên cứu.
 
-Thư mục này chứa các file PlantUML mô tả chi tiết kiến trúc và workflow của hệ thống.
+## Nguồn chuẩn hiện tại
 
-### Render Diagrams
+| Tài liệu | Vai trò |
+|---|---|
+| [Cài đặt](./INSTALLATION.md) | Khởi chạy hệ thống bằng Docker hoặc môi trường phát triển |
+| [API](./API_REFERENCE.md) | Contract API chính và cách dùng OpenAPI |
+| [Inventory](./CODEBASE_INVENTORY.md) | Danh mục source code hiện có |
+| [ERD](./ERD_DIAGRAM.md) | Mô hình dữ liệu PostgreSQL hiện tại |
+| [Kiến trúc hệ thống](./SYSTEM_ARCHITECTURE_DIAGRAM.md) | Thành phần và luồng runtime hiện tại |
+| [Ma trận chế độ chat](./chat_modes_matrix.md) | Chính sách RAG-only, Hybrid và LLM-only |
+| [Kiểm thử chat thủ công](./MANUAL_CHAT_TEST_PLAN.md) | Baseline kiểm thử chat, citation và media |
+| [Hướng dẫn Memory/Memori](./MEMORI-FRONTEND-GUIDE.md) | Bộ nhớ dài hạn, sổ tay học tập và đồ thị tri thức |
 
-Để xem các diagram, sử dụng một trong các cách sau:
+## Kiến trúc theo miền
 
-1. **VS Code Extension**: PlantUML Preview
-2. **Online**: https://www.plantuml.com/plantuml/uml/
-3. **CLI**: `plantuml <filename>.puml`
+| Tài liệu | Phạm vi |
+|---|---|
+| [Upload pipeline](./architecture/upload_flow_v2.md) | File, URL, OCR/ASR, indexing và enrichment |
+| [Chat tổng quan](./uml/chat_workflow.puml) | SSE chat pipeline ở mức tổng quan |
+| [Chat chi tiết](./uml/chat_workflow_v3_detailed.puml) | Các nhánh mode, ảnh, tool, RAG, quality và finalization |
+| [RAG orchestration](./uml/rag_orchestration.puml) | Query analysis, pattern routing, retrieval và generation |
+| [Search](./uml/search_workflow.puml) | Hybrid search, ACL, rerank và citation |
+| [Memory](./uml/memori_workflow.puml) | Memory, Memori, rolling summary và knowledge graph |
+| [Upload UML](./uml/upload_workflow_new.puml) | Luồng xử lý học liệu nền |
+| [System UML](./uml/system_architecture.puml) | Sơ đồ thành phần runtime |
+| [Xưởng học tập tổng quan](./uml/transformations_workflow.puml) | Durable run, Celery Study, hybrid retrieval, quality gate và vòng đời đầu ra |
+| [Xưởng học tập chi tiết](./uml/transformations_workflow_v1_detailed.puml) | Toàn bộ flow FE/API/Job/worker/retrieval/AI/quality/evidence/media của Transformations |
+| [Học ngay và Artifact Viewer](./uml/transformations_artifact_viewer_workflow.puml) | Renderer, tương tác học, tiến độ, phát media và xuất file |
 
----
+## Kiến trúc mục tiêu
 
-## 📋 Files
+[Kế hoạch nâng cấp Multi-Agent](./MULTI_AGENT_THESIS_UPGRADE_PLAN.md) mô tả kiến trúc mục tiêu cho đề tài. Nội dung trong file này là roadmap, không phải cam kết rằng các Agent đã được triển khai.
 
-| File | Description |
-|------|-------------|
-| [chat_modes_matrix.md](./chat_modes_matrix.md) | Ma trận cấu hình các chế độ chat (RAG-only, Hybrid, LLM-only) |
-| [chat_workflow.puml](./chat_workflow.puml) | Complete chat flow với 11 phases và annotations |
-| [rag_orchestration.puml](./rag_orchestration.puml) | RAG pipeline: Query Rewriting → Hybrid Search → Rerank → LLM |
-| [memori_workflow.puml](./memori_workflow.puml) | Memory system: Short-term + Long-term + Fact Extraction |
-| [search_workflow.puml](./search_workflow.puml) | Hybrid Search: Vector + BM25 + RRF + Reranker |
-| [system_architecture.puml](./system_architecture.puml) | Full system architecture với all components |
+Sơ đồ target: [Multi-Agent architecture](./uml/multi_agent_target.puml).
 
----
+## Research và archive
 
-## 🔄 Workflow Summary
+- `research/`: tài liệu nền phục vụ nghiên cứu, không phải mô tả implementation.
+- `archive/`: snapshot lịch sử để truy vết quyết định cũ, không được dùng làm source of truth.
 
-### Main Chat Flow (11 Phases)
-```
-User Message
-    ↓
-1. Security (GuardrailsService, SafetyChecker)     [5-20ms]
-    ↓
-2. Dedup Check (DedupCache)                        [2-5ms]
-    ↓
-3. Cache Check (RAGCache, SearchCache)             [5-15ms]
-    ↓
-4. Intent Detection (IntentDetector)               [50-200ms]
-    ↓
-5. Memory Recall (ParallelExecutor)                [100-500ms]
-    ↓
-6. RAG Query (RAGService)                          [500-3000ms]
-    ↓
-7. Quality Checks (Grounding, Hallucination)       [50-150ms]
-    ↓
-8. Validation (Confidence, Fact, Result)           [30-100ms]
-    ↓
-9. Evaluation (10% sampling)                       [0-50ms]
-    ↓
-10. Save (Database)                                [50-100ms]
-    ↓
-11. Cleanup (Cache set, Timeline)                  [20-50ms]
-    ↓
-Return Response
-```
+## Quy tắc cập nhật
 
-### Total Response Time
-- 🟢 Cache HIT: **50-100ms**
-- 🟢 GREETING/CHITCHAT: **100-300ms**
-- 🟡 Normal QUESTION: **1.5-3s**
-- 🟠 Complex QUESTION: **3-5s**
+1. Đối chiếu source code trước khi sửa tài liệu.
+2. Ghi rõ `Current` hoặc `Target` trên sơ đồ kiến trúc.
+3. Không đưa endpoint, model hoặc module đã xóa vào tài liệu hiện hành.
+4. Khi thêm hoặc xóa source file, cập nhật `CODEBASE_INVENTORY.md` trong cùng thay đổi.
+5. API chi tiết được đọc tại Swagger `/docs` hoặc OpenAPI `/openapi.json`; không sao chép toàn bộ schema vào Markdown.
 
----
+## Render PlantUML
 
-## 🎯 Factors Affecting Chat
-
-### 1. Mode (Combobox)
-| Mode | Description | Use When |
-|------|-------------|----------|
-| RAG_ONLY | Chỉ dùng context từ documents | Cần độ chính xác cao |
-| HYBRID | Kết hợp context + LLM knowledge | Cân bằng |
-| LLM_ONLY | Chỉ dùng LLM | Không có documents phù hợp |
-
-### 2. Documents (Combobox)
-| Option | Effect |
-|--------|--------|
-| All Documents | Tìm kiếm toàn bộ workspace |
-| Selected Documents | Giới hạn theo document_ids |
-| Tagged Documents | Lọc theo tags |
-
-### 3. Model (Combobox)
-| Model | Speed | Quality | Cost |
-|-------|-------|---------|------|
-| GPT-3.5-Turbo | ⚡ Fast | Good | $ |
-| GPT-4 | 🐢 Slow | Best | $$$$ |
-| Claude-3-Haiku | ⚡ Fast | Good | $ |
-| Claude-3-Sonnet | Medium | Very Good | $$ |
-| Gemini-1.5-Flash | ⚡ Fast | Good | $ |
-
----
-
-## 📊 Component Status
-
-| Component | Status | Notes |
-|-----------|--------|-------|
-| GuardrailsService | ✅ 100% | YAML config required |
-| SafetyChecker | ✅ 100% | Regex patterns |
-| DedupCache | ✅ 100% | Requires Redis |
-| RAGCache | ⚠️ 90% | Optional: gptcache |
-| IntentDetector | ✅ 100% | LLM-based |
-| ParallelExecutor | ✅ 100% | -50% latency |
-| RAGService | ✅ 100% | Core pipeline |
-| GroundingVerifier | ✅ 100% | Heuristic |
-| HallucinationChecker | ✅ 100% | NLI-based |
-| ConfidenceScorer | ✅ 100% | Weighted |
-| FactChecker | ✅ 100% | Numerical |
-| ResultValidator | ✅ 100% | Async |
-| EvaluationService | ⚠️ 90% | Optional: RAGAS |
-| TimelineService | ⚠️ 80% | Experimental |
+Có thể dùng VS Code PlantUML extension, PlantUML CLI hoặc PlantUML server. Các liên kết UML trong tài liệu này đều trỏ vào `docs/uml/`.

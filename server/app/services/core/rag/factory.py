@@ -4,7 +4,8 @@ Handles initialization of RAG components (RAGAnything, Patterns, Orchestration).
 """
 import logging
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
+from uuid import UUID
 
 from app.core.config import settings
 from app.services.core.rag.wrappers import (
@@ -15,12 +16,21 @@ from app.services.core.rag.wrappers import (
 
 logger = logging.getLogger(__name__)
 
+
+def graph_workspace_namespace(workspace_id: Optional[str]) -> str:
+    """Return a stable LightRAG/Neo4j namespace for one application workspace."""
+    if workspace_id is None:
+        return "system_global"
+    return f"ws_{UUID(str(workspace_id)).hex}"
+
 async def initialize_raganything(
     working_dir: Path,
     parser: str,
     parse_method: str,
     ai_manager: Any,
     embedding_service: Any,
+    workspace_id: Optional[str] = None,
+    llm_model: Optional[str] = None,
 ) -> Any:
     """Initialize RAGAnything instance with LightRAG + Neo4j graph storage."""
     try:
@@ -35,7 +45,16 @@ async def initialize_raganything(
         # Create wrappers
         generate_bound = ai_manager.generate_completion
 
-        llm_func = create_llm_wrapper(ai_manager, generate_bound)
+        llm_func = create_llm_wrapper(
+            ai_manager,
+            generate_bound,
+            default_model=llm_model or settings.GRAPH_RAG_ENRICHMENT_MODEL,
+            fallback_models=[
+                model.strip()
+                for model in settings.GRAPH_RAG_ENRICHMENT_FALLBACK_MODELS.split(",")
+                if model.strip()
+            ],
+        )
         vision_func = create_vision_wrapper(generate_bound)
         embedding_func = create_embedding_wrapper(embedding_service)
 
@@ -52,6 +71,7 @@ async def initialize_raganything(
                 "working_dir": str(working_dir),
                 "llm_model_func": llm_func,
                 "embedding_func": embedding_func,
+                "workspace": graph_workspace_namespace(workspace_id),
             }
 
             # Try to use Neo4j as graph storage backend
@@ -134,7 +154,12 @@ async def initialize_raganything(
         raganything._metrics_callback = metrics_cb  # Keep reference for access
 
         kg_status = graph_backend if lightrag_instance else "disabled"
-        logger.info(f"RAGAnything initialized at {working_dir} (KG: {kg_status})")
+        logger.info(
+            "RAGAnything initialized at %s (KG: %s, namespace: %s)",
+            working_dir,
+            kg_status,
+            graph_workspace_namespace(workspace_id),
+        )
         return raganything
 
     except ImportError as e:

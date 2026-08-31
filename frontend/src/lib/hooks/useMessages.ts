@@ -23,6 +23,7 @@ export interface Message {
     messageMetadata?: Record<string, any>;
     quality?: Record<string, any>;
     qualityWarnings?: any[];
+    toolCalls?: any[];
 }
 
 interface NormalizedMessage {
@@ -45,6 +46,7 @@ interface NormalizedMessage {
     mode?: string;
     quality?: Record<string, any>;
     qualityWarnings?: any[];
+    toolCalls?: any[];
 }
 
 /**
@@ -101,6 +103,7 @@ export function useMessages(conversationId: string | null) {
                 mode: m.mode,
                 quality: m.quality,
                 qualityWarnings: m.qualityWarnings,
+                toolCalls: m.toolCalls || m.messageMetadata?.tool_calls,
             }));
             const cached = queryClient.getQueryData<Message[]>(QUERY_KEYS.messages(conversationId)) || [];
             for (const serverMessage of mapped) {

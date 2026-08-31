@@ -5,6 +5,8 @@ import asyncio
 import logging
 from datetime import datetime
 
+from app.utils.time import utc_now
+
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
 
 logging.basicConfig(level=logging.INFO)
@@ -52,7 +54,7 @@ async def check_accounts():
             print(f"      • Total failures: {acc.total_failures}")
             
             if acc.last_used:
-                time_ago = (datetime.utcnow() - acc.last_used).total_seconds()
+                time_ago = (utc_now() - acc.last_used).total_seconds()
                 if time_ago < 60:
                     last_used = f"{int(time_ago)}s ago"
                 elif time_ago < 3600:
@@ -86,7 +88,7 @@ async def check_accounts():
                     print(f"      {icon} {model_name}: {quota.percentage:.1f}%", end="")
                     
                     if quota.reset_time:
-                        time_until = (quota.reset_time - datetime.utcnow()).total_seconds()
+                        time_until = (quota.reset_time - utc_now()).total_seconds()
                         if time_until > 0:
                             if time_until < 3600:
                                 reset_str = f"{int(time_until/60)}m"

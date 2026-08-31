@@ -53,6 +53,7 @@ class SourceExtractionService:
         url: str,
         source_type: str = "web",
         title: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> SourceExtractionResult:
         normalized_type = (source_type or "web").lower().strip()
         if normalized_type not in {"web", "youtube"}:
@@ -82,6 +83,7 @@ class SourceExtractionService:
                 title=title,
                 source_type="video",
                 previous_errors=errors,
+                user_id=user_id,
             )
             if youtube_media_transcript:
                 return youtube_media_transcript
@@ -308,6 +310,7 @@ class SourceExtractionService:
         title: Optional[str],
         source_type: str,
         previous_errors: List[str],
+        user_id: Optional[str] = None,
     ) -> Optional[SourceExtractionResult]:
         ytdlp_path = await asyncio.to_thread(
             self._download_audio_with_ytdlp,
@@ -317,7 +320,7 @@ class SourceExtractionService:
         )
         if ytdlp_path:
             try:
-                groq_result = await self._try_groq_transcribe_file(ytdlp_path)
+                groq_result = await self._try_groq_transcribe_file(ytdlp_path, user_id=user_id)
                 if groq_result:
                     transcript, language, confidence = groq_result
                     engine = "yt-dlp+groq-whisper"
@@ -378,7 +381,7 @@ class SourceExtractionService:
                                 )
                             tmp.write(chunk)
 
-            groq_result = await self._try_groq_transcribe_file(tmp_path)
+            groq_result = await self._try_groq_transcribe_file(tmp_path, user_id=user_id)
             if groq_result:
                 transcript, language, confidence = groq_result
                 engine = "groq-whisper"
@@ -501,15 +504,18 @@ class SourceExtractionService:
         logger.info("Source ingestion Whisper model loaded in %.1fs", time.time() - start)
         return self.__class__._whisper_model
 
-    async def _try_groq_transcribe_file(self, file_path: str) -> Optional[tuple[str, str, float]]:
+    async def _try_groq_transcribe_file(
+        self,
+        file_path: str,
+        user_id: Optional[str] = None,
+    ) -> Optional[tuple[str, str, float]]:
         """Use Groq Whisper when configured; fall back silently to local Whisper on errors."""
         if os.getenv("GROQ_STT_ENABLED", "true").lower() not in {"1", "true", "yes", "on"}:
             return None
 
-        raw_keys = ",".join(
-            key for key in [os.getenv("GROQ_API_KEY", ""), os.getenv("GROQ_API_KEYS", "")]
-            if key
-        )
+        from app.services.auth.user_api_key_store import get_user_api_key
+
+        raw_keys = get_user_api_key(str(user_id), "groq") if user_id else ""
         api_keys = [key.strip() for key in raw_keys.split(",") if key.strip()]
         if not api_keys:
             return None

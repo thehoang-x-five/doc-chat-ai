@@ -74,6 +74,7 @@ class CitationResponse(BaseModel):
     score: float
     quote: Optional[str]
     page: Optional[int]
+    display_index: Optional[int] = None
     
     model_config = {"from_attributes": True}
 

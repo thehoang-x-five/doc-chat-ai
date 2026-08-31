@@ -10,6 +10,7 @@ export interface Citation {
   raw_score?: number;
   score_source?: string;
   quote?: string;
+  display_index?: number;
 }
 
 export interface ParsedCitation {
@@ -26,18 +27,50 @@ export interface ParseResult {
   citationMap: Map<number, ParsedCitation>;
 }
 
+function canonicalizeCitationOrder(
+  content: string,
+  citationMap: Map<number, ParsedCitation>
+): ParseResult {
+  if (!content || citationMap.size === 0) return { parsedContent: content, citationMap };
+
+  const oldToNew = new Map<number, number>();
+  const canonicalMap = new Map<number, ParsedCitation>();
+  const parsedContent = content.replace(/\[\s*(\d+)\s*\]/g, (match, rawIndex: string) => {
+    const oldIndex = Number.parseInt(rawIndex, 10);
+    const citation = citationMap.get(oldIndex);
+    if (!citation) return match;
+
+    let newIndex = oldToNew.get(oldIndex);
+    if (!newIndex) {
+      newIndex = oldToNew.size + 1;
+      oldToNew.set(oldIndex, newIndex);
+      canonicalMap.set(newIndex, {
+        ...citation,
+        index: newIndex,
+        originalText: `[${newIndex}]`,
+      });
+    }
+    return `[${newIndex}]`;
+  });
+
+  return oldToNew.size > 0
+    ? { parsedContent, citationMap: canonicalMap }
+    : { parsedContent: content, citationMap };
+}
+
 export function normalizeCitation(citation: ApiCitation | Citation): Citation {
-  const item = citation as any;
+  const item = citation as unknown as Record<string, unknown>;
   return {
-    id: item.id,
-    chunk_id: item.chunkId ?? item.chunk_id,
-    document_id: item.documentId ?? item.document_id,
-    document_title: item.documentTitle ?? item.document_title ?? 'Tài liệu không xác định',
-    page_number: item.page ?? item.pageNumber ?? item.page_number,
-    relevance_score: item.relevanceScore ?? item.relevance_score ?? item.score,
-    raw_score: item.rawScore ?? item.raw_score,
-    score_source: item.scoreSource ?? item.score_source,
-    quote: item.quote ?? item.content,
+    id: item.id as string | undefined,
+    chunk_id: (item.chunkId ?? item.chunk_id) as string | undefined,
+    document_id: (item.documentId ?? item.document_id) as string | undefined,
+    document_title: (item.documentTitle ?? item.document_title ?? 'Tài liệu không xác định') as string,
+    page_number: (item.page ?? item.pageNumber ?? item.page_number) as number | undefined,
+    relevance_score: (item.relevanceScore ?? item.relevance_score ?? item.score) as number | undefined,
+    raw_score: (item.rawScore ?? item.raw_score) as number | undefined,
+    score_source: (item.scoreSource ?? item.score_source) as string | undefined,
+    quote: (item.quote ?? item.content) as string | undefined,
+    display_index: (item.displayIndex ?? item.display_index) as number | undefined,
   };
 }
 
@@ -50,6 +83,11 @@ export function normalizeCitations(citations?: (ApiCitation | Citation)[]): Cita
       const numericScore = Number(score);
       if (!Number.isFinite(numericScore)) return true;
       return normalizeRelevanceScore(numericScore) >= 0.3;
+    })
+    .sort((left, right) => {
+      const leftIndex = left.display_index ?? Number.MAX_SAFE_INTEGER;
+      const rightIndex = right.display_index ?? Number.MAX_SAFE_INTEGER;
+      return leftIndex - rightIndex;
     });
 }
 
@@ -139,7 +177,7 @@ export function stripGeneratedReferenceSection(content: string): string {
       const looksLikeReferenceList = isLineInlineReference || trailing.length === 0 || trailing.slice(0, 8).every((item) => {
         const normalized = normalizeVietnamese(item).trim();
         return (
-          /^[\-\d[*•(]/.test(item.trim()) ||
+          /^[-\d[*•(]/.test(item.trim()) ||
           /\.(pdf|docx?|xlsx?|pptx?|txt|csv|md|png|jpe?g|gif)\b/i.test(item) ||
           /\b(trang|page)\b/.test(normalized) ||
           /^\[[^\]]+\]$/.test(item.trim())
@@ -157,7 +195,7 @@ export function stripGeneratedReferenceSection(content: string): string {
 
 export function parseCitations(content: string, rawCitations: Citation[]): ParseResult {
   const citations = normalizeCitations(rawCitations);
-  let cleanedContent = stripGeneratedReferenceSection(content)
+  const cleanedContent = stripGeneratedReferenceSection(content)
     .replace(/\[\.\.\.\]/g, '')
     .replace(/\[(nguồn|tài liệu|xem thêm|tham khảo|chi tiết|thông tin)\]/gi, '');
 
@@ -205,11 +243,11 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
     }).join(' ');
   });
 
-  // 3. Parse explicit numeric citations in text: [1], [2], [1, 2], [1-3], [ 2 ]
+  // 3. Canonicalize explicit numeric citations. Invalid source numbers are
+  // removed instead of being wrapped back to another source.
   const numericBracketRegex = /\[\s*(\d+(?:\s*[\s,-]\s*\d+)*)\s*\]/g;
-  let numMatch: RegExpExecArray | null;
-  while ((numMatch = numericBracketRegex.exec(parsedContent)) !== null) {
-    const rawGroup = numMatch[1];
+  if (citations.length > 0) {
+    parsedContent = parsedContent.replace(numericBracketRegex, (_match, rawGroup: string) => {
     const parsedNums: number[] = [];
     rawGroup.split(',').forEach((part) => {
       const trimmed = part.trim();
@@ -224,9 +262,13 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
       }
     });
 
-    parsedNums.forEach((num) => {
+      const validNumbers = Array.from(new Set(parsedNums)).filter(
+        (num) => citationMap.has(num) || Boolean(citations[num - 1])
+      );
+
+      validNumbers.forEach((num) => {
       if (!citationMap.has(num)) {
-        const citationData = citations[num - 1] || citations[(num - 1) % Math.max(1, citations.length)] || citations[0] || null;
+        const citationData = citations[num - 1] || null;
         citationMap.set(num, {
           index: num,
           originalText: `[${num}]`,
@@ -235,6 +277,9 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
           citationData,
         });
       }
+      });
+
+      return validNumbers.map((num) => `[${num}]`).join(' ');
     });
   }
 
@@ -242,7 +287,10 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
     return addHeuristicInlineCitations(parsedContent, citations);
   }
 
-  return { parsedContent, citationMap };
+  // Keep internal retrieval ranks out of the user-facing numbering. Only
+  // sources actually cited are numbered, in first-appearance order, while
+  // each marker keeps pointing to the same source object.
+  return canonicalizeCitationOrder(parsedContent, citationMap);
 }
 
 function addHeuristicInlineCitations(content: string, citations: Citation[]): ParseResult {

@@ -3,6 +3,7 @@
  */
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiClient } from '@/lib/api';
+import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
 import type { MemoriFact, MemoriTriple, MemoriStats, MemoryType, MemorySourceType } from '@/types/memori';
 
 export function useMemori(workspaceId?: string, entityId?: string) {
@@ -46,10 +47,17 @@ export function useMemori(workspaceId?: string, entityId?: string) {
 
     const requestId = ++statsRequestIdRef.current;
     const scopeKey = `${memoryType ?? 'all'}:${timezoneOffsetMinutes}`;
-    setStatsLoading(true);
+    const cacheKey = QUERY_KEYS.memoryStats(
+      workspaceId,
+      entityId,
+      memoryType ?? 'all',
+      timezoneOffsetMinutes,
+    );
+    const cachedStats = queryClient.getQueryData<MemoriStats>(cacheKey);
+    setStatsLoading(!cachedStats);
     setStatsError(null);
     if (statsScopeRef.current !== scopeKey) {
-      setStats(null);
+      setStats(cachedStats ?? null);
       statsScopeRef.current = scopeKey;
     }
 
@@ -63,6 +71,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
 
       if (requestId === statsRequestIdRef.current) {
         setStats(memoryStats);
+        queryClient.setQueryData(cacheKey, memoryStats);
       }
     } catch (err) {
       console.error('Failed to load memory stats:', err);
@@ -85,11 +94,15 @@ export function useMemori(workspaceId?: string, entityId?: string) {
 
     const requestId = ++factsRequestIdRef.current;
     const scopeKey = `list:${memoryType ?? 'all'}:${offset}:${limit}`;
+    const cacheKey = QUERY_KEYS.memoryFacts(workspaceId, entityId, memoryType ?? 'all');
+    const cachedFacts = offset === 0
+      ? queryClient.getQueryData<MemoriFact[]>(cacheKey)
+      : undefined;
     if (factsScopeRef.current !== scopeKey) {
-      setFacts([]);
+      setFacts(cachedFacts ?? []);
       factsScopeRef.current = scopeKey;
     }
-    setLoading(true);
+    setLoading(!cachedFacts);
     setError(null);
 
     try {
@@ -103,6 +116,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
 
       if (requestId !== factsRequestIdRef.current) return [];
       setFacts(allFacts);
+      if (offset === 0) queryClient.setQueryData(cacheKey, allFacts);
       return allFacts;
     } catch (err) {
       if (requestId !== factsRequestIdRef.current) return [];
@@ -163,7 +177,6 @@ export function useMemori(workspaceId?: string, entityId?: string) {
       return [];
     }
 
-    setLoading(true);
     setError(null);
 
     try {
@@ -173,16 +186,36 @@ export function useMemori(workspaceId?: string, entityId?: string) {
         facts: newFacts,
       });
 
-      // Refresh stats after adding facts
-      await loadStats();
+      const createdAt = new Date().toISOString();
+      const optimisticFacts: MemoriFact[] = factIds.map((id, index) => ({
+        id,
+        content: newFacts[index]?.content ?? '',
+        importanceScore: newFacts[index]?.importanceScore ?? 1,
+        isPinned: false,
+        createdAt,
+        memoryType: newFacts[index]?.memoryType ?? 'memory',
+        sourceType: newFacts[index]?.sourceType ?? 'manual',
+        similarity: 0,
+        lexicalScore: 0,
+        rankScore: 0,
+      }));
+      setFacts((current) => [
+        ...optimisticFacts,
+        ...current.filter((item) => !factIds.includes(item.id)),
+      ]);
+      queryClient.invalidateQueries({ queryKey: ['memory', 'facts', workspaceId, entityId] });
+      queryClient.invalidateQueries({ queryKey: ['memory', 'graph', workspaceId, entityId] });
+      queryClient.invalidateQueries({ queryKey: ['memory', 'stats', workspaceId, entityId] });
+
+      // The API persists immediately and queues embedding/graph enrichment.
+      // Refreshing stats must not block the add-note interaction.
+      void loadStats();
 
       return factIds;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to add facts';
       setError(message);
       throw err instanceof Error ? err : new Error(message);
-    } finally {
-      setLoading(false);
     }
   }, [workspaceId, entityId, loadStats]);
 
@@ -195,11 +228,13 @@ export function useMemori(workspaceId?: string, entityId?: string) {
 
     const requestId = ++graphRequestIdRef.current;
     const scopeKey = `${memoryType ?? 'all'}:${limit}`;
+    const cacheKey = QUERY_KEYS.memoryGraph(workspaceId, entityId, memoryType ?? 'all');
+    const cachedTriples = queryClient.getQueryData<MemoriTriple[]>(cacheKey);
     if (graphScopeRef.current !== scopeKey) {
-      setTriples([]);
+      setTriples(cachedTriples ?? []);
       graphScopeRef.current = scopeKey;
     }
-    setLoading(true);
+    setLoading(!cachedTriples);
     setError(null);
 
     try {
@@ -212,6 +247,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
 
       if (requestId === graphRequestIdRef.current) {
         setTriples(graphTriples);
+        queryClient.setQueryData(cacheKey, graphTriples);
       }
     } catch (err) {
       if (requestId !== graphRequestIdRef.current) return;
@@ -241,6 +277,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
       setFacts(prev => prev.map(f =>
         f.id === factId ? { ...f, importanceScore } : f
       ));
+      queryClient.invalidateQueries({ queryKey: ['memory', 'facts', workspaceId, entityId] });
 
       return true;
     } catch (err) {
@@ -250,7 +287,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
     } finally {
       setLoading(false);
     }
-  }, [workspaceId]);
+  }, [workspaceId, entityId]);
 
   const updateFactContent = useCallback(async (factId: number, content: string) => {
     if (!workspaceId) {
@@ -263,13 +300,14 @@ export function useMemori(workspaceId?: string, entityId?: string) {
       setFacts(prev => prev.map(f =>
         f.id === factId ? { ...f, content: result.content } : f
       ));
+      queryClient.invalidateQueries({ queryKey: ['memory', 'facts', workspaceId, entityId] });
       return result;
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to update study note';
       setError(message);
       throw err instanceof Error ? err : new Error(message);
     }
-  }, [workspaceId]);
+  }, [workspaceId, entityId]);
 
   // Delete fact
   const deleteFact = useCallback(async (factId: number) => {
@@ -284,6 +322,8 @@ export function useMemori(workspaceId?: string, entityId?: string) {
     try {
       await apiClient.deleteFact(factId, workspaceId);
       setFacts(prev => prev.filter(f => f.id !== factId));
+      queryClient.invalidateQueries({ queryKey: ['memory', 'facts', workspaceId, entityId] });
+      queryClient.invalidateQueries({ queryKey: ['memory', 'graph', workspaceId, entityId] });
       await loadStats();
       return true;
     } catch (err) {
@@ -293,7 +333,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
     } finally {
       setLoading(false);
     }
-  }, [workspaceId, loadStats]);
+  }, [workspaceId, entityId, loadStats]);
 
   // Pin/unpin fact (NEW - Memory Intelligence)
   const pinFact = useCallback(async (factId: number, pinned: boolean) => {
@@ -317,6 +357,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
             }
           : f
       ));
+      queryClient.invalidateQueries({ queryKey: ['memory', 'facts', workspaceId, entityId] });
 
       return true;
     } catch (err) {
@@ -326,7 +367,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
     } finally {
       setLoading(false);
     }
-  }, [workspaceId]);
+  }, [workspaceId, entityId]);
 
   return {
     facts,

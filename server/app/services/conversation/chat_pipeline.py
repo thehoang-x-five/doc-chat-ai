@@ -20,11 +20,13 @@ CRUD operations (save messages, conversations) delegated to ConversationService.
 import asyncio
 import json
 import logging
+import re
 import time
 from enum import Enum
 from typing import Any, AsyncGenerator, Dict, List, Optional
 from uuid import UUID
 
+from app.core.config import settings
 from app.db.models import Conversation, Message, MessageRole, Citation, Chunk
 from app.services.conversation.conversation_service import ConversationService
 from app.services.infrastructure.ai_providers.manager import current_user_id
@@ -93,7 +95,7 @@ class ChatPipeline:
             yield event.to_sse()
     """
     _CACHE_GUARDRAILS_VERSION = "guardrails:v1"
-    _CACHE_POLICY_VERSION = "policy:v1"
+    _CACHE_POLICY_VERSION = "policy:v4"
     
     def __init__(self, session=None):
         self.session = session
@@ -159,36 +161,29 @@ class ChatPipeline:
         except Exception:
             pass
 
+        conversation_title = None
         try:
-            asyncio.create_task(
-                self._safe_background_task(
-                    self._create_rolling_summary_background(conversation_id),
-                    "rolling_summary",
-                )
+            from app.queue.tasks.memori_tasks import (
+                auto_title_conversation_task,
+                create_rolling_summary_task,
             )
+
+            create_rolling_summary_task.delay(str(conversation_id))
+            auto_title_conversation_task.delay(str(conversation_id))
         except Exception as e:
-            logger.debug(f"Rolling summary setup failed: {e}")
+            logger.warning("Conversation background finalization could not be queued: %s", e)
 
         return StreamEvent(
             type=StreamEventType.SAVED,
             data={
                 "message_id": str(assistant_msg.id),
                 "conversation_id": str(conversation_id),
+                "conversation_title": conversation_title,
                 "citations_count": citations_count,
                 "trace_id": getattr(self, "_current_trace_id", None),
             },
         )
     
-    async def _create_rolling_summary_background(self, conversation_id: UUID):
-        """Create rolling summary with its own DB session after the stream is saved."""
-        from app.db.session import AsyncSessionLocal
-        from app.services.conversation.rolling_summary_service import RollingSummaryService
-
-        async with AsyncSessionLocal() as session:
-            await RollingSummaryService(session).create_new_version(
-                conversation_id=conversation_id,
-            )
-
     def _build_dedup_cache_query(
         self,
         *,
@@ -354,23 +349,56 @@ class ChatPipeline:
         min_score: float = 0.3,
     ) -> List[Dict[str, Any]]:
         normalized = self._normalize_citation_scores(citations)
+        zero_uuid = str(UUID(int=0))
         return [
             citation for citation in normalized
             if float(citation.get("relevance_score", citation.get("score", 0.0)) or 0.0) >= min_score
+            and str(citation.get("chunk_id") or citation.get("chunkId") or "") != zero_uuid
         ]
+
+    @staticmethod
+    def _build_contextual_retrieval_query(
+        query: str,
+        history: Optional[List[Dict[str, Any]]],
+    ) -> str:
+        """Turn a follow-up into a retrieval query while keeping docs as factual sources."""
+        previous_user = ""
+        previous_assistant = ""
+        for message in reversed(history or []):
+            role = str(message.get("role") or "").lower()
+            content = re.sub(r"\s+", " ", str(message.get("content") or "")).strip()
+            if not content:
+                continue
+            if role == "assistant" and not previous_assistant:
+                previous_assistant = content[:1200]
+            elif role == "user" and not previous_user:
+                previous_user = content[:400]
+            if previous_user and previous_assistant:
+                break
+
+        if not previous_user and not previous_assistant:
+            return query
+
+        context_parts = []
+        if previous_user:
+            context_parts.append(f"Câu hỏi trước: {previous_user}")
+        if previous_assistant:
+            context_parts.append(f"Nội dung đã trả lời từ tài liệu: {previous_assistant}")
+        context_parts.append(f"Câu hỏi tiếp nối cần tra cứu: {query}")
+        return "\n".join(context_parts)
 
     async def _filter_persistable_citations(
         self,
         citations: Optional[List[Dict[str, Any]]],
     ) -> List[Dict[str, Any]]:
         """
-        Keep only citations whose chunk_id can be safely persisted.
+        Keep only citations whose chunk_id is backed by a real Chunk row.
 
         Graph/LightRAG paths may return synthetic citation IDs such as
         00000000-0000-0000-0000-000000000000. Those are valid UUID strings but
-        not real Chunk rows, so inserting them violates the Citation.chunk_id FK.
-        The UI can still receive such citations as source hints; DB persistence
-        must only store citations backed by real chunks.
+        not real Chunk rows. They can remain part of unnumbered graph context,
+        but must not enter the numbered citation contract used by the prompt,
+        SSE metadata, database, and frontend.
         """
         if not citations:
             return []
@@ -644,19 +672,38 @@ class ChatPipeline:
         from app.db.models import Message, MessageRole
         
         _pipeline_start = _time.time()
+        _perf_start = _time.perf_counter()
+        _last_perf_mark = _perf_start
+        _stage_timings_ms: Dict[str, int] = {}
+
         def _perf(label, error=None):
-            """Print timing log for pipeline stage."""
-            elapsed = (_time.time() - _pipeline_start) * 1000
+            """Record cumulative and per-stage latency without writing to stdout."""
+            nonlocal _last_perf_mark
+            now = _time.perf_counter()
+            elapsed = (now - _perf_start) * 1000
+            stage_elapsed = (now - _last_perf_mark) * 1000
+            _last_perf_mark = now
+            timing_key = "".join(
+                char if char.isascii() and char.isalnum() else "_"
+                for char in label.lower()
+            ).strip("_")[:80]
+            _stage_timings_ms[timing_key] = int(stage_elapsed)
             if error:
-                print(f"\n{'='*60}")
-                print(f"❌ ERROR [{elapsed:.0f}ms] {label}: {error}")
-                print(f"{'='*60}")
-                logger.error(f"❌ ERROR [{elapsed:.0f}ms] {label}: {error}", exc_info=True)
+                logger.error(
+                    "Chat stage failed stage=%s stage_ms=%d total_ms=%d error=%s",
+                    label,
+                    int(stage_elapsed),
+                    int(elapsed),
+                    error,
+                    exc_info=True,
+                )
             else:
-                print(f"\n{'='*60}")
-                print(f"⏱️  PERF [{elapsed:.0f}ms total] {label}")
-                print(f"{'='*60}")
-                logger.info(f"⏱️  PERF [{elapsed:.0f}ms] {label}")
+                logger.info(
+                    "Chat stage complete stage=%s stage_ms=%d total_ms=%d",
+                    label,
+                    int(stage_elapsed),
+                    int(elapsed),
+                )
         
         _perf("① START — _stream_with_context")
 
@@ -675,7 +722,7 @@ class ChatPipeline:
             request_source="edit_reprocess" if user_message_id else "new_message",
         )
         self._current_runtime_metadata = None
-
+        self._hybrid_retrieval_diagnostics = []
         # Register session listener to automatically save attached_image to database
         from sqlalchemy import event
         @event.listens_for(self.session.sync_session, "before_flush")
@@ -725,6 +772,15 @@ class ChatPipeline:
             return
 
         user_id = getattr(conversation, 'created_by', None)
+
+        study_action_requested = False
+        if not llm_only and not image_generation_mode:
+            try:
+                from app.services.tools.study_tool_routes import is_study_artifact_request
+
+                study_action_requested = is_study_artifact_request(query)
+            except Exception as exc:
+                logger.debug("Study action pre-routing skipped: %s", exc)
         
         _perf("① DEDUP CACHE — checking cache")
         # =================================================================
@@ -808,7 +864,7 @@ class ChatPipeline:
             from app.services.conversation.dedup_cache import DedupCache
             
             redis_client = await get_redis()
-            if redis_client:
+            if redis_client and not study_action_requested:
                 dedup_cache = DedupCache(redis_client)
                 cached_result = await dedup_cache.get(user_id, workspace_id, cache_query)
                 if cached_result:
@@ -846,13 +902,14 @@ class ChatPipeline:
                             try:
                                 db_citations = []
                                 persistable_cached_citations = await self._filter_persistable_citations(cached_citations)
-                                for c in persistable_cached_citations:
+                                for position, c in enumerate(persistable_cached_citations, start=1):
                                     chunk_id = c.get("chunk_id") or c.get("chunkId")
                                     if not chunk_id:
                                         continue
                                     db_citations.append(Citation(
                                         message_id=assistant_msg.id,
                                         chunk_id=UUID(str(chunk_id)),
+                                        position=c.get("display_index", position),
                                         score=c.get("score") or c.get("relevance_score"),
                                         quote=(c.get("quote") or c.get("content") or "")[:500],
                                         page=c.get("page") or c.get("page_number"),
@@ -977,6 +1034,57 @@ class ChatPipeline:
         except Exception as e:
             _perf("②b PII REDACTION FAILED", error=str(e))
             logger.debug(f"PII redaction skipped: {e}")
+
+        # Mode policy is deterministic and must run before intent/model/tool setup.
+        # RAG-only never permits image generation, regardless of prompt wording or
+        # whether an input image is attached.
+        if rag_only and image_generation_mode:
+            _perf("③ MODE POLICY — block RAG-only image generation")
+            if not user_msg_saved:
+                user_msg = self._new_message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.USER,
+                    content=query,
+                    model=model,
+                )
+                self.session.add(user_msg)
+                await self.session.commit()
+                user_msg_saved = True
+
+            warning_text = (
+                "Chế độ **Chỉ học liệu** không hỗ trợ tạo ảnh. "
+                "Hãy chuyển sang **Học liệu + AI** hoặc **Chỉ AI** để tạo ảnh."
+            )
+            yield StreamEvent(
+                type=StreamEventType.TOKEN,
+                data={"content": warning_text, "index": len(warning_text)},
+            )
+            warning_latency = int((_time.time() - _pipeline_start) * 1000)
+            assistant_msg = self._new_message(
+                conversation_id=conversation_id,
+                role=MessageRole.ASSISTANT,
+                content=warning_text,
+                model="mode_policy",
+                provider="system",
+                latency_ms=warning_latency,
+            )
+            self.session.add(assistant_msg)
+            await self.session.commit()
+            metadata, output_warnings = self._with_output_safety(
+                {
+                    "model": "mode_policy",
+                    "provider": "system",
+                    "citations": [],
+                    "latency_ms": warning_latency,
+                    "quality": {"mode": "rag_only_image_generation_blocked"},
+                },
+                warning_text,
+            )
+            for warning in output_warnings:
+                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+            yield self._metadata_event(metadata)
+            yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+            return
 
         # =================================================================
         # ? MULTIMODAL / IMAGE INPUT PATH (SSE Streaming)
@@ -1454,12 +1562,13 @@ class ChatPipeline:
             if citations:
                 db_citations = []
                 persistable_citations = await self._filter_persistable_citations(citations[:5])
-                for c in persistable_citations:
+                for position, c in enumerate(persistable_citations, start=1):
                     chunk_id = c.get("chunk_id")
                     if chunk_id:
                         db_citations.append(Citation(
                             message_id=assistant_msg.id,
                             chunk_id=UUID(str(chunk_id)),
+                            position=c.get("display_index", position),
                             score=c.get("score", 0.0),
                             quote=c.get("content", "")[:500],
                             page=c.get("page"),
@@ -1546,7 +1655,13 @@ class ChatPipeline:
                 logger.info(f"⏱️ Stream intent: {intent_result.intent.value} "
                            f"(confidence={intent_result.confidence:.2f}, {intent_ms:.0f}ms)")
             
-            if not rag_only and not llm_only and intent_result.intent in (QueryIntent.GREETING, QueryIntent.CHITCHAT):
+            direct_greeting = intent_result.intent == QueryIntent.GREETING
+            direct_non_llm_chitchat = (
+                not llm_only
+                and intent_result.intent == QueryIntent.CHITCHAT
+                and bool(intent_result.direct_response)
+            )
+            if direct_greeting or direct_non_llm_chitchat:
                 # --- FAST PATH: Skip everything ---
                 if not user_msg_saved:
                     user_msg = self._new_message(
@@ -1798,9 +1913,19 @@ class ChatPipeline:
                 from app.services.tools.function_calling_service import FunctionCallingService
                 fc_service = FunctionCallingService(self.session, workspace_id)
 
+                tool_timeout_seconds = 15.0 if study_action_requested else 5.0
                 result = await asyncio.wait_for(
-                    fc_service.process_question(query),
-                    timeout=5.0
+                    fc_service.process_question(
+                        query,
+                        user_id=self._current_user_uuid(),
+                        document_ids=document_ids,
+                        tags=tags,
+                        model=model,
+                        output_language="vi",
+                        conversation_id=conversation_id,
+                        trace_id=getattr(self, "_current_trace_id", None),
+                    ),
+                    timeout=tool_timeout_seconds,
                 )
                 
                 if result.get("used_function_calling"):
@@ -1870,10 +1995,30 @@ class ChatPipeline:
                         return
                     
             except asyncio.TimeoutError:
-                _perf("? FUNCTION CALLING TIMEOUT", error="Timeout after 5.0s")
+                _perf("? FUNCTION CALLING TIMEOUT", error=f"Timeout after {tool_timeout_seconds:.1f}s")
+                if study_action_requested:
+                    logger.warning("Study task routing timed out; refusing RAG fallback")
+                    yield StreamEvent(
+                        type=StreamEventType.ERROR,
+                        data={
+                            "message": "Tạo tác vụ học tập quá thời gian. Vui lòng thử lại.",
+                            "code": "STUDY_TASK_TIMEOUT",
+                        },
+                    )
+                    return
                 logger.debug("Function calling timeout, continuing to RAG")
             except Exception as e:
                 _perf("? FUNCTION CALLING FAILED", error=str(e))
+                if study_action_requested:
+                    logger.exception("Study task routing failed; refusing RAG fallback")
+                    yield StreamEvent(
+                        type=StreamEventType.ERROR,
+                        data={
+                            "message": "Không thể tạo tác vụ học tập lúc này. Vui lòng thử lại.",
+                            "code": "STUDY_TASK_CREATION_FAILED",
+                        },
+                    )
+                    return
                 logger.debug(f"Function calling skipped: {e}")
         
         # Initialize quality_scores dict — collects data from ④b through ⑨
@@ -2349,11 +2494,6 @@ class ChatPipeline:
         # =================================================================
         # FULL RAG PATH — DOCUMENT_QUERY, CODE_GEN, etc.
         # =================================================================
-        from app.services.core.rag import RAGService
-        rag_init_start = _time.time()
-        rag_service = await RAGService.get_instance(self.session)
-        _perf(f"  RAGService.get_instance: {(_time.time() - rag_init_start) * 1000:.0f}ms")
-
         # Save User Message
         if not user_msg_saved:
             user_msg = self._new_message(
@@ -2535,68 +2675,174 @@ class ChatPipeline:
         # =================================================================
         orchestration_context = ""
         orchestration_prebuilt_answer = ""
-        try:
-            orchestration_context, orchestration_meta = await self._run_mandatory_rag_orchestration(
-                query=query,
-                workspace_id=workspace_id,
-                document_ids=document_ids,
-                tags=tags,
-                model=model,
-                history_dicts=history_dicts,
-                memory_context=memory_context,
-                memori_context=memori_context,
-                graph_context=graph_context,
-                conversation_id=conversation_id,
-            )
-            orchestration_prebuilt_answer = (orchestration_meta.get("prebuilt_answer") or "").strip()
-            orchestration_quality_meta = {
-                key: value
-                for key, value in orchestration_meta.items()
-                if key != "prebuilt_answer"
-            }
-            quality_scores["orchestration"] = orchestration_quality_meta
-            logger.info(
-                "🧩 Mandatory RAG orchestration: "
-                f"patterns={orchestration_meta.get('patterns')} "
-                f"success={orchestration_meta.get('success')} "
-                f"strategy={orchestration_meta.get('strategy')}"
-            )
-            if not orchestration_meta.get("success"):
-                yield StreamEvent(
-                    type=StreamEventType.ERROR,
-                    data={
-                        "message": "RAG orchestration failed before retrieval.",
-                        "code": "RAG_ORCHESTRATION_FAILED",
-                        "details": orchestration_meta.get("error") or orchestration_meta.get("load_errors"),
+        orchestration_meta: Dict[str, Any] = {}
+        rag_execution_plan = None
+        orchestration_mode = str(settings.RAG_ORCHESTRATION_MODE or "evidence_first").strip().lower()
+        orchestration_timeout = float(settings.CHAT_RAG_ORCHESTRATION_TIMEOUT_SECONDS)
+        yield StreamEvent(
+            type=StreamEventType.PROGRESS,
+            data={
+                "step": "orchestrating",
+                "progress": 16,
+                "message": "Đang chọn chiến lược truy xuất...",
+            },
+        )
+        if orchestration_mode == "evidence_first":
+            try:
+                from app.services.rag_patterns.orchestration.evidence_first import (
+                    EvidenceFirstRAGOrchestrator,
+                )
+
+                rag_execution_plan = EvidenceFirstRAGOrchestrator().build_plan(
+                    query,
+                    {
+                        "history": history_dicts,
+                        "conversation_history": history_dicts,
+                        "memory_context": memory_context,
+                        "memori_context": memori_context,
+                        "graph_context": graph_context,
+                        "conversation_id": str(conversation_id),
                     },
                 )
-                return
-        except Exception as e:
-            _perf("⑤d PATTERN ORCHESTRATION FAILED", error=str(e))
-            logger.error(f"Mandatory RAG orchestration failed: {e}", exc_info=True)
-            quality_scores["orchestration"] = {
-                "mandatory": True,
-                "success": False,
-                "error": str(e),
-            }
-            yield StreamEvent(
-                type=StreamEventType.ERROR,
-                data={
-                    "message": "RAG orchestration failed before retrieval.",
-                    "code": "RAG_ORCHESTRATION_FAILED",
-                    "details": str(e),
-                },
-            )
-            return
+                orchestration_meta = {
+                    "mode": "evidence_first",
+                    "mandatory": True,
+                    "success": True,
+                    "phase": "planned",
+                    "patterns": list(rag_execution_plan.selected_patterns),
+                    "strategy": rag_execution_plan.strategy,
+                    "plan": rag_execution_plan.to_metadata(),
+                    "internal_llm_calls": 0,
+                }
+                quality_scores["orchestration"] = orchestration_meta
+                logger.info(
+                    "🧩 Evidence-first RAG plan: patterns=%s strategy=%s confidence=%.3f",
+                    rag_execution_plan.selected_patterns,
+                    rag_execution_plan.strategy,
+                    rag_execution_plan.router_confidence,
+                )
+            except Exception as exc:
+                _perf("⑤d EVIDENCE-FIRST PLANNING FAILED", error=str(exc))
+                orchestration_mode = "legacy"
+                quality_scores["orchestration_planning"] = {
+                    "success": False,
+                    "fallback": "legacy",
+                    "error": str(exc),
+                }
+
+        if orchestration_mode != "evidence_first":
+            try:
+                orchestration_context, orchestration_meta = await asyncio.wait_for(
+                    self._run_mandatory_rag_orchestration(
+                        query=query,
+                        workspace_id=workspace_id,
+                        document_ids=document_ids,
+                        tags=tags,
+                        model=model,
+                        history_dicts=history_dicts,
+                        memory_context=memory_context,
+                        memori_context=memori_context,
+                        graph_context=graph_context,
+                        conversation_id=conversation_id,
+                    ),
+                    timeout=orchestration_timeout,
+                )
+                orchestration_prebuilt_answer = (orchestration_meta.get("prebuilt_answer") or "").strip()
+                orchestration_quality_meta = {
+                    key: value
+                    for key, value in orchestration_meta.items()
+                    if key != "prebuilt_answer"
+                }
+                quality_scores["orchestration"] = orchestration_quality_meta
+                logger.info(
+                    "🧩 Legacy RAG orchestration: patterns=%s success=%s strategy=%s",
+                    orchestration_meta.get("patterns"),
+                    orchestration_meta.get("success"),
+                    orchestration_meta.get("strategy"),
+                )
+                if not orchestration_meta.get("success"):
+                    orchestration_context = ""
+                    orchestration_meta.update({
+                        "degraded": True,
+                        "fallback": "standard_hybrid_retrieval",
+                    })
+                    quality_scores["orchestration"] = orchestration_meta
+                    logger.warning(
+                        "RAG orchestration returned no usable result; using standard retrieval: %s",
+                        orchestration_meta.get("error") or orchestration_meta.get("load_errors"),
+                    )
+            except asyncio.TimeoutError:
+                _perf(
+                    "⑤d PATTERN ORCHESTRATION TIMEOUT",
+                    error=f"Exceeded {orchestration_timeout:.1f}s latency budget",
+                )
+                orchestration_context = ""
+                orchestration_prebuilt_answer = ""
+                orchestration_meta = {
+                    "mandatory": True,
+                    "attempted": True,
+                    "success": False,
+                    "degraded": True,
+                    "timeout_seconds": orchestration_timeout,
+                    "fallback": "standard_hybrid_retrieval",
+                    "error": "orchestration_timeout",
+                }
+                quality_scores["orchestration"] = orchestration_meta
+                yield StreamEvent(
+                    type=StreamEventType.PROGRESS,
+                    data={
+                        "step": "retrieving",
+                        "progress": 20,
+                        "message": "Đang truy xuất học liệu...",
+                    },
+                )
+            except Exception as e:
+                _perf("⑤d PATTERN ORCHESTRATION FAILED", error=str(e))
+                logger.error(f"Mandatory RAG orchestration failed: {e}", exc_info=True)
+                orchestration_meta = {
+                    "mandatory": True,
+                    "attempted": True,
+                    "success": False,
+                    "degraded": True,
+                    "fallback": "standard_hybrid_retrieval",
+                    "error": str(e),
+                }
+                quality_scores["orchestration"] = orchestration_meta
+                orchestration_context = ""
+                orchestration_prebuilt_answer = ""
 
         _perf("?0 QUERY REWRITE")
         # =================================================================
         # ⑥0 QUERY REWRITE — HyDE / Step-back / Sub-queries
         # =================================================================
-        retrieval_query = query  # Original query for display; rewritten for retrieval
+        retrieval_query = query  # Original query for display; contextualized/rewritten for retrieval
         try:
-            # Only rewrite non-trivial queries (>5 words)
-            if len(query.split()) > 5:
+            is_contextual_follow_up = bool(
+                rag_execution_plan is not None
+                and "coral" in rag_execution_plan.selected_patterns
+            )
+            if is_contextual_follow_up:
+                retrieval_query = self._build_contextual_retrieval_query(query, history_dicts)
+                quality_scores["query_rewrite"] = {
+                    "strategy": "conversation_context",
+                    "attempted": retrieval_query != query,
+                    "original": query[:80],
+                    "rewritten": retrieval_query[:240],
+                }
+                if retrieval_query != query:
+                    logger.info(
+                        "Contextualized follow-up retrieval query: %r -> %r",
+                        query[:80],
+                        retrieval_query[:160],
+                    )
+
+            # Evidence-first retrieves with the original query first. An LLM
+            # rewrite is reserved for the weak-evidence fallback ladder below,
+            # avoiding an intermediate model call on the normal path.
+            should_rewrite_before_retrieval = (
+                orchestration_mode != "evidence_first" and len(query.split()) > 5
+            )
+            if should_rewrite_before_retrieval:
                 from app.services.search.query_rewriter_service import QueryRewriterService, RewriteStrategy
                 rewriter = QueryRewriterService(language="vi")
 
@@ -2637,6 +2883,14 @@ class ChatPipeline:
                         "rewritten": retrieval_query[:80],
                     }
                     logger.info(f"🔄 Query rewrite (multi): '{query[:50]}' → '{retrieval_query[:50]}'")
+            elif orchestration_mode == "evidence_first":
+                quality_scores.setdefault(
+                    "query_rewrite",
+                    {
+                        "strategy": "on_demand_after_weak_evidence",
+                        "attempted": False,
+                    },
+                )
         except (asyncio.TimeoutError, Exception) as _e:
             _perf("?0 QUERY REWRITE FAILED", error=str(_e))
             logger.debug(f"Query rewrite skipped: {_e}")
@@ -2675,10 +2929,14 @@ class ChatPipeline:
             )
 
             rag_start = _time.time()
+            retrieval_count = 0
 
             async def _retrieve_document_chunks(search_query: str, top_k: int = 20):
                 """Use mandatory hybrid retrieval for chat RAG."""
                 from types import SimpleNamespace
+
+                nonlocal retrieval_count
+                retrieval_count += 1
 
                 results = await self._retrieve_hybrid_chunks(
                     query=search_query,
@@ -2707,7 +2965,7 @@ class ChatPipeline:
             try:
                 raw_retrieval = await asyncio.wait_for(
                     _retrieve_document_chunks(retrieval_query, top_k=20),
-                    timeout=8.0,
+                    timeout=float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS),
                 )
             except (asyncio.TimeoutError, Exception) as _e:
                 _perf("? RAG PIPELINE PHASE A (RETRIEVE) FAILED", error=str(_e))
@@ -2718,6 +2976,7 @@ class ChatPipeline:
             # Two triggers: (a) no chunks at all, (b) chunks exist but top score < threshold.
             _MIN_RETRIEVAL_SCORE = 0.3
             _raw_cits = getattr(raw_retrieval, 'citations', None) or getattr(raw_retrieval, 'sources', []) if raw_retrieval else []
+            _raw_cits = self._normalize_citation_scores(_raw_cits)
             _top_score = 0.0
             if _raw_cits:
                 _top_score = max(
@@ -2742,7 +3001,7 @@ class ChatPipeline:
                         logger.info("🪜 Fallback step 1: retry with original query")
                         raw_retrieval = await asyncio.wait_for(
                             _retrieve_document_chunks(query, top_k=20),
-                            timeout=6.0,
+                            timeout=float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS),
                         )
                         _fallback_tried = True
                     except Exception:
@@ -2750,21 +3009,67 @@ class ChatPipeline:
 
                 # Step 2: Step-back / remove constraints / expand synonyms
                 _raw_cits2 = getattr(raw_retrieval, 'citations', None) or getattr(raw_retrieval, 'sources', []) if raw_retrieval else []
+                _raw_cits2 = self._normalize_citation_scores(_raw_cits2)
                 _top2 = max((getattr(c, 'score', 0) if not isinstance(c, dict) else c.get('score', 0) for c in _raw_cits2), default=0) if _raw_cits2 else 0
                 if (not _raw_cits2 or _top2 < _MIN_RETRIEVAL_SCORE) and len(query.split()) > 3:
                     try:
                         # Use step-back rewrite: remove specific constraints, expand to broader concept
                         from app.services.search.query_rewriter_service import QueryRewriterService, RewriteStrategy
-                        _rewriter = QueryRewriterService(language="vi")
-                        _sb = await asyncio.wait_for(
-                            _rewriter.rewrite(query, strategy=RewriteStrategy.STEP_BACK),
-                            timeout=2.0,
+                        from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+                        _rewrite_manager = AIProviderManager()
+
+                        async def _fallback_rewrite_llm(prompt: str) -> str:
+                            rewrite_models = [settings.GRAPH_RAG_ENRICHMENT_MODEL]
+                            rewrite_models.extend(
+                                candidate.strip()
+                                for candidate in settings.GRAPH_RAG_ENRICHMENT_FALLBACK_MODELS.split(",")
+                                if candidate.strip()
+                            )
+                            last_error = None
+                            for rewrite_model in dict.fromkeys(rewrite_models):
+                                try:
+                                    content, _provider, _used_model = await _rewrite_manager.generate_completion(
+                                        messages=[{"role": "user", "content": prompt}],
+                                        model=rewrite_model,
+                                        max_tokens=160,
+                                        temperature=0.2,
+                                    )
+                                    if content:
+                                        return content
+                                except Exception as exc:
+                                    last_error = exc
+                                    logger.debug(
+                                        "Fast rewrite model %s unavailable: %s",
+                                        rewrite_model,
+                                        exc,
+                                    )
+                            if last_error:
+                                raise last_error
+                            return ""
+
+                        _rewriter = QueryRewriterService(
+                            llm_generate_fn=_fallback_rewrite_llm,
+                            language="vi",
                         )
-                        _broad_q = _sb.step_back_query or _sb.rewritten_queries[0] if _sb.rewritten_queries else query
+                        _sb = await asyncio.wait_for(
+                            _rewriter.rewrite(retrieval_query, strategy=RewriteStrategy.STEP_BACK),
+                            timeout=5.0,
+                        )
+                        _broad_q = (
+                            _sb.step_back_query
+                            or (_sb.rewritten_queries[0] if _sb.rewritten_queries else query)
+                        )
+                        quality_scores["query_rewrite"] = {
+                            "strategy": "step_back_after_weak_evidence",
+                            "attempted": True,
+                            "original": query[:80],
+                            "rewritten": _broad_q[:80],
+                        }
                         logger.info(f"🪜 Fallback step 2: step-back '{_broad_q[:40]}'")
                         raw_retrieval = await asyncio.wait_for(
                             _retrieve_document_chunks(_broad_q, top_k=10),
-                            timeout=6.0,
+                            timeout=float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS),
                         )
                         _fallback_tried = True
                     except Exception:
@@ -2772,6 +3077,7 @@ class ChatPipeline:
 
                 # Step 3: If still nothing — refuse to answer, don't fabricate
                 _raw_cits3 = getattr(raw_retrieval, 'citations', None) or getattr(raw_retrieval, 'sources', []) if raw_retrieval else []
+                _raw_cits3 = self._normalize_citation_scores(_raw_cits3)
                 _top3 = max((getattr(c, 'score', 0) if not isinstance(c, dict) else c.get('score', 0) for c in _raw_cits3), default=0) if _raw_cits3 else 0
                 if not _raw_cits3 or _top3 < _MIN_RETRIEVAL_SCORE:
                     quality_scores["retrieval_fallback"] = {
@@ -2780,6 +3086,20 @@ class ChatPipeline:
                         "steps_tried": 2 if _fallback_tried else 1,
                     }
                     logger.warning("🪜 Fallback ladder exhausted — no relevant docs found")
+
+            retrieval_attempts = list(self._hybrid_retrieval_diagnostics)
+            if retrieval_attempts:
+                graph_degraded = any(
+                    (attempt.get("graph") or {}).get("degraded")
+                    for attempt in retrieval_attempts
+                )
+                quality_scores["retrieval"] = {
+                    "attempts": retrieval_attempts,
+                    "attempt_count": len(retrieval_attempts),
+                    "graph_degraded": graph_degraded,
+                    "workspace_scoped_graph": True,
+                    "canonical_graph_citations": True,
+                }
 
             # Extract raw citations from Phase A
             raw_citations = []
@@ -2802,6 +3122,11 @@ class ChatPipeline:
             if tool_context_result and tool_context_result.get("citations"):
                 raw_citations = list(tool_context_result.get("citations") or []) + raw_citations
             raw_citations = self._normalize_citation_scores(raw_citations)
+
+            _perf(
+                f"⑥1 RETRIEVE COMPLETE — attempts={retrieval_count}, "
+                f"candidates={len(raw_citations)}"
+            )
 
             if raw_citations:
                 seen_chunk_ids = set()
@@ -2831,9 +3156,90 @@ class ChatPipeline:
                 if _before != len(raw_citations):
                     logger.info(f"🔒 ACL prefilter: {_before} → {len(raw_citations)} citations")
 
+            # Evidence-first patterns consume the exact retrieval result used by
+            # reranking and final generation. They cannot retrieve or call an LLM.
+            if orchestration_mode == "evidence_first" and rag_execution_plan is not None:
+                yield StreamEvent(
+                    type=StreamEventType.PROGRESS,
+                    data={
+                        "step": "processing_evidence",
+                        "progress": 27,
+                        "message": "Đang tối ưu bằng chứng truy xuất...",
+                    },
+                )
+                try:
+                    from app.services.rag_patterns.contracts import EvidenceBundle
+                    from app.services.rag_patterns.orchestration.evidence_first import (
+                        EvidenceFirstRAGOrchestrator,
+                    )
+
+                    evidence_bundle = EvidenceBundle.from_citations(
+                        query,
+                        raw_citations,
+                        retrieval_query=retrieval_query,
+                        retrieval_count=retrieval_count,
+                    )
+                    evidence_bundle, evidence_meta = await asyncio.wait_for(
+                        EvidenceFirstRAGOrchestrator().execute(
+                            rag_execution_plan,
+                            evidence_bundle,
+                            {
+                                "history": history_dicts,
+                                "conversation_history": history_dicts,
+                                "memory_context": memory_context,
+                                "memori_context": memori_context,
+                                "graph_context": graph_context,
+                            },
+                        ),
+                        timeout=orchestration_timeout,
+                    )
+                    raw_citations = evidence_bundle.to_citations()
+                    orchestration_meta = evidence_meta
+                    quality_scores["orchestration"] = evidence_meta
+                    logger.info(
+                        "🧩 Evidence-first orchestration complete: patterns=%s evidence=%s→%s latency=%sms",
+                        evidence_meta.get("patterns"),
+                        evidence_meta.get("input_evidence_count"),
+                        evidence_meta.get("output_evidence_count"),
+                        evidence_meta.get("latency_ms"),
+                    )
+                except asyncio.TimeoutError:
+                    orchestration_meta = {
+                        **orchestration_meta,
+                        "success": False,
+                        "degraded": True,
+                        "error": "evidence_orchestration_timeout",
+                        "timeout_seconds": orchestration_timeout,
+                        "fallback": "unmodified_evidence",
+                        "retrieval_count": retrieval_count,
+                    }
+                    quality_scores["orchestration"] = orchestration_meta
+                    logger.warning(
+                        "Evidence-first pattern processing exceeded %.1fs; using unmodified evidence",
+                        orchestration_timeout,
+                    )
+                except Exception as exc:
+                    orchestration_meta = {
+                        **orchestration_meta,
+                        "success": False,
+                        "degraded": True,
+                        "error": str(exc),
+                        "fallback": "unmodified_evidence",
+                        "retrieval_count": retrieval_count,
+                    }
+                    quality_scores["orchestration"] = orchestration_meta
+                    logger.warning("Evidence-first pattern processing failed: %s", exc, exc_info=True)
+
             # ◀◀◀ PHASE B: RERANK top-20 → top-5 (BEFORE generate) ◀◀◀
+            # Numbered sources must be real DB chunks before reranking and
+            # prompt construction. Filtering only while saving caused the LLM
+            # and the refetched citation panel to use different source lists.
+            raw_citations = await self._filter_persistable_citations(
+                self._relevant_citations(raw_citations, min_score=0.3)
+            )
+
             if rag_only:
-                good_citations = self._relevant_citations(raw_citations, min_score=0.3)
+                good_citations = raw_citations
                 if not good_citations:
                     answer_accumulator = (
                         "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
@@ -2886,6 +3292,9 @@ class ChatPipeline:
                     from app.services.core.retriever_service import RetrievalResult
                     reranker = get_reranker_service()
                     if reranker and len(raw_citations) > 3:
+                        rerank_candidates = raw_citations[
+                            : settings.RERANKER_CANDIDATE_LIMIT
+                        ]
                         retrieval_results = [
                             RetrievalResult(
                                 chunk_id=c.get("chunk_id", ""),
@@ -2895,9 +3304,16 @@ class ChatPipeline:
                                 document_title=c.get("document_title", ""),
                                 page_start=c.get("page"),
                             )
-                            for c in raw_citations
+                            for c in rerank_candidates
                         ]
-                        reranked = await reranker.rerank(query, retrieval_results, top_k=5)
+                        reranked = await asyncio.wait_for(
+                            reranker.rerank(
+                                query,
+                                retrieval_results,
+                                top_k=settings.RERANKER_TOP_K,
+                            ),
+                            timeout=settings.RERANKER_TIMEOUT_SECONDS,
+                        )
                         citations = [
                             {
                                 "chunk_id": r.chunk_id, "content": r.content,
@@ -2912,22 +3328,50 @@ class ChatPipeline:
                             "original_count": len(retrieval_results),
                             "reranked_count": len(citations),
                             "top_score": round(citations[0]["score"], 3) if citations else 0,
+                            "candidate_limit": settings.RERANKER_CANDIDATE_LIMIT,
+                            "timeout_seconds": settings.RERANKER_TIMEOUT_SECONDS,
                         }
                         logger.info(f"🔀 Reranker: {len(retrieval_results)} → {len(citations)} (top={citations[0]['score']:.3f})")
                     else:
                         citations = raw_citations[:5]
                 except Exception as _e:
                     _perf("? RAG PIPELINE PHASE B (RERANK) FAILED", error=str(_e))
-                    logger.debug(f"Reranker skipped: {_e}")
+                    logger.warning("Reranker degraded to fused order: %s", _e)
+                    quality_scores["reranker"] = {
+                        "degraded": True,
+                        "reason": "timeout" if isinstance(_e, asyncio.TimeoutError) else "error",
+                        "error": str(_e)[:240],
+                        "fallback": "rrf_fused_order",
+                    }
                     citations = raw_citations[:5]
             else:
                 citations = []
 
-            # ◀◀◀ PHASE C: BUILD CONTEXT + CITATION MAP (before generate) ◀◀◀
-            citations = self._relevant_citations(citations, min_score=0.3)
+            _perf(
+                f"⑥2 RERANK COMPLETE — candidates={len(raw_citations)}, "
+                f"selected={len(citations)}"
+            )
 
-            for c in citations:
-                combined_context += f"\nDoc: {c.get('content', '')}"
+            # ◀◀◀ PHASE C: BUILD CONTEXT + CITATION MAP (before generate) ◀◀◀
+            citations = await self._filter_persistable_citations(
+                self._relevant_citations(citations, min_score=0.3)
+            )
+
+            citation_context_parts = []
+            for display_index, citation in enumerate(citations, start=1):
+                citation["display_index"] = display_index
+                page = citation.get("page")
+                page_line = f"\nPage: {page}" if page else ""
+                citation_context_parts.append(
+                    f"[Source {display_index}]\n"
+                    f"Document: {citation.get('document_title') or 'Unknown'}"
+                    f"{page_line}\n"
+                    f"Content: {citation.get('content', '')}"
+                )
+
+            citation_context = "\n\n".join(citation_context_parts)
+            if citation_context:
+                combined_context += f"\n\nRetrieved document sources:\n{citation_context}"
 
             # ?a PROMPT BUILDER
             rag_system_prompt = None
@@ -2943,12 +3387,35 @@ class ChatPipeline:
                     question=query,
                     context=combined_context,
                     memory_context=combined_memory or None,
+                    allow_general_knowledge=not rag_only,
+                )
+                if citations:
+                    citation_contract = (
+                        "Citation contract:\n"
+                        f"- Exactly {len(citations)} retrieved sources are available, numbered "
+                        f"from [1] to [{len(citations)}].\n"
+                        "- Cite factual claims immediately after the relevant sentence or paragraph.\n"
+                        "- Reuse the same number when the same source supports multiple claims.\n"
+                        "- Multiple source numbers may appear together when multiple excerpts support a claim.\n"
+                        "- Never invent, renumber, or cite a number outside the available range.\n"
+                    )
+                else:
+                    citation_contract = (
+                        "Citation contract:\n"
+                        "- No numbered document source is available. Do not emit numeric citation markers.\n"
+                    )
+                rag_system_prompt = (
+                    f"{rag_system_prompt}\n\n"
+                    f"{citation_contract}"
+                    "- Conversation memory and graph context help resolve references; they are not numbered document sources.\n\n"
+                    f"Grounding context:\n{combined_context}"
                 )
                 quality_scores["prompt_builder"] = {
                     "language": "vi",
                     "has_system_prompt": bool(rag_system_prompt),
                     "has_memory": bool(combined_memory),
                     "citation_count": len(citations),
+                    "allow_general_knowledge": not rag_only,
                 }
                 logger.info(f"📝 PromptBuilder: ready (lang=vi, citations={len(citations)})")
             except Exception as _e:
@@ -2970,8 +3437,10 @@ class ChatPipeline:
                 r'(\b[\w.+-]+@[\w-]+\.[\w.]+\b|\b0[0-9]{9}\b)'
             )
 
-            # If Phase A retrieval succeeded AND rag has pre-built answer, use it
-            prebuilt_answer = orchestration_prebuilt_answer or (getattr(raw_retrieval, "answer", None) if raw_retrieval else None)
+            # Orchestration output is intermediate analysis. It is not citation-aligned
+            # with the final reranked source list, so only a retrieval-owned final answer
+            # may bypass the citation-aware generation step.
+            prebuilt_answer = getattr(raw_retrieval, "answer", None) if raw_retrieval else None
 
             if prebuilt_answer:
                 # Stream the pre-retrieved answer token-by-token (simulate streaming)
@@ -2995,16 +3464,27 @@ class ChatPipeline:
                     "completion_tokens": len(prebuilt_answer.split()),
                 }
             else:
-                # Real streaming from query_stream
-                async for chunk in rag_service.query_stream(
-                    question=query,
-                    workspace_id=workspace_id,
-                    document_ids=document_ids,
-                    tags=tags,
+                # Retrieval and prompt construction are complete. Stream one
+                # final provider call instead of entering the legacy RAG
+                # orchestrator and generating a second time.
+                from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+                generation_messages = [
+                    {
+                        "role": "system",
+                        "content": rag_system_prompt
+                        or "Answer only from the supplied document evidence.",
+                    },
+                    *history_dicts[-8:],
+                    {"role": "user", "content": query},
+                ]
+                ai_manager = AIProviderManager()
+                async for chunk in ai_manager.stream_chat_completion(
+                    messages=generation_messages,
                     model=model,
-                    memory_context=None,   # context already in prompt
-                    conversation_history=history_dicts,
-                    system_prompt=rag_system_prompt,
+                    user_id=str(user_id),
+                    max_tokens=4096,
+                    temperature=0.2,
                 ):
                     if self._cancelled:
                         break
@@ -3039,6 +3519,12 @@ class ChatPipeline:
                         elif "stats" in chunk:
                             stats.update(chunk["stats"])
 
+                stats = {
+                    "model": model or "auto",
+                    "provider": ai_manager.cached_provider or "auto-router",
+                    "completion_tokens": len(answer_accumulator.split()),
+                }
+
             rag_latency_ms = int((_time.time() - rag_start) * 1000)
             _perf(f"⑥ RAG COMPLETE — rag_latency={rag_latency_ms}ms, answer_len={len(answer_accumulator)}")
 
@@ -3061,6 +3547,20 @@ class ChatPipeline:
         # =================================================================
         # quality_scores already initialized before ?b (L435)
         
+        hybrid_external_section_used = (
+            not rag_only
+            and (
+                "kiến thức ai bổ sung" in answer_accumulator.lower()
+                or "additional ai knowledge" in answer_accumulator.lower()
+            )
+        )
+        if not rag_only:
+            quality_scores["hybrid_knowledge"] = {
+                "general_knowledge_allowed": True,
+                "external_section_detected": hybrid_external_section_used,
+                "document_citations": len(citations),
+            }
+
         if answer_accumulator and combined_context:
             try:
                 yield StreamEvent(
@@ -3107,44 +3607,67 @@ class ChatPipeline:
                     quality_scores["faithfulness"] = faithfulness
                     quality_scores["is_faithful"] = h_result.is_faithful
 
-                    # ◀ ⑧f CORRECTIVE LOOP — re-retrieve if faithfulness is very low ▶
+                    # Correct a weak answer from the evidence already retrieved.
+                    # Re-entering RAGService here would repeat retrieval, pattern
+                    # routing, and generation after the answer was already streamed.
                     _corrective_done = False
-                    if faithfulness < 0.5 and not rag_only:
+                    if (
+                        faithfulness < 0.5
+                        and not rag_only
+                        and not hybrid_external_section_used
+                    ):
                         _retry_count = getattr(self, "_corrective_retry_count", 0)
                         if _retry_count < 2 and citations:
                             try:
                                 self._corrective_retry_count = _retry_count + 1
                                 logger.warning(
                                     f"⚠️ Low faithfulness ({faithfulness:.2f}) — "
-                                    f"triggering corrective retrieve (attempt {_retry_count + 1})"
+                                    f"triggering evidence revision (attempt {_retry_count + 1})"
                                 )
                                 yield StreamEvent(
                                     type=StreamEventType.PROGRESS,
                                     data={"step": "corrective", "progress": 92, "message": "🔄 Kiểm tra lại thông tin..."}
                                 )
-                                # Broaden the query and re-retrieve
-                                broadened = f"{query} giải thích chi tiết"
-                                corrective_result = await asyncio.wait_for(
-                                    rag_service.query(
-                                        question=broadened,
-                                        workspace_id=workspace_id,
-                                        document_ids=document_ids,
-                                        tags=tags,
-                                        model=model,
-                                        conversation_history=history_dicts,
-                                        top_k=10,
-                                    ),
-                                    timeout=10.0,
+                                from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+                                evidence_excerpt = "\n\n".join(
+                                    f"[{index}] {citation.get('content', '')}"
+                                    for index, citation in enumerate(citations[:5], start=1)
+                                    if citation.get("content")
                                 )
-                                corrective_answer = getattr(corrective_result, "answer", None)
+                                corrective_messages = [
+                                    {
+                                        "role": "system",
+                                        "content": (
+                                            "Revise the draft using only the supplied evidence. "
+                                            "Remove unsupported claims, preserve citation markers "
+                                            "such as [1], and do not add outside knowledge."
+                                        ),
+                                    },
+                                    {
+                                        "role": "user",
+                                        "content": (
+                                            f"Question:\n{query}\n\n"
+                                            f"Evidence:\n{evidence_excerpt}\n\n"
+                                            f"Draft answer:\n{answer_accumulator}"
+                                        ),
+                                    },
+                                ]
+                                corrective_answer, _, _ = await asyncio.wait_for(
+                                    AIProviderManager().generate_completion(
+                                        messages=corrective_messages,
+                                        model=model,
+                                        user_id=str(user_id),
+                                        max_tokens=2048,
+                                        temperature=0.1,
+                                    ),
+                                    timeout=20.0,
+                                )
                                 if corrective_answer and len(corrective_answer) > len(answer_accumulator) * 0.5:
                                     # Check if corrective answer is better
                                     _h2 = await h_checker.check_faithfulness(
                                         corrective_answer,
-                                        combined_context + "\n" + " ".join(
-                                            c.get("content", "") for c in
-                                            (getattr(corrective_result, "citations", []) or [])[:3]
-                                        )
+                                        combined_context + "\n" + evidence_excerpt,
                                     )
                                     if _h2.faithfulness_score > faithfulness:
                                         logger.info(f"✅ Corrective answer better ({_h2.faithfulness_score:.2f} > {faithfulness:.2f})")
@@ -3251,7 +3774,12 @@ class ChatPipeline:
             }
             
             # If not approved in STRICT mode, add disclaimer
-            if not policy_result.approved and not rag_only:
+            if (
+                not policy_result.approved
+                and not quality_scores.get("prompt_builder", {}).get(
+                    "allow_general_knowledge", False
+                )
+            ):
                 disclaimer = "⚠️ Không tìm thấy đủ thông tin liên quan để trả lời chính xác."
                 answer_accumulator += f"\n\n{disclaimer}"
                 yield StreamEvent(
@@ -3305,8 +3833,9 @@ class ChatPipeline:
         
         # Format citations
         formatted_citations = []
-        for c in citations:
+        for display_index, c in enumerate(citations, start=1):
             formatted_citations.append({
+                "display_index": display_index,
                 "chunk_id": c.get("chunk_id", ""),
                 "document_id": c.get("document_id", ""),
                 "document_title": c.get("document_title", "Unknown"),
@@ -3356,6 +3885,7 @@ class ChatPipeline:
             "citations": formatted_citations,
             "latency_ms": total_rag_latency,
             "trace_id": self._current_trace_id,
+            "stage_timings_ms": dict(_stage_timings_ms),
         }
         if paragraph_citations:
             metadata["paragraph_citations"] = paragraph_citations
@@ -3393,11 +3923,12 @@ class ChatPipeline:
             try:
                 db_citations = []
                 persistable_citations = await self._filter_persistable_citations(citations)
-                for c in persistable_citations:
+                for position, c in enumerate(persistable_citations, start=1):
                     if "chunk_id" in c and c["chunk_id"]:
                         db_citations.append(Citation(
                             message_id=assistant_msg.id,
                             chunk_id=UUID(c["chunk_id"]) if isinstance(c["chunk_id"], str) else c["chunk_id"],
+                            position=position,
                             score=c.get("score"),
                             quote=c.get("content", "")[:500],
                             page=c.get("page")
@@ -3413,92 +3944,30 @@ class ChatPipeline:
         yield await self._emit_saved_and_schedule_summary(
             assistant_msg,
             conversation_id,
-            citations_count=len(citations or []),
+            citations_count=len(formatted_citations),
         )
         
-        # Auto-title conversation
-        try:
-            default_titles = ["Cuộc hội thoại mới", "New Chat", "Untitled"]
-            if conversation.title in default_titles:
-                new_title = await conv_service.auto_title_conversation(conversation_id)
-                if new_title:
-                    logger.info(f"Auto-titled: '{new_title}'")
-        except Exception as e:
-            logger.warning(f"Auto-title failed: {e}")
-
         # =================================================================
         # ? POST-PROCESSING (Background, non-blocking)
         # =================================================================
         
-        # Memori Extraction — Extract facts from Q&A pair
+        # Memory learning owns its own worker session. Request-scoped database
+        # sessions must never escape into detached asyncio tasks.
         try:
-            from app.services.memori.auto_cognify_service import AutoCognifyService
-            cognify = AutoCognifyService(self.session)
-            cognify_payload = (
-                f"User message:\n{query}\n\n"
-                f"Assistant response:\n{answer_accumulator}"
+            from app.queue.tasks.memori_tasks import extract_memori_facts_task
+
+            extract_memori_facts_task.delay(
+                conversation_id=str(conversation_id),
+                workspace_id=str(workspace_id),
+                user_id=str(user_id),
             )
             logger.info(
-                "Auto-cognify scheduled for conversation=%s workspace=%s user=%s",
+                "Conversation memory extraction queued conversation=%s workspace=%s",
                 conversation_id,
                 workspace_id,
-                user_id,
-            )
-            asyncio.create_task(
-                self._safe_background_task(
-                    cognify.cognify_message(
-                        message=cognify_payload,
-                        role="conversation",
-                        conversation_id=conversation_id,
-                        user_id=user_id,
-                        workspace_id=workspace_id,
-                    ),
-                    "memori_extraction"
-                )
             )
         except Exception as e:
-            logger.warning(f"Memori extraction setup failed: {e}")
-        
-        # ⑧b Knowledge Graph Enrichment — Infer relationships from existing facts
-        try:
-            from app.services.memori.memify_service import MemifyService
-            memify = MemifyService(self.session)
-            asyncio.create_task(
-                self._safe_background_task(
-                    memify.memify(
-                        entity_id=str(user_id),
-                        workspace_id=workspace_id,
-                        run_inference=True,
-                        run_summary=False,
-                        run_merge=False,
-                    ),
-                    "memify_enrichment"
-                )
-            )
-        except Exception as e:
-            logger.debug(f"Memify enrichment setup failed: {e}")
-        
-        # ⑧c AUGMENTATION PIPELINE — Extract preferences, attributes, enhanced facts
-        try:
-            from app.services.memori.augmentation_processors_service import AugmentationPipeline
-            from app.services.memori.extraction import FactExtractor
-            aug_pipeline = AugmentationPipeline(fact_extractor=FactExtractor())
-            asyncio.create_task(
-                self._safe_background_task(
-                    aug_pipeline.process_all(
-                        messages=[
-                            {"role": "user", "content": query},
-                            {"role": "assistant", "content": answer_accumulator},
-                        ],
-                        entity_id=str(user_id) if user_id else "default",
-                        conversation_id=conversation_id,
-                    ),
-                    "augmentation_pipeline"
-                )
-            )
-            logger.info("🧬 Augmentation pipeline scheduled (fact + preference + attribute extraction)")
-        except Exception as e:
-            logger.debug(f"Augmentation pipeline setup failed: {e}")
+            logger.warning("Could not queue conversation memory extraction: %s", e)
         
         # Dedup Cache Save — Cache response for future dedup hits
         if dedup_cache:
@@ -3537,14 +4006,6 @@ class ChatPipeline:
             except Exception as e:
                 logger.debug(f"Latency budget check failed: {e}")
 
-    async def _safe_background_task(self, coro, task_name: str):
-        """Run a background task safely, catching and logging errors."""
-        try:
-            await coro
-            logger.info(f"Background task '{task_name}' completed")
-        except Exception as e:
-            logger.warning(f"Background task '{task_name}' failed: {e}")
-
     async def _retrieve_hybrid_chunks(
         self,
         query: str,
@@ -3558,7 +4019,7 @@ class ChatPipeline:
             from app.services.search.hybrid_retriever_service import HybridRetriever
 
             retriever = HybridRetriever(session=self.session)
-            return await retriever.retrieve(
+            results = await retriever.retrieve(
                 query=query,
                 workspace_id=workspace_id,
                 top_k=top_k,
@@ -3569,8 +4030,20 @@ class ChatPipeline:
                 use_bm25=True,
                 strategy="rrf",
             )
+            self._hybrid_retrieval_diagnostics.append(dict(retriever.diagnostics))
+            return results
         except Exception as exc:
             logger.warning(f"HybridRetriever failed, falling back to vector retrieval: {exc}")
+            self._hybrid_retrieval_diagnostics.append(
+                {
+                    "graph": {
+                        "status": "hybrid_error",
+                        "degraded": True,
+                        "error": str(exc)[:240],
+                    },
+                    "fallback": "vector",
+                }
+            )
             from app.services.core.embedding_service import get_embedding_service
             from app.services.core.retriever_service import RetrieverService
 

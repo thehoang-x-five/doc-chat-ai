@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -7,26 +7,34 @@ import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import Toast from '@/components/common/Toast';
 import { FloatingChatBubble } from '@/components/chat/FloatingChatBubble';
-import Dashboard from '@/routes/Dashboard';
-import Settings from '@/routes/Settings';
-import Help from '@/routes/Help';
-import Login from '@/routes/Login';
-import AuthCallback from '@/routes/AuthCallback';
-import Chat from '@/routes/Chat';
-import KnowledgeBase from '@/routes/KnowledgeBase';
-import AIConfig from '@/routes/AIConfig';
-import Account from '@/routes/Account';
-import Users from '@/routes/Users';
-import Workspaces from '@/routes/Workspaces';
-import Analytics from '@/routes/Analytics';
-import MemoryManagement from '@/routes/MemoryManagement';
-import Transformations from '@/routes/Transformations';
-import NotFound from '@/pages/NotFound';
 import { useToastQueue } from '@/hooks/useToastQueue';
 import { I18nProvider } from '@/lib/i18n';
 import { AuthProvider } from '@/lib/auth';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import type { ToastMessage } from '@/types';
+
+const Dashboard = lazy(() => import('@/routes/Dashboard'));
+const Settings = lazy(() => import('@/routes/Settings'));
+const Help = lazy(() => import('@/routes/Help'));
+const Login = lazy(() => import('@/routes/Login'));
+const AuthCallback = lazy(() => import('@/routes/AuthCallback'));
+const Chat = lazy(() => import('@/routes/Chat'));
+const KnowledgeBase = lazy(() => import('@/routes/KnowledgeBase'));
+const AIConfig = lazy(() => import('@/routes/AIConfig'));
+const Account = lazy(() => import('@/routes/Account'));
+const Users = lazy(() => import('@/routes/Users'));
+const Workspaces = lazy(() => import('@/routes/Workspaces'));
+const Analytics = lazy(() => import('@/routes/Analytics'));
+const MemoryManagement = lazy(() => import('@/routes/MemoryManagement'));
+const Transformations = lazy(() => import('@/routes/Transformations'));
+const NotFound = lazy(() => import('@/pages/NotFound'));
+
+const RouteFallback = () => (
+  <div className="flex min-h-[40vh] items-center justify-center" role="status" aria-live="polite">
+    <span className="h-6 w-6 animate-spin rounded-full border-2 border-muted border-t-primary" />
+    <span className="sr-only">Loading</span>
+  </div>
+);
 
 export type AppOutletContext = {
   searchQuery: string;
@@ -82,7 +90,8 @@ const App = () => (
     <I18nProvider>
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
             {/* Auth routes (no sidebar, no protection) */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Login initialMode="register" />} />
@@ -114,7 +123,8 @@ const App = () => (
             </Route>
 
             <Route path="*" element={<NotFound />} />
-          </Routes>
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </I18nProvider>

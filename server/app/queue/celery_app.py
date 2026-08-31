@@ -39,12 +39,15 @@ celery_app.conf.update(
     # Retry settings
     task_default_retry_delay=60,  # 1 minute default retry delay
     task_max_retries=3,  # Max 3 retries
+    broker_connection_retry_on_startup=True,
     
     # Task routing
     task_routes={
         "app.queue.tasks.ocr.*": {"queue": "ocr"},
         "app.queue.tasks.index.*": {"queue": "index"},
         "app.queue.tasks.enrichment.*": {"queue": "enrichment"},
+        "app.queue.tasks.study.*": {"queue": "study"},
+        "app.queue.tasks.memori_tasks.*": {"queue": "default"},
     },
     
     # Queue definitions
@@ -53,6 +56,7 @@ celery_app.conf.update(
         Queue("ocr", routing_key="ocr"),
         Queue("index", routing_key="index"),
         Queue("enrichment", routing_key="enrichment"),
+        Queue("study", routing_key="study"),
     ),
     
     # Default queue
@@ -60,5 +64,6 @@ celery_app.conf.update(
     task_default_routing_key="default",
 )
 
-# Auto-discover tasks
-celery_app.autodiscover_tasks(["app.queue.tasks"])
+# Keep autodiscovery for future app-level task packages. Docker workers use
+# --include for their own queue modules so each process has a small import set.
+celery_app.autodiscover_tasks(["app"])

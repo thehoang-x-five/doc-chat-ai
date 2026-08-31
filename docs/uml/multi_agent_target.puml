@@ -1,0 +1,72 @@
+@startuml multi_agent_target
+!theme plain
+title TheDocAI Multi-Agent Architecture - Target (Not Implemented Yet)
+skinparam linetype ortho
+skinparam componentStyle rectangle
+
+actor User
+[Chat / Transformations] as UI
+[Execution Router] as Router
+[Current ChatPipeline] as Current
+[Supervisor Agent] as Supervisor
+[Planner Agent] as Planner
+[Evidence Agent] as Evidence
+[Critic Agent] as Critic
+[Learning Decision Agent] as Decision
+[Workflow State + Checkpoint] as State
+[Trace Store] as Trace
+
+package "Tools and Services" {
+  [Document Processing]
+  [Hybrid Retrieval]
+  [Vision / Media]
+  [Knowledge Graph]
+  [Study Artifact Generation]
+  [Calendar / Progress Policy]
+}
+
+database "PostgreSQL + pgvector" as PG
+database Neo4j
+cloud MinIO
+
+User --> UI
+UI --> Router
+Router --> Current : simple/one-step request
+Router --> Supervisor : complex multi-step goal
+Supervisor --> State
+Supervisor --> Planner
+Planner --> State
+Planner --> [Document Processing]
+Planner --> [Hybrid Retrieval]
+Planner --> [Vision / Media]
+Planner --> [Knowledge Graph]
+Planner --> [Study Artifact Generation]
+Planner --> [Calendar / Progress Policy]
+Planner --> Evidence
+Evidence --> Critic
+Critic --> Planner : bounded retry/re-plan
+Critic --> Decision : verified result
+Decision --> UI
+
+Supervisor --> Trace
+Planner --> Trace
+Evidence --> Trace
+Critic --> Trace
+Decision --> Trace
+Trace --> PG
+[Hybrid Retrieval] --> PG
+[Knowledge Graph] --> Neo4j
+[Document Processing] --> MinIO
+[Study Artifact Generation] --> PG
+
+note bottom of Router
+  chat_mode controls source policy.
+  execution_mode controls fast/rag/multi_agent runtime.
+end note
+
+note bottom
+  Fixed operations remain tools/services.
+  An Agent must own state, choose actions,
+  observe results and support bounded re-planning.
+end note
+@enduml

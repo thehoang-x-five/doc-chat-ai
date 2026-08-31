@@ -1,192 +1,162 @@
-# Upload Pipeline v3.2 — Architecture
+# Upload và Source Ingestion - Current Architecture
 
-> **Cập nhật**: v3.2 (2026-05-16) — XLSX Docling input is enabled in `DocumentEngine.allowed_formats`; LightRAG `parser=auto` recursion is fixed; PaddleOCR is the only active OCR/sub-OCR path; Surya is legacy-only.  
-> **Về v2.0 cũ**: Xem lịch sử git cho bản Surya-based trước đó.
+## Phạm vi
 
----
+Kho học liệu nhận ba loại đầu vào:
 
-## 1. Flow Tổng Quan (Architecture Diagram)
+1. File upload: PDF, Office, text/Markdown, ảnh, audio và video trong allowlist của backend.
+2. Link Web/YouTube: backend tải nội dung hoặc transcript theo source adapter.
+3. Văn bản đã sao chép: lưu như text source rồi đi qua index pipeline.
+
+Audio/video trên máy người dùng phải upload file. Không khuyến khích dán direct `.mp3`/`.mp4` URL vào flow Web.
+
+## Luồng tổng quát
 
 ```mermaid
-graph TD
-    %% Tầng API & Storage
-    User([Người dùng]) -->|1. Upload File| API(Documents API)
-    API -->|2. Validate Type/Size/Checksum| Validator{Hợp lệ?}
-    Validator -->|Không| Reject[Báo lỗi 400]
-    Validator -->|Có| MinIO[(MinIO Storage)]
-    
-    %% Tầng Database
-    MinIO -->|3. Lưu bản gốc| DB[(PostgreSQL)]
-    DB -->|4. Tạo Document NEW + Version + Dedup| DocV[Tạo DocumentVersion v1]
-    DocV -->|5. Status → INDEXING| JobQ[Tạo Job OCR QUEUED]
-    
-    %% Celery OCR Worker
-    JobQ -->|6. commit → enqueue| CeleryOCR((Celery OCR Worker))
-    CeleryOCR -->|7. Detect file type| Router{Parser Router}
-    
-    Router -->|Route 0: .txt .md .csv .html| ParserDirect[Direct Text Parser]
-    Router -->|Route 1: Image / Forced| ParserPaddle[PaddleOCR Engine<br>PPStructureV3 → Markdown]
-    Router -->|Route 2: Default| ParserDocling[Docling Engine<br>Structural Extraction]
-    
-    ParserDocling -->|Sub-OCR embedded images| SubOCR{PaddleOCR Sub-OCR}
-    SubOCR -.->|Nếu PaddleOCR unavailable| SubSkip[Skip sub-OCR<br>log warning]
-    
-    ParserDirect --> Normalize[Bước 8: Normalize Module<br>Canonical content_list]
-    ParserPaddle --> Normalize
-    ParserDocling --> Normalize
-    
-    Normalize -->|9. Quality Gate min_chars=50| QGate{Quality Gate}
-    QGate -->|Rỗng / Dưới Threshold| Fail[Document FAILED]
-    QGate -->|Pass| Split[Bước 10: Fork luồng]
-    
-    %% Async Workers song song
-    Split -->|content.md| CeleryIndex((INDEX Worker))
-    Split -->|structured.json + content_list| CeleryEnrich((ENRICHMENT Worker))
-    
-    %% Nhánh 1: Indexing
-    subgraph Vector RAG
-        CeleryIndex -->|chunk_by_sentences| Chunk[LlamaIndex SentenceSplitter<br>chunk_size=512 overlap=50]
-        Chunk -->|embed_batch| Embed[SentenceTransformer<br>mpnet-base-v2 dim=768]
-        Embed -->|pgvector INSERT| PGVector[(pgvector Vector 768)]
-        PGVector -->|Status Update| ReadyBasic[READY_BASIC<br>or INDEXING 95 if STRICT_NEO4J]
-    end
-    
-    %% Nhánh 2: Enrichment
-    subgraph Graph RAG
-        CeleryEnrich -->|insert_content_list| RAGA[RAGAnything Pipeline]
-        RAGA -->|Entity + Relation| LLM[LLM Processing]
-        LLM -->|Neo4j/LightRAG| GraphDB[(Knowledge Graph)]
-        GraphDB -->|Status Update| ReadyEnriched[READY_ENRICHED<br>Full Graph!]
-    end
+flowchart TD
+    FE[KnowledgeBase] --> INPUT{Input type}
+    INPUT -->|File| UPLOAD[Multipart or presigned upload]
+    INPUT -->|Web/YouTube| URL[POST documents/upload-url]
+    INPUT -->|Pasted text| TEXT[Create text source]
 
-    %% Search
-    ReadyBasic -.-> Hybrid[Hybrid Retriever]
-    ReadyEnriched -.-> Hybrid
-    User -->|Chat/Search| Hybrid
+    UPLOAD --> VALIDATE[Validate extension, MIME, size, ACL]
+    URL --> SSRF[URL validation + SSRF protection]
+    VALIDATE --> STORE[(MinIO original)]
+    SSRF --> EXTRACT[SourceExtractionService]
+    TEXT --> NORMALIZE[Normalized content]
+    STORE --> ROUTE{Content router}
 
-    classDef worker fill:#f9f,stroke:#333,stroke-width:2px;
-    classDef db fill:#bbf,stroke:#333,stroke-width:2px;
-    classDef status fill:#cfc,stroke:#333,stroke-width:2px;
-    classDef engine fill:#ffd,stroke:#666,stroke-width:1px;
-    classDef legacy fill:#eee,stroke:#999,stroke-width:1px,stroke-dasharray: 5 5;
-    
-    class CeleryOCR,CeleryIndex,CeleryEnrich worker;
-    class DB,MinIO,PGVector,GraphDB db;
-    class ReadyBasic,ReadyEnriched,Fail status;
-    class ParserPaddle,ParserDocling,ParserDirect engine;
-    class SubSkip legacy;
+    ROUTE -->|Text/Markdown| DIRECT[Direct text extraction]
+    ROUTE -->|Digital PDF/Office| DOCLING[Docling structural parser]
+    ROUTE -->|Image/scanned content| PADDLE[PaddleOCR]
+    ROUTE -->|Audio/video| MEDIA[Audio extraction + ASR]
+    EXTRACT -->|Web| WEB[Readable page extraction]
+    EXTRACT -->|YouTube captions| CAPTION[Caption/transcript]
+    EXTRACT -->|No captions| YTDLP[yt-dlp audio-only fallback + ASR]
+
+    DIRECT --> NORMALIZE
+    DOCLING --> NORMALIZE
+    PADDLE --> NORMALIZE
+    MEDIA --> NORMALIZE
+    WEB --> NORMALIZE
+    CAPTION --> NORMALIZE
+    YTDLP --> NORMALIZE
+
+    NORMALIZE --> QUALITY[Quality gate]
+    QUALITY -->|fail| FAILED[FAILED + actionable error]
+    QUALITY -->|pass| OUTPUT[Persist text/markdown/structured output]
+    OUTPUT --> INDEXQ[Index queue]
+    OUTPUT --> ENRICHQ[Enrichment queue]
+    INDEXQ --> INDEX[Chunk + embedding + pgvector]
+    INDEX --> BASIC[READY_BASIC]
+    ENRICHQ --> GRAPH[Graph extraction + Neo4j]
+    GRAPH --> ENRICHED[READY_ENRICHED]
 ```
 
----
+## File upload
 
-## 2. Giải thích chi tiết các bước
+Hai entry point được hỗ trợ:
 
-### Bước 1-5: Tiếp nhận (Ingestion)
+- `POST /api/v1/documents/upload`: multipart qua backend.
+- `POST /api/v1/workspaces/{workspace_id}/documents/presigned-upload`, sau đó `POST /api/v1/documents/{document_id}/presigned-confirm`: upload trực tiếp MinIO.
 
-1. **API Upload**: `app/api/v1/documents.py` nhận file qua multipart/form-data hoặc presigned URL.
-2. **Validate**: Kiểm tra tên file (whitelist extensions), kích thước (limit), MIME type.
-3. **MinIO Storage**: File gốc được upload lên MinIO/S3 object storage qua `ObjectStore`.
-4. **Database Records**: PostgreSQL:
-   - Tạo `Document` (status=`NEW`)
-   - Tạo `DocumentVersion` (v=1, checksum_sha256)
-   - **Dedup check**: So sánh SHA-256 với tất cả version trong workspace → reject nếu trùng
-   - Tạo `Job` (type=`OCR`, status=`QUEUED`)
-5. **Trạng thái**: Document → `INDEXING`. **Commit DB trước, enqueue Celery sau** (đảm bảo worker đọc được data).
+Backend phải commit `Document`, `DocumentVersion` và `Job` trước khi dispatch Celery để worker không đọc một transaction chưa tồn tại.
 
-### Bước 6-8: Parsing & Extraction (Stage 1)
+## Parser routing
 
-OCR Worker (`celery-worker-ocr`) nhận job:
+| Source | Active path | Ghi chú |
+|---|---|---|
+| `.txt`, `.md`, text-like | Direct parser | Không OCR |
+| Digital PDF/Office | Docling | Giữ cấu trúc đoạn/bảng ở mức parser hỗ trợ |
+| Ảnh hoặc scan | PaddleOCR | Active OCR/sub-OCR path |
+| Audio/video file | Media extraction + ASR | Tách audio trước, không OCR toàn video |
+| Web | HTTP fetch + readable text extraction | SSRF, redirect, timeout và size limit bắt buộc |
+| YouTube | Transcript/caption trước | Không caption thì yt-dlp audio-only + ASR |
 
-1. Download file từ MinIO vào temp. Hỗ trợ cả HTTP URL.
-2. **Parser Router** quyết định engine:
+Surya là legacy, không thuộc active upload path.
 
-| Route | Điều kiện | Engine | Output |
-|-------|-----------|--------|--------|
-| **Route 0** | `.txt`, `.md`, `.csv`, `.json`, `.rtf`, `.odt`, `.html`, `.xhtml` | Direct text read | UTF-8/RTF/ODT extraction |
-| **Route 1** | `.jpg`, `.png`, `.webp`, `.tiff`, `.bmp` hoặc `config.parser=paddleocr` hoặc `USE_PADDLEOCR_FOR_PDF=true` | **PaddleOCREngine** (PPStructureV3) | Markdown + structured layout |
-| **Route 2** | Mặc định (`.pdf`, `.docx`, `.xlsx`, `.pptx`) | **DocumentEngine** (Docling) | Markdown + DoclingDocument JSON |
+## Media processing
 
-Frontend preview note: `DocumentViewer` renders PDF/image/DOCX with native viewers. `PPTX` and `XLSX` do not use a binary Office renderer; the Original tab displays extracted markdown from backend content, and `XLSX` markdown tables are rendered as HTML tables.
+File audio/video upload được xử lý nền bằng Celery. Với YouTube không có caption, implementation hiện tại chạy `yt-dlp` và fallback ASR trong request `upload-url`; các lệnh blocking/local ASR đã được đẩy qua `asyncio.to_thread`, nên không khóa event loop nhưng request vẫn phải chờ và chưa có durable job/retry như Celery. Đây là giới hạn hiện tại cần chuyển sang queue trong giai đoạn hardening.
 
-3. **Sub-OCR** cho embedded images (chỉ trong Route 2):
-   - **PDF**: Phát hiện vùng `type=image` → crop → PaddleOCR `process_crops()` → append text
-   - **DOCX**: Parse XML structure → extract media → PaddleOCR `ocr_image()` → insert `[Image Text: ...]` tại đúng vị trí paragraph
-   - Priority: PaddleOCR → Skip with warning (Surya is not active)
+Thứ tự ưu tiên:
 
-4. **Normalize Module** (`normalize.py`): Ép tất cả output về canonical format `content_list` (text / image / table / equation) — tương thích RAG-Anything API.
+1. Transcript/caption sẵn có.
+2. Cloud ASR khi user/provider key hợp lệ và policy cho phép.
+3. Local faster-whisper trong worker.
 
-### Bước 9: Quality Gate (Stage 1.5)
+YouTube fallback dùng `yt-dlp` để tải audio stream, không tải toàn bộ video nếu chỉ cần transcript. Transcript giữ timestamp dạng `[MM:SS]` hoặc `[HH:MM:SS]` để RAG citation trỏ được vị trí phát.
 
-- `quality_check(min_chars=50)`: Kiểm tra text length
-- Bypass nếu có image/table/equation (multimodal docs)
-- Fail → Document `FAILED`, dừng pipeline
+## Normalized output
 
-### Bước 10-11: Fork (Stage 3)
+Parser khác nhau phải hội tụ về contract chung:
 
-Thay vì OCR worker tự làm tiếp (gây nghẽn), ta fork:
+- plain text phục vụ search/fallback;
+- Markdown phục vụ viewer và context;
+- structured content cho table/image/page/timestamp metadata;
+- parser/language/confidence/warning metadata.
 
-1. **INDEX Worker** (nhanh, bắt buộc):
-   - Load `content.md` từ MinIO
-   - **`ChunkingService.chunk_by_sentences()`**: LlamaIndex `SentenceSplitter` với:
-     - `chunk_size=512`, `chunk_overlap=50`
-     - `paragraph_separator="\n\n"`
-     - `secondary_chunking_regex="[.!?]\\s+"`
-   - **`EmbeddingService.embed_batch()`**: `paraphrase-multilingual-mpnet-base-v2` → dim=768 native (không pad zero)
-   - INSERT chunks + vectors → pgvector
-   - Document → `READY_BASIC` *(searchable ngay)* nếu `STRICT_NEO4J=false`
-   - Nếu `STRICT_NEO4J=true` (default hiện tại): Document giữ `INDEXING` progress 95 và chờ enrichment Neo4j hoàn tất
+Không gắn nhãn `OCR Text` cho mọi source; frontend dùng nhãn `Text` vì nội dung có thể đến từ parser, Web hoặc ASR.
 
-2. **ENRICHMENT Worker** (chậm, optional):
-   - Load `structured.json` → reuse canonical `content_list`
-   - `RAGAnything.insert_content_list()` → Entity/Relation extraction → Knowledge Graph
-   - Document → `READY_ENRICHED` *(nếu thành công)*
-   - Nếu `STRICT_NEO4J=false`: Fail → document giữ `READY_BASIC`, vẫn searchable
-   - Nếu `STRICT_NEO4J=true`: Fail sau retry → document `FAILED` để báo rõ graph backend không đạt yêu cầu
+## Index và enrichment
 
----
+```text
+normalized content
+  -> sentence/semantic chunking
+  -> embedding batch
+  -> PostgreSQL chunk + pgvector
+  -> READY_BASIC
+  -> graph enrichment
+  -> Neo4j
+  -> READY_ENRICHED
+```
 
-## 3. Hệ Sinh Thái Trạng Thái
+Nếu `STRICT_NEO4J=false`, enrichment lỗi giữ document ở `READY_BASIC` và lưu lỗi enrichment riêng. Nếu strict policy được bật, lỗi graph phải phản ánh đúng state đã cấu hình; không biến lỗi enrichment thành lỗi upload giả.
 
-| Trạng thái | Diễn giải | Search |
-|------------|-----------|--------|
-| `NEW` | Mới tạo, chưa xử lý | ❌ |
-| `UPLOADING` | Đang presigned upload | ❌ |
-| `INDEXING` | Đang trong pipeline OCR/Index | ❌ |
-| `FAILED` | Lỗi parser, quality gate, hoặc crash | ❌ |
-| **`READY_BASIC`** | Vector index xong, chờ enrichment | ✅ Vector + BM25 |
-| **`READY_ENRICHED`** | Tất cả pipeline hoàn tất | ✅ Vector + BM25 + Graph |
-| `READY` | Legacy status (data cũ) | ✅ = READY_BASIC |
-| `ARCHIVED` | Ẩn, không xóa | ❌ |
-| `DELETED` | Xóa mềm | ❌ |
+Graph enrichment dùng namespace riêng theo `workspace_id`, xóa dữ liệu của mọi version cũ trước khi re-enrich và chạy model nền cấu hình bởi `GRAPH_RAG_ENRICHMENT_MODEL`. Job lỗi được retry và giữ trạng thái `ERROR` có `error_message`; lỗi Graph không bị nuốt im lặng. Khi query, LightRAG trả structured evidence qua `aquery_data()` và `GraphEvidenceResolver` chỉ chấp nhận evidence ánh xạ được về chunk UUID thật trong PostgreSQL.
 
----
+## Trạng thái
 
-## 4. Technology Stack (v3.2)
+| Status | Ý nghĩa | Searchable |
+|---|---|---|
+| `NEW` | Đã tạo metadata | Không |
+| `UPLOADING` | Đang direct upload | Không |
+| `INDEXING` | Đang parse/index/enrich theo strict policy | Không hoặc chưa hoàn chỉnh |
+| `READY_BASIC` | Chunk/vector index sẵn sàng | Có |
+| `READY_ENRICHED` | Vector và graph sẵn sàng | Có |
+| `FAILED` | Stage bắt buộc thất bại | Không |
+| `ARCHIVED`/`DELETED` | Không dùng trong retrieval | Không |
 
-| Component | Technology | Ghi chú |
-|-----------|-----------|---------|
-| **OCR (ảnh/scan)** | PaddleOCR PP-OCRv5 + PPStructureV3 | CPU-optimized, ~5-10s/page |
-| **Parser (digital)** | Docling | PDF/DOCX/XLSX structural extraction |
-| **Sub-OCR fallback** | None in active path | PaddleOCR unavailable means skip + warning; Surya is legacy-only |
-| **Chunking** | LlamaIndex SentenceSplitter | Sentence-aware, context-preserving |
-| **Embedding** | SentenceTransformer `mpnet-base-v2` | dim=768 native, local, zero-cost |
-| **Vector DB** | pgvector (Vector 768) | PostgreSQL extension |
-| **Graph RAG** | RAGAnything + Neo4j/LightRAG | Optional enrichment layer |
+Frontend polling theo document/job state và hiển thị tiến độ/lỗi realtime. Khi trạng thái chuyển sang `FAILED`, toast phải chứa lỗi backend đã sanitize, không chỉ ghi “xử lý thất bại”.
 
----
+## Docker workers
 
-## 5. Docker Workers
+| Service | Queue | Concurrency hiện tại |
+|---|---|---|
+| `celery-worker-ocr` | `ocr,convert` | 2 |
+| `celery-worker-index` | `index,default` | 4 |
+| `celery-worker-enrichment` | `enrichment` | 1 |
 
-| Worker | Queue | Concurrency | Vai trò |
-|--------|-------|-------------|---------|
-| `celery-worker-ocr` | `ocr,convert` | 2 | Parser/OCR (PaddleOCR, Docling) |
-| `celery-worker-index` | `index,default` | 2 | Chunking + Embedding (nhẹ, nhanh) |
-| `celery-worker-enrichment` | `enrichment` | 1 | RAGAnything Graph (chặn LLM rate limit) |
+## Security và resource limits
 
----
+- Validate extension, MIME, magic bytes, file size và ownership.
+- URL adapter chặn private/loopback/link-local target và kiểm tra lại sau redirect.
+- Download có timeout, streaming size limit và cleanup temp file.
+- `yt-dlp`/`ffmpeg` chạy với timeout và argument list, không ghép shell command từ input.
+- ASR/OCR có task timeout, retry hữu hạn và worker isolation.
+- File gốc chỉ được tải qua endpoint có ACL hoặc presigned URL ngắn hạn.
 
-## 6. Tham khảo chi tiết
+## Source files
 
-- **UML Diagram**: [`docs/uml/upload_workflow_new.puml`](../uml/upload_workflow_new.puml)
-- **Deep Code Audit**: [`docs/explain/upload_pipeline_audit.md`](../explain/upload_pipeline_audit.md) — code-reality map
-- **Legacy UML**: [`docs/uml/upload_workflow_old.puml`](../uml/upload_workflow_old.puml) — Surya-based v2.0
+- `frontend/src/routes/KnowledgeBase.tsx`
+- `frontend/src/components/common/DocumentViewer.tsx`
+- `server/app/api/v1/documents.py`
+- `server/app/services/documents/document_service.py`
+- `server/app/services/documents/source_extraction_service.py`
+- `server/app/queue/tasks/ocr.py`
+- `server/app/queue/tasks/index.py`
+- `server/app/queue/tasks/enrichment.py`
+- `server/app/core/engines/ocr.py`
+- `server/app/core/engines/paddleocr_engine.py`
+
+Sơ đồ tương ứng: [upload_workflow_new.puml](../uml/upload_workflow_new.puml).

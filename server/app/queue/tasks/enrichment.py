@@ -14,7 +14,7 @@ Flow:
 from uuid import UUID
 from celery import shared_task
 from celery.utils.log import get_task_logger
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import sessionmaker, joinedload
 
 logger = get_task_logger(__name__)
@@ -69,13 +69,21 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
         config: Optional configuration dict
     """
     from app.core.config import settings
-    from app.db.models import DocumentVersion, Job, JobStatus, DocumentStatus
+    from app.db.models import (
+        DocumentVersion,
+        GraphChunkMapping,
+        Job,
+        JobStatus,
+        DocumentStatus,
+    )
     from app.storage.object_store import ObjectStore
     import json
 
     logger.info(f"[Enrichment] Starting job {job_id} for version {document_version_id}")
     config = config or {}
     strict_neo4j = bool(config.get("strict_neo4j", settings.STRICT_NEO4J))
+    graph_namespace_backfill = bool(config.get("graph_namespace_backfill"))
+    require_graph_success = strict_neo4j or graph_namespace_backfill
 
     try:
         with _get_sync_session() as session:
@@ -189,6 +197,10 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
             # Run RAG-Anything enrichment
             enrichment_success = False
             enrichment_error = None
+            rag_pipeline = None
+            rag_doc_id = None
+            rag_status = {}
+            graph_backend = "disabled"
             if job:
                 job.step = "enriching"
                 job.progress = 30
@@ -201,7 +213,20 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
 
                 loop = _get_worker_event_loop()
 
-                working_dir = settings.STORAGE_DIR / "rag_storage"
+                workspace_id_str = (
+                    str(doc_version.document.workspace_id)
+                    if doc_version.document
+                    else None
+                )
+                if not workspace_id_str:
+                    raise ValueError("Document workspace is required for Graph RAG enrichment")
+
+                working_dir = (
+                    settings.STORAGE_DIR
+                    / "rag_storage"
+                    / "workspaces"
+                    / workspace_id_str
+                )
                 ai_manager = AIProviderManager()
 
                 try:
@@ -216,15 +241,11 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
                         parse_method="auto",
                         ai_manager=ai_manager,
                         embedding_service=embedding_service,
+                        workspace_id=workspace_id_str,
                     )
                 )
 
                 if rag_pipeline and hasattr(rag_pipeline, "insert_content_list"):
-                    workspace_id_str = (
-                        str(doc_version.document.workspace_id)
-                        if doc_version.document
-                        else "unknown"
-                    )
                     file_ref = f"{workspace_id_str}/{doc_version.document_id}"
 
                     if job:
@@ -242,6 +263,36 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
                             f"STRICT_NEO4J requires Neo4j but graph backend resolved to {graph_backend}"
                         )
 
+                    # Reprocessing a version must replace, not duplicate, its KG data.
+                    # Clear canonical mappings as they will be rebuilt lazily from
+                    # structured LightRAG evidence after the index job is available.
+                    session.execute(
+                        delete(GraphChunkMapping).where(
+                            GraphChunkMapping.workspace_id == doc_version.document.workspace_id,
+                            GraphChunkMapping.document_id == doc_version.document_id,
+                        )
+                    )
+                    session.commit()
+                    loop.run_until_complete(
+                        rag_pipeline._ensure_lightrag_initialized(validate_parser=False)
+                    )
+                    version_ids = session.execute(
+                        select(DocumentVersion.id).where(
+                            DocumentVersion.document_id == doc_version.document_id
+                        )
+                    ).scalars().all()
+                    for version_id in version_ids:
+                        try:
+                            loop.run_until_complete(
+                                rag_pipeline.lightrag.adelete_by_doc_id(str(version_id))
+                            )
+                        except Exception as delete_exc:
+                            logger.info(
+                                "[Enrichment] No scoped KG data to replace for version %s (%s)",
+                                version_id,
+                                delete_exc,
+                            )
+
                     enrichment_result = loop.run_until_complete(
                         rag_pipeline.insert_content_list(
                             content_list=content_list,
@@ -255,37 +306,26 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
                         if enrichment_result
                         else None
                     )
-                    rag_status = {}
                     if rag_doc_id and hasattr(rag_pipeline, "get_document_processing_status"):
                         rag_status = loop.run_until_complete(
                             rag_pipeline.get_document_processing_status(rag_doc_id)
                         )
 
-                    if strict_neo4j:
-                        raw_status = rag_status.get("raw_status") or {}
-                        status_obj = rag_status.get("status") or raw_status.get("status") or ""
-                        status_value = (
-                            str(status_obj.value)
-                            if hasattr(status_obj, "value")
-                            else str(status_obj)
+                    if require_graph_success:
+                        from app.services.core.rag.status import graph_processing_error
+
+                        processing_error = graph_processing_error(
+                            rag_status,
+                            document_id=rag_doc_id,
                         )
-                        status_value = status_value.lower()
-                        error_msg = (
-                            rag_status.get("error")
-                            or raw_status.get("error_msg")
-                            or raw_status.get("error")
-                            or ""
-                        )
-                        if not rag_status.get("exists") or status_value != "processed":
-                            raise RuntimeError(
-                                "STRICT_NEO4J enrichment did not complete in LightRAG "
-                                f"(doc_id={rag_doc_id}, status={status_value or 'missing'}"
-                                f"{f', error={error_msg[:240]}' if error_msg else ''})"
-                            )
+                        if processing_error:
+                            raise RuntimeError(processing_error)
 
                     # Store the RAGAnything doc_id back into structured.json
                     structured_json["raganything_doc_id"] = rag_doc_id
                     structured_json["graph_backend"] = graph_backend
+                    structured_json["graph_workspace"] = workspace_id_str
+                    structured_json["graph_namespace_version"] = 1
                     structured_json["raganything_status"] = rag_status
                     storage.upload(
                         json_key,
@@ -323,8 +363,46 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
                     f"[Enrichment] RAGAnything enrichment failed: {e}",
                     exc_info=True,
                 )
-                # Don't re-raise — enrichment failure shouldn't block the doc
-                # Document stays at READY_BASIC which is still searchable
+                if require_graph_success and rag_pipeline is not None and rag_doc_id:
+                    try:
+                        loop.run_until_complete(
+                            rag_pipeline.lightrag.adelete_by_doc_id(str(rag_doc_id))
+                        )
+                    except Exception as cleanup_exc:
+                        logger.warning(
+                            "[Enrichment] Failed to clean partial Graph data for %s: %s",
+                            rag_doc_id,
+                            cleanup_exc,
+                        )
+
+                    failed_status = dict(rag_status or {})
+                    failed_status.setdefault("exists", False)
+                    failed_status.setdefault("fully_processed", False)
+                    failed_status.setdefault("status", "failed")
+                    failed_status.setdefault("error", enrichment_error)
+                    structured_json["raganything_doc_id"] = rag_doc_id
+                    structured_json["graph_backend"] = graph_backend
+                    structured_json["graph_workspace"] = workspace_id_str
+                    structured_json["graph_namespace_version"] = 1
+                    structured_json["raganything_status"] = failed_status
+                    storage.upload(
+                        json_key,
+                        json.dumps(structured_json).encode("utf-8"),
+                        content_type="application/json",
+                    )
+                # The document remains searchable through Vector and BM25;
+                # the Graph job itself is retried and never reported as successful.
+            finally:
+                if rag_pipeline is not None:
+                    try:
+                        _get_worker_event_loop().run_until_complete(
+                            rag_pipeline.finalize_storages()
+                        )
+                    except Exception as finalize_exc:
+                        logger.warning(
+                            "[Enrichment] Storage finalization failed: %s",
+                            finalize_exc,
+                        )
 
             # Only upgrade to READY_ENRICHED if enrichment actually succeeded
             if enrichment_success and doc_version.document:
@@ -350,18 +428,14 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
 
             # Mark job done
             if job:
-                job.status = JobStatus.ERROR if (strict_neo4j and enrichment_error) else JobStatus.DONE
-                job.step = "strict_neo4j_failed" if (strict_neo4j and enrichment_error) else "completed"
+                job.status = JobStatus.ERROR if enrichment_error else JobStatus.DONE
+                job.step = "enrichment_failed" if enrichment_error else "completed"
                 job.progress = 100
-                job.error_message = enrichment_error if (strict_neo4j and enrichment_error) else None
+                job.error_message = enrichment_error
                 session.commit()
 
-            if strict_neo4j and enrichment_error:
-                logger.warning(
-                    f"[Enrichment] Job {job_id} finished with STRICT_NEO4J warning; "
-                    "document remains READY_BASIC"
-                )
-                return {"status": "warning", "job_id": job_id, "error": enrichment_error}
+            if enrichment_error:
+                raise RuntimeError(enrichment_error)
 
             logger.info(f"[Enrichment] Job {job_id} completed successfully")
             return {"status": "success", "job_id": job_id}
@@ -378,7 +452,10 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
                     select(Job).where(Job.id == UUID(job_id))
                 ).scalar_one_or_none()
                 if job:
-                    job.status = JobStatus.ERROR
+                    job.status = (
+                        JobStatus.RETRYING if will_retry else JobStatus.ERROR
+                    )
+                    job.step = "retrying_enrichment" if will_retry else "enrichment_failed"
                     job.error_message = str(e)
                 dv = session.execute(
                     select(DocumentVersion)
@@ -405,3 +482,64 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
         if will_retry:
             raise self.retry(exc=e)
         raise
+
+
+@shared_task(
+    bind=True,
+    name="app.queue.tasks.enrichment.delete_document_graph",
+    queue="enrichment",
+    max_retries=2,
+    default_retry_delay=60,
+)
+def delete_document_graph(self, workspace_id: str, document_version_ids: list[str]):
+    """Delete every document version from its isolated Graph RAG index."""
+    from app.core.config import settings
+    from app.services.core.embedding_service import get_embedding_service
+    from app.services.core.rag.factory import initialize_raganything
+    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+    loop = _get_worker_event_loop()
+    pipeline = None
+    try:
+        workspace_uuid = str(UUID(workspace_id))
+        pipeline = loop.run_until_complete(
+            initialize_raganything(
+                working_dir=(
+                    settings.STORAGE_DIR
+                    / "rag_storage"
+                    / "workspaces"
+                    / workspace_uuid
+                ),
+                parser="auto",
+                parse_method="auto",
+                ai_manager=AIProviderManager(),
+                embedding_service=get_embedding_service(),
+                workspace_id=workspace_uuid,
+            )
+        )
+        loop.run_until_complete(
+            pipeline._ensure_lightrag_initialized(validate_parser=False)
+        )
+        deleted = 0
+        for version_id in document_version_ids:
+            try:
+                loop.run_until_complete(
+                    pipeline.lightrag.adelete_by_doc_id(str(UUID(version_id)))
+                )
+                deleted += 1
+            except Exception as exc:
+                logger.info(
+                    "[Graph cleanup] Version %s had no graph data (%s)",
+                    version_id,
+                    exc,
+                )
+        return {"status": "success", "deleted_versions": deleted}
+    except Exception as exc:
+        logger.exception("[Graph cleanup] Failed for workspace %s", workspace_id)
+        raise self.retry(exc=exc)
+    finally:
+        if pipeline is not None:
+            try:
+                loop.run_until_complete(pipeline.finalize_storages())
+            except Exception as exc:
+                logger.warning("[Graph cleanup] Storage finalization failed: %s", exc)

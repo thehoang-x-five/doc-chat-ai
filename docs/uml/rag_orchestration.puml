@@ -1,197 +1,160 @@
 @startuml rag_orchestration
 !theme plain
-title RAG Service — Orchestration Workflow (Current)
+title Multi-RAG Orchestration - Evidence-first Production Flow
 skinparam backgroundColor #FFFFFF
+skinparam linetype ortho
 
-|#LightCyan|Input|
+|#E3F2FD|ChatPipeline|
 start
-:Question + Filters + Context;
-note right
-  **From StreamManager._stream_with_context:**
-  - question
-  - workspace_id
-  - document_ids / tags
-  - model
-  - combined_memory (memory+memori+graph+rolling summary)
-  - conversation_history (10 msgs)
-end note
+:Receive query + workspace/document/tag filters
++ history/rolling summary/memory context;
 
-|#LightBlue|Query Processing|
-
-partition "Step 1: Query Rewriting" #E3F2FD {
-  :QueryRewriterService.rewrite;
+partition "1. Plan (no retrieval, no LLM)" #E8EAF6 {
+  :QueryAnalyzer.analyze_with_routing(query, context);
   note right
-    **Strategy: STEP_BACK**
-    - Original query
-    - Step-back query (broader)
-    - Sub-questions
+    Detect complexity, domain, intent,
+    accuracy/speed/cost/multimodal needs.
+    History only enables CoRAL for an
+    explicit follow-up/reference.
   end note
-
-  :Inject step_back_query to context;
+  :SmartRouter.route(analysis);
+  :Limit selection to maximum 2 patterns;
+  if (No usable pattern or low confidence?) then (yes)
+    :Use adaptive_rag fallback;
+  endif
+  :Build immutable RAGExecutionPlan;
 }
 
-partition "Step 2: Hybrid Retrieval (PARALLEL)" #E8F5E9 {
+partition "2. Shared retrieval" #E8F5E9 {
+  :Use original query on normal evidence-first path;
+  :HybridRetriever.retrieve(top_k=20,
+  workspace_id, document_ids, tags) [30s total];
   fork
-    :Vector Search (PGVector);
-    note right
-      **EmbeddingService**
-      - text-embedding-3-small
-      - 1536 dimensions
-    end note
+    :Workspace-scoped LightRAG/Neo4j search
+    via aquery_data() [20s response budget];
   fork again
-    :BM25 Search (PostgreSQL);
-    note right
-      **Full-text search**
-      - tsvector index
-      - Vietnamese tokenizer
-    end note
+    :pgvector semantic search;
+  fork again
+    :BM25 full-text search;
   end fork
-
-  :Merge Results (RRF);
-  note right
-    **Reciprocal Rank Fusion**
-    score = Σ 1/(k + rank)
-  end note
-
-  :Deduplicate chunks;
+  :Resolve Graph evidence to canonical PostgreSQL chunks
+  through GraphChunkMapping;
+  :RRF merge + deduplicate + ACL filter;
+  :Normalize one EvidenceBundle;
 }
 
-partition "Step 3: Reranking" #FFF3E0 {
-  :RerankerService.rerank;
-  note right
-    **Cross-encoder model**
-    - BAAI/bge-reranker-base
-    - Top-K selection
-  end note
-
-  :Select top N chunks;
-}
-
-|#LightPink|Pattern Selection|
-
-partition "Step 4: Pattern Orchestration" #FCE4EC {
-  :PatternOrchestrator.execute;
-
-  switch (Pattern?)
-  case (auto/orchestrated)
-    :QueryAnalyzer → Select optimal;
-  case (hybrid)
-    :RAGAnything (Graph RAG);
-  case (corrective)
-    :CorrectiveRAG (verify docs);
-  case (self)
-    :SelfRAG (self-reflection);
-  case (adaptive)
-    :AdaptiveRAG (strategy switch);
-  case (corag)
-    :CORAG (MCTS chunk selection);
-  case (speculative)
-    :SpeculativeRAG (parallel drafts);
-  case (coral)
-    :CORAL (multi-turn context);
-  case (reveal)
-    :REVEAL (multimodal);
-  case (semantic_highlight)
-    :SemanticHighlight (source highlight);
-    note right
-      If NLTK punkt cache is invalid,
-      semantic highlight falls back to
-      regex sentence splitting.
-    end note
-  endswitch
-}
-
-|#LightGreen|LLM Generation|
-
-partition "Step 5: Prompt Construction" #E8F5E9 {
-  :Build system prompt;
-  note right
-    **Includes:**
-    - Role/persona
-    - Retrieved chunks
-    - Memory context
-    - Graph context
-    - Conversation history
-  end note
-
-  :Construct messages array;
-}
-
-partition "Step 6: LLM Streaming" #FFFDE7 {
-  :AIProviderManager;
-
-  switch (Provider?)
-  case (OpenAI)
-    :GPT-4o / GPT-4-Turbo;
-  case (Anthropic)
-    :Claude-3.5-Sonnet/Haiku;
-  case (Google)
-    :Gemini-1.5-Pro/Flash;
-  case (Groq)
-    :Llama-3 / Mixtral;
-  case (DeepSeek)
-    :DeepSeek-Chat;
-  case (Ollama)
-    :Local models;
-  endswitch
-
-  :Stream tokens (async generator);
-  :Extract citations from chunks;
-}
-
-partition "Step 6b: LLM Fallback" #FFEBEE {
-  if (Answer empty?) then (yes)
-    :Use LLM fallback;
-    note right
-      Combine:
-      - memory_context
-      - retrieved_docs
-      - conversation_history
-    end note
-    :Direct LLM generation;
+partition "3. Weak-evidence fallback only" #FFF9C4 {
+  if (Empty or top score < 0.30?) then (yes)
+    :Retry original query if needed;
+    :One on-demand STEP_BACK LLM rewrite [5s];
+    :Retrieve broadened query [6s];
+    if (Still weak?) then (yes)
+      :Mark fallback exhausted;
+    endif
   endif
 }
 
-|#LightBlue|Output|
+|#FCE4EC|Evidence-first PatternOrchestrator|
+partition "4. Process shared evidence" #FCE4EC {
+  note right
+    Pattern contract:
+    EvidenceBundle -> PatternResult
 
-:Yield chunks as AsyncGenerator;
-note right
-  **StreamManager receives:**
-  - str chunks → TOKEN events
-  - dict {citations: [...]} → citations
-  - dict {stats: {...}} → model stats
-  - StreamManager persists assistant,
-    emits saved, then emits done
-  
-  **Quality checks happen
-  OUTSIDE RAGService,
-  inside StreamManager ⑧**
-end note
+    Forbidden inside a pattern:
+    - independent retrieval
+    - user-facing generation
+    - hidden LLM call
+  end note
 
-:Return to StreamManager;
+  switch (Selected primary/verification pattern?)
+  case (adaptive_rag)
+    :Record retrieval depth/strategy;
+  case (corrective_rag)
+    :Detect weak evidence and verification need;
+  case (self_rag)
+    :Defer self-verification to post-generation QA;
+  case (corag)
+    :Select chunks within context token budget;
+  case (semantic_highlight)
+    :Compress chunks to relevant sentences;
+  case (speculative_rag)
+    :Attach latency-optimized generation hint;
+  case (code_rag)
+    :Prioritize code-bearing chunks;
+  case (coral)
+    :Resolve explicit multi-turn references;
+  case (reveal)
+    :Preserve multimodal evidence metadata;
+  endswitch
+
+  :Return transformed EvidenceBundle
+  + trace metadata;
+  note right
+    metadata includes patterns, strategy,
+    router confidence, latency,
+    retrieval_count and internal_llm_calls=0.
+  end note
+}
+
+|#FFF3E0|ChatPipeline|
+partition "5. Final answer path" #FFF3E0 {
+  :Keep score >= 0.30 citations backed by
+  real PostgreSQL Chunk rows;
+  note right
+    Synthetic/missing Graph chunk IDs are unnumbered
+    context only. They never enter the citation FK contract.
+  end note
+  :RAG-only refuses if no canonical citation remains;
+  :Cross-encoder rerank top-20 -> top-5;
+  :Revalidate final chunks and assign
+  backend display_index 1..N;
+  :ContextBudgetManager packs evidence
+  + allowed conversational context;
+  :PromptBuilder creates exact [Source 1..N] contract;
+  :AIProviderManager.stream_chat_completion();
+  note right
+    Exactly one user-facing generation.
+    SSE metadata and Citation.position use
+    the same dense backend display order.
+  end note
+}
+
+partition "6. Quality and finalization" #FFEBEE {
+  fork
+    :HallucinationChecker;
+  fork again
+    :GroundingVerifier;
+  fork again
+    :FactChecker;
+  end fork
+  :Corrective quality loop only when required;
+  :Persist answer + citations + orchestration trace;
+  :Emit METADATA, SAVED, DONE;
+  :Frontend displays cited sources in first-appearance
+  order 1..M without changing chunk identity;
+}
 
 stop
 
 legend right
-  **10 RAG Patterns**
-  |= Pattern |= Key Feature |
-  | orchestrated | Auto-select optimal |
-  | hybrid | RAGAnything + Graph |
-  | corrective | Verify & correct docs |
-  | self | Self-reflection loop |
-  | adaptive | Dynamic strategy |
-  | corag | MCTS chunk selection |
-  | speculative | Parallel drafts |
-  | coral | Multi-turn context |
-  | reveal | Multimodal query |
-  | semantic_highlight | Source highlighting |
-
-  **Important Notes:**
-  - Memory context built in StreamManager ⑥
-  - Rolling summaries are part of memory context
-  - Quality checks done in StreamManager ⑧
-  - RAGService only handles retrieval + generation
-  - query_stream() yields async chunks
+  |= Contract |= Production rule |
+  | Normal retrieval | One shared retrieval result |
+  | Fallback retrieval | Only when evidence is empty/weak |
+  | Pattern LLM calls | 0 |
+  | Final generation | Exactly 1 |
+  | Pattern timeout | 30s hard ceiling; preserve unmodified evidence |
+  | Graph deadline | 20s; continue warmup in background, never cancel shared storage finalization |
+  | Retrieval timeout | 30s normal; fallback attempts use the same bounded retriever |
+  | Graph isolation | One LightRAG/Neo4j namespace per workspace |
+  | Graph citations | Structured evidence must map to real PostgreSQL chunk UUIDs |
+  | Backend numbering | Dense 1..N shared by prompt, SSE metadata and Citation.position |
+  | Frontend numbering | Dense 1..M for cited sources by first appearance; identity preserved |
+  | Rollback | RAG_ORCHESTRATION_MODE=legacy |
+  ----
+  **Nine supported patterns**
+  adaptive_rag, corrective_rag, self_rag,
+  corag, semantic_highlight, speculative_rag,
+  code_rag, coral, reveal
 endlegend
 
 @enduml

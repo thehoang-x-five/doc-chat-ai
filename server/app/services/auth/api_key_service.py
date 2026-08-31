@@ -17,9 +17,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Any
 from datetime import datetime, timedelta
+from app.utils.time import utc_now
 from enum import Enum
-
-from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -50,14 +49,14 @@ class ModelQuota:
     limit: int = 0
     percentage: float = 100.0  # Phần trăm còn lại
     reset_time: Optional[datetime] = None
-    last_updated: datetime = field(default_factory=datetime.utcnow)
+    last_updated: datetime = field(default_factory=utc_now)
     
     def update_usage(self, tokens_used: int) -> None:
         """Cập nhật mức sử dụng và tính toán lại phần trăm."""
         self.used += tokens_used
         if self.limit > 0:
             self.percentage = max(0, (1 - self.used / self.limit) * 100)
-        self.last_updated = datetime.utcnow()
+        self.last_updated = utc_now()
     
     def is_low(self, threshold: float = 20.0) -> bool:
         """Kiểm tra xem hạn mức có dưới ngưỡng không."""
@@ -88,7 +87,7 @@ class KeyStatus:
             return False
         if self.status == AccountStatus.DISABLED:
             return False
-        if self.cooldown_until and datetime.utcnow() < self.cooldown_until:
+        if self.cooldown_until and utc_now() < self.cooldown_until:
             return False
         return True
     
@@ -105,21 +104,21 @@ class KeyStatus:
         self.error_count += 1
         self.total_failures += 1
         self.consecutive_failures += 1
-        self.cooldown_until = datetime.utcnow() + timedelta(seconds=cooldown_seconds)
+        self.cooldown_until = utc_now() + timedelta(seconds=cooldown_seconds)
         
         # Cập nhật trạng thái dựa trên loại lỗi
         if "429" in error or "rate" in error.lower():
             self.status = AccountStatus.RATE_LIMITED
-            self.cooldown_until = datetime.utcnow() + timedelta(seconds=60)
+            self.cooldown_until = utc_now() + timedelta(seconds=60)
         elif "402" in error or "quota" in error.lower() or "balance" in error.lower() or "insufficient" in error.lower():
             # Hết hạn mức/số dư - vô hiệu hóa trong 24 giờ
             self.status = AccountStatus.QUOTA_EXCEEDED
-            self.cooldown_until = datetime.utcnow() + timedelta(hours=24)
+            self.cooldown_until = utc_now() + timedelta(hours=24)
             self.is_valid = False  # Đánh dấu không hợp lệ ngay lập tức cho các vấn đề về hạn mức
             logger.warning(f"API key bị vô hiệu hóa trong 24h do vấn đề hạn mức/số dư: {error}")
         elif self.consecutive_failures >= 3:
             self.status = AccountStatus.ERROR
-            self.cooldown_until = datetime.utcnow() + timedelta(minutes=5)
+            self.cooldown_until = utc_now() + timedelta(minutes=5)
         
         # Đánh dấu là không hợp lệ sau quá nhiều lỗi
         if self.error_count >= 5:
@@ -129,7 +128,7 @@ class KeyStatus:
     
     def mark_success(self, latency_ms: float = 0, model: str = None, tokens: int = 0) -> None:
         """Đánh dấu key thành công với tracking nâng cao."""
-        self.last_used = datetime.utcnow()
+        self.last_used = utc_now()
         self.error_count = 0
         self.consecutive_failures = 0
         self.cooldown_until = None
@@ -173,65 +172,15 @@ class APIKeyManager:
     """
     
     def __init__(self):
-        """Khởi tạo key manager với các key từ settings."""
+        """Khởi tạo bộ xoay key theo từng user/request."""
         self._keys: Dict[str, List[KeyStatus]] = {}
         self._current_index: Dict[str, int] = {}
         
-        # Load keys từ settings
         self._load_keys()
     
     def _load_keys(self) -> None:
-        """Load API keys từ settings."""
-        # Key Groq (hỗ trợ comma-separated và GROQ_API_KEYS)
-        groq_keys = self._parse_keys(settings.GROQ_API_KEY, getattr(settings, 'GROQ_API_KEYS', ''))
-        if groq_keys:
-            self._keys["groq"] = [KeyStatus(key=k) for k in groq_keys]
-            self._current_index["groq"] = 0
-            logger.info(f"Đã load {len(groq_keys)} Groq API keys")
-        
-        # Key DeepSeek
-        deepseek_keys = self._parse_keys(settings.DEEPSEEK_API_KEY, getattr(settings, 'DEEPSEEK_API_KEYS', ''))
-        if deepseek_keys:
-            self._keys["deepseek"] = [KeyStatus(key=k) for k in deepseek_keys]
-            self._current_index["deepseek"] = 0
-            logger.info(f"Đã load {len(deepseek_keys)} DeepSeek API keys")
-        
-        # Key Gemini
-        gemini_keys = self._parse_keys(settings.GEMINI_API_KEY, getattr(settings, 'GEMINI_API_KEYS', ''))
-        if gemini_keys:
-            self._keys["gemini"] = [KeyStatus(key=k) for k in gemini_keys]
-            self._current_index["gemini"] = 0
-            logger.info(f"Đã load {len(gemini_keys)} Gemini API keys")
-        
-        # Key Together.ai (cho FLUX image generation)
-        together_keys = self._parse_keys(
-            getattr(settings, 'TOGETHER_API_KEY', ''),
-            getattr(settings, 'TOGETHER_API_KEYS', '')
-        )
-        if together_keys:
-            self._keys["together"] = [KeyStatus(key=k) for k in together_keys]
-            self._current_index["together"] = 0
-            logger.info(f"Đã load {len(together_keys)} Together.ai API keys")
-        
-        # Key Hugging Face (cho SDXL image generation)
-        huggingface_keys = self._parse_keys(
-            getattr(settings, 'HUGGINGFACE_API_KEY', ''),
-            getattr(settings, 'HUGGINGFACE_API_KEYS', '')
-        )
-        if huggingface_keys:
-            self._keys["huggingface"] = [KeyStatus(key=k) for k in huggingface_keys]
-            self._current_index["huggingface"] = 0
-            logger.info(f"Đã load {len(huggingface_keys)} Hugging Face API keys")
-        
-        # Key Stability AI (cho Stable Diffusion)
-        stability_keys = self._parse_keys(
-            getattr(settings, 'STABILITY_API_KEY', ''),
-            getattr(settings, 'STABILITY_API_KEYS', '')
-        )
-        if stability_keys:
-            self._keys["stability"] = [KeyStatus(key=k) for k in stability_keys]
-            self._current_index["stability"] = 0
-            logger.info(f"Đã load {len(stability_keys)} Stability AI API keys")
+        """System-level provider keys are disabled; UI keys are request-scoped."""
+        self._keys.clear()
     
     def _parse_keys(self, primary: str, additional: str = "") -> List[str]:
         """Parse các key phân tách bằng dấu phẩy từ nguồn chính và bổ sung."""
@@ -247,7 +196,7 @@ class APIKeyManager:
         user_id = None
         try:
             from app.services.infrastructure.ai_providers.manager import current_user_id
-            from app.api.v1.apikeys import get_user_api_key
+            from app.services.auth.user_api_key_store import get_user_api_key
 
             user_id = current_user_id.get()
             if not user_id:
@@ -381,7 +330,7 @@ class APIKeyManager:
                 "total": len(keys),
                 "available": len(available_keys),
                 "valid": sum(1 for k in keys if k.is_valid),
-                "in_cooldown": sum(1 for k in keys if k.cooldown_until and datetime.utcnow() < k.cooldown_until),
+                "in_cooldown": sum(1 for k in keys if k.cooldown_until and utc_now() < k.cooldown_until),
                 "avg_quota_percentage": sum(k.overall_quota_percentage for k in keys) / len(keys) if keys else 0,
                 "total_requests": sum(k.total_requests for k in keys),
                 "total_failures": sum(k.total_failures for k in keys),

@@ -1,6 +1,6 @@
 @startuml chat_workflow
 !theme plain
-title TheDocAI Chat Workflow — Tổng Quan SSE Pipeline (2026-06-02)
+title TheDocAI Chat Workflow — Tổng Quan SSE Pipeline (2026-08-31)
 
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -161,9 +161,9 @@ partition "Mode + Input Router" #E1BEE7 {
     stop
   endif
 
-  if (Hybrid greeting/chitchat/conversational?) then (yes)
+  if (RAG/Hybrid non-factual greeting or safe chitchat?) then (yes)
     :Direct conversational stream
-    with history + rolling summary;
+    without document retrieval;
     :Emit TOKEN + METADATA + SAVED;
     stop
   endif
@@ -197,17 +197,32 @@ end note
 
 :Context budget + latency budget;
 :Rolling summary context;
-:Mandatory Multi-RAG orchestration;
-if (RAG orchestration failed?) then (yes)
-  :Emit ERROR RAG_ORCHESTRATION_FAILED;
-  stop
+:Evidence-first Multi-RAG planning
+(max 2 patterns, no retrieval/LLM);
+if (CORAL follow-up selected?) then (yes)
+  :Resolve references from the previous grounded turn
+  for retrieval only;
 endif
-
-:Query rewrite if useful;
 :Hybrid retrieval
-(Graph + pgvector + BM25, ACL scoped);
-:Fallback ladder
-(retry original -> step-back -> refuse);
+(workspace-scoped Graph context max 20s
++ pgvector + BM25, 30s total, ACL scoped);
+:Map structured Graph evidence to canonical chunks;
+if (Graph misses response deadline?) then (yes)
+  :Continue Graph cache warmup in background;
+  :Use vector/BM25 now + mark graph_degraded;
+endif
+:Fallback ladder on weak evidence only
+(retry -> on-demand step-back -> refuse);
+:Run selected patterns on one shared EvidenceBundle;
+if (Pattern processing failed/timeout?) then (yes)
+  :Keep unmodified evidence + degraded trace;
+endif
+:Canonicalize numbered citation candidates;
+note right
+  Keep score >= 0.30 and only real PostgreSQL Chunk rows.
+  Synthetic/missing Graph chunk IDs may remain as unnumbered
+  graph context, but never enter the numbered source contract.
+end note
 if (rag_only and no good citations?) then (yes)
   :Refuse no-source answer;
   :Emit TOKEN + METADATA + SAVED;
@@ -215,11 +230,14 @@ if (rag_only and no good citations?) then (yes)
 endif
 
 :Rerank top-20 to top-5;
-:Build prompt + citation map;
-if (RAG pattern has prebuilt answer?) then (yes)
-  :Simulate stream from prebuilt answer;
+:Revalidate final chunks + assign backend
+display_index densely from 1..N;
+:Build prompt + exact [Source 1..N] citation contract;
+if (Retriever already owns a final answer?) then (yes)
+  :Stream that answer without another LLM call;
 else (no)
-  :rag_service.query_stream();
+  :Generate final answer exactly once with
+  AIProviderManager.stream_chat_completion();
 endif
 :Light QA during stream;
 
@@ -231,21 +249,25 @@ endif
 :Confidence + policy + result validation;
 
 |#C8E6C9|Finalization|
-:Emit CITATIONS + METADATA;
-:Save assistant + citations;
+:Emit CITATIONS + METADATA using the same 1..N list;
+:Save assistant + Citation.position 1..N;
 :Emit SAVED;
-:Schedule rolling summary;
-:Auto-title if default;
-:Background Cognify + Memify + Augmentation + Dedup cache set;
+:Queue rolling summary + auto-title;
+:Auto-title worker generates one AI title only after the
+configured USER-message threshold and while title is default;
+:Queue conversation Memori extraction + Dedup cache set;
 :Monitoring metrics;
 :Emit DONE;
 
 |#E3F2FD|Frontend|
 :On SAVED/DONE, refetch server messages;
 :Replace React Query cache from server;
+:Render only cited sources in first-appearance order 1..M;
 note right
   Server is source of truth after stream/edit.
   Avoid duplicate optimistic user bubbles.
+  FE presentation renumbering preserves each marker's
+  original chunk identity, so inline chips and source panel match.
 end note
 stop
 

@@ -546,6 +546,9 @@ class DocumentService:
             document.workspace_id, user_id, "write"
         ):
             raise PermissionDeniedError("Không có quyền xóa tài liệu")
+
+        workspace_id = document.workspace_id
+        document_version_ids = [str(version.id) for version in document.versions]
         
         # Xóa vectors khỏi vector store
         try:
@@ -574,7 +577,22 @@ class DocumentService:
             )
             await self.session.flush()
             logger.info(f"Hard-deleted document {document_id} with all chunks and versions")
-            
+
+        if document_version_ids:
+            try:
+                from app.queue.tasks.enrichment import delete_document_graph
+
+                delete_document_graph.apply_async(
+                    args=[str(workspace_id), document_version_ids],
+                    countdown=2,
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Could not enqueue Graph RAG cleanup for %s: %s",
+                    document_id,
+                    exc,
+                )
+
         return True
 
     async def archive(

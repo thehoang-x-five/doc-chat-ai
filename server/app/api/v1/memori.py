@@ -25,6 +25,22 @@ from app.services.memori.models import SemanticTriple, RecalledFact
 logger = logging.getLogger(__name__)
 
 
+def _queue_memory_cache_invalidation(entity_id: str, workspace_id: UUID) -> None:
+    """Queue cache invalidation without extending the API response path."""
+    from app.queue.tasks.memori_tasks import invalidate_memori_cache_task
+
+    try:
+        invalidate_memori_cache_task.apply_async(
+            kwargs={"entity_id": entity_id, "workspace_id": str(workspace_id)}
+        )
+    except Exception:
+        logger.exception(
+            "Could not queue memory cache invalidation for entity %s in workspace %s",
+            entity_id,
+            workspace_id,
+        )
+
+
 async def require_memori_access(
     request: Request,
     workspace_id: UUID = Query(..., description="Workspace ID"),
@@ -303,7 +319,7 @@ async def list_facts(
     "/facts/{entity_id}",
     response_model=List[int],
     summary="Add facts to an entity",
-    description="Add new facts about an entity with embeddings for semantic search"
+    description="Persist facts immediately and queue semantic-search and graph enrichment"
 )
 async def add_facts(
     entity_id: str,
@@ -321,40 +337,47 @@ async def add_facts(
         )
         manager = MemoriManager(db, config)
         
-        fact_contents = [f.content for f in facts]
+        if not facts:
+            return []
+        fact_contents = [f.content.strip() for f in facts if f.content.strip()]
+        if not fact_contents:
+            raise HTTPException(status_code=422, detail="Fact content cannot be empty")
+        memory_types = {f.memory_type for f in facts}
+        source_types = {f.source_type for f in facts}
+        if len(memory_types) != 1 or len(source_types) != 1:
+            raise HTTPException(
+                status_code=422,
+                detail="A memory batch must use one memory_type and one source_type",
+            )
         importance = facts[0].importance_score if facts else 1.0
         memory_type = facts[0].memory_type if facts else "memory"
         source_type = facts[0].source_type if facts else "manual"
         
-        from app.api.v1.cloudcode import _visible_cloudcode_accounts
-        from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
-            current_cloudcode_account_ids,
-            get_cloudcode_manager,
+        created_ids = await manager.add_facts(
+            entity_id=entity_id,
+            facts=fact_contents,
+            conversation_id=conversation_id,
+            importance_score=importance,
+            importance_scores=[f.importance_score for f in facts],
+            memory_type=memory_type,
+            source_type=source_type,
+            defer_enrichment=True,
         )
 
-        cloudcode_manager = get_cloudcode_manager()
-        visible_accounts, _, _ = await _visible_cloudcode_accounts(
-            cloudcode_manager.list_accounts(),
-            current_user,
-            db,
-        )
-        cloudcode_token = current_cloudcode_account_ids.set(
-            frozenset(account.id for account in visible_accounts)
-        )
-        try:
-            created_ids = await manager.add_facts(
-                entity_id=entity_id,
-                facts=fact_contents,
-                conversation_id=conversation_id,
-                importance_score=importance,
-                memory_type=memory_type,
-                source_type=source_type,
-            )
-        finally:
-            current_cloudcode_account_ids.reset(cloudcode_token)
-        
         await db.commit()
+        if created_ids:
+            from app.queue.tasks.memori_tasks import queue_memori_fact_enrichment
+
+            queue_memori_fact_enrichment(
+                fact_ids=created_ids,
+                entity_id=entity_id,
+                workspace_id=str(workspace_id),
+                conversation_id=str(conversation_id) if conversation_id else None,
+            )
         return created_ids
+    except HTTPException:
+        await db.rollback()
+        raise
     except Exception as e:
         logger.error(f"Failed to add facts: {e}")
         await db.rollback()
@@ -409,6 +432,7 @@ async def add_triples(
         )
         
         await db.commit()
+        _queue_memory_cache_invalidation(entity_id, workspace_id)
         return created_ids
     except Exception as e:
         logger.error(f"Failed to add triples: {e}")
@@ -652,17 +676,18 @@ async def delete_fact(
         from sqlalchemy import select
 
         result = await db.execute(
-            select(MemoriEntityFact)
+            select(MemoriEntityFact, MemoriEntity.external_id)
             .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
             .where(
                 MemoriEntityFact.id == fact_id,
                 MemoriEntity.workspace_id == workspace_id,
             )
         )
-        fact = result.scalar_one_or_none()
+        fact_row = result.one_or_none()
 
-        if not fact:
+        if not fact_row:
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
+        fact, external_entity_id = fact_row
 
         fact_text = (fact.content or "").lower()
         kg_result = await db.execute(
@@ -686,6 +711,7 @@ async def delete_fact(
 
         await db.delete(fact)
         await db.commit()
+        _queue_memory_cache_invalidation(str(external_entity_id), workspace_id)
 
         return {
             "success": True,
@@ -703,7 +729,7 @@ async def delete_fact(
 @router.patch(
     "/facts/{fact_id}/content",
     summary="Update a study notebook entry",
-    description="Update study-note content and rebuild its semantic-search embedding",
+    description="Update study-note content and queue semantic-search enrichment",
 )
 async def update_fact_content(
     fact_id: int,
@@ -714,22 +740,19 @@ async def update_fact_content(
     """Edit a study note while preserving workspace and owner isolation."""
     try:
         from app.db.models import MemoriEntity, MemoriEntityFact
-        from app.services.memori.extraction import (
-            embed_texts_sync,
-            format_embedding_for_db,
-        )
 
         result = await db.execute(
-            select(MemoriEntityFact)
+            select(MemoriEntityFact, MemoriEntity.external_id)
             .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
             .where(
                 MemoriEntityFact.id == fact_id,
                 MemoriEntity.workspace_id == workspace_id,
             )
         )
-        fact = result.scalar_one_or_none()
-        if not fact:
+        fact_row = result.one_or_none()
+        if not fact_row:
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
+        fact, external_entity_id = fact_row
         if fact.memory_type != "study":
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -745,16 +768,17 @@ async def update_fact_content(
         if content == fact.content:
             return {"success": True, "fact_id": fact_id, "content": content}
 
-        embeddings = await asyncio.to_thread(embed_texts_sync, [content])
-        if not embeddings or not embeddings[0]:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Could not rebuild the study note embedding",
-            )
-
         fact.content = content
-        fact.content_embedding = format_embedding_for_db(embeddings[0])
+        fact.content_embedding = None
         await db.commit()
+        from app.queue.tasks.memori_tasks import queue_memori_fact_enrichment
+
+        queue_memori_fact_enrichment(
+            fact_ids=[fact_id],
+            entity_id=str(external_entity_id),
+            workspace_id=str(workspace_id),
+            conversation_id=str(fact.conversation_id) if fact.conversation_id else None,
+        )
         logger.info("Updated study notebook fact %s", fact_id)
         return {"success": True, "fact_id": fact_id, "content": content}
     except HTTPException:
@@ -793,6 +817,8 @@ async def cleanup_facts(
         )
         
         await db.commit()
+        if deleted_count:
+            _queue_memory_cache_invalidation(entity_id, workspace_id)
         return {"deleted_count": deleted_count}
     except Exception as e:
         logger.error(f"Failed to cleanup facts: {e}")
@@ -1272,17 +1298,18 @@ async def update_fact_importance(
         from sqlalchemy import select
 
         result = await db.execute(
-            select(MemoriEntityFact)
+            select(MemoriEntityFact, MemoriEntity.external_id)
             .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
             .where(
                 MemoriEntityFact.id == fact_id,
                 MemoriEntity.workspace_id == workspace_id,
             )
         )
-        updated_fact = result.scalar_one_or_none()
+        fact_row = result.one_or_none()
         
-        if not updated_fact:
+        if not fact_row:
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
+        updated_fact, external_entity_id = fact_row
 
         if updated_fact.is_pinned:
             raise HTTPException(
@@ -1293,6 +1320,7 @@ async def update_fact_importance(
         updated_fact.importance_score = importance_score
         
         await db.commit()
+        _queue_memory_cache_invalidation(str(external_entity_id), workspace_id)
         
         logger.info(f"Updated fact {fact_id} importance to {importance_score}")
         
@@ -1326,17 +1354,18 @@ async def pin_fact(
         from sqlalchemy import select
         
         result = await db.execute(
-            select(MemoriEntityFact)
+            select(MemoriEntityFact, MemoriEntity.external_id)
             .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
             .where(
                 MemoriEntityFact.id == fact_id,
                 MemoriEntity.workspace_id == workspace_id,
             )
         )
-        updated_fact = result.scalar_one_or_none()
+        fact_row = result.one_or_none()
         
-        if not updated_fact:
+        if not fact_row:
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
+        updated_fact, external_entity_id = fact_row
 
         if pinned and not updated_fact.is_pinned:
             updated_fact.importance_before_pin = updated_fact.importance_score
@@ -1354,6 +1383,7 @@ async def pin_fact(
         new_importance = updated_fact.importance_score
         
         await db.commit()
+        _queue_memory_cache_invalidation(str(external_entity_id), workspace_id)
         
         action = "pinned" if pinned else "unpinned"
         logger.info(f"Fact {fact_id} {action} (importance: {new_importance})")

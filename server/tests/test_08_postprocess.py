@@ -76,14 +76,10 @@ async def test_memori_manager_recall(db_session, workspace_id, user_id):
     """MemoriManager should recall facts (may be empty for new users)."""
     from app.services.memori.manager_service import MemoriManager
 
-    try:
-        manager = MemoriManager(db_session)
-        result = await manager.recall(
+    manager = MemoriManager(db_session)
+    result = await manager.recall_for_query(
             query="AI là gì?",
             entity_id=str(user_id),
-            workspace_id=workspace_id,
-        )
-        # May be empty for new users, but should return something
-        assert isinstance(result, (str, list, dict, type(None)))
-    except Exception as e:
-        pytest.skip(f"MemoriManager recall skipped: {e}")
+        limit=5,
+    )
+    assert isinstance(result, list)

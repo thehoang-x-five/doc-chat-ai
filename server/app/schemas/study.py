@@ -39,6 +39,7 @@ class StudySourceChunk(BaseModel):
     page: Optional[int] = None
     chunk_index: Optional[int] = None
     score: Optional[float] = None
+    score_source: Optional[str] = None
 
 
 class CreateQuizRequest(BaseModel):
@@ -51,6 +52,7 @@ class CreateQuizRequest(BaseModel):
     document_ids: Optional[list[UUID]] = None
     tags: Optional[list[str]] = None
     model: Optional[str] = None
+    output_language: Literal["vi", "en"] = "vi"
 
 
 class CreateFlashcardDeckRequest(BaseModel):
@@ -63,6 +65,7 @@ class CreateFlashcardDeckRequest(BaseModel):
     document_ids: Optional[list[UUID]] = None
     tags: Optional[list[str]] = None
     model: Optional[str] = None
+    output_language: Literal["vi", "en"] = "vi"
 
 
 class StudyAIEditRequest(BaseModel):
@@ -102,6 +105,52 @@ class GenerateStudyArtifactRequest(BaseModel):
     document_ids: Optional[list[UUID]] = None
     tags: Optional[list[str]] = None
     model: Optional[str] = None
+    output_language: Literal["vi", "en"] = "vi"
+
+
+class CreateStudyTransformationRunRequest(BaseModel):
+    workspace_id: str
+    artifact_type: str = Field(min_length=2, max_length=80)
+    title: str = Field(min_length=1, max_length=500)
+    instruction: str = Field(min_length=2, max_length=4000)
+    source_text: Optional[str] = Field(default=None, max_length=60000)
+    document_ids: Optional[list[UUID]] = Field(default=None, max_length=100)
+    tags: Optional[list[str]] = Field(default=None, max_length=50)
+    model: Optional[str] = None
+    count: int = Field(default=8, ge=3, le=30)
+    output_language: Literal["vi", "en"] = "vi"
+    multiple_choice_count: Optional[int] = Field(default=None, ge=1, le=30)
+    essay_count: Optional[int] = Field(default=None, ge=1, le=30)
+    summary_level: Optional[Literal["short", "standard", "detailed"]] = None
+    idempotency_key: str = Field(min_length=8, max_length=100)
+
+
+class StudyTransformationRunResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    workspace_id: UUID
+    created_by: Optional[UUID] = None
+    artifact_type: str
+    title: str
+    status: str
+    stage: str
+    progress: int = Field(ge=0, le=100)
+    error: Optional[str] = None
+    trace_id: str
+    attempt: int = 0
+    max_attempts: int = 2
+    result: dict[str, Any] = Field(default_factory=dict)
+    quality: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    started_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
+
+
+class StudyTransformationRunListResponse(BaseModel):
+    items: list[StudyTransformationRunResponse]
+    total: int
 
 
 class SaveStudyOutputToNotebookRequest(BaseModel):

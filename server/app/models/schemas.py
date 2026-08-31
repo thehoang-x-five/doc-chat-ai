@@ -173,4 +173,3 @@ class HealthResponse(BaseModel):
     version: str
     parserDefault: str
     enableRag: bool
-    ollamaReachable: bool

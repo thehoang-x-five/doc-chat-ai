@@ -13,7 +13,6 @@ class ProviderName(str, Enum):
     GROQ = "groq"
     DEEPSEEK = "deepseek"
     GEMINI = "gemini"
-    OLLAMA = "ollama"
 
 
 # Alias for backward compatibility

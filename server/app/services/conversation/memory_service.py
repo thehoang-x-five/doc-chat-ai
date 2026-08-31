@@ -22,7 +22,7 @@ try:
     SPACY_AVAILABLE = True
 except ImportError:
     SPACY_AVAILABLE = False
-    logger.warning("spaCy not available. Install with: pip install spacy")
+    logger.info("spaCy is not installed; MemoryManager is using its rule-based entity fallback")
 
 # Thử import sentence transformers cho độ tương đồng ngữ nghĩa
 try:

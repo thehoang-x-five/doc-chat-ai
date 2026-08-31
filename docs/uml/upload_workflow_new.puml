@@ -184,7 +184,8 @@ fork again
 partition "Celery ENRICHMENT Worker" #FFF0E6 {
   :Load structured.json from MinIO;
   :Extract content_list;
-  :initialize_raganything()\n↳ LightRAG(**graph_storage="Neo4JStorage"**)\n  Neo4j URI = bolt://neo4j:7687\n  + llm_func + embedding_func;
+  :initialize_raganything(workspace_id)\n↳ isolated LightRAG/Neo4j namespace\n  + fast background LLM + embedding;
+  :Delete prior document-version graph data\n(idempotent re-enrichment);
   :rag_pipeline.insert_content_list()\n→ Entity + Relation extraction\n→ **Knowledge Graph → Neo4j**;
   if (Enrichment OK?) then (Yes)
     :Document.status = **READY_ENRICHED**;
@@ -192,15 +193,16 @@ partition "Celery ENRICHMENT Worker" #FFF0E6 {
     if (STRICT_NEO4J?) then (Yes)
       :Document.status = **FAILED**\nafter retries;
     else (No)
-      :Stay at READY_BASIC\n(non-blocking failure);
+      :Stay at READY_BASIC\n+ Job.status=ERROR + retry;
     endif
   endif
-  :Job(ENRICHMENT).status = DONE;
+  :Job(ENRICHMENT).status = DONE only on success;
   note right
     Bo sung Graph RAG
     **Vector + BM25 + Graph (Neo4j)**
     
-    Non-strict fail: doc van search duoc
+    Non-strict fail: doc van search duoc,
+    Job hien loi thay vi silent failure
     Strict fail: doc FAILED de bao loi Neo4j
   end note
 }
@@ -212,7 +214,7 @@ partition "Search API" #F0F0FF {
   :Filter docs status ∈ {READY, READY_BASIC, READY_ENRICHED};
   :Vector search (pgvector cosine distance)\n+ BM25 keyword search;
   if (READY_ENRICHED?) then (Yes)
-    :+ **Graph RAG retrieval**\n  (LightRAG aquery → Neo4j);
+    :+ **Graph RAG retrieval**\n  (aquery_data → canonical chunk mapping);
   else (No)
   endif
   :RRF Fusion → Rerank → Return\nranked chunks + citations;
@@ -237,6 +239,8 @@ stop
 '   Framework = LightRAG (lightrag-hku)
 '   Graph DB  = Neo4j 5 (bolt://neo4j:7687)
 '   Storage   = Neo4JStorage (via lightrag.kg.neo4j_impl)
+'   Isolation = one namespace per application workspace
+'   Evidence  = graph chunk -> graph_chunk_mappings -> PostgreSQL chunk UUID
 '
 ' Dependencies (requirements-extra.txt):
 '   paddleocr>=3.0.0, paddlepaddle>=3.0.0

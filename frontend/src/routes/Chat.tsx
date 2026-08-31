@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { useAuthStore } from '@/lib/authStore';
-import { apiClient, type AIModel, type Citation, type Workspace, type Conversation, type Category, type Document, type ChatStreamOptions } from '@/lib/api';
+import { apiClient, type AIModel, type Citation, type Workspace, type Conversation, type Category, type Document, type ChatStreamOptions, type ChatRuntimeMetadata, type ChatQualityWarning, type StudyToolCall, type WorkspaceImage } from '@/lib/api';
 import { useMessages } from '@/lib/hooks/useMessages';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { queryClient, QUERY_KEYS } from '@/lib/queryClient';
@@ -15,7 +15,8 @@ import { VoiceMicButton } from '@/components/chat/VoiceMicButton';
 import { CitationModal } from '@/components/chat/CitationModal';
 import { CollapsibleCitations } from '@/components/chat/CollapsibleCitations';
 import { MessageContent } from '@/components/chat/MessageContent';
-import { normalizeCitations, parseCitations, type ParsedCitation } from '@/utils/citationParser';
+import { StudyRunStatusCard } from '@/components/study/StudyRunStatusCard';
+import { normalizeCitations, parseCitations, type Citation as NormalizedCitation, type ParsedCitation } from '@/utils/citationParser';
 import { globalAbortControllers, useChatStore } from '@/stores/chatStore';
 import { useBubbleStore } from '@/stores/bubbleStore';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
@@ -43,12 +44,12 @@ interface ChatMessage {
   status?: 'pending' | 'saved' | 'error';
   createdAt?: string;
   paragraphCitations?: Record<string, number[]>;
-  messageMetadata?: Record<string, any>;
+  messageMetadata?: ChatRuntimeMetadata;
   imageGenerationMode?: boolean;
   isLocalStreaming?: boolean;
-  toolCalls?: any[];
-  quality?: Record<string, any>;
-  qualityWarnings?: any[];
+  toolCalls?: StudyToolCall[];
+  quality?: Record<string, unknown>;
+  qualityWarnings?: ChatQualityWarning[];
 }
 
 interface ImageAttachment {
@@ -71,6 +72,37 @@ const CHAT_MODE_ICONS: Record<ChatMode, string> = {
 
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
 const getLastConversationKey = (workspaceId: string) => `lastConversationId:${workspaceId}`;
+const getChatUiKey = (workspaceId: string) => `chat-ui:${workspaceId}`;
+const DEFAULT_CONVERSATION_TITLES = new Set([
+  '',
+  'New Chat',
+  'New Conversation',
+  'Untitled',
+  'Cuộc hội thoại mới',
+]);
+
+const hasDefaultConversationTitle = (title?: string | null) => (
+  DEFAULT_CONVERSATION_TITLES.has((title || '').trim())
+);
+
+interface ChatUiSnapshot {
+  input: string;
+  selectedModel: string;
+  chatMode: ChatMode;
+  isImageGenMode: boolean;
+  selectedCategoryIds: string[];
+  selectAllDocs: boolean;
+  showMemorySidebar: boolean;
+}
+
+const loadChatUiSnapshot = (workspaceId?: string | null): Partial<ChatUiSnapshot> => {
+  if (!workspaceId) return {};
+  try {
+    return JSON.parse(sessionStorage.getItem(getChatUiKey(workspaceId)) || '{}');
+  } catch {
+    return {};
+  }
+};
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validPageNumber(pageNumber?: number | null): number | undefined {
@@ -191,31 +223,34 @@ export default function Chat() {
   const navigate = useNavigate();
   // State declarations
 
-  const [input, setInput] = useState('');
+  const initialWorkspaceId = localStorage.getItem('currentWorkspaceId');
+  const initialUi = loadChatUiSnapshot(initialWorkspaceId);
+  const [input, setInput] = useState(initialUi.input || '');
   const [localLoadingMap, setLocalLoadingMap] = useState<Record<string, boolean>>({});
   const [models, setModels] = useState<AIModel[]>([]);
-  const [selectedModel, setSelectedModel] = useState<string>('auto');
-  const [isImageGenMode, setIsImageGenMode] = useState(false);
+  const [selectedModel, setSelectedModel] = useState<string>(initialUi.selectedModel || 'auto');
+  const [isImageGenMode, setIsImageGenMode] = useState(Boolean(initialUi.isImageGenMode));
   const [showUploadPopover, setShowUploadPopover] = useState(false);
   const [availableCategories, setAvailableCategories] = useState<Category[]>([]);
   const [workspaceDocuments, setWorkspaceDocuments] = useState<Document[]>([]);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(initialUi.selectedCategoryIds || []);
   const [showCategorySelector, setShowCategorySelector] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
-  const [chatMode, setChatMode] = useState<ChatMode>('hybrid');
+  const [chatMode, setChatMode] = useState<ChatMode>(initialUi.chatMode || 'hybrid');
   const [showModeSelector, setShowModeSelector] = useState(false);
   const [showModelSelector, setShowModelSelector] = useState(false);
-  const [selectAllDocs, setSelectAllDocs] = useState(true);
+  const [selectAllDocs, setSelectAllDocs] = useState(initialUi.selectAllDocs ?? true);
   const [imageAttachment, setImageAttachment] = useState<ImageAttachment | null>(null);
-  const [showMemorySidebar, setShowMemorySidebar] = useState(true);
+  const [showMemorySidebar, setShowMemorySidebar] = useState(initialUi.showMemorySidebar ?? true);
+  const restoringChatUiRef = useRef(false);
   const [showSearchPanel, setShowSearchPanel] = useState(false); // New state for search panel
   const [showImageGallery, setShowImageGallery] = useState(false);
-  const [galleryImages, setGalleryImages] = useState<any[]>([]);
+  const [galleryImages, setGalleryImages] = useState<WorkspaceImage[]>([]);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [lastSentQuery, setLastSentQuery] = useState<string>('');
   const [selectedCitation, setSelectedCitation] = useState<ParsedCitation | null>(null);
-  const [modalCitations, setModalCitations] = useState<any[]>([]);
+  const [modalCitations, setModalCitations] = useState<NormalizedCitation[]>([]);
   const [editingMessage, setEditingMessage] = useState<{ id: string; content: string } | null>(null);
   const [deleteConvPopoverId, setDeleteConvPopoverId] = useState<string | null>(null);
   const [userCopiedId, setUserCopiedId] = useState<string | null>(null);
@@ -248,9 +283,9 @@ export default function Chat() {
   };
 
   // Streaming state
-  const elapsedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const currentStreamedContentRef = useRef<string>('');
   const preVoiceInputRef = useRef<string>('');
+  const titleSyncTimersRef = useRef<Map<string, number[]>>(new Map());
 
   // Conversation management (using hook)
   const {
@@ -260,11 +295,90 @@ export default function Chat() {
     deleteConversation: deleteConversationMutation
   } = useConversations(selectedWorkspaceId, viewingArchived);
 
+  useEffect(() => () => {
+    titleSyncTimersRef.current.forEach((timers) => timers.forEach(window.clearTimeout));
+    titleSyncTimersRef.current.clear();
+  }, []);
+
+  const scheduleConversationTitleSync = (workspaceId: string, conversationId: string) => {
+    const existingTimers = titleSyncTimersRef.current.get(conversationId) || [];
+    existingTimers.forEach(window.clearTimeout);
+
+    const delays = [0, 2500, 7000];
+    const timers = delays.map((delay) => window.setTimeout(async () => {
+      const cached = queryClient.getQueryData<Conversation[]>(
+        QUERY_KEYS.conversations(workspaceId, false)
+      );
+      const cachedConversation = cached?.find((item) => item.id === conversationId);
+      if (cachedConversation && !hasDefaultConversationTitle(cachedConversation.title)) {
+        const pending = titleSyncTimersRef.current.get(conversationId) || [];
+        pending.forEach(window.clearTimeout);
+        titleSyncTimersRef.current.delete(conversationId);
+        return;
+      }
+
+      try {
+        const latest = await apiClient.getConversations(workspaceId, false);
+        queryClient.setQueryData(QUERY_KEYS.conversations(workspaceId, false), latest);
+        const refreshedConversation = latest.find((item) => item.id === conversationId);
+        if (refreshedConversation && !hasDefaultConversationTitle(refreshedConversation.title)) {
+          const pending = titleSyncTimersRef.current.get(conversationId) || [];
+          pending.forEach(window.clearTimeout);
+          titleSyncTimersRef.current.delete(conversationId);
+        }
+      } catch (error) {
+        console.warn('Failed to synchronize the generated conversation title', error);
+      }
+    }, delay));
+
+    titleSyncTimersRef.current.set(conversationId, timers);
+  };
+
   // Restore last conversation ID
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(() => {
     const workspaceId = localStorage.getItem('currentWorkspaceId');
     return workspaceId ? localStorage.getItem(getLastConversationKey(workspaceId)) : null;
   });
+
+  useEffect(() => {
+    if (!selectedWorkspaceId) return;
+    const snapshot = loadChatUiSnapshot(selectedWorkspaceId);
+    restoringChatUiRef.current = true;
+    setInput(snapshot.input || '');
+    setSelectedModel(snapshot.selectedModel || 'auto');
+    setChatMode(snapshot.chatMode || 'hybrid');
+    setIsImageGenMode(Boolean(snapshot.isImageGenMode));
+    setSelectedCategoryIds(snapshot.selectedCategoryIds || []);
+    setSelectAllDocs(snapshot.selectAllDocs ?? true);
+    setShowMemorySidebar(snapshot.showMemorySidebar ?? true);
+  }, [selectedWorkspaceId]);
+
+  useEffect(() => {
+    if (!selectedWorkspaceId) return;
+    if (restoringChatUiRef.current) {
+      restoringChatUiRef.current = false;
+      return;
+    }
+    const snapshot: ChatUiSnapshot = {
+      input,
+      selectedModel,
+      chatMode,
+      isImageGenMode,
+      selectedCategoryIds,
+      selectAllDocs,
+      showMemorySidebar,
+    };
+    sessionStorage.setItem(getChatUiKey(selectedWorkspaceId), JSON.stringify(snapshot));
+  }, [
+    chatMode,
+    input,
+    isImageGenMode,
+    selectAllDocs,
+    selectedCategoryIds,
+    selectedModel,
+    selectedWorkspaceId,
+    showMemorySidebar,
+  ]);
 
   const {
     sendingMap,
@@ -277,7 +391,7 @@ export default function Chat() {
     clearStream,
     setProgress,
     clearProgress,
-    setElapsed,
+    startElapsed,
     clearElapsed,
   } = useChatStore();
   const isStreaming = currentConversationId ? Boolean(sendingMap[currentConversationId]) : false;
@@ -295,7 +409,7 @@ export default function Chat() {
   } = useMessages(currentConversationId);
 
   // Cast raw messages to ChatMessage[] (types are compatible)
-  const messages = rawMessages as any as ChatMessage[];
+  const messages = rawMessages as ChatMessage[];
   const selectedDisplayModel = selectedModel === 'auto' ? 'auto' : selectedModel;
   const currentStreamContent = currentConversationId ? streamsMap[currentConversationId] || '' : '';
   const displayedMessages = useMemo(() => {
@@ -323,7 +437,7 @@ export default function Chat() {
     : false;
   const isLoading = isCurrentLoading;
 
-  const setIsLoading = (loading: boolean) => {
+  const setIsLoading = useCallback((loading: boolean) => {
     if (currentConversationId) {
       setLocalLoadingMap(prev => {
         if (loading) {
@@ -335,9 +449,9 @@ export default function Chat() {
         }
       });
     }
-  };
+  }, [currentConversationId]);
 
-  const loadGalleryImages = async () => {
+  const loadGalleryImages = useCallback(async () => {
     if (!selectedWorkspaceId) return;
     try {
       const data = await apiClient.getWorkspaceImages(selectedWorkspaceId);
@@ -345,18 +459,18 @@ export default function Chat() {
     } catch (error) {
       console.error('Failed to load workspace images:', error);
     }
-  };
+  }, [selectedWorkspaceId]);
 
   useEffect(() => {
     if (showImageGallery && selectedWorkspaceId) {
       void loadGalleryImages();
     }
-  }, [showImageGallery, selectedWorkspaceId]);
+  }, [loadGalleryImages, showImageGallery, selectedWorkspaceId]);
 
   // Sync isMessageLoading with local isLoading state
   useEffect(() => {
     setIsLoading(isMessageLoading);
-  }, [isMessageLoading]);
+  }, [isMessageLoading, setIsLoading]);
 
   // Restore last conversation from list
   useEffect(() => {
@@ -478,7 +592,11 @@ export default function Chat() {
   // Load initial data
   useEffect(() => {
     // Load models
-    apiClient.getModels().then(setModels).catch(console.error);
+    queryClient.fetchQuery({
+      queryKey: QUERY_KEYS.models(),
+      queryFn: () => apiClient.getModels(),
+      staleTime: 5 * 60 * 1000,
+    }).then(setModels).catch(console.error);
 
     // Load workspaces and use the workspace selected from the topbar when available.
     apiClient.getWorkspaces().then(async (ws) => {
@@ -544,7 +662,11 @@ export default function Chat() {
   useEffect(() => {
     if (selectedWorkspaceId) {
       apiClient.getCategories(selectedWorkspaceId).then(setAvailableCategories).catch(() => setAvailableCategories([]));
-      apiClient.getDocuments(selectedWorkspaceId).then(setWorkspaceDocuments).catch(() => setWorkspaceDocuments([]));
+      queryClient.fetchQuery({
+        queryKey: QUERY_KEYS.documents(selectedWorkspaceId, false),
+        queryFn: () => apiClient.getDocuments(selectedWorkspaceId),
+        staleTime: 60 * 1000,
+      }).then(setWorkspaceDocuments).catch(() => setWorkspaceDocuments([]));
     } else {
       setAvailableCategories([]);
       setWorkspaceDocuments([]);
@@ -563,27 +685,6 @@ export default function Chat() {
         }
       }
     );
-  };
-
-  // Helper function to generate conversation title from first message
-  const generateConversationTitle = (message: string): string => {
-    // Remove extra whitespace and newlines
-    const cleaned = message.trim().replace(/\s+/g, ' ');
-
-    // Take first 50 characters
-    if (cleaned.length <= 50) {
-      return cleaned;
-    }
-
-    // Try to cut at word boundary
-    const truncated = cleaned.slice(0, 50);
-    const lastSpace = truncated.lastIndexOf(' ');
-
-    if (lastSpace > 30) {
-      return truncated.slice(0, lastSpace) + '...';
-    }
-
-    return truncated + '...';
   };
 
   // Select conversation
@@ -612,7 +713,7 @@ export default function Chat() {
     // Set lastSentQuery for memory recall if messages exist in cache
     // We use a small timeout to allow the hook to update its data if needed
     setTimeout(() => {
-      const queryData = queryClient.getQueryData<any[]>(QUERY_KEYS.messages(convId));
+      const queryData = queryClient.getQueryData<ChatMessage[]>(QUERY_KEYS.messages(convId));
       if (queryData && queryData.length > 0) {
         const lastUserMsg = [...queryData].reverse().find(m => m.role === 'user');
         setLastSentQuery(lastUserMsg?.content || '');
@@ -651,7 +752,7 @@ export default function Chat() {
     // Optimistically update cache
     queryClient.setQueryData(
       QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived),
-      (old: any[] | undefined) =>
+      (old: Conversation[] | undefined) =>
         old?.map(c => c.id === conv.id ? { ...c, isPinned: newPinState } : c)
           .sort((a, b) => {
             const pinA = a.isPinned ? 1 : 0;
@@ -677,7 +778,7 @@ export default function Chat() {
     // Optimistically remove from current cache list
     queryClient.setQueryData(
       QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived),
-      (old: any[] | undefined) => old?.filter(c => c.id !== conv.id) || []
+      (old: Conversation[] | undefined) => old?.filter(c => c.id !== conv.id) || []
     );
 
     // If active conversation being archived was the current selection, deselect it
@@ -710,7 +811,7 @@ export default function Chat() {
     // Optimistically update note in cache
     queryClient.setQueryData(
       QUERY_KEYS.conversations(selectedWorkspaceId || '', viewingArchived),
-      (old: any[] | undefined) =>
+      (old: Conversation[] | undefined) =>
         old?.map(c => c.id === convId ? { ...c, note: noteInput.trim() || null } : c) || []
     );
 
@@ -769,7 +870,7 @@ export default function Chat() {
 
     queryClient.setQueryData(
       QUERY_KEYS.messages(currentConversationId || ''),
-      (old: any[] | undefined) => old?.filter((message) => message.id !== latestUserWithoutAssistant.id) || []
+      (old: ChatMessage[] | undefined) => old?.filter((message) => message.id !== latestUserWithoutAssistant.id) || []
     );
     void handleSend(latestUserWithoutAssistant.content, null);
   };
@@ -789,7 +890,7 @@ export default function Chat() {
       ) {
         queryClient.setQueryData(
           QUERY_KEYS.messages(currentConversationId),
-          (old: any[] | undefined) =>
+          (old: ChatMessage[] | undefined) =>
             old?.map((item) => item.id === message.id ? { ...item, id: String(indexedCandidate.id) } : item) || []
         );
         return String(indexedCandidate.id);
@@ -798,11 +899,11 @@ export default function Chat() {
       const localUserOrdinal = messages
         .slice(0, localIndex + 1)
         .filter((item) => item.role === 'user').length - 1;
-      const ordinalCandidate = serverMessages.filter((item: any) => item.role === 'user')[localUserOrdinal];
+      const ordinalCandidate = serverMessages.filter((item) => item.role === 'user')[localUserOrdinal];
       if (ordinalCandidate?.id && String(ordinalCandidate.content || '').trim() === message.content.trim()) {
         queryClient.setQueryData(
           QUERY_KEYS.messages(currentConversationId),
-          (old: any[] | undefined) =>
+          (old: ChatMessage[] | undefined) =>
             old?.map((item) => item.id === message.id ? { ...item, id: String(ordinalCandidate.id) } : item) || []
         );
         return String(ordinalCandidate.id);
@@ -810,7 +911,7 @@ export default function Chat() {
 
       const matched = [...serverMessages]
         .reverse()
-        .find((serverMessage: any) =>
+        .find((serverMessage) =>
           serverMessage.role === 'user' &&
           String(serverMessage.content || '').trim() === message.content.trim()
         );
@@ -819,7 +920,7 @@ export default function Chat() {
 
       queryClient.setQueryData(
         QUERY_KEYS.messages(currentConversationId),
-        (old: any[] | undefined) =>
+        (old: ChatMessage[] | undefined) =>
           old?.map((item) => item.id === message.id ? { ...item, id: String(matched.id) } : item) || []
       );
 
@@ -854,7 +955,6 @@ export default function Chat() {
     const currentInput = (overrideInput ?? input).trim();
     if (!currentInput || isLoading || !selectedWorkspaceId) return;
 
-    const isFirstMessage = messages.length === 0;
     const editTarget = overrideEditTarget === undefined ? editingMessage : overrideEditTarget;
     const isRegenerating = Boolean(
       editTarget &&
@@ -866,7 +966,7 @@ export default function Chat() {
     let streamingMsgId: string | null = null;
     let finalModel = '';
     const selectedDisplayModel = selectedModel === 'auto' ? 'auto' : selectedModel;
-    let finalCitations: any[] = [];
+    let finalCitations: Citation[] = [];
     let savedConfirmed = false;
     let confirmedMessageId: string | null = null;
 
@@ -876,9 +976,7 @@ export default function Chat() {
       convId = currentConversationId;
     } else if (!convId) {
       try {
-        // Generate title from first message
-        const title = generateConversationTitle(currentInput);
-        const conv = await apiClient.createConversation(selectedWorkspaceId, title);
+        const conv = await apiClient.createConversation(selectedWorkspaceId, 'New Chat');
         // Optimistically add to cache
         queryClient.setQueryData(
           QUERY_KEYS.conversations(selectedWorkspaceId || ''),
@@ -890,19 +988,6 @@ export default function Chat() {
       } catch (error) {
         console.error('Failed to create conversation:', error);
         return;
-      }
-    } else if (isFirstMessage) {
-      // Update conversation title in local state if this is the first message
-      // and current title is "New Chat"
-      const currentConv = conversations.find(c => c.id === convId);
-      if (currentConv && currentConv.title === 'New Chat') {
-        const newTitle = generateConversationTitle(currentInput);
-        // Optimistically update conversation title in cache
-        queryClient.setQueryData(
-          QUERY_KEYS.conversations(selectedWorkspaceId || ''),
-          (old: Conversation[] | undefined) =>
-            old?.map(c => c.id === convId ? { ...c, title: newTitle } : c) || []
-        );
       }
     }
 
@@ -922,7 +1007,7 @@ export default function Chat() {
     // Optimistically add/update user message using direct queryClient access to avoid stale closures
     queryClient.setQueryData(
       QUERY_KEYS.messages(convId || ''),
-      (old: any[] | undefined) => {
+      (old: ChatMessage[] | undefined) => {
         let merged = old || [];
         if (!isRegenerating || !editTarget) {
           merged = [...merged, userMessage];
@@ -958,13 +1043,7 @@ export default function Chat() {
       setSending(convId!, true);
       setStream(convId!, '');
       setProgress(convId!, { step: 'starting', progress: 0, message: 'Đang suy nghĩ...' });
-      setElapsed(convId!, 0);
-
-      // Start elapsed timer
-      const startTime = Date.now();
-      elapsedTimerRef.current = setInterval(() => {
-        setElapsed(convId!, Math.floor((Date.now() - startTime) / 1000));
-      }, 1000);
+      startElapsed(convId!);
 
       // Add placeholder assistant message for streaming
       streamingMsgId = `temp-${optimisticStartedAt + 1}`;
@@ -981,7 +1060,7 @@ export default function Chat() {
 
       queryClient.setQueryData(
         QUERY_KEYS.messages(convId || ''),
-        (old: any[] | undefined) => [...(old || []), placeholderMsg]
+        (old: ChatMessage[] | undefined) => [...(old || []), placeholderMsg]
       );
       const selectedDocumentIds = selectAllDocs || selectedCategoryIds.length === 0
         ? undefined
@@ -997,7 +1076,7 @@ export default function Chat() {
           setStream(convId!, emptyFilterMessage);
           queryClient.setQueryData(
             QUERY_KEYS.messages(convId || ''),
-            (old: any[] | undefined) =>
+            (old: ChatMessage[] | undefined) =>
               old?.map(m => m.id === streamingMsgId ? {
                 ...m,
                 content: emptyFilterMessage,
@@ -1046,7 +1125,7 @@ export default function Chat() {
               // Update the streaming message in real-time
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
-                (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
                   old?.map(m => m.id === streamingMsgId ? { ...m, content: currentStreamedContentRef.current } : m) || []
               );
             },
@@ -1056,7 +1135,7 @@ export default function Chat() {
               // Update message with metadata + quality scores
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
-                (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
                   old?.map(m => m.id === streamingMsgId ? {
                     ...m,
                     model: finalModel,
@@ -1078,13 +1157,22 @@ export default function Chat() {
               finalCitations = citations || [];
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
-                (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
                   old?.map(m => m.id === streamingMsgId ? { ...m, citations: finalCitations } : m) || []
               );
             },
-            onSaved: (messageId) => {
+            onSaved: (messageId, _savedConversationId, conversationTitle) => {
               savedConfirmed = true;
               confirmedMessageId = messageId;
+              if (conversationTitle) {
+                queryClient.setQueryData(
+                  QUERY_KEYS.conversations(selectedWorkspaceId || ''),
+                  (old: Conversation[] | undefined) =>
+                    old?.map(conversation => conversation.id === convId
+                      ? { ...conversation, title: conversationTitle }
+                      : conversation) || []
+                );
+              }
               // Keep the optimistic temp message untouched until getMessages()
               // replaces it with the persisted server message. Updating id/status
               // here makes the metadata footer render once, then get replaced.
@@ -1093,7 +1181,7 @@ export default function Chat() {
             onError: (message, code) => {
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
-                (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
                   old?.map(m => m.id === streamingMsgId ? { ...m, content: `Lỗi: ${message}`, status: 'error', isLocalStreaming: false } : m) || []
               );
             },
@@ -1101,7 +1189,7 @@ export default function Chat() {
               // Update message with final latency
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
-                (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
                   old?.map(m => m.id === streamingMsgId ? { ...m, latencyMs: totalTimeMs } : m) || []
               );
               console.log(`⏱️ Stream completed in ${totalTimeMs}ms`);
@@ -1111,7 +1199,7 @@ export default function Chat() {
               // Append warning indicator to the message
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
-                (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
                   old?.map(m => m.id === streamingMsgId ? {
                     ...m,
                     qualityWarnings: [...(m.qualityWarnings || []), warning],
@@ -1124,7 +1212,7 @@ export default function Chat() {
               setStream(convId!, newContent);
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
-                (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
                   old?.map(m => m.id === streamingMsgId ? { ...m, content: newContent } : m) || []
               );
             },
@@ -1140,10 +1228,10 @@ export default function Chat() {
           try {
             const serverMessages = await apiClient.getMessages(convId!);
             const matchingAssistant = confirmedMessageId
-              ? serverMessages.find((message: any) => String(message.id) === String(confirmedMessageId))
+              ? serverMessages.find((message) => String(message.id) === String(confirmedMessageId))
               : [...serverMessages]
                 .reverse()
-                .find((message: any) =>
+                .find((message) =>
                   message.role === 'assistant' &&
                   String(message.content || '').trim() === currentStreamedContentRef.current.trim()
                 );
@@ -1155,7 +1243,7 @@ export default function Chat() {
               console.warn('Timed out waiting for saved chat message confirmation', { convId });
             }
 
-            const syncedMessages = serverMessages.map((sm: any) => {
+            const syncedMessages: ChatMessage[] = serverMessages.map((sm) => {
               if (confirmedMessageId && String(sm.id) === String(confirmedMessageId)) {
                 return {
                   ...sm,
@@ -1164,6 +1252,41 @@ export default function Chat() {
                 };
               }
               return sm;
+            });
+
+            const serverHasUserMessage = syncedMessages.some((message) =>
+              message.role === 'user' && (
+                String(message.id) === String(userMessage.id) ||
+                String(message.content || '').trim() === userMessage.content.trim()
+              )
+            );
+            if (!serverHasUserMessage) {
+              syncedMessages.push({ ...userMessage, status: 'error' as const });
+            }
+
+            const localMessages = queryClient.getQueryData<ChatMessage[]>(QUERY_KEYS.messages(convId || '')) || [];
+            const localAssistant = localMessages.find((message) => message.id === streamingMsgId);
+            const serverHasAssistant = syncedMessages.some((message) =>
+              message.role === 'assistant' && (
+                (confirmedMessageId && String(message.id) === String(confirmedMessageId)) ||
+                (
+                  localAssistant?.content &&
+                  String(message.content || '').trim() === String(localAssistant.content).trim()
+                )
+              )
+            );
+            if (!serverHasAssistant && localAssistant?.content) {
+              syncedMessages.push({
+                ...localAssistant,
+                status: localAssistant.status === 'pending' ? 'error' : localAssistant.status,
+                isLocalStreaming: false,
+              });
+            }
+
+            syncedMessages.sort((left, right) => {
+              const leftTime = Date.parse(left.createdAt || '') || 0;
+              const rightTime = Date.parse(right.createdAt || '') || 0;
+              return leftTime - rightTime;
             });
 
             // Replace, do not merge. After edit/regenerate the server is the source of truth;
@@ -1181,7 +1304,7 @@ export default function Chat() {
           console.log('Stream aborted by user');
           queryClient.setQueryData(
             QUERY_KEYS.messages(convId || ''),
-            (old: any[] | undefined) =>
+                (old: ChatMessage[] | undefined) =>
               old?.map(m => m.id === streamingMsgId ? {
                 ...m,
                 status: 'saved',
@@ -1192,7 +1315,7 @@ export default function Chat() {
           console.error('Streaming error caught locally:', error);
           queryClient.setQueryData(
             QUERY_KEYS.messages(convId || ''),
-            (old: any[] | undefined) =>
+            (old: ChatMessage[] | undefined) =>
               old?.map(m => m.id === streamingMsgId ? {
                 ...m,
                 content: m.content ? `${m.content}\n\n⚠️ ${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}` : `${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}`,
@@ -1206,10 +1329,6 @@ export default function Chat() {
         }
 
         // Cleanup
-        if (elapsedTimerRef.current) {
-          clearInterval(elapsedTimerRef.current);
-          elapsedTimerRef.current = null;
-        }
         clearSending(convId!);
         clearProgress(convId!);
         clearStream(convId!);
@@ -1222,11 +1341,26 @@ export default function Chat() {
       if (isRegenerating) {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || '') });
       } else {
+        const cachedConversations = queryClient.getQueryData<Conversation[]>(
+          QUERY_KEYS.conversations(selectedWorkspaceId || '')
+        );
+        const cachedConversation = cachedConversations?.find((conversation) => conversation.id === convId);
         queryClient.setQueryData(
           QUERY_KEYS.conversations(selectedWorkspaceId || ''),
           (old: Conversation[] | undefined) =>
             old?.map(c => c.id === convId ? { ...c, messageCount: (c.messageCount || 0) + 2 } : c) || []
         );
+
+        // The title is generated in a backend background task after the second
+        // USER turn. Refresh the list without blocking the completed chat stream.
+        if (
+          selectedWorkspaceId &&
+          cachedConversation &&
+          hasDefaultConversationTitle(cachedConversation.title) &&
+          (cachedConversation.messageCount || 0) >= 2
+        ) {
+          scheduleConversationTitleSync(selectedWorkspaceId, convId!);
+        }
       }
     } catch (error) {
       const isAbort = (
@@ -1239,7 +1373,7 @@ export default function Chat() {
         console.log('Outer catch: Stream aborted by user');
         queryClient.setQueryData(
           QUERY_KEYS.messages(convId || ''),
-          (old: any[] | undefined) =>
+          (old: ChatMessage[] | undefined) =>
             old?.map(m => (m.id === streamingMsgId || (confirmedMessageId && m.id === confirmedMessageId)) ? {
               ...m,
               status: 'saved',
@@ -1255,7 +1389,7 @@ export default function Chat() {
 
         queryClient.setQueryData(
           QUERY_KEYS.messages(convId || ''),
-          (old: any[] | undefined) => [...(old || []), errorMessage]
+          (old: ChatMessage[] | undefined) => [...(old || []), errorMessage]
         );
       }
     } finally {
@@ -1610,7 +1744,7 @@ export default function Chat() {
                   <>
                     <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setDeleteConvPopoverId(null); }} />
                     <div className="absolute left-0 right-0 top-full z-50 mt-1 p-2.5 rounded-xl border border-destructive/30 bg-card shadow-lg animate-in fade-in slide-in-from-top-1 duration-200" onClick={(e) => e.stopPropagation()}>
-                      <p className="text-xs text-muted-foreground mb-2">{t.chat?.confirmDelete || 'Delete this conversation?'}</p>
+                      <p className="text-sm text-muted-foreground mb-2">{t.chat?.confirmDelete || 'Delete this conversation?'}</p>
                       <div className="flex gap-1.5">
                         <button
                           onClick={(e) => { e.stopPropagation(); confirmDeleteConversation(conv.id); }}
@@ -1960,7 +2094,7 @@ export default function Chat() {
                                 className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground"
                               >
                                 <X className="h-3.5 w-3.5" />
-                                {t.common?.cancel || 'Há»§y'}
+                                {t.common?.cancel || 'Hủy'}
                               </button>
                               <button
                                 type="button"
@@ -1980,8 +2114,13 @@ export default function Chat() {
                               citations={normalizeCitations(msg.citations)}
                               paragraphCitations={msg.paragraphCitations}
                               onCitationClick={(citation) => {
+                                const normalized = normalizeCitations(msg.citations);
+                                const { displayCitations } = getDisplayCitations(
+                                  msg.content,
+                                  normalized,
+                                );
                                 setSelectedCitation(citation);
-                                setModalCitations(normalizeCitations(msg.citations));
+                                setModalCitations(displayCitations);
                               }}
                             />
                           ) : (
@@ -2014,6 +2153,10 @@ export default function Chat() {
                               );
                             })}
                           </div>
+                        )}
+
+                        {msg.role === 'assistant' && (
+                          <StudyRunStatusCard toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} />
                         )}
 
                         {/* Token Usage Display - Hidden by default, can enable for debugging */}
@@ -2115,7 +2258,7 @@ export default function Chat() {
                                   const parsed = parsedCitations[index - 1];
                                   if (parsed) {
                                     setSelectedCitation(parsed);
-                                    setModalCitations(parsed.citationData ? normalized : displayCitations);
+                                    setModalCitations(displayCitations);
                                     return;
                                   }
 

@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 # =============================================================================
@@ -50,8 +50,7 @@ class MemberResponse(BaseModel):
     role: str
     joined_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class WorkspaceResponse(BaseModel):
@@ -65,8 +64,7 @@ class WorkspaceResponse(BaseModel):
     created_at: datetime
     member_count: Optional[int] = None
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class WorkspaceDetailResponse(WorkspaceResponse):

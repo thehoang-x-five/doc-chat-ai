@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
 # =============================================================================
@@ -62,8 +62,7 @@ class DocumentVersionResponse(BaseModel):
     language_detected: Optional[str]
     created_at: datetime
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ChunkResponse(BaseModel):
@@ -77,8 +76,7 @@ class ChunkResponse(BaseModel):
     bbox_json: Optional[dict] = None
     section_title: Optional[str]
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class DocumentResponse(BaseModel):
@@ -105,8 +103,7 @@ class DocumentResponse(BaseModel):
     chunk_count: int = 0
     version: int = 1
     
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class DocumentDetailResponse(DocumentResponse):

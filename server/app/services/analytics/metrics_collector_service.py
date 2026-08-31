@@ -12,6 +12,7 @@ import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from app.utils.time import utc_now
 from statistics import mean, stdev
 from typing import List, Optional, Dict, Any, Tuple
 from enum import Enum
@@ -195,7 +196,7 @@ class MetricsCollector:
         metric = ExecutionMetric(
             pattern_name=pattern_name,
             query_type=query_type,
-            timestamp=datetime.utcnow(),
+            timestamp=utc_now(),
             latency_ms=latency_ms,
             confidence=confidence,
             success=success,
@@ -245,11 +246,11 @@ class MetricsCollector:
         # Check cache
         if key in self._cached_aggregations:
             cache_time = self._cache_timestamps.get(key)
-            if cache_time and (datetime.utcnow() - cache_time).seconds < self._cache_ttl_seconds:
+            if cache_time and (utc_now() - cache_time).seconds < self._cache_ttl_seconds:
                 return self._cached_aggregations[key]
         
         # Get recent metrics
-        cutoff = datetime.utcnow() - timedelta(hours=window_hours)
+        cutoff = utc_now() - timedelta(hours=window_hours)
         recent = [m for m in self._metrics.get(key, []) if m.timestamp >= cutoff]
         
         if not recent:
@@ -276,13 +277,13 @@ class MetricsCollector:
             avg_cost=mean(costs) if costs else 0.0,
             total_cost=sum(costs),
             time_window_start=cutoff,
-            time_window_end=datetime.utcnow(),
-            last_updated=datetime.utcnow(),
+            time_window_end=utc_now(),
+            last_updated=utc_now(),
         )
         
         # Cache
         self._cached_aggregations[key] = metrics
-        self._cache_timestamps[key] = datetime.utcnow()
+        self._cache_timestamps[key] = utc_now()
         
         return metrics
     
@@ -378,7 +379,7 @@ class MetricsCollector:
             return []
         
         trend = []
-        now = datetime.utcnow()
+        now = utc_now()
         
         for i in range(num_periods):
             period_end = now - timedelta(hours=i * period_hours)

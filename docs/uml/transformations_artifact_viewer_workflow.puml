@@ -1,0 +1,206 @@
+@startuml transformations_artifact_viewer_workflow
+!theme plain
+title TheDocAI - Hoc ngay / Artifact Viewer Flow (Current - 2026-08-15)
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam activityBackgroundColor #E3F2FD
+skinparam activityBorderColor #1565C0
+skinparam partitionBorderColor #37474F
+skinparam noteBackgroundColor #FFF9C4
+skinparam noteBorderColor #FBC02D
+
+|#E3F2FD|Transformations.tsx|
+start
+:User clicks a completed OutputItem;
+:selectedOutputId = item.id;
+:studyModalOpen = true;
+:Show title, date, task, model_used, source count;
+
+if (artifact.kind == quiz?) then (yes)
+  partition "Quiz renderer (owned by Transformations.tsx)" #FFF3E0 {
+    :Render each question and four answer buttons;
+    :Store answers in quizAnswers[item.id];
+    :Enable submit only after all questions answered;
+    :Compute score locally from correctIndex;
+    :Reveal correct/wrong state, explanation and sourceHint;
+    fork
+      :Allow reset and try again locally;
+    fork again
+      :PATCH /study/quizzes/{id}/attempt;
+      note right
+        Backend stores last_score, best_score,
+        last_total and at most 20 attempt records.
+        If persistence fails, local result remains visible.
+      end note
+    end fork
+  }
+elseif (artifact.kind == flashcards?) then (yes)
+  partition "Flashcard renderer (owned by Transformations.tsx)" #FFF3E0 {
+    :Show known/review/unseen progress;
+    :Navigate card index;
+    :Click card to flip front/back;
+    if (Mark card?) then (Known)
+      :PATCH card status=known;
+      :Increase spaced-review interval;
+    else (Review)
+      :PATCH card status=review;
+      :Set interval to zero;
+    endif
+    if (Reset requested?) then (yes)
+      :PATCH deck reset;
+      :Clear status, counters and dates;
+    endif
+  }
+else (markdown/diagram StudyArtifact)
+  :Pass artifactId, artifactType, title, content,\nrender_payload, learning_progress to ArtifactViewer;
+  :showSources = false;
+  note right
+    sourceChunks remain in OutputItem and modal metadata,
+    but ArtifactSources cards are intentionally hidden.
+  end note
+
+  |#E0F7FA|ArtifactViewer.tsx|
+  :Dispatch by artifactType;
+  switch (artifactType?)
+  case (summary)
+    :SummaryView;
+    :Parse Markdown sections;
+    :Render learning summary typography, lists and tables;
+  case (study_guide)
+    :StudyGuideView;
+    :Render section cards + local checklist state;
+  case (key_concepts)
+    :KeyConceptsView;
+    :Render bordered Markdown concept table;
+  case (mind_map)
+    :MindMap;
+    :Use render_payload.nodes;
+    :Draw root, branch and child connectors;
+    :Support zoom controls;
+  case (canvas_board)
+    :CanvasBoard;
+    :Render ordered columns and knowledge cards;
+  case (compare_sources)
+    :ComparisonMatrix;
+    :Render source headers, comparison rows,\nagreement and difference sections;
+  case (annotated_reading)
+    :AnnotatedReading;
+    :Render excerpt navigation + label, annotation,\nimportance, margin question and relation;
+  case (audio_script)
+    :DialoguePodcast;
+    :Load two browser speech personas;
+    :Queue podcast turns using Web Speech API;
+    :Highlight active speaker/turn;
+    :Play, pause, stop and change speed;
+    note right
+      Modal playback is browser speech synthesis.
+      It does not stream the exported MP3.
+    end note
+  case (study_plan)
+    :StudyPlan;
+    :Render day schedule, time budget and tasks;
+    :Toggle completed tasks;
+    :Optional browser TTS + playback speed;
+    :Save progress via onProgress;
+  case (exam_outline)
+    :ExamOutlineView;
+    :Render weighted topics + mastery checklist;
+    :Optional browser TTS + playback speed;
+    :Save progress via onProgress;
+  case (five_min_lesson)
+    :FiveMinuteLesson;
+    :Read lesson_video.scenes from render payload;
+    while (Scene image remains?) is (yes)
+      :GET /study/artifacts/{id}/visuals/{index};
+      :Create object URL and cache in component state;
+    endwhile (no)
+    :Show scene image, presenter, timeline and captions;
+    :Narrate scenes with one browser speech persona;
+    :Seek by calculated scene duration + change speed;
+    note right
+      "Video" in the modal is an interactive scene player
+      made from stored illustrations + Web Speech API.
+      A real MP4 is assembled only on download.
+    end note
+  case (mock_exam)
+    :MockExam;
+    :Render timed Part I MCQ + Part II essay;
+    :Collect answers and submit;
+    :Reveal answer key/rubric after submission;
+    :Persist submitted state and answers via onProgress;
+  case (case_study)
+    :CaseStudyView;
+    :Render context/evidence/tasks;
+    :Collect learner response;
+    :Reveal direct tiered hints and rubric;
+    :Persist response/submission via onProgress;
+  case (faq)
+    :ExplanationPractice;
+    :Render one guided question at a time;
+    :Accept optional learner answer;
+    :Reveal hint before answer/explanation/example;
+    :Persist response/reveal state via onProgress;
+  case (unknown/default)
+    :SectionCards;
+    :Render generic parsed Markdown sections;
+  endswitch
+
+  if (Renderer calls onProgress?) then (yes)
+    |#E3F2FD|Transformations.tsx|
+    :saveArtifactProgress(item, progress);
+    |#C8E6C9|Study API|
+    :PATCH /study/artifacts/{id}/progress;
+    |#ECEFF1|PostgreSQL|
+    :Update meta_json.learning_progress + timestamp;
+    |#E3F2FD|Transformations.tsx|
+    :Merge returned meta into OutputItem;
+  endif
+endif
+
+|#E3F2FD|Modal header actions|
+switch (User action?)
+case (Notebook)
+  :POST /study/outputs/notebook;
+  |#B2DFDB|MemoriManager|
+  :Create study-memory fact once;
+  |#E3F2FD|Modal header actions|
+  :Set notebookSaved; disable button;
+case (Download)
+  if (Quiz or flashcards?) then (yes)
+    :Build JSON Blob in browser;
+  else (StudyArtifact)
+    :GET /study/artifacts/{id}/download;
+    |#FFF9C4|StudyArtifactExportService|
+    switch (type?)
+    case (Podcast)
+      :Two Edge TTS voices + FFmpeg -> MP3;
+    case (5-minute lesson)
+      :Stored images + Edge TTS + FFmpeg -> MP4;
+    case (Other)
+      :Markdown -> .md;
+    endswitch
+    |#ECEFF1|ObjectStore|
+    :Cache generated media export;
+    |#E3F2FD|Modal header actions|
+    :Download authenticated Blob;
+  endif
+case (Delete)
+  :Open confirmation dialog;
+  :DELETE persisted quiz/deck/artifact;
+  :Close modal and remove result item;
+case (Close)
+  :studyModalOpen = false;
+endswitch
+
+stop
+
+legend right
+  **Rendering ownership**
+  - Quiz and flashcards are rendered in Transformations.tsx.
+  - The other persisted outputs are rendered in ArtifactViewer.tsx.
+  - render_payload v8 is produced by StudyPracticeService.
+  - Old supported artifacts are reparsed in API responses when payload version < 8.
+  - Interactive modal playback and downloadable media use different pipelines.
+endlegend
+
+@enduml

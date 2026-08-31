@@ -121,6 +121,22 @@ class CreateFlashcardsInput(BaseModel):
     model: Optional[str] = None
 
 
+class CreateStudyArtifactInput(BaseModel):
+    """Queue any durable Study/Transformations artifact from Chat."""
+    artifact_type: str
+    title: str
+    instruction: str
+    count: int = Field(default=8, ge=1, le=40)
+    document_ids: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
+    model: Optional[str] = None
+    output_language: str = Field(default="vi", pattern="^(vi|en)$")
+    multiple_choice_count: Optional[int] = Field(default=None, ge=1, le=30)
+    essay_count: Optional[int] = Field(default=None, ge=1, le=30)
+    summary_level: Optional[str] = Field(default=None, pattern="^(short|standard|detailed)$")
+    idempotency_key: str = Field(min_length=8, max_length=100)
+
+
 # =============================================================================
 # TOOLS SERVICE (Dependency Injection Pattern)
 # =============================================================================
@@ -583,6 +599,58 @@ class ToolsServiceV2:
             "url": "/flashcards",
         }
 
+    async def create_study_artifact(
+        self,
+        input_data: CreateStudyArtifactInput,
+        *,
+        user_id: UUID,
+        parent_trace_id: Optional[str] = None,
+        conversation_id: Optional[UUID] = None,
+    ) -> Dict[str, Any]:
+        """Create and enqueue the same durable run used by Transformations."""
+        from app.services.study.study_transformation_service import StudyTransformationService
+
+        config = {
+            "artifact_type": input_data.artifact_type,
+            "title": input_data.title,
+            "instruction": input_data.instruction,
+            "source_text": None,
+            "document_ids": list(input_data.document_ids or []),
+            "tags": list(input_data.tags or []),
+            "model": input_data.model,
+            "count": input_data.count,
+            "output_language": input_data.output_language,
+            "multiple_choice_count": input_data.multiple_choice_count,
+            "essay_count": input_data.essay_count,
+            "summary_level": input_data.summary_level,
+            "origin": "chat",
+            "conversation_id": str(conversation_id) if conversation_id else None,
+            "parent_trace_id": parent_trace_id,
+        }
+        service = StudyTransformationService(self.session)
+        run, created = await service.create_run(
+            workspace_id=self.workspace_id,
+            user_id=user_id,
+            config=config,
+            idempotency_key=input_data.idempotency_key,
+        )
+        if created:
+            run = await service.enqueue(run)
+        trace_id = str((run.runtime_metadata_json or {}).get("trace_id") or "")
+        return {
+            "run_id": str(run.id),
+            "artifact_type": input_data.artifact_type,
+            "title": input_data.title,
+            "output_language": input_data.output_language,
+            "status": str(run.status),
+            "stage": run.step,
+            "progress": int(run.progress or 0),
+            "trace_id": trace_id,
+            "created": created,
+            "result": dict(run.result_json or {}),
+            "url": f"/transformations?tab={input_data.artifact_type}&run={run.id}",
+        }
+
 
 # =============================================================================
 # TOOL REGISTRY (OpenAI Format)
@@ -675,6 +743,14 @@ def get_tools_definitions() -> List[Dict[str, Any]]:
                 "description": "Tạo bộ flashcard ôn tập và lưu vào DB từ tài liệu trong workspace.",
                 "parameters": CreateFlashcardsInput.model_json_schema()
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "create_study_artifact",
+                "description": "Queue a durable source-grounded learning artifact such as a summary, quiz, flashcards, mind map, study plan, mock exam, podcast, or annotated reading.",
+                "parameters": CreateStudyArtifactInput.model_json_schema(),
+            },
         },
     ]
 
@@ -771,6 +847,36 @@ def format_tool_answer(tool_name: str, result: Dict[str, Any]) -> str:
             f"- Mở trang Flashcard để ôn tập: `{result.get('url', '/flashcards')}`"
         )
 
+    if tool_name == "create_study_artifact":
+        is_english = str(result.get("output_language") or "vi").lower() == "en"
+        title = str(result.get("title") or ("Learning material" if is_english else "Nội dung học tập"))
+        status = str(result.get("status") or "QUEUED").upper()
+        url = str(result.get("url") or "/transformations")
+        if is_english:
+            if status == "DONE":
+                return f"**{title}** is ready. You can [start learning now]({url})."
+            if status in {"ERROR", "CANCELED"}:
+                return (
+                    f"I couldn't finish **{title}**. Open [Study Tools]({url}) "
+                    "to review the details or try again."
+                )
+            return (
+                f"I'm creating **{title}** from your selected learning materials. "
+                f"You can keep chatting; the result will appear in [Study Tools]({url}) when it is ready."
+            )
+        if status == "DONE":
+            return f"**{title}** đã sẵn sàng. Bạn có thể [học ngay]({url})."
+        if status in {"ERROR", "CANCELED"}:
+            return (
+                f"Mình chưa thể hoàn thành **{title}**. "
+                f"Bạn có thể mở [Công cụ học tập]({url}) để xem chi tiết hoặc thử lại."
+            )
+        return (
+            f"Mình đang tạo **{title}** từ học liệu bạn đã chọn. "
+            f"Bạn có thể tiếp tục trò chuyện; khi hoàn tất, kết quả sẽ xuất hiện trong "
+            f"[Công cụ học tập]({url})."
+        )
+
     raise ValueError(f"Không có formatter cho tool: {tool_name}")
 
 
@@ -782,7 +888,11 @@ async def execute_tool(
     tool_name: str,
     arguments: Dict[str, Any],
     session: AsyncSession,
-    workspace_id: UUID
+    workspace_id: UUID,
+    *,
+    user_id: Optional[UUID] = None,
+    parent_trace_id: Optional[str] = None,
+    conversation_id: Optional[UUID] = None,
 ) -> Dict[str, Any]:
     """
     Thực thi một tool theo tên.
@@ -842,6 +952,17 @@ async def execute_tool(
     elif tool_name == "create_flashcards":
         input_data = CreateFlashcardsInput(**arguments)
         return await service.create_flashcards(input_data)
+
+    elif tool_name == "create_study_artifact":
+        if not user_id:
+            raise ValueError("Current user context is required to create a study artifact")
+        input_data = CreateStudyArtifactInput(**arguments)
+        return await service.create_study_artifact(
+            input_data,
+            user_id=user_id,
+            parent_trace_id=parent_trace_id,
+            conversation_id=conversation_id,
+        )
     
     else:
         raise ValueError(f"Tool không rõ: {tool_name}")

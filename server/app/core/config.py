@@ -4,10 +4,16 @@ Configuration settings
 from pathlib import Path
 from typing import List
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
     # Application settings
     APP_ENV: str = Field(default="dev", description="Application environment")
     HOST: str = Field(default="0.0.0.0", description="Host to bind to")
@@ -39,7 +45,7 @@ class Settings(BaseSettings):
     minio_external_endpoint: str = Field(default="", description="MinIO endpoint reachable by browser (e.g. localhost:9000). If empty, uses minio_endpoint.")
     
     # JWT settings (matching HealthCare config)
-    jwt_secret_key: str = Field(default="jQ3h5dMJW6KpPZJ3+fFjV2Zs5cP1y4qZbmzZruXun9VdZFXmGx7X1A==", description="JWT secret key")
+    jwt_secret_key: str = Field(default="", description="JWT secret key")
     jwt_algorithm: str = Field(default="HS256", description="JWT algorithm")
     jwt_issuer: str = Field(default="https://localhost:8000", description="JWT issuer")
     jwt_audience: str = Field(default="rag-platform-api", description="JWT audience")
@@ -50,9 +56,9 @@ class Settings(BaseSettings):
     smtp_host: str = Field(default="smtp.gmail.com", description="SMTP host")
     smtp_port: int = Field(default=587, description="SMTP port")
     smtp_enable_ssl: bool = Field(default=True, description="Enable SSL for SMTP")
-    smtp_user: str = Field(default="thehoang.acc@gmail.com", description="SMTP username")
-    smtp_password: str = Field(default="gbyb eqvm wuau qhgb", description="SMTP password (app password)")
-    smtp_from: str = Field(default="thehoang.acc@gmail.com", description="From email address")
+    smtp_user: str = Field(default="", description="SMTP username")
+    smtp_password: str = Field(default="", description="SMTP password (app password)")
+    smtp_from: str = Field(default="", description="From email address")
     smtp_display_name: str = Field(default="RAG Platform", description="Display name for emails")
     
     # OTP settings (matching HealthCare config)
@@ -63,6 +69,62 @@ class Settings(BaseSettings):
     
     # Rate limiting
     rate_limit_per_minute: int = Field(default=100, description="Rate limit per minute per user")
+
+    # Conversation settings
+    CHAT_AUTO_TITLE_AFTER_USER_MESSAGES: int = Field(
+        default=2,
+        ge=1,
+        le=10,
+        description="Generate an AI conversation title once after this many user messages",
+    )
+    CHAT_RAG_ORCHESTRATION_TIMEOUT_SECONDS: float = Field(
+        default=30.0,
+        ge=3.0,
+        le=120.0,
+        description="Hard latency budget for advanced RAG pattern execution before standard retrieval fallback",
+    )
+    CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS: float = Field(
+        default=60.0,
+        ge=5.0,
+        le=120.0,
+        description="Timeout for one hybrid document retrieval attempt",
+    )
+    HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS: float = Field(
+        default=45.0,
+        ge=1.0,
+        le=90.0,
+        description="Text-only Graph RAG context budget before vector and BM25 evidence continue in degraded mode",
+    )
+    GRAPH_RAG_WORKSPACE_CACHE_SIZE: int = Field(
+        default=8,
+        ge=1,
+        le=64,
+        description="Maximum initialized workspace-scoped LightRAG pipelines cached per API process",
+    )
+    GRAPH_RAG_PREWARM_WORKSPACES: int = Field(
+        default=2,
+        ge=0,
+        le=8,
+        description="Recently created workspace Graph RAG pipelines initialized during API pre-warm",
+    )
+    GRAPH_RAG_CHUNK_MATCH_THRESHOLD: float = Field(
+        default=0.25,
+        ge=0.05,
+        le=1.0,
+        description="Minimum lexical overlap for mapping a LightRAG chunk to a canonical application chunk",
+    )
+    GRAPH_RAG_ENRICHMENT_MODEL: str = Field(
+        default="gemini-3.5-flash-low",
+        description="Fast background model used for Graph RAG extraction and query keyword planning",
+    )
+    GRAPH_RAG_ENRICHMENT_FALLBACK_MODELS: str = Field(
+        default="gemini-3.1-flash-lite,gemini-2.5-flash",
+        description="Comma-separated lightweight fallback models used only by internal Graph enrichment",
+    )
+    RAG_ORCHESTRATION_MODE: str = Field(
+        default="evidence_first",
+        description="RAG orchestration runtime: evidence_first or legacy",
+    )
     
     # Storage settings
     STORAGE_DIR: Path = Field(default=Path("./storage"), description="Storage directory")
@@ -164,7 +226,7 @@ class Settings(BaseSettings):
     )
     EMBEDDING_PROVIDER: str = Field(
         default="sentence-transformers",
-        description="Embedding provider: 'sentence-transformers', 'ollama', 'openai'"
+        description="Embedding provider: 'sentence-transformers' or 'openai'"
     )
     EMBEDDING_DIMENSION: int = Field(
         default=768,
@@ -247,19 +309,35 @@ class Settings(BaseSettings):
         description="Enable cross-encoder reranking after RRF fusion"
     )
     RERANKER_MODEL: str = Field(
-        default="BAAI/bge-reranker-v2-m3",
-        description="Cross-encoder model for reranking (multilingual)"
+        default="cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+        description="CPU-efficient multilingual cross-encoder used after RRF fusion"
+    )
+    RERANKER_ALLOW_RUNTIME_DOWNLOAD: bool = Field(
+        default=False,
+        description="Allow downloading the reranker during a user request"
     )
     RERANKER_TOP_K: int = Field(
-        default=10,
+        default=5,
         description="Number of results to keep after reranking"
     )
-    
-    # Ollama settings
-    OLLAMA_BASE_URL: str = Field(default="http://localhost:11434/api", description="Ollama API base URL")
-    OLLAMA_LLM_MODEL: str = Field(default="qwen2.5:7b", description="Ollama LLM model")
-    OLLAMA_EMBED_MODEL: str = Field(default="nomic-embed-text", description="Ollama embedding model")
-    OLLAMA_VISION_MODEL: str = Field(default="llava:7b", description="Ollama vision model")
+    RERANKER_CANDIDATE_LIMIT: int = Field(
+        default=8,
+        ge=3,
+        le=20,
+        description="Maximum fused candidates sent to the cross-encoder",
+    )
+    RERANKER_TIMEOUT_SECONDS: float = Field(
+        default=15.0,
+        ge=1.0,
+        le=60.0,
+        description="Reranker latency budget before deterministic RRF fallback",
+    )
+    RERANKER_BATCH_SIZE: int = Field(
+        default=4,
+        ge=1,
+        le=32,
+        description="Cross-encoder inference batch size",
+    )
     
     # ==========================================================================
     # AI Enhancement settings
@@ -267,36 +345,22 @@ class Settings(BaseSettings):
     AI_ENHANCEMENT_TIMEOUT: int = Field(default=30, description="Timeout for AI enhancement in seconds")
     AI_ENHANCEMENT_MAX_RETRIES: int = Field(default=2, description="Max retries for AI enhancement")
     AI_USE_VISION_WHEN_AVAILABLE: bool = Field(default=True, description="Use vision models when available")
-    AI_PROVIDER_PRIORITY: str = Field(default="antigravity:0,cloudcode:1,deepseek:2,gemini:3,groq:4,ollama:10", description="Provider priority (name:priority) - strongest first")
+    AI_PROVIDER_PRIORITY: str = Field(default="antigravity:0,cloudcode:1,deepseek:2,gemini:3,groq:4", description="Provider priority (name:priority) - strongest first")
     
     # ==========================================================================
     # FREE TIER PROVIDERS (with generous free quotas)
     # ==========================================================================
     
-    # Groq settings (supports multiple keys separated by comma)
-    # Get API key: https://console.groq.com/keys
-    # Free tier: 14,400 requests/day
-    GROQ_API_KEY: str = Field(default="", description="Groq API key(s) - comma separated for multiple")
-    GROQ_API_KEYS: str = Field(default="", description="Additional Groq API keys (comma separated)")
+    # Provider credentials are user-scoped and configured in the AI Configuration UI.
     GROQ_MODEL: str = Field(default="llama-3.3-70b-versatile", description="Groq LLM model")
     GROQ_VISION_MODEL: str = Field(default="llama-3.2-90b-vision-preview", description="Groq vision model")
     GROQ_BASE_URL: str = Field(default="https://api.groq.com/openai/v1", description="Groq API base URL")
     
-    # DeepSeek settings (supports multiple keys separated by comma)
-    # Get API key: https://platform.deepseek.com/api_keys
-    # Free tier: $5 credit for new accounts
-    DEEPSEEK_API_KEY: str = Field(default="", description="DeepSeek API key(s) - comma separated for multiple")
-    DEEPSEEK_API_KEYS: str = Field(default="", description="Additional DeepSeek API keys (comma separated)")
     DEEPSEEK_MODEL: str = Field(default="deepseek-chat", description="DeepSeek chat model")
     DEEPSEEK_CODER_MODEL: str = Field(default="deepseek-coder", description="DeepSeek coder model")
     DEEPSEEK_BASE_URL: str = Field(default="https://api.deepseek.com/v1", description="DeepSeek API base URL")
     
-    # Gemini settings (supports multiple keys separated by comma)
-    # Get API key: https://aistudio.google.com/apikey
-    # Free tier: 1,500 requests/day
-    GEMINI_API_KEY: str = Field(default="", description="Google Gemini API key(s) - comma separated for multiple")
-    GEMINI_API_KEYS: str = Field(default="", description="Additional Gemini API keys (comma separated)")
-    GEMINI_MODEL: str = Field(default="gemini-2.5-flash", description="Gemini model")
+    GEMINI_MODEL: str = Field(default="gemini-3.6-flash", description="Gemini model")
     GEMINI_PRO_MODEL: str = Field(default="gemini-2.5-pro", description="Gemini Pro model")
     GEMINI_BASE_URL: str = Field(default="https://generativelanguage.googleapis.com/v1beta", description="Gemini API base URL")
     
@@ -411,10 +475,4 @@ class Settings(BaseSettings):
     STABILITY_IMAGE_MODEL: str = Field(default="stable-diffusion-v1-6", description="Stability AI image model name")
     GEMINI_IMAGE_MODEL: str = Field(default="imagen-3.0-generate-002", description="Gemini image model name")
     
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
-        extra = "ignore"
-
-
 settings = Settings()

@@ -1,6 +1,6 @@
 @startuml chat_workflow_v3_detailed
 !theme plain
-title TheDocAI — Chat Flow (Verified v3 — 2026-06-02)
+title TheDocAI — Chat Flow (Verified v3 — 2026-08-31)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -191,21 +191,28 @@ partition "? Dedup Cache (Redis)" #FFF3E0 {
   [guardrails_version, policy_version, conversation_id,
    rag_only, llm_only, image_generation_mode, has_image, image_hash,
    model, documents, tags, query_hash];
-  :DedupCache.get(user_id, workspace_id, cache_query);
+  :Detect deterministic study artifact command
+  (including common typing variants);
+  if (Study artifact command?) then (yes)
+    :Bypass response cache because the request
+    creates a durable side effect;
+  else (normal answer request)
+    :DedupCache.get(user_id, workspace_id, cache_query);
 
-  if (Cache HIT?) then (yes)
-    :Save user msg only if not already saved;
-    :Save assistant messages to DB;
-    :Restore cached citations to DB;
-    :Emit TOKEN (cached answer);
-    :Emit CITATIONS (if any);
-    :Run lightweight output safety check;
-    :Emit QUALITY_WARNING if needed;
-    :Emit METADATA (cached);
-    :Emit SAVED;
-    stop
-  else (no)
-    :dedup_cache.check_and_set_processing();
+    if (Cache HIT?) then (yes)
+      :Save user msg only if not already saved;
+      :Save assistant messages to DB;
+      :Restore cached citations to DB;
+      :Emit TOKEN (cached answer);
+      :Emit CITATIONS (if any);
+      :Run lightweight output safety check;
+      :Emit QUALITY_WARNING if needed;
+      :Emit METADATA (cached);
+      :Emit SAVED;
+      stop
+    else (no)
+      :dedup_cache.check_and_set_processing();
+    endif
   endif
 }
 
@@ -321,8 +328,9 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
 
   :IntentDetector.detect_with_caching(query);
 
-  if (**not rag_only** AND **not llm_only**
-  AND intent == GREETING/CHITCHAT?) then (yes)
+  if (intent == GREETING
+  OR [(RAG-only OR Hybrid) AND intent == CHITCHAT
+  AND direct_response exists]?) then (yes)
     :Save user msg → DB
     only if not already saved;
     :Generate direct response;
@@ -332,6 +340,14 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
     :Run lightweight output safety check;
     :Emit METADATA (no citations);
     :Emit SAVED;
+    note right
+      Greeting is non-factual and may return
+      directly in every mode. RAG-only also
+      returns deterministic social/system chitchat
+      (identity, thanks, goodbye) without retrieval.
+      It still requires documents/citations for every
+      factual or conversational knowledge answer.
+    end note
     stop
   elseif (**not rag_only** AND **not llm_only**
   AND intent == CONVERSATIONAL?) then (yes)
@@ -365,11 +381,16 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
     end note
   else (rag_only / hybrid)
     :FunctionCallingService.process_question(query)
-    [route + LLM confirm + policy + execute, timeout: 5s];
+    [route + policy + execute;
+    timeout: study 15s, document tools 5s];
   note right
-    LLM confirmation is attempted.
-    If it fails/timeouts, the deterministic
-    read-only document route is kept.
+    Explicit Study artifact commands are
+    deterministic side effects and never use
+    LLM confirmation. Ambiguous document-tool
+    routes still use LLM confirmation.
+
+    Study task timeout/failure emits a terminal
+    SSE error and never falls through to RAG.
 
     Type A metadata tools:
     count_documents, list_documents,
@@ -383,6 +404,13 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
     -> return context + citations,
     then continue through RAG.
 
+    Study workflow tool:
+    create_study_artifact supports all 16
+    Transformations actions. It inherits the
+    Chat source selection, tags, model,
+    conversation_id and trace_id, then queues
+    a durable Celery Study run.
+
     RAG-only/hybrid:
     internal document tools only.
     No utility/external/web/calculator/time
@@ -390,7 +418,19 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
   end note
 
   if (used_function_calling?) then (yes)
-    if (short_circuit metadata tool?) then (yes)
+    if (create_study_artifact?) then (yes)
+      :Snapshot selected/all READY document IDs;
+      :Create idempotent Study Job + enqueue queue=study;
+      :Save tool_calls containing run_id and trace_id;
+      :Emit natural TOKEN response with Transformations deep link
+      + METADATA + SAVED;
+      |#E3F2FD|Frontend (Chat.tsx)|
+      :Render natural response + shared StudyRunStatusCard
+      in main Chat and floating chat;
+      :Open /transformations?tab=...&run=... on demand;
+      :Transformations polls and opens its shared Hoc ngay modal when ready;
+      stop
+    elseif (short_circuit metadata tool?) then (yes)
       :Save user msg only if not already saved;
       :Save assistant msg → DB;
       :Emit PROGRESS (90%);
@@ -546,45 +586,40 @@ partition "⑤d Multi-RAG Pattern Orchestration" #B2DFDB {
     :selected_patterns = ["adaptive_rag"];
     :Record explicit fallback_reason;
   endif
-  :Load pattern services dynamically;
+  :Limit to at most 2 compatible patterns;
+  :Build immutable RAGExecutionPlan;
   note right
-    Required RAG backbone stage.
+    Required evidence-first planning stage.
     Patterns: corrective_rag, self_rag,
     adaptive_rag, corag, semantic_highlight,
     speculative_rag, code_rag, coral, reveal.
-    This stage is never silently skipped.
+    Planning performs no retrieval and no LLM call.
+    Legacy behavior remains available through
+    RAG_ORCHESTRATION_MODE=legacy.
   end note
-  :PatternOrchestrator.orchestrate(
-    generate_func, retrieve_func,
-    memory + memori + graph context);
   :quality_scores["orchestration"] =
-    { mandatory: true, success, patterns,
-      strategy, router_confidence };
-  if (orchestration success?) then (yes)
-    :Continue to query rewrite + retrieval;
-  else (no)
-    :Emit ERROR "RAG_ORCHESTRATION_FAILED";
-    stop
-  endif
-  :orchestration_context = result if success;
-  :prebuilt_answer = final generated answer
-  if a pattern already produced one;
+    { mode: evidence_first, phase: planned,
+      mandatory: true, patterns, strategy,
+      router_confidence, internal_llm_calls: 0 };
 }
 
-partition "?0 Query Rewrite" #FFFDE7 {
-  if (query word count > 5?) then (yes)
-    :QueryRewriterService.rewrite(
-      strategy=STEP_BACK) [timeout: 2s];
-    if (step_back_query available?) then (yes)
-      :retrieval_query = step_back_query;
-    elseif (rewritten_queries available?) then (yes)
-      :retrieval_query = rewritten_queries[0];
-    else (rewrite failed)
-      :retrieval_query = original query;
-    endif
-  else (short query)
-    :retrieval_query = original query;
+partition "⑥0 Normal-path Query" #FFFDE7 {
+  :retrieval_query = original query;
+  if (CORAL follow-up selected?) then (yes)
+    :Build contextual retrieval query from
+    previous USER + grounded ASSISTANT turn;
+    note right
+      Conversation context only resolves references
+      such as "nó", "ý trên", "tài liệu này".
+      The final RAG-only answer still requires
+      real document chunks and citations.
+    end note
   endif
+  note right
+    Evidence-first does not spend an LLM call
+    rewriting every non-trivial query. STEP_BACK
+    rewrite is delayed until evidence is weak.
+  end note
 }
 
 partition "⑥1 Retrieve — Hybrid Search" #FFF9C4 {
@@ -592,9 +627,15 @@ partition "⑥1 Retrieve — Hybrid Search" #FFF9C4 {
   :HybridRetriever.retrieve(
     query=retrieval_query,
     workspace_id, top_k=20,
-    document_ids, tags) [timeout: 8s];
+    document_ids, tags) [timeout: 30s];
   note right
     Graph + pgvector + BM25 via RRF.
+    Graph aquery_data() uses a workspace-specific
+    LightRAG/Neo4j namespace and a 20s response budget.
+    Evidence is mapped to real PostgreSQL chunk UUIDs.
+    On timeout, Graph finishes cache warmup in background;
+    vector/BM25 evidence still serves the current turn and
+    runtime metadata records graph_degraded=true.
     Falls back to RetrieverService only
     if HybridRetriever itself fails.
     ACL prefilter at query-time
@@ -608,8 +649,8 @@ partition "?1b Fallback Ladder" #FFF59D {
     :Step 1: Retry with original query
     (if retrieval_query was rewritten);
     if (Still empty/low?) then (yes)
-      :Step 2: Step-back rewrite
-      (remove constraints, expand synonyms);
+      :Step 2: One on-demand Step-back LLM rewrite
+      [timeout: 5s] then retrieve [timeout: 30s];
       if (Still empty/low?) then (yes)
         :Step 3: Flag "exhausted" — refuse;
         note right
@@ -625,7 +666,38 @@ partition "?1b Fallback Ladder" #FFF59D {
   :ACL postfilter (document_ids whitelist);
 }
 
-partition "⑥1c RAG Only — No Sources Check" #FFEB3B {
+partition "⑥1c Evidence-first Pattern Processing" #FCE4EC {
+  :EvidenceBundle.from_citations(
+    raw_citations, retrieval_count);
+  :PatternOrchestrator executes selected patterns
+  over the same EvidenceBundle [timeout: 30s];
+  note right
+    Contract: EvidenceBundle -> PatternResult.
+    Patterns cannot retrieve, call an LLM,
+    or produce the user-facing final answer.
+  end note
+  if (Pattern timeout/failure?) then (yes)
+    :Keep unmodified evidence;
+    :Record degraded trace metadata;
+  else (success)
+    :Apply chunk selection/compression/hints;
+    :Record latency, retrieval_count,
+    input/output evidence and internal_llm_calls=0;
+  endif
+}
+
+partition "⑥1d Canonical Citation Candidates" #E8F5E9 {
+  :_relevant_citations(score >= 0.30);
+  :_filter_persistable_citations();
+  note right
+    Query PostgreSQL Chunk.id and keep only real rows.
+    Synthetic zero UUIDs and missing Graph chunk IDs
+    remain unnumbered context only; they cannot become
+    prompt citations, SSE citations, or Citation FK rows.
+  end note
+}
+
+partition "⑥1e RAG Only — No Sources Check" #FFEB3B {
   if (**rag_only** AND no good citations
   (score >= 0.3)?) then (yes)
     :answer = "Không tìm thấy thông tin...
@@ -648,27 +720,37 @@ partition "⑥2 Rerank top-20 → top-5" #FFF176 {
   else (≤ 3 citations)
     :citations = raw_citations[:5];
   endif
+
+  :Revalidate final citation chunks;
+  :Assign display_index densely from 1..N;
 }
 
 partition "?3 Context Pack + Prompt Build" #FFEE58 {
   :Combine: memory + memori + graph
-  + orchestration + doc chunks → combined_context;
+  + processed evidence chunks → combined_context;
   :PromptBuilder(language="vi")
   .build_rag_prompt(question, context, memory);
-  :Citation map ready;
+  :Append exact citation contract:
+  available sources are [1]..[N],
+  never invent an out-of-range marker;
+  :Build [Source N] context from the same ordered list;
 }
 
 partition "?4 Stream Generate + Light QA" #FFD54F {
   :Emit PROGRESS "Đang viết câu trả lời..." (40%);
-
-  if (RAG has pre-built answer?) then (yes)
-    :Use orchestrator/retrieval answer;
-    :Simulate streaming (chunk_size=8);
-  else (no — real streaming)
-    :rag_service.query_stream(
-      question, workspace_id, document_ids,
-      model, history, system_prompt);
+  if (raw retrieval has final answer?) then (yes)
+    :Simulate stream of retrieval-owned answer;
+  else (no)
+    :AIProviderManager.stream_chat_completion(
+      system_prompt + history + query,
+      model, user_id, max_tokens=4096);
   endif
+  note right
+    The only user-facing generation.
+    Pattern results are evidence decisions,
+    never pre-built answers. Normal RAG does
+    not enter a second retrieval/generation loop.
+  end note
 
   while (Streaming?) is (chunk)
     :Emit TOKEN;
@@ -707,8 +789,10 @@ partition "⑦f Corrective Loop (Self-RAG)" #E91E63 {
   AND **not rag_only**
   AND retry_count < 2?) then (yes)
     :Emit PROGRESS "Kiểm tra lại..." (92%);
-    :broadened_query = query + " giải thích chi tiết";
-    :rag_service.query(broadened_query) [timeout: 10s];
+    :Build revision prompt from the same numbered evidence
+    + current draft;
+    :AIProviderManager.generate_completion(
+      temperature=0.1) [timeout: 20s];
     :Re-check faithfulness of corrective answer;
     if (Corrective better?) then (yes)
       :answer = corrective_answer;
@@ -759,6 +843,7 @@ partition "Emit CITATIONS + METADATA" #E8F5E9 {
     and citation chunks.
   end note
   :Flag unsupported paragraphs;
+  :Format citations with dense display_index 1..N;
   :metadata = { model, provider,
     citations, trace_id, quality,
     quality_warnings,
@@ -769,7 +854,7 @@ partition "Emit CITATIONS + METADATA" #E8F5E9 {
 
 partition "Save + Auto-title" #ECEFF1 {
   :Save assistant message → DB;
-  :Save Citations → DB;
+  :Save the same citations with Citation.position 1..N;
   :Emit SAVED { message_id, conversation_id };
   note right
     FE records the saved assistant id,
@@ -777,22 +862,28 @@ partition "Save + Auto-title" #ECEFF1 {
     stream completion and replaces the
     local message cache. It does not merge
     old optimistic USER bubbles.
+
+    citationParser keeps only cited sources for display
+    and renumbers them by first appearance 1..M while
+    preserving the original chunk identity. Inline chips
+    and the source popover therefore share one order.
   end note
-  :Schedule RollingSummaryService
-  .create_new_version (background);
-  :Auto-title conversation
-  (if title is default);
+  :Enqueue create_rolling_summary_task;
+  :Enqueue auto_title_conversation_task;
+  note right
+    Auto-title worker waits for
+    CHAT_AUTO_TITLE_AFTER_USER_MESSAGES and
+    runs once using Auto provider routing while
+    the conversation title is still default.
+    A deterministic first-message title is persisted
+    if AI is unavailable, preventing repeated AI calls.
+  end note
 }
 
 partition "? Background Post-Processing" #E0E0E0 {
   fork
-    :?a AutoCognifyService.cognify_message;
-  fork again
-    :?b MemifyService.memify
-    (graph enrichment);
-  fork again
-    :?c AugmentationPipeline.process_all
-    (Fact + Preference + Attribute);
+    :Queue extract_memori_facts_task
+    (recent conversation facts/triples);
   fork again
     :DedupCache.set (cache response);
   end fork
@@ -810,7 +901,7 @@ partition "⑨ Monitoring" #CFD8DC {
 stop
 
 legend right
-  **TheDocAI Chat Pipeline v3 — Verified Flow (2026-06-02)**
+  **TheDocAI Chat Pipeline v3 — Verified Flow (2026-08-31)**
   |= Mode |= Endpoint |= Key Behavior |
   | 🤖 LLM Only | POST /api/v1/chat/stream (llm_only=true) | Direct AI text/vision/image; no RAG/tool/docs/citations; uses recent history + RollingSummary(top_k_old=0) only for continuity |
   | 📚 RAG Only | POST /api/v1/chat/stream (rag_only=true) | Documents are the only factual source; history/memori only resolve context; internal document tools only; no image generation |
@@ -821,31 +912,32 @@ legend right
   ----
   |= # |= Stage |= Key Detail |
   | ⓪ | Empty Doc Filter | document_ids=[] + rag_only only → instant reply; llm_only/hybrid continue |
-  | ? | Dedup Cache | Privacy-safe key: guardrails/policy version + conversation_id + query_hash, no raw query |
+  | ? | Dedup Cache | Privacy-safe key; explicit Study side effects bypass answer cache |
   | ? | Guardrails | 5 rails: jailbreak, topic, injection, SQL, content |
   | ?b | PII Redaction | Before RAG/LLM touches query |
   | ? | Intent | Universal detection for all modes; mode policy controls allowed action |
-  | ? | Function Calling | Internal document tools only; imported/executed only outside llm_only |
+  | ? | Function Calling | Internal document tools + durable Study artifacts; imported/executed only outside llm_only |
   | ?b | Function Registry | Deprecated in chat; generic wrapper only, no placeholders |
   | ?c | Image Generation | Requires image_generation_mode; rag_only blocks; llm_only can generate without RAG/tool |
   | ?d | LLM Only Mode | Direct AI text/vision; image generation only with image_generation_mode; no docs/tool/citations; uses 10 recent messages + latest rolling summary |
   | ⑤a | Memory Recall | History/summary keep continuity; memori/graph not factual source in rag_only and not source in llm_only |
   | ⑤b | Context Budget | max_tokens=8000 |
   | ⑤c | Rolling Summary | Semantic ranked old summaries |
-  | ⑤d | Multi-RAG | Mandatory stage, 9 patterns; prebuilt answer reused to avoid duplicate generation |
-  | ?0 | Query Rewrite | Step-back strategy (> 5 words) |
-  | ?1 | Retrieve | Graph + pgvector + BM25 via RRF, top-20, ACL prefilter |
+  | ⑤d | Multi-RAG | Evidence-first plan, max 2 of 9 patterns; no retrieval/LLM in planning |
+  | ⑥0 | Query Rewrite | CORAL resolves follow-up references; STEP_BACK runs only after weak evidence |
+  | ?1 | Retrieve | Graph context-only (parallel, max 12s) + pgvector + BM25 via RRF, top-20, ACL prefilter |
   | ⑥1b | Fallback Ladder | 3-step: retry → broaden → refuse |
-  | ⑥1c | RAG Only Check | rag_only + no good scores → refuse |
+  | ⑥1d | Citation candidates | score >= 0.30 + real PostgreSQL Chunk rows only |
+  | ⑥1e | RAG Only Check | rag_only + no canonical sources → refuse |
   | ⑥2 | Rerank | Cross-encoder, top-20 → top-5 |
-  | ?3 | Context Pack | PromptBuilder(vi) + citation map |
+  | ?3 | Context Pack | PromptBuilder(vi) + exact [Source 1..N] contract |
   | ?4 | Stream Generate | Light QA: secrets + PII + length |
   | ⑦ | Post Quality | Parallel: hallucination + grounding + fact |
   | ⑦f | Corrective Loop | Re-retrieve if faithfulness < 0.5 |
   | ⑦c | Confidence | Composite score from all signals |
   | ⑦d | Policy | STRICT/BALANCED/OPEN thresholds |
   | ⑦e | Validation | Second-opinion result check |
-  | ? | Background | Cognify + Memify + Augmentation + Cache |
+  | ? | Background | Queued summary + auto-title + Memori extraction + cache |
   | ⑨ | Monitoring | Pattern + Latency budget |
 endlegend
 

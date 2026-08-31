@@ -546,8 +546,8 @@ export function KnowledgeGraphView({
   return (
     <div className="flex h-full flex-col bg-card">
       <div className="border-b border-border p-3">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="mr-auto flex min-w-[150px] items-center gap-2">
             <Network className="h-5 w-5 text-primary" />
             <div>
               <h2 className="text-sm font-semibold leading-tight">{t.memory?.knowledgeGraph || 'Knowledge Graph'}</h2>
@@ -557,42 +557,7 @@ export function KnowledgeGraphView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setZoom((value) => Math.max(0.6, value - 0.1))}
-              disabled={zoom <= 0.6}
-              className="rounded-lg border border-border p-2 transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-              title={t.memory?.zoomOut || 'Zoom out'}
-            >
-              <ZoomOut className="h-4 w-4" />
-            </button>
-            <span className="min-w-[52px] text-center text-sm text-muted-foreground">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setZoom((value) => Math.min(2, value + 0.1))}
-              disabled={zoom >= 2}
-              className="rounded-lg border border-border p-2 transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
-              title={t.memory?.zoomIn || 'Zoom in'}
-            >
-              <ZoomIn className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleRefresh}
-              className="rounded-lg border border-border p-2 transition-colors hover:bg-accent"
-              title={t.memory?.refresh || 'Refresh'}
-              disabled={loading}
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-[1fr_260px]">
-          <label className="relative block">
+          <label className="relative min-w-[180px] flex-1 xl:max-w-[260px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
@@ -602,7 +567,7 @@ export function KnowledgeGraphView({
                 setSelectedNode(null);
               }}
               placeholder={t.memory?.graphSearchPlaceholder || 'Search graph...'}
-              className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary"
+              className="h-9 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none transition-colors focus:border-primary"
             />
           </label>
 
@@ -613,7 +578,7 @@ export function KnowledgeGraphView({
                 variant="outline"
                 role="combobox"
                 aria-expanded={relationPopoverOpen}
-                className="h-10 w-full justify-between rounded-lg px-3 text-sm font-normal hover:border-primary/20 hover:bg-primary/5 hover:text-foreground"
+                className="h-9 w-[190px] justify-between rounded-lg px-3 text-sm font-normal hover:border-primary/20 hover:bg-primary/5 hover:text-foreground"
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <Filter className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -622,7 +587,7 @@ export function KnowledgeGraphView({
                 <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[260px] p-0" align="start">
+            <PopoverContent className="w-[260px] p-0" align="end">
               <Command>
                 <CommandInput placeholder={t.memory?.relationSearchPlaceholder || 'Search relations...'} />
                 <CommandList>
@@ -660,6 +625,39 @@ export function KnowledgeGraphView({
               </Command>
             </PopoverContent>
           </Popover>
+
+          <div className="flex h-9 items-center overflow-hidden rounded-lg border border-border bg-background">
+            <button
+              type="button"
+              onClick={() => setZoom((value) => Math.max(0.6, value - 0.1))}
+              disabled={zoom <= 0.6}
+              className="h-9 px-2.5 transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+              title={t.memory?.zoomOut || 'Zoom out'}
+            >
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <span className="min-w-[46px] border-x border-border text-center text-xs tabular-nums text-muted-foreground">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((value) => Math.min(2, value + 0.1))}
+              disabled={zoom >= 2}
+              className="h-9 px-2.5 transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+              title={t.memory?.zoomIn || 'Zoom in'}
+            >
+              <ZoomIn className="h-4 w-4" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border transition-colors hover:bg-accent"
+            title={t.memory?.refresh || 'Refresh'}
+            disabled={loading}
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 

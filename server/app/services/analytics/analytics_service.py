@@ -4,6 +4,7 @@ Tổng hợp mức sử dụng AI, chi phí, và cung cấp dữ liệu dashboar
 """
 import logging
 from datetime import datetime, timedelta
+from app.utils.time import utc_now
 from decimal import Decimal
 from typing import List, Optional, Dict, Any
 from uuid import UUID
@@ -50,9 +51,9 @@ class AnalyticsService:
             Dict tóm tắt mức sử dụng
         """
         if not start_date:
-            start_date = datetime.utcnow() - timedelta(days=30)
+            start_date = utc_now() - timedelta(days=30)
         if not end_date:
-            end_date = datetime.utcnow()
+            end_date = utc_now()
         
         # Truy vấn tổng hợp usage
         query = select(
@@ -104,9 +105,9 @@ class AnalyticsService:
             List các dict usage theo provider
         """
         if not start_date:
-            start_date = datetime.utcnow() - timedelta(days=30)
+            start_date = utc_now() - timedelta(days=30)
         if not end_date:
-            end_date = datetime.utcnow()
+            end_date = utc_now()
         
         query = select(
             AIUsage.provider,
@@ -154,9 +155,9 @@ class AnalyticsService:
             List các dict usage theo model
         """
         if not start_date:
-            start_date = datetime.utcnow() - timedelta(days=30)
+            start_date = utc_now() - timedelta(days=30)
         if not end_date:
-            end_date = datetime.utcnow()
+            end_date = utc_now()
         
         query = select(
             AIUsage.provider,
@@ -203,7 +204,7 @@ class AnalyticsService:
         Returns:
             List các dict usage hàng ngày
         """
-        start_date = datetime.utcnow() - timedelta(days=days)
+        start_date = utc_now() - timedelta(days=days)
         
         query = select(
             func.date(AIUsage.created_at).label("date"),
@@ -301,7 +302,7 @@ class AnalyticsService:
         )
         
         # Usage gần đây (24h qua)
-        yesterday = datetime.utcnow() - timedelta(days=1)
+        yesterday = utc_now() - timedelta(days=1)
         recent_usage = await self.session.execute(
             select(
                 func.sum(AIUsage.tokens_in + AIUsage.tokens_out).label("tokens"),
@@ -420,7 +421,7 @@ class AnalyticsService:
             "total_cost_usd": total_cost,
             "by_provider": usage_by_provider,
             "period": {
-                "start": (start_date or datetime.utcnow() - timedelta(days=30)).isoformat(),
-                "end": (end_date or datetime.utcnow()).isoformat(),
+                "start": (start_date or utc_now() - timedelta(days=30)).isoformat(),
+                "end": (end_date or utc_now()).isoformat(),
             },
         }

@@ -1,6 +1,6 @@
 @startuml system_architecture
 !theme plain
-title RAG-Anything System Architecture (Current — StreamManager)
+title TheDocAI System Architecture (Current — ChatPipeline)
 skinparam backgroundColor #FFFFFF
 skinparam componentStyle uml2
 
@@ -33,7 +33,7 @@ package "API Layer (FastAPI)" as API #E8F5E9 {
 
 package "Service Layer" as SVC #FFFDE7 {
   package "Conversation Services" #FFF8E1 {
-    [StreamManager] as SM PRIMARY
+    [ChatPipeline] as SM PRIMARY
     note right of SM
       **Main chat orchestrator**
       8-stage SSE pipeline
@@ -93,19 +93,19 @@ package "Service Layer" as SVC #FFFDE7 {
 
   package "Quality Services" #FCE4EC {
     [GuardrailsService] as Guards
-    note right of Guards: ✅ Used by StreamManager
+    note right of Guards: ✅ Used by ChatPipeline
     [HallucinationChecker] as Halluc
     note right of Halluc: ✅ Used (post-stream)
     [GroundingVerifier] as Ground
     note right of Ground: ✅ Used (post-stream)
     [SafetyChecker] as Safety
-    note right of Safety: ⚠️ NOT used by StreamManager
+    note right of Safety: ⚠️ NOT used by ChatPipeline
     [ConfidenceScorer] as Conf
-    note right of Conf: ⚠️ NOT used by StreamManager
+    note right of Conf: ⚠️ NOT used by ChatPipeline
     [FactChecker] as Fact
-    note right of Fact: ⚠️ NOT used by StreamManager
+    note right of Fact: ⚠️ NOT used by ChatPipeline
     [ResultValidator] as Valid
-    note right of Valid: ⚠️ NOT used by StreamManager
+    note right of Valid: ⚠️ NOT used by ChatPipeline
   }
 
   package "Generation Services" #F3E5F5 {
@@ -124,16 +124,14 @@ package "Service Layer" as SVC #FFFDE7 {
 package "Infrastructure" as INFRA #ECEFF1 {
   database "PostgreSQL\n+ PGVector" as PG
   database "Redis" as Redis
-  queue "Celery\n(RabbitMQ)" as Celery
+  queue "Celery\n(Redis broker/result)" as Celery
 }
 
 package "External APIs (LLM Providers)" as EXT #F3E5F5 {
-  cloud "OpenAI" as OpenAI
-  cloud "Anthropic" as Anthropic
+  cloud "CloudCode" as CloudCode
   cloud "Google AI" as Google
   cloud "Groq" as Groq
   cloud "DeepSeek" as DeepSeek
-  cloud "Ollama" as Ollama
 }
 
 ' Frontend connections
@@ -147,7 +145,7 @@ SearchRouter --> HybridSearch
 DocRouter --> Embed
 MemoriRouter --> Memori
 
-' StreamManager main flow (numbered stages)
+' ChatPipeline main flow (numbered stages)
 SM --> Dedup : ① Dedup
 SM --> Intent : ② Intent
 SM --> Guards : ③ Guardrails
@@ -158,9 +156,9 @@ SM --> Parallel : ⑥b Parallel Recall
 SM --> RAG : ⑦ RAG Stream
 SM --> Halluc : ⑧ Post Quality
 SM --> Ground : ⑧ Post Quality
-SM ..> AutoCognify : ⑨ Background
+SM ..> Celery : Background memory extraction
 
-' StreamManager uses ChatService for DB
+' ChatPipeline uses ChatService for DB
 SM --> ChatSvc : DB operations
 
 ' Parallel Memory Recall (3 tasks)
@@ -193,15 +191,15 @@ Orch --> Semantic
 Orch --> Hybrid
 
 ' External API connections
-Provider --> OpenAI
-Provider --> Anthropic
+Provider --> CloudCode
 Provider --> Google
 Provider --> Groq
 Provider --> DeepSeek
-Provider --> Ollama
 Intent --> Provider : LLM intent
 
 ' Memory Services internal
+Celery --> AutoCognify : Extract conversation facts
+Celery --> Memify : Enrich fact graph
 AutoCognify --> Memori : Store facts
 AutoCognify --> Provider : LLM extraction
 Memify --> Memori : Enrich graph
@@ -217,7 +215,7 @@ Dedup --> Redis : Duplicate check
 MemCache --> Redis : Memory cache
 SCache --> Redis : Search cache
 RCache --> Redis : RAG cache
-Memori --> Celery : Async extraction
+MemoriRouter --> Celery : Async embedding/graph/cache
 
 legend right
   **System Components**
@@ -226,10 +224,10 @@ legend right
   | API | FastAPI (Python 3.11+) |
   | Database | PostgreSQL + PGVector |
   | Cache | Redis |
-  | Queue | Celery + RabbitMQ |
-  | LLM | OpenAI, Anthropic, Google, Groq, DeepSeek, Ollama |
+  | Queue | Celery + Redis |
+  | LLM | CloudCode, Google, Groq, DeepSeek |
 
-  **StreamManager Pipeline (8 stages)**
+  **ChatPipeline (conversation-aware SSE pipeline)**
   ① Dedup Cache (Redis)
   ② Intent Detection (GREETING/CHITCHAT fast path)
   ③ Input Guardrails (5 rails)
