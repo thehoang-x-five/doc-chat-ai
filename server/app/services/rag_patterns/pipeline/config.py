@@ -144,21 +144,6 @@ class RAGConfig:
         """Get default language from server settings."""
         return settings.DEFAULT_LANG
     
-    @property
-    def ollama_base_url(self) -> str:
-        """Get Ollama base URL from server settings."""
-        return settings.OLLAMA_BASE_URL
-    
-    @property
-    def ollama_vision_model(self) -> str:
-        """Get Ollama vision model from server settings."""
-        return settings.OLLAMA_VISION_MODEL
-    
-    @property
-    def ollama_embed_model(self) -> str:
-        """Get Ollama embedding model from server settings."""
-        return settings.OLLAMA_EMBED_MODEL
-    
     def __post_init__(self):
         """Post-initialization: ensure directories exist."""
         self.working_dir.mkdir(parents=True, exist_ok=True)

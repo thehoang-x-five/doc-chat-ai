@@ -1,69 +1,54 @@
-"""
-Health Monitor Service
-Theo dõi sức khỏe của các AI providers và tự động phát hiện lỗi.
+"""Background health monitoring for server-managed AI infrastructure.
 
-Tính năng:
-- Check health định kỳ cho tất cả providers
-- Tự động đánh dấu unhealthy khi có lỗi
-- Phát hiện recovery tự động
-- Tracking lịch sử health checks
-- Tính toán uptime và latency trung bình
+User API keys are encrypted and scoped to the authenticated user. They are
+validated when configured and used, so a global monitor must never read or
+probe those credentials. Only CloudCode, whose accounts are managed by the
+server, is checked here.
 """
+
+from __future__ import annotations
+
 import asyncio
 import logging
 import time
-from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
-
-import httpx
-
-from app.core.config import settings
+from datetime import datetime
+from app.utils.time import utc_now
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass
 class HealthCheckResult:
-    """Kết quả của một lần health check"""
+    """Result of one provider health check."""
+
     provider: str
     healthy: bool
     latency_ms: float = 0
     error: Optional[str] = None
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=utc_now)
 
 
 class HealthMonitor:
-    """
-    Theo dõi sức khỏe của các AI providers và infrastructure.
-    
-    Tính năng:
-    - Check health định kỳ
-    - Tự động đánh dấu unhealthy khi fail
-    - Phát hiện recovery
-    - Tracking lịch sử health
-    """
-    
-    def __init__(self):
+    """Periodically checks server-managed AI provider infrastructure."""
+
+    def __init__(self) -> None:
         self._running = False
-        self._task: Optional[asyncio.Task] = None
-        self._check_interval = 60  # giây
+        self._task: Optional[asyncio.Task[None]] = None
+        self._check_interval = 60
         self._history: Dict[str, List[HealthCheckResult]] = {}
-        self._max_history = 100  # Giữ 100 checks gần nhất mỗi provider
-    
+        self._max_history = 100
+
     async def start(self, interval: int = 60) -> None:
-        """Bắt đầu monitoring định kỳ."""
         if self._running:
-            logger.warning("Health monitor đang chạy rồi")
             return
-        
         self._running = True
         self._check_interval = interval
         self._task = asyncio.create_task(self._monitor_loop())
-        logger.info(f"Health monitor đã start với interval {interval}s")
-    
+        logger.info("AI infrastructure health monitor started (interval=%ss)", interval)
+
     async def stop(self) -> None:
-        """Dừng health monitoring."""
         self._running = False
         if self._task:
             self._task.cancel()
@@ -71,260 +56,98 @@ class HealthMonitor:
                 await self._task
             except asyncio.CancelledError:
                 pass
-        logger.info("Health monitor đã dừng")
-    
+            self._task = None
+        logger.info("AI infrastructure health monitor stopped")
+
     async def _monitor_loop(self) -> None:
-        """Loop chính để monitoring."""
         while self._running:
             try:
                 await self._run_all_checks()
-            except Exception as e:
-                logger.error(f"Lỗi health check: {e}")
-            
+            except Exception:
+                logger.exception("AI infrastructure health check failed")
             await asyncio.sleep(self._check_interval)
-    
+
     async def _run_all_checks(self) -> None:
-        """Chạy tất cả health checks song song."""
-        checks = await asyncio.gather(
-            self._check_cloudcode(),
-            self._check_deepseek(),
-            self._check_gemini(),
-            self._check_groq(),
-            self._check_ollama(),
-            return_exceptions=True,
-        )
-        
-        for result in checks:
-            if isinstance(result, HealthCheckResult):
-                self._record_result(result)
-            elif isinstance(result, Exception):
-                logger.error(f"Exception trong health check: {result}")
-    
+        self._record_result(await self._check_cloudcode())
+
     def _record_result(self, result: HealthCheckResult) -> None:
-        """Ghi lại kết quả health check."""
-        if result.provider not in self._history:
-            self._history[result.provider] = []
-        
-        self._history[result.provider].append(result)
-        
-        # Trim history để không tốn memory
-        if len(self._history[result.provider]) > self._max_history:
-            self._history[result.provider] = self._history[result.provider][-self._max_history:]
-        
-        # Log khi status thay đổi
-        history = self._history[result.provider]
-        if len(history) >= 2:
-            prev = history[-2]
-            if prev.healthy != result.healthy:
-                if result.healthy:
-                    logger.info(f"Provider {result.provider} đã hồi phục")
-                else:
-                    logger.warning(f"Provider {result.provider} bị unhealthy: {result.error}")
-    
+        history = self._history.setdefault(result.provider, [])
+        previous = history[-1] if history else None
+        history.append(result)
+        del history[:-self._max_history]
+
+        if previous and previous.healthy != result.healthy:
+            if result.healthy:
+                logger.info("Provider %s recovered", result.provider)
+            else:
+                logger.warning("Provider %s became unhealthy: %s", result.provider, result.error)
+
     async def _check_cloudcode(self) -> HealthCheckResult:
-        """Check health của Cloud Code provider."""
-        start = time.time()
+        start = time.perf_counter()
         try:
-            from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
-            manager = get_cloudcode_manager()
-            accounts = manager.list_accounts()
-            
+            from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+                get_cloudcode_manager,
+            )
+
+            accounts = get_cloudcode_manager().list_accounts()
             if not accounts:
                 return HealthCheckResult(
                     provider="cloudcode",
                     healthy=False,
-                    error="Chưa config account nào",
+                    error="No CloudCode account configured",
                 )
-            
-            # Check xem có account nào còn quota không
-            has_quota = any(
-                any(q.get("quota", 0) > 0 for q in acc.get("quotas", {}).values())
-                for acc in accounts
-            )
-            
-            latency = (time.time() - start) * 1000
+
             return HealthCheckResult(
                 provider="cloudcode",
                 healthy=True,
-                latency_ms=latency,
+                latency_ms=(time.perf_counter() - start) * 1000,
             )
-        except Exception as e:
+        except Exception as exc:
             return HealthCheckResult(
                 provider="cloudcode",
                 healthy=False,
-                error=str(e)[:100],
+                error=str(exc)[:100],
             )
-    
-    async def _check_deepseek(self) -> HealthCheckResult:
-        """Check health của DeepSeek API."""
-        if not settings.DEEPSEEK_API_KEY:
-            return HealthCheckResult(
-                provider="deepseek",
-                healthy=False,
-                error="Chưa config",
-            )
-        
-        start = time.time()
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"{settings.DEEPSEEK_BASE_URL}/models",
-                    headers={"Authorization": f"Bearer {settings.DEEPSEEK_API_KEY}"},
-                    timeout=10.0,
-                )
-                response.raise_for_status()
-                
-            latency = (time.time() - start) * 1000
-            return HealthCheckResult(
-                provider="deepseek",
-                healthy=True,
-                latency_ms=latency,
-            )
-        except Exception as e:
-            return HealthCheckResult(
-                provider="deepseek",
-                healthy=False,
-                error=str(e)[:100],
-            )
-    
-    async def _check_gemini(self) -> HealthCheckResult:
-        """Check health của Gemini API."""
-        if not settings.GEMINI_API_KEY:
-            return HealthCheckResult(
-                provider="gemini",
-                healthy=False,
-                error="Chưa config",
-            )
-        
-        start = time.time()
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"{settings.GEMINI_BASE_URL}/models",
-                    params={"key": settings.GEMINI_API_KEY},
-                    timeout=10.0,
-                )
-                response.raise_for_status()
-                
-            latency = (time.time() - start) * 1000
-            return HealthCheckResult(
-                provider="gemini",
-                healthy=True,
-                latency_ms=latency,
-            )
-        except Exception as e:
-            return HealthCheckResult(
-                provider="gemini",
-                healthy=False,
-                error=str(e)[:100],
-            )
-    
-    async def _check_groq(self) -> HealthCheckResult:
-        """Check health của Groq API."""
-        if not settings.GROQ_API_KEY:
-            return HealthCheckResult(
-                provider="groq",
-                healthy=False,
-                error="Chưa config",
-            )
-        
-        start = time.time()
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"{settings.GROQ_BASE_URL}/models",
-                    headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
-                    timeout=10.0,
-                )
-                response.raise_for_status()
-                
-            latency = (time.time() - start) * 1000
-            return HealthCheckResult(
-                provider="groq",
-                healthy=True,
-                latency_ms=latency,
-            )
-        except Exception as e:
-            return HealthCheckResult(
-                provider="groq",
-                healthy=False,
-                error=str(e)[:100],
-            )
-    
-    async def _check_ollama(self) -> HealthCheckResult:
-        """Check health của Ollama local."""
-        start = time.time()
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"{settings.OLLAMA_BASE_URL}/api/tags",
-                    timeout=5.0,
-                )
-                response.raise_for_status()
-                
-            latency = (time.time() - start) * 1000
-            return HealthCheckResult(
-                provider="ollama",
-                healthy=True,
-                latency_ms=latency,
-            )
-        except Exception as e:
-            return HealthCheckResult(
-                provider="ollama",
-                healthy=False,
-                error=str(e)[:100],
-            )
-    
+
     def get_status(self) -> Dict[str, Any]:
-        """Lấy status hiện tại của tất cả providers."""
-        status = {}
-        
+        status: Dict[str, Any] = {}
         for provider, history in self._history.items():
             if not history:
                 continue
-            
             latest = history[-1]
-            
-            # Tính uptime % từ 10 checks gần nhất
             recent = history[-10:]
-            healthy_count = sum(1 for r in recent if r.healthy)
-            uptime_pct = (healthy_count / len(recent)) * 100 if recent else 0
-            
-            # Tính latency trung bình từ các checks healthy
-            healthy_latencies = [r.latency_ms for r in recent if r.healthy and r.latency_ms > 0]
-            avg_latency = sum(healthy_latencies) / len(healthy_latencies) if healthy_latencies else 0
-            
+            healthy_count = sum(1 for result in recent if result.healthy)
+            latencies = [
+                result.latency_ms
+                for result in recent
+                if result.healthy and result.latency_ms > 0
+            ]
             status[provider] = {
                 "healthy": latest.healthy,
                 "last_check": latest.timestamp.isoformat(),
                 "last_error": latest.error if not latest.healthy else None,
-                "uptime_percentage": round(uptime_pct, 1),
-                "avg_latency_ms": round(avg_latency, 1),
+                "uptime_percentage": round((healthy_count / len(recent)) * 100, 1),
+                "avg_latency_ms": round(sum(latencies) / len(latencies), 1) if latencies else 0,
                 "checks_count": len(history),
             }
-        
         return status
-    
+
     def get_history(self, provider: str, limit: int = 20) -> List[Dict[str, Any]]:
-        """Lấy lịch sử health check của một provider."""
-        history = self._history.get(provider, [])
         return [
             {
-                "healthy": r.healthy,
-                "latency_ms": round(r.latency_ms, 1),
-                "error": r.error,
-                "timestamp": r.timestamp.isoformat(),
+                "healthy": result.healthy,
+                "latency_ms": round(result.latency_ms, 1),
+                "error": result.error,
+                "timestamp": result.timestamp.isoformat(),
             }
-            for r in history[-limit:]
+            for result in self._history.get(provider, [])[-limit:]
         ]
 
 
-# Instance global
 _health_monitor: Optional[HealthMonitor] = None
 
 
 def get_health_monitor() -> HealthMonitor:
-    """Lấy hoặc tạo instance global của health monitor."""
     global _health_monitor
     if _health_monitor is None:
         _health_monitor = HealthMonitor()
@@ -332,12 +155,8 @@ def get_health_monitor() -> HealthMonitor:
 
 
 async def start_health_monitor(interval: int = 60) -> None:
-    """Start health monitor global."""
-    monitor = get_health_monitor()
-    await monitor.start(interval)
+    await get_health_monitor().start(interval)
 
 
 async def stop_health_monitor() -> None:
-    """Dừng health monitor global."""
-    monitor = get_health_monitor()
-    await monitor.stop()
+    await get_health_monitor().stop()

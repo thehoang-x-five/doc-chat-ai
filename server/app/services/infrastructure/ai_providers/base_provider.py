@@ -24,7 +24,7 @@ class RateLimitException(ProviderException):
 class BaseAIProvider(ABC):
     """
     Abstract base class for AI providers
-    All providers (Groq, DeepSeek, Gemini, Ollama) must implement this interface
+    All configured cloud providers must implement this interface.
     """
     
     def __init__(self, api_key: str, base_url: str, model: str, vision_model: Optional[str] = None):
@@ -143,6 +143,6 @@ class BaseAIProvider(ABC):
         Get provider name
         
         Returns:
-            Provider name (e.g., "groq", "deepseek", "gemini", "ollama")
+            Provider name (e.g., "groq", "deepseek", "gemini")
         """
         pass

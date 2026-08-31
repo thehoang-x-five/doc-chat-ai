@@ -18,7 +18,6 @@ from app.services.infrastructure.ai_providers.config_loader import AIProviderCon
 from app.services.infrastructure.ai_providers.groq import GroqProvider
 from app.services.infrastructure.ai_providers.deepseek import DeepSeekProvider
 from app.services.infrastructure.ai_providers.gemini import GeminiProvider
-from app.services.infrastructure.ai_providers.ollama import OllamaProvider
 from app.services.infrastructure.ai_providers.cloudcode import CloudCodeProvider
 from app.models.enums import ProviderConfig, ProviderStatus, EnhancementResult, ProviderName
 
@@ -30,14 +29,17 @@ TEXT_PROVIDER_NAMES = {
     ProviderName.GROQ,
     ProviderName.DEEPSEEK,
     ProviderName.GEMINI,
-    ProviderName.OLLAMA,
 }
 USER_CONFIGURED_PROVIDER_NAMES = {
     ProviderName.GROQ,
     ProviderName.DEEPSEEK,
     ProviderName.GEMINI,
-    ProviderName.OLLAMA,
 }
+USER_PROVIDER_PRIORITY = (
+    ProviderName.GEMINI,
+    ProviderName.GROQ,
+    ProviderName.DEEPSEEK,
+)
 
 
 class AIProviderManager:
@@ -129,13 +131,6 @@ class AIProviderManager:
                     model=config.model,
                     vision_model=config.vision_model
                 )
-            elif config.name == ProviderName.OLLAMA:
-                return OllamaProvider(
-                    api_key=config.api_key,
-                    base_url=config.base_url,
-                    model=config.model,
-                    vision_model=config.vision_model
-                )
             else:
                 logger.error(f"Unknown provider type: {config.name}")
                 return None
@@ -151,8 +146,6 @@ class AIProviderManager:
             return settings.DEEPSEEK_BASE_URL if hasattr(settings, 'DEEPSEEK_BASE_URL') else "https://api.deepseek.com/v1"
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_BASE_URL if hasattr(settings, 'GEMINI_BASE_URL') else "https://generativelanguage.googleapis.com/v1beta"
-        elif provider_name == ProviderName.OLLAMA:
-            return settings.OLLAMA_BASE_URL if hasattr(settings, 'OLLAMA_BASE_URL') else "http://localhost:11434"
         return ""
 
     def _get_default_model(self, provider_name: str) -> str:
@@ -163,8 +156,6 @@ class AIProviderManager:
             return settings.DEEPSEEK_MODEL if hasattr(settings, 'DEEPSEEK_MODEL') else "deepseek-chat"
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-1.5-flash"
-        elif provider_name == ProviderName.OLLAMA:
-            return settings.OLLAMA_LLM_MODEL if hasattr(settings, 'OLLAMA_LLM_MODEL') else "llama3"
         return ""
 
     def _get_default_vision_model(self, provider_name: str) -> Optional[str]:
@@ -173,8 +164,6 @@ class AIProviderManager:
             return settings.GROQ_VISION_MODEL if hasattr(settings, 'GROQ_VISION_MODEL') else "llama-3.2-90b-vision-preview"
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-1.5-flash"
-        elif provider_name == ProviderName.OLLAMA:
-            return settings.OLLAMA_VISION_MODEL if hasattr(settings, 'OLLAMA_VISION_MODEL') else None
         return None
 
     def _get_provider_for_request(self, provider_name: str, user_id: Optional[str] = None):
@@ -188,7 +177,7 @@ class AIProviderManager:
             
         if user_id:
             try:
-                from app.api.v1.apikeys import get_user_api_key
+                from app.services.auth.user_api_key_store import get_user_api_key
                 user_key = get_user_api_key(str(user_id), provider_name)
                 
                 if user_key:
@@ -434,7 +423,7 @@ class AIProviderManager:
         }
         
         # Check direct provider match (if model_id is actually provider name)
-        if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.DEEPSEEK, ProviderName.GEMINI, ProviderName.OLLAMA]:
+        if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.DEEPSEEK, ProviderName.GEMINI]:
              provider_name = model_id
         else:
             # Check mapping
@@ -452,7 +441,7 @@ class AIProviderManager:
         has_user_key = False
         if user_id:
             try:
-                from app.api.v1.apikeys import get_user_api_key
+                from app.services.auth.user_api_key_store import get_user_api_key
                 has_user_key = bool(
                     provider_name in TEXT_PROVIDER_NAMES
                     and get_user_api_key(str(user_id), provider_name)
@@ -807,7 +796,7 @@ Return ONLY the corrected text."""
         user_configured = set()
         if user_id:
             try:
-                from app.api.v1.apikeys import get_user_api_key
+                from app.services.auth.user_api_key_store import get_user_api_key
                 for provider_name in TEXT_PROVIDER_NAMES:
                     if get_user_api_key(str(user_id), provider_name):
                         user_configured.add(provider_name)
@@ -839,15 +828,13 @@ Return ONLY the corrected text."""
                     seen.add(provider_name)
                     
         # 2. Add any other providers user has custom keys for that weren't in self.provider_configs
-        for provider_name in user_configured:
+        for provider_name in USER_PROVIDER_PRIORITY:
+            if provider_name not in user_configured:
+                continue
             if provider_name not in seen:
                 available.append(provider_name)
                 seen.add(provider_name)
                 
-        # 3. Always ensure Ollama is available if not already in the list
-        if ProviderName.OLLAMA not in seen:
-            available.append(ProviderName.OLLAMA)
-            
         return available
     
     def _mark_provider_quota_exceeded(self, provider_name: str, error_msg: str):

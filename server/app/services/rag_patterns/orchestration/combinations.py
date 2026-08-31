@@ -113,7 +113,7 @@ COMBINATION_3_MAXIMUM_ACCURACY = CombinationMetadata(
     complexity_overhead="high",
     estimated_latency_ms=3000,
     estimated_cost_multiplier=2.0,
-    requirements={"requires_accuracy": True},
+    requirements={"requires_accuracy": True, "domain": "scientific"},
     dag={"self_rag": [], "corrective_rag": ["self_rag"]},
 )
 

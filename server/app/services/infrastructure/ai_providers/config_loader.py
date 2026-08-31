@@ -16,14 +16,17 @@ class AIProviderConfigLoader:
     @staticmethod
     def load_provider_configs() -> List[ProviderConfig]:
         """
-        Load all provider configurations from environment variables
+        Load non-key provider configurations.
+
+        Cloud API keys are user-owned and loaded request-by-request from the
+        encrypted API-key store. They are deliberately not read from .env.
         
         Returns:
             List of ProviderConfig objects sorted by priority
         """
         configs = []
         
-        # Parse priority string (e.g., "cloudcode:0,groq:1,deepseek:2,gemini:3,ollama:4")
+        # Parse priority string (e.g., "cloudcode:0,groq:1,deepseek:2,gemini:3")
         priorities = AIProviderConfigLoader._parse_priorities(settings.AI_PROVIDER_PRIORITY)
         
         # Load Cloud Code config (FREE Claude/Gemini - STRONGEST)
@@ -45,71 +48,6 @@ class AIProviderConfigLoader:
         else:
             logger.info("Cloud Code accounts not found, skipping (add via /api/v1/cloudcode/accounts)")
         
-        # Load Groq config
-        if settings.GROQ_API_KEY:
-            configs.append(ProviderConfig(
-                name=ProviderName.GROQ,
-                enabled=True,
-                api_key=settings.GROQ_API_KEY,
-                base_url=settings.GROQ_BASE_URL,
-                model=settings.GROQ_MODEL,
-                vision_model=settings.GROQ_VISION_MODEL,
-                priority=priorities.get(ProviderName.GROQ, 1),
-                timeout_seconds=settings.AI_ENHANCEMENT_TIMEOUT,
-                max_retries=settings.AI_ENHANCEMENT_MAX_RETRIES
-            ))
-            logger.info(f"Loaded Groq provider config with priority {priorities.get(ProviderName.GROQ, 1)}")
-        else:
-            logger.warning("Groq API key not configured, skipping Groq provider")
-        
-        # Load DeepSeek config
-        if settings.DEEPSEEK_API_KEY:
-            configs.append(ProviderConfig(
-                name=ProviderName.DEEPSEEK,
-                enabled=True,
-                api_key=settings.DEEPSEEK_API_KEY,
-                base_url=settings.DEEPSEEK_BASE_URL,
-                model=settings.DEEPSEEK_MODEL,
-                vision_model=None,  # DeepSeek doesn't have vision yet
-                priority=priorities.get(ProviderName.DEEPSEEK, 2),
-                timeout_seconds=settings.AI_ENHANCEMENT_TIMEOUT,
-                max_retries=settings.AI_ENHANCEMENT_MAX_RETRIES
-            ))
-            logger.info(f"Loaded DeepSeek provider config with priority {priorities.get(ProviderName.DEEPSEEK, 2)}")
-        else:
-            logger.warning("DeepSeek API key not configured, skipping DeepSeek provider")
-        
-        # Load Gemini config
-        if settings.GEMINI_API_KEY:
-            configs.append(ProviderConfig(
-                name=ProviderName.GEMINI,
-                enabled=True,
-                api_key=settings.GEMINI_API_KEY,
-                base_url=settings.GEMINI_BASE_URL,
-                model=settings.GEMINI_MODEL,
-                vision_model=settings.GEMINI_MODEL,  # Gemini models support vision natively
-                priority=priorities.get(ProviderName.GEMINI, 3),
-                timeout_seconds=settings.AI_ENHANCEMENT_TIMEOUT,
-                max_retries=settings.AI_ENHANCEMENT_MAX_RETRIES
-            ))
-            logger.info(f"Loaded Gemini provider config with priority {priorities.get(ProviderName.GEMINI, 3)}")
-        else:
-            logger.warning("Gemini API key not configured, skipping Gemini provider")
-        
-        # Load Ollama config (always available for local use)
-        configs.append(ProviderConfig(
-            name=ProviderName.OLLAMA,
-            enabled=True,
-            api_key="",  # Ollama doesn't need API key
-            base_url=settings.OLLAMA_BASE_URL,
-            model=settings.OLLAMA_LLM_MODEL,
-            vision_model=settings.OLLAMA_VISION_MODEL,
-            priority=priorities.get(ProviderName.OLLAMA, 4),
-            timeout_seconds=settings.AI_ENHANCEMENT_TIMEOUT,
-            max_retries=settings.AI_ENHANCEMENT_MAX_RETRIES
-        ))
-        logger.info(f"Loaded Ollama provider config with priority {priorities.get(ProviderName.OLLAMA, 4)}")
-        
         # Sort by priority (lower number = higher priority)
         configs.sort(key=lambda x: x.priority)
         
@@ -122,7 +60,7 @@ class AIProviderConfigLoader:
         Parse priority string into dict
         
         Args:
-            priority_string: String like "groq:1,deepseek:2,gemini:3,ollama:4"
+            priority_string: String like "groq:1,deepseek:2,gemini:3"
             
         Returns:
             Dict mapping provider name to priority number
@@ -143,7 +81,6 @@ class AIProviderConfigLoader:
                 ProviderName.GROQ: 1,
                 ProviderName.DEEPSEEK: 2,
                 ProviderName.GEMINI: 3,
-                ProviderName.OLLAMA: 4
             }
         
         return priorities

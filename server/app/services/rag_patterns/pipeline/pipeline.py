@@ -719,6 +719,27 @@ class RAGPipeline:
         self.logger.info("Text query completed")
         return result
 
+    async def aquery_data(
+        self,
+        query: str,
+        mode: str = "hybrid",
+        **kwargs,
+    ) -> Dict[str, Any]:
+        """Retrieve structured KG evidence without generating an LLM answer."""
+        await self._ensure_lightrag_initialized()
+        if not self.lightrag:
+            raise ValueError("LightRAG instance must be provided for queries")
+
+        from lightrag import QueryParam
+
+        query_param = QueryParam(
+            mode=mode,
+            only_need_context=True,
+            stream=False,
+            **kwargs,
+        )
+        return await self.lightrag.aquery_data(query, param=query_param)
+
     async def aquery_with_multimodal(
         self,
         query: str,

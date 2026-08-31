@@ -14,6 +14,7 @@ import asyncio
 import logging
 import time
 from datetime import datetime, timedelta
+from app.utils.time import utc_now
 from typing import List, Optional, Dict, Any
 from uuid import UUID
 
@@ -125,6 +126,7 @@ class MemoriManager:
         extract_triples: bool = True,
         memory_type: str = "memory",
         source_type: str = "manual",
+        defer_enrichment: bool = False,
     ) -> List[int]:
         """
         Thêm facts về một entity cùng với embeddings.
@@ -160,8 +162,10 @@ class MemoriManager:
         internal_id = await self.get_or_create_entity(entity_id)
         
         # Tạo embeddings cho tất cả facts
-        embeddings = await asyncio.to_thread(embed_texts_sync, facts)
-        if len(embeddings) != len(facts):
+        embeddings = [None] * len(facts)
+        if not defer_enrichment:
+            embeddings = await asyncio.to_thread(embed_texts_sync, facts)
+        if not defer_enrichment and len(embeddings) != len(facts):
             logger.warning(f"Số lượng embedding không khớp: {len(embeddings)} vs {len(facts)}")
             # Pad thêm embedding rỗng nếu cần
             while len(embeddings) < len(facts):
@@ -187,7 +191,11 @@ class MemoriManager:
             fact_record = MemoriEntityFact(
                 entity_id=internal_id,
                 content=fact,
-                content_embedding=format_embedding_for_db(embedding),
+                content_embedding=(
+                    format_embedding_for_db(embedding)
+                    if embedding is not None
+                    else None
+                ),
                 conversation_id=conversation_id,
                 memory_type=memory_type,
                 source_type=source_type,
@@ -205,7 +213,7 @@ class MemoriManager:
             )
             
             # Trích xuất triples từ facts mới
-            if extract_triples and new_facts:
+            if extract_triples and new_facts and not defer_enrichment:
                 try:
                     triples = await self._extract_triples_from_facts(new_facts, entity_id)
                     if not triples and memory_type == "study":
@@ -254,7 +262,7 @@ class MemoriManager:
         fact = result.scalar_one_or_none()
         if fact:
             fact.importance_score = min(10.0, fact.importance_score + importance_delta)
-            fact.last_accessed_at = datetime.utcnow()
+            fact.last_accessed_at = utc_now()
     
     # =========================================================================
     # KNOWLEDGE GRAPH (SEMANTIC TRIPLES)
@@ -354,7 +362,7 @@ class MemoriManager:
                     if contradicted:
                         # "Latest wins" - vô hiệu hóa các cạnh bị mâu thuẫn
                         await invalidate_contradicted_edges(
-                            self.session, contradicted, datetime.utcnow()
+                            self.session, contradicted, utc_now()
                         )
                         logger.info(f"Đã vô hiệu hóa {len(contradicted)} triples bị mâu thuẫn")
                 except Exception as e:
@@ -583,11 +591,6 @@ JSON:"""
                 if result and result[0]:
                     response_text = result[0]
                     
-                    # Lưu file debug
-                    with open(f"triple_extraction_response_batch_{i}.txt", "w", encoding="utf-8") as f:
-                        f.write(response_text)
-                    logger.info(f"Đã lưu response LLM vào triple_extraction_response_batch_{i}.txt")
-                    
                     # Parse JSON từ response
                     import json
                     import re
@@ -613,7 +616,7 @@ JSON:"""
                                     
                                     # Convert "now" sang datetime thực tế
                                     if valid_at == "now":
-                                        valid_at = datetime.utcnow()
+                                        valid_at = utc_now()
                                     elif valid_at and valid_at != "null":
                                         try:
                                             valid_at = datetime.fromisoformat(valid_at.replace('Z', '+00:00').replace('T00:00:00+00:00', 'T00:00:00'))
@@ -623,7 +626,7 @@ JSON:"""
                                         valid_at = None
                                         
                                     if invalid_at == "now":
-                                        invalid_at = datetime.utcnow()
+                                        invalid_at = utc_now()
                                     elif invalid_at and invalid_at != "null":
                                         try:
                                             invalid_at = datetime.fromisoformat(invalid_at.replace('Z', '+00:00').replace('T00:00:00+00:00', 'T00:00:00'))
@@ -716,12 +719,12 @@ JSON:"""
         if session_record:
             # Kiểm tra timeout
             timeout = timedelta(minutes=self.config.session_timeout_minutes)
-            if datetime.utcnow() - session_record.last_activity_at > timeout:
+            if utc_now() - session_record.last_activity_at > timeout:
                 # Session hết hạn, tạo mới
                 session_record = None
             else:
                 # Cập nhật activity cuối
-                session_record.last_activity_at = datetime.utcnow()
+                session_record.last_activity_at = utc_now()
                 return session_record.id
         
         # Tạo session mới
@@ -935,7 +938,7 @@ Only include genuinely useful facts, not trivial conversation details."""
             # Cập nhật existing
             existing_pref.preference_value = value
             existing_pref.importance_score = importance
-            existing_pref.updated_at = datetime.utcnow()
+            existing_pref.updated_at = utc_now()
             await self.session.flush()
             logger.info(f"Đã cập nhật preference {key} cho entity {entity_id}")
             return existing_pref.id
@@ -1026,7 +1029,7 @@ Only include genuinely useful facts, not trivial conversation details."""
         if pref:
             pref.preference_value = value
             pref.importance_score = importance
-            pref.updated_at = datetime.utcnow()
+            pref.updated_at = utc_now()
             logger.info(f"Đã cập nhật preference {pref_id}")
     
     async def delete_preference(self, pref_id: int) -> None:
@@ -1085,7 +1088,7 @@ Only include genuinely useful facts, not trivial conversation details."""
             # Cập nhật existing
             existing_attr.attribute_value = value
             existing_attr.importance_score = importance
-            existing_attr.updated_at = datetime.utcnow()
+            existing_attr.updated_at = utc_now()
             await self.session.flush()
             logger.info(f"Đã cập nhật attribute {key} cho entity {entity_id}")
             return existing_attr.id
@@ -1176,7 +1179,7 @@ Only include genuinely useful facts, not trivial conversation details."""
         if attr:
             attr.attribute_value = value
             attr.importance_score = importance
-            attr.updated_at = datetime.utcnow()
+            attr.updated_at = utc_now()
             logger.info(f"Đã cập nhật attribute {attr_id}")
     
     async def delete_attribute(self, attr_id: int) -> None:

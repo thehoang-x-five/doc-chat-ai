@@ -125,12 +125,17 @@ class GeminiProvider(BaseAIProvider):
         # Convert messages to Gemini format
         gemini_messages = self._convert_messages_to_gemini_format(messages)
         
+        generation_config = {
+            "maxOutputTokens": max_tokens or 2048,
+        }
+        # Gemini 3.6 rejects legacy sampling parameters. Keep them only for
+        # older model families that still support explicit temperature.
+        if not model.startswith("gemini-3.6"):
+            generation_config["temperature"] = temperature
+
         payload = {
             "contents": gemini_messages,
-            "generationConfig": {
-                "temperature": temperature,
-                "maxOutputTokens": max_tokens or 2048  # Default to 2048 tokens if not specified
-            }
+            "generationConfig": generation_config,
         }
         
         # Try all keys
@@ -247,6 +252,10 @@ class GeminiProvider(BaseAIProvider):
             image_format = "image/jpeg"
         
         # Gemini multimodal format
+        generation_config = {}
+        if not model.startswith("gemini-3.6"):
+            generation_config["temperature"] = 0.1
+
         payload = {
             "contents": [
                 {
@@ -262,9 +271,7 @@ class GeminiProvider(BaseAIProvider):
                     ]
                 }
             ],
-            "generationConfig": {
-                "temperature": 0.1
-            }
+            "generationConfig": generation_config,
         }
         
         try:

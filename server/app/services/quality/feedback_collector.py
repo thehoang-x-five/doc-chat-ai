@@ -15,6 +15,7 @@ import logging
 import json
 from dataclasses import dataclass, field
 from datetime import datetime
+from app.utils.time import utc_now
 from enum import Enum
 from typing import Any, Dict, List, Optional, Callable
 from uuid import UUID, uuid4
@@ -72,7 +73,7 @@ class FeedbackEntry:
     issue_type: Optional[IssueType] = None
     comment: Optional[str] = None
     edited_response: Optional[str] = None
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=utc_now)
     metadata: Dict[str, Any] = field(default_factory=dict)
     
     def to_dict(self) -> Dict[str, Any]:

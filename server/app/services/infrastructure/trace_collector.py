@@ -19,6 +19,7 @@ import uuid
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
+from app.utils.time import utc_now
 from enum import Enum
 from typing import Any, Dict, List, Optional, Callable
 
@@ -228,7 +229,7 @@ class TraceCollector:
         trace_id = self._generate_id()
         trace = Trace(
             trace_id=trace_id,
-            start_time=datetime.utcnow(),
+            start_time=utc_now(),
             metadata=metadata or {"name": name},
         )
         
@@ -240,7 +241,7 @@ class TraceCollector:
             yield trace
         finally:
             # Complete the trace
-            trace.end_time = datetime.utcnow()
+            trace.end_time = utc_now()
             
             # Export if configured
             if self.export_fn:
@@ -291,7 +292,7 @@ class TraceCollector:
             trace_id=trace.trace_id,
             kind=kind,
             name=name,
-            start_time=datetime.utcnow(),
+            start_time=utc_now(),
             parent_span_id=parent_span_id,
             attributes=attributes or {},
         )
@@ -308,7 +309,7 @@ class TraceCollector:
             raise
         finally:
             # Complete the span
-            span.end_time = datetime.utcnow()
+            span.end_time = utc_now()
             span.latency_ms = (span.end_time - span.start_time).total_seconds() * 1000
             
             if span.status == SpanStatus.UNSET:
@@ -339,7 +340,7 @@ class TraceCollector:
         
         event = SpanEvent(
             name=name,
-            timestamp=datetime.utcnow(),
+            timestamp=utc_now(),
             attributes=attributes or {},
         )
         span.events.append(event)

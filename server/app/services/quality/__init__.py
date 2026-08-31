@@ -1,29 +1,37 @@
-"""Quality & Verification Services - Các dịch vụ chất lượng và xác minh"""
-from app.services.quality.policy_service import PolicyService
-from app.services.quality.grounding_verifier_service import GroundingVerifier
-from app.services.quality.guardrails_service import GuardrailsService
-from app.services.quality.evaluation_service import EvaluationService
-from app.services.quality.result_validator import ResultValidator
-from app.services.quality.feedback_collector import FeedbackCollector
-from app.services.quality.hallucination_checker import HallucinationChecker
-from app.services.quality.fact_checker import FactChecker
-from app.services.quality.safety_checker import SafetyChecker
-from app.services.quality.confidence_scorer import ConfidenceScorer
-from app.services.quality.ragas_evaluator import RagasEvaluator
-from app.services.quality.deepeval_tester import DeepEvalTester
+"""Quality and verification services.
 
-__all__ = [
-    "PolicyService",
-    "GroundingVerifier",
-    "GuardrailsService",
-    "EvaluationService",
-    "ResultValidator",
-    "FeedbackCollector",
-    "HallucinationChecker",
-    "FactChecker",
-    "SafetyChecker",
-    "ConfidenceScorer",
-    "RagasEvaluator",
-    "DeepEvalTester",
-]
+Keep package imports lazy. Importing a lightweight runtime checker must not
+load optional RAGAS/DeepEval stacks or their model-provider dependencies into
+the chat request path.
+"""
+
+from importlib import import_module
+from typing import Any
+
+
+_EXPORTS = {
+    "PolicyService": "app.services.quality.policy_service",
+    "GroundingVerifier": "app.services.quality.grounding_verifier_service",
+    "GuardrailsService": "app.services.quality.guardrails_service",
+    "EvaluationService": "app.services.quality.evaluation_service",
+    "ResultValidator": "app.services.quality.result_validator",
+    "FeedbackCollector": "app.services.quality.feedback_collector",
+    "HallucinationChecker": "app.services.quality.hallucination_checker",
+    "FactChecker": "app.services.quality.fact_checker",
+    "SafetyChecker": "app.services.quality.safety_checker",
+    "ConfidenceScorer": "app.services.quality.confidence_scorer",
+    "RagasEvaluator": "app.services.quality.ragas_evaluator",
+    "DeepEvalTester": "app.services.quality.deepeval_tester",
+}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name: str) -> Any:
+    module_name = _EXPORTS.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(import_module(module_name), name)
+    globals()[name] = value
+    return value
 

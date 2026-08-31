@@ -57,7 +57,7 @@ class RouterConfig:
 
     enable_meta_patterns: bool = True
     enable_metrics: bool = False
-    max_patterns: int = 3
+    max_patterns: int = 2
     confidence_threshold: float = 0.6
     fallback_pattern: str = "adaptive_rag"
 
@@ -174,27 +174,29 @@ class SmartRouter:
             "domain": chars.domain.value,
         }
 
-        for combo_id, combo in ALL_COMBINATIONS.items():
-            if self._matches_meta_pattern(combo, requirements):
-                estimated_latency = combo.estimated_latency_ms
-                estimated_cost = combo.estimated_cost_multiplier
-                confidence = 0.85
-
-                reasoning = (
-                    f"Matched meta-pattern '{combo.name}': {combo.description}. "
-                    f"Use cases: {', '.join(combo.use_cases[:2])}"
-                )
-
-                return RoutingDecision(
-                    selected_patterns=combo.patterns,
-                    execution_strategy=ExecutionStrategy.SEQUENTIAL,
-                    confidence=confidence,
-                    reasoning=reasoning,
-                    estimated_latency_ms=estimated_latency,
-                    estimated_cost=estimated_cost,
-                    is_meta_pattern=True,
-                    meta_pattern_id=combo_id,
-                )
+        matches = [
+            (combo_id, combo)
+            for combo_id, combo in ALL_COMBINATIONS.items()
+            if self._matches_meta_pattern(combo, requirements)
+        ]
+        if matches:
+            # Prefer the most specific contract instead of whichever dictionary
+            # entry happens to be declared first.
+            combo_id, combo = max(matches, key=lambda item: len(item[1].requirements))
+            reasoning = (
+                f"Matched meta-pattern '{combo.name}': {combo.description}. "
+                f"Use cases: {', '.join(combo.use_cases[:2])}"
+            )
+            return RoutingDecision(
+                selected_patterns=combo.patterns[: self.config.max_patterns],
+                execution_strategy=ExecutionStrategy.SEQUENTIAL,
+                confidence=0.85,
+                reasoning=reasoning,
+                estimated_latency_ms=combo.estimated_latency_ms,
+                estimated_cost=combo.estimated_cost_multiplier,
+                is_meta_pattern=True,
+                meta_pattern_id=combo_id,
+            )
 
         return None
 
@@ -245,8 +247,12 @@ class SmartRouter:
             if "coral" not in patterns:
                 patterns.append("coral")
 
-        # Rule 6: Add semantic highlight for token reduction
-        if len(patterns) > 0:
+        # Rule 6: Semantic compression is useful for long/complex contexts, not
+        # as an unconditional tax on every RAG request.
+        if patterns and (
+            chars.requires_cost_optimization
+            or chars.complexity in [QueryComplexity.COMPLEX, QueryComplexity.VERY_COMPLEX]
+        ):
             patterns.append("semantic_highlight")
 
         # Rule 7: Default fallback

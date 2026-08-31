@@ -163,6 +163,7 @@ class HybridRAGService:
         # Extract context from kwargs (passed by StreamManager)
         memory_context = kwargs.pop("memory_context", None)
         conversation_history = kwargs.pop("conversation_history", None)
+        skip_retrieval = bool(kwargs.pop("skip_retrieval", False))
         
         logger.info(
             f"Running Hybrid RAG Streaming "
@@ -176,7 +177,7 @@ class HybridRAGService:
         context_text = ""
         chunks = []
         
-        if retriever:
+        if retriever and not skip_retrieval:
             try:
                 if callable(retriever):
                     chunks = await retriever(question, top_k=5, **kwargs)

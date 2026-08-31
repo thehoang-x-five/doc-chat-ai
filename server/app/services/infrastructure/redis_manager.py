@@ -73,10 +73,12 @@ class RedisManager:
     async def close(cls):
         """Close Redis connection."""
         if cls._client:
-            await cls._client.close()
+            await cls._client.aclose()
             cls._client = None
             cls._connected = False
             logger.info("Redis connection closed")
+        cls._instance = None
+        cls._lock = asyncio.Lock()
     
     @classmethod
     def is_connected(cls) -> bool:

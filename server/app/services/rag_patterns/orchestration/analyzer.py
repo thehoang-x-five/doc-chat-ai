@@ -175,12 +175,14 @@ class QueryAnalyzer:
         "implement", "debug", "error", "exception", "syntax", "compile",
         "python", "java", "javascript", "c++", "rust", "go",
         "api", "library", "framework", "package", "module",
+        "mã nguồn", "hàm", "lớp", "thuật toán", "biến", "lỗi biên dịch",
     }
     
     SCIENTIFIC_KEYWORDS = {
         "research", "study", "paper", "experiment", "hypothesis", "theory",
         "analysis", "data", "results", "conclusion", "methodology",
         "scientific", "academic", "journal", "publication", "citation",
+        "nghiên cứu", "thí nghiệm", "giả thuyết", "phương pháp", "kết luận", "trích dẫn",
     }
     
     MEDICAL_KEYWORDS = {
@@ -213,6 +215,8 @@ class QueryAnalyzer:
         "compare", "analyze", "evaluate", "explain", "describe",
         "why", "how", "what if", "pros and cons", "advantages and disadvantages",
         "step by step", "in detail", "comprehensive", "thorough",
+        "so sánh", "phân tích", "đánh giá", "giải thích", "tại sao", "như thế nào",
+        "từng bước", "chi tiết", "ưu và nhược điểm", "tổng hợp",
     }
     
     # Accuracy indicators
@@ -220,12 +224,14 @@ class QueryAnalyzer:
         "accurate", "precise", "exact", "correct", "verified", "validated",
         "reliable", "trustworthy", "authoritative", "official",
         "research", "scientific", "medical", "legal", "financial",
+        "chính xác", "xác minh", "kiểm chứng", "đáng tin cậy", "nghiên cứu", "khoa học",
     }
     
     # Speed indicators
     SPEED_INDICATORS = {
         "quick", "fast", "rapid", "immediate", "instant", "brief",
         "summary", "overview", "tldr", "short", "concise",
+        "nhanh", "ngắn gọn", "tóm tắt", "tổng quan", "sơ lược",
     }
     
     def __init__(self):
@@ -264,7 +270,7 @@ class QueryAnalyzer:
         requires_speed = self._requires_speed(query)
         requires_cost_optimization = self._requires_cost_optimization(query, length)
         requires_multimodal = self._requires_multimodal(query, context)
-        requires_conversation_context = self._requires_conversation_context(context)
+        requires_conversation_context = self._requires_conversation_context(query, context)
         
         # Calculate confidence
         confidence = self._calculate_confidence(
@@ -276,6 +282,9 @@ class QueryAnalyzer:
             query, domain, complexity, intent, length
         )
         
+        if intent == QueryIntent.CONVERSATIONAL and domain == QueryDomain.GENERAL:
+            domain = QueryDomain.CONVERSATIONAL
+
         return QueryCharacteristics(
             query=query,
             complexity=complexity,
@@ -369,15 +378,15 @@ class QueryAnalyzer:
         query_lower = query.lower()
         
         # Check for intent patterns
-        if any(word in query_lower for word in ["how to", "how do", "steps", "guide", "tutorial"]):
+        if any(word in query_lower for word in ["how to", "how do", "steps", "guide", "tutorial", "cách", "các bước", "hướng dẫn"]):
             return QueryIntent.PROCEDURAL
-        elif any(word in query_lower for word in ["compare", "difference", "versus", "vs", "better"]):
+        elif any(word in query_lower for word in ["compare", "difference", "versus", "vs", "better", "so sánh", "khác nhau", "tốt hơn"]):
             return QueryIntent.COMPARATIVE
-        elif any(word in query_lower for word in ["analyze", "explain", "why", "reason", "cause"]):
+        elif any(word in query_lower for word in ["analyze", "explain", "why", "reason", "cause", "phân tích", "giải thích", "tại sao", "nguyên nhân"]):
             return QueryIntent.ANALYTICAL
-        elif any(word in query_lower for word in ["create", "generate", "write", "design", "build"]):
+        elif any(word in query_lower for word in ["create", "generate", "write", "design", "build", "tạo", "viết", "thiết kế", "xây dựng"]):
             return QueryIntent.CREATIVE
-        elif any(word in query_lower for word in ["chat", "talk", "discuss", "conversation"]):
+        elif any(word in query_lower for word in ["chat", "talk", "discuss", "conversation", "trò chuyện", "trao đổi"]):
             return QueryIntent.CONVERSATIONAL
         else:
             return QueryIntent.FACTUAL
@@ -411,6 +420,7 @@ class QueryAnalyzer:
         multimodal_keywords = {
             "image", "picture", "photo", "diagram", "chart", "graph",
             "video", "visual", "screenshot", "figure", "illustration",
+            "ảnh", "hình", "sơ đồ", "biểu đồ", "bảng", "video", "màn hình",
         }
         
         if any(kw in query_lower for kw in multimodal_keywords):
@@ -422,20 +432,25 @@ class QueryAnalyzer:
         
         return False
     
-    def _requires_conversation_context(self, context: Optional[Dict]) -> bool:
-        """Check if query requires conversation context."""
+    def _requires_conversation_context(self, query: str, context: Optional[Dict]) -> bool:
+        """Return true only when the current query actually depends on prior turns."""
         if not context:
             return False
-        
-        # Check if there's conversation history
-        if context.get("conversation_history"):
-            return True
-        
-        # Check if this is a follow-up query
+
         if context.get("is_followup"):
             return True
-        
-        return False
+
+        history = context.get("conversation_history") or context.get("history") or []
+        if not history:
+            return False
+
+        normalized = re.sub(r"\s+", " ", (query or "").strip().lower())
+        follow_up_patterns = (
+            r"\b(nó|đó|này|kia|phần trên|phần trước|ý trên|ý trước|cái trên|cái trước)\b",
+            r"\b(tiếp theo|nói tiếp|giải thích thêm|còn .* thì sao|vậy thì|thế thì)\b",
+            r"\b(it|that|those|they|them|above|previous|earlier|continue|what about)\b",
+        )
+        return any(re.search(pattern, normalized) for pattern in follow_up_patterns)
     
     def _calculate_confidence(
         self,

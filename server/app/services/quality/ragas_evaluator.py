@@ -9,7 +9,10 @@ This module provides:
 Requires: pip install ragas
 
 """
+import asyncio
+import json
 import logging
+from importlib.util import find_spec
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any
 from enum import Enum
@@ -90,8 +93,8 @@ class RagasEvaluator:
         self,
         metrics: Optional[List[RagasMetric]] = None,
         threshold: float = DEFAULT_THRESHOLD,
-        llm_model: str = "gpt-3.5-turbo",
-        embedding_model: str = "text-embedding-ada-002",
+        llm_model: Optional[str] = None,
+        embedding_model: Optional[str] = None,
     ):
         """
         Initialize Ragas Evaluator.
@@ -113,12 +116,10 @@ class RagasEvaluator:
     
     def _check_ragas_available(self) -> bool:
         """Check if Ragas is available."""
-        try:
-            import ragas
-            return True
-        except ImportError:
+        if find_spec("ragas") is None:
             logger.warning("Ragas not installed. Install with: pip install ragas")
             return False
+        return True
     
     async def evaluate_single(
         self,
@@ -192,26 +193,75 @@ class RagasEvaluator:
         samples: List[RagasSample],
         metrics: List[RagasMetric],
     ) -> RagasResult:
-        """Run actual Ragas evaluation."""
-        from ragas import evaluate
-        from ragas.metrics import faithfulness, answer_relevancy, context_precision, context_recall
-        from datasets import Dataset
-        
-        # Map metric enums to Ragas metric objects
-        metric_map = {
-            RagasMetric.FAITHFULNESS: faithfulness,
-            RagasMetric.ANSWER_RELEVANCY: answer_relevancy,
-            RagasMetric.CONTEXT_PRECISION: context_precision,
-            RagasMetric.CONTEXT_RECALL: context_recall,
+        """Run RAGAS 0.4 collection metrics through application providers."""
+        from pydantic import BaseModel
+        from ragas.embeddings.base import BaseRagasEmbedding
+        from ragas.llms.base import InstructorBaseRagasLLM
+        from ragas.metrics.collections import (
+            AnswerRelevancy,
+            ContextPrecision,
+            ContextRecall,
+            Faithfulness,
+        )
+
+        evaluator_model = self.llm_model
+
+        class ApplicationRagasLLM(InstructorBaseRagasLLM):
+            """Structured RAGAS output backed by the shared provider router."""
+
+            def generate(self, prompt: str, response_model: type[BaseModel]) -> BaseModel:
+                return asyncio.run(self.agenerate(prompt, response_model))
+
+            async def agenerate(
+                self,
+                prompt: str,
+                response_model: type[BaseModel],
+            ) -> BaseModel:
+                from json_repair import loads as repair_json
+                from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+                schema = response_model.model_json_schema()
+                messages = [
+                    {
+                        "role": "system",
+                        "content": (
+                            "Return only one JSON object matching the supplied JSON schema. "
+                            "Do not use Markdown fences or add commentary."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": f"{prompt}\n\nJSON schema:\n{json.dumps(schema, ensure_ascii=False)}",
+                    },
+                ]
+                raw, _, _ = await AIProviderManager().generate_completion(
+                    messages=messages,
+                    model=evaluator_model,
+                    temperature=0.0,
+                    max_tokens=2048,
+                )
+                payload = repair_json(raw)
+                return response_model.model_validate(payload)
+
+        class ApplicationRagasEmbedding(BaseRagasEmbedding):
+            """RAGAS embedding adapter using the application's cached model."""
+
+            def embed_text(self, text: str, **kwargs: Any) -> List[float]:
+                from app.services.core.embedding_service import get_embedding_service
+
+                return get_embedding_service().embed_text_simple(text)
+
+            async def aembed_text(self, text: str, **kwargs: Any) -> List[float]:
+                return await asyncio.to_thread(self.embed_text, text, **kwargs)
+
+        supported_metrics = {
+            RagasMetric.FAITHFULNESS,
+            RagasMetric.ANSWER_RELEVANCY,
+            RagasMetric.CONTEXT_PRECISION,
+            RagasMetric.CONTEXT_RECALL,
         }
-        
-        # Get metric objects
-        ragas_metrics = []
-        for m in metrics:
-            if m in metric_map:
-                ragas_metrics.append(metric_map[m])
-        
-        if not ragas_metrics:
+        requested_metrics = [metric for metric in metrics if metric in supported_metrics]
+        if not requested_metrics:
             logger.warning("No valid Ragas metrics specified")
             return RagasResult(
                 scores={},
@@ -220,29 +270,59 @@ class RagasEvaluator:
                 threshold=self.threshold,
             )
         
-        # Prepare dataset
-        data = {
-            "question": [s.question for s in samples],
-            "answer": [s.answer for s in samples],
-            "contexts": [s.contexts for s in samples],
+        llm = ApplicationRagasLLM()
+        embeddings = ApplicationRagasEmbedding()
+        metric_instances = {
+            RagasMetric.FAITHFULNESS: Faithfulness(llm=llm),
+            RagasMetric.ANSWER_RELEVANCY: AnswerRelevancy(
+                llm=llm,
+                embeddings=embeddings,
+            ),
+            RagasMetric.CONTEXT_PRECISION: ContextPrecision(llm=llm),
+            RagasMetric.CONTEXT_RECALL: ContextRecall(llm=llm),
         }
-        
-        # Add ground truth if all samples have it
-        if all(s.ground_truth for s in samples):
-            data["ground_truth"] = [s.ground_truth for s in samples]
-        
-        dataset = Dataset.from_dict(data)
-        
-        # Run evaluation
-        result = evaluate(dataset, metrics=ragas_metrics)
-        
-        # Extract scores
-        scores = {}
-        for m in metrics:
-            if m.value in result:
-                scores[m.value] = float(result[m.value])
-        
-        # Calculate overall
+
+        totals: Dict[str, List[float]] = {metric.value: [] for metric in requested_metrics}
+        details: List[Dict[str, Any]] = []
+        for sample_index, sample in enumerate(samples):
+            sample_scores: Dict[str, float] = {}
+            for metric in requested_metrics:
+                if metric in {RagasMetric.CONTEXT_PRECISION, RagasMetric.CONTEXT_RECALL}:
+                    if not sample.ground_truth:
+                        continue
+                    result = await metric_instances[metric].ascore(
+                        user_input=sample.question,
+                        reference=sample.ground_truth,
+                        retrieved_contexts=sample.contexts,
+                    )
+                elif metric == RagasMetric.FAITHFULNESS:
+                    result = await metric_instances[metric].ascore(
+                        user_input=sample.question,
+                        response=sample.answer,
+                        retrieved_contexts=sample.contexts,
+                    )
+                else:
+                    result = await metric_instances[metric].ascore(
+                        user_input=sample.question,
+                        response=sample.answer,
+                    )
+                value = float(result)
+                totals[metric.value].append(value)
+                sample_scores[metric.value] = value
+            details.append(
+                {
+                    "sample_idx": sample_index,
+                    "question": sample.question[:100],
+                    "scores": sample_scores,
+                    "engine": "ragas.collections",
+                }
+            )
+
+        scores = {
+            name: sum(values) / len(values)
+            for name, values in totals.items()
+            if values
+        }
         avg_score = sum(scores.values()) / len(scores) if scores else 0.0
         passed = avg_score >= self.threshold
         
@@ -251,10 +331,7 @@ class RagasEvaluator:
             sample_size=len(samples),
             passed=passed,
             threshold=self.threshold,
-            details=[
-                {"sample_idx": i, "question": s.question[:100]}
-                for i, s in enumerate(samples)
-            ],
+            details=details,
         )
     
     def _fallback_evaluation(

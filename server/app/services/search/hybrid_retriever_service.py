@@ -22,6 +22,7 @@ CHIẾN LƯỢC:
 import asyncio
 import logging
 import math
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 from uuid import UUID
@@ -370,6 +371,7 @@ class HybridRetriever:
     
     # RRF constant (standard value)
     RRF_K = 60
+    _background_graph_tasks: Set[asyncio.Task] = set()
     
     def __init__(
         self,
@@ -397,6 +399,7 @@ class HybridRetriever:
         # ADD Query Expander (HyDE)
         self.enable_hyde = enable_hyde if enable_hyde is not None else getattr(settings, 'ENABLE_HYDE', False)
         self.query_expander: Optional[QueryExpander] = None
+        self.diagnostics: Dict[str, object] = {}
         
         # Weights from config
         self.graph_weight = settings.HYBRID_RAG_GRAPH_WEIGHT
@@ -505,26 +508,44 @@ class HybridRetriever:
         # Retrieve more results from each method for better fusion
         retrieval_k = top_k * 3
         
-        # Run retrievals SEQUENTIALLY to avoid "another operation is in progress" error
-        # asyncpg doesn't support concurrent queries on the same connection
+        # Vector and BM25 share this SQLAlchemy session and must stay sequential.
+        # Graph RAG owns a separate connection, so run it concurrently with a
+        # strict budget; a slow graph lookup must never prevent document chunks
+        # from being returned by vector/BM25 retrieval.
         graph_results = []
         vector_results = []
         bm25_results = []
+        graph_task = None
+        self.diagnostics = {
+            "graph": {"status": "disabled" if not use_graph else "pending", "count": 0},
+            "vector": {"status": "disabled" if not use_vector else "pending", "count": 0},
+            "bm25": {"status": "disabled" if not use_bm25 else "pending", "count": 0},
+        }
         
-        # Graph search (uses separate connection via RAGAnything)
         if use_graph:
-            try:
-                graph_results = await self._graph_search(query, workspace_id, retrieval_k)
-            except Exception as e:
-                logger.warning(f"Graph search failed: {e}")
-                graph_results = []
+            graph_started = time.perf_counter()
+            graph_task = asyncio.create_task(
+                self._graph_search(
+                    query,
+                    workspace_id,
+                    retrieval_k,
+                    document_ids=document_ids,
+                    tags=tags,
+                )
+            )
         
         # Vector search
         if use_vector:
+            vector_started = time.perf_counter()
             try:
                 vector_results = await self._vector_search(
                     search_query, workspace_id, retrieval_k, document_ids, tags
                 )
+                self.diagnostics["vector"] = {
+                    "status": "ok",
+                    "count": len(vector_results),
+                    "latency_ms": round((time.perf_counter() - vector_started) * 1000),
+                }
             except Exception as e:
                 logger.warning(f"Vector search failed: {e}")
                 vector_results = []
@@ -533,13 +554,25 @@ class HybridRetriever:
                     await self.session.rollback()
                 except Exception:
                     pass
+                self.diagnostics["vector"] = {
+                    "status": "error",
+                    "count": 0,
+                    "error": str(e)[:240],
+                    "latency_ms": round((time.perf_counter() - vector_started) * 1000),
+                }
         
         # BM25 search
         if use_bm25:
+            bm25_started = time.perf_counter()
             try:
                 bm25_results = await self._bm25_search(
                     query, workspace_id, retrieval_k, document_ids, tags
                 )
+                self.diagnostics["bm25"] = {
+                    "status": "ok",
+                    "count": len(bm25_results),
+                    "latency_ms": round((time.perf_counter() - bm25_started) * 1000),
+                }
             except Exception as e:
                 logger.warning(f"BM25 search failed: {e}")
                 bm25_results = []
@@ -548,6 +581,62 @@ class HybridRetriever:
                     await self.session.rollback()
                 except Exception:
                     pass
+                self.diagnostics["bm25"] = {
+                    "status": "error",
+                    "count": 0,
+                    "error": str(e)[:240],
+                    "latency_ms": round((time.perf_counter() - bm25_started) * 1000),
+                }
+
+        if graph_task is not None:
+            try:
+                graph_elapsed = time.perf_counter() - graph_started
+                graph_budget = float(settings.HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS)
+                remaining_graph_budget = max(0.05, graph_budget - graph_elapsed)
+                graph_results = await asyncio.wait_for(
+                    asyncio.shield(graph_task),
+                    timeout=remaining_graph_budget,
+                )
+                self.diagnostics["graph"] = {
+                    "status": "ok" if graph_results else "empty",
+                    "count": len(graph_results),
+                    "latency_ms": round((time.perf_counter() - graph_started) * 1000),
+                    "workspace_scoped": True,
+                    "canonical_chunks": True,
+                }
+            except asyncio.TimeoutError:
+                logger.warning(
+                    "Graph search exceeded %.1fs; continuing with vector/BM25 evidence",
+                    float(settings.HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS),
+                )
+                graph_results = []
+                self.diagnostics["graph"] = {
+                    "status": "timeout",
+                    "degraded": True,
+                    "count": 0,
+                    "timeout_seconds": float(settings.HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS),
+                    "latency_ms": round((time.perf_counter() - graph_started) * 1000),
+                }
+                # LightRAG persists query caches during its final callback. Do not
+                # cancel it at the response deadline because cancellation can leave
+                # shared storage locks half-released. Let the isolated graph task
+                # finish in the background so later turns benefit from warm caches.
+                self._track_background_graph_task(graph_task)
+            except asyncio.CancelledError:
+                # The outer retrieval deadline can fire before this deadline.
+                # Retain ownership of the shielded task so shutdown can drain it.
+                self._track_background_graph_task(graph_task)
+                raise
+            except Exception as e:
+                logger.warning(f"Graph search failed: {e}")
+                graph_results = []
+                self.diagnostics["graph"] = {
+                    "status": "error",
+                    "degraded": True,
+                    "count": 0,
+                    "error": str(e)[:240],
+                    "latency_ms": round((time.perf_counter() - graph_started) * 1000),
+                }
         
         # Combine results using RRF
         combined = self._reciprocal_rank_fusion(
@@ -562,6 +651,46 @@ class HybridRetriever:
         
         # Return top_k results
         return combined[:top_k]
+
+    @staticmethod
+    def _consume_background_graph_result(task: asyncio.Task) -> None:
+        """Consume a timed-out graph task without leaking task exceptions."""
+        try:
+            result = task.result()
+            logger.info(
+                "Background Graph RAG warmup completed with %d canonical chunks",
+                len(result or []),
+            )
+        except asyncio.CancelledError:
+            logger.info("Background Graph RAG warmup was cancelled during shutdown")
+        except Exception as exc:
+            logger.warning("Background Graph RAG warmup failed: %s", exc)
+
+    @classmethod
+    def _track_background_graph_task(cls, task: asyncio.Task) -> None:
+        """Track detached Graph warmups so shutdown can drain them cleanly."""
+        cls._background_graph_tasks.add(task)
+
+        def consume_and_discard(completed: asyncio.Task) -> None:
+            cls._background_graph_tasks.discard(completed)
+            cls._consume_background_graph_result(completed)
+
+        task.add_done_callback(consume_and_discard)
+
+    @classmethod
+    async def drain_background_graph_tasks(cls, timeout: float = 5.0) -> None:
+        """Wait briefly for Graph warmups, then cancel leftovers on shutdown."""
+        tasks = {task for task in cls._background_graph_tasks if not task.done()}
+        if not tasks:
+            cls._background_graph_tasks.clear()
+            return
+
+        _done, pending = await asyncio.wait(tasks, timeout=max(0.0, timeout))
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        cls._background_graph_tasks.difference_update(tasks)
     
     async def retrieve_intersection(
         self,
@@ -589,10 +718,28 @@ class HybridRetriever:
         candidates = set()
         
         # Run BM25 and Graph in parallel
-        bm25_task = self._bm25_search(query, workspace_id, candidate_k, document_ids, tags)
-        graph_task = self._graph_search(query, workspace_id, candidate_k)
-        
-        bm25_results, graph_results = await asyncio.gather(bm25_task, graph_task)
+        bm25_task = asyncio.create_task(
+            self._bm25_search(query, workspace_id, candidate_k, document_ids, tags)
+        )
+        graph_task = asyncio.create_task(
+            self._graph_search(
+                query,
+                workspace_id,
+                candidate_k,
+                document_ids=document_ids,
+                tags=tags,
+            )
+        )
+
+        bm25_results = await bm25_task
+        try:
+            graph_results = await asyncio.wait_for(
+                asyncio.shield(graph_task),
+                timeout=float(settings.HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS),
+            )
+        except asyncio.TimeoutError:
+            graph_results = []
+            self._track_background_graph_task(graph_task)
         
         # Collect candidate IDs
         for r in bm25_results:
@@ -691,11 +838,12 @@ class HybridRetriever:
                 return results
             
             # Rerank using content
-            reranked = reranker_service.rerank_with_metadata(
-                query=query,
-                items=results,
-                content_getter=lambda r: r.content,
-                top_k=top_k,
+            reranked = await asyncio.to_thread(
+                reranker_service.rerank_with_metadata,
+                query,
+                results,
+                lambda r: r.content,
+                top_k,
             )
             
             # Update scores and return
@@ -716,6 +864,8 @@ class HybridRetriever:
         query: str,
         workspace_id: UUID,
         top_k: int,
+        document_ids: List[UUID] = None,
+        tags: List[str] = None,
     ) -> List[RetrievalResult]:
         """
         Tìm kiếm sử dụng Graph RAG (RAGAnything/LightRAG).
@@ -732,26 +882,33 @@ class HybridRetriever:
             
             service = await RAGService.get_instance()
             
-            # Execute graph query
-            result = await service.graph_query(
+            graph_payload = await service.graph_query_data(
                 question=query,
                 workspace_id=workspace_id,
-                mode="hybrid",  # Use hybrid mode for best results
+                mode="hybrid",
+                top_k=min(top_k, 20),
+                chunk_top_k=min(top_k, 12),
+                max_entity_tokens=3000,
+                max_relation_tokens=4000,
+                max_total_tokens=9000,
+                enable_rerank=False,
             )
-            
-            # Convert string result to RetrievalResult format
-            # Note: Graph RAG returns a string answer, not chunks
-            # We create a synthetic result for fusion
-            if result and result.strip():
-                return [RetrievalResult(
-                    chunk_id=UUID('00000000-0000-0000-0000-000000000000'),  # Synthetic ID
-                    document_id=UUID('00000000-0000-0000-0000-000000000000'),
-                    document_title="Graph RAG Result",
-                    content=result,
-                    score=1.0,  # Top score for graph result
-                )]
-            
-            return []
+            if graph_payload.get("status") != "success":
+                logger.info(
+                    "Graph RAG returned no structured evidence: %s",
+                    graph_payload.get("message") or "unknown",
+                )
+                return []
+
+            from app.services.search.graph_evidence_service import GraphEvidenceResolver
+
+            return await GraphEvidenceResolver.resolve(
+                graph_payload=graph_payload,
+                workspace_id=workspace_id,
+                document_ids=document_ids,
+                tags=tags,
+                limit=top_k,
+            )
             
         except Exception as e:
             logger.warning(f"Graph search error: {e}")

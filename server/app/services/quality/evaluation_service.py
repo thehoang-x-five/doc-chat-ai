@@ -1,31 +1,13 @@
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, field
+from importlib.util import find_spec
 import logging
 from uuid import UUID
 from datetime import datetime
 import random
 
-import pandas as pd
-
-try:
-    from datasets import Dataset
-    DATASETS_AVAILABLE = True
-except ImportError:
-    DATASETS_AVAILABLE = False
-    Dataset = None
-
-# RAGAS imports
-try:
-    from ragas import evaluate
-    from ragas.metrics import (
-        faithfulness,
-        answer_relevancy,
-        context_precision,
-        context_recall,
-    )
-    RAGAS_AVAILABLE = True
-except ImportError:
-    RAGAS_AVAILABLE = False
+DATASETS_AVAILABLE = find_spec("datasets") is not None
+RAGAS_AVAILABLE = find_spec("ragas") is not None
 
 logger = logging.getLogger(__name__)
 
@@ -141,52 +123,49 @@ class EvaluationService:
         
         if not RAGAS_AVAILABLE:
             raise ImportError("ragas package is required for evaluation")
-            
+
         if not test_cases:
             return EvaluationReport(0, 0, 0, 0, {})
-            
-        # Chuẩn bị dữ liệu cho RAGAS
-        data = {
-            "question": [tc.question for tc in test_cases],
-            "answer": [tc.generated_answer for tc in test_cases],
-            "contexts": [tc.retrieved_context for tc in test_cases],
-        }
-        
-        # Thêm ground truth nếu có
-        if any(tc.expected_answer for tc in test_cases):
-            # Thay None bằng empty string để đồng nhất
-            data["ground_truth"] = [tc.expected_answer or "" for tc in test_cases]
-            
-        dataset = Dataset.from_dict(data)
-        
-        # Định nghĩa các metrics cần chạy
+
+        # Keep the public service API while delegating to the RAGAS 0.4
+        # collections adapter. This avoids loading legacy metric singletons.
+        from app.services.quality.ragas_evaluator import (
+            RagasEvaluator,
+            RagasMetric,
+            RagasSample,
+        )
+
         metrics = [
-            faithfulness,
-            answer_relevancy,
-            context_precision,
+            RagasMetric.FAITHFULNESS,
+            RagasMetric.ANSWER_RELEVANCY,
         ]
-        
-        if "ground_truth" in data:
-            metrics.append(context_recall)
-            
-        # Chạy evaluation
-        # Lưu ý: Có thể gọi API đến OpenAI/LLM provider được cấu hình trong RAGAS
-        # Giả định các biến môi trường (OPENAI_API_KEY) đã được set
-        results = evaluate(
-            dataset=dataset,
-            metrics=metrics,
+        if any(test_case.expected_answer for test_case in test_cases):
+            metrics.extend(
+                [RagasMetric.CONTEXT_PRECISION, RagasMetric.CONTEXT_RECALL]
+            )
+
+        result = await RagasEvaluator(metrics=metrics).evaluate_batch(
+            [
+                RagasSample(
+                    question=test_case.question,
+                    answer=test_case.generated_answer,
+                    contexts=test_case.retrieved_context,
+                    ground_truth=test_case.expected_answer,
+                )
+                for test_case in test_cases
+            ]
+        )
+        scores = result.scores
+        overall_score = (
+            sum(scores.values()) / len(scores) if scores else 0.0
         )
         
-        # Trích xuất điểm số
-        scores = results.to_pandas()
-        avg_scores = scores.mean(numeric_only=True)
-        
         return EvaluationReport(
-            faithfulness=avg_scores.get('faithfulness', 0.0),
-            answer_relevancy=avg_scores.get('answer_relevancy', 0.0),
-            context_precision=avg_scores.get('context_precision', 0.0),
-            overall_score=avg_scores.mean(),
-            details=results.to_dict()
+            faithfulness=scores.get("faithfulness", 0.0),
+            answer_relevancy=scores.get("answer_relevancy", 0.0),
+            context_precision=scores.get("context_precision", 0.0),
+            overall_score=overall_score,
+            details={"engine": "ragas.collections", "samples": result.details},
         )
 
     def create_test_case(

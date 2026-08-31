@@ -10,6 +10,7 @@ Requires: pip install deepeval
 
 """
 import logging
+from importlib.util import find_spec
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any
 from enum import Enum
@@ -111,12 +112,10 @@ class DeepEvalTester:
     
     def _check_deepeval_available(self) -> bool:
         """Check if DeepEval is available."""
-        try:
-            import deepeval
-            return True
-        except ImportError:
+        if find_spec("deepeval") is None:
             logger.warning("DeepEval not installed. Install with: pip install deepeval")
             return False
+        return True
     
     async def test_single(
         self,

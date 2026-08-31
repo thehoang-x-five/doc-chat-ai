@@ -23,6 +23,7 @@ import time
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from app.utils.time import utc_now
 from enum import Enum
 from pathlib import Path
 from typing import Dict, List, Optional, Any, Tuple, AsyncGenerator
@@ -378,7 +379,7 @@ class CloudCodeAccount:
     name: Optional[str]
     token: GoogleToken
     quotas: Dict[str, ModelQuota] = field(default_factory=dict)
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=utc_now)
     last_used: Optional[datetime] = None
     total_requests: int = 0
     total_failures: int = 0
@@ -392,7 +393,7 @@ class CloudCodeAccount:
     def is_available(self) -> bool:
         if self.is_disabled or self.is_forbidden:
             return False
-        if self.disabled_until and datetime.utcnow() < self.disabled_until:
+        if self.disabled_until and utc_now() < self.disabled_until:
             return False
         return True
     
@@ -1273,16 +1274,16 @@ class CloudCodeProviderManager:
             # Parse created_at - support both timestamp and ISO string
             created_at_raw = data.get("created_at")
             if created_at_raw is None:
-                created_at = datetime.utcnow()
+                created_at = utc_now()
             elif isinstance(created_at_raw, str):
                 try:
                     created_at = datetime.fromisoformat(created_at_raw.replace("Z", "+00:00"))
                 except ValueError:
-                    created_at = datetime.utcnow()
+                    created_at = utc_now()
             elif isinstance(created_at_raw, (int, float)):
                 created_at = datetime.fromtimestamp(created_at_raw)
             else:
-                created_at = datetime.utcnow()
+                created_at = utc_now()
             
             # Parse last_used - support both timestamp and ISO string
             last_used_raw = data.get("last_used")
@@ -1320,6 +1321,15 @@ class CloudCodeProviderManager:
             quotas = {}
             for name, quota_data in data.get("quotas", {}).items():
                 quotas[name] = ModelQuota.from_dict(quota_data)
+
+            disabled_until = None
+            disabled_until_raw = data.get("disabled_until")
+            if disabled_until_raw:
+                disabled_until = datetime.fromisoformat(
+                    str(disabled_until_raw).replace("Z", "+00:00")
+                )
+                if disabled_until.tzinfo is not None:
+                    disabled_until = disabled_until.replace(tzinfo=None)
             
             return CloudCodeAccount(
                 id=data["id"],
@@ -1327,9 +1337,12 @@ class CloudCodeProviderManager:
                 name=data.get("name"),
                 token=token,
                 quotas=quotas,
-                created_at=datetime.fromisoformat(data.get("created_at", datetime.utcnow().isoformat())),
+                created_at=datetime.fromisoformat(data.get("created_at", utc_now().isoformat())),
                 total_requests=data.get("total_requests", 0),
                 total_failures=data.get("total_failures", 0),
+                is_disabled=bool(data.get("is_disabled", False)),
+                disabled_until=disabled_until,
+                is_forbidden=bool(data.get("is_forbidden", False)),
                 owner_id=data.get("owner_id"),
                 is_default=bool(data.get("is_default", False)),
             )
@@ -1361,12 +1374,47 @@ class CloudCodeProviderManager:
             "owner_id": account.owner_id,
             "is_default": account.is_default,
             "is_disabled": account.is_disabled,
+            "disabled_until": (
+                account.disabled_until.isoformat()
+                if account.disabled_until
+                else None
+            ),
             "is_forbidden": account.is_forbidden,
         }
         
         file_path = self._accounts_dir / f"{account.id}.json"
         with open(file_path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
+
+    @staticmethod
+    def _is_subscription_error(error: Optional[str]) -> bool:
+        normalized = (error or "").lower()
+        return (
+            "subscription_required" in normalized
+            or "subscription required" in normalized
+            or "valid license" in normalized
+        )
+
+    async def _mark_account_unavailable(
+        self,
+        account: CloudCodeAccount,
+        error: Optional[str],
+    ) -> None:
+        """Persist permanent subscription failures or temporary auth cooldowns."""
+        if self._is_subscription_error(error):
+            account.is_forbidden = True
+            account.disabled_until = None
+            logger.warning(
+                "CloudCode account %s has no active subscription; disabling it",
+                account.email,
+            )
+        else:
+            account.disabled_until = utc_now() + timedelta(minutes=5)
+            logger.warning(
+                "CloudCode authentication failed for %s; cooling down for 5 minutes",
+                account.email,
+            )
+        await self._save_account(account)
     
     # =========================================================================
     # QUẢN LÝ TOKEN
@@ -1646,7 +1694,10 @@ class CloudCodeProviderManager:
         logger.info(f"Phát hiện loại request: {request_type}")
         
         # Resolve model với context của request type
-        cc_model = self.resolve_model(model, request_type)
+        # Auto text/code uses MODEL_PRIORITY across every visible account. Vision
+        # keeps its dedicated model route because it requires multimodal support.
+        use_priority_auto = not model and request_type in {"text", "code"}
+        cc_model = None if use_priority_auto else self.resolve_model(model, request_type)
         logger.info(f"Model đã resolve: {cc_model} (yêu cầu: {model})")
         
         last_error = None
@@ -1691,7 +1742,7 @@ class CloudCodeProviderManager:
                 
                 # Cập nhật stats account
                 account.total_requests += 1
-                account.last_used = datetime.utcnow()
+                account.last_used = utc_now()
                 
                 if response.success:
                     response.account_email = account.email
@@ -1724,8 +1775,9 @@ class CloudCodeProviderManager:
                         continue
                 
                 if response.error and ("401" in response.error or "403" in response.error):
-                    logger.warning(f"Lỗi auth trên {account.email}, tạm thời disable...")
-                    account.disabled_until = datetime.utcnow() + timedelta(minutes=5)
+                    await self._mark_account_unavailable(account, response.error)
+                    async with self._lock:
+                        self._last_used_account = None
                     continue
                 
                 # Lỗi không thể retry
@@ -1764,7 +1816,9 @@ class CloudCodeProviderManager:
         request_type = self._detect_request_type(messages)
         
         # Resolve model
-        cc_model = self.resolve_model(model, request_type)
+        # Keep streaming Auto consistent with regular generation.
+        use_priority_auto = not model and request_type in {"text", "code"}
+        cc_model = None if use_priority_auto else self.resolve_model(model, request_type)
         
         # Use exponential backoff
         from app.services.infrastructure.retry_handler import RetryHandler
@@ -1789,7 +1843,7 @@ class CloudCodeProviderManager:
                 
                 # Prepare request body (similar to generate_content)
                 import uuid
-                gemini_contents = self._convert_messages_to_gemini(messages)
+                gemini_contents = self._client._convert_messages_to_gemini(messages)
                 
                 # Cap max_tokens based on Antigravity's empirical limits
                 generation_config = _build_generation_config(
@@ -1883,7 +1937,7 @@ class CloudCodeProviderManager:
                             
                             # Update stats
                             account.total_requests += 1
-                            account.last_used = datetime.utcnow()
+                            account.last_used = utc_now()
                             
                             # Stream processing
                             async for line in response.aiter_lines():
@@ -1893,7 +1947,7 @@ class CloudCodeProviderManager:
                                         break
                                     try:
                                         data = json.loads(data_str)
-                                        text = self._extract_content(data)
+                                        text = self._client._extract_content(data)
                                         if text:
                                             yield text
                                     except json.JSONDecodeError:
@@ -1930,8 +1984,12 @@ class CloudCodeProviderManager:
                          await asyncio.sleep(0.3)
                          continue
                      elif "401" in str(e) or "403" in str(e):
-                         logger.warning(f"Lỗi auth trên {account.email}, tạm thời disable...")
-                         account.disabled_until = datetime.utcnow() + timedelta(minutes=5)
+                         error_detail = str(e)
+                         try:
+                             error_detail = e.response.text or error_detail
+                         except Exception:
+                             pass
+                         await self._mark_account_unavailable(account, error_detail)
                          async with self._lock:
                              self._last_used_account = None
                          continue
@@ -1941,7 +1999,9 @@ class CloudCodeProviderManager:
         
         # If we get here, all retries failed
         logger.error("All stream attempts failed")
-        yield f"[ERROR: Stream failed after {max_retries} attempts]"
+        raise ProviderException(
+            f"Cloud Code stream failed after {max_retries} attempts"
+        )
     
     async def close(self) -> None:
         """Đóng client."""
