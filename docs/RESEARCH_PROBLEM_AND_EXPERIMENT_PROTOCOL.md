@@ -200,30 +200,21 @@ Nếu ablation cho thấy module không cải thiện đáng kể hoặc cost qu
 
 ### RQ2 - Vai trò của Critic
 
-**Câu hỏi:** Critic + bounded re-plan có giảm Hallucination Rate trên câu hỏi có retrieval lỗi, thiếu nguồn hoặc nguồn mâu thuẫn không?
+**Câu hỏi:** Critic + bounded re-plan có giảm Hallucination Rate và tăng Task Completion trên trường hợp retrieval lỗi, thiếu nguồn hoặc nguồn mâu thuẫn đủ để bù latency/token/cost phát sinh không?
 
-- H1: P1 giảm unsupported claims so với P0.
+- H1: P1 giảm unsupported claims và tăng Task Completion so với P0 với overhead nằm trong ngân sách đã khóa.
 - H0: Critic không cải thiện hoặc tạo false rejection quá cao.
 
-### RQ3 - Thực thi nhiệm vụ nhiều bước
+RQ2 đồng thời đo Task Completion trên các trường hợp cần retrieve lại. Tool Selection Accuracy và Plan Success được giữ làm chỉ số chẩn đoán, không tách thành một RQ riêng.
 
-**Câu hỏi:** Coordinator có cải thiện Task Completion và Tool Selection Accuracy trên yêu cầu đa bước không?
-
-- H1: P1 hoàn thành nhiều task hơn B3 và dùng ít tool sai hơn LLM tool-calling không plan.
-- H0: Workflow phức tạp không tốt hơn pipeline/router hiện tại.
-
-### RQ4 - Quyết định học tập
+### RQ3 - Quyết định học tập cá nhân
 
 **Câu hỏi:** Learner-aware Decision Agent có xếp hạng hành động phù hợp hơn rule-only và LLM-only không?
 
 - H1: Decision Agent tăng expert agreement/NDCG@k trên decision cases.
 - H0: Learner state không tạo khác biệt có ý nghĩa.
 
-### RQ5 - Trade-off vận hành
-
-**Câu hỏi:** Mức cải thiện chất lượng đánh đổi bao nhiêu latency, token và cost?
-
-Kết quả phải báo Pareto frontier thay vì chỉ chọn hệ thống có điểm chất lượng cao nhất.
+Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ3. Kết quả phải báo Pareto frontier thay vì tạo thêm RQ chỉ để chọn hệ thống có điểm chất lượng cao nhất.
 
 ---
 
@@ -281,6 +272,7 @@ Kết quả phải báo Pareto frontier thay vì chỉ chọn hệ thống có �
 - Không đưa tài liệu cá nhân hoặc dữ liệu người học thật vào benchmark công khai khi chưa ẩn danh/được phép.
 - EdNet được công bố cho mục đích nghiên cứu phi thương mại; nhóm phải kiểm tra lại điều khoản tại thời điểm tải.
 - Internal benchmark chỉ phát hành phần có quyền chia sẻ; nếu không, phát hành schema/script và hash manifest.
+- Learner data dùng cho nghiên cứu phải có consent/purpose, retention và deletion policy; export/reset dữ liệu sản phẩm không được làm rò dữ liệu benchmark hoặc user/workspace khác.
 
 ---
 
@@ -294,7 +286,8 @@ Kết quả phải báo Pareto frontier thay vì chỉ chọn hệ thống có �
 | B1 | BM25 + LLM | Sparse | Không | Không |
 | B2 | Vector RAG | Dense | Không | Không |
 | B3 | Current Hybrid RAG | BM25 + vector + graph/rerank theo cấu hình | Quality pipeline hiện tại | Không |
-| B4 | Corrective/Self-reflective RAG | Retrieve + correction | Self/corrective check | Không |
+| B4 | Self-RAG hoặc CRAG adaptation | Retrieve + correction | Self/corrective check | Không |
+| B5 | MAIN-RAG reproduction nếu khả thi | Theo cấu hình paper/source code được xác minh | Theo cấu hình paper | Có |
 | P0 | Coordinator + Evidence | Agent chọn retrieval | Không có Critic | Có |
 | P1 | Full Evidence-Critic Multi-Agent | Evidence Agent | Critic + bounded re-plan | Có |
 
@@ -410,12 +403,16 @@ Mỗi run phải lưu:
 
 - `run_id`, timestamp và commit SHA.
 - Dataset/version/split/checksum.
-- Model/provider/version.
-- Full config và prompt template version.
+- Workflow/Agent/tool/policy/retrieval/decision-algorithm version.
+- Model requested và model/provider/account thực tế theo từng step.
+- Full config, prompt template version và immutable hash/snapshot.
+- Seed, container image/environment và budget policy.
 - Retrieved evidence IDs.
 - Agent/tool trace.
 - Raw output, parsed output và metric output.
 - Error/failure taxonomy.
+
+Retry/resume của cùng run phải giữ nguyên provenance snapshot. Khi prompt, model policy, retrieval config hoặc decision algorithm thay đổi, hệ thống tạo run/config version mới thay vì sửa ngược metadata cũ.
 
 ---
 
@@ -592,7 +589,7 @@ Nếu không đạt:
 1. Problem statement và việc chọn T1/T2 làm đóng góp chính đã đủ hẹp chưa?
 2. Có giữ T3 personalized decision trong cùng paper hay tách thành experiment/phần mở rộng?
 3. MultiModalQA + EdNet + internal benchmark có phù hợp, hay cần thay một dataset theo hướng bộ môn?
-4. Bộ baseline B0-B4/P0-P1 đã đủ đại diện từ cũ đến mới chưa?
+4. Bộ baseline B0-B5/P0-P1 đã đủ đại diện từ cũ đến mới chưa?
 5. Metrics chính nên khóa là Faithfulness, Citation F1 và Task Completion hay bổ sung metric bắt buộc khác?
 6. Quy mô annotation nội bộ tối thiểu và yêu cầu chuyên gia đánh giá decision cases là bao nhiêu?
 7. Giảng viên đề xuất venue/workshop nào phù hợp sau khi có pilot result?
@@ -608,4 +605,3 @@ Nếu không đạt:
 - Phân tích trade-off quality-latency-cost và failure taxonomy.
 - Web prototype minh họa Chat, evidence, trace, artifact và quyết định học tập.
 - Manuscript tiếng Anh và repository thực nghiệm có config, seed, manifest và hướng dẫn tái lập.
-

@@ -64,7 +64,21 @@ OCR, ASR, chunking, BM25, vector search, graph search, rerank, quiz và flashcar
 - Router chọn Fast Chat, Standard RAG hoặc Multi-Agent để tránh overhead không cần thiết.
 - Learning decision có evidence, confidence và alternative.
 
-### 1.5. Dataset và metrics
+### 1.5. Ưu điểm và đóng góp kỳ vọng
+
+Nhóm không xem “có nhiều Agent” hoặc “web có nhiều chức năng” là điểm mới. Đóng góp kỳ vọng tập trung vào ba mức sau:
+
+1. **Đóng góp phương pháp:** chuẩn hóa bằng chứng đa phương thức bằng một typed evidence contract có thể định vị tới page/paragraph, bounding box, sheet/cell hoặc timestamp; sau đó Critic kiểm chứng từng claim và chỉ cho phép re-plan trong ngân sách giới hạn.
+2. **Đóng góp thực nghiệm:** đối sánh kiến trúc đề xuất với Direct LLM, BM25, Vector RAG, Hybrid RAG, Self-RAG/CRAG và MAIN-RAG trên cùng dữ liệu, generator model, context limit và token budget. Điều này giúp xác định Multi-Agent cải thiện chất lượng thật hay chỉ làm tăng độ phức tạp và chi phí.
+3. **Đóng góp ứng dụng:** triển khai kiến trúc trong một hệ thống học tập đa nguồn có citation theo vị trí, persistent trace và Complexity Router; yêu cầu đơn giản vẫn đi Fast Chat/Standard RAG, chỉ yêu cầu phức tạp mới khởi chạy Multi-Agent.
+
+So với Self-RAG, nhóm không yêu cầu huấn luyện foundation model bằng reflection token; so với CRAG, hệ thống ưu tiên corpus học liệu riêng và nguồn được policy cho phép; so với MAIN-RAG, hệ thống không dừng ở lọc tài liệu mà còn kiểm chứng claim sau sinh và bounded re-plan; so với MultiModalQA, nhóm bổ sung audio/video timestamp, persistent trace và benchmark học liệu tiếng Việt.
+
+Trọng tâm bảo vệ là **Typed Multimodal Evidence + Critic + bounded re-plan** và kết quả `P1` so với Hybrid RAG mạnh `B3`. Complexity Router là đóng góp về hiệu quả triển khai. LearningDecisionAgent là nhánh mở rộng, không dùng để làm loãng đóng góp chính.
+
+Các nội dung trên hiện là **đóng góp đề xuất**, chỉ được khẳng định sau khi hoàn thành tổng quan 15 paper, chạy baseline và ablation. Nhóm không tuyên bố là hệ thống đầu tiên hoặc loại bỏ hoàn toàn hallucination trước khi có bằng chứng thực nghiệm.
+
+### 1.6. Dataset và metrics
 
 Thực nghiệm được tách thành hai nhánh; các baseline **trong cùng một nhánh** dùng cùng dataset/split và cấu hình kiểm soát.
 
@@ -85,7 +99,7 @@ Metrics chính: weak-concept prediction AUC/F1, NDCG@k của hành động đề
 
 Cơ sở lựa chọn metrics dựa trên các nghiên cứu đánh giá RAG như [RAGAS](https://aclanthology.org/2024.eacl-demo.16/) và [RAGTruth](https://aclanthology.org/2024.acl-long.585/), cùng protocol knowledge tracing trên [EdNet](https://arxiv.org/abs/1912.03072); công thức và cách tính chi tiết được khóa trước khi chạy test chính thức.
 
-### 1.6. Baseline và protocol đối sánh
+### 1.7. Baseline và protocol đối sánh
 
 #### Nhánh A
 

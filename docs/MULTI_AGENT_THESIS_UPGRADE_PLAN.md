@@ -12,6 +12,19 @@
 
 `doc-chat-ai` là source of truth. Không phát triển hai codebase song song. `DuanCNTT` chỉ nhận bản đồng bộ theo milestone đã kiểm thử, tài liệu báo cáo, sơ đồ và release phục vụ nộp bài.
 
+### 1.1. Trạng thái và thứ tự source of truth
+
+Tài liệu này mô tả **kiến trúc đích**, không khẳng định các Agent đã được triển khai. Thứ tự ưu tiên khi có mâu thuẫn:
+
+1. Code, migration và test đang chạy: trạng thái hiện tại của sản phẩm.
+2. `WEEK_04_RESEARCH_PROGRESS_REPORT.md`: phạm vi ngắn gọn đã trình giảng viên.
+3. `RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md`: câu hỏi nghiên cứu, dữ liệu, baseline và giao thức thực nghiệm.
+4. `research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx`: danh mục paper, dataset và mô hình đối sánh.
+5. Tài liệu này: lộ trình kiến trúc và triển khai sau khi vượt Research Gate.
+6. `MULTI_AGENT_TWO_PERSON_WORK_BREAKDOWN.md`: phân công thực thi cho hai thành viên.
+
+**Research Gate:** trước khi thay đổi lớn `ChatPipeline`, tạo Agent runtime hoặc migration trace, nhóm phải được giảng viên thống nhất bài toán, ba RQ, nhánh thực nghiệm chính, dataset, baseline và metrics. Trong thời gian chờ duyệt chỉ làm paper review, kiểm tra license/dataset, evaluation harness, lưu baseline hiện tại và thiết kế contract không xâm lấn.
+
 ---
 
 ## 2. Mục tiêu tổng quát
@@ -226,6 +239,8 @@ Ví dụ:
 - Tool nhận `ExecutionContext` từ backend, không nhận user/workspace tùy ý từ LLM.
 - Tool khai báo read-only, write, destructive, expensive hoặc external.
 - Tool write/destructive cần idempotency key và policy check.
+- Idempotency key được backend suy ra từ `run_id`, `step_key`, tool version và normalized input hash; database có unique constraint tương ứng.
+- Worker chỉ được gọi tool sau khi sở hữu step lease hợp lệ; mất lease phải dừng ghi kết quả.
 - Input/output log phải redacted PII và secret.
 - Kết quả trả cùng `Evidence[]`, error code, latency và retryability.
 
@@ -254,6 +269,8 @@ class ExecutionContext(BaseModel):
 ```python
 class WorkflowState(TypedDict):
     run_id: str
+    workflow_version: str
+    state_version: int
     goal: str
     route: str
     status: str
@@ -271,6 +288,8 @@ class WorkflowState(TypedDict):
     replan_count: int
     budget: RunBudget
 ```
+
+`workflow_version` là phiên bản định nghĩa workflow dùng để tái lập run. `state_version` là số nguyên optimistic-lock tăng đơn điệu khi checkpoint; không dùng chung một trường cho hai mục đích. Lease/worker ownership là trạng thái vận hành trong database, không phải dữ liệu do Agent hoặc LLM tự sửa.
 
 ### 8.3. Agent và Tool contract
 
@@ -299,6 +318,29 @@ class ToolResult(BaseModel):
     retryable: bool
     latency_ms: int
 ```
+
+### 8.4. RunProvenance bất biến
+
+Mỗi run chụp một provenance snapshot tại thời điểm bắt đầu; retry/resume của cùng run không được tự đổi cấu hình:
+
+```python
+class RunProvenance(BaseModel):
+    workflow_version: str
+    agent_versions: dict[str, str]
+    prompt_versions: dict[str, str]
+    prompt_hashes: dict[str, str]
+    tool_versions: dict[str, str]
+    policy_version: str
+    model_requested: str | None
+    model_used: dict[str, str]
+    retrieval_config_version: str
+    retrieval_config_hash: str
+    decision_algorithm_version: str | None
+    dataset_version: str | None
+    code_commit_sha: str
+```
+
+Tên version phải đi cùng hash hoặc immutable snapshot của prompt/config/policy. Không được ghi đè provenance cũ khi triển khai version mới; run mới tạo snapshot mới.
 
 ---
 
@@ -355,7 +397,34 @@ Quy tắc:
 
 `learner_mastery` lưu `mastery_score`, `confidence`, `last_observed_at`, `forgetting_risk`, `evidence_count` và version thuật toán.
 
-### 10.3. Decision output
+### 10.3. Decision Engine phân lớp
+
+`LearningDecisionAgent` điều phối mục tiêu và evidence nhưng không giao toàn bộ quyết định cho LLM:
+
+```text
+LearningDecisionAgent
+        |
+        v
+Decision Engine
+  |- Mastery Estimator
+  |- Forgetting/Risk Model
+  |- Candidate Generator
+  |- Constraint Solver
+  `- Action Ranker
+        |
+        v
+Selected Action + confidence + alternatives
+        |
+        v
+LLM Explanation -> Critic Verification
+```
+
+- Mastery/risk chỉ cập nhật từ structured observations bằng thuật toán versioned và kiểm thử được.
+- Constraint Solver áp dụng deadline, thời gian học, prerequisite, mode/workspace policy và giới hạn nội dung.
+- LLM chỉ sinh candidate có schema hoặc viết giải thích; không tự đặt `mastery_score` và không được âm thầm thay action đã xếp hạng.
+- Muốn đổi action phải quay lại Decision Engine, tạo decision version mới và lưu trace/evidence.
+
+### 10.4. Decision output
 
 Mỗi quyết định có hành động được chọn, lý do tóm tắt, evidence IDs, confidence, lợi ích dự kiến, thời lượng, lựa chọn thay thế và điều kiện xác nhận.
 
@@ -369,15 +438,15 @@ Giai đoạn đầu dùng scoring minh bạch kết hợp rule + LLM explanation
 
 #### `agent_runs`
 
-`id`, workspace/user, conversation/message links, goal, route, status, state/plan/budget/model policy JSON, trace ID, timestamps và error code.
+`id`, workspace/user, conversation/message links, goal, route, status, `workflow_version`, `state_version`, state/plan/budget JSON, immutable provenance snapshot, trace ID, timestamps và error code.
 
 #### `agent_steps`
 
-Run, sequence, agent, objective, status, input/output summary, confidence, retry, timestamps và error.
+Run, stable `step_key`, sequence, agent, objective, status, attempt, input/output summary, confidence, retry, `lease_owner`, `lease_token`, `lease_expires_at`, `heartbeat_at`, timestamps và error.
 
 #### `agent_tool_calls`
 
-Run/step, tool name/version/risk, redacted input, output summary, status, latency, usage/cost, idempotency key và timestamps.
+Run/step, tool name/version/risk, normalized input hash, redacted input, output summary, status, latency, usage/cost, idempotency key và timestamps. Unique constraint chặn cùng logical tool call thực thi hai lần.
 
 #### `agent_evidence`
 
@@ -391,16 +460,45 @@ Decision type, options, selected option, rationale summary, confidence, evidence
 
 Run/decision, requested action, status, requested/resolved time, resolver và comment.
 
-### 11.2. Mở rộng bảng hiện tại
+#### `workflow_outbox`
+
+`event_id`, aggregate type/ID, run/step, event type, sequence, payload redacted, status, attempts, `available_at`, `published_at`, timestamps và last error.
+
+### 11.2. Distributed execution ownership
+
+- Worker acquire step bằng atomic compare-and-swap; chỉ một lease hợp lệ được thực thi cùng `step_key`.
+- Heartbeat gia hạn lease cho bước dài. Worker mất lease không được finalize step hoặc tạo artifact/decision.
+- Checkpoint cập nhật bằng `WHERE state_version = expected`; conflict phải reload state và re-evaluate, không ghi đè last-write-wins.
+- Retry tạo attempt mới nhưng giữ cùng logical step/idempotency key khi side effect không được lặp.
+- Lease hết hạn được recovery worker thu hồi; mọi thay đổi ownership phải có audit event.
+
+### 11.3. Transactional Outbox
+
+Trong cùng một database transaction, workflow vừa cập nhật Run/Step/Artifact/Decision vừa ghi `workflow_outbox`. Chỉ sau commit, Outbox Dispatcher mới phát event sang SSE broker, Celery hoặc Notification:
+
+```text
+BEGIN
+  update workflow state
+  insert outbox event
+COMMIT
+        |
+        v
+Outbox Dispatcher -> SSE / Celery / Notification
+```
+
+Delivery contract là **at-least-once**, không tuyên bố exactly-once. Dispatcher retry có backoff/dead-letter; mọi consumer deduplicate bằng `event_id`, FE còn kiểm tra `run_id + sequence`. Event không được publish trực tiếp trước khi transaction state commit.
+
+### 11.4. Mở rộng bảng hiện tại
 
 - `messages.message_metadata`: thêm `agent_run_id`, `artifact_ids`, `route`, `decision_id`.
 - `study_artifacts`: thêm nullable `agent_run_id`, `origin_message_id`, `status` nếu chưa có.
 - Quiz/flashcard metadata: thêm `agent_run_id`, concept IDs và evidence links.
 
-### 11.3. Yêu cầu migration
+### 11.5. Yêu cầu migration
 
 - Alembic migration backward compatible; cột mới nullable ban đầu.
 - Index theo workspace/user/status/time.
+- Index lease expiry/outbox status/available time; unique constraint cho logical step và idempotency key.
 - Không lưu raw chain-of-thought.
 - Có retention policy cho trace payload lớn.
 
@@ -431,6 +529,8 @@ Giữ `progress`, `token`, `citations`, `metadata`, `saved`, `done`, `error`; b�
 
 FE phải bỏ qua event chưa biết để forward compatible.
 
+Mọi event dùng envelope versioned gồm `event_id`, `schema_version`, `run_id`, `sequence`, `event_type`, `occurred_at` và `payload`. FE deduplicate bằng `event_id`, chỉ áp dụng sequence mới hơn và có thể reconnect bằng `Last-Event-ID`/cursor để đọc lại event đã commit.
+
 ### 12.3. Agent Run API
 
 - `GET /api/v1/agent-runs/{run_id}`
@@ -441,6 +541,13 @@ FE phải bỏ qua event chưa biết để forward compatible.
 - `POST /api/v1/agent-runs/{run_id}/approvals/{approval_id}`
 
 Interactive run ngắn dùng SSE. Run tạo nhiều artifact/media hoặc phân tích lớn chuyển sang Celery, trả `run_id` ngay và không mất trạng thái khi chuyển page/reload.
+
+### 12.4. Quy tắc phát event
+
+- API/workflow không dual-write database và broker; domain event luôn đi qua transactional outbox.
+- `run_completed` chỉ được phát từ state đã commit `completed`.
+- Celery task tiếp theo chỉ được enqueue từ outbox event hoặc scheduler đọc state đã commit.
+- Notification/SSE lỗi không rollback state đã commit; dispatcher tiếp tục retry và UI có thể phục hồi từ Agent Run API.
 
 ---
 
@@ -501,9 +608,18 @@ server/app/services/agentic/
   workflow_engine.py
   persistence.py
   event_bus.py
+  outbox.py
+  concurrency.py
+  provenance.py
   budget.py
   policies.py
   tool_registry.py
+  decision_engine/
+    mastery_estimator.py
+    forgetting_model.py
+    candidate_generator.py
+    constraint_solver.py
+    action_ranker.py
   agents/
     coordinator_agent.py
     evidence_agent.py
@@ -541,23 +657,47 @@ Framework orchestration nằm sau contract nội bộ. Có thể dùng LangGraph
 - Auto: router chọn mạnh đến yếu và xoay provider/account theo quota.
 - Metadata tách `model_requested`, `model_used`, `agent_model`, `tool_model`.
 
-### 16.2. Budget mặc định đề xuất
+### 16.2. Versioning và reproducibility
+
+- Version bắt buộc: workflow, Agent, prompt, tool, policy, model/provider, retrieval config và decision algorithm.
+- Experiment run bổ sung dataset/split/annotation version, seed, environment/container image và commit SHA.
+- Auto routing lưu cả policy snapshot lẫn model/provider/account thực tế đã dùng cho từng step.
+- Thay prompt/config phải tạo version mới; không sửa nội dung phía sau cùng một version string.
+- Export run phải đủ provenance để tái dựng input, route, evidence, decision và metric, ngoại trừ secret/PII đã redacted.
+
+### 16.3. Budget mặc định đề xuất
 
 - Tối đa 12 Agent steps, 2 re-plan, 20 tool calls.
 - Tối đa 2 retry cho tool retryable.
 - Interactive deadline khoảng 120 giây; tác vụ dài chạy background.
 - Token/cost budget cấu hình theo workspace.
 
-### 16.3. Tối ưu
+### 16.4. Tối ưu
 
 - Chạy song song retrieval độc lập.
 - Cache tool read-only theo workspace/mode/source version; không cache raw PII.
 - Dùng model nhỏ cho routing, model mạnh cho decision/verification khi cần.
 - Không gọi Critic LLM cho greeting hoặc metadata tool đơn giản.
 
+### 16.5. Service Level Objectives
+
+Các ngưỡng dưới đây là **SLO v0 đề xuất**, phải đo baseline rồi khóa trước release; không dùng như kết quả đã đạt:
+
+| Luồng/chỉ số | SLO v0 |
+|---|---:|
+| Fast Chat P95 time-to-first-token | `< 5 giây` |
+| Standard RAG P95 time-to-first-token | `< 8 giây` |
+| Multi-Agent interactive P95 hoàn tất | `< 60 giây`; quá ngưỡng chuyển background |
+| Run recovery sau worker crash/lease expiry | `> 99%` |
+| Duplicate message/artifact/decision | `< 0,1%` |
+| Citation locator integrity trên nguồn hỗ trợ | `> 95%` |
+| Outbox event P95 delivery lag | `< 2 giây` trong điều kiện bình thường |
+
+SLO được theo dõi theo route, modality, provider và workspace tier. Error budget vi phạm phải dẫn tới giảm concurrency, chuyển background hoặc tạm tắt module đắt tiền; không che lỗi bằng fallback âm thầm.
+
 ---
 
-## 17. Security, policy và human-in-the-loop
+## 17. Security, Data Governance và human-in-the-loop
 
 - Mọi tool scope theo `ExecutionContext` do backend tạo; Agent không sửa user/workspace.
 - Document content là untrusted input; chống prompt injection từ nguồn.
@@ -567,6 +707,17 @@ Framework orchestration nằm sau contract nội bộ. Có thể dùng LangGraph
 - Hành động xóa, ghi hàng loạt, tốn quota lớn hoặc đổi kế hoạch dài hạn cần approval.
 - Log/trace redacted API key, token, PII và dữ liệu nhạy cảm.
 - Cancel propagation từ FE đến Agent và Celery task.
+
+### 17.1. Data Governance
+
+- Thu thập learner profile, memory và assessment theo consent/purpose rõ ràng; preference không tự biến thành evidence năng lực.
+- Định nghĩa retention riêng cho message, trace, evidence, media, learner observation và recommendation.
+- Người dùng có thể export dữ liệu, reset learner profile/memory và yêu cầu xóa dữ liệu theo workspace policy.
+- Xóa phải lan truyền có kiểm soát qua PostgreSQL, pgvector, Neo4j, Redis, MinIO và index/cache dẫn xuất; audit kết quả xóa và chính sách backup.
+- Mỗi observation/decision lưu provenance về nguồn, actor, thuật toán và consent scope.
+- Không trộn dữ liệu giữa user/workspace; dữ liệu dùng cho benchmark phải ẩn danh và có quyền sử dụng.
+- UI công khai provider cloud nào nhận loại dữ liệu nào; dữ liệu nhạy cảm bị redacted hoặc buộc chạy provider/local policy phù hợp.
+- Reset learner profile không xóa tài liệu gốc ngoài ý muốn; export không bao gồm secret, internal chain-of-thought hoặc dữ liệu user khác.
 
 ---
 
@@ -579,15 +730,20 @@ Framework orchestration nằm sau contract nội bộ. Có thể dùng LangGraph
 - Token/cost theo run/agent/tool/model.
 - Evidence coverage/citation accuracy.
 - Re-plan/approval rate và learning outcome.
+- Lease acquisition/conflict/expiry, duplicate-side-effect rate và recovery success.
+- Outbox backlog, delivery lag, retry/dead-letter và SSE reconnect gap.
+- SLO attainment/error budget theo fast/RAG/multi-agent route.
 
 ### 18.2. Error taxonomy
 
-`POLICY_DENIED`, `INSUFFICIENT_EVIDENCE`, `TOOL_TIMEOUT`, `TOOL_UNAVAILABLE`, `MODEL_QUOTA_EXCEEDED`, `AGENT_BUDGET_EXCEEDED`, `APPROVAL_REQUIRED`, `WORKFLOW_CANCELLED`, `VERIFICATION_FAILED`, `PERSISTENCE_FAILED`.
+`POLICY_DENIED`, `INSUFFICIENT_EVIDENCE`, `TOOL_TIMEOUT`, `TOOL_UNAVAILABLE`, `MODEL_QUOTA_EXCEEDED`, `AGENT_BUDGET_EXCEEDED`, `APPROVAL_REQUIRED`, `WORKFLOW_CANCELLED`, `VERIFICATION_FAILED`, `PERSISTENCE_FAILED`, `STATE_VERSION_CONFLICT`, `STEP_LEASE_LOST`, `OUTBOX_DELIVERY_FAILED`, `DATA_GOVERNANCE_DENIED`.
 
 ### 18.3. Recovery
 
 - Retry bước lỗi khi idempotent; resume từ state đã lưu.
 - Không tạo trùng message/artifact khi retry.
+- Worker crash được phục hồi sau lease expiry; stale worker không được finalize step.
+- Outbox dispatcher replay event chưa publish; consumer deduplicate event đã nhận.
 - Có thể đề nghị fallback Standard RAG; không fallback âm thầm khi user chọn model cụ thể.
 
 ---
@@ -598,6 +754,8 @@ Framework orchestration nằm sau contract nội bộ. Có thể dùng LangGraph
 
 - Router fast/rag/multi-agent và mode policy.
 - Agent/Tool contract, budget, retry, cancel, idempotency.
+- Optimistic-lock conflict, lease acquire/renew/expire/takeover và stale-worker rejection.
+- Provenance snapshot bất biến và Decision Engine deterministic scoring/constraint.
 - Evidence normalization cho page/timestamp/bbox/sheet.
 - Learner mastery update và action ranking.
 
@@ -610,6 +768,8 @@ Framework orchestration nằm sau contract nội bộ. Có thể dùng LangGraph
 - Approval pause/resume và reload phục hồi Agent Run.
 - Workspace isolation.
 - SSE order/backward compatibility và message/artifact links.
+- Transaction commit + outbox atomicity; dispatcher replay/dead-letter và consumer dedup.
+- Data export/reset/deletion propagation, consent/workspace isolation.
 
 ### 19.3. End-to-end scenarios
 
@@ -623,6 +783,10 @@ Framework orchestration nằm sau contract nội bộ. Có thể dùng LangGraph
 8. Critic phát hiện citation sai và retrieval lại.
 9. Cancel giữa run.
 10. Đổi conversation/reload vẫn thấy tiến độ.
+11. Hai worker nhận cùng step nhưng chỉ một worker có lease và side effect.
+12. DB commit thành công nhưng broker lỗi; event được outbox phát lại và UI phục hồi đúng.
+13. Cùng provenance/config tái chạy được experiment; đổi prompt version tạo run mới.
+14. Reset learner profile xóa dữ liệu dẫn xuất đúng scope nhưng giữ tài liệu gốc.
 
 ---
 
@@ -630,48 +794,69 @@ Framework orchestration nằm sau contract nội bộ. Có thể dùng LangGraph
 
 ### 20.1. Research questions
 
-- **RQ1:** Multi-Agent có tăng Task Completion Rate cho yêu cầu nhiều bước so với RAG thường không?
-- **RQ2:** Evidence Agent + Critic có giảm Hallucination Rate và tăng Citation Accuracy không?
-- **RQ3:** Learning Decision Agent có đưa ra quyết định phù hợp hơn rule-only hoặc LLM-only không?
-- **RQ4:** Chất lượng cải thiện đánh đổi bao nhiêu latency, token và chi phí?
+- **RQ1:** Evidence-Critic Multi-Agent RAG có tăng Faithfulness và Citation F1 so với Hybrid RAG hiện tại trên cùng dữ liệu đa phương thức không?
+- **RQ2:** Critic verification kết hợp bounded re-plan có giảm Hallucination Rate và tăng Task Completion Rate đủ để bù chi phí latency/token phát sinh không?
+- **RQ3:** LearningDecisionAgent có xếp hạng hành động học tập phù hợp hơn rule-based, LLM-only và Hybrid + learner context không?
+
+RQ1-RQ2 là đóng góp nghiên cứu chính. RQ3 là nhánh mở rộng, chỉ triển khai sau khi nhánh chính có baseline và vertical slice ổn định.
 
 ### 20.2. Baselines và ablation
 
-1. LLM-only.
-2. Standard RAG hiện tại.
-3. Multi-Agent không Critic.
-4. Multi-Agent đầy đủ.
+**Nhánh A - Multimodal QA và kiểm chứng bằng chứng:**
+
+1. `B0`: Direct LLM, không retrieval.
+2. `B1`: BM25/DrQA-style retrieval + reader/generator.
+3. `B2`: Vector RAG cơ bản.
+4. `B3`: Hybrid RAG hiện tại của TheDocAI.
+5. `B4`: Self-RAG hoặc CRAG adaptation trên cùng retrieval corpus.
+6. `B5`: MAIN-RAG reproduction nếu code, dataset và tài nguyên cho phép; nếu không phải ghi rõ là đối chiếu tham khảo, không giả lập kết quả.
+7. `P0`: Coordinator + Evidence, không Critic.
+8. `P1`: Evidence-Critic Multi-Agent RAG đầy đủ, có bounded re-plan.
+
+**Nhánh B - Ra quyết định học tập cá nhân:**
+
+1. `D0`: Rule-based recommendation.
+2. `D1`: LLM-only recommendation.
+3. `D2`: Hybrid RAG + learner context, chưa có DecisionAgent.
+4. `P2`: LearningDecisionAgent có evidence, confidence và alternative.
+
+Ablation tối thiểu: bỏ graph retrieval, bỏ Critic, bỏ re-plan và bỏ learner profile. Mọi biến thể phải dùng cùng split, corpus snapshot, model policy và ngân sách truy vấn.
 
 ### 20.3. Metrics
 
-Faithfulness, Answer Relevance, Context Precision/Recall, Citation Accuracy, Hallucination Rate, Task Completion Rate, Tool Selection Accuracy, Plan Success Rate, Decision Accuracy/Expert Agreement, Re-plan Rate, latency, token và cost; nếu đủ thời gian thêm learning gain và plan completion.
+**Nhánh A:** Answer F1/EM khi dataset hỗ trợ, Faithfulness, Answer Relevance, Context Precision/Recall, Citation Precision/Recall/F1, Hallucination Rate, Task Completion Rate, latency, token và cost.
+
+**Nhánh B:** weak-concept detection AUC/F1, recommendation NDCG@k, Expert Agreement, confidence calibration, plan completion và learning gain nếu đủ thời gian theo dõi.
+
+Metrics phải có script tính lặp lại được; đánh giá LLM-as-judge chỉ là tín hiệu bổ sung, phải lưu prompt, model, seed/config và kiểm tra một mẫu bằng người chấm.
 
 ### 20.4. Dataset
 
-- Bộ học liệu nội bộ có ground truth page/timestamp.
-- Bộ câu hỏi đa bước do nhóm xây dựng và được review.
-- Khảo sát MultiModalQA, DocVQA, RAGTruth và EdNet; kiểm tra license trước khi dùng.
-- Tách development/test; không chỉnh prompt trực tiếp trên test set.
+- **Nhánh A chính:** MultiModalQA và bộ TheDocAI Multimodal Learning Benchmark do nhóm xây dựng, có câu hỏi, đáp án, modality, source ID, page/timestamp và evidence span.
+- **Critic phụ trợ:** RAGTruth để khảo sát/phân tích hallucination; không tự động xem là dataset QA chính.
+- **Dataset dự phòng theo modality:** DocVQA nếu cần đánh giá riêng ảnh/tài liệu scan.
+- **Nhánh B:** EdNet kết hợp bộ tình huống quyết định học tập do nhóm xây dựng và được giảng viên/người có chuyên môn review.
+- Mỗi dataset phải có manifest về phiên bản, license, checksum, split và preprocessing. Tách development/test; không chỉnh prompt hoặc threshold trực tiếp trên test set.
 
 ### 20.5. Báo cáo kết quả
 
-Báo mean/median/std/confidence interval khi phù hợp, failure cases và ablation cho graph, critic, learner profile và re-plan.
+Báo cùng một bảng cho toàn bộ baseline/đề xuất trên cùng split; nêu mean/median/std và confidence interval khi phù hợp. Lưu raw predictions, citations, trace, config và commit SHA. Phân tích failure cases theo modality, retrieval, citation, Critic, re-plan và learner decision; không chỉ báo một điểm tổng hợp.
 
 ---
 
 ## 21. Roadmap triển khai 16 tuần
 
-### Giai đoạn 0 - Baseline và contract (Tuần 1-2)
+### Giai đoạn 0 - Research Gate và baseline tái lập (Tuần 1-2)
 
-Chạy test hiện tại, lưu baseline latency/quality, chốt Agent/Tool boundary, state/evidence/event và vẽ architecture/sequence/ERD.
+Chốt với giảng viên bài toán, RQ1-RQ3, Nhánh A chính/Nhánh B mở rộng, dataset, baseline và metrics. Xác minh tối thiểu 15 paper đọc sâu, license/dataset; tạo manifest, evaluation schema và runner; lưu baseline regression hiện tại rồi chạy pilot `B0-B3` trên một split nhỏ cố định.
 
-**Exit:** contract được review; chưa code Agent khi schema chưa ổn.
+**Exit:** có biên bản phạm vi được duyệt, dataset manifest, metric scripts, raw pilot outputs, config và commit SHA. Chưa code Agent runtime/migration nếu chưa đạt cổng này.
 
 ### Giai đoạn 1 - Persistent workflow foundation (Tuần 3-4)
 
-Migration Agent Run/Step/Tool Call/Evidence/Decision/Approval; repository/event bus; request router; API xem/cancel/retry.
+Migration Agent Run/Step/Tool Call/Evidence/Decision/Approval/Outbox; optimistic locking, step lease/heartbeat, provenance snapshot, outbox dispatcher, request router và API xem/cancel/retry.
 
-**Exit:** workflow giả lập pause, reload, resume và xem trace.
+**Exit:** workflow giả lập pause/reload/resume; hai worker không tạo side effect trùng; broker lỗi sau DB commit vẫn replay event được; run lưu đủ provenance.
 
 ### Giai đoạn 2 - Tool Registry và Evidence Agent (Tuần 5-6)
 
@@ -687,7 +872,7 @@ Structured plan, parallel steps, budget/retry/re-plan, LangGraph adapter hoặc 
 
 ### Giai đoạn 4 - Learner model và Decision Agent (Tuần 9-10)
 
-Concept/mastery/observation schema, nhập assessment progress, action ranking, Decision Agent và decision verification.
+Concept/mastery/observation schema, Mastery Estimator, Forgetting Model, Candidate Generator, Constraint Solver, Action Ranker, LLM Explanation, Decision Agent và decision verification.
 
 **Exit:** giải thích được ba kiến thức yếu và đề xuất hành động có evidence/confidence.
 
@@ -699,13 +884,13 @@ Artifact event/card, `Hỏi AI về kết quả`, Dashboard run/artifact/recomme
 
 ### Giai đoạn 6 - Critic, approval và hardening (Tuần 12)
 
-Verification policy, human approval, prompt-injection/tool policy tests, cancel/idempotency/recovery.
+Verification policy, human approval, prompt-injection/tool policy tests, concurrency/load/failure tests, cancel/idempotency/outbox recovery, Data Governance flows và SLO baseline.
 
-**Exit:** không tạo trùng artifact; unsafe action bị chặn hoặc cần duyệt.
+**Exit:** không tạo trùng artifact; unsafe action bị chặn/duyệt; export/reset/delete đúng scope; SLO v0 được đo và điều chỉnh bằng dữ liệu thực.
 
-### Giai đoạn 7 - Evaluation và tối ưu (Tuần 13-14)
+### Giai đoạn 7 - Thực nghiệm đầy đủ và tối ưu (Tuần 13-14)
 
-Evaluation harness, test set, baselines/ablation, tối ưu latency/cost và phân tích failure cases.
+Chạy lại `B0-B5`, `P0-P1` và các ablation bằng evaluation harness đã khóa từ Giai đoạn 0; chỉ chạy `D0-D2/P2` khi Nhánh B được duyệt. Tối ưu latency/cost sau khi có kết quả chất lượng gốc và phân tích failure cases.
 
 ### Giai đoạn 8 - Báo cáo và release (Tuần 15-16)
 
@@ -716,13 +901,15 @@ Biểu đồ/bảng kết quả, demo scripts, UML/ERD/inventory/install docs, r
 ## 22. Thứ tự chỉnh sửa code an toàn
 
 1. Lưu baseline trước khi sửa `ChatPipeline`.
-2. Tạo contract/state/persistence độc lập.
-3. Tạo router đứng trước pipeline; fast/rag vẫn gọi code cũ.
-4. Chỉ Multi-Agent route gọi workflow mới.
-5. Bọc service hiện tại thành tools, không copy logic.
-6. Khi workflow ổn định mới tách dần RAG stages khỏi `ChatPipeline`.
-7. Giữ API/SSE cũ đến khi FE xử lý đầy đủ events.
-8. Xóa code cũ chỉ khi contract tests chứng minh không còn caller.
+2. Tạo contract/state/provenance và persistence độc lập.
+3. Thêm optimistic lock, step lease và transactional outbox trước khi chạy nhiều worker.
+4. Tạo router đứng trước pipeline; fast/rag vẫn gọi code cũ.
+5. Chỉ Multi-Agent route gọi workflow mới.
+6. Bọc service hiện tại thành tools, không copy logic.
+7. Tách Decision Engine deterministic khỏi phần LLM explanation.
+8. Khi workflow ổn định mới tách dần RAG stages khỏi `ChatPipeline`.
+9. Giữ API/SSE cũ đến khi FE xử lý đầy đủ event envelope/replay.
+10. Xóa code cũ chỉ khi contract tests chứng minh không còn caller.
 
 ---
 
@@ -739,13 +926,18 @@ Biểu đồ/bảng kết quả, demo scripts, UML/ERD/inventory/install docs, r
 | Sai workspace | Backend-injected context và ACL tests |
 | Hết quota | Auto rotation; model cụ thể báo lỗi, không fallback âm thầm |
 | Trace chứa dữ liệu nhạy cảm | Redaction, retention, access control |
+| Hai worker chạy cùng step | Optimistic lock, lease/heartbeat, stale-worker rejection và unique idempotency key |
+| DB commit nhưng event mất | Transactional outbox, replay/dead-letter và consumer dedup |
+| Không tái lập được experiment | Immutable provenance snapshot, config hash, dataset version và commit SHA |
+| Learner decision bị LLM chi phối | Deterministic Decision Engine; LLM chỉ sinh candidate/giải thích có schema |
+| Dữ liệu người học tồn tại ngoài ý muốn | Consent, retention, export/reset/delete propagation và audit |
 | Hai repo lệch nhau | Chỉ phát triển ở doc-chat-ai; sync theo release checklist |
 
 ---
 
 ## 24. Definition of Done cấp tính năng
 
-Một feature Agent chỉ hoàn thành khi có contract, migration nếu cần, ACL/mode policy, timeout/retry/cancel, trace/error code, unit/integration/contract tests, i18n, loading/empty/error/reload UI, tài liệu inventory/UML và không regression flow cũ.
+Một feature Agent chỉ hoàn thành khi truy ngược được tới RQ/experiment ID, có contract, migration nếu cần, ACL/mode policy, timeout/retry/cancel, trace/error code, concurrency ownership, idempotency, outbox event, immutable provenance, unit/integration/contract tests, Data Governance, i18n, loading/empty/error/reload UI, tài liệu inventory/UML và không regression flow cũ. Code, test, UML và tài liệu current-state phải được đồng bộ trong cùng commit.
 
 ---
 
@@ -758,9 +950,11 @@ Một feature Agent chỉ hoàn thành khi có contract, migration nếu cần, 
 5. Có learner model cấu trúc và decision có evidence/confidence/alternative.
 6. Chat tạo artifact dùng ngay và artifact xuất hiện trong Transformations.
 7. Có human-in-the-loop cho hành động quan trọng.
-8. Có baseline LLM, RAG và Multi-Agent cùng bộ test.
+8. Có `B0-B5`, `P0-P1` hoặc lý do khoa học/reproducibility rõ ràng cho baseline không thể chạy; tất cả baseline chạy trên cùng split và budget policy.
 9. Có kết quả định lượng về quality, hallucination, citation, completion, latency và cost.
 10. Có demo end-to-end, Docker deployment, architecture/ERD/API/test docs.
+11. Distributed retry không tạo side effect trùng; event không mất khi broker/SSE lỗi sau DB commit.
+12. Mỗi experiment run tái dựng được từ provenance và các luồng dữ liệu người học có consent/export/reset/delete.
 
 ---
 
@@ -778,14 +972,18 @@ Một feature Agent chỉ hoàn thành khi có contract, migration nếu cần, 
 
 ## 27. Việc cần làm ngay tiếp theo
 
-- [ ] Lưu baseline test/report của chat, RAG và Study Artifact.
-- [ ] Vẽ `multi_agent_system_architecture.puml`.
-- [ ] Vẽ `multi_agent_sequence.puml` cho yêu cầu phức tạp.
-- [ ] Vẽ ERD Agent Run, Evidence, Decision và Learner Model.
-- [ ] Chốt Pydantic contracts ở mục 8.
-- [ ] Tạo migration persistent trace.
-- [ ] Tạo request router nhưng mặc định vẫn gọi pipeline cũ.
-- [ ] Tạo Tool Registry adapter cho retrieval và quality.
-- [ ] Implement vertical slice: Coordinator -> Evidence -> Critic -> answer có citation.
-- [ ] Sau vertical slice mới triển khai Learning Decision Agent và artifact orchestration.
-
+- [ ] Xin giảng viên duyệt chính thức RQ1-RQ3, Nhánh A chính và Nhánh B mở rộng.
+- [ ] Xác minh thông tin, source code và khả năng tái lập của 15 paper đọc sâu/5 mô hình đối sánh trong workbook.
+- [ ] Chốt dataset manifest, license, split, preprocessing và schema ground truth citation/page/timestamp.
+- [ ] Tạo evaluation runner và metric scripts; lưu config, seed, raw output và commit SHA.
+- [ ] Lưu software-regression baseline hiện tại; không dùng báo cáo regression như kết quả nghiên cứu.
+- [ ] Chạy pilot `B0-B3` trên cùng split nhỏ và kiểm tra chất lượng annotation/metric.
+- [ ] Đồng bộ `multi_agent_target.puml` về đúng bốn Agent; Coordinator kiêm lập kế hoạch, không tách thêm PlannerAgent.
+- [ ] Sau Research Gate mới chốt Pydantic contract, ERD trace và tạo request router không xâm lấn pipeline cũ.
+- [ ] Chốt optimistic locking, step lease/heartbeat, unique idempotency và transactional outbox trong contract/ERD trước khi chạy worker song song.
+- [ ] Chốt immutable RunProvenance và schema version cho workflow/Agent/prompt/tool/policy/model/retrieval/decision/dataset/commit.
+- [ ] Tách Decision Engine deterministic khỏi LLM explanation; viết test cho mastery, forgetting, ranking và constraints.
+- [ ] Viết Data Governance matrix cho consent, retention, export, reset và deletion propagation.
+- [ ] Đo baseline rồi khóa SLO v1; không tuyên bố đạt các ngưỡng SLO v0 trước khi đo.
+- [ ] Implement vertical slice `P0`: Coordinator -> Evidence -> answer có citation, rồi `P1`: thêm Critic + bounded re-plan.
+- [ ] Chỉ sau khi Nhánh A ổn định mới triển khai LearningDecisionAgent, Nhánh B và artifact orchestration.

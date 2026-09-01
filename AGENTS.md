@@ -160,6 +160,18 @@ Whenever you create a new file, add a new class, or create/delete a significant 
 
 _Failure to update **BOTH** files after modifying the codebase is considered a **severe violation** of instructions. No exceptions._
 
+#### Documentation Reality Gate (MANDATORY AFTER CODE CHANGES AND COMMITS)
+
+Documentation must describe the code and architecture that actually exist. A plan, target diagram, or research proposal must never be presented as implemented runtime behavior.
+
+1. **Before editing code**, identify every affected current-state document, including `docs/CODEBASE_INVENTORY.md`, API references, ERD, UML/workflow diagrams, mode matrices, test plans, deployment docs, and research protocols.
+2. **After finishing a code change and before committing**, audit and update every impacted document in the same change. If no document is affected, record that conclusion in the task/commit summary instead of silently skipping the audit.
+3. **Current-state documents** must match executable code, migrations, API contracts, UI behavior, and verified tests. **Target-state documents** must be clearly labeled `Target`, `Proposed`, or `Not implemented` wherever the described behavior is not yet present.
+4. Any commit that changes behavior, architecture, public API/SSE contracts, database schema, supported file types, mode policy, Agent/Tool boundaries, or user workflow must include the corresponding documentation updates in that commit.
+5. **After every commit**, inspect the committed diff (`git show --stat` and the relevant `git show` content) and verify that documentation still matches the code. If it does not, create the corrective documentation change immediately before continuing feature work.
+6. Research reports and experiment documents must distinguish planned, running, and completed work. Do not mark a model, baseline, dataset, metric, or result as verified without a reproducible run and saved evidence.
+7. A code task is not complete until tests/builds appropriate to its scope have run and the documentation audit has passed.
+
 ## 📊 Infrastructure
 - **Main DB**: PostgreSQL + pgvector (port 5432).
 - **Cache & Queue Broker**: Redis (port 6379).
