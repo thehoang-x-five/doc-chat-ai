@@ -3,7 +3,12 @@
 Lists all available models from all providers and attaches product-owned
 ranking metadata so the frontend does not guess model quality.
 """
+import asyncio
+import hashlib
+import time
 from typing import List, Optional
+
+import httpx
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -329,40 +334,40 @@ OTHER_MODELS = [
         "ranking_reason": "Strong open model route when user API key is configured.",
     },
     {
-        "id": "gemini-1.5-pro",
-        "name": "Gemini 1.5 Pro",
+        "id": "gemini-3.1-pro-preview",
+        "name": "Gemini 3.1 Pro",
         "provider": "gemini",
         "type": "text",
         "priority": 21,
-        "description": "Google Gemini Pro via API.",
-        "quality_score": 84,
-        "quality_tier": "high",
+        "description": "Current Google Gemini Pro route via API.",
+        "quality_score": 94,
+        "quality_tier": "elite",
         "recommended_for": ["long context", "document Q&A"],
-        "ranking_reason": "Stable Gemini API Pro model.",
+        "ranking_reason": "Current high-capability Gemini API reasoning model.",
     },
     {
-        "id": "gemini-1.5-flash",
-        "name": "Gemini 1.5 Flash",
+        "id": "gemini-3.6-flash",
+        "name": "Gemini 3.6 Flash",
         "provider": "gemini",
         "type": "text",
         "priority": 22,
-        "description": "Fast Google Gemini via API.",
-        "quality_score": 76,
-        "quality_tier": "standard",
+        "description": "Current fast Google Gemini route via API.",
+        "quality_score": 90,
+        "quality_tier": "high",
         "recommended_for": ["fast answers", "summaries"],
-        "ranking_reason": "Fast Gemini API fallback.",
+        "ranking_reason": "Current low-latency Gemini API model.",
     },
     {
-        "id": "llama-3.3-70b-versatile",
-        "name": "Llama 3.3 70B",
+        "id": "openai/gpt-oss-120b",
+        "name": "GPT-OSS 120B",
         "provider": "groq",
         "type": "text",
         "priority": 23,
-        "description": "Fast Llama model via Groq.",
-        "quality_score": 80,
-        "quality_tier": "standard",
-        "recommended_for": ["fast chat", "open model tasks"],
-        "ranking_reason": "Good low-latency Groq-hosted model.",
+        "description": "Production reasoning model hosted by Groq.",
+        "quality_score": 90,
+        "quality_tier": "high",
+        "recommended_for": ["reasoning", "document Q&A", "open model tasks"],
+        "ranking_reason": "Groq-recommended production replacement for Llama 3.3 70B.",
     },
 ]
 
@@ -404,18 +409,6 @@ IMAGE_GEN_MODELS = [
         "ranking_reason": "Reliable open image model when Hugging Face key is configured.",
     },
     {
-        "id": "gemini-2.0-flash-img",
-        "name": "Gemini 2.0 Flash",
-        "provider": "gemini",
-        "type": "image",
-        "priority": 54,
-        "description": "Google multimodal image route with free-tier limits.",
-        "quality_score": 74,
-        "quality_tier": "standard",
-        "recommended_for": ["multimodal prompts", "quick image tasks"],
-        "ranking_reason": "Useful Gemini image route with free tier limits.",
-    },
-    {
         "id": "flux",
         "name": "FLUX",
         "provider": "pollinations",
@@ -445,6 +438,62 @@ IMAGE_GEN_MODELS = [
 def _has_provider_key(provider: str, user: Optional[User]) -> bool:
     user_id = str(user.id) if user else ""
     return bool(get_user_api_key(user_id, provider))
+
+
+_PROVIDER_MODEL_CACHE: dict[tuple[str, str, str], tuple[float, set[str]]] = {}
+
+
+async def _provider_model_ids(provider: str, user: Optional[User]) -> set[str]:
+    """Return models the user's credential can currently access, with a short cache."""
+    if not user:
+        return set()
+    raw_keys = get_user_api_key(str(user.id), provider) or ""
+    keys = [value.strip() for value in raw_keys.split(",") if value.strip()]
+    if not keys:
+        return set()
+
+    fingerprint = hashlib.sha256(raw_keys.encode("utf-8")).hexdigest()[:16]
+    cache_key = (str(user.id), provider, fingerprint)
+    cached = _PROVIDER_MODEL_CACHE.get(cache_key)
+    now = time.monotonic()
+    if cached and cached[0] > now:
+        return cached[1]
+
+    from app.core.config import settings
+
+    if provider == "gemini":
+        endpoint = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models"
+    elif provider == "groq":
+        endpoint = f"{settings.GROQ_BASE_URL.rstrip('/')}/models"
+    elif provider == "deepseek":
+        endpoint = f"{settings.DEEPSEEK_BASE_URL.rstrip('/')}/models"
+    else:
+        return set()
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
+        for api_key in keys:
+            try:
+                if provider == "gemini":
+                    response = await client.get(endpoint, params={"key": api_key})
+                else:
+                    response = await client.get(endpoint, headers={"Authorization": f"Bearer {api_key}"})
+                if response.status_code != 200:
+                    continue
+                payload = response.json()
+                rows = payload.get("models") if provider == "gemini" else payload.get("data")
+                model_ids = {
+                    str(row.get("name") if provider == "gemini" else row.get("id", "")).removeprefix("models/")
+                    for row in (rows or [])
+                    if isinstance(row, dict)
+                }
+                model_ids.discard("")
+                _PROVIDER_MODEL_CACHE[cache_key] = (now + 300.0, model_ids)
+                return model_ids
+            except (httpx.HTTPError, ValueError):
+                continue
+
+    _PROVIDER_MODEL_CACHE[cache_key] = (now + 30.0, set())
+    return set()
 
 
 def _model_info(model_def: dict, provider: str, available: bool, quota: Optional[float] = None) -> ModelInfo:
@@ -504,16 +553,13 @@ async def list_all_models(
         for model_def in CLOUDCODE_MODELS:
             models.append(_model_info(model_def, "cloudcode", False, None))
 
+    provider_models = dict(zip(
+        ("deepseek", "gemini", "groq"),
+        await asyncio.gather(*(_provider_model_ids(provider, user) for provider in ("deepseek", "gemini", "groq"))),
+    ))
     for model_def in OTHER_MODELS:
         provider = model_def["provider"]
-        available = False
-
-        if provider == "deepseek":
-            available = _has_provider_key("deepseek", user)
-        elif provider == "gemini":
-            available = _has_provider_key("gemini", user)
-        elif provider == "groq":
-            available = _has_provider_key("groq", user)
+        available = model_def["id"] in provider_models.get(provider, set())
         models.append(_model_info(model_def, provider, available, None))
 
     for model_def in IMAGE_GEN_MODELS:

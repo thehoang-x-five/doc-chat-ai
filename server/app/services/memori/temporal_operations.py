@@ -109,10 +109,6 @@ JSON:"""
         if result and result[0]:
             response_text = result[0]
             
-            # Lưu để debug
-            with open("temporal_extraction_response.txt", "w", encoding="utf-8") as f:
-                f.write(response_text)
-            
             # Parse JSON
             cleaned_text = re.sub(r'```(?:json)?\s*', '', response_text)
             cleaned_text = re.sub(r'```\s*', '', cleaned_text).strip()
@@ -174,12 +170,42 @@ async def get_edge_contradictions(
     """
     if not existing_edges:
         return []
+
+    # Most graph predicates are multi-valued: learning Python does not replace
+    # learning JavaScript. Only send plausible contradictions to the LLM so a
+    # nondeterministic classification cannot erase complementary knowledge.
+    exclusive_predicates = {"is", "lives_in", "works_as", "born_in", "from"}
+    opposite_predicate_pairs = {
+        frozenset(("likes", "dislikes")),
+        frozenset(("wants", "dislikes")),
+    }
+    new_subject = (new_edge.subject_name or "").casefold().strip()
+    new_predicate = (new_edge.predicate or "").casefold().strip()
+    new_object = (new_edge.object_name or "").casefold().strip()
+    candidates: List[SemanticTriple] = []
+    for edge in existing_edges:
+        if (edge.subject_name or "").casefold().strip() != new_subject:
+            continue
+        predicate = (edge.predicate or "").casefold().strip()
+        object_name = (edge.object_name or "").casefold().strip()
+        same_exclusive_attribute = (
+            predicate == new_predicate and predicate in exclusive_predicates
+        )
+        opposite_claim = (
+            frozenset((predicate, new_predicate)) in opposite_predicate_pairs
+            and object_name == new_object
+        )
+        if same_exclusive_attribute or opposite_claim:
+            candidates.append(edge)
+
+    if not candidates:
+        return []
     
     # Xây dựng ngữ cảnh
     new_edge_text = f"{new_edge.subject_name} {new_edge.predicate} {new_edge.object_name}"
     
     existing_edges_text = []
-    for i, edge in enumerate(existing_edges):
+    for i, edge in enumerate(candidates):
         existing_edges_text.append(
             f"{i}. {edge.subject_name} {edge.predicate} {edge.object_name}"
         )
@@ -229,10 +255,6 @@ JSON:"""
         if result and result[0]:
             response_text = result[0]
             
-            # Lưu để debug
-            with open("contradiction_detection_response.txt", "w", encoding="utf-8") as f:
-                f.write(response_text)
-            
             # Parse JSON
             cleaned_text = re.sub(r'```(?:json)?\s*', '', response_text)
             cleaned_text = re.sub(r'```\s*', '', cleaned_text).strip()
@@ -244,9 +266,9 @@ JSON:"""
                     
                     contradicted_indices = data.get('contradicted_facts', [])
                     contradicted_edges = [
-                        existing_edges[i] 
+                        candidates[i]
                         for i in contradicted_indices 
-                        if i < len(existing_edges)
+                        if isinstance(i, int) and 0 <= i < len(candidates)
                     ]
                     
                     if contradicted_edges:
@@ -268,6 +290,7 @@ async def invalidate_contradicted_edges(
     session,
     contradicted_edges: List[SemanticTriple],
     invalidation_time: datetime,
+    entity_internal_id=None,
 ) -> None:
     """
     Đánh dấu các cạnh bị mâu thuẫn là đã hết hạn trong database.
@@ -282,15 +305,16 @@ async def invalidate_contradicted_edges(
     
     for edge in contradicted_edges:
         # Tìm cạnh trong database
+        filters = [
+            MemoriKnowledgeGraph.subject_name == edge.subject_name,
+            MemoriKnowledgeGraph.predicate == edge.predicate,
+            MemoriKnowledgeGraph.object_name == edge.object_name,
+            MemoriKnowledgeGraph.expired_at.is_(None),
+        ]
+        if entity_internal_id is not None:
+            filters.append(MemoriKnowledgeGraph.entity_id == entity_internal_id)
         result = await session.execute(
-            select(MemoriKnowledgeGraph).where(
-                and_(
-                    MemoriKnowledgeGraph.subject_name == edge.subject_name,
-                    MemoriKnowledgeGraph.predicate == edge.predicate,
-                    MemoriKnowledgeGraph.object_name == edge.object_name,
-                    MemoriKnowledgeGraph.expired_at.is_(None),  # Chưa hết hạn
-                )
-            )
+            select(MemoriKnowledgeGraph).where(and_(*filters))
         )
         db_edge = result.scalar_one_or_none()
         

@@ -72,7 +72,6 @@ def test_cache_key_is_privacy_safe_and_mode_scoped():
         "image_hash",
         "model",
         "documents",
-        "tags",
         "query_hash",
     ]
     for part in required_parts:
@@ -85,7 +84,7 @@ def test_cache_key_is_privacy_safe_and_mode_scoped():
 
 def test_cache_hit_runs_output_safety_before_metadata():
     pipeline = read("server/app/services/conversation/chat_pipeline.py")
-    cache_block = between(pipeline, "cached_metadata = dict(cached_metadata or {})", "await dedup_cache.check_and_set_processing")
+    cache_block = between(pipeline, "cached_metadata = dict(cached_metadata or {})", "# ② PRE-STREAM INPUT GUARDRAILS")
 
     assert "_with_output_safety(cached_metadata, cached_answer)" in cache_block
     assert "StreamEventType.QUALITY_WARNING" in cache_block
@@ -121,7 +120,6 @@ def test_request_and_runtime_message_metadata_fields_are_persisted():
         "image_generation_mode",
         "model_requested",
         "document_ids",
-        "tags",
         "has_image",
         "image_hash",
         "image_mime_type",
@@ -178,11 +176,14 @@ def test_llm_only_skips_function_calling_and_uses_only_history_summary_context()
     function_block = between(pipeline, "# ④ FUNCTION CALLING", "# Initialize quality_scores")
     llm_block = between(pipeline, "# ④c LLM-ONLY MODE", "_perf(\"⑤ FULL RAG PATH")
 
-    assert "not llm_only" in function_block
-    assert "not image_generation_mode" in function_block
+    assert "self._should_run_tools(" in function_block
+    assert "llm_only=llm_only" in function_block
+    assert "image_generation_mode=image_generation_mode" in function_block
     assert "FunctionCallingService" in function_block
 
-    assert "conv_service.get_messages(conversation_id, limit=10)" in llm_block
+    assert "conv_service.get_messages(" in llm_block
+    assert "limit=10" in llm_block
+    assert "before_id=user_message_id" in llm_block
     assert "RollingSummaryService" in llm_block
     assert "top_k_old=0" in llm_block
     assert "RAGService" not in llm_block
@@ -219,12 +220,9 @@ def test_image_generation_mode_must_bypass_tool_layer_before_generation():
     function_block = between(pipeline, "# ④ FUNCTION CALLING", "# Initialize quality_scores")
 
     assert "FunctionCallingService" in function_block
-    assert "if not llm_only" in function_block
-    assert "image_generation_mode" in function_block, (
-        "FunctionCallingService is only gated by llm_only. "
-        "When image_generation_mode=true, a document-keyword image prompt can run tools "
-        "before the image-generation branch, which violates the matrix."
-    )
+    assert "if self._should_run_tools(" in function_block
+    assert "llm_only=llm_only" in function_block
+    assert "image_generation_mode=image_generation_mode" in function_block
 
 
 def test_rag_pipeline_contains_required_backbone_steps():

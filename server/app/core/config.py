@@ -77,6 +77,17 @@ class Settings(BaseSettings):
         le=10,
         description="Generate an AI conversation title once after this many user messages",
     )
+    cache_redis_url: str = Field(default="", description="Redis URL for ephemeral caches and locks")
+    celery_broker_url: str = Field(default="", description="Redis URL used only as Celery broker")
+    celery_result_backend_url: str = Field(default="", description="Redis URL used for Celery results")
+    credential_encryption_key: str = Field(
+        default="",
+        description="Stable key used only to encrypt persisted provider credentials",
+    )
+    credential_encryption_previous_keys: str = Field(
+        default="",
+        description="Comma-separated retired credential keys kept only during rotation",
+    )
     CHAT_RAG_ORCHESTRATION_TIMEOUT_SECONDS: float = Field(
         default=30.0,
         ge=3.0,
@@ -87,7 +98,49 @@ class Settings(BaseSettings):
         default=60.0,
         ge=5.0,
         le=120.0,
-        description="Timeout for one hybrid document retrieval attempt",
+        description="Total latency budget shared by the primary hybrid retrieval and its fallback attempts",
+    )
+    CHAT_LLM_FIRST_TOKEN_TIMEOUT_SECONDS: float = Field(
+        default=90.0,
+        ge=10.0,
+        le=300.0,
+        description="Maximum wait for the first item from a chat provider stream",
+    )
+    CHAT_LLM_STREAM_IDLE_TIMEOUT_SECONDS: float = Field(
+        default=45.0,
+        ge=5.0,
+        le=120.0,
+        description="Maximum silence between subsequent chat provider stream items",
+    )
+    CHAT_LLM_COMPLETION_TIMEOUT_SECONDS: float = Field(
+        default=120.0,
+        ge=10.0,
+        le=300.0,
+        description="Maximum duration for a non-streaming chat provider completion",
+    )
+    AGENTIC_MAX_STEPS: int = Field(
+        default=8,
+        ge=3,
+        le=20,
+        description="Default hard step limit for a P0/P1 workflow",
+    )
+    AGENTIC_MAX_REPLANS: int = Field(
+        default=1,
+        ge=0,
+        le=2,
+        description="Default bounded re-plan limit for P1",
+    )
+    AGENTIC_MAX_TOOL_CALLS: int = Field(
+        default=4,
+        ge=1,
+        le=12,
+        description="Default tool-call limit for one agentic run",
+    )
+    AGENTIC_TIMEOUT_SECONDS: float = Field(
+        default=240.0,
+        ge=30.0,
+        le=600.0,
+        description="End-to-end deadline for one synchronous P0/P1 run",
     )
     HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS: float = Field(
         default=45.0,
@@ -114,11 +167,11 @@ class Settings(BaseSettings):
         description="Minimum lexical overlap for mapping a LightRAG chunk to a canonical application chunk",
     )
     GRAPH_RAG_ENRICHMENT_MODEL: str = Field(
-        default="gemini-3.5-flash-low",
+        default="claude-sonnet-4-6",
         description="Fast background model used for Graph RAG extraction and query keyword planning",
     )
     GRAPH_RAG_ENRICHMENT_FALLBACK_MODELS: str = Field(
-        default="gemini-3.1-flash-lite,gemini-2.5-flash",
+        default="gemini-3.1-pro-high,gemini-3.1-flash-lite",
         description="Comma-separated lightweight fallback models used only by internal Graph enrichment",
     )
     RAG_ORCHESTRATION_MODE: str = Field(
@@ -352,8 +405,8 @@ class Settings(BaseSettings):
     # ==========================================================================
     
     # Provider credentials are user-scoped and configured in the AI Configuration UI.
-    GROQ_MODEL: str = Field(default="llama-3.3-70b-versatile", description="Groq LLM model")
-    GROQ_VISION_MODEL: str = Field(default="llama-3.2-90b-vision-preview", description="Groq vision model")
+    GROQ_MODEL: str = Field(default="openai/gpt-oss-120b", description="Groq LLM model")
+    GROQ_VISION_MODEL: str = Field(default="qwen/qwen3.6-27b", description="Groq vision model")
     GROQ_BASE_URL: str = Field(default="https://api.groq.com/openai/v1", description="Groq API base URL")
     
     DEEPSEEK_MODEL: str = Field(default="deepseek-chat", description="DeepSeek chat model")

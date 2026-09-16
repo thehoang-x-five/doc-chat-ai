@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo, type DragEvent } fro
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { apiClient, type Document, type Category } from '@/lib/api';
-import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
+import { QUERY_KEYS, queryClient, WORKSPACE_DATA_CHANGED_EVENT } from '@/lib/queryClient';
 import type { AppOutletContext } from '@/App';
 import DocumentViewer, { FILE_INPUT_ACCEPT } from '@/components/common/DocumentViewer';
 import { validateFile } from '@/utils/file';
@@ -19,6 +19,11 @@ interface UploadState {
 }
 
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
+const notifyWorkspaceDataChanged = (workspaceId: string) => {
+  window.dispatchEvent(new CustomEvent(WORKSPACE_DATA_CHANGED_EVENT, {
+    detail: { workspaceId, domains: ['documents', 'categories', 'transformations'] },
+  }));
+};
 const DIRECT_MEDIA_URL_EXTENSIONS = new Set([
   'mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus',
   'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
@@ -56,6 +61,13 @@ const isFailedDocumentStatus = (status?: string) => (
   status === 'FAILED' || status === 'error'
 );
 
+const isPendingGraphEnrichment = (doc: Document) => {
+  if (doc.status !== 'READY_BASIC') return false;
+  const step = (doc.processingStep || '').toUpperCase();
+  return step.includes('ENRICHMENT')
+    && /(QUEUED|RETRYING|LOADING|PREPARING|INITIALIZING|BUILDING)/.test(step);
+};
+
 const makeSafeTextFilename = (title: string) => {
   const printable = Array.from(title.trim())
     .map((char) => char.charCodeAt(0) < 32 ? '-' : char)
@@ -75,14 +87,6 @@ export default function KnowledgeBase() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() => (
     sessionStorage.getItem('kb-selected-category') || null
   ));
-  const [selectedTags, setSelectedTags] = useState<string[]>(() => {
-    try {
-      const stored = JSON.parse(sessionStorage.getItem('kb-selected-tags') || '[]');
-      return Array.isArray(stored) ? stored.filter((item): item is string => typeof item === 'string') : [];
-    } catch {
-      return [];
-    }
-  });
   const [uploadState, setUploadState] = useState<UploadState>({
     isUploading: false,
     currentFile: '',
@@ -104,6 +108,7 @@ export default function KnowledgeBase() {
   const [workspaceId, setWorkspaceId] = useState<string>('');
   const [processingDocs, setProcessingDocs] = useState<Set<string>>(new Set());
   const [processingDocsInfo, setProcessingDocsInfo] = useState<Map<string, Document>>(new Map());
+  const [hasBackgroundDocumentWork, setHasBackgroundDocumentWork] = useState(false);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const documentStatusRef = useRef<Map<string, string>>(new Map());
   const seenProcessingDocIdsRef = useRef<Set<string>>(new Set());
@@ -117,6 +122,7 @@ export default function KnowledgeBase() {
   const [deletePopoverId, setDeletePopoverId] = useState<string | null>(null);
   const [deleteCatPopoverId, setDeleteCatPopoverId] = useState<string | null>(null);
   const [deletingDocIds, setDeletingDocIds] = useState<Set<string>>(new Set());
+  const [retryingEnrichmentIds, setRetryingEnrichmentIds] = useState<Set<string>>(new Set());
   const [deletingCatId, setDeletingCatId] = useState<string | null>(null);
   const [viewDocId, setViewDocId] = useState<string | null>(null);
   const [viewDocMimeType, setViewDocMimeType] = useState<string>('');
@@ -141,8 +147,7 @@ export default function KnowledgeBase() {
     sessionStorage.setItem('kb-sort-order', sortOrder);
     if (selectedCategory) sessionStorage.setItem('kb-selected-category', selectedCategory);
     else sessionStorage.removeItem('kb-selected-category');
-    sessionStorage.setItem('kb-selected-tags', JSON.stringify(selectedTags));
-  }, [searchQuery, selectedCategory, selectedTags, sortBy, sortOrder, viewMode]);
+  }, [searchQuery, selectedCategory, sortBy, sortOrder, viewMode]);
 
   // --- Batch selection state ---
   const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
@@ -260,9 +265,9 @@ export default function KnowledgeBase() {
 
       setWorkspaceId(nextWorkspaceId);
       setSelectedCategory(null);
-      setSelectedTags([]);
       setSelectedDocIds(new Set());
       setViewDocId(null);
+      setHasBackgroundDocumentWork(false);
       documentStatusRef.current = new Map();
       seenProcessingDocIdsRef.current = new Set();
       notifiedFailedDocIdsRef.current = new Set();
@@ -281,34 +286,31 @@ export default function KnowledgeBase() {
 
     try {
       const includeArchived = viewMode === 'archived';
-      const cachedDocs = selectedTags.length === 0
-        ? queryClient.getQueryData<Document[]>(QUERY_KEYS.documents(workspaceId, includeArchived))
-        : undefined;
+      const cachedDocs = queryClient.getQueryData<Document[]>(QUERY_KEYS.documents(workspaceId, includeArchived));
       if (cachedDocs) setDocuments(cachedDocs);
       if (!silent && !cachedDocs) setIsLoading(true);
       const [docs, cats] = await Promise.all([
         apiClient.getDocuments(workspaceId, {
-          tags: selectedTags.length > 0 ? selectedTags : undefined,
           includeArchived,
         }),
         apiClient.getCategories(workspaceId),
       ]);
       setDocuments(docs);
       setCategories(cats);
-      if (selectedTags.length === 0) {
-        queryClient.setQueryData(QUERY_KEYS.documents(workspaceId, includeArchived), docs);
-      }
+      queryClient.setQueryData(QUERY_KEYS.documents(workspaceId, includeArchived), docs);
 
       // Track processing documents with their info
       const processing = new Set<string>();
       const processingInfo = new Map<string, Document>();
       const nextStatuses = new Map<string, string>();
+      let backgroundWorkPending = false;
       docs.forEach(doc => {
         const status = doc.status || '';
         const previousStatus = documentStatusRef.current.get(doc.id);
         nextStatuses.set(doc.id, status);
 
         if (isProcessingDocumentStatus(status)) {
+          backgroundWorkPending = true;
           processing.add(doc.id);
           processingInfo.set(doc.id, doc);
           seenProcessingDocIdsRef.current.add(doc.id);
@@ -325,17 +327,21 @@ export default function KnowledgeBase() {
             notifiedFailedDocIdsRef.current.add(doc.id);
           }
         }
+        if (isPendingGraphEnrichment(doc)) {
+          backgroundWorkPending = true;
+        }
       });
       documentStatusRef.current = nextStatuses;
       setProcessingDocs(processing);
       setProcessingDocsInfo(processingInfo);
+      setHasBackgroundDocumentWork(backgroundWorkPending);
 
     } catch (error) {
       console.error('Failed to load data:', error);
     } finally {
       if (!silent) setIsLoading(false);
     }
-  }, [workspaceId, selectedTags, viewMode, pushToast, t]);
+  }, [workspaceId, viewMode, pushToast, t]);
 
   useEffect(() => {
     loadData();
@@ -380,7 +386,7 @@ export default function KnowledgeBase() {
   // Poll the document list while background jobs are active. This keeps the
   // queue realtime without issuing one request per processing document.
   useEffect(() => {
-    if (processingDocs.size > 0) {
+    if (hasBackgroundDocumentWork) {
       pollingRef.current = setInterval(async () => {
         await loadData(true);
       }, 2000);
@@ -396,7 +402,7 @@ export default function KnowledgeBase() {
         clearInterval(pollingRef.current);
       }
     };
-  }, [processingDocs.size, loadData]);
+  }, [hasBackgroundDocumentWork, loadData]);
 
   // --- Download a single document ---
   const handleDownloadDoc = async (docId: string, docName: string) => {
@@ -499,7 +505,6 @@ export default function KnowledgeBase() {
           url,
           title: urls.length === 1 ? sourceTitle.trim() || undefined : undefined,
           sourceType,
-          tags: [`source:${sourceType}`],
         });
         successCount += 1;
         setProcessingDocs(prev => new Set(prev).add(doc.id));
@@ -861,6 +866,7 @@ export default function KnowledgeBase() {
       setNewCategoryDescription('');
       setShowCategoryModal(false);
       await loadData();
+      notifyWorkspaceDataChanged(workspaceId);
       pushToast({ type: 'success', message: t.kb?.createCategorySuccess || 'Category created' });
     } catch (error) {
       console.error('Create category failed:', error);
@@ -877,6 +883,7 @@ export default function KnowledgeBase() {
         setSelectedCategory(null);
       }
       await loadData();
+      if (workspaceId) notifyWorkspaceDataChanged(workspaceId);
       pushToast({ type: 'success', message: t.kb?.deleteCategorySuccess || 'Category deleted' });
     } catch (error) {
       console.error('Delete category failed:', error);
@@ -894,6 +901,7 @@ export default function KnowledgeBase() {
       await apiClient.setDocumentCategory(docId, categoryId);
       setOpenCategoryDropdown(null);
       await loadData();
+      if (workspaceId) notifyWorkspaceDataChanged(workspaceId);
       pushToast({ type: 'success', message: t.kb?.moveCategorySuccess || 'Document category updated' });
     } catch (error) {
       console.error('Move to category failed:', error);
@@ -938,10 +946,52 @@ export default function KnowledgeBase() {
     return isProcessingDocumentStatus(status);
   };
 
+  const handleRetryEnrichment = async (docId: string) => {
+    setRetryingEnrichmentIds(prev => new Set(prev).add(docId));
+    setHasBackgroundDocumentWork(true);
+    setDocuments(prev => prev.map(doc => doc.id === docId
+      ? { ...doc, processingProgress: 0, processingStep: 'STRICT_NEO4J enrichment queued by user' }
+      : doc));
+    try {
+      await apiClient.retryDocumentEnrichment(docId);
+      pushToast({
+        type: 'success',
+        message: t.kb?.enrichmentRetryQueued || 'Graph enrichment was queued again.',
+      });
+      await loadData(true);
+    } catch (error) {
+      console.error('Retry enrichment failed:', error);
+      pushToast({
+        type: 'error',
+        message: `${t.kb?.enrichmentRetryFailed || 'Could not retry graph enrichment'}: ${getErrorMessage(error)}`,
+      });
+      await loadData(true);
+    } finally {
+      setRetryingEnrichmentIds(prev => {
+        const next = new Set(prev);
+        next.delete(docId);
+        return next;
+      });
+    }
+  };
+
   const getStrictNeo4jWarning = (doc: Document) => {
     const step = doc.processingStep || '';
-    if (!step.toUpperCase().includes('STRICT_NEO4J')) return null;
+    const normalized = step.toUpperCase();
+    if (doc.status !== 'READY_BASIC' || !normalized.includes('ENRICHMENT')) return null;
+    if (!/(STRICT_NEO4J|FAILED|SKIPPED|QUEUED|RETRYING)/.test(normalized)) return null;
     return step;
+  };
+
+  const getGraphEnrichmentStage = (doc: Document) => {
+    const step = (doc.processingStep || '').toUpperCase();
+    if (step.includes('RETRYING')) return t.kb?.enrichmentStageRetrying || 'Retrying';
+    if (step.includes('QUEUED')) return t.kb?.enrichmentStageQueued || 'Queued';
+    if (step.includes('LOADING')) return t.kb?.enrichmentStageLoading || 'Loading content';
+    if (step.includes('PREPARING')) return t.kb?.enrichmentStagePreparing || 'Preparing content';
+    if (step.includes('INITIALIZING')) return t.kb?.enrichmentStageInitializing || 'Initializing';
+    if (step.includes('BUILDING')) return t.kb?.enrichmentStageBuilding || 'Building graph';
+    return t.kb?.enrichmentRetrying || 'Retrying graph enrichment...';
   };
 
   // Filter documents: category + client-side search + active/archived + sort
@@ -968,8 +1018,7 @@ export default function KnowledgeBase() {
       filtered = filtered.filter(d =>
         (d.title?.toLowerCase().includes(q)) ||
         (d.name?.toLowerCase().includes(q)) ||
-        (d.originalName?.toLowerCase().includes(q)) ||
-        (d.tags?.some(tag => tag.toLowerCase().includes(q)))
+        (d.originalName?.toLowerCase().includes(q))
       );
     }
 
@@ -1003,9 +1052,9 @@ export default function KnowledgeBase() {
   const uncategorizedCount = tabDocuments.filter(d => !d.categoryId).length;
 
   return (
-    <div className="flex h-[calc(100vh-88px)] gap-1.5 overflow-hidden">
+    <div className="flex h-[calc(100vh-88px)] gap-2 overflow-hidden">
       {/* Categories Sidebar */}
-      <div className="w-60 flex flex-col gap-1.5">
+      <div className="w-60 flex flex-col gap-2">
         {/* Categories Header */}
         <div className="flex items-center justify-between rounded-xl border border-border bg-card/50 p-2">
           <h2 className="font-semibold">{t.kb?.categories || 'Categories'}</h2>
@@ -1832,12 +1881,17 @@ export default function KnowledgeBase() {
                   : (t.kb?.noDocuments || 'No documents yet. Upload some to get started.')}</p>
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredDocuments.map(doc => {
                   const statusInfo = getStatusInfo(doc.status);
                   const processing = isProcessing(doc.status) || processingDocsInfo.has(doc.id);
                   const isDeletingDoc = deletingDocIds.has(doc.id);
                   const strictNeo4jWarning = getStrictNeo4jWarning(doc);
+                  const graphEnrichmentPending = retryingEnrichmentIds.has(doc.id) || isPendingGraphEnrichment(doc);
+                  const graphEnrichmentProgress = Math.max(
+                    0,
+                    Math.min(100, Number(doc.processingProgress ?? 0)),
+                  );
 
                   // Helper for smart filename truncation
                   const docNameStr = doc.name || doc.originalName || 'document';
@@ -1885,7 +1939,11 @@ export default function KnowledgeBase() {
                             {formatSize(doc.size)} • {doc.mimeType?.split('/')[1] || t.kb?.fileLabel || 'file'}
                           </p>
                         </div>
-                        <span className={`ml-2 inline-flex flex-shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold leading-5 ${isDeletingDoc ? 'bg-destructive/10 text-destructive' : statusInfo.color}`}>
+                        <span className={`ml-2 inline-flex flex-shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold leading-5 ${isDeletingDoc
+                          ? 'bg-destructive/10 text-destructive'
+                          : graphEnrichmentPending
+                            ? 'bg-primary/10 text-primary'
+                            : statusInfo.color}`}>
                           {isDeletingDoc ? (
                             <>
                               <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -1894,7 +1952,7 @@ export default function KnowledgeBase() {
                               </svg>
                               <span>{t.kb?.deleting || 'Deleting...'}</span>
                             </>
-                          ) : processing ? (
+                          ) : processing || graphEnrichmentPending ? (
                             <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
                               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -1902,24 +1960,57 @@ export default function KnowledgeBase() {
                           ) : (
                             <span className="text-[11px] leading-none">{statusInfo.icon}</span>
                           )}
-                          {!isDeletingDoc && statusInfo.label}
-                          {!isDeletingDoc && strictNeo4jWarning && !processing && (
-                            <span
-                              className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500/15 text-[10px] font-bold leading-none text-amber-600 ring-1 ring-amber-500/30 dark:text-amber-300"
-                              title={strictNeo4jWarning}
+                          {!isDeletingDoc && (graphEnrichmentPending
+                            ? (t.kb?.enrichmentStatus || 'Enriching')
+                            : statusInfo.label)}
+                          {!isDeletingDoc && strictNeo4jWarning && !processing && !graphEnrichmentPending && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (!graphEnrichmentPending) void handleRetryEnrichment(doc.id);
+                              }}
+                              disabled={graphEnrichmentPending}
+                              className="ml-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/15 text-[10px] font-bold leading-none text-amber-600 ring-1 ring-amber-500/30 transition hover:bg-amber-500/25 hover:ring-amber-500/60 disabled:cursor-wait disabled:opacity-70 dark:text-amber-300"
+                              title={graphEnrichmentPending
+                                ? (t.kb?.enrichmentRetrying || 'Retrying graph enrichment...')
+                                : `${strictNeo4jWarning} ${t.kb?.enrichmentRetryAction || 'Click to retry.'}`}
                               aria-label={t.kb?.strictNeo4jReadyBasic || 'Graph enrichment failed'}
                             >
-                              !
-                            </span>
+                              {graphEnrichmentPending ? (
+                                <svg className="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none">
+                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                                </svg>
+                              ) : '!'}
+                            </button>
                           )}
                         </span>
                       </div>
 
-                      {doc.tags && doc.tags.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {doc.tags.map((tag) => (
-                            <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-xs">{tag}</span>
-                          ))}
+                      {graphEnrichmentPending && (
+                        <div
+                          className="mt-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2"
+                          role="progressbar"
+                          aria-label={t.kb?.enrichmentProgress || 'Graph enrichment progress'}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={graphEnrichmentProgress}
+                        >
+                          <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                            <span className="truncate font-medium text-foreground">
+                              {getGraphEnrichmentStage(doc)}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-muted-foreground">
+                              {graphEnrichmentProgress}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                            <div
+                              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out motion-safe:animate-pulse"
+                              style={{ width: `${Math.max(graphEnrichmentProgress, 4)}%` }}
+                            />
+                          </div>
                         </div>
                       )}
 
@@ -2135,6 +2226,10 @@ export default function KnowledgeBase() {
       {viewDocId && (
         <DocumentViewer
           documentId={viewDocId}
+          contentRevision={(() => {
+            const doc = documents.find(item => item.id === viewDocId);
+            return doc ? `${doc.version}:${doc.status}:${doc.updatedAt}` : viewDocId;
+          })()}
           documentName={viewDocName}
           mimeType={viewDocMimeType}
           downloadUrl={apiClient.getDocumentDownloadUrl(viewDocId)}

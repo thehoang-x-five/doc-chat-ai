@@ -30,7 +30,7 @@ class GeminiProvider(BaseAIProvider):
         Args:
             api_key: Google AI API key(s) - comma-separated for multiple keys
             base_url: Gemini API base URL
-            model: Default model (e.g., gemini-1.5-flash)
+            model: Default model (e.g., gemini-2.5-flash)
             vision_model: Vision model (Gemini models support vision natively)
         """
         super().__init__(api_key, base_url, model, vision_model or model)

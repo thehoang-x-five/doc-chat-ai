@@ -7,75 +7,103 @@ which enable FREE access to Claude and Gemini models.
 from typing import List, Optional
 import secrets
 import asyncio
-from fastapi import APIRouter, HTTPException, Query, Depends, Request
+import json
+from fastapi import APIRouter, HTTPException, Query, Depends, Request, status
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
     get_cloudcode_manager,
     GoogleOAuth,
     CloudCodeAccount,
+    current_cloudcode_account_ids,
 )
 from app.db.session import get_db
-from app.api.deps import get_current_user, get_current_user_optional
+from app.api.deps import get_current_user
 from app.db.models import User
+from app.services.infrastructure.ai_providers.user_scope import (
+    visible_cloudcode_accounts as _visible_cloudcode_accounts,
+)
 
 router = APIRouter(prefix="/cloudcode", tags=["Cloud Code"])
 
-# OAuth session storage (in-memory)
-_oauth_sessions: dict = {}
+_OAUTH_TTL_SECONDS = 600
+_OAUTH_CLAIM_SCRIPT = """
+local raw = redis.call('GET', KEYS[1])
+if not raw then return nil end
+local data = cjson.decode(raw)
+if data['claimed'] then return nil end
+data['claimed'] = true
+redis.call('SETEX', KEYS[1], ARGV[1], cjson.encode(data))
+return raw
+"""
 
 
-async def _visible_cloudcode_accounts(
-    accounts: List[CloudCodeAccount],
-    user: User,
-    db: AsyncSession,
-) -> tuple[List[CloudCodeAccount], set[str], set[str]]:
-    """Return accounts connected to the current user through owner ids and Google emails."""
-    if user.role_global == "ADMIN":
-        owner_ids = {str(getattr(a, "owner_id", "") or "") for a in accounts}
-        emails = {a.email.lower() for a in accounts if a.email}
-        return accounts, owner_ids, emails
+def _oauth_key(session_id: str) -> str:
+    return f"oauth:cloudcode:{session_id}"
 
-    result = await db.execute(select(User.id, User.email))
-    users = [(str(row[0]), str(row[1]).lower()) for row in result.all() if row[1]]
 
-    owner_ids = {str(user.id)}
-    emails = {str(user.email).lower()}
+async def _oauth_redis():
+    from app.services.infrastructure.redis_manager import get_redis
 
-    changed = True
-    while changed:
-        changed = False
-        for user_id, email in users:
-            if email in emails and user_id not in owner_ids:
-                owner_ids.add(user_id)
-                changed = True
-        for account in accounts:
-            owner_id = str(getattr(account, "owner_id", "") or "")
-            email = str(account.email or "").lower()
-            if owner_id in owner_ids or email in emails:
-                if owner_id and owner_id not in owner_ids:
-                    owner_ids.add(owner_id)
-                    changed = True
-                if email and email not in emails:
-                    emails.add(email)
-                    changed = True
+    client = await get_redis()
+    if client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OAuth session storage is unavailable",
+        )
+    return client
 
-    visible = [
-        account
-        for account in accounts
-        if str(getattr(account, "owner_id", "") or "") in owner_ids
-        or str(account.email or "").lower() in emails
-    ]
-    return visible, owner_ids, emails
+
+async def _oauth_set(session_id: str, session: dict) -> None:
+    client = await _oauth_redis()
+    await client.setex(
+        _oauth_key(session_id),
+        _OAUTH_TTL_SECONDS,
+        json.dumps(session, ensure_ascii=False),
+    )
+
+
+async def _oauth_get(session_id: str) -> Optional[dict]:
+    client = await _oauth_redis()
+    raw = await client.get(_oauth_key(session_id))
+    if not raw:
+        return None
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    return json.loads(raw)
+
+
+async def _oauth_claim(session_id: str) -> Optional[dict]:
+    client = await _oauth_redis()
+    raw = await client.eval(
+        _OAUTH_CLAIM_SCRIPT,
+        1,
+        _oauth_key(session_id),
+        _OAUTH_TTL_SECONDS,
+    )
+    if not raw:
+        return None
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    return json.loads(raw)
+
+
+async def _oauth_delete(session_id: str) -> None:
+    client = await _oauth_redis()
+    await client.delete(_oauth_key(session_id))
 
 
 def _account_in_linked_group(account: CloudCodeAccount, owner_ids: set[str], emails: set[str]) -> bool:
     owner_id = str(getattr(account, "owner_id", "") or "")
     email = str(account.email or "").lower()
     return owner_id in owner_ids or email in emails
+
+
+def _require_cloudcode_admin(user: User) -> None:
+    if str(user.role_global or "").upper() != "ADMIN":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator access required")
 
 
 # =============================================================================
@@ -188,14 +216,15 @@ async def start_oauth(request: Request, user: User = Depends(get_current_user)):
         auth_url = GoogleOAuth.get_auth_url(redirect_uri, session_id)
         
         # Store session info
-        _oauth_sessions[session_id] = {
+        await _oauth_set(session_id, {
             "redirect_uri": redirect_uri,
             "user_id": str(user.id),
             "completed": False,
             "success": None,
             "error": None,
             "account": None,
-        }
+            "claimed": False,
+        })
         
         return OAuthStartResponse(
             authUrl=auth_url,
@@ -210,20 +239,26 @@ async def start_oauth(request: Request, user: User = Depends(get_current_user)):
 @router.get("/oauth/browser-callback", response_class=HTMLResponse)
 async def browser_oauth_callback(
     session_id: str = Query(...),
+    state: Optional[str] = Query(None),
     code: Optional[str] = Query(None),
     error: Optional[str] = Query(None),
     error_description: Optional[str] = Query(None),
 ):
     """Receive Google OAuth callback on the published backend port."""
-    session = _oauth_sessions.get(session_id)
+    session = await _oauth_claim(session_id)
     if not session:
         return _oauth_result_html(False, "OAuth session not found or expired.")
+    if state != session_id:
+        session.update(completed=True, success=False, error="OAuth state validation failed.")
+        await _oauth_set(session_id, session)
+        return _oauth_result_html(False, "OAuth state validation failed.")
 
     if error:
         message = error_description or error
         session["completed"] = True
         session["success"] = False
         session["error"] = message
+        await _oauth_set(session_id, session)
         return _oauth_result_html(False, message)
 
     if not code:
@@ -231,6 +266,7 @@ async def browser_oauth_callback(
         session["completed"] = True
         session["success"] = False
         session["error"] = message
+        await _oauth_set(session_id, session)
         return _oauth_result_html(False, message)
 
     try:
@@ -241,7 +277,7 @@ async def browser_oauth_callback(
         )
         if not getattr(account, "owner_id", None):
             account.owner_id = session["user_id"]
-        await manager._save_account(account)
+        await manager._save_account(account, update_fields={"owner_id"})
 
         session["completed"] = True
         session["success"] = True
@@ -250,12 +286,14 @@ async def browser_oauth_callback(
             "email": account.email,
             "name": getattr(account, "name", None),
         }
+        await _oauth_set(session_id, session)
         return _oauth_result_html(True, "Authorization successful. You can close this window.")
     except Exception as exc:
         message = str(exc)
         session["completed"] = True
         session["success"] = False
         session["error"] = message
+        await _oauth_set(session_id, session)
         return _oauth_result_html(False, message)
 
 
@@ -329,7 +367,7 @@ async def _process_oauth_callback(session_id: str):
     
     from app.services.auth.oauth_callback_server import wait_for_oauth_code
     
-    session = _oauth_sessions.get(session_id)
+    session = await _oauth_claim(session_id)
     if not session:
         logger.error(f"OAuth session {session_id} not found")
         return
@@ -351,7 +389,7 @@ async def _process_oauth_callback(session_id: str):
         
         # Set owner
         account.owner_id = session["user_id"]
-        await manager._save_account(account)
+        await manager._save_account(account, update_fields={"owner_id"})
         
         # Mark session as completed
         session["completed"] = True
@@ -361,6 +399,7 @@ async def _process_oauth_callback(session_id: str):
             "email": account.email,
             "name": getattr(account, 'name', None),
         }
+        await _oauth_set(session_id, session)
         logger.info(f"[{session_id[:8]}] OAuth session completed successfully")
         
     except asyncio.TimeoutError:
@@ -368,6 +407,7 @@ async def _process_oauth_callback(session_id: str):
         session["completed"] = True
         session["success"] = False
         session["error"] = "OAuth timeout - please try again"
+        await _oauth_set(session_id, session)
         
     except Exception as e:
         logger.error(f"[{session_id[:8]}] OAuth error: {e}")
@@ -376,10 +416,11 @@ async def _process_oauth_callback(session_id: str):
         session["completed"] = True
         session["success"] = False
         session["error"] = str(e)
+        await _oauth_set(session_id, session)
     
     # Clean up session after 5 minutes
     await asyncio.sleep(300)
-    _oauth_sessions.pop(session_id, None)
+    await _oauth_delete(session_id)
 
 
 @router.get("/oauth/status/{session_id}", response_model=OAuthStatusResponse)
@@ -388,7 +429,7 @@ async def check_oauth_status(
     user: User = Depends(get_current_user),
 ):
     """Check OAuth session status."""
-    session = _oauth_sessions.get(session_id)
+    session = await _oauth_get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found or expired")
     if session.get("user_id") != str(user.id):
@@ -403,11 +444,19 @@ async def check_oauth_status(
 
 
 @router.post("/oauth/cancel")
-async def cancel_oauth(session_id: str = None):
+async def cancel_oauth(
+    session_id: str = None,
+    user: User = Depends(get_current_user),
+):
     """Cancel the current OAuth flow."""
     from app.services.auth.oauth_callback_server import cancel_oauth_flow
     
+    session = await _oauth_get(session_id or "") if session_id else None
+    if session and session.get("user_id") != str(user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="OAuth session does not belong to this user")
     await cancel_oauth_flow(session_id)
+    if session_id:
+        await _oauth_delete(session_id)
     return {"message": "OAuth flow cancelled"}
 
 
@@ -418,6 +467,7 @@ async def cancel_oauth(session_id: str = None):
 @router.get("/oauth/url", response_model=OAuthUrlResponse)
 async def get_oauth_url(
     redirect_uri: str = Query(..., description="OAuth redirect URI"),
+    user: User = Depends(get_current_user),
 ):
     """
     Get Google OAuth authorization URL.
@@ -428,13 +478,25 @@ async def get_oauth_url(
     """
     import secrets
     state = secrets.token_urlsafe(16)
+    await _oauth_set(state, {
+        "redirect_uri": redirect_uri,
+        "user_id": str(user.id),
+        "completed": False,
+        "success": None,
+        "error": None,
+        "account": None,
+        "claimed": False,
+    })
     auth_url = GoogleOAuth.get_auth_url(redirect_uri, state)
     
     return OAuthUrlResponse(auth_url=auth_url, state=state)
 
 
 @router.post("/oauth/callback", response_model=AccountResponse)
-async def oauth_callback(request: OAuthCallbackRequest):
+async def oauth_callback(
+    request: OAuthCallbackRequest,
+    user: User = Depends(get_current_user),
+):
     """
     Handle OAuth callback and add account.
     
@@ -442,11 +504,18 @@ async def oauth_callback(request: OAuthCallbackRequest):
     to the Cloud Code provider manager.
     """
     try:
+        session = await _oauth_claim(request.state or "")
+        if not session or session.get("user_id") != str(user.id):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid OAuth session")
         manager = get_cloudcode_manager()
         account = await manager.add_account_from_oauth(
             code=request.code,
-            redirect_uri=request.redirect_uri,
+            redirect_uri=session["redirect_uri"],
         )
+        if not getattr(account, "owner_id", None):
+            account.owner_id = str(user.id)
+        await manager._save_account(account, update_fields={"owner_id"})
+        await _oauth_delete(request.state or "")
         
         return AccountResponse(
             id=account.id,
@@ -456,6 +525,8 @@ async def oauth_callback(request: OAuthCallbackRequest):
             total_failures=account.total_failures,
             last_used=account.last_used.isoformat() if account.last_used else None,
         )
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -463,7 +534,10 @@ async def oauth_callback(request: OAuthCallbackRequest):
 
 
 @router.post("/accounts/refresh-token", response_model=AccountResponse)
-async def add_account_from_refresh_token(request: AddRefreshTokenRequest):
+async def add_account_from_refresh_token(
+    request: AddRefreshTokenRequest,
+    user: User = Depends(get_current_user),
+):
     """
     Add account using refresh token directly.
     
@@ -476,6 +550,9 @@ async def add_account_from_refresh_token(request: AddRefreshTokenRequest):
             email=request.email,
             refresh_token=request.refresh_token,
         )
+        if not getattr(account, "owner_id", None):
+            account.owner_id = str(user.id)
+        await manager._save_account(account, update_fields={"owner_id"})
         
         return AccountResponse(
             id=account.id,
@@ -500,7 +577,7 @@ async def list_accounts(
     
     is_admin = user.role_global == "ADMIN"
     user_id = str(user.id)
-    visible_accounts, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
+    visible_accounts, _, _ = await _visible_cloudcode_accounts(accounts, user, db)
     
     result = []
     for a in visible_accounts:
@@ -509,7 +586,6 @@ async def list_accounts(
             getattr(a, 'owner_id', None) == user_id
             or str(a.email or "").lower() == str(user.email or "").lower()
         )
-        
         # Get quotas (summary for card display)
         quotas = {
             "claude": 0,
@@ -577,7 +653,7 @@ async def add_account(
         # Keep the first owner to preserve account-link graphs; set owner for unclaimed accounts.
         if not getattr(account, "owner_id", None):
             account.owner_id = str(user.id)
-        await manager._save_account(account)
+        await manager._save_account(account, update_fields={"owner_id"})
         
         # Get quotas from account
         quotas = {"claude": 0, "gemini": 0, "geminiImage": 0}
@@ -654,7 +730,7 @@ async def set_default_account(
     # Accounts are file-backed, so persist the default flag to disk.
     for a in visible_accounts:
         a.is_default = (a.id == account_id)
-        await manager._save_account(a)
+        await manager._save_account(a, update_fields={"is_default"})
     
     return {"message": "Default account updated"}
 
@@ -714,7 +790,8 @@ async def get_account_details(
     # Calculate success rate
     total = account.total_requests or 0
     failures = account.total_failures or 0
-    success_rate = ((total - failures) / total * 100) if total > 0 else 100.0
+    successful = max(0, total - failures)
+    success_rate = (successful / total * 100) if total > 0 else 100.0
     
     # Get quotas (summary)
     quotas = {"claude": 0, "gemini": 0, "geminiImage": 0}
@@ -810,12 +887,15 @@ async def refresh_all_accounts(
 
 
 @router.get("/statistics")
-async def get_statistics():
+async def get_statistics(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """Get Cloud Code provider statistics with detailed account and model info."""
     manager = get_cloudcode_manager()
-    stats = manager.get_statistics()
-    available_models = manager.get_available_models()
-    accounts = manager.list_accounts()
+    accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
+    stats = manager.get_statistics(accounts=accounts)
+    available_models = manager.get_available_models(accounts=accounts)
     
     # Calculate average quotas
     claude_quotas = []
@@ -870,7 +950,11 @@ async def get_statistics():
 
 
 @router.post("/generate", response_model=GenerateResponse)
-async def generate_content(request: GenerateRequest):
+async def generate_content(
+    request: GenerateRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """
     Generate content using Cloud Code API.
     
@@ -882,19 +966,24 @@ async def generate_content(request: GenerateRequest):
     """
     manager = get_cloudcode_manager()
     
-    if not manager.list_accounts():
+    accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
+    if not accounts:
         raise HTTPException(
             status_code=400,
             detail="No Cloud Code accounts configured. Please add an account first."
         )
     
-    response = await manager.generate(
-        messages=[{"role": "user", "content": request.prompt}],
-        model=request.model,
-        system_prompt=request.system_prompt,
-        max_tokens=request.max_tokens,
-        temperature=request.temperature,
-    )
+    account_scope_token = current_cloudcode_account_ids.set(frozenset(account.id for account in accounts))
+    try:
+        response = await manager.generate(
+            messages=[{"role": "user", "content": request.prompt}],
+            model=request.model,
+            system_prompt=request.system_prompt,
+            max_tokens=request.max_tokens,
+            temperature=request.temperature,
+        )
+    finally:
+        current_cloudcode_account_ids.reset(account_scope_token)
     
     return GenerateResponse(
         success=response.success,
@@ -907,10 +996,14 @@ async def generate_content(request: GenerateRequest):
 
 
 @router.get("/models")
-async def list_available_models():
+async def list_available_models(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """List available models via Cloud Code API."""
     manager = get_cloudcode_manager()
-    available_models = manager.get_available_models()
+    accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
+    available_models = manager.get_available_models(accounts=accounts)
     
     # Raw upstream model info used by account/quota diagnostics.
     model_info = {
@@ -985,7 +1078,7 @@ async def list_available_models():
 
 
 @router.post("/reload")
-async def reload_accounts():
+async def reload_accounts(user: User = Depends(get_current_user)):
     """
     Reload accounts from disk.
     
@@ -993,8 +1086,8 @@ async def reload_accounts():
     - Local storage directory
     - .kiro directory (Antigravity format)
     """
-    from pathlib import Path
     from app.services.infrastructure.ai_providers.cloudcode_provider_service import init_cloudcode_manager
+    _require_cloudcode_admin(user)
     
     manager = await init_cloudcode_manager()
     accounts = manager.list_accounts()

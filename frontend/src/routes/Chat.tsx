@@ -5,7 +5,7 @@ import { useAuthStore } from '@/lib/authStore';
 import { apiClient, type AIModel, type Citation, type Workspace, type Conversation, type Category, type Document, type ChatStreamOptions, type ChatRuntimeMetadata, type ChatQualityWarning, type StudyToolCall, type WorkspaceImage } from '@/lib/api';
 import { useMessages } from '@/lib/hooks/useMessages';
 import { useConversations } from '@/lib/hooks/useConversations';
-import { queryClient, QUERY_KEYS } from '@/lib/queryClient';
+import { invalidateToolSideEffects, queryClient, QUERY_KEYS } from '@/lib/queryClient';
 import { TokenUsageDisplay } from '@/components/chat/TokenUsageDisplay';
 import { MemorySidebar } from '@/components/memori/MemorySidebar';
 import { ProgressiveSearchUI } from '@/components/search/ProgressiveSearchUI';
@@ -16,11 +16,24 @@ import { CitationModal } from '@/components/chat/CitationModal';
 import { CollapsibleCitations } from '@/components/chat/CollapsibleCitations';
 import { MessageContent } from '@/components/chat/MessageContent';
 import { StudyRunStatusCard } from '@/components/study/StudyRunStatusCard';
-import { normalizeCitations, parseCitations, type Citation as NormalizedCitation, type ParsedCitation } from '@/utils/citationParser';
+import { ToolEvidencePopover } from '@/components/chat/ToolEvidencePopover';
+import { AgentTracePanel } from '@/components/chat/AgentTracePanel';
+import { LearningDecisionCard } from '@/components/chat/LearningDecisionCard';
+import { formatCitationPages, normalizeCitations, parseCitations, type Citation as NormalizedCitation, type ParsedCitation } from '@/utils/citationParser';
 import { globalAbortControllers, useChatStore } from '@/stores/chatStore';
 import { useBubbleStore } from '@/stores/bubbleStore';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
-import { Square, RotateCcw, Pencil, Check, X, Copy, Pin, Archive, FolderArchive, MessageSquare, ChevronDown, Image as ImageIcon, Plus, FileText, Sparkles, MoreHorizontal, Trash } from 'lucide-react';
+import { Square, RotateCcw, Pencil, Check, X, Copy, Pin, Archive, FolderArchive, MessageSquare, ChevronDown, Image as ImageIcon, Plus, FileText, Sparkles, MoreHorizontal, Trash, ListChecks, Loader2 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import type { AppOutletContext } from '@/App';
 
 interface ChatMessage {
@@ -41,7 +54,7 @@ interface ChatMessage {
   attachedImage?: string;
   tokenUsage?: { prompt: number; completion: number };
   contextStats?: { memory_tokens: number; chunk_tokens: number; total_tokens: number };
-  status?: 'pending' | 'saved' | 'error';
+  status?: 'pending' | 'saved' | 'error' | 'cancelled';
   createdAt?: string;
   paragraphCitations?: Record<string, number[]>;
   messageMetadata?: ChatRuntimeMetadata;
@@ -115,10 +128,13 @@ function getDisplayCitations(content: string, citations: ReturnType<typeof norma
   const displayCitations = parsedCitations.length > 0
     ? parsedCitations.map((item) => ({
       chunk_id: item.citationData?.chunk_id,
+      evidence_id: item.citationData?.evidence_id,
       document_title: item.citationData?.document_title || item.documentTitle,
       page_number: validPageNumber(item.citationData?.page_number) ?? validPageNumber(item.pageNumber),
       relevance_score: item.citationData?.relevance_score,
       quote: item.citationData?.quote,
+      modality: item.citationData?.modality,
+      locator: item.citationData?.locator,
     }))
     : citations.reduce<typeof citations>((acc, citation) => {
       const exists = acc.some((item) =>
@@ -253,6 +269,9 @@ export default function Chat() {
   const [modalCitations, setModalCitations] = useState<NormalizedCitation[]>([]);
   const [editingMessage, setEditingMessage] = useState<{ id: string; content: string } | null>(null);
   const [deleteConvPopoverId, setDeleteConvPopoverId] = useState<string | null>(null);
+  const [conversationSelectionMode, setConversationSelectionMode] = useState(false);
+  const [selectedConversationIds, setSelectedConversationIds] = useState<Set<string>>(new Set());
+  const [bulkConversationDeleteOpen, setBulkConversationDeleteOpen] = useState(false);
   const [userCopiedId, setUserCopiedId] = useState<string | null>(null);
 
   // Pin, Archive, and Note States
@@ -292,8 +311,24 @@ export default function Chat() {
     conversations,
     isLoading: loadingConversations,
     createConversation,
-    deleteConversation: deleteConversationMutation
+    deleteConversation: deleteConversationMutation,
+    deleteConversations: deleteConversationsMutation,
+    isBulkDeleting: bulkDeletingConversations,
   } = useConversations(selectedWorkspaceId, viewingArchived);
+
+  useEffect(() => {
+    setConversationSelectionMode(false);
+    setSelectedConversationIds(new Set());
+    setBulkConversationDeleteOpen(false);
+  }, [selectedWorkspaceId, viewingArchived]);
+
+  useEffect(() => {
+    const visibleIds = new Set(conversations.map((conversation) => conversation.id));
+    setSelectedConversationIds((current) => {
+      const next = new Set(Array.from(current).filter((id) => visibleIds.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [conversations]);
 
   useEffect(() => () => {
     titleSyncTimersRef.current.forEach((timers) => timers.forEach(window.clearTimeout));
@@ -318,9 +353,13 @@ export default function Chat() {
       }
 
       try {
-        const latest = await apiClient.getConversations(workspaceId, false);
-        queryClient.setQueryData(QUERY_KEYS.conversations(workspaceId, false), latest);
-        const refreshedConversation = latest.find((item) => item.id === conversationId);
+        const refreshedConversation = await apiClient.getConversation(conversationId);
+        queryClient.setQueryData(
+          QUERY_KEYS.conversations(workspaceId, false),
+          (current: Conversation[] | undefined) => current?.map((item) => (
+            item.id === conversationId ? refreshedConversation : item
+          )) || [],
+        );
         if (refreshedConversation && !hasDefaultConversationTitle(refreshedConversation.title)) {
           const pending = titleSyncTimersRef.current.get(conversationId) || [];
           pending.forEach(window.clearTimeout);
@@ -744,6 +783,44 @@ export default function Chat() {
     });
   };
 
+  const toggleConversationSelection = (conversationId: string) => {
+    setSelectedConversationIds((current) => {
+      const next = new Set(current);
+      if (next.has(conversationId)) next.delete(conversationId);
+      else next.add(conversationId);
+      return next;
+    });
+  };
+
+  const toggleAllConversations = () => {
+    setSelectedConversationIds((current) => (
+      current.size === conversations.length
+        ? new Set()
+        : new Set(conversations.map((conversation) => conversation.id))
+    ));
+  };
+
+  const confirmBulkDeleteConversations = async () => {
+    const ids = Array.from(selectedConversationIds);
+    if (ids.length === 0 || bulkDeletingConversations) return;
+    try {
+      await deleteConversationsMutation(ids);
+      if (currentConversationId && selectedConversationIds.has(currentConversationId)) {
+        handleSelectConversation('');
+        clearMessages();
+      }
+      setSelectedConversationIds(new Set());
+      setConversationSelectionMode(false);
+      setBulkConversationDeleteOpen(false);
+      pushToast({ type: 'success', message: t.chat?.bulkDeleteSuccess || 'Selected conversations deleted.' });
+    } catch (error) {
+      pushToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : (t.chat?.bulkDeleteFailed || 'Could not delete selected conversations.'),
+      });
+    }
+  };
+
   // Pin Conversation
   const handleTogglePin = async (conv: Conversation, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -850,10 +927,30 @@ export default function Chat() {
 
   const stopGeneration = () => {
     if (!currentConversationId) return;
-    globalAbortControllers.get(currentConversationId)?.abort();
-    globalAbortControllers.delete(currentConversationId);
-    clearSending(currentConversationId);
-    clearProgress(currentConversationId);
+    const conversationId = currentConversationId;
+    const stoppedContent = currentStreamedContentRef.current || (t.chat?.stoppedGenerating || '(Đã dừng tạo phản hồi)');
+
+    globalAbortControllers.get(conversationId)?.abort();
+    globalAbortControllers.delete(conversationId);
+    queryClient.setQueryData(
+      QUERY_KEYS.messages(conversationId),
+      (old: ChatMessage[] | undefined) =>
+        old?.map((message) =>
+          message.role === 'assistant' && (message.status === 'pending' || message.isLocalStreaming)
+            ? {
+              ...message,
+              content: message.content || stoppedContent,
+              status: 'cancelled' as const,
+              isLocalStreaming: false,
+            }
+            : message
+        ) || []
+    );
+    clearSending(conversationId);
+    clearProgress(conversationId);
+    clearStream(conversationId);
+    clearElapsed(conversationId);
+    currentStreamedContentRef.current = '';
     setIsLoading(false);
   };
 
@@ -932,10 +1029,10 @@ export default function Chat() {
   };
 
   const handleEditUserMessage = async (message: ChatMessage) => {
-    if (isStreaming) stopGeneration();
+    if (isStreaming || isLoading) return;
     const editableId = await resolveEditableMessageId(message);
-    if (!editableId) return;
-    setEditingMessage({ id: editableId, content: message.content });
+    if (!editableId && UUID_PATTERN.test(message.id)) return;
+    setEditingMessage({ id: editableId || message.id, content: message.content });
     setImageAttachment(null);
   };
 
@@ -943,9 +1040,19 @@ export default function Chat() {
     setEditingMessage(null);
   };
 
-  const submitEditedMessage = () => {
+  const submitEditedMessage = async () => {
     if (!editingMessage?.content.trim() || isLoading || isStreaming) return;
-    void handleSend(editingMessage.content, editingMessage);
+
+    let editTarget = editingMessage;
+    if (!UUID_PATTERN.test(editTarget.id)) {
+      const localMessage = messages.find((message) => message.id === editTarget.id);
+      if (localMessage) {
+        const persistedId = await resolveEditableMessageId(localMessage);
+        if (persistedId) editTarget = { ...editTarget, id: persistedId };
+      }
+    }
+
+    void handleSend(editTarget.content, editTarget);
   };
 
   const handleSend = async (
@@ -962,6 +1069,22 @@ export default function Chat() {
       UUID_PATTERN.test(editTarget.id) &&
       !imageAttachment
     );
+    const selectedDocumentIds = chatMode === 'llm_only' || selectAllDocs || selectedCategoryIds.length === 0
+      ? undefined
+      : workspaceDocuments
+        .filter(doc => doc.categoryId && selectedCategoryIds.includes(doc.categoryId))
+        .map(doc => doc.id);
+    const hasEmptyCategoryFilter = chatMode !== 'llm_only'
+      && !selectAllDocs
+      && selectedCategoryIds.length > 0
+      && selectedDocumentIds?.length === 0;
+    if (hasEmptyCategoryFilter) {
+      pushToast({
+        type: 'info',
+        message: t.chat?.selectedCategoriesEmpty || 'The selected categories contain no study materials.',
+      });
+      return;
+    }
 
     let streamingMsgId: string | null = null;
     let finalModel = '';
@@ -969,6 +1092,11 @@ export default function Chat() {
     let finalCitations: Citation[] = [];
     let savedConfirmed = false;
     let confirmedMessageId: string | null = null;
+    let streamErrorHandled = false;
+    let terminalErrorMessage = '';
+    const idempotencyKey = typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
     // Auto-create conversation if none selected
     let convId = currentConversationId;
@@ -1009,7 +1137,7 @@ export default function Chat() {
       QUERY_KEYS.messages(convId || ''),
       (old: ChatMessage[] | undefined) => {
         let merged = old || [];
-        if (!isRegenerating || !editTarget) {
+        if (!editTarget) {
           merged = [...merged, userMessage];
         } else {
           const targetIndex = merged.findIndex((message) => message.id === editTarget.id);
@@ -1062,13 +1190,6 @@ export default function Chat() {
         QUERY_KEYS.messages(convId || ''),
         (old: ChatMessage[] | undefined) => [...(old || []), placeholderMsg]
       );
-      const selectedDocumentIds = selectAllDocs || selectedCategoryIds.length === 0
-        ? undefined
-        : workspaceDocuments
-          .filter(doc => doc.categoryId && selectedCategoryIds.includes(doc.categoryId))
-          .map(doc => doc.id);
-      const hasEmptyCategoryFilter = !selectAllDocs && selectedCategoryIds.length > 0 && selectedDocumentIds?.length === 0;
-
       try {
         if (hasEmptyCategoryFilter) {
           const emptyFilterMessage = 'Không có tài liệu nào trong nhóm đã chọn.';
@@ -1099,6 +1220,7 @@ export default function Chat() {
         } else {
           const streamOptions: ChatStreamOptions & { workspaceId: string } = {
             workspaceId: selectedWorkspaceId!,
+            idempotencyKey,
             model: selectedModel === 'auto' ? (isImageGenMode ? 'auto-image' : undefined) : selectedModel,
             documentIds: selectedDocumentIds,
             ragOnly: chatMode === 'rag_only',
@@ -1107,6 +1229,8 @@ export default function Chat() {
             imageData: currentImage?.data,
             imageMimeType: currentImage?.mimeType,
             imageGenerationMode: isImageGenMode,
+            executionMode: 'auto',
+            agentVariant: 'p2',
             onProgress: (step, progress, message) => {
               // Only show progress if we haven't received any content yet
               if (!currentStreamedContentRef.current) {
@@ -1132,6 +1256,7 @@ export default function Chat() {
             onMetadata: (metadata) => {
               finalModel = metadata.model || '';
               finalCitations = metadata.citations || [];
+              invalidateToolSideEffects(selectedWorkspaceId || '', metadata.tool_calls);
               // Update message with metadata + quality scores
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
@@ -1142,7 +1267,7 @@ export default function Chat() {
                     displayModel: selectedDisplayModel,
                     citations: finalCitations,
                     paragraphCitations: metadata.paragraph_citations,
-                    messageMetadata: metadata,
+                    messageMetadata: { ...(m.messageMetadata || {}), ...metadata },
                     mode: metadata.mode || chatMode,
                     imageGenerationMode: metadata.image_generation_mode,
                     toolCalls: metadata.tool_calls,
@@ -1153,6 +1278,29 @@ export default function Chat() {
                   } : m) || []
               );
             },
+            onAgentEvent: (event) => {
+              clearProgress(convId!);
+              queryClient.setQueryData(
+                QUERY_KEYS.messages(convId || ''),
+                (old: ChatMessage[] | undefined) => old?.map((message) => {
+                  if (message.id !== streamingMsgId) return message;
+                  const existing = message.messageMetadata?.agent_trace || [];
+                  const byId = new Map(existing.map((item) => [item.event_id, item]));
+                  byId.set(event.event_id, event);
+                  const trace = [...byId.values()].sort((a, b) => a.sequence - b.sequence);
+                  return {
+                    ...message,
+                    messageMetadata: {
+                      ...(message.messageMetadata || {}),
+                      execution_mode: 'multi_agent',
+                      agent_run_id: event.run_id,
+                      agent_status: event.event_type,
+                      agent_trace: trace,
+                    },
+                  };
+                }) || [],
+              );
+            },
             onCitations: (citations) => {
               finalCitations = citations || [];
               queryClient.setQueryData(
@@ -1161,9 +1309,19 @@ export default function Chat() {
                   old?.map(m => m.id === streamingMsgId ? { ...m, citations: finalCitations } : m) || []
               );
             },
-            onSaved: (messageId, _savedConversationId, conversationTitle) => {
+            onSaved: (messageId, _savedConversationId, conversationTitle, savedUserMessageId) => {
               savedConfirmed = true;
               confirmedMessageId = messageId;
+              if (savedUserMessageId) {
+                queryClient.setQueryData(
+                  QUERY_KEYS.messages(convId || ''),
+                  (old: ChatMessage[] | undefined) => old?.map((message) =>
+                    message.id === userMessage.id
+                      ? { ...message, id: savedUserMessageId, status: 'saved' as const }
+                      : message
+                  ) || []
+                );
+              }
               if (conversationTitle) {
                 queryClient.setQueryData(
                   QUERY_KEYS.conversations(selectedWorkspaceId || ''),
@@ -1179,10 +1337,17 @@ export default function Chat() {
               void loadGalleryImages();
             },
             onError: (message, code) => {
+              streamErrorHandled = true;
+              terminalErrorMessage = `[${code || 'CHAT_FAILED'}] ${message}`;
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
                 (old: ChatMessage[] | undefined) =>
-                  old?.map(m => m.id === streamingMsgId ? { ...m, content: `Lỗi: ${message}`, status: 'error', isLocalStreaming: false } : m) || []
+                  old?.map(m => m.id === streamingMsgId ? {
+                    ...m,
+                    content: m.content || `${t.chat?.errorPrefix || 'Lỗi'}: ${message}`,
+                    status: 'error',
+                    isLocalStreaming: false,
+                  } : m) || []
               );
             },
             onDone: (totalTimeMs) => {
@@ -1307,7 +1472,7 @@ export default function Chat() {
                 (old: ChatMessage[] | undefined) =>
               old?.map(m => m.id === streamingMsgId ? {
                 ...m,
-                status: 'saved',
+                status: 'cancelled',
                 content: m.content || (t.chat?.stoppedGenerating || '⏹️ (Đã dừng)')
               } : m) || []
           );
@@ -1318,15 +1483,15 @@ export default function Chat() {
             (old: ChatMessage[] | undefined) =>
               old?.map(m => m.id === streamingMsgId ? {
                 ...m,
-                content: m.content ? `${m.content}\n\n⚠️ ${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}` : `${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                content: streamErrorHandled
+                  ? (m.content || terminalErrorMessage)
+                  : (m.content || `${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}`),
                 status: 'error'
               } : m) || []
           );
         }
       } finally {
-        if (savedConfirmed && confirmedMessageId) {
-          queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(convId || '') });
-        }
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(convId || '') });
 
         // Cleanup
         clearSending(convId!);
@@ -1337,20 +1502,13 @@ export default function Chat() {
         globalAbortControllers.delete(convId!);
       }
 
-      // Update conversation message count in cache
-      if (isRegenerating) {
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || '') });
-      } else {
+      // The server is authoritative for counts because stopped/failed streams
+      // may persist a different number of messages than the optimistic pair.
+      if (!isRegenerating && savedConfirmed) {
         const cachedConversations = queryClient.getQueryData<Conversation[]>(
           QUERY_KEYS.conversations(selectedWorkspaceId || '')
         );
         const cachedConversation = cachedConversations?.find((conversation) => conversation.id === convId);
-        queryClient.setQueryData(
-          QUERY_KEYS.conversations(selectedWorkspaceId || ''),
-          (old: Conversation[] | undefined) =>
-            old?.map(c => c.id === convId ? { ...c, messageCount: (c.messageCount || 0) + 2 } : c) || []
-        );
-
         // The title is generated in a backend background task after the second
         // USER turn. Refresh the list without blocking the completed chat stream.
         if (
@@ -1362,6 +1520,9 @@ export default function Chat() {
           scheduleConversationTitleSync(selectedWorkspaceId, convId!);
         }
       }
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.conversations(selectedWorkspaceId || ''),
+      });
     } catch (error) {
       const isAbort = (
         (error instanceof Error && error.name === 'AbortError') ||
@@ -1376,7 +1537,7 @@ export default function Chat() {
           (old: ChatMessage[] | undefined) =>
             old?.map(m => (m.id === streamingMsgId || (confirmedMessageId && m.id === confirmedMessageId)) ? {
               ...m,
-              status: 'saved',
+              status: 'cancelled',
               content: m.content || (t.chat?.stoppedGenerating || '⏹️ (Đã dừng)')
             } : m) || []
         );
@@ -1487,12 +1648,60 @@ export default function Chat() {
       <div className="w-1/4 min-w-[180px] max-w-[260px] flex flex-col rounded-xl border border-border bg-card/50 overflow-hidden">
         {/* Sidebar Header */}
         <div className="p-2 border-b border-border bg-muted/30">
-          {viewingArchived ? (
+          {conversationSelectionMode ? (
+            <div className="flex h-8 items-center gap-1">
+              <span className="min-w-0 flex-1 truncate px-1 text-xs font-semibold text-foreground">
+                {selectedConversationIds.size} {t.common?.selectedItems || 'items selected'}
+              </span>
+              <button
+                type="button"
+                onClick={toggleAllConversations}
+                disabled={conversations.length === 0}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+                title={selectedConversationIds.size === conversations.length ? t.common?.deselectAll : t.common?.selectAll}
+                aria-label={selectedConversationIds.size === conversations.length ? t.common?.deselectAll : t.common?.selectAll}
+              >
+                <ListChecks className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setBulkConversationDeleteOpen(true)}
+                disabled={selectedConversationIds.size === 0 || bulkDeletingConversations}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-destructive/30 text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+                title={t.common?.deleteSelected || 'Delete selected'}
+                aria-label={t.common?.deleteSelected || 'Delete selected'}
+              >
+                {bulkDeletingConversations ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash className="h-3.5 w-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConversationSelectionMode(false);
+                  setSelectedConversationIds(new Set());
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                title={t.common?.cancelSelection || 'Cancel selection'}
+                aria-label={t.common?.cancelSelection || 'Cancel selection'}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : viewingArchived ? (
             <div className="flex items-center justify-between px-1.5 py-1">
               <span className="text-sm font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <Archive className="w-4 h-4" />
                 {t.chat?.archiveBox || 'Hộp lưu trữ'}
               </span>
+              <button
+                type="button"
+                onClick={() => setConversationSelectionMode(true)}
+                disabled={conversations.length === 0}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+                title={t.common?.selectItems || 'Select multiple'}
+                aria-label={t.common?.selectItems || 'Select multiple'}
+              >
+                <ListChecks className="h-3.5 w-3.5" />
+              </button>
             </div>
           ) : (
             <div className="flex gap-2">
@@ -1504,7 +1713,7 @@ export default function Chat() {
                 <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
-                <span className="hidden sm:inline">New Chat</span>
+                <span className="hidden xl:inline">{t.chat?.newChat || 'New Chat'}</span>
               </button>
 
               {/* Image Gallery Toggle Button */}
@@ -1597,13 +1806,25 @@ export default function Chat() {
             conversations.map(conv => (
               <div
                 key={conv.id}
-                onClick={() => handleSelectConversation(conv.id)}
+                onClick={() => conversationSelectionMode
+                  ? toggleConversationSelection(conv.id)
+                  : handleSelectConversation(conv.id)}
                 className={`group relative flex flex-col rounded-lg px-3 py-2 cursor-pointer transition ${currentConversationId === conv.id
                   ? 'bg-primary/10 text-primary'
                   : 'hover:bg-muted'
-                  } ${conv.isPinned ? 'border-l-2 border-primary/70 bg-primary/5' : ''}`}
+                  } ${conv.isPinned ? 'border-l-2 border-primary/70 bg-primary/5' : ''} ${selectedConversationIds.has(conv.id) ? 'ring-1 ring-primary/60 bg-primary/10' : ''}`}
               >
                 <div className="flex items-start justify-between w-full">
+                  {conversationSelectionMode && (
+                    <input
+                      type="checkbox"
+                      checked={selectedConversationIds.has(conv.id)}
+                      onChange={() => toggleConversationSelection(conv.id)}
+                      onClick={(event) => event.stopPropagation()}
+                      className="mr-2 mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                      aria-label={`${t.common?.selected || 'Selected'}: ${conv.title || 'Untitled'}`}
+                    />
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate leading-snug">{conv.title || 'Untitled'}</p>
                     <p className="text-xs text-muted-foreground/80 mt-0.5">
@@ -1612,7 +1833,7 @@ export default function Chat() {
                   </div>
 
                   {/* Actions Toolbar */}
-                  <div className="flex items-center gap-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
+                  {!conversationSelectionMode && <div className="flex items-center gap-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
                     {/* Show pin icon next to the 3-dots if pinned */}
                     {conv.isPinned && (
                       <Pin className="h-3.5 w-3.5 text-primary fill-primary flex-shrink-0" />
@@ -1695,11 +1916,11 @@ export default function Chat() {
                         </div>
                       )}
                     </div>
-                  </div>
+                  </div>}
                 </div>
 
                 {/* Note Area */}
-                <div className="w-full mt-1.5 border-t border-border/20 pt-1">
+                {!conversationSelectionMode && <div className="w-full mt-1.5 border-t border-border/20 pt-1">
                   {editingNoteId === conv.id ? (
                     <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                       <input
@@ -1737,7 +1958,7 @@ export default function Chat() {
                       <span className="italic truncate">{conv.note || `+ ${t.chat?.addNotePlaceholder || 'Thêm ghi chú...'}`}</span>
                     </p>
                   )}
-                </div>
+                </div>}
 
                 {/* Delete Confirmation Popover */}
                 {deleteConvPopoverId === conv.id && (
@@ -1768,10 +1989,10 @@ export default function Chat() {
         </div>
 
         {/* Sidebar Footer - Archive toggle */}
-        <div className="p-2 border-t border-border bg-muted/20">
+        <div className="flex gap-1.5 p-2 border-t border-border bg-muted/20">
           <button
             onClick={() => setViewingArchived(!viewingArchived)}
-            className={`w-full flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold border transition shadow-sm ${viewingArchived
+            className={`min-w-0 flex-1 flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-semibold border transition shadow-sm ${viewingArchived
               ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20'
               : 'bg-background border-border hover:bg-muted text-muted-foreground hover:text-foreground'
               }`}
@@ -1779,6 +2000,18 @@ export default function Chat() {
             <FolderArchive className="w-3.5 h-3.5" />
             <span>{viewingArchived ? (t.chat?.backToMessages || 'Quay lại tin nhắn') : (t.chat?.viewArchive || 'Xem lưu trữ')}</span>
           </button>
+          {!viewingArchived && (
+            <button
+              type="button"
+              onClick={() => setConversationSelectionMode(true)}
+              disabled={conversations.length === 0}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+              title={t.common?.selectItems || 'Select multiple'}
+              aria-label={t.common?.selectItems || 'Select multiple'}
+            >
+              <ListChecks className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -2159,6 +2392,22 @@ export default function Chat() {
                           <StudyRunStatusCard toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} />
                         )}
 
+                        {msg.role === 'assistant' && (
+                          <LearningDecisionCard
+                            runId={msg.messageMetadata?.agent_run_id}
+                            decision={msg.messageMetadata?.learning_decision}
+                            events={msg.messageMetadata?.agent_trace}
+                          />
+                        )}
+
+                        {msg.role === 'assistant' && (
+                          <AgentTracePanel
+                            runId={msg.messageMetadata?.agent_run_id}
+                            status={msg.messageMetadata?.agent_status}
+                            events={msg.messageMetadata?.agent_trace}
+                          />
+                        )}
+
                         {/* Token Usage Display - Hidden by default, can enable for debugging */}
                       </div>
 
@@ -2209,9 +2458,9 @@ export default function Chat() {
                           <button
                             type="button"
                             onClick={() => void handleEditUserMessage(msg)}
-                            disabled={isStreaming}
-                            className={`p-1.5 rounded-lg text-muted-foreground transition ${isStreaming ? 'opacity-40 cursor-not-allowed' : 'hover:bg-muted hover:text-foreground'}`}
-                            title={isStreaming ? "Đang suy nghĩ, không thể sửa" : (t.common?.edit || 'Chỉnh sửa')}
+                            disabled={isStreaming || isLoading}
+                            className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+                            title={t.common?.edit || 'Chỉnh sửa'}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
@@ -2243,6 +2492,7 @@ export default function Chat() {
                             content={msg.content}
                             disabled={isStreaming && msg.status === 'pending'}
                           />
+                          <ToolEvidencePopover toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
                           {(() => {
                             const normalized = normalizeCitations(msg.citations);
                             if (normalized.length === 0) return null;
@@ -2264,10 +2514,11 @@ export default function Chat() {
 
                                   const citation = displayCitations[index - 1];
                                   if (citation) {
+                                    const pageLabel = formatCitationPages(citation);
                                     setSelectedCitation({
                                       index,
-                                      originalText: citation.page_number
-                                        ? `[${citation.document_title}, ${t.chat.pageLabel?.toLowerCase() || 'trang'} ${citation.page_number}]`
+                                      originalText: pageLabel
+                                        ? `[${citation.document_title}, ${t.chat.pageLabel?.toLowerCase() || 'trang'} ${pageLabel}]`
                                         : `[${citation.document_title}]`,
                                       documentTitle: citation.document_title,
                                       pageNumber: validPageNumber(citation.page_number) ?? null,
@@ -2586,6 +2837,30 @@ export default function Chat() {
         imageUrl={lightboxUrl || ''}
         onClose={() => setLightboxUrl(null)}
       />
+
+      <AlertDialog open={bulkConversationDeleteOpen} onOpenChange={setBulkConversationDeleteOpen}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.common?.bulkDeleteTitle || 'Delete selected items?'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t.chat?.bulkDeleteDescription || 'The selected conversations and their message history will be deleted.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDeletingConversations}>{t.common?.cancel || 'Cancel'}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                void confirmBulkDeleteConversations();
+              }}
+              disabled={selectedConversationIds.size === 0 || bulkDeletingConversations}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {bulkDeletingConversations ? (t.common?.deleting || 'Deleting...') : `${t.common?.delete || 'Delete'} ${selectedConversationIds.size}`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div >
   );
 }

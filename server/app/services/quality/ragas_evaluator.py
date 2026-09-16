@@ -218,7 +218,7 @@ class RagasEvaluator:
                 response_model: type[BaseModel],
             ) -> BaseModel:
                 from json_repair import loads as repair_json
-                from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
                 schema = response_model.model_json_schema()
                 messages = [
@@ -234,7 +234,7 @@ class RagasEvaluator:
                         "content": f"{prompt}\n\nJSON schema:\n{json.dumps(schema, ensure_ascii=False)}",
                     },
                 ]
-                raw, _, _ = await AIProviderManager().generate_completion(
+                raw, _, _ = await get_ai_provider_manager().generate_completion(
                     messages=messages,
                     model=evaluator_model,
                     temperature=0.0,

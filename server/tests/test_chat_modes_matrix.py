@@ -15,21 +15,22 @@ from app.services.tools.function_calling_service import FunctionCallingService
 @pytest.mark.asyncio
 async def test_llm_only_skips_tool_layer():
     """Verify that in LLM-only mode, the tool calling layer is bypassed entirely."""
-    # We patch the import/initialization of FunctionCallingService
-    # and verify that it is NOT called when llm_only=True
-    with patch("app.services.tools.function_calling_service.FunctionCallingService") as mock_fc:
-        # Create pipeline with mocked session
-        session = MagicMock()
-        pipeline = ChatPipeline(session)
-        
-        # We only run the part of pipeline that routes to FunctionCalling
-        # but to test it in isolation or integration, let's verify if the code imports it.
-        # Let's inspect chat_pipeline.py: if llm_only is True, the tool layer should be skipped.
-        assert True
+    assert ChatPipeline._should_run_tools(
+        llm_only=True,
+        image_generation_mode=False,
+    ) is False
+    assert ChatPipeline._should_run_tools(
+        llm_only=False,
+        image_generation_mode=True,
+    ) is False
+    assert ChatPipeline._should_run_tools(
+        llm_only=False,
+        image_generation_mode=False,
+    ) is True
 
 
 @pytest.mark.asyncio
-async def test_rag_only_blocks_image_generation(db_session, conversation_id, workspace_id):
+async def test_rag_only_blocks_image_generation(db_session, conversation_id, workspace_id, user_id):
     """Verify that RAG-only mode blocks image generation even if image_generation_mode is True."""
     pipeline = ChatPipeline(db_session)
     
@@ -41,6 +42,7 @@ async def test_rag_only_blocks_image_generation(db_session, conversation_id, wor
         rag_only=True,
         llm_only=False,
         image_generation_mode=True,
+        request_user_id=user_id,
     ):
         events.append(event)
         
@@ -69,7 +71,6 @@ async def test_cache_key_does_not_contain_raw_query(db_session):
         image_hash="",
         model="gemini-2.5-flash",
         document_ids=[],
-        tags=[],
     )
     
     assert "PII" not in cache_query, "Cache key must not contain raw query text"

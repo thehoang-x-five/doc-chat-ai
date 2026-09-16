@@ -23,6 +23,7 @@ from .feedback import router as feedback_router  # NEW: User feedback collection
 from .voice import router as voice_router  # NEW: Voice input (STT)
 from .notifications import router as notifications_router
 from .study import router as study_router
+from .agent_runs import router as agent_runs_router
 
 api_router = APIRouter()
 
@@ -49,4 +50,5 @@ api_router.include_router(feedback_router)  # NEW: User feedback collection
 api_router.include_router(voice_router)  # NEW: Voice input (STT)
 api_router.include_router(notifications_router)
 api_router.include_router(study_router)
+api_router.include_router(agent_runs_router)
 

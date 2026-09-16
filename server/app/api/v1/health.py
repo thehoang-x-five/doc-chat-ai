@@ -13,8 +13,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db
+from app.api.deps import get_db, get_current_user
 from app.core.config import settings
+from app.db.models import User
 
 
 router = APIRouter(tags=["Health"])
@@ -119,27 +120,51 @@ async def check_database(db: AsyncSession) -> ComponentHealth:
 
 
 async def check_redis() -> ComponentHealth:
-    """Check Redis connectivity."""
+    """Check bounded cache Redis connectivity."""
     start = time.time()
     try:
         import redis.asyncio as redis
         
-        r = redis.from_url(settings.redis_url)
+        r = redis.from_url(settings.cache_redis_url or settings.redis_url)
         await r.ping()
-        await r.close()
+        await r.aclose()
         
         latency = (time.time() - start) * 1000
         return ComponentHealth(
-            name="redis",
+            name="redis_cache",
             status="healthy",
             latency_ms=round(latency, 2),
-            message="Redis connection OK",
+            message="Redis cache connection OK",
         )
     except Exception as e:
         return ComponentHealth(
-            name="redis",
+            name="redis_cache",
             status="unhealthy",
-            message=f"Redis error: {str(e)[:100]}",
+            message=f"Redis cache error: {str(e)[:100]}",
+        )
+
+
+async def check_celery_broker() -> ComponentHealth:
+    """Check the durable Celery broker independently from cache Redis."""
+    start = time.time()
+    try:
+        import redis.asyncio as redis
+
+        broker_url = settings.celery_broker_url or settings.redis_url
+        client = redis.from_url(broker_url)
+        await client.ping()
+        await client.aclose()
+        return ComponentHealth(
+            name="celery_broker",
+            status="healthy",
+            latency_ms=round((time.time() - start) * 1000, 2),
+            message="Celery broker connection OK",
+        )
+    except Exception as exc:
+        return ComponentHealth(
+            name="celery_broker",
+            status="unhealthy",
+            message=f"Celery broker error: {str(exc)[:100]}",
         )
 
 
@@ -175,20 +200,21 @@ async def check_celery() -> ComponentHealth:
     try:
         from app.queue.celery_app import celery_app
         
-        # Inspect active workers
-        inspect = celery_app.control.inspect()
-        active = inspect.active()
+        # Celery inspect is synchronous and may wait on network replies.
+        replies = await asyncio.to_thread(
+            lambda: celery_app.control.inspect(timeout=2.0).ping()
+        )
         
         latency = (time.time() - start) * 1000
         
-        if active:
-            worker_count = len(active)
+        if replies:
+            worker_count = len(replies)
             return ComponentHealth(
                 name="celery",
                 status="healthy",
                 latency_ms=round(latency, 2),
                 message=f"{worker_count} worker(s) active",
-                details={"workers": list(active.keys())},
+                details={"workers": list(replies.keys())},
             )
         else:
             return ComponentHealth(
@@ -289,7 +315,9 @@ async def check_timeline_service(db: AsyncSession) -> ComponentHealth:
 
 
 
-async def get_provider_health_info() -> List[ProviderHealthInfo]:
+async def get_provider_health_info(
+    cloudcode_accounts: Optional[List[Any]] = None,
+) -> List[ProviderHealthInfo]:
     """Get health info for all AI providers."""
     providers = []
     
@@ -316,14 +344,13 @@ async def get_provider_health_info() -> List[ProviderHealthInfo]:
     try:
         from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
         manager = get_cloudcode_manager()
-        stats = manager.get_statistics()
+        stats = manager.get_statistics(accounts=cloudcode_accounts)
         
         existing_cloudcode = next((p for p in providers if p.name == "cloudcode"), None)
         if existing_cloudcode:
             existing_cloudcode.status = "healthy" if stats.get("total_accounts", 0) > 0 else "unavailable"
             existing_cloudcode.available = stats.get("total_accounts", 0) > 0
             existing_cloudcode.quota = stats.get("avg_claude_quota")
-            existing_cloudcode.details = stats
         else:
             providers.append(ProviderHealthInfo(
                 name="cloudcode",
@@ -331,7 +358,6 @@ async def get_provider_health_info() -> List[ProviderHealthInfo]:
                 available=stats.get("total_accounts", 0) > 0,
                 total_requests=0,
                 quota=stats.get("avg_claude_quota"),
-                details=stats,
             ))
     except Exception:
         pass
@@ -356,7 +382,10 @@ async def health_check():
 
 
 @router.get("/health/detailed", response_model=DetailedHealthResponse)
-async def detailed_health_check(db: AsyncSession = Depends(get_db)):
+async def detailed_health_check(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     """
     Detailed health check with all component statuses.
     
@@ -368,16 +397,17 @@ async def detailed_health_check(db: AsyncSession = Depends(get_db)):
     - AI providers
     """
     # Run all checks concurrently
-    db_health, redis_health, minio_health = await asyncio.gather(
+    db_health, redis_health, broker_health, minio_health = await asyncio.gather(
         check_database(db),
         check_redis(),
+        check_celery_broker(),
         check_minio(),
         return_exceptions=True,
     )
     
     # Handle exceptions
     components = []
-    for health in [db_health, redis_health, minio_health]:
+    for health in [db_health, redis_health, broker_health, minio_health]:
         if isinstance(health, Exception):
             components.append(ComponentHealth(
                 name="unknown",
@@ -414,7 +444,18 @@ async def detailed_health_check(db: AsyncSession = Depends(get_db)):
             ))
 
     # Get provider health
-    providers = await get_provider_health_info()
+    visible_accounts = []
+    try:
+        from app.api.v1.cloudcode import _visible_cloudcode_accounts
+        from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
+
+        cloudcode_manager = get_cloudcode_manager()
+        visible_accounts, _, _ = await _visible_cloudcode_accounts(
+            cloudcode_manager.list_accounts(), user, db
+        )
+    except Exception:
+        pass
+    providers = await get_provider_health_info(visible_accounts)
     
     # Determine overall status
     statuses = [c.status for c in components]
@@ -447,7 +488,10 @@ async def readiness_probe(db: AsyncSession = Depends(get_db)):
     
     # Check Redis
     redis_health = await check_redis()
-    checks["redis"] = redis_health.status == "healthy"
+    checks["redis_cache"] = redis_health.status == "healthy"
+
+    broker_health = await check_celery_broker()
+    checks["celery_broker"] = broker_health.status == "healthy"
 
     # Product-visible optional checks. Disabled timeline is explicit and allowed;
     # degraded/unhealthy optional features make readiness false so they are not hidden.
@@ -474,7 +518,10 @@ async def liveness_probe():
 
 
 @router.get("/health/providers")
-async def provider_health():
+async def provider_health(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """
     Get health status of all AI providers.
     
@@ -484,16 +531,23 @@ async def provider_health():
     - Request statistics and latency
     - Health monitor status
     """
-    providers = await get_provider_health_info()
-    
-    # Get more detailed Cloud Code stats
+    # Scope CloudCode health and counters to accounts visible to this user.
     cloudcode_stats = None
     try:
         from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
         manager = get_cloudcode_manager()
-        cloudcode_stats = manager.get_statistics()
+        from app.api.v1.cloudcode import _visible_cloudcode_accounts
+        visible, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
+        providers = await get_provider_health_info(visible)
+        scoped = manager.get_statistics(accounts=visible)
+        cloudcode_stats = {
+            "total_accounts": scoped.get("total_accounts", 0),
+            "available_accounts": scoped.get("available_accounts", 0),
+            "total_requests": scoped.get("total_requests", 0),
+            "total_failures": scoped.get("total_failures", 0),
+        }
     except Exception:
-        pass
+        providers = await get_provider_health_info([])
     
     # Get health monitor status
     monitor_status = None
@@ -513,7 +567,11 @@ async def provider_health():
 
 
 @router.get("/health/monitor/{provider}")
-async def provider_health_history(provider: str, limit: int = 20):
+async def provider_health_history(
+    provider: str,
+    limit: int = 20,
+    _user: User = Depends(get_current_user),
+):
     """
     Get health check history for a specific provider.
     

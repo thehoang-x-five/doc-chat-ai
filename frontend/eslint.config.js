@@ -19,8 +19,11 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "react-refresh/only-export-components": "off",
       "@typescript-eslint/no-unused-vars": "off",
+      // Dynamic API payloads are incrementally typed; keep lint usable while the
+      // stricter migration proceeds at module boundaries.
+      "@typescript-eslint/no-explicit-any": "off",
     },
   },
 );

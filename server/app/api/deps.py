@@ -27,7 +27,7 @@ async def get_redis():
     """
     try:
         import redis.asyncio as redis
-        client = redis.from_url(settings.redis_url)
+        client = redis.from_url(settings.cache_redis_url or settings.redis_url)
         yield client
         await client.close()
     except Exception:

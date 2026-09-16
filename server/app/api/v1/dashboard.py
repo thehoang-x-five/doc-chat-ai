@@ -49,7 +49,7 @@ class ComparisonDashboardRequest(DashboardRequest):
     
     pattern_names: List[str] = Field(
         description="List of patterns to compare",
-        min_items=2,
+        min_length=2,
     )
 
 

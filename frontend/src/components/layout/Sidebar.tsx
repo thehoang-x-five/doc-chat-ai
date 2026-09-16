@@ -1,6 +1,4 @@
-import { useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { twMerge } from 'tailwind-merge';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
@@ -10,7 +8,7 @@ interface SidebarProps {
   onToggle: () => void;
 }
 
-type NavKey = 'dashboard' | 'chat' | 'quiz' | 'flashcards' | 'extract' | 'batch' | 'compare' | 'extraction' | 'summarize' | 'transformations' | 'notes' | 'knowledge' | 'memory' | 'workspaces' | 'users' | 'aiConfig' | 'models' | 'accounts' | 'apikeys' | 'analytics' | 'settings' | 'help';
+type NavKey = 'dashboard' | 'chat' | 'quiz' | 'flashcards' | 'extract' | 'batch' | 'compare' | 'extraction' | 'summarize' | 'transformations' | 'notes' | 'knowledge' | 'memory' | 'users' | 'aiConfig' | 'models' | 'accounts' | 'apikeys' | 'analytics' | 'settings' | 'help';
 
 const navIcons: Record<NavKey, () => JSX.Element> = {
   dashboard: () => (
@@ -87,12 +85,6 @@ const navIcons: Record<NavKey, () => JSX.Element> = {
       <path d="M12 15v7M8 22h8M15 9a5 5 0 0 1 5 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a5 5 0 0 1 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
-  workspaces: () => (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
-      <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M9 22V12h6v10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  ),
   users: () => (
     <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
       <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -152,65 +144,56 @@ interface NavItem {
 
 interface NavSection {
   title: string;
-  titleKey: 'main' | 'documents' | 'management' | 'aiConfig' | 'other';
+  titleKey: 'learning' | 'knowledge' | 'administration' | 'preferences';
   items: NavItem[];
 }
 
 const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
   const { pathname } = useLocation();
-  const [hovered, setHovered] = useState<string | null>(null);
   const { t } = useI18n();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
 
   // Section titles
   const sectionTitles = {
-    main: t.nav?.sectionMain || 'Main',
-    documents: t.nav?.sectionDocuments || 'Study Materials',
-    management: t.nav?.sectionManagement || 'Management',
-    aiConfig: t.nav?.sectionAiConfig || 'AI Config',
-    other: t.nav?.sectionOther || 'Other',
+    learning: t.nav.sectionLearning,
+    knowledge: t.nav.sectionKnowledge,
+    administration: t.nav.sectionAdministration,
+    preferences: t.nav.sectionPreferences,
   };
 
   // Organized nav sections
   const navSections: NavSection[] = [
     {
-      title: sectionTitles.main,
-      titleKey: 'main',
+      title: sectionTitles.learning,
+      titleKey: 'learning',
       items: [
         { to: '/dashboard', label: t.nav.dashboard, key: 'dashboard' },
-        { to: '/chat', label: t.nav?.chat || 'Chat', key: 'chat' },
-        { to: '/knowledge', label: t.nav?.knowledge || 'Learning Library', key: 'knowledge' },
+        { to: '/chat', label: t.nav.chat, key: 'chat' },
       ],
     },
     {
-      title: sectionTitles.documents,
-      titleKey: 'documents',
+      title: sectionTitles.knowledge,
+      titleKey: 'knowledge',
       items: [
-        { to: '/transformations', label: t.nav?.transformations || 'Study Tools', key: 'transformations' },
+        { to: '/knowledge', label: t.nav.knowledge, key: 'knowledge' },
+        { to: '/transformations', label: t.nav.transformations, key: 'transformations' },
+        { to: '/memory', label: t.nav.memory, key: 'memory' },
       ],
     },
     {
-      title: sectionTitles.management,
-      titleKey: 'management',
+      title: sectionTitles.administration,
+      titleKey: 'administration',
       items: [
-        { to: '/memory', label: t.nav?.memory || 'Memory', key: 'memory' },
-        { to: '/workspaces', label: t.nav?.workspaces || 'Workspaces', key: 'workspaces' },
-        { to: '/users', label: t.nav?.users || 'Users', key: 'users', adminOnly: true },
+        { to: '/analytics', label: t.nav.analytics, key: 'analytics' },
+        { to: '/ai-config', label: t.nav.aiConfig, key: 'aiConfig' },
+        { to: '/users', label: t.nav.users, key: 'users', adminOnly: true },
       ],
     },
     {
-      title: sectionTitles.aiConfig,
-      titleKey: 'aiConfig',
+      title: sectionTitles.preferences,
+      titleKey: 'preferences',
       items: [
-        { to: '/ai-config', label: t.nav?.aiConfig || t.nav?.models || 'AI Config', key: 'aiConfig' },
-      ],
-    },
-    {
-      title: sectionTitles.other,
-      titleKey: 'other',
-      items: [
-        { to: '/analytics', label: t.nav?.analytics || 'Analytics', key: 'analytics' },
         { to: '/settings', label: t.nav.settings, key: 'settings' },
         { to: '/help', label: t.nav.help, key: 'help' },
       ],
@@ -222,24 +205,15 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
     items: section.items.filter((item) => !item.adminOnly || isAdmin),
   }));
 
-  const allNavLinks = filteredNavSections.flatMap(s => s.items);
-  // Sort by URL length descending to match longer paths first.
-  const sortedNavLinks = useMemo(() => [...allNavLinks].sort((a, b) => b.to.length - a.to.length), [allNavLinks]);
-  const activeKey = useMemo(() => {
-    return sortedNavLinks.find((l) => pathname.startsWith(l.to))?.to ?? null;
-  }, [pathname, sortedNavLinks]);
-
   const quickActions = [
     { to: '/knowledge', label: t.nav?.knowledge || 'Kho học liệu' },
     { to: '/chat', label: t.nav?.newChat || 'New Chat' },
   ];
 
   return (
-    <motion.aside
-      animate={{ width: collapsed ? 68 : 270 }}
+    <aside
       style={{ minWidth: collapsed ? 68 : 270, maxWidth: collapsed ? 68 : 270 }}
-      transition={{ duration: 0.18 }}
-      className="sticky top-0 left-0 z-30 flex h-screen flex-col border-r border-border/70 bg-background/80 backdrop-blur-xl shadow-xl shadow-primary/5"
+      className="sticky top-0 left-0 z-30 flex h-screen flex-col border-r border-border/70 bg-background/80 backdrop-blur-xl shadow-xl shadow-primary/5 transition-[min-width,max-width] duration-150"
       aria-label="Sidebar"
     >
       <div className="flex items-center justify-between pl-3 pr-2 pt-3 pb-2">
@@ -292,61 +266,41 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
 
             <ul className="flex flex-col gap-1">
               {section.items.map(({ to, label, key }) => {
-                const isActive = activeKey === to;
-                const isHover = hovered === to;
+                const isActive = pathname === to || pathname.startsWith(`${to}/`);
                 const Icon = navIcons[key];
                 return (
-                  <li key={to} className="relative" onMouseEnter={() => setHovered(to)} onMouseLeave={() => setHovered(null)}>
-                    {isActive && (
-                      <motion.span
-                        layoutId="nav-active"
-                        className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-tr from-primary/95 via-primary/70 to-accent/70 shadow-[0_12px_30px_rgba(56,189,248,0.25)]"
-                        transition={{ type: 'spring', stiffness: 520, damping: 36, mass: 0.6 }}
-                      />
-                    )}
-                    {isHover && !isActive && (
-                      <motion.span
-                        layoutId="nav-hover"
-                        className="pointer-events-none absolute inset-0 rounded-xl bg-muted/70 ring-1 ring-border/70"
-                        transition={{ type: 'spring', stiffness: 640, damping: 28, mass: 0.5 }}
-                      />
-                    )}
-
+                  <li key={to}>
                     <NavLink
                       to={to}
                       end
-                      className={({ isActive: active }) =>
-                        twMerge(
-                          'relative z-20 flex w-full items-center gap-2.5 rounded-xl border border-border/60 bg-card/70 px-3 py-2 transition-all duration-150 text-sm',
-                          active || isHover ? 'bg-transparent !border-transparent' : 'hover:bg-muted/90',
-                          active ? 'text-white' : isHover ? 'text-primary' : 'text-foreground'
-                        )
-                      }
+                      className={twMerge(
+                        'group flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150',
+                        isActive
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'text-foreground hover:bg-muted/80 hover:text-primary'
+                      )}
                     >
                       <span
                         className={twMerge(
-                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] transition-all',
-                          isActive ? 'bg-white/95 text-primary shadow-md shadow-primary/30' : isHover ? 'bg-white text-primary shadow-sm' : 'bg-muted text-muted-foreground'
+                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px] transition-colors duration-150',
+                          isActive
+                            ? 'bg-primary-foreground text-primary'
+                            : 'bg-muted text-muted-foreground group-hover:bg-background group-hover:text-primary'
                         )}
                       >
                         <Icon />
                       </span>
 
                       {!collapsed && (
-                        <span className={twMerge('text-sm font-medium truncate flex-1', isActive && 'text-white')}>{label}</span>
+                        <span className="flex-1 truncate text-sm font-medium">{label}</span>
                       )}
 
                       {!collapsed && (
-                        <motion.span
-                          initial={{ opacity: 0, x: -4 }}
-                          animate={{ opacity: isActive || isHover ? 1 : 0, x: isActive || isHover ? 0 : -4 }}
-                          transition={{ duration: 0.18 }}
-                          className="flex-shrink-0"
-                        >
+                        <span className={twMerge('shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100', isActive && 'opacity-100')}>
                           <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none">
                             <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
                           </svg>
-                        </motion.span>
+                        </span>
                       )}
                     </NavLink>
                   </li>
@@ -366,7 +320,7 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
                 <NavLink
                   key={qa.to}
                   to={qa.to}
-                  className="flex items-center justify-between rounded-lg border border-dashed border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary transition hover:border-primary/60 hover:bg-primary/10"
+                  className="flex items-center justify-between rounded-lg border border-dashed border-primary/30 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary transition-colors hover:border-primary/60 hover:bg-primary/10"
                 >
                   <span>{qa.label}</span>
                   <span className="text-base leading-none">↗</span>
@@ -376,7 +330,7 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
           </div>
         </div>
       )}
-    </motion.aside>
+    </aside>
   );
 };
 

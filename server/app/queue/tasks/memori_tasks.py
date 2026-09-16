@@ -5,11 +5,12 @@ This module contains Celery tasks for extracting facts, preferences, and attribu
 from conversations in the background (non-blocking).
 """
 import asyncio
+import hashlib
 from datetime import datetime, timezone
 from uuid import UUID
 from celery import shared_task
 from celery.utils.log import get_task_logger
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 logger = get_task_logger(__name__)
 
@@ -40,19 +41,34 @@ async def _run_with_isolated_session(callback):
 @shared_task(
     bind=True,
     name="app.queue.tasks.memori_tasks.create_rolling_summary",
-    queue="default",
+    queue="memori",
     max_retries=2,
     default_retry_delay=30,
 )
-def create_rolling_summary_task(self, conversation_id: str):
+def create_rolling_summary_task(self, conversation_id: str, user_id: str | None = None):
     """Create a rolling summary outside the request event loop."""
     try:
         async def run(session):
+            from app.db.models import Conversation, User
             from app.services.conversation.rolling_summary_service import RollingSummaryService
+            from app.services.infrastructure.ai_providers.user_scope import user_ai_provider_scope
 
-            return await RollingSummaryService(session).create_new_version(
-                conversation_id=UUID(conversation_id),
+            conversation_uuid = UUID(conversation_id)
+            conversation = await session.get(Conversation, conversation_uuid)
+            scoped_user_id = UUID(user_id) if user_id else (
+                conversation.created_by if conversation else None
             )
+            user = await session.get(User, scoped_user_id) if scoped_user_id else None
+            if not user:
+                logger.warning(
+                    "Skipping rolling summary without conversation owner scope: %s",
+                    conversation_id,
+                )
+                return None
+            async with user_ai_provider_scope(session, user):
+                return await RollingSummaryService(session).create_new_version(
+                    conversation_id=conversation_uuid,
+                )
 
         return asyncio.run(_run_with_isolated_session(run))
     except Exception as exc:
@@ -63,19 +79,34 @@ def create_rolling_summary_task(self, conversation_id: str):
 @shared_task(
     bind=True,
     name="app.queue.tasks.memori_tasks.auto_title_conversation",
-    queue="default",
+    queue="memori",
     max_retries=2,
     default_retry_delay=20,
 )
-def auto_title_conversation_task(self, conversation_id: str):
+def auto_title_conversation_task(self, conversation_id: str, user_id: str | None = None):
     """Generate an idempotent conversation title outside the request loop."""
     try:
         async def run(session):
+            from app.db.models import Conversation, User
             from app.services.conversation.conversation_service import ConversationService
+            from app.services.infrastructure.ai_providers.user_scope import user_ai_provider_scope
 
-            return await ConversationService(session).auto_title_conversation(
-                UUID(conversation_id),
+            conversation_uuid = UUID(conversation_id)
+            conversation = await session.get(Conversation, conversation_uuid)
+            scoped_user_id = UUID(user_id) if user_id else (
+                conversation.created_by if conversation else None
             )
+            user = await session.get(User, scoped_user_id) if scoped_user_id else None
+            if not user:
+                logger.warning(
+                    "Skipping auto-title without conversation owner scope: %s",
+                    conversation_id,
+                )
+                return None
+            async with user_ai_provider_scope(session, user):
+                return await ConversationService(session).auto_title_conversation(
+                    conversation_uuid,
+                )
 
         return asyncio.run(_run_with_isolated_session(run))
     except Exception as exc:
@@ -148,7 +179,7 @@ async def _invalidate_user_memory_caches(
     if not conversation_ids:
         return 0
 
-    redis_client = redis.from_url(settings.redis_url)
+    redis_client = redis.from_url(settings.cache_redis_url or settings.redis_url)
     try:
         cache = MemoryCacheManager(redis_client)
         await asyncio.gather(
@@ -161,7 +192,7 @@ async def _invalidate_user_memory_caches(
 
 @shared_task(
     name="app.queue.tasks.memori_tasks.invalidate_memori_cache",
-    queue="default",
+    queue="memori",
 )
 def invalidate_memori_cache_task(entity_id: str, workspace_id: str) -> int:
     """Invalidate user memory caches after a mutation that needs no enrichment."""
@@ -197,7 +228,7 @@ async def _invalidate_memori_cache_async(*, entity_id: str, workspace_id: str) -
 @shared_task(
     bind=True,
     name="app.queue.tasks.memori_tasks.enrich_memori_facts",
-    queue="default",
+    queue="memori",
     max_retries=3,
     default_retry_delay=20,
     retry_backoff=True,
@@ -261,8 +292,24 @@ async def _enrich_memori_facts_async(
             embeddings = await asyncio.to_thread(embed_texts_sync, texts)
             if len(embeddings) != len(facts):
                 raise RuntimeError("Embedding result count does not match memory fact count")
+            existing_fact_ids: list[int] = []
             for fact, embedding in zip(facts, embeddings):
-                fact.content_embedding = format_embedding_for_db(embedding)
+                update_result = await session.execute(
+                    update(MemoriEntityFact)
+                    .where(MemoriEntityFact.id == fact.id)
+                    .values(content_embedding=format_embedding_for_db(embedding))
+                    .execution_options(synchronize_session=False)
+                )
+                if update_result.rowcount:
+                    existing_fact_ids.append(fact.id)
+            if not existing_fact_ids:
+                await session.rollback()
+                return {"status": "skipped", "count": 0}
+
+            refreshed_result = await session.execute(
+                select(MemoriEntityFact).where(MemoriEntityFact.id.in_(existing_fact_ids))
+            )
+            facts = list(refreshed_result.scalars().all())
 
             manager = MemoriManager(
                 session,
@@ -270,50 +317,37 @@ async def _enrich_memori_facts_async(
             )
             user_result = await session.execute(select(User).where(User.id == UUID(entity_id)))
             user = user_result.scalar_one_or_none()
-            cloudcode_token = None
-            if user:
-                from app.api.v1.cloudcode import _visible_cloudcode_accounts
-                from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
-                    current_cloudcode_account_ids,
-                    get_cloudcode_manager,
-                )
+            if not user:
+                await session.rollback()
+                logger.warning("Skipping memory enrichment for missing user %s", entity_id)
+                return {"status": "skipped", "count": 0}
+            from app.services.infrastructure.ai_providers.user_scope import user_ai_provider_scope
 
-                visible_accounts, _, _ = await _visible_cloudcode_accounts(
-                    get_cloudcode_manager().list_accounts(),
-                    user,
-                    session,
-                )
-                cloudcode_token = current_cloudcode_account_ids.set(
-                    frozenset(account.id for account in visible_accounts)
-                )
-            try:
-                triples = await manager._extract_triples_from_facts(texts, entity_id)
-            finally:
-                if cloudcode_token is not None:
-                    current_cloudcode_account_ids.reset(cloudcode_token)
-            if not triples and facts[0].memory_type == "study":
-                triples = [
-                    SemanticTriple(
-                        subject_name="user",
-                        subject_type="person",
-                        predicate="studies",
-                        object_name=text[:120],
-                        object_type="concept",
-                        confidence=0.6,
-                        memory_type="study",
-                        source_type=facts[0].source_type,
-                    )
-                    for text in texts
-                    if text.strip()
-                ]
-            if triples:
-                await manager.add_semantic_triples(
-                    entity_id=entity_id,
-                    triples=triples,
-                    conversation_id=UUID(conversation_id) if conversation_id else None,
-                    memory_type=facts[0].memory_type,
-                    source_type=facts[0].source_type,
-                )
+            async with user_ai_provider_scope(session, user):
+                for fact in facts:
+                    triples = await manager._extract_triples_from_facts([fact.content], entity_id)
+                    if not triples:
+                        triples = [SemanticTriple(
+                            subject_name="user",
+                            subject_type="person",
+                            predicate=(
+                                "studies" if fact.memory_type == "study" else "related_to"
+                            ),
+                            object_name=fact.content[:120],
+                            object_type="concept",
+                            confidence=0.6,
+                            memory_type=fact.memory_type,
+                            source_type=fact.source_type,
+                        )]
+                    if triples:
+                        await manager.add_semantic_triples(
+                            entity_id=entity_id,
+                            triples=triples,
+                            conversation_id=fact.conversation_id,
+                            memory_type=fact.memory_type,
+                            source_type=fact.source_type,
+                            source_fact_id=fact.id,
+                        )
             await session.commit()
             invalidated_count = await _invalidate_user_memory_caches(
                 session,
@@ -335,18 +369,16 @@ async def _enrich_memori_facts_async(
 @shared_task(
     bind=True,
     name="app.queue.tasks.memori_tasks.extract_memori_facts",
-    queue="default",
+    queue="memori",
     max_retries=3,
     default_retry_delay=60,
-    autoretry_for=(Exception,),
-    retry_backoff=True,
-    retry_jitter=True,
 )
 def extract_memori_facts_task(
     self,
     conversation_id: str,
     workspace_id: str,
     user_id: str,
+    trigger_message_id: str | None = None,
 ):
     """
     Background task to extract Memori facts from conversation.
@@ -364,7 +396,6 @@ def extract_memori_facts_task(
         user_id: UUID string of user
     """
     from app.core.config import settings
-    from app.db.models import Message, Conversation
     
     logger.info(f"Starting Memori extraction for conversation {conversation_id}")
     
@@ -379,12 +410,13 @@ def extract_memori_facts_task(
             workspace_id=workspace_id,
             user_id=user_id,
             db_url=db_url,
+            trigger_message_id=trigger_message_id,
         ))
         logger.info(f"Memori extraction completed for conversation {conversation_id}")
     except Exception as exc:
         logger.error(f"Memori extraction failed for conversation {conversation_id}: {exc}")
-        # Retry with exponential backoff
-        raise self.retry(exc=exc)
+        countdown = min(300, 60 * (2 ** self.request.retries))
+        raise self.retry(exc=exc, countdown=countdown)
 
 
 async def _extract_memori_async(
@@ -392,6 +424,7 @@ async def _extract_memori_async(
     workspace_id: str,
     user_id: str,
     db_url: str,
+    trigger_message_id: str | None = None,
 ):
     """
     Async helper function to extract Memori facts.
@@ -399,11 +432,9 @@ async def _extract_memori_async(
     This is called by the Celery task in an asyncio.run() context.
     """
     from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
-    from sqlalchemy import select
-    from app.core.config import settings
-    from app.db.models import Message, Conversation
+    from sqlalchemy import func, select
+    from app.db.models import Conversation, Message, User, WorkspaceUser
     from app.services.memori import MemoriManager, MemoriConfig
-    # Removed AugmentationPipeline and FactExtractor imports -> using MemoriManager directly
     
     # Convert to async URL
     if "postgresql://" in db_url and "asyncpg" not in db_url:
@@ -421,15 +452,57 @@ async def _extract_memori_async(
     
     async with AsyncSessionLocal() as session:
         try:
-            # Get conversation messages
+            conversation_uuid = UUID(conversation_id)
+            workspace_uuid = UUID(workspace_id)
+            user_uuid = UUID(user_id)
+            conversation = await session.get(Conversation, conversation_uuid)
+            if not conversation or conversation.workspace_id != workspace_uuid:
+                logger.warning("Skipping memory extraction outside conversation workspace")
+                return
+            membership = await session.scalar(
+                select(WorkspaceUser).where(
+                    WorkspaceUser.workspace_id == workspace_uuid,
+                    WorkspaceUser.user_id == user_uuid,
+                )
+            )
+            if not membership:
+                logger.warning("Skipping memory extraction for non-member user %s", user_id)
+                return
+
+            trigger_message = None
+            if trigger_message_id:
+                trigger_message = await session.scalar(
+                    select(Message)
+                    .where(
+                        Message.id == UUID(trigger_message_id),
+                        Message.conversation_id == conversation_uuid,
+                        Message.created_by == user_uuid,
+                    )
+                )
+                if not trigger_message:
+                    logger.warning("Skipping memory extraction for invalid trigger message")
+                    return
+
+            # Read a wider window, then remove blocked or unpublished turns.
             query = (
                 select(Message)
-                .where(Message.conversation_id == UUID(conversation_id))
+                .where(Message.conversation_id == conversation_uuid)
                 .order_by(Message.created_at.desc())
-                .limit(10)
+                .limit(30)
             )
             result = await session.execute(query)
-            messages = list(reversed(result.scalars().all()))
+            messages = []
+            for message in reversed(result.scalars().all()):
+                metadata = message.message_metadata if isinstance(message.message_metadata, dict) else {}
+                quality = metadata.get("quality") if isinstance(metadata.get("quality"), dict) else {}
+                if (
+                    metadata.get("edit_staged")
+                    or metadata.get("input_blocked")
+                    or quality.get("input_blocked")
+                    or metadata.get("status") in {"error", "cancelled"}
+                ):
+                    continue
+                messages.append(message)
             
             if len(messages) < 2:
                 logger.debug(f"Not enough messages ({len(messages)}) for extraction")
@@ -440,37 +513,87 @@ async def _extract_memori_async(
                 {"role": m.role, "content": m.content}
                 for m in messages[-6:]
             ]
+            extraction_hash = hashlib.sha256(
+                "\n".join(
+                    f"{message.role}:{message.id}:{message.content}"
+                    for message in messages[-6:]
+                ).encode("utf-8")
+            ).hexdigest()
+
+            # Serialize equal windows and check a durable marker. This prevents
+            # retries or closely spaced turns from paying for the same LLM work.
+            advisory_key = int(extraction_hash[:16], 16)
+            if advisory_key >= 2**63:
+                advisory_key -= 2**64
+            lock_acquired = await session.scalar(
+                select(func.pg_try_advisory_xact_lock(advisory_key))
+            )
+            if not lock_acquired:
+                logger.info("Memory extraction window %s is already running", extraction_hash[:12])
+                return
+            already_processed = await session.scalar(
+                select(Message.id)
+                .where(
+                    Message.conversation_id == conversation_uuid,
+                    Message.message_metadata["memory_extraction_hash"].astext == extraction_hash,
+                )
+                .limit(1)
+            )
+            if already_processed:
+                logger.info("Skipping duplicate memory extraction window %s", extraction_hash[:12])
+                return
             
             logger.debug(f"Extracting from {len(recent_messages)} messages")
             
             # Setup Memori manager
             memori_config = MemoriConfig.from_conversation(
-                conversation_id=UUID(conversation_id),
-                workspace_id=UUID(workspace_id),
-                user_id=UUID(user_id),
+                conversation_id=conversation_uuid,
+                workspace_id=workspace_uuid,
+                user_id=user_uuid,
             )
             memori_manager = MemoriManager(session, memori_config)
+
+            user = await session.get(User, user_uuid)
+            if not user:
+                logger.warning("Skipping memory extraction for missing user %s", user_id)
+                return
+            from app.services.infrastructure.ai_providers.user_scope import user_ai_provider_scope
             
             # Use MemoriManager to extract facts (Better Prompt & JSON output)
             # This replaces AugmentationPipeline which used a weaker prompt
-            memories = await memori_manager.extract_facts_from_messages(
-                messages=recent_messages,
-                entity_id=user_id,
-                conversation_id=UUID(conversation_id),
-            )
+            async with user_ai_provider_scope(session, user):
+                memories = await memori_manager.extract_facts_from_messages(
+                    messages=recent_messages,
+                    entity_id=user_id,
+                    conversation_id=conversation_uuid,
+                    persist=False,
+                )
             
             # Access extracted data
             facts_count = len(memories.entity.facts) if memories.entity.facts else 0
-            triples_count = len(memories.entity.semantic_triples) if memories.entity.semantic_triples else 0
-            
-            logger.info(
-                f"Extracted {facts_count} facts and {triples_count} triples "
-                f"for conversation {conversation_id}"
+            from app.services.memori.pending_fact_service import PendingFactService
+
+            candidate_ids = await PendingFactService(session).create_candidates(
+                entity_id=user_id,
+                workspace_id=workspace_uuid,
+                conversation_id=conversation_uuid,
+                facts=(
+                    memories.entity.fact_localizations
+                    if memories.entity.fact_localizations
+                    else memories.entity.facts or []
+                ),
             )
             
-            # Note: extract_facts_from_messages ALREADY saves facts and triples to DB
-            # We don't need to manually call add_facts here.
+            logger.info(
+                f"Extracted {facts_count} facts and staged {len(candidate_ids)} candidates "
+                f"for conversation {conversation_id}; no memory is active before approval"
+            )
             
+            if trigger_message:
+                trigger_metadata = dict(trigger_message.message_metadata or {})
+                trigger_metadata["memory_extraction_hash"] = extraction_hash
+                trigger_metadata["memory_extracted_at"] = datetime.now(timezone.utc).isoformat()
+                trigger_message.message_metadata = trigger_metadata
             await session.commit()
             await _invalidate_user_memory_caches(
                 session,

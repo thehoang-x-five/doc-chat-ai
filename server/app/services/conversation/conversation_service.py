@@ -10,24 +10,19 @@ Các chức năng:
 - Utility: auto_title_conversation, get_conversation_stats, _track_usage
 """
 import logging
-import time
-from datetime import datetime
 from app.utils.time import utc_now
-from typing import List, Optional, TYPE_CHECKING
+from typing import List, Optional
 from uuid import UUID
 
-from sqlalchemy import select, and_, desc
+from sqlalchemy import select, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload, joinedload
 
 from app.core.config import settings
 from app.db.models import (
-    Conversation, Message, Citation, AIUsage, Workspace,
-    MessageRole, JobStatus, Chunk, DocumentVersion, Document
+    Conversation, Message, Citation, AIUsage,
+    MessageRole, Chunk, DocumentVersion
 )
-
-if TYPE_CHECKING:
-    from app.services.core.rag.types import RAGResponse
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +68,6 @@ class ConversationService:
         workspace_id: UUID,
         user_id: UUID,
         title: Optional[str] = None,
-        scope_tags: Optional[List[str]] = None,
     ) -> Conversation:
         """
         Tạo cuộc trò chuyện mới.
@@ -82,7 +76,6 @@ class ConversationService:
             workspace_id: ID Workspace
             user_id: User tạo cuộc trò chuyện
             title: Tiêu đề cuộc trò chuyện (tùy chọn)
-            scope_tags: Các tag tùy chọn để lọc tài liệu cho RAG
             
         Returns:
             Conversation đã tạo
@@ -91,7 +84,6 @@ class ConversationService:
             workspace_id=workspace_id,
             created_by=user_id,
             title=title or "Cuộc hội thoại mới",
-            scope_tags=scope_tags or [],
         )
         self.session.add(conversation)
         await self.session.commit()
@@ -134,6 +126,21 @@ class ConversationService:
         
         result = await self.session.execute(query)
         return list(result.scalars().all())
+
+    async def count_conversations(
+        self,
+        workspace_id: UUID,
+        include_deleted: bool = False,
+        include_archived: bool = False,
+    ) -> int:
+        """Count conversations using the same visibility filters as the list query."""
+        query = select(func.count(Conversation.id)).where(
+            Conversation.workspace_id == workspace_id,
+            Conversation.is_archived == include_archived,
+        )
+        if not include_deleted:
+            query = query.where(Conversation.deleted_at.is_(None))
+        return int((await self.session.scalar(query)) or 0)
     
     async def get_conversation(
         self,
@@ -164,7 +171,6 @@ class ConversationService:
         self,
         conversation_id: UUID,
         title: Optional[str] = None,
-        scope_tags: Optional[List[str]] = None,
         is_pinned: Optional[bool] = None,
         is_archived: Optional[bool] = None,
         note: Optional[str] = None,
@@ -175,7 +181,6 @@ class ConversationService:
         Args:
             conversation_id: ID cuộc trò chuyện
             title: Tiêu đề mới
-            scope_tags: Scope tags mới để lọc
             is_pinned: Ghim cuộc trò chuyện
             is_archived: Lưu trữ cuộc trò chuyện
             note: Ghi chú cuộc trò chuyện
@@ -190,9 +195,6 @@ class ConversationService:
         if title is not None:
             conversation.title = title
         
-        if scope_tags is not None:
-            conversation.scope_tags = scope_tags
-            
         if is_pinned is not None:
             conversation.is_pinned = is_pinned
             
@@ -235,6 +237,36 @@ class ConversationService:
         await self.session.commit()
         logger.info(f"Đã xóa cuộc trò chuyện {conversation_id} (hard={hard_delete})")
         return True
+
+    async def delete_conversations(
+        self,
+        conversation_ids: List[UUID],
+        hard_delete: bool = False,
+    ) -> List[UUID]:
+        """Delete multiple conversations in one transaction."""
+        unique_ids = list(dict.fromkeys(conversation_ids))
+        if not unique_ids:
+            return []
+
+        result = await self.session.execute(
+            select(Conversation).where(
+                Conversation.id.in_(unique_ids),
+                Conversation.deleted_at.is_(None),
+            )
+        )
+        conversations = list(result.scalars().all())
+        deleted_ids = [conversation.id for conversation in conversations]
+        if hard_delete:
+            for conversation in conversations:
+                await self.session.delete(conversation)
+        else:
+            deleted_at = utc_now()
+            for conversation in conversations:
+                conversation.deleted_at = deleted_at
+
+        await self.session.commit()
+        logger.info("Deleted %s conversations (hard=%s)", len(deleted_ids), hard_delete)
+        return deleted_ids
     
     # =========================================================================
     # MESSAGE HANDLING
@@ -260,7 +292,8 @@ class ConversationService:
             Danh sách tin nhắn theo thứ tự thời gian
         """
         query = select(Message).where(
-            Message.conversation_id == conversation_id
+            Message.conversation_id == conversation_id,
+            func.coalesce(Message.message_metadata["edit_staged"].astext, "false") != "true",
         )
         
         # Only load citations if requested (expensive JOINs)
@@ -279,11 +312,14 @@ class ConversationService:
             if ref_time:
                 query = query.where(Message.created_at < ref_time)
         
-        # Sắp xếp theo created_at tăng dần để có thứ tự thời gian
-        query = query.order_by(Message.created_at.asc()).limit(limit)
+        # Read the newest window from the database, then restore chronological
+        # order for the UI and prompt. ASC + LIMIT returned the oldest turns.
+        query = query.order_by(Message.created_at.desc(), Message.id.desc()).limit(limit)
         
         result = await self.session.execute(query)
-        return list(result.scalars().all())
+        messages = list(result.scalars().all())
+        messages.reverse()
+        return messages
     
     async def add_user_message(
         self,
@@ -589,7 +625,7 @@ class ConversationService:
         fallback = fallback_title(user_contents[0])
         title = fallback
         try:
-            from app.services.infrastructure.ai_providers.manager import AIProviderManager
+            from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
             title_messages = [
                 {
@@ -610,7 +646,7 @@ class ConversationService:
                     ),
                 },
             ]
-            generated, provider, model = await AIProviderManager().generate_completion(
+            generated, provider, model = await get_ai_provider_manager().generate_completion(
                 messages=title_messages,
                 model=None,
                 user_id=str(conversation.created_by) if conversation.created_by else None,

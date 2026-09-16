@@ -27,7 +27,6 @@ async def test_build_context_combines_manual_text_with_selected_documents(monkey
         source_text="Ghi chú thủ công cần đối chiếu.",
         topic=None,
         document_ids=[document.id],
-        tags=None,
         limit=8,
     )
 

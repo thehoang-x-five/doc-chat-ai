@@ -1,6 +1,6 @@
 @startuml transformations_workflow_v1_detailed
 !theme plain
-title TheDocAI - Transformations Detailed Flow (Verified v3 - 2026-08-17)
+title TheDocAI - Transformations Detailed Flow (Verified v4 - 2026-09-08)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -15,7 +15,7 @@ start
 if (Opened from Chat?) then (yes)
   :Chat FunctionCallingService detects one of 16 study intents;
   :Inherit user, workspace, conversation, selected document_ids,
-  tags, requested model and parent chat trace_id;
+  requested model and parent chat trace_id;
   :Create deterministic chat-study idempotency key;
   :Queue durable Study run and persist tool_calls on assistant message;
   :Reply naturally with a deep link to the durable Study run;
@@ -25,12 +25,29 @@ else (Transformations page)
   :Authenticated route /transformations;
   :Read optional ?tab={artifact_type} and ?run={run_id};
 endif
-:workspaceId = current workspace or default;
+  :workspaceId = current workspace or default;
+  note right
+    Workspace is an ownership boundary for every asynchronous UI mutation.
+    Switching workspace clears stale visible sources/results immediately.
+    In-flight create/retry responses update only the origin workspace cache;
+    they never mutate or notify the newly selected workspace.
+    Busy state is tracked independently per workspace.
+  end note
 
 partition "A. Initialize and hydrate" #E8F5E9 {
+  :Paint cached bootstrap data immediately;
+  :Revalidate persisted workspace data on every route mount;
+  note right
+    Successful Study tool calls from main/floating Chat invalidate this
+    workspace cache and broadcast workspace-data-changed. If this page is
+    already mounted, it refreshes immediately; otherwise navigation shows
+    cache first and reconciles with the backend without requiring F5.
+  end note
   :Reset run hydration guards on workspace change;
   fork
     :GET /documents?include_archived=false;
+  fork again
+    :GET /categories/{workspace_id};
   fork again
     :GET /study/quizzes;
   fork again
@@ -55,6 +72,11 @@ partition "A. Initialize and hydrate" #E8F5E9 {
 
 partition "B. Source policy" #FFF3E0 {
   :Search source titles;
+  :Filter visible sources by one category;
+  note right
+    Category filtering changes only the visible list.
+    It never selects documents implicitly.
+  end note
   :Select one, all visible, or clear selection;
   if (Document status not READY?) then (yes)
     :Reject selection + info toast;
@@ -63,7 +85,7 @@ partition "B. Source policy" #FFF3E0 {
   note right
     Allowed source modes:
     - manual only
-    - selected documents/tags
+    - explicitly selected documents
     - mixed manual + documents
   end note
 }
@@ -101,7 +123,7 @@ partition "D. Model policy" #FFE0B2 {
 }
 
 partition "E. Client validation and immutable snapshot" #FFEBEE {
-  if (No ready document, tag or manual content?) then (yes)
+  if (No ready document or manual content?) then (yes)
     :Toast source validation error;
     stop
   endif
@@ -218,7 +240,8 @@ partition "J. Multi-source retrieval" #FFF9C4 {
     note right
       Graph + pgvector + BM25 fused via RRF.
       enable_hyde=false for predictable latency.
-      Query is scoped by workspace_id, document_ids and tags.
+      Transformations page scopes by workspace_id and explicit document_ids.
+      Chat tool entry may additionally supply its own validated tag scope.
     end note
     :Drop synthetic zero UUID graph chunks;
     :Enforce document whitelist again;
@@ -470,6 +493,14 @@ partition "R. Run lifecycle controls" #FFEBEE {
 }
 
 partition "S. Học ngay and persisted result actions" #FFF3E0 {
+  if (User enables result multi-select?) then (yes)
+    :Only terminal runs and persisted outputs are selectable;
+    :Toggle all visible deletable results;
+    :Confirm POST /study/results/bulk-delete;
+    :Validate owner + workspace for every item;
+    :Delete up to 100 mixed runs/artifacts/quizzes/decks;
+    :Invalidate Transformations bootstrap cache;
+  endif
   :Open centered modal over dimmed page;
   switch (Output kind?)
   case (Quiz)

@@ -1,5 +1,5 @@
 @startuml
-title Upload & Parsing Pipeline v3.2\n(Docling + PaddleOCR + LlamaIndex + Neo4j)
+title Upload & Parsing Pipeline v3.4\n(Canonical Clean/Normalize + Citation Provenance)
 
 skinparam backgroundColor white
 skinparam shadowing false
@@ -72,9 +72,26 @@ partition "Celery OCR Worker" #F5FFF5 {
       end note
     else (Không phải text thuần)
     endif
+
+    if (Extension is uploaded audio/video) then (Route 0b)
+      :Extract first audio stream with ffmpeg\nmono 16 kHz PCM;
+      :Try authenticated user Groq Whisper key;
+      if (Groq STT available?) then (Yes)
+        :Transcribe with whisper-large-v3-turbo;
+      else (No)
+        :Use process-cached faster-whisper small\nauto/multilingual detection + balanced VAD;
+      endif
+      :Preserve timestamped segments and persist\nduration, speech coverage and segment diagnostics;
+      :parser_used = Groq or faster-whisper;
+    else (Not media)
+    endif
     
     if (parser_used == null\nAND should_use_paddleocr()\n== True) then (Route 1)
-      :**PaddleOCREngine** (PPStructureV3)\nlayout → Markdown;
+      if (Standalone image?) then (Yes)
+        :**PaddleOCR PP-OCRv5 mobile**\nbounded resize + text extraction;
+      else (Scanned PDF)
+        :**PPStructureV3**\nlayout → Markdown;
+      endif
       :parser_used = "paddleocr";
       note right
         Kích hoạt cho:
@@ -82,8 +99,11 @@ partition "Celery OCR Worker" #F5FFF5 {
         ✅ config.parser == "paddleocr"
         ✅ PDF + USE_PADDLEOCR_FOR_PDF=true
         
-        ❌ Nếu PaddleOCR fail → **RuntimeError**
-        **(KHÔNG có engine nào fallback)**
+        Ảnh đơn dùng PP-OCRv5 mobile.
+        Scanned PDF dùng PPStructureV3.
+
+        Nếu PaddleOCR ảnh lỗi, Tesseract là
+        fallback cuối và vẫn phải qua quality gate.
       end note
     else (PaddleOCR không match)
     endif
@@ -126,8 +146,11 @@ partition "Celery OCR Worker" #F5FFF5 {
   }
   
   partition "Stage 1.5 — Normalize + Quality Gate" #FFF0F5 {
-    :normalize_parser_output()\n→ content_list (RAG-Anything format)\n+ stats (chars, words, pages);
-    :quality_check(min_chars=50);
+    :Prefer parser-native pages/layout blocks;\nMarkdown is final fallback only;
+    :**DocumentCleaner**\nUnicode NFC + control/zero-width removal\nconditional mojibake/dehyphenation\nrepeated margin/page-number removal\nnoise + exact-block dedup;
+    :Reconcile partial layout with only missing page text\nremove represented fragments + preserve reading order;
+    :Build canonical schema v2 blocks\npage_idx + bbox + section_path\ntimestamp + parser/source metadata;
+    :quality_check(min_chars=50)\ndocument + page + block coverage/quality\nreject serialized parser-model leakage\n(no multimodal bypass);
     
     if (Quality OK?) then (Pass ✅)
     else (Fail ❌)
@@ -161,11 +184,12 @@ partition "Celery OCR Worker" #F5FFF5 {
 fork
 
 partition "Celery INDEX Worker" #E6F3FF {
-  :Load content.md from MinIO;
-  :**ChunkingService.chunk_by_sentences()**\n↳ LlamaIndex SentenceSplitter\n  (chunk_size=512, overlap=50)\n  paragraph_separator="\\n\\n"\n  secondary_regex="[.!?]\\s+";
+  :Load content.md + canonical content_list\nfrom MinIO;
+  :Load tokenizer from active\n**EmbeddingService** model;
+  :**ChunkingService.chunk_content_list()**\ncoalesce small OCR blocks by page/section\ntext → LlamaIndex SentenceSplitter\nimage caption → typed image chunk\ntable → row-aware split + repeated header\ndedup + merged provenance[]\npage range from all provenance entries\nrequested size=512, clamped to model max;
   :**EmbeddingService.embed_batch()**\n↳ SentenceTransformer\n  model=paraphrase-multilingual-mpnet-base-v2\n  dim=768 native (không pad zero);
   :DELETE old chunks (nếu re-index);
-  :INSERT Chunk rows + embeddings\n→ pgvector (Vector(768));
+  :INSERT Chunk rows + embeddings\n+ page/bbox/section/timestamp/parser/source metadata\n→ pgvector (Vector(768));
   if (STRICT_NEO4J?) then (Yes)
     :Document.status = **INDEXING**\nprogress=95\nwaiting for Neo4j enrichment;
   else (No)
@@ -209,6 +233,32 @@ partition "Celery ENRICHMENT Worker" #FFF0E6 {
 
 end fork
 
+partition "Knowledge Base - Manual Graph Retry" #FFF7D6 {
+  if (READY_BASIC + enrichment warning?) then (Yes)
+    :User clicks **!**;
+    :POST /documents/{id}/retry-enrichment;
+    :Check workspace write permission
+and lock Document row;
+    if (Active ENRICHMENT job?) then (Yes)
+      :Return existing QUEUED/RUNNING/RETRYING job;
+    else (No)
+      :Load latest version structured.json;
+      :Create Job(ENRICHMENT)
+strict_neo4j=true, manual_retry=true;
+      :Commit before dispatch;
+      :process_enrichment.delay();
+    endif
+    :Show progress bar from Document.processing_progress
+and localized processing_step;
+    :Poll until READY_ENRICHED or enrichment failure;
+    note right
+      Khong OCR, khong chunk lai,
+      khong tao document version moi.
+    end note
+  else (No)
+  endif
+}
+
 partition "Search API" #F0F0FF {
   :User gửi câu hỏi;
   :Filter docs status ∈ {READY, READY_BASIC, READY_ENRICHED};
@@ -217,13 +267,13 @@ partition "Search API" #F0F0FF {
     :+ **Graph RAG retrieval**\n  (aquery_data → canonical chunk mapping);
   else (No)
   endif
-  :RRF Fusion → Rerank → Return\nranked chunks + citations;
+  :RRF Fusion → Rerank → Return\nranked chunks + page_end + provenance[] citations;
 }
 
 stop
 
 ' ==============================================================================
-' ARCHITECTURE SUMMARY (v3.1)
+' ARCHITECTURE SUMMARY (v3.3)
 ' ==============================================================================
 ' Engines:
 '   OCR     = PaddleOCR PPStructureV3 (ONLY — no Surya)
@@ -231,7 +281,8 @@ stop
 '   Sub-OCR = PaddleOCR process_crops (embedded images in Docling results)
 '
 ' Index Pipeline:
-'   Chunking  = LlamaIndex SentenceSplitter (sentence-aware, 512 tokens)
+'   Normalize = canonical schema v2 + DocumentCleaner + page/block quality gates
+'   Chunking  = structure-aware LlamaIndex/table splitter (embedding tokenizer)
 '   Embedding = SentenceTransformers paraphrase-multilingual-mpnet-base-v2 (768d)
 '   Storage   = pgvector Vector(768) in PostgreSQL
 '

@@ -3,6 +3,7 @@
 Tests real ParallelMemoryExecutor, MemoryCacheManager, ContextBudget, LatencyBudget.
 """
 import pytest
+import asyncio
 from uuid import uuid4
 
 
@@ -41,6 +42,34 @@ async def test_memory_cache_memori(redis_client):
 
 
 @pytest.mark.asyncio
+async def test_memory_cache_keeps_complete_context_bundle(redis_client):
+    """A cache hit must restore memory, semantic memory and graph context together."""
+    if not redis_client:
+        pytest.skip("Redis not available")
+
+    from app.services.conversation.memory_cache import MemoryCacheManager
+
+    mgr = MemoryCacheManager(redis_client)
+    conv_id = uuid4()
+    query = "How does this concept relate to my learning goal?"
+    await mgr.set_context_bundle(
+        conv_id,
+        query,
+        memory="recent turns",
+        memori="personal preference",
+        graph="related concepts",
+    )
+
+    assert await mgr.get_context_bundle(conv_id, query) == {
+        "memory": "recent turns",
+        "memori": "personal preference",
+        "graph": "related concepts",
+    }
+    await mgr.invalidate_conversation(conv_id)
+    assert await mgr.get_context_bundle(conv_id, query) is None
+
+
+@pytest.mark.asyncio
 async def test_parallel_memory_executor(db_session, conversation_with_messages, workspace_id, user_id):
     """ParallelMemoryExecutor should run all 3 retrievers."""
     from app.services.conversation.parallel_executor import ParallelMemoryExecutor
@@ -59,6 +88,38 @@ async def test_parallel_memory_executor(db_session, conversation_with_messages, 
     assert isinstance(memory, str)
     assert isinstance(memori, str)
     assert isinstance(graph, str)
+
+
+@pytest.mark.asyncio
+async def test_parallel_memory_timeout_drains_cancelled_tasks():
+    """Timeout must wait for recall branches to release owned resources."""
+    from app.services.conversation.parallel_executor import ParallelMemoryExecutor
+
+    executor = ParallelMemoryExecutor(None)
+    cleaned_up = []
+
+    async def slow_branch(name):
+        try:
+            await asyncio.Event().wait()
+        finally:
+            await asyncio.sleep(0)
+            cleaned_up.append(name)
+
+    executor._get_memory_context = lambda *_args: slow_branch("memory")
+    executor._get_memori_context = lambda *_args: slow_branch("memori")
+    executor._get_graph_context = lambda *_args: slow_branch("graph")
+
+    result = await executor.execute_memory_recall(
+        conversation_id=uuid4(),
+        query="test",
+        workspace_id=uuid4(),
+        user_id=uuid4(),
+        timeout=0.01,
+        include_graph_search=True,
+    )
+
+    assert result == ("", "", "")
+    assert sorted(cleaned_up) == ["graph", "memori", "memory"]
 
 
 @pytest.mark.asyncio

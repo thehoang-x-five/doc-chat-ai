@@ -47,7 +47,7 @@ class RedisManager:
                 return cls._client
             
             try:
-                redis_url = settings.redis_url
+                redis_url = settings.cache_redis_url or settings.redis_url
                 cls._client = aioredis.from_url(
                     redis_url,
                     encoding="utf-8",

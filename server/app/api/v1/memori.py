@@ -114,6 +114,11 @@ class FactContentUpdate(BaseModel):
     content: str = Field(..., min_length=1, max_length=120_000)
 
 
+class FactBulkDeleteRequest(BaseModel):
+    """Delete several facts in one workspace-scoped operation."""
+    fact_ids: List[int] = Field(min_length=1, max_length=100)
+
+
 class FactResponse(BaseModel):
     """Schema for fact response."""
     id: int
@@ -126,6 +131,26 @@ class FactResponse(BaseModel):
     created_at: Optional[datetime] = None
     memory_type: str = "memory"
     source_type: str = "manual"
+    content_vi: Optional[str] = None
+    content_en: Optional[str] = None
+    source_language: Optional[str] = None
+
+
+class PendingFactResponse(BaseModel):
+    """Conversation-derived fact awaiting user approval."""
+    id: int
+    content: str
+    importance_score: float
+    conversation_id: Optional[UUID] = None
+    created_at: Optional[datetime] = None
+    content_vi: Optional[str] = None
+    content_en: Optional[str] = None
+    source_language: Optional[str] = None
+
+
+class PendingFactApproval(BaseModel):
+    """User-selected importance used when approving a candidate."""
+    importance_score: float = Field(default=5.0, ge=0.0, le=10.0)
 
 
 class TripleCreate(BaseModel):
@@ -136,7 +161,7 @@ class TripleCreate(BaseModel):
     object_name: str
     object_type: Optional[str] = None
     memory_type: str = Field(default="memory", pattern="^(memory|study)$")
-    source_type: str = Field(default="manual")
+    source_type: str = Field(default="direct")
 
 
 class TripleResponse(BaseModel):
@@ -190,6 +215,111 @@ class MemoryStatsResponse(BaseModel):
 # ENDPOINTS
 # =============================================================================
 
+@router.get(
+    "/pending-facts/{entity_id}",
+    response_model=List[PendingFactResponse],
+    summary="List conversation memory candidates",
+)
+async def list_pending_facts(
+    entity_id: str,
+    workspace_id: UUID = Query(..., description="Workspace ID"),
+    limit: int = Query(default=100, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.memori.pending_fact_service import PendingFactService
+
+    candidates = await PendingFactService(db).list_candidates(
+        entity_id=entity_id,
+        workspace_id=workspace_id,
+        limit=limit,
+    )
+    return [
+        PendingFactResponse(
+            id=item.id,
+            content=item.content,
+            content_vi=item.content_vi,
+            content_en=item.content_en,
+            source_language=item.source_language,
+            importance_score=item.importance_score,
+            conversation_id=item.conversation_id,
+            created_at=item.created_at,
+        )
+        for item in candidates
+    ]
+
+
+@router.post(
+    "/pending-facts/{entity_id}/{candidate_id}/approve",
+    summary="Approve a conversation memory candidate",
+)
+async def approve_pending_fact(
+    entity_id: str,
+    candidate_id: int,
+    payload: PendingFactApproval,
+    workspace_id: UUID = Query(..., description="Workspace ID"),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.queue.tasks.memori_tasks import queue_memori_fact_enrichment
+    from app.services.memori.pending_fact_service import (
+        PendingFactNotFoundError,
+        PendingFactService,
+    )
+
+    try:
+        approved = await PendingFactService(db).approve(
+            candidate_id=candidate_id,
+            entity_id=entity_id,
+            workspace_id=workspace_id,
+            importance_score=payload.importance_score,
+        )
+        await db.commit()
+    except PendingFactNotFoundError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception:
+        await db.rollback()
+        raise
+
+    if approved.fact_ids:
+        queue_memori_fact_enrichment(
+            fact_ids=approved.fact_ids,
+            entity_id=entity_id,
+            workspace_id=str(workspace_id),
+            conversation_id=(
+                str(approved.conversation_id) if approved.conversation_id else None
+            ),
+        )
+    _queue_memory_cache_invalidation(entity_id, workspace_id)
+    return {"success": True, "fact_ids": approved.fact_ids}
+
+
+@router.delete(
+    "/pending-facts/{entity_id}/{candidate_id}",
+    summary="Reject a conversation memory candidate",
+)
+async def reject_pending_fact(
+    entity_id: str,
+    candidate_id: int,
+    workspace_id: UUID = Query(..., description="Workspace ID"),
+    db: AsyncSession = Depends(get_db),
+):
+    from app.services.memori.pending_fact_service import (
+        PendingFactNotFoundError,
+        PendingFactService,
+    )
+
+    try:
+        await PendingFactService(db).reject(
+            candidate_id=candidate_id,
+            entity_id=entity_id,
+            workspace_id=workspace_id,
+        )
+        await db.commit()
+    except PendingFactNotFoundError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"success": True, "candidate_id": candidate_id}
+
 @router.post(
     "/recall",
     response_model=RecallResponse,
@@ -233,6 +363,9 @@ async def recall_facts(
                     created_at=getattr(f, "created_at", None),
                     memory_type=getattr(f, "memory_type", "memory") or "memory",
                     source_type=getattr(f, "source_type", "manual") or "manual",
+                    content_vi=getattr(f, "content_vi", None),
+                    content_en=getattr(f, "content_en", None),
+                    source_language=getattr(f, "source_language", None),
                 )
                 for f in facts
             ],
@@ -304,6 +437,9 @@ async def list_facts(
                 created_at=f.created_at,
                 memory_type=getattr(f, "memory_type", "memory") or "memory",
                 source_type=getattr(f, "source_type", "manual") or "manual",
+                content_vi=f.content_vi,
+                content_en=f.content_en,
+                source_language=f.source_language,
             )
             for f in facts
         ]
@@ -313,6 +449,68 @@ async def list_facts(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to list facts: {str(e)}"
         )
+
+
+@router.post(
+    "/facts/bulk-delete",
+    summary="Delete multiple facts",
+    description="Delete up to 100 facts and remove graph edges without remaining evidence",
+)
+async def bulk_delete_facts(
+    payload: FactBulkDeleteRequest,
+    workspace_id: UUID = Query(..., description="Workspace ID"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete a validated set of facts and their graph evidence in one transaction."""
+    from app.db.models import MemoriEntity, MemoriEntityFact
+
+    fact_ids = list(dict.fromkeys(payload.fact_ids))
+    result = await db.execute(
+        select(MemoriEntityFact, MemoriEntity.external_id)
+        .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
+        .where(
+            MemoriEntityFact.id.in_(fact_ids),
+            MemoriEntity.workspace_id == workspace_id,
+        )
+    )
+    fact_rows = list(result.all())
+    if len(fact_rows) != len(fact_ids):
+        raise HTTPException(status_code=404, detail="One or more facts were not found")
+
+    is_admin = str(current_user.role_global or "").upper() == "ADMIN"
+    if not is_admin and any(
+        external_entity_id != str(current_user.id)
+        for _, external_entity_id in fact_rows
+    ):
+        raise HTTPException(status_code=403, detail="Memory access denied")
+
+    deleted_triples = 0
+    affected_entities: set[str] = set()
+    try:
+        for fact, external_entity_id in fact_rows:
+            manager = MemoriManager(
+                db,
+                MemoriConfig(
+                    entity_id=str(external_entity_id),
+                    workspace_id=workspace_id,
+                ),
+            )
+            deleted_triples += await manager.remove_graph_evidence_for_fact(fact.id)
+            await db.delete(fact)
+            affected_entities.add(str(external_entity_id))
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+
+    for external_entity_id in affected_entities:
+        _queue_memory_cache_invalidation(external_entity_id, workspace_id)
+    return {
+        "deleted_ids": fact_ids,
+        "deleted_count": len(fact_ids),
+        "deleted_triples": deleted_triples,
+    }
 
 
 @router.post(
@@ -421,7 +619,12 @@ async def add_triples(
             for t in triples
         ]
         memory_type = semantic_triples[0].memory_type if semantic_triples else "memory"
-        source_type = semantic_triples[0].source_type if semantic_triples else "manual"
+        source_type = semantic_triples[0].source_type if semantic_triples else "direct"
+        # This endpoint creates an explicit graph relationship without a fact.
+        # Distinguish it from fact-derived manual memory so provenance filtering
+        # does not expose stale legacy rows.
+        if source_type == "manual":
+            source_type = "direct"
         
         created_ids = await manager.add_semantic_triples(
             entity_id=entity_id,
@@ -454,6 +657,10 @@ async def get_knowledge_graph(
     workspace_id: UUID = Query(..., description="Workspace ID"),
     limit: int = Query(default=100, ge=1, le=1000),
     memory_type: Optional[str] = Query(None, pattern="^(memory|study)$"),
+    include_unlinked: bool = Query(
+        False,
+        description="Include legacy graph rows that have no fact evidence",
+    ),
     db: AsyncSession = Depends(get_db),
 ):
     """Get knowledge graph triples for an entity."""
@@ -464,7 +671,12 @@ async def get_knowledge_graph(
         )
         manager = MemoriManager(db, config)
         
-        triples = await manager.get_knowledge_graph(entity_id, limit=limit, memory_type=memory_type)
+        triples = await manager.get_knowledge_graph(
+            entity_id,
+            limit=limit,
+            memory_type=memory_type,
+            include_unlinked=include_unlinked,
+        )
         
         return [
             TripleResponse(
@@ -500,8 +712,13 @@ async def get_memory_stats(
     db: AsyncSession = Depends(get_db),
 ):
     """Get consistent active-memory statistics for an entity."""
-    from sqlalchemy import select, func
-    from app.db.models import MemoriEntity, MemoriEntityFact, MemoriKnowledgeGraph
+    from sqlalchemy import exists, func, or_, select
+    from app.db.models import (
+        MemoriEntity,
+        MemoriEntityFact,
+        MemoriFactGraphLink,
+        MemoriKnowledgeGraph,
+    )
     
     try:
         # Get entity
@@ -605,7 +822,15 @@ async def get_memory_stats(
         )
         facts_row = facts_result.mappings().one()
 
-        scope_triple_conditions = [MemoriKnowledgeGraph.expired_at.is_(None)]
+        has_fact_evidence = exists(
+            select(MemoriFactGraphLink.fact_id).where(
+                MemoriFactGraphLink.graph_id == MemoriKnowledgeGraph.id
+            )
+        )
+        scope_triple_conditions = [
+            MemoriKnowledgeGraph.expired_at.is_(None),
+            or_(has_fact_evidence, MemoriKnowledgeGraph.source_type == "direct"),
+        ]
         if memory_type:
             scope_triple_conditions.append(MemoriKnowledgeGraph.memory_type == memory_type)
 
@@ -672,8 +897,7 @@ async def delete_fact(
 ):
     """Delete a single fact, scoped by workspace."""
     try:
-        from app.db.models import MemoriEntity, MemoriEntityFact, MemoriKnowledgeGraph
-        from sqlalchemy import select
+        from app.db.models import MemoriEntity, MemoriEntityFact
 
         result = await db.execute(
             select(MemoriEntityFact, MemoriEntity.external_id)
@@ -689,25 +913,14 @@ async def delete_fact(
             raise HTTPException(status_code=404, detail=f"Fact {fact_id} not found")
         fact, external_entity_id = fact_row
 
-        fact_text = (fact.content or "").lower()
-        kg_result = await db.execute(
-            select(MemoriKnowledgeGraph).where(
-                MemoriKnowledgeGraph.entity_id == fact.entity_id,
-                MemoriKnowledgeGraph.memory_type == fact.memory_type,
-                MemoriKnowledgeGraph.expired_at.is_(None),
-            )
+        manager = MemoriManager(
+            db,
+            MemoriConfig(
+                entity_id=str(external_entity_id),
+                workspace_id=workspace_id,
+            ),
         )
-        linked_triples = []
-        for triple in kg_result.scalars().all():
-            subject = (triple.subject_name or "").lower()
-            obj = (triple.object_name or "").lower()
-            subject_matches = subject in fact_text or subject in {"user", "tôi", "mình", "i", "me"}
-            object_matches = bool(obj and obj in fact_text)
-            if object_matches and subject_matches:
-                linked_triples.append(triple)
-
-        for triple in linked_triples:
-            await db.delete(triple)
+        deleted_triples = await manager.remove_graph_evidence_for_fact(fact_id)
 
         await db.delete(fact)
         await db.commit()
@@ -716,7 +929,7 @@ async def delete_fact(
         return {
             "success": True,
             "fact_id": fact_id,
-            "deleted_triples": len(linked_triples),
+            "deleted_triples": deleted_triples,
         }
     except HTTPException:
         raise
@@ -769,7 +982,17 @@ async def update_fact_content(
             return {"success": True, "fact_id": fact_id, "content": content}
 
         fact.content = content
+        fact.content_vi = content if fact.source_language == "vi" else None
+        fact.content_en = content if fact.source_language == "en" else None
         fact.content_embedding = None
+        manager = MemoriManager(
+            db,
+            MemoriConfig(
+                entity_id=str(external_entity_id),
+                workspace_id=workspace_id,
+            ),
+        )
+        await manager.remove_graph_evidence_for_fact(fact_id)
         await db.commit()
         from app.queue.tasks.memori_tasks import queue_memori_fact_enrichment
 
@@ -953,15 +1176,20 @@ async def update_preference(
         )
         manager = MemoriManager(db, config)
         
-        await manager.update_preference(
+        updated = await manager.update_preference(
             pref_id=pref_id,
             value=value,
             importance=importance,
         )
+        if not updated:
+            raise HTTPException(status_code=404, detail="Preference not found")
         
         await db.commit()
         
         return {"success": True, "pref_id": pref_id}
+    except HTTPException:
+        await db.rollback()
+        raise
     except Exception as e:
         await db.rollback()
         logger.error(f"Failed to update preference: {e}")
@@ -987,10 +1215,15 @@ async def delete_preference(
         )
         manager = MemoriManager(db, config)
         
-        await manager.delete_preference(pref_id)
+        deleted = await manager.delete_preference(pref_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Preference not found")
         await db.commit()
         
         return {"success": True, "deleted": pref_id}
+    except HTTPException:
+        await db.rollback()
+        raise
     except Exception as e:
         await db.rollback()
         logger.error(f"Failed to delete preference: {e}")
@@ -1121,15 +1354,20 @@ async def update_attribute(
         )
         manager = MemoriManager(db, config)
         
-        await manager.update_attribute(
+        updated = await manager.update_attribute(
             attr_id=attr_id,
             value=value,
             importance=importance,
         )
+        if not updated:
+            raise HTTPException(status_code=404, detail="Attribute not found")
         
         await db.commit()
         
         return {"success": True, "attr_id": attr_id}
+    except HTTPException:
+        await db.rollback()
+        raise
     except Exception as e:
         await db.rollback()
         logger.error(f"Failed to update attribute: {e}")
@@ -1155,10 +1393,15 @@ async def delete_attribute(
         )
         manager = MemoriManager(db, config)
         
-        await manager.delete_attribute(attr_id)
+        deleted = await manager.delete_attribute(attr_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Attribute not found")
         await db.commit()
         
         return {"success": True, "deleted": attr_id}
+    except HTTPException:
+        await db.rollback()
+        raise
     except Exception as e:
         await db.rollback()
         logger.error(f"Failed to delete attribute: {e}")

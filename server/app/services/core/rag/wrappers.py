@@ -3,13 +3,14 @@ RAG Service Wrappers.
 Factory functions to create wrappers for LLM, Vision, Embedding, and Retrieval.
 """
 import logging
-import asyncio
-from typing import Any, Callable, List
+import base64
+from typing import Any, Callable
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.services.core.rag.types import RAGResponse
+from app.services.core.rag.response_validation import validate_internal_llm_answer
 from app.services.rag_patterns.pipeline.resilience import async_retry
 
 logger = logging.getLogger(__name__)
+
 
 def create_llm_wrapper(
     ai_manager: Any,
@@ -102,8 +103,9 @@ def create_llm_wrapper(
                     messages=messages,
                     model=candidate,
                 )
+                validated_answer = validate_internal_llm_answer(answer)
                 logger.debug(f"RAG LLM via {provider} ({model})")
-                return answer
+                return validated_answer
             except Exception as exc:
                 last_error = exc
                 logger.warning(
@@ -129,11 +131,29 @@ def create_vision_wrapper(generate_answer_func: Callable) -> Callable:
     """
     # Fallback chain for Vision models
     VISION_MODELS = [
-        "gemini-3-pro-image",  # Cloud Code
+        "gemini-pro-agent",
         "gemini-2.5-pro",
-        "gemini-2.5-flash", 
-        None,                  # Auto
+        "gemini-2.5-flash",
+        None,
     ]
+
+    def as_image_data_url(value: str) -> str:
+        if value.startswith("data:image/"):
+            return value
+        mime_type = "image/png"
+        try:
+            header = base64.b64decode(value[:64], validate=False)[:12]
+            if header.startswith(b"\xff\xd8\xff"):
+                mime_type = "image/jpeg"
+            elif header.startswith((b"GIF87a", b"GIF89a")):
+                mime_type = "image/gif"
+            elif header.startswith(b"RIFF") and header[8:12] == b"WEBP":
+                mime_type = "image/webp"
+            elif header.startswith((b"II*\x00", b"MM\x00*")):
+                mime_type = "image/tiff"
+        except Exception:
+            pass
+        return f"data:{mime_type};base64,{value}"
 
     @async_retry(max_attempts=3, base_delay=1.5, max_delay=30.0)
     async def vision_func(
@@ -145,13 +165,28 @@ def create_vision_wrapper(generate_answer_func: Callable) -> Callable:
         **kwargs,
     ) -> str:
         """Vision wrapper implementing the RAGAnything interface."""
-        # Build messages for generate_completion
-        built_messages = []
+        built_messages = list(history_messages or [])
         if system_prompt:
             built_messages.append({"role": "system", "content": system_prompt})
-        built_messages.append({"role": "user", "content": prompt})
 
-        # Case 1: Pure text
+        if messages:
+            built_messages.extend(messages)
+        elif image_data:
+            built_messages.append(
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": as_image_data_url(image_data)},
+                        },
+                    ],
+                }
+            )
+        else:
+            built_messages.append({"role": "user", "content": prompt})
+
         if not messages and not image_data:
             answer, _, _ = await generate_answer_func(
                 messages=built_messages,
@@ -174,7 +209,9 @@ def create_vision_wrapper(generate_answer_func: Callable) -> Callable:
                 continue
 
         logger.error(f"All vision models failed: {last_error}")
-        return "Unable to process image at this time."
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("No vision model is configured")
 
     return vision_func
 
@@ -235,7 +272,6 @@ def create_retriever_wrapper(session: AsyncSession, embedding_service: Any) -> C
             )
             
             document_ids = kwargs.get("document_ids")
-            tags = kwargs.get("tags")
             min_score = kwargs.get("min_score", 0.0)
             
             results = await retriever.search(
@@ -244,7 +280,6 @@ def create_retriever_wrapper(session: AsyncSession, embedding_service: Any) -> C
                 top_k=top_k,
                 min_score=min_score,
                 document_ids=document_ids,
-                tags=tags,
             )
             
             # Format for patterns

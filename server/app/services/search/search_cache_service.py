@@ -12,8 +12,6 @@ import hashlib
 import json
 import logging
 from typing import Any, List, Optional
-from uuid import UUID
-
 logger = logging.getLogger(__name__)
 
 
@@ -33,7 +31,7 @@ class SearchCache:
             from app.core.config import settings
             
             self.redis = redis.from_url(
-                settings.redis_url,
+                settings.cache_redis_url or settings.redis_url,
                 encoding="utf-8",
                 decode_responses=True
             )
@@ -54,7 +52,7 @@ class SearchCache:
             query: Search query
             workspace_id: Workspace ID
             limit: Result limit
-            **kwargs: Các parameters bổ sung (tags, document_ids, etc.)
+            **kwargs: Các tham số bổ sung (document_ids, top_k, etc.)
             
         Returns:
             Cache key (MD5 hash)

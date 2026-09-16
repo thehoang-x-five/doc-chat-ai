@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.memori.models import MemoriConfig, RecalledFact
@@ -96,8 +96,14 @@ class MemoriRecall:
             logger.debug("Recall bá»‹ há»§y - thiáº¿u entity_id")
             return []
         
-        limit = limit or self.config.recall_facts_limit
-        min_similarity = min_similarity or self.config.recall_relevance_threshold
+        limit = self.config.recall_facts_limit if limit is None else max(0, limit)
+        min_similarity = (
+            self.config.recall_relevance_threshold
+            if min_similarity is None
+            else min_similarity
+        )
+        if limit == 0:
+            return []
         
         logger.debug(
             "Báº¯t Ä‘áº§u Recall - query: %s (%d chars), entity: %s, limit: %d, decay: %s, boosting: %s",
@@ -173,7 +179,7 @@ class MemoriRecall:
         )
         
         # Chuyá»ƒn Ä‘á»•i sang RecalledFact objects
-        return [
+        recalled = [
             RecalledFact(
                 id=r["id"],
                 content=r["content"],
@@ -184,9 +190,14 @@ class MemoriRecall:
                 is_pinned=r.get("is_pinned", False),
                 memory_type=r.get("memory_type", "memory"),
                 source_type=r.get("source_type", "manual"),
+                content_vi=r.get("content_vi"),
+                content_en=r.get("content_en"),
+                source_language=r.get("source_language"),
             )
             for r in filtered
         ]
+        await self._touch_fact_access([r["id"] for r in filtered])
+        return recalled
     
     async def _get_entity_id(self, external_id: str) -> Optional[int]:
         """Láº¥y internal entity ID tá»« external ID."""
@@ -208,6 +219,22 @@ class MemoriRecall:
         except Exception as e:
             logger.warning(f"Lá»—i láº¥y entity ID: {e}")
             return None
+
+    async def _touch_fact_access(self, fact_ids: List[Any]) -> None:
+        """Update recall recency in one statement without committing the caller transaction."""
+        if not fact_ids:
+            return
+        from app.db.models import MemoriEntityFact
+
+        try:
+            await self.session.execute(
+                update(MemoriEntityFact)
+                .where(MemoriEntityFact.id.in_(fact_ids))
+                .values(last_accessed_at=datetime.now(timezone.utc))
+            )
+            await self.session.flush()
+        except Exception as exc:
+            logger.warning("Could not update recalled fact access time: %s", exc)
     
     async def _get_entity_facts(
         self,
@@ -231,7 +258,7 @@ class MemoriRecall:
             )
             rows = result.fetchall()
             
-            return [
+            recalled = [
                 {
                     "id": row.id,
                     "content": row.content,
@@ -268,6 +295,9 @@ class MemoriRecall:
                     MemoriEntityFact.last_accessed_at,
                     MemoriEntityFact.memory_type,
                     MemoriEntityFact.source_type,
+                    MemoriEntityFact.content_vi,
+                    MemoriEntityFact.content_en,
+                    MemoriEntityFact.source_language,
                 )
                 .where(MemoriEntityFact.entity_id == entity_id)
                 .order_by(MemoriEntityFact.importance_score.desc())
@@ -290,6 +320,9 @@ class MemoriRecall:
                     "last_accessed_at": row.last_accessed_at,
                     "memory_type": row.memory_type or "memory",
                     "source_type": row.source_type or "manual",
+                    "content_vi": row.content_vi,
+                    "content_en": row.content_en,
+                    "source_language": row.source_language,
                 }
                 for row in rows
             ]
@@ -344,6 +377,9 @@ class MemoriRecall:
             created_at = metadata.get("created_at")
             last_accessed_at = metadata.get("last_accessed_at")
             content = metadata.get("content", "")
+            result["content_vi"] = metadata.get("content_vi")
+            result["content_en"] = metadata.get("content_en")
+            result["source_language"] = metadata.get("source_language")
             
             # Khá»Ÿi táº¡o Ä‘iá»ƒm Ä‘iá»u chá»‰nh
             adjusted_score = base_rank_score
@@ -485,7 +521,9 @@ class MemoriRecall:
         """
         from app.db.models import MemoriEntity, MemoriEntityFact
         
-        limit = limit or self.config.recall_facts_limit
+        limit = self.config.recall_facts_limit if limit is None else max(0, limit)
+        if limit == 0:
+            return []
         
         try:
             # Táº¡o query embedding
@@ -504,6 +542,9 @@ class MemoriRecall:
                     MemoriEntityFact.is_pinned,
                     MemoriEntityFact.memory_type,
                     MemoriEntityFact.source_type,
+                    MemoriEntityFact.content_vi,
+                    MemoriEntityFact.content_en,
+                    MemoriEntityFact.source_language,
                 )
                 .join(MemoriEntity, MemoriEntityFact.entity_id == MemoriEntity.id)
                 .where(MemoriEntity.workspace_id == workspace_id)
@@ -528,6 +569,9 @@ class MemoriRecall:
                     "is_pinned": row.is_pinned,
                     "memory_type": row.memory_type or "memory",
                     "source_type": row.source_type or "manual",
+                    "content_vi": row.content_vi,
+                    "content_en": row.content_en,
+                    "source_language": row.source_language,
                 }
                 for row in rows
             ]
@@ -539,14 +583,19 @@ class MemoriRecall:
                 limit=limit,
                 query_text=query,
             )
+            metadata_by_id = {item["id"]: item for item in facts_data}
+            for item in results:
+                metadata = metadata_by_id.get(item["id"], {})
+                item["content_vi"] = metadata.get("content_vi")
+                item["content_en"] = metadata.get("content_en")
+                item["source_language"] = metadata.get("source_language")
             
             # Filter vÃ  convert
             filtered = [
                 r for r in results
                 if r.get("similarity", 0) >= self.config.recall_relevance_threshold
             ]
-            
-            return [
+            recalled = [
                 RecalledFact(
                     id=r["id"],
                     content=r["content"],
@@ -557,9 +606,14 @@ class MemoriRecall:
                     is_pinned=r.get("is_pinned", False),
                     memory_type=r.get("memory_type", "memory"),
                     source_type=r.get("source_type", "manual"),
+                    content_vi=r.get("content_vi"),
+                    content_en=r.get("content_en"),
+                    source_language=r.get("source_language"),
                 )
                 for r in filtered
             ]
+            await self._touch_fact_access([r["id"] for r in filtered])
+            return recalled
         except Exception as e:
             logger.warning(f"Lá»—i tÃ¬m kiáº¿m facts trong workspace: {e}")
             return []

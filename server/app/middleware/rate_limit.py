@@ -64,7 +64,7 @@ class RateLimiter:
     
     def __init__(self, redis_url: str = None):
         """Initialize rate limiter with Redis connection."""
-        self.redis_url = redis_url or settings.redis_url
+        self.redis_url = redis_url or settings.cache_redis_url or settings.redis_url
         self._redis: Optional[redis.Redis] = None
     
     async def get_redis(self) -> redis.Redis:

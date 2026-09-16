@@ -28,6 +28,7 @@ from app.services.memori.models import (
     Memories,
     SemanticTriple,
     RecalledFact,
+    detect_text_language,
 )
 from app.services.memori.extraction import embed_texts_sync, format_embedding_for_db
 from app.services.memori.recall_service import MemoriRecall
@@ -127,6 +128,7 @@ class MemoriManager:
         memory_type: str = "memory",
         source_type: str = "manual",
         defer_enrichment: bool = False,
+        localized_facts: Optional[List[Dict[str, Optional[str]]]] = None,
     ) -> List[int]:
         """
         Thêm facts về một entity cùng với embeddings.
@@ -147,6 +149,9 @@ class MemoriManager:
         
         if not facts:
             return []
+
+        if localized_facts is None or len(localized_facts) != len(facts):
+            localized_facts = [{} for _ in facts]
         
         # Sử dụng scores riêng nếu có, nếu không dùng mặc định
         if importance_scores is None:
@@ -172,8 +177,10 @@ class MemoriManager:
                 embeddings.append([0.0] * 768)
         
         created_ids = []
-        new_facts = []
-        for fact, embedding, importance in zip(facts, embeddings, importance_scores):
+        new_facts: List[tuple[int, str]] = []
+        for fact, embedding, importance, localized in zip(
+            facts, embeddings, importance_scores, localized_facts
+        ):
             # Kiểm tra trùng lặp
             existing = await self.session.execute(
                 select(MemoriEntityFact.id).where(
@@ -186,11 +193,24 @@ class MemoriManager:
             )
             if existing.scalar_one_or_none():
                 continue
+
+            source_language = localized.get("source_language")
+            if source_language not in {"vi", "en"}:
+                source_language = detect_text_language(fact)
+            content_vi = localized.get("content_vi")
+            content_en = localized.get("content_en")
+            if source_language == "vi" and not content_vi:
+                content_vi = fact
+            if source_language == "en" and not content_en:
+                content_en = fact
             
             # Tạo fact mới
             fact_record = MemoriEntityFact(
                 entity_id=internal_id,
                 content=fact,
+                content_vi=content_vi,
+                content_en=content_en,
+                source_language=source_language,
                 content_embedding=(
                     format_embedding_for_db(embedding)
                     if embedding is not None
@@ -204,7 +224,7 @@ class MemoriManager:
             self.session.add(fact_record)
             await self.session.flush()
             created_ids.append(fact_record.id)
-            new_facts.append(fact)
+            new_facts.append((fact_record.id, fact))
         
         if created_ids:
             logger.info(
@@ -214,34 +234,35 @@ class MemoriManager:
             
             # Trích xuất triples từ facts mới
             if extract_triples and new_facts and not defer_enrichment:
-                try:
-                    triples = await self._extract_triples_from_facts(new_facts, entity_id)
-                    if not triples and memory_type == "study":
-                        triples = [
-                            SemanticTriple(
+                for source_fact_id, fact_text in new_facts:
+                    try:
+                        triples = await self._extract_triples_from_facts([fact_text], entity_id)
+                        if not triples and memory_type == "study":
+                            triples = [SemanticTriple(
                                 subject_name="user",
                                 subject_type="person",
                                 predicate="studies",
-                                object_name=fact[:120],
+                                object_name=fact_text[:120],
                                 object_type="concept",
                                 confidence=0.6,
                                 memory_type=memory_type,
                                 source_type=source_type,
+                            )]
+                        if triples:
+                            await self.add_semantic_triples(
+                                entity_id=entity_id,
+                                triples=triples,
+                                conversation_id=conversation_id,
+                                memory_type=memory_type,
+                                source_type=source_type,
+                                source_fact_id=source_fact_id,
                             )
-                            for fact in new_facts
-                            if fact.strip()
-                        ]
-                    if triples:
-                        await self.add_semantic_triples(
-                            entity_id=entity_id,
-                            triples=triples,
-                            conversation_id=conversation_id,
-                            memory_type=memory_type,
-                            source_type=source_type,
+                    except Exception as exc:
+                        logger.warning(
+                            "Triple extraction failed for fact %s: %s",
+                            source_fact_id,
+                            exc,
                         )
-                        logger.info(f"Đã trích xuất {len(triples)} triples từ {len(new_facts)} facts")
-                except Exception as e:
-                    logger.warning(f"Lỗi trích xuất triples từ facts: {e}")
         
         return created_ids
     
@@ -263,6 +284,41 @@ class MemoriManager:
         if fact:
             fact.importance_score = min(10.0, fact.importance_score + importance_delta)
             fact.last_accessed_at = utc_now()
+
+    async def remove_graph_evidence_for_fact(self, fact_id: int) -> int:
+        """Remove one fact's graph links and graph edges with no remaining evidence."""
+        from sqlalchemy import delete, exists
+        from app.db.models import MemoriFactGraphLink, MemoriKnowledgeGraph
+
+        graph_ids = list((await self.session.scalars(
+            select(MemoriFactGraphLink.graph_id).where(
+                MemoriFactGraphLink.fact_id == fact_id
+            )
+        )).all())
+        if not graph_ids:
+            return 0
+
+        await self.session.execute(
+            delete(MemoriFactGraphLink).where(MemoriFactGraphLink.fact_id == fact_id)
+        )
+        await self.session.flush()
+        orphan_ids = list((await self.session.scalars(
+            select(MemoriKnowledgeGraph.id).where(
+                MemoriKnowledgeGraph.id.in_(graph_ids),
+                ~exists(
+                    select(MemoriFactGraphLink.fact_id).where(
+                        MemoriFactGraphLink.graph_id == MemoriKnowledgeGraph.id
+                    )
+                ),
+            )
+        )).all())
+        if orphan_ids:
+            await self.session.execute(
+                delete(MemoriKnowledgeGraph).where(
+                    MemoriKnowledgeGraph.id.in_(orphan_ids)
+                )
+            )
+        return len(orphan_ids)
     
     # =========================================================================
     # KNOWLEDGE GRAPH (SEMANTIC TRIPLES)
@@ -275,6 +331,7 @@ class MemoriManager:
         conversation_id: Optional[UUID] = None,
         memory_type: str = "memory",
         source_type: str = "manual",
+        source_fact_id: Optional[int] = None,
     ) -> List[int]:
         """
         Thêm semantic triples vào knowledge graph với hỗ trợ thời gian và phát hiện mâu thuẫn.
@@ -292,7 +349,9 @@ class MemoriManager:
         Returns:
             Danh sách ID của các triple đã tạo
         """
-        from app.db.models import MemoriKnowledgeGraph
+        from app.db.models import MemoriFactGraphLink, MemoriKnowledgeGraph
+        from app.services.memori.models import normalize_predicate
+        from sqlalchemy.dialects.postgresql import insert
         from app.services.memori.temporal_operations import (
             get_edge_contradictions,
             invalidate_contradicted_edges,
@@ -333,10 +392,15 @@ class MemoriManager:
         for triple in triples:
             if not all([triple.subject_name, triple.predicate, triple.object_name]):
                 continue
+            triple.predicate = normalize_predicate(
+                triple.predicate,
+                triple.subject_type,
+                triple.object_type,
+            )
             
             # Kiểm tra trùng lặp (triple giống hệt đã tồn tại và chưa hết hạn)
             existing = await self.session.execute(
-                select(MemoriKnowledgeGraph.id).where(
+                select(MemoriKnowledgeGraph).where(
                     and_(
                         MemoriKnowledgeGraph.entity_id == internal_id,
                         MemoriKnowledgeGraph.subject_name == triple.subject_name,
@@ -346,7 +410,14 @@ class MemoriManager:
                     )
                 )
             )
-            if existing.scalar_one_or_none():
+            existing_record = existing.scalar_one_or_none()
+            if existing_record:
+                if source_fact_id is not None:
+                    await self.session.execute(
+                        insert(MemoriFactGraphLink)
+                        .values(fact_id=source_fact_id, graph_id=existing_record.id)
+                        .on_conflict_do_nothing()
+                    )
                 continue
             
             # Phát hiện mâu thuẫn (chỉ cho triples không có invalid_at, tức là hiện đang đúng)
@@ -362,7 +433,10 @@ class MemoriManager:
                     if contradicted:
                         # "Latest wins" - vô hiệu hóa các cạnh bị mâu thuẫn
                         await invalidate_contradicted_edges(
-                            self.session, contradicted, utc_now()
+                            self.session,
+                            contradicted,
+                            utc_now(),
+                            entity_internal_id=internal_id,
                         )
                         logger.info(f"Đã vô hiệu hóa {len(contradicted)} triples bị mâu thuẫn")
                 except Exception as e:
@@ -386,6 +460,12 @@ class MemoriManager:
             self.session.add(record)
             await self.session.flush()
             created_ids.append(record.id)
+            if source_fact_id is not None:
+                await self.session.execute(
+                    insert(MemoriFactGraphLink)
+                    .values(fact_id=source_fact_id, graph_id=record.id)
+                    .on_conflict_do_nothing()
+                )
         
         if created_ids:
             logger.info(f"Đã thêm {len(created_ids)} triples cho entity {entity_id}")
@@ -399,6 +479,7 @@ class MemoriManager:
         limit: int = 100,
         include_expired: bool = False,
         memory_type: Optional[str] = None,
+        include_unlinked: bool = False,
     ) -> List[SemanticTriple]:
         """Lấy knowledge graph triples cho một entity.
         
@@ -407,7 +488,12 @@ class MemoriManager:
             limit: Số lượng triples tối đa trả về
             include_expired: Nếu True, bao gồm cả triples đã hết hạn; ngược lại chỉ lấy active ones
         """
-        from app.db.models import MemoriEntity, MemoriKnowledgeGraph
+        from sqlalchemy import exists, or_
+        from app.db.models import (
+            MemoriEntity,
+            MemoriFactGraphLink,
+            MemoriKnowledgeGraph,
+        )
         
         # Lấy internal ID
         query = select(MemoriEntity.id).where(MemoriEntity.external_id == entity_id)
@@ -432,17 +518,28 @@ class MemoriManager:
 
         if memory_type:
             query = query.where(MemoriKnowledgeGraph.memory_type == memory_type)
+
+        if not include_unlinked:
+            has_fact_evidence = exists(
+                select(MemoriFactGraphLink.fact_id).where(
+                    MemoriFactGraphLink.graph_id == MemoriKnowledgeGraph.id
+                )
+            )
+            query = query.where(
+                or_(has_fact_evidence, MemoriKnowledgeGraph.source_type == "direct")
+            )
         
         query = query.order_by(MemoriKnowledgeGraph.created_at.desc()).limit(limit)
         
         result = await self.session.execute(query)
         rows = result.scalars().all()
+        from app.services.memori.models import normalize_predicate
         
         return [
             SemanticTriple(
                 subject_name=r.subject_name,
                 subject_type=r.subject_type,
-                predicate=r.predicate,
+                predicate=normalize_predicate(r.predicate, r.subject_type, r.object_type),
                 object_name=r.object_name,
                 object_type=r.object_type,
                 valid_at=r.valid_at,
@@ -478,11 +575,18 @@ class MemoriManager:
         if not triples:
             return []
 
+        from app.services.memori.models import normalize_predicate
+
         has_negative_preference = self._has_explicit_negative_preference(facts)
         sanitized = []
 
         for triple in triples:
-            predicate = (triple.predicate or "").strip().lower()
+            predicate = normalize_predicate(
+                triple.predicate or "",
+                triple.subject_type,
+                triple.object_type,
+            )
+            triple.predicate = predicate
 
             if predicate in {"dislike", "dislikes", "hate", "hates"} and not has_negative_preference:
                 logger.info(
@@ -531,7 +635,7 @@ class MemoriManager:
             batch = facts[i:i+batch_size]
             
             try:
-                from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
                 
                 # Xây dựng prompt trích xuất
                 facts_text = "\n".join([f"- {fact}" for fact in batch])
@@ -555,6 +659,8 @@ INSTRUCTIONS:
 4. SKIP: hypothetical (ước gì, nếu), sarcasm, greetings
 
 5. PREDICATE DISCIPLINE:
+   - Predicates MUST use one canonical English snake_case value from the JSON schema,
+     even when the source fact is Vietnamese. Never translate predicate keys.
    - Use "dislikes" only when the fact explicitly says hate/dislike/ghet/khong thich.
    - Do not infer negative sentiment from descriptions or comparisons.
    - For descriptive facts like "X is handsome/smart", use predicate "is" or "has_trait".
@@ -570,7 +676,7 @@ JSON:"""
 
 
                 # Gọi LLM với max_tokens cao hơn cho triple extraction
-                ai_manager = AIProviderManager()
+                ai_manager = get_ai_provider_manager()
                 
                 result = await ai_manager.generate_completion(
                     messages=[
@@ -779,6 +885,7 @@ JSON:"""
         messages: List[Dict[str, Any]],
         entity_id: str,
         conversation_id: Optional[UUID] = None,
+        persist: bool = True,
     ) -> Memories:
         """
         Trích xuất facts và entities từ tin nhắn hội thoại.
@@ -802,7 +909,7 @@ JSON:"""
         ])
         
         # Dùng LLM để trích xuất facts
-        extraction_prompt = f"""Analyze this conversation and extract important facts to remember about the user.
+        extraction_prompt = f"""Analyze this conversation and extract important durable facts to remember about the user.
 
 CONVERSATION:
 {conversation_text}
@@ -812,15 +919,22 @@ Extract:
 2. Key decisions or statements made
 3. Important context for future conversations
 
-Return as JSON:
+Return as JSON. Every fact MUST include both a natural Vietnamese version and a natural English version in the same extraction pass. Keep names, product names, and technical terms unchanged. `content` MUST use the language of the user's original statement (not the assistant's language), and `source_language` MUST be `vi` or `en`:
 {{
-    "facts": ["fact1", "fact2", ...],
+    "facts": [
+        {{
+            "content": "fact in the user's original language",
+            "content_vi": "natural Vietnamese version",
+            "content_en": "natural English version",
+            "source_language": "vi|en"
+        }}
+    ],
     "entities": [
         {{"name": "entity_name", "type": "person/organization/concept", "relation": "relation_to_user"}}
     ]
 }}
 
-Only include genuinely useful facts, not trivial conversation details."""
+Only include genuinely useful facts stated by the user, not assistant claims, retrieved document content, or trivial conversation details."""
 
         try:
             # Sử dụng RAG service hiện có để gọi LLM
@@ -845,13 +959,48 @@ Only include genuinely useful facts, not trivial conversation details."""
                     try:
                         data = json.loads(json_match.group())
                         
-                        # Lưu facts đã trích xuất
-                        facts = data.get("facts", [])
-                        if facts:
+                        # Conversation workers can stage candidates for explicit review.
+                        raw_facts = data.get("facts", [])
+                        facts: List[str] = []
+                        localized_facts: List[Dict[str, Optional[str]]] = []
+                        for raw_fact in raw_facts:
+                            if isinstance(raw_fact, str):
+                                content = raw_fact.strip()
+                                if not content:
+                                    continue
+                                facts.append(content)
+                                localized_facts.append({"content": content})
+                                continue
+                            if not isinstance(raw_fact, dict):
+                                continue
+                            content = str(raw_fact.get("content") or "").strip()
+                            content_vi = str(raw_fact.get("content_vi") or "").strip() or None
+                            content_en = str(raw_fact.get("content_en") or "").strip() or None
+                            source_language = str(raw_fact.get("source_language") or "").lower()
+                            if not content:
+                                content = content_vi or content_en or ""
+                            if not content:
+                                continue
+                            if source_language not in {"vi", "en"}:
+                                if content_vi == content:
+                                    source_language = "vi"
+                                elif content_en == content:
+                                    source_language = "en"
+                                else:
+                                    source_language = detect_text_language(content)
+                            facts.append(content)
+                            localized_facts.append({
+                                "content": content,
+                                "content_vi": content_vi,
+                                "content_en": content_en,
+                                "source_language": source_language,
+                            })
+                        if facts and persist:
                             await self.add_facts(
                                 entity_id=entity_id,
                                 facts=facts,
                                 conversation_id=conversation_id,
+                                localized_facts=localized_facts,
                             )
                         
                         # Lưu entities dưới dạng semantic triples
@@ -867,7 +1016,7 @@ Only include genuinely useful facts, not trivial conversation details."""
                                     object_type=ent.get("type", "entity"),
                                 ))
                         
-                        if triples:
+                        if triples and persist:
                             await self.add_semantic_triples(
                                 entity_id=entity_id,
                                 triples=triples,
@@ -877,6 +1026,7 @@ Only include genuinely useful facts, not trivial conversation details."""
                         # Build Memories object
                         memories = Memories()
                         memories.entity.facts = facts
+                        memories.entity.fact_localizations = localized_facts
                         memories.entity.semantic_triples = triples
                         
                         logger.info(
@@ -1017,12 +1167,18 @@ Only include genuinely useful facts, not trivial conversation details."""
         pref_id: int,
         value: str,
         importance: float,
-    ) -> None:
+    ) -> bool:
         """Cập nhật một sở thích."""
-        from app.db.models import MemoriEntityPreference
+        from app.db.models import MemoriEntity, MemoriEntityPreference
         
         result = await self.session.execute(
-            select(MemoriEntityPreference).where(MemoriEntityPreference.id == pref_id)
+            select(MemoriEntityPreference)
+            .join(MemoriEntity, MemoriEntityPreference.entity_id == MemoriEntity.id)
+            .where(
+                MemoriEntityPreference.id == pref_id,
+                MemoriEntity.external_id == self.config.entity_id,
+                MemoriEntity.workspace_id == self.config.workspace_id,
+            )
         )
         pref = result.scalar_one_or_none()
         
@@ -1031,16 +1187,28 @@ Only include genuinely useful facts, not trivial conversation details."""
             pref.importance_score = importance
             pref.updated_at = utc_now()
             logger.info(f"Đã cập nhật preference {pref_id}")
+            return True
+        return False
     
-    async def delete_preference(self, pref_id: int) -> None:
+    async def delete_preference(self, pref_id: int) -> bool:
         """Xóa một sở thích."""
-        from app.db.models import MemoriEntityPreference
+        from app.db.models import MemoriEntity, MemoriEntityPreference
         from sqlalchemy import delete
         
-        await self.session.execute(
-            delete(MemoriEntityPreference).where(MemoriEntityPreference.id == pref_id)
+        scoped_entities = select(MemoriEntity.id).where(
+            MemoriEntity.external_id == self.config.entity_id,
+            MemoriEntity.workspace_id == self.config.workspace_id,
         )
-        logger.info(f"Đã xóa preference {pref_id}")
+        result = await self.session.execute(
+            delete(MemoriEntityPreference).where(
+                MemoriEntityPreference.id == pref_id,
+                MemoriEntityPreference.entity_id.in_(scoped_entities),
+            )
+        )
+        deleted = bool(result.rowcount)
+        if deleted:
+            logger.info(f"Đã xóa preference {pref_id}")
+        return deleted
     
     # =========================================================================
     # QUẢN LÝ THUỘC TÍNH (ATTRIBUTE MANAGEMENT - Phase 2)
@@ -1167,12 +1335,18 @@ Only include genuinely useful facts, not trivial conversation details."""
         attr_id: int,
         value: str,
         importance: float,
-    ) -> None:
+    ) -> bool:
         """Cập nhật một thuộc tính."""
-        from app.db.models import MemoriEntityAttribute
+        from app.db.models import MemoriEntity, MemoriEntityAttribute
         
         result = await self.session.execute(
-            select(MemoriEntityAttribute).where(MemoriEntityAttribute.id == attr_id)
+            select(MemoriEntityAttribute)
+            .join(MemoriEntity, MemoriEntityAttribute.entity_id == MemoriEntity.id)
+            .where(
+                MemoriEntityAttribute.id == attr_id,
+                MemoriEntity.external_id == self.config.entity_id,
+                MemoriEntity.workspace_id == self.config.workspace_id,
+            )
         )
         attr = result.scalar_one_or_none()
         
@@ -1181,16 +1355,28 @@ Only include genuinely useful facts, not trivial conversation details."""
             attr.importance_score = importance
             attr.updated_at = utc_now()
             logger.info(f"Đã cập nhật attribute {attr_id}")
+            return True
+        return False
     
-    async def delete_attribute(self, attr_id: int) -> None:
+    async def delete_attribute(self, attr_id: int) -> bool:
         """Xóa một thuộc tính."""
-        from app.db.models import MemoriEntityAttribute
+        from app.db.models import MemoriEntity, MemoriEntityAttribute
         from sqlalchemy import delete
         
-        await self.session.execute(
-            delete(MemoriEntityAttribute).where(MemoriEntityAttribute.id == attr_id)
+        scoped_entities = select(MemoriEntity.id).where(
+            MemoriEntity.external_id == self.config.entity_id,
+            MemoriEntity.workspace_id == self.config.workspace_id,
         )
-        logger.info(f"Đã xóa attribute {attr_id}")
+        result = await self.session.execute(
+            delete(MemoriEntityAttribute).where(
+                MemoriEntityAttribute.id == attr_id,
+                MemoriEntityAttribute.entity_id.in_(scoped_entities),
+            )
+        )
+        deleted = bool(result.rowcount)
+        if deleted:
+            logger.info(f"Đã xóa attribute {attr_id}")
+        return deleted
     
     # =========================================================================
     # TÍCH HỢP RECALL (RECALL INTEGRATION)
@@ -1312,6 +1498,8 @@ Only include genuinely useful facts, not trivial conversation details."""
         
         if ids_to_delete:
             from sqlalchemy import delete
+            for fact_id in ids_to_delete:
+                await self.remove_graph_evidence_for_fact(fact_id)
             await self.session.execute(
                 delete(MemoriEntityFact).where(
                     MemoriEntityFact.id.in_(ids_to_delete)

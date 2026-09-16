@@ -65,6 +65,35 @@ export function useConversations(workspaceId: string | null, includeArchived: bo
                 QUERY_KEYS.conversations(workspaceId || '', true),
                 (old: Conversation[] | undefined) => old?.filter(c => c.id !== deletedId) || []
             );
+            queryClient.removeQueries({ queryKey: QUERY_KEYS.messages(deletedId) });
+            queryClient.removeQueries({ queryKey: QUERY_KEYS.conversation(deletedId) });
+            void queryClient.invalidateQueries({
+                queryKey: ['conversations', workspaceId || ''],
+            });
+        },
+    });
+
+    const bulkDeleteMutation = useMutation({
+        mutationFn: async (conversationIds: string[]) => {
+            const uniqueIds = Array.from(new Set(conversationIds));
+            await apiClient.deleteConversations(uniqueIds);
+            return uniqueIds;
+        },
+        onSuccess: (deletedIds) => {
+            const deletedSet = new Set(deletedIds);
+            for (const archived of [false, true]) {
+                queryClient.setQueryData(
+                    QUERY_KEYS.conversations(workspaceId || '', archived),
+                    (old: Conversation[] | undefined) => old?.filter(c => !deletedSet.has(c.id)) || []
+                );
+            }
+            for (const deletedId of deletedIds) {
+                queryClient.removeQueries({ queryKey: QUERY_KEYS.messages(deletedId) });
+                queryClient.removeQueries({ queryKey: QUERY_KEYS.conversation(deletedId) });
+            }
+            void queryClient.invalidateQueries({
+                queryKey: ['conversations', workspaceId || ''],
+            });
         },
     });
 
@@ -77,5 +106,7 @@ export function useConversations(workspaceId: string | null, includeArchived: bo
         isCreating: createMutation.isPending,
         deleteConversation: deleteMutation.mutate,
         isDeleting: deleteMutation.isPending,
+        deleteConversations: bulkDeleteMutation.mutateAsync,
+        isBulkDeleting: bulkDeleteMutation.isPending,
     };
 }

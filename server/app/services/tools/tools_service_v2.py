@@ -8,6 +8,8 @@ Phiên bản này sử dụng:
 - Type safety
 """
 import logging
+import re
+import unicodedata
 from typing import Dict, Any, Optional, List
 from uuid import UUID
 from datetime import datetime
@@ -17,6 +19,54 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
+READY_DOCUMENT_STATUSES = ("READY", "READY_BASIC", "READY_ENRICHED")
+HIDDEN_DOCUMENT_STATUSES = ("ARCHIVED", "DELETED")
+
+_VIETNAMESE_ACCENTED = (
+    "àáạảãâầấậẩẫăằắặẳẵ"
+    "èéẹẻẽêềếệểễ"
+    "ìíịỉĩ"
+    "òóọỏõôồốộổỗơờớợởỡ"
+    "ùúụủũưừứựửữ"
+    "ỳýỵỷỹđ"
+)
+_VIETNAMESE_ASCII = (
+    "aaaaaaaaaaaaaaaaa"
+    "eeeeeeeeeee"
+    "iiiii"
+    "ooooooooooooooooo"
+    "uuuuuuuuuuu"
+    "yyyyyd"
+)
+
+
+def normalize_document_search_text(value: str) -> str:
+    """Fold Vietnamese accents and punctuation for predictable metadata search."""
+    folded = unicodedata.normalize("NFD", (value or "").casefold().replace("đ", "d"))
+    ascii_text = "".join(char for char in folded if unicodedata.category(char) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", ascii_text).strip()
+
+
+def _normalized_sql_text(column):
+    """Return the SQL equivalent of normalize_document_search_text for VI/EN data."""
+    from sqlalchemy import func
+
+    folded = func.translate(func.lower(column), _VIETNAMESE_ACCENTED, _VIETNAMESE_ASCII)
+    return func.trim(func.regexp_replace(folded, r"[^a-z0-9]+", " ", "g"))
+
+
+def _search_terms(value: str) -> List[str]:
+    normalized = normalize_document_search_text(value)
+    if not normalized:
+        return []
+    terms = [normalized]
+    words = normalized.split()
+    if 2 <= len(words) <= 8 and all(len(word) > 1 for word in words):
+        acronym = "".join(word[0] for word in words)
+        if len(acronym) >= 2 and acronym != normalized:
+            terms.append(acronym)
+    return terms
+
 
 # =============================================================================
 # TOOL SCHEMAS (Pydantic Models)
@@ -24,23 +74,27 @@ logger = logging.getLogger(__name__)
 
 class CountDocumentsInput(BaseModel):
     """Input schema cho count_documents tool."""
-    status: Optional[str] = Field(default="READY", description="Lọc theo status")
-    tags: Optional[List[str]] = Field(default=None, description="Lọc theo tags")
+    status: Optional[str] = Field(
+        default="ACTIVE",
+        description="ACTIVE excludes archived/deleted; READY includes all retrievable ready states",
+    )
 
 
 class CountDocumentsOutput(BaseModel):
     """Output schema cho count_documents tool."""
     total: int
     status_filter: str
-    tags_filter: List[str]
     workspace_id: str
 
 
 class ListDocumentsInput(BaseModel):
     """Input schema cho list_documents tool."""
     limit: int = Field(default=50, ge=1, le=100, description="Số documents tối đa trả về")
-    status: Optional[str] = Field(default="READY", description="Lọc theo status")
-    tags: Optional[List[str]] = Field(default=None, description="Lọc theo tags")
+    offset: int = Field(default=0, ge=0)
+    status: Optional[str] = Field(
+        default="ACTIVE",
+        description="ACTIVE excludes archived/deleted; READY includes all retrievable ready states",
+    )
 
 
 class DocumentInfo(BaseModel):
@@ -49,8 +103,10 @@ class DocumentInfo(BaseModel):
     title: str
     status: str
     created_at: datetime
-    tags: List[str]
     chunk_count: int
+    doc_type: Optional[str] = None
+    file_size: Optional[int] = None
+    mime_type: Optional[str] = None
 
 
 class ListDocumentsOutput(BaseModel):
@@ -58,20 +114,22 @@ class ListDocumentsOutput(BaseModel):
     documents: List[DocumentInfo]
     total: int
     limit: int
+    offset: int = 0
 
 
 class SearchDocumentsInput(BaseModel):
     """Input schema cho search_documents metadata tool."""
-    query: str = Field(default="", description="Search term for title/tags/status/doc type")
+    query: str = Field(default="", description="Search term for title or document type")
     limit: int = Field(default=10, ge=1, le=50)
-    status: Optional[str] = Field(default="all")
-    tags: Optional[List[str]] = None
+    status: Optional[str] = Field(default="ACTIVE")
+    offset: int = Field(default=0, ge=0)
 
 
 class GetDocumentInfoInput(BaseModel):
     """Input schema cho get_document_info tool."""
     document_id: Optional[str] = None
     title: Optional[str] = None
+    document_ids: Optional[List[str]] = None
 
 
 class GetDocumentChunksInput(BaseModel):
@@ -80,6 +138,7 @@ class GetDocumentChunksInput(BaseModel):
     title: Optional[str] = None
     limit: int = Field(default=8, ge=1, le=30)
     offset: int = Field(default=0, ge=0)
+    document_ids: Optional[List[str]] = None
 
 
 class SearchDocumentContentInput(BaseModel):
@@ -87,18 +146,18 @@ class SearchDocumentContentInput(BaseModel):
     query: str
     limit: int = Field(default=8, ge=1, le=30)
     document_ids: Optional[List[str]] = None
-    tags: Optional[List[str]] = None
 
 
 class RecentDocumentsInput(BaseModel):
     """Input schema cho get_recent_documents tool."""
     limit: int = Field(default=10, ge=1, le=50)
-    status: Optional[str] = Field(default="all")
+    status: Optional[str] = Field(default="ACTIVE")
+    offset: int = Field(default=0, ge=0)
 
 
 class DocumentStatsInput(BaseModel):
     """Input schema cho get_document_stats tool."""
-    tags: Optional[List[str]] = None
+    pass
 
 
 class CreateQuizInput(BaseModel):
@@ -107,7 +166,6 @@ class CreateQuizInput(BaseModel):
     topic: Optional[str] = None
     count: int = Field(default=8, ge=3, le=20)
     document_ids: Optional[List[str]] = None
-    tags: Optional[List[str]] = None
     model: Optional[str] = None
 
 
@@ -117,7 +175,6 @@ class CreateFlashcardsInput(BaseModel):
     topic: Optional[str] = None
     count: int = Field(default=10, ge=3, le=30)
     document_ids: Optional[List[str]] = None
-    tags: Optional[List[str]] = None
     model: Optional[str] = None
 
 
@@ -128,7 +185,6 @@ class CreateStudyArtifactInput(BaseModel):
     instruction: str
     count: int = Field(default=8, ge=1, le=40)
     document_ids: Optional[List[str]] = None
-    tags: Optional[List[str]] = None
     model: Optional[str] = None
     output_language: str = Field(default="vi", pattern="^(vi|en)$")
     multiple_choice_count: Optional[int] = Field(default=None, ge=1, le=30)
@@ -197,32 +253,51 @@ class ToolsServiceV2:
             title=doc.title,
             status=doc.status,
             created_at=doc.created_at,
-            tags=doc.tags or [],
             chunk_count=await self._count_chunks_for_document(doc.id),
+            doc_type=doc.doc_type,
         )
 
     async def _find_document(
         self,
         document_id: Optional[str] = None,
         title: Optional[str] = None,
+        document_ids: Optional[List[str]] = None,
     ):
-        from sqlalchemy import select
+        from sqlalchemy import case, or_
 
         models = self._get_models()
         Document = models["Document"]
 
-        query = select(Document).where(Document.workspace_id == self.workspace_id)
+        query = self._document_query(document_ids=document_ids)
         if document_id:
             try:
                 query = query.where(Document.id == UUID(str(document_id)))
             except (TypeError, ValueError):
                 return None
         elif title:
-            query = query.where(Document.title.ilike(f"%{title.strip()}%"))
+            raw_title = title.strip()
+            terms = _search_terms(raw_title)
+            normalized_title = _normalized_sql_text(Document.title)
+            conditions = [Document.title.ilike(f"%{raw_title}%")]
+            for term in terms:
+                conditions.append(normalized_title.ilike(f"%{term}%"))
+                if " " not in term:
+                    conditions.append(normalized_title.op("~")(rf"(^| ){re.escape(term)}( |$)"))
+            query = query.where(or_(*conditions))
+            primary_term = terms[0] if terms else normalize_document_search_text(raw_title)
+            relevance = case(
+                (normalized_title == primary_term, 0),
+                (normalized_title.like(f"{primary_term}%"), 1),
+                (normalized_title.like(f"%{primary_term}%"), 2),
+                else_=3,
+            )
         else:
             return None
 
-        result = await self.session.execute(query.order_by(Document.created_at.desc()).limit(1))
+        order_by = [Document.created_at.desc()]
+        if title:
+            order_by.insert(0, relevance)
+        result = await self.session.execute(query.order_by(*order_by).limit(1))
         return result.scalar_one_or_none()
     
     async def count_documents(
@@ -248,13 +323,13 @@ class ToolsServiceV2:
             Document.workspace_id == self.workspace_id
         )
         
-        # Áp dụng status filter
-        if input_data.status and input_data.status != "all":
-            query = query.where(Document.status == input_data.status)
-        
-        # Áp dụng tags filter
-        if input_data.tags:
-            query = query.where(Document.tags.overlap(input_data.tags))
+        normalized_status = (input_data.status or "ACTIVE").strip().upper()
+        if normalized_status == "ACTIVE":
+            query = query.where(Document.status.not_in(HIDDEN_DOCUMENT_STATUSES))
+        elif normalized_status == "READY":
+            query = query.where(Document.status.in_(READY_DOCUMENT_STATUSES))
+        elif normalized_status != "ALL":
+            query = query.where(Document.status == normalized_status)
         
         # Thực thi
         result = await self.session.execute(query)
@@ -262,101 +337,98 @@ class ToolsServiceV2:
         
         return CountDocumentsOutput(
             total=count,
-            status_filter=input_data.status or "all",
-            tags_filter=input_data.tags or [],
+            status_filter=normalized_status,
             workspace_id=str(self.workspace_id)
         )
     
-    async def list_documents(
-        self,
-        input_data: ListDocumentsInput
-    ) -> ListDocumentsOutput:
-        """
-        Liệt kê documents trong workspace.
-        
-        Args:
-            input_data: Input parameters đã được validate
-            
-        Returns:
-            ListDocumentsOutput với danh sách document
-        """
-        from sqlalchemy import select, desc
-        
-        models = self._get_models()
-        Document = models['Document']
-        
-        # Build query
-        query = select(Document).where(
-            Document.workspace_id == self.workspace_id
-        )
-        
-        # Áp dụng filters
-        if input_data.status and input_data.status != "all":
-            query = query.where(Document.status == input_data.status)
-        
-        if input_data.tags:
-            query = query.where(Document.tags.overlap(input_data.tags))
-        
-        # Sắp xếp và giới hạn
-        query = query.order_by(desc(Document.created_at)).limit(input_data.limit)
-        
-        # Thực thi
-        result = await self.session.execute(query)
-        documents = result.scalars().all()
-        
-        # Lấy số lượng chunks
-        doc_infos = []
-        for doc in documents:
-            doc_infos.append(DocumentInfo(
-                id=str(doc.id),
-                title=doc.title,
-                status=doc.status,
-                created_at=doc.created_at,
-                tags=doc.tags or [],
-                chunk_count=await self._count_chunks_for_document(doc.id)
-            ))
-        
-        return ListDocumentsOutput(
-            documents=doc_infos,
-            total=len(doc_infos),
-            limit=input_data.limit
-        )
+    def _document_query(self, *, status="ACTIVE", document_ids=None):
+        from sqlalchemy import select
+        from app.db.models import Document
+        query = select(Document).where(Document.workspace_id == self.workspace_id)
+        normalized = (status or "ACTIVE").upper()
+        if normalized == "ACTIVE":
+            query = query.where(Document.status.not_in(HIDDEN_DOCUMENT_STATUSES))
+        elif normalized == "READY":
+            query = query.where(Document.status.in_(READY_DOCUMENT_STATUSES))
+        elif normalized != "ALL":
+            query = query.where(Document.status == normalized)
+        if document_ids is not None:
+            query = query.where(Document.id.in_([UUID(str(value)) for value in document_ids]))
+        return query
+
+    async def list_document_records(
+        self, *, limit=50, offset=0, status="ACTIVE", query="",
+        days=None, file_type=None, largest=False,
+    ) -> Dict[str, Any]:
+        from datetime import timedelta, timezone
+        from sqlalchemy import case, select, func, or_
+        from app.db.models import Document, DocumentVersion, Chunk
+        base = self._document_query(status=status)
+        search_relevance = None
+        if query:
+            raw_query = query.strip()
+            escaped = raw_query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            normalized_title = _normalized_sql_text(Document.title)
+            normalized_type = _normalized_sql_text(Document.doc_type)
+            terms = _search_terms(raw_query)
+            conditions = [
+                Document.title.ilike(f"%{escaped}%", escape="\\"),
+                Document.doc_type.ilike(f"%{escaped}%", escape="\\"),
+            ]
+            for term in terms:
+                conditions.extend([
+                    normalized_title.ilike(f"%{term}%"),
+                    normalized_type.ilike(f"%{term}%"),
+                ])
+                if " " not in term:
+                    token_pattern = rf"(^| ){re.escape(term)}( |$)"
+                    conditions.append(normalized_title.op("~")(token_pattern))
+            base = base.where(or_(*conditions))
+            primary_term = terms[0] if terms else normalize_document_search_text(raw_query)
+            search_relevance = case(
+                (normalized_title == primary_term, 0),
+                (normalized_title.like(f"{primary_term}%"), 1),
+                (normalized_title.like(f"%{primary_term}%"), 2),
+                else_=3,
+            )
+        if days is not None:
+            base = base.where(Document.created_at >= datetime.now(timezone.utc) - timedelta(days=days))
+        if file_type:
+            base = base.where(func.lower(Document.doc_type) == file_type.lower().lstrip("."))
+        total = (await self.session.execute(select(func.count()).select_from(base.subquery()))).scalar() or 0
+        latest_id = (select(DocumentVersion.id).where(DocumentVersion.document_id == Document.id)
+                     .order_by(DocumentVersion.version.desc()).limit(1).correlate(Document).scalar_subquery())
+        chunk_count = (select(func.count(Chunk.id)).where(Chunk.document_version_id == DocumentVersion.id)
+                       .correlate(DocumentVersion).scalar_subquery())
+        statement = (base.add_columns(DocumentVersion.size_bytes, DocumentVersion.mime_type, chunk_count.label("chunk_count"))
+                     .outerjoin(DocumentVersion, DocumentVersion.id == latest_id))
+        ordering = []
+        if search_relevance is not None:
+            ordering.append(search_relevance)
+        ordering.extend([
+            DocumentVersion.size_bytes.desc().nullslast() if largest else Document.created_at.desc(),
+            Document.id,
+        ])
+        statement = statement.order_by(*ordering).limit(limit).offset(offset)
+        rows = (await self.session.execute(statement)).all()
+        documents = [{
+            "id": str(doc.id), "title": doc.title, "status": doc.status,
+            "doc_type": doc.doc_type,
+            "created_at": doc.created_at.isoformat() if doc.created_at else None,
+            "file_size": size, "mime_type": mime, "chunk_count": chunks or 0,
+        } for doc, size, mime, chunks in rows]
+        return {"documents": documents, "total": total, "limit": limit, "offset": offset, "query": query}
+
+    async def list_documents(self, input_data: ListDocumentsInput) -> ListDocumentsOutput:
+        result = await self.list_document_records(**input_data.model_dump())
+        return ListDocumentsOutput(**result)
 
     async def search_documents(self, input_data: SearchDocumentsInput) -> Dict[str, Any]:
-        """Search document metadata in the current workspace."""
-        from sqlalchemy import select, or_, desc
-
-        models = self._get_models()
-        Document = models["Document"]
-
-        query = select(Document).where(Document.workspace_id == self.workspace_id)
-        if input_data.status and input_data.status != "all":
-            query = query.where(Document.status == input_data.status)
-        if input_data.tags:
-            query = query.where(Document.tags.overlap(input_data.tags))
-        if input_data.query.strip():
-            term = f"%{input_data.query.strip()}%"
-            query = query.where(or_(
-                Document.title.ilike(term),
-                Document.doc_type.ilike(term),
-                Document.status.ilike(term),
-                Document.source.ilike(term),
-            ))
-
-        result = await self.session.execute(
-            query.order_by(desc(Document.created_at)).limit(input_data.limit)
-        )
-        documents = [await self._document_to_info(doc) for doc in result.scalars().all()]
-        return {
-            "documents": [doc.model_dump(mode="json") for doc in documents],
-            "total": len(documents),
-            "query": input_data.query,
-            "limit": input_data.limit,
-        }
+        return await self.list_document_records(**input_data.model_dump())
 
     async def get_document_info(self, input_data: GetDocumentInfoInput) -> Dict[str, Any]:
         """Get metadata for one document by id or fuzzy title."""
-        doc = await self._find_document(input_data.document_id, input_data.title)
+        doc = await self._find_document(input_data.document_id, input_data.title, input_data.document_ids)
         if not doc:
             return {"found": False, "document": None}
 
@@ -376,62 +448,92 @@ class ToolsServiceV2:
         }
 
     async def get_recent_documents(self, input_data: RecentDocumentsInput) -> Dict[str, Any]:
-        """Return recently uploaded documents."""
-        from sqlalchemy import select, desc
-
-        models = self._get_models()
-        Document = models["Document"]
-
-        query = select(Document).where(Document.workspace_id == self.workspace_id)
-        if input_data.status and input_data.status != "all":
-            query = query.where(Document.status == input_data.status)
-
-        result = await self.session.execute(
-            query.order_by(desc(Document.created_at)).limit(input_data.limit)
-        )
-        documents = [await self._document_to_info(doc) for doc in result.scalars().all()]
-        return {
-            "documents": [doc.model_dump(mode="json") for doc in documents],
-            "total": len(documents),
-            "limit": input_data.limit,
-        }
+        return await self.list_document_records(**input_data.model_dump())
 
     async def get_document_stats(self, input_data: DocumentStatsInput) -> Dict[str, Any]:
-        """Return document and chunk status stats for the workspace."""
         from sqlalchemy import select, func
-
-        models = self._get_models()
-        Document = models["Document"]
-        DocumentVersion = models["DocumentVersion"]
-        Chunk = models["Chunk"]
-
-        doc_query = select(Document.status, func.count(Document.id)).where(
-            Document.workspace_id == self.workspace_id
-        )
-        if input_data.tags:
-            doc_query = doc_query.where(Document.tags.overlap(input_data.tags))
-        doc_query = doc_query.group_by(Document.status)
-
-        status_result = await self.session.execute(doc_query)
-        by_status = {status: count for status, count in status_result.all()}
-        total_documents = sum(by_status.values())
-
-        chunk_query = (
-            select(func.count(Chunk.id))
-            .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
-            .join(Document, DocumentVersion.document_id == Document.id)
-            .where(Document.workspace_id == self.workspace_id)
-        )
-        if input_data.tags:
-            chunk_query = chunk_query.where(Document.tags.overlap(input_data.tags))
-        chunk_result = await self.session.execute(chunk_query)
-
+        from app.db.models import DocumentVersion, Chunk
+        scoped = self._document_query().subquery()
+        statuses = (await self.session.execute(
+            select(scoped.c.status, func.count()).group_by(scoped.c.status)
+        )).all()
+        types = (await self.session.execute(
+            select(scoped.c.doc_type, func.count()).group_by(scoped.c.doc_type)
+        )).all()
+        latest_id = (select(DocumentVersion.id).where(DocumentVersion.document_id == scoped.c.id)
+                     .order_by(DocumentVersion.version.desc()).limit(1).correlate(scoped).scalar_subquery())
+        versions = select(DocumentVersion.id, DocumentVersion.size_bytes).select_from(scoped).join(
+            DocumentVersion, DocumentVersion.id == latest_id).subquery()
+        size = (await self.session.execute(select(func.coalesce(func.sum(versions.c.size_bytes), 0)))).scalar() or 0
+        chunks = (await self.session.execute(select(func.count(Chunk.id)).where(
+            Chunk.document_version_id.in_(select(versions.c.id))))).scalar() or 0
         return {
-            "total_documents": total_documents,
-            "by_status": by_status,
-            "total_chunks": chunk_result.scalar() or 0,
-            "tags_filter": input_data.tags or [],
+            "total_documents": sum(count for _, count in statuses), "by_status": dict(statuses),
+            "by_type": dict(types), "total_size_mb": round(size / (1024 ** 2), 3),
+            "total_size_bytes": size, "total_chunks": chunks,
             "workspace_id": str(self.workspace_id),
+        }
+
+    async def get_storage_usage(self) -> Dict[str, Any]:
+        from sqlalchemy import select, func
+        from app.db.models import DocumentVersion
+        scoped = self._document_query().subquery()
+        total = (await self.session.execute(select(func.count()).select_from(scoped))).scalar() or 0
+        size = (await self.session.execute(
+            select(func.coalesce(func.sum(DocumentVersion.size_bytes), 0))
+            .where(DocumentVersion.document_id.in_(select(scoped.c.id)))
+        )).scalar() or 0
+        return {
+            "total_documents": total, "total_size_bytes": size,
+            "total_size_mb": round(size / (1024 ** 2), 3), "total_size_gb": round(size / (1024 ** 3), 3),
+            "average_size_mb": round(size / total / (1024 ** 2), 3) if total else 0,
+        }
+
+    async def get_chat_statistics(self, days: int) -> Dict[str, Any]:
+        from datetime import timedelta, timezone
+        from sqlalchemy import select, func
+        from app.db.models import Conversation, Message
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        scope = select(Conversation.id).where(
+            Conversation.workspace_id == self.workspace_id, Conversation.deleted_at.is_(None))
+        conversations = (await self.session.execute(select(func.count()).select_from(
+            scope.where(Conversation.created_at >= since).subquery()
+        ))).scalar() or 0
+        messages = (await self.session.execute(select(func.count(Message.id)).where(
+            Message.conversation_id.in_(scope), Message.created_at >= since
+        ))).scalar() or 0
+        return {"total_conversations": conversations, "total_messages": messages, "days": days, "period_start": since.isoformat()}
+
+    async def get_most_cited_documents(self, limit: int, days: int) -> Dict[str, Any]:
+        from datetime import timedelta, timezone
+        from sqlalchemy import select, func
+        from app.db.models import Document, DocumentVersion, Chunk, Citation, Message, Conversation
+        since = datetime.now(timezone.utc) - timedelta(days=days)
+        query = (select(Document.id, Document.title, func.count(Citation.id).label("citation_count"))
+                 .join(DocumentVersion, DocumentVersion.document_id == Document.id)
+                 .join(Chunk, Chunk.document_version_id == DocumentVersion.id)
+                 .join(Citation, Citation.chunk_id == Chunk.id)
+                 .join(Message, Message.id == Citation.message_id)
+                 .join(Conversation, Conversation.id == Message.conversation_id)
+                 .where(Document.workspace_id == self.workspace_id,
+                        Conversation.workspace_id == self.workspace_id, Conversation.deleted_at.is_(None),
+                        Document.status.not_in(HIDDEN_DOCUMENT_STATUSES), Citation.created_at >= since)
+                 .group_by(Document.id, Document.title))
+        total = (await self.session.execute(select(func.count()).select_from(query.subquery()))).scalar() or 0
+        rows = (await self.session.execute(query.order_by(func.count(Citation.id).desc(), Document.id).limit(limit))).all()
+        return {"documents": [{"id": str(row.id), "title": row.title, "citation_count": row.citation_count} for row in rows],
+                "total": total, "days": days}
+
+    @staticmethod
+    def _chunk_citation(chunk, doc, score: float) -> Dict[str, Any]:
+        from app.services.core.retriever_service import resolve_chunk_provenance
+        metadata, provenance, page, page_end = resolve_chunk_provenance(
+            chunk.source_metadata, chunk.page_start, chunk.page_end)
+        return {
+            "chunk_id": str(chunk.id), "document_id": str(doc.id), "document_title": doc.title,
+            "content": chunk.content or "", "score": score, "page": page, "page_end": page_end,
+            "provenance": provenance, "source_metadata": metadata,
+            "chunk_index": chunk.chunk_index, "section_title": chunk.section_title,
         }
 
     async def get_document_chunks(self, input_data: GetDocumentChunksInput) -> Dict[str, Any]:
@@ -442,7 +544,7 @@ class ToolsServiceV2:
         DocumentVersion = models["DocumentVersion"]
         Chunk = models["Chunk"]
 
-        doc = await self._find_document(input_data.document_id, input_data.title)
+        doc = await self._find_document(input_data.document_id, input_data.title, input_data.document_ids)
         if not doc:
             return {"found": False, "context": "", "citations": []}
 
@@ -464,19 +566,7 @@ class ToolsServiceV2:
             .limit(input_data.limit)
         )
         chunks = chunks_result.scalars().all()
-        citations = [
-            {
-                "chunk_id": str(chunk.id),
-                "document_id": str(doc.id),
-                "document_title": doc.title,
-                "content": chunk.content or "",
-                "score": 1.0,
-                "page": chunk.page_start,
-                "chunk_index": chunk.chunk_index,
-                "section_title": chunk.section_title,
-            }
-            for chunk in chunks
-        ]
+        citations = [self._chunk_citation(chunk, doc, 1.0) for chunk in chunks]
         context = "\n\n".join(
             f"[{doc.title} | chunk {c['chunk_index']}]\n{c['content']}"
             for c in citations
@@ -491,41 +581,44 @@ class ToolsServiceV2:
 
     async def search_document_content(self, input_data: SearchDocumentContentInput) -> Dict[str, Any]:
         """Search chunk content and return context/citations for the RAG path."""
-        from sqlalchemy import select, desc
+        from sqlalchemy import desc, func, or_, select
 
         models = self._get_models()
         Document = models["Document"]
         DocumentVersion = models["DocumentVersion"]
         Chunk = models["Chunk"]
 
+        latest_id = (select(DocumentVersion.id).where(DocumentVersion.document_id == Document.id)
+                     .order_by(DocumentVersion.version.desc()).limit(1).correlate(Document).scalar_subquery())
+        normalized_query = normalize_document_search_text(input_data.query)
+        normalized_content = _normalized_sql_text(Chunk.content)
+        content_conditions = [Chunk.content.ilike(f"%{input_data.query.strip()}%")]
+        if normalized_query:
+            content_conditions.append(normalized_content.ilike(f"%{normalized_query}%"))
+            content_conditions.append(
+                func.to_tsvector("simple", normalized_content).op("@@")(
+                    func.plainto_tsquery("simple", normalized_query)
+                )
+            )
+
         query = (
             select(Chunk, Document)
             .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
             .join(Document, DocumentVersion.document_id == Document.id)
             .where(Document.workspace_id == self.workspace_id)
+            .where(DocumentVersion.id == latest_id)
             .where(Document.status.in_(["READY", "READY_BASIC", "READY_ENRICHED"]))
-            .where(Chunk.content.ilike(f"%{input_data.query.strip()}%"))
+            .where(or_(*content_conditions))
         )
-        if input_data.document_ids:
+        if input_data.document_ids is not None:
             query = query.where(Document.id.in_([UUID(str(d)) for d in input_data.document_ids]))
-        if input_data.tags:
-            query = query.where(Document.tags.overlap(input_data.tags))
 
         result = await self.session.execute(
             query.order_by(desc(Chunk.importance_score), Chunk.chunk_index.asc()).limit(input_data.limit)
         )
         rows = result.all()
         citations = [
-            {
-                "chunk_id": str(chunk.id),
-                "document_id": str(doc.id),
-                "document_title": doc.title,
-                "content": chunk.content or "",
-                "score": float(chunk.importance_score or 0.5),
-                "page": chunk.page_start,
-                "chunk_index": chunk.chunk_index,
-                "section_title": chunk.section_title,
-            }
+            self._chunk_citation(chunk, doc, max(0.85, float(chunk.importance_score or 0.5)))
             for chunk, doc in rows
         ]
         context = "\n\n".join(
@@ -556,7 +649,6 @@ class ToolsServiceV2:
             topic=input_data.topic,
             count=input_data.count,
             document_ids=document_ids or None,
-            tags=input_data.tags,
             model=input_data.model,
         )
         return {
@@ -586,7 +678,6 @@ class ToolsServiceV2:
             topic=input_data.topic,
             count=input_data.count,
             document_ids=document_ids or None,
-            tags=input_data.tags,
             model=input_data.model,
         )
         return {
@@ -616,7 +707,6 @@ class ToolsServiceV2:
             "instruction": input_data.instruction,
             "source_text": None,
             "document_ids": list(input_data.document_ids or []),
-            "tags": list(input_data.tags or []),
             "model": input_data.model,
             "count": input_data.count,
             "output_language": input_data.output_language,
@@ -634,7 +724,7 @@ class ToolsServiceV2:
             config=config,
             idempotency_key=input_data.idempotency_key,
         )
-        if created:
+        if created or (str(run.status) == "QUEUED" and not run.celery_task_id):
             run = await service.enqueue(run)
         trace_id = str((run.runtime_metadata_json or {}).get("trace_id") or "")
         return {
@@ -755,131 +845,6 @@ def get_tools_definitions() -> List[Dict[str, Any]]:
     ]
 
 
-def format_tool_answer(tool_name: str, result: Dict[str, Any]) -> str:
-    """Render a user-facing answer for a real tool execution result."""
-    if tool_name == "count_documents":
-        return (
-            f"Có tổng cộng **{result['total']} tài liệu** trong kho.\n\n"
-            f"- Trạng thái: {result['status_filter']}\n"
-            f"- Workspace: {result['workspace_id']}"
-        )
-
-    if tool_name == "list_documents":
-        answer = f"Danh sách {result['total']} tài liệu:\n\n"
-        for i, doc in enumerate(result["documents"], 1):
-            tags = ", ".join(doc["tags"]) if doc["tags"] else "Không có"
-            answer += (
-                f"{i}. **{doc['title']}**\n"
-                f"   - Trạng thái: {doc['status']}\n"
-                f"   - Chunks: {doc['chunk_count']}\n"
-                f"   - Tags: {tags}\n\n"
-            )
-        return answer
-
-    if tool_name == "search_documents":
-        answer = f"Tìm thấy {result['total']} tài liệu"
-        if result.get("query"):
-            answer += f" cho truy vấn **{result['query']}**"
-        answer += ":\n\n"
-        for i, doc in enumerate(result["documents"], 1):
-            tags = ", ".join(doc["tags"]) if doc["tags"] else "Không có"
-            answer += (
-                f"{i}. **{doc['title']}**\n"
-                f"   - Trạng thái: {doc['status']}\n"
-                f"   - Chunks: {doc['chunk_count']}\n"
-                f"   - Tags: {tags}\n\n"
-            )
-        return answer
-
-    if tool_name == "get_document_info":
-        if not result.get("found"):
-            return "Không tìm thấy tài liệu phù hợp trong workspace hiện tại."
-        doc = result["document"]
-        tags = ", ".join(doc["tags"]) if doc["tags"] else "Không có"
-        headings = ", ".join(doc.get("main_headings") or []) or "Không có"
-        summary = doc.get("summary") or "Chưa có tóm tắt."
-        return (
-            f"**{doc['title']}**\n\n"
-            f"- Trạng thái: {doc['status']}\n"
-            f"- Loại: {doc.get('doc_type')}\n"
-            f"- Nguồn: {doc.get('source')}\n"
-            f"- Tags: {tags}\n"
-            f"- Số chunks: {doc['chunk_count']}\n"
-            f"- Tiêu đề chính: {headings}\n\n"
-            f"Tóm tắt: {summary}"
-        )
-
-    if tool_name == "get_recent_documents":
-        answer = f"{result['total']} tài liệu mới nhất:\n\n"
-        for i, doc in enumerate(result["documents"], 1):
-            answer += (
-                f"{i}. **{doc['title']}**\n"
-                f"   - Trạng thái: {doc['status']}\n"
-                f"   - Chunks: {doc['chunk_count']}\n"
-                f"   - Ngày tạo: {doc['created_at']}\n\n"
-            )
-        return answer
-
-    if tool_name == "get_document_stats":
-        status_lines = "\n".join(
-            f"- {status}: {count}" for status, count in sorted(result["by_status"].items())
-        ) or "- Chưa có tài liệu"
-        return (
-            f"Thống kê kho tài liệu:\n\n"
-            f"- Tổng tài liệu: **{result['total_documents']}**\n"
-            f"- Tổng chunks: **{result['total_chunks']}**\n\n"
-            f"Theo trạng thái:\n{status_lines}"
-        )
-
-    if tool_name == "create_quiz":
-        return (
-            f"Đã tạo bộ quiz **{result['title']}** với **{result['question_count']} câu hỏi**.\n\n"
-            f"- Nguồn: {result.get('source_mode')}\n"
-            f"- Cách sinh: {result.get('generation') or 'unknown'}\n"
-            f"- Mở trang Quiz để làm bài: `{result.get('url', '/quiz')}`"
-        )
-
-    if tool_name == "create_flashcards":
-        return (
-            f"Đã tạo bộ flashcard **{result['title']}** với **{result['card_count']} thẻ**.\n\n"
-            f"- Nguồn: {result.get('source_mode')}\n"
-            f"- Cách sinh: {result.get('generation') or 'unknown'}\n"
-            f"- Mở trang Flashcard để ôn tập: `{result.get('url', '/flashcards')}`"
-        )
-
-    if tool_name == "create_study_artifact":
-        is_english = str(result.get("output_language") or "vi").lower() == "en"
-        title = str(result.get("title") or ("Learning material" if is_english else "Nội dung học tập"))
-        status = str(result.get("status") or "QUEUED").upper()
-        url = str(result.get("url") or "/transformations")
-        if is_english:
-            if status == "DONE":
-                return f"**{title}** is ready. You can [start learning now]({url})."
-            if status in {"ERROR", "CANCELED"}:
-                return (
-                    f"I couldn't finish **{title}**. Open [Study Tools]({url}) "
-                    "to review the details or try again."
-                )
-            return (
-                f"I'm creating **{title}** from your selected learning materials. "
-                f"You can keep chatting; the result will appear in [Study Tools]({url}) when it is ready."
-            )
-        if status == "DONE":
-            return f"**{title}** đã sẵn sàng. Bạn có thể [học ngay]({url})."
-        if status in {"ERROR", "CANCELED"}:
-            return (
-                f"Mình chưa thể hoàn thành **{title}**. "
-                f"Bạn có thể mở [Công cụ học tập]({url}) để xem chi tiết hoặc thử lại."
-            )
-        return (
-            f"Mình đang tạo **{title}** từ học liệu bạn đã chọn. "
-            f"Bạn có thể tiếp tục trò chuyện; khi hoàn tất, kết quả sẽ xuất hiện trong "
-            f"[Công cụ học tập]({url})."
-        )
-
-    raise ValueError(f"Không có formatter cho tool: {tool_name}")
-
-
 # =============================================================================
 # TOOL EXECUTOR
 # =============================================================================
@@ -909,6 +874,43 @@ async def execute_tool(
     Raises:
         ValueError: Nếu tool không tìm thấy hoặc validation thất bại
     """
+    from sqlalchemy import select
+    from app.db.models import WorkspaceUser, Document
+
+    if not user_id:
+        raise PermissionError("User context is required for tool execution")
+    membership = (await session.execute(select(WorkspaceUser.workspace_id).where(
+        WorkspaceUser.workspace_id == workspace_id, WorkspaceUser.user_id == user_id,
+    ))).scalar_one_or_none()
+    if membership is None:
+        raise PermissionError("Workspace access denied")
+    selected = arguments.get("document_ids")
+    if selected is not None:
+        ids = {UUID(str(value)) for value in selected}
+        permitted = set((await session.execute(select(Document.id).where(
+            Document.workspace_id == workspace_id, Document.id.in_(ids),
+            Document.status.not_in(HIDDEN_DOCUMENT_STATUSES),
+        ))).scalars().all())
+        if permitted != ids:
+            raise PermissionError("Selected learning materials are unavailable")
+        if not ids and tool_name in {"create_study_artifact", "create_quiz", "create_flashcards"}:
+            raise ValueError("Select learning materials before creating a task")
+
+    # Keep old names callable, but always create the durable shared-viewer artifact.
+    if tool_name in {"create_quiz", "create_flashcards"}:
+        import hashlib
+        import json
+        kind = "quiz" if tool_name == "create_quiz" else "flashcards"
+        from app.services.tools.tool_presentation import study_title
+        language = arguments.get("output_language", "vi")
+        identity = json.dumps({"user": str(user_id), "conversation": str(conversation_id), "kind": kind, "args": arguments}, sort_keys=True)
+        arguments = {
+            **arguments, "artifact_type": kind,
+            "title": arguments.get("title") or study_title(kind, language),
+            "instruction": arguments.get("instruction") or arguments.get("topic") or study_title(kind, language),
+            "idempotency_key": arguments.get("idempotency_key") or "chat-study-" + hashlib.sha256(identity.encode()).hexdigest()[:48],
+        }
+        tool_name = "create_study_artifact"
     service = ToolsServiceV2(session, workspace_id)
     
     if tool_name == "count_documents":

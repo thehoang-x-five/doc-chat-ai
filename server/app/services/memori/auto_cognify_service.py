@@ -1,13 +1,7 @@
-"""
-Auto Cognify Service - Tự động trích xuất knowledge từ conversations.
+"""Extract conversation facts into the manual-review queue.
 
-Tự động extract facts, entities, và semantic triples từ mỗi tin nhắn.
-
-Tính năng:
-- Extract facts quan trọng từ messages
-- Xây dựng semantic triples (Subject-Predicate-Object)
-- Lưu vào knowledge graph qua MemoriManager
-- Chạy async (non-blocking) sau mỗi message
+This compatibility service never activates long-term memory directly. Approved
+candidates are persisted and graph-enriched by the Memori API workflow.
 """
 
 import asyncio
@@ -24,37 +18,24 @@ logger = logging.getLogger(__name__)
 
 class AutoCognifyService:
     """
-    Tự động trích xuất knowledge từ conversations.
-    
+    Extract reviewable knowledge candidates from conversations.
+
     Pipeline:
-    1. Extract facts từ message
-    2. Extract entities (NER)
-    3. Build semantic triples
-    4. Store via MemoriManager
+    1. Extract durable facts from a message.
+    2. Resolve the owning workspace.
+    3. Stage de-duplicated candidates for explicit user approval.
     """
     
     def __init__(self, session: AsyncSession):
         self.session = session
-        self._memori_manager = None
         self._ai_provider = None
-    
-    async def _get_memori_manager(self):
-        """Lazy load MemoriManager."""
-        if self._memori_manager is None:
-            try:
-                from app.services.memori import MemoriManager, MemoriConfig
-                config = MemoriConfig()
-                self._memori_manager = MemoriManager(self.session, config)
-            except ImportError as e:
-                logger.warning(f"MemoriManager not available: {e}")
-        return self._memori_manager
     
     async def _get_ai_provider(self):
         """Lazy load AI provider for LLM extraction."""
         if self._ai_provider is None:
             try:
-                from app.services.infrastructure.ai_providers.manager import AIProviderManager
-                self._ai_provider = AIProviderManager()
+                from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+                self._ai_provider = get_ai_provider_manager()
             except ImportError as e:
                 logger.warning(f"AIProviderManager not available: {e}")
         return self._ai_provider
@@ -86,7 +67,7 @@ class AutoCognifyService:
         
         logger.info(f"🧠 Auto-cognify: Processing {role} message ({len(message)} chars)")
         
-        result = {"facts": 0, "triples": 0, "errors": []}
+        result = {"facts": 0, "pending": 0, "triples": 0, "errors": []}
         
         try:
             # 1. Extract facts từ message
@@ -97,27 +78,32 @@ class AutoCognifyService:
                 logger.debug("No facts extracted from message")
                 return result
             
-            # 2. Lưu facts vào MemoriManager
-            memori = await self._get_memori_manager()
-            if memori:
-                entity_id = str(user_id)
-                
-                # Thêm facts với importance scoring
-                importance_scores = await self._score_facts_importance(facts)
-                
-                await memori.add_facts(
-                    entity_id=entity_id,
-                    facts=facts,
-                    conversation_id=conversation_id,
-                    importance_scores=importance_scores,
-                    extract_triples=True,  # Auto extract triples
-                    memory_type="memory",
-                    source_type="conversation",
+            if workspace_id is None:
+                from sqlalchemy import select
+                from app.db.models import Conversation
+
+                workspace_id = await self.session.scalar(
+                    select(Conversation.workspace_id).where(
+                        Conversation.id == conversation_id,
+                    )
                 )
-                
-                logger.info(f"✅ Auto-cognify: Saved {len(facts)} facts for user {entity_id}")
-            else:
-                result["errors"].append("MemoriManager not available")
+            if workspace_id is None:
+                result["errors"].append("Conversation workspace not found")
+                return result
+
+            from app.services.memori.pending_fact_service import PendingFactService
+
+            candidate_ids = await PendingFactService(self.session).create_candidates(
+                entity_id=str(user_id),
+                workspace_id=workspace_id,
+                conversation_id=conversation_id,
+                facts=facts,
+            )
+            result["pending"] = len(candidate_ids)
+            logger.info(
+                "Auto-cognify staged %s conversation facts for user review",
+                len(candidate_ids),
+            )
                 
         except Exception as e:
             logger.warning(f"Auto-cognify error: {e}")

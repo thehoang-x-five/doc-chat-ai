@@ -19,6 +19,36 @@ from typing import Any, Dict, List, Tuple, Optional, Union
 
 logger = logging.getLogger(__name__)
 
+TEXTUAL_CONTENT_TYPES = {
+    "text",
+    "heading",
+    "list",
+    "caption",
+    "code",
+    "transcript",
+}
+
+MULTIMODAL_TEXT_FIELDS = {
+    "table": ("table_caption", "caption", "text", "table_body", "table_footnote"),
+    "equation": ("caption", "text", "latex", "equation", "footnote"),
+    "image": ("image_caption", "caption", "text", "image_footnote", "footnote"),
+}
+
+
+def _collect_item_text(item: Dict[str, Any], fields: Tuple[str, ...]) -> str:
+    """Collect useful string fields without serializing parser model objects."""
+    parts: List[str] = []
+    seen = set()
+    for field_name in fields:
+        value = item.get(field_name)
+        if not isinstance(value, str):
+            continue
+        value = value.strip()
+        if value and value not in seen:
+            parts.append(value)
+            seen.add(value)
+    return "\n\n".join(parts)
+
 
 # ============================================================================
 # CONTENT SEPARATION
@@ -45,13 +75,29 @@ def separate_content(
     for item in content_list:
         content_type = item.get("type", "text")
 
-        if content_type == "text":
+        if content_type in TEXTUAL_CONTENT_TYPES:
             text = item.get("text", "")
             if text.strip():
                 text_parts.append(text)
         else:
-            # Multimodal content (image, table, equation, etc.)
-            multimodal_items.append(item)
+            searchable_text = _collect_item_text(
+                item,
+                MULTIMODAL_TEXT_FIELDS.get(content_type, ()),
+            )
+            if searchable_text:
+                text_parts.append(searchable_text)
+
+            # A parser-native text table is already represented faithfully in
+            # the Graph RAG text pass. Run the slower multimodal processor only
+            # when a rendered table image is actually available.
+            is_text_only_table = content_type == "table" and not str(
+                item.get("img_path")
+                or item.get("image_path")
+                or item.get("image_object_key")
+                or ""
+            ).strip()
+            if not is_text_only_table:
+                multimodal_items.append(item)
 
     # Merge all text content
     text_content = "\n\n".join(text_parts)

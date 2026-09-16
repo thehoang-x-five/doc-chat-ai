@@ -2,9 +2,10 @@
 Dịch vụ tài liệu (Document service) để quản lý tài liệu và phiên bản (versioning).
 """
 import logging
+import asyncio
 from typing import List, Optional
 from uuid import UUID
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import hashlib
 import re
 from pathlib import Path
@@ -13,7 +14,7 @@ from urllib.parse import urlparse
 logger = logging.getLogger(__name__)
 
 from fastapi import UploadFile
-from sqlalchemy import select, update, delete, func
+from sqlalchemy import select, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -63,7 +64,6 @@ class DocumentService:
         workspace_id: UUID,
         user_id: UUID,
         file: UploadFile,
-        tags: List[str] = None,
     ) -> Document:
         """
         Tải lên một tệp và tạo bản ghi tài liệu.
@@ -72,7 +72,6 @@ class DocumentService:
             workspace_id: ID Workspace
             user_id: ID người dùng tải lên
             file: Tệp tải lên
-            tags: Thẻ tùy chọn
             
         Returns:
             Document đã tạo
@@ -104,7 +103,6 @@ class DocumentService:
             title=file.filename,
             doc_type=doc_type,
             source="upload",
-            tags=tags or [],
             status=DocumentStatus.NEW,
             created_by=user_id,
         )
@@ -141,6 +139,7 @@ class DocumentService:
                 Document.status.notin_(["DELETED", "ARCHIVED", "FAILED"]),
                 DocumentVersion.checksum_sha256 == checksum,
             )
+            .limit(1)
         )
         dup_version = existing.scalar_one_or_none()
         if dup_version:
@@ -199,7 +198,6 @@ class DocumentService:
         filename: str,
         size: int,
         mime_type: Optional[str] = None,
-        tags: List[str] = None,
     ) -> tuple[Document, str]:
         """Tạo URL presigned cho frontend tải trực tiếp (bỏ qua proxy)."""
         if not await self.workspace_service.check_permission(workspace_id, user_id, "write"):
@@ -219,7 +217,6 @@ class DocumentService:
             title=filename,
             doc_type=doc_type,
             source="upload",
-            tags=tags or [],
             status=DocumentStatus.UPLOADING,
             created_by=user_id,
         )
@@ -261,7 +258,58 @@ class DocumentService:
             document.status = DocumentStatus.FAILED
             await self.session.commit()
             raise InvalidFileError("File not found in storage after upload.")
-            
+        # The browser uploads directly to object storage, so checksum and actual
+        # size can only be verified at confirmation time. Keep this blocking I/O
+        # off the async API loop.
+        uploaded_bytes = await asyncio.to_thread(
+            self.storage.download,
+            latest_version.original_file_key,
+        )
+        actual_size = len(uploaded_bytes)
+        if latest_version.size_bytes is not None and actual_size != latest_version.size_bytes:
+            document.status = DocumentStatus.FAILED
+            document.processing_step = "Uploaded file size does not match the request"
+            await self.session.commit()
+            raise InvalidFileError(
+                f"Uploaded file is incomplete ({actual_size}/{latest_version.size_bytes} bytes)."
+            )
+
+        checksum = hashlib.sha256(uploaded_bytes).hexdigest()
+        latest_version.checksum_sha256 = checksum
+
+        existing = await self.session.execute(
+            select(DocumentVersion)
+            .join(Document, Document.id == DocumentVersion.document_id)
+            .where(
+                Document.workspace_id == document.workspace_id,
+                Document.id != document.id,
+                Document.status.notin_(["DELETED", "ARCHIVED", "FAILED"]),
+                DocumentVersion.checksum_sha256 == checksum,
+            )
+            .order_by(DocumentVersion.created_at.desc())
+            .limit(1)
+        )
+        duplicate_version = existing.scalar_one_or_none()
+        if duplicate_version:
+            duplicate_document = await self.session.get(
+                Document,
+                duplicate_version.document_id,
+            )
+            await asyncio.to_thread(
+                self.storage.delete,
+                latest_version.original_file_key,
+            )
+            await self.session.delete(document)
+            await self.session.commit()
+            if duplicate_document is None:
+                raise DocumentServiceError("Duplicate document no longer exists")
+            logger.info(
+                "Deduplicated presigned upload %s against document %s",
+                document_id,
+                duplicate_document.id,
+            )
+            return duplicate_document
+
         job = Job(
             workspace_id=document.workspace_id,
             document_version_id=latest_version.id,
@@ -281,7 +329,6 @@ class DocumentService:
         user_id: UUID,
         url: str,
         title: str = None,
-        tags: List[str] = None,
         source_type: str = "web",
     ) -> Document:
         """Create a queued learning source from a web/YouTube URL.
@@ -310,11 +357,6 @@ class DocumentService:
         normalized_source_type = "youtube" if is_youtube else "web"
 
         source_title = (title or parsed_url.netloc or url).strip()
-        source_tags = list(tags or [])
-        source_tag = f"source:{normalized_source_type}"
-        if source_tag not in source_tags:
-            source_tags.insert(0, source_tag)
-
         markdown = (
             f"# {source_title}\n\n"
             "Nguồn này đang được tải và xử lý trong nền.\n\n"
@@ -331,7 +373,6 @@ class DocumentService:
             title=source_title,
             doc_type="url",
             source=normalized_source_type,
-            tags=source_tags,
             status=DocumentStatus.NEW,
             created_by=user_id,
             content_summary="Đang tải và trích xuất nội dung nguồn...",
@@ -395,7 +436,14 @@ class DocumentService:
         """
         try:
             from app.queue.tasks.ocr import process_ocr
-            process_ocr.apply_async(args=[str(job_id), str(version_id)], countdown=3)
+            task_result = process_ocr.apply_async(
+                args=[str(job_id), str(version_id)],
+                countdown=3,
+            )
+            job = await self.session.get(Job, job_id)
+            if job:
+                job.celery_task_id = task_result.id
+                await self.session.commit()
             logger.info(f"Document {document_id} queued for Celery OCR processing (3s delay)")
         except Exception as e:
             logger.warning(f"Celery not available ({e}), will use sync fallback")
@@ -434,7 +482,6 @@ class DocumentService:
         workspace_id: UUID,
         user_id: UUID,
         status: str = None,
-        tags: List[str] = None,
         search: str = None,
         skip: int = 0,
         limit: int = 50,
@@ -458,9 +505,6 @@ class DocumentService:
             # If including archived, we still want to filter out DELETED
             query = query.where(Document.status != DocumentStatus.DELETED)
         
-        if tags:
-            query = query.where(Document.tags.overlap(tags))
-        
         if search:
             query = query.where(Document.title.ilike(f"%{search}%"))
         
@@ -480,7 +524,6 @@ class DocumentService:
                 "title": doc.title,
                 "doc_type": doc.doc_type,
                 "source": doc.source,
-                "tags": doc.tags or [],
                 "status": doc.status,
                 "category_id": doc.category_id,
                 "content_summary": doc.content_summary,
@@ -514,26 +557,6 @@ class DocumentService:
         
         return enriched
 
-    async def update_tags(
-        self,
-        document_id: UUID,
-        user_id: UUID,
-        tags: List[str],
-    ) -> Document:
-        """Cập nhật tags cho tài liệu."""
-        document = await self.get(document_id, user_id)
-        
-        if not await self.workspace_service.check_permission(
-            document.workspace_id, user_id, "write"
-        ):
-            raise PermissionDeniedError("Không có quyền cập nhật tài liệu")
-        
-        document.tags = tags
-        await self.session.flush()
-        await self.session.refresh(document)
-        
-        return document
-    
     async def delete(
         self,
         document_id: UUID,
@@ -699,7 +722,107 @@ class DocumentService:
         
         # Cập nhật trạng thái tài liệu
         document.status = DocumentStatus.INDEXING
-        
+
+        # The worker must only see committed rows. Reindex previously returned
+        # a queued Job without committing or dispatching it, leaving documents
+        # permanently in INDEXING until another request happened to commit.
+        await self.session.commit()
+        await self.session.refresh(job)
+        await self._dispatch_ocr(job.id, new_version.id, document.id)
+        return job
+
+    async def retry_enrichment(
+        self,
+        document_id: UUID,
+        user_id: UUID,
+    ) -> Job:
+        """Queue Graph RAG enrichment again for the latest indexed version."""
+        result = await self.session.execute(
+            select(Document)
+            .where(Document.id == document_id)
+            .with_for_update()
+            .options(selectinload(Document.versions))
+        )
+        document = result.scalar_one_or_none()
+        if not document:
+            raise DocumentNotFoundError("Không tìm thấy tài liệu")
+        if not await self.workspace_service.check_permission(
+            document.workspace_id, user_id, "write"
+        ):
+            raise PermissionDeniedError("Không có quyền chạy lại làm giàu tài liệu")
+        if document.status != DocumentStatus.READY_BASIC:
+            raise DocumentServiceError(
+                "Chỉ có thể chạy lại làm giàu cho tài liệu đã lập chỉ mục cơ bản"
+            )
+
+        latest = max(document.versions, key=lambda version: version.version, default=None)
+        if not latest or not latest.structured_json_key:
+            raise DocumentServiceError("Tài liệu chưa có dữ liệu cấu trúc để làm giàu")
+
+        active_result = await self.session.execute(
+            select(Job)
+            .where(
+                Job.document_version_id == latest.id,
+                Job.type == JobType.ENRICHMENT,
+                Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING, JobStatus.RETRYING]),
+            )
+            .order_by(Job.created_at.desc())
+            .limit(1)
+        )
+        active_job = active_result.scalar_one_or_none()
+        if active_job:
+            # Release the document row lock before returning the reusable job.
+            await self.session.commit()
+            return active_job
+
+        previous_result = await self.session.execute(
+            select(Job)
+            .where(
+                Job.document_version_id == latest.id,
+                Job.type == JobType.ENRICHMENT,
+            )
+            .order_by(Job.created_at.desc())
+            .limit(1)
+        )
+        previous_job = previous_result.scalar_one_or_none()
+        config = dict(previous_job.config_json or {}) if previous_job else {}
+        config["strict_neo4j"] = True
+        config["manual_retry"] = True
+
+        job = Job(
+            workspace_id=document.workspace_id,
+            created_by=user_id,
+            document_version_id=latest.id,
+            type=JobType.ENRICHMENT,
+            status=JobStatus.QUEUED,
+            progress=0,
+            step="queued",
+            config_json=config,
+            max_attempts=2,
+        )
+        self.session.add(job)
+        document.processing_progress = 0
+        document.processing_step = "STRICT_NEO4J enrichment queued by user"
+        await self.session.commit()
+        await self.session.refresh(job)
+
+        try:
+            from app.queue.tasks.enrichment import process_enrichment
+
+            task = process_enrichment.delay(str(job.id), str(latest.id), config)
+            job.celery_task_id = task.id
+            await self.session.commit()
+        except Exception as exc:
+            job.status = JobStatus.ERROR
+            job.step = "queue_failed"
+            job.error_message = str(exc)
+            job.finished_at = datetime.now(timezone.utc)
+            document.processing_step = (
+                f"Basic index ready; graph enrichment queue failed: {str(exc)[:120]}"
+            )
+            await self.session.commit()
+            raise DocumentServiceError("Không thể đưa tác vụ làm giàu vào hàng đợi") from exc
+
         return job
     
     async def get_versions(
@@ -716,7 +839,6 @@ class DocumentService:
             .order_by(DocumentVersion.version.desc())
         )
         return list(result.scalars().all())
-    
     async def get_chunks(
         self,
         document_id: UUID,
@@ -747,73 +869,5 @@ class DocumentService:
             .where(Chunk.document_version_id == doc_version.id)
             .order_by(Chunk.chunk_index)
         )
-        return list(result.scalars().all())
-
-    async def get_all_tags(
-        self,
-        user_id: UUID,
-        workspace_id: UUID = None,
-    ) -> List[dict]:
-        """
-        Lấy tất cả các tag duy nhất từ tài liệu cùng với số lượng.
-        
-        Args:
-            user_id: ID người dùng để kiểm tra quyền
-            workspace_id: Bộ lọc workspace tùy chọn
-            
-        Returns:
-            Danh sách {"name": tag, "count": count}
-        """
-        from sqlalchemy import func, text
-        from app.db.models import WorkspaceUser
-        
-        # Build query to get tags from accessible workspaces
-        if workspace_id:
-            # Kiểm tra quyền cho workspace cụ thể
-            if not await self.workspace_service.check_permission(
-                workspace_id, user_id, "read"
-            ):
-                raise PermissionDeniedError("Không có quyền truy cập workspace")
-            
-            # Lấy tags từ workspace này
-            result = await self.session.execute(
-                text("""
-                    SELECT unnest(tags) as tag, COUNT(*) as count
-                    FROM documents
-                    WHERE workspace_id = :workspace_id
-                    AND status != 'DELETED'
-                    AND tags IS NOT NULL
-                    AND array_length(tags, 1) > 0
-                    GROUP BY tag
-                    ORDER BY count DESC, tag ASC
-                """),
-                {"workspace_id": str(workspace_id)}
-            )
-        else:
-            # Lấy tags từ tất cả các workspace có quyền truy cập
-            accessible_workspaces = await self.session.execute(
-                select(WorkspaceUser.workspace_id).where(
-                    WorkspaceUser.user_id == user_id
-                )
-            )
-            workspace_ids = [str(w[0]) for w in accessible_workspaces.all()]
-            
-            if not workspace_ids:
-                return []
-            
-            result = await self.session.execute(
-                text("""
-                    SELECT unnest(tags) as tag, COUNT(*) as count
-                    FROM documents
-                    WHERE workspace_id = ANY(:workspace_ids::uuid[])
-                    AND status != 'DELETED'
-                    AND tags IS NOT NULL
-                    AND array_length(tags, 1) > 0
-                    GROUP BY tag
-                    ORDER BY count DESC, tag ASC
-                """),
-                {"workspace_ids": workspace_ids}
-            )
-        
-        rows = result.fetchall()
-        return [{"name": row.tag, "count": row.count} for row in rows]
+        chunks = result.scalars().all()
+        return list(chunks)

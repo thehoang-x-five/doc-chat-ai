@@ -8,23 +8,14 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Minus, Maximize2, Send, Loader2, Square } from 'lucide-react';
 import { useBubbleStore } from '@/stores/bubbleStore';
 import { useChatStore, globalAbortControllers } from '@/stores/chatStore';
-import { useMessages } from '@/lib/hooks/useMessages';
-import { apiClient, type ChatStreamOptions } from '@/lib/api';
-import { queryClient, QUERY_KEYS } from '@/lib/queryClient';
+import { useMessages, type Message } from '@/lib/hooks/useMessages';
+import { apiClient, type ChatStreamOptions, type Conversation } from '@/lib/api';
+import { invalidateToolSideEffects, queryClient, QUERY_KEYS } from '@/lib/queryClient';
 import { MessageContent } from '@/components/chat/MessageContent';
 import { StudyRunStatusCard } from '@/components/study/StudyRunStatusCard';
+import { ToolEvidencePopover } from '@/components/chat/ToolEvidencePopover';
 import { VoiceMicButton } from '@/components/chat/VoiceMicButton';
 import { useTranslation } from '@/lib/i18n';
-
-interface BubbleMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  model?: string;
-  status?: 'pending' | 'saved' | 'error';
-  messageMetadata?: Record<string, any>;
-  toolCalls?: any[];
-}
 
 export function FloatingChatBubble() {
   const t = useTranslation();
@@ -66,7 +57,7 @@ export function FloatingChatBubble() {
     isLoading: messagesLoading,
   } = useMessages(conversationId);
 
-  const messages = rawMessages as any as BubbleMessage[];
+  const messages = rawMessages;
   const isStreaming = conversationId ? Boolean(sendingMap[conversationId]) : false;
   const streamProgress = conversationId ? progressMap[conversationId] || null : null;
 
@@ -95,7 +86,7 @@ export function FloatingChatBubble() {
     const stoppedContent = streamedContentRef.current || (t.chat?.stoppedGenerating || '⏹ Đã dừng tạo phản hồi.');
     queryClient.setQueryData(
       QUERY_KEYS.messages(conversationId),
-      (old: any[] | undefined) =>
+      (old: Message[] | undefined) =>
         old?.map(m =>
           m.status === 'pending'
             ? { ...m, content: stoppedContent, status: 'saved' }
@@ -112,7 +103,7 @@ export function FloatingChatBubble() {
     setInput('');
 
     // Optimistic user message
-    const userMsg: BubbleMessage = {
+    const userMsg: Message = {
       id: Date.now().toString(),
       role: 'user',
       content: text,
@@ -121,7 +112,7 @@ export function FloatingChatBubble() {
     await queryClient.cancelQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
     queryClient.setQueryData(
       QUERY_KEYS.messages(conversationId),
-      (old: any[] | undefined) => [...(old || []), userMsg]
+      (old: Message[] | undefined) => [...(old || []), userMsg]
     );
 
     // Start streaming
@@ -137,7 +128,7 @@ export function FloatingChatBubble() {
     const assistantMsgId = (Date.now() + 1).toString();
     queryClient.setQueryData(
       QUERY_KEYS.messages(conversationId),
-      (old: any[] | undefined) => [...(old || []), {
+      (old: Message[] | undefined) => [...(old || []), {
         id: assistantMsgId,
         role: 'assistant',
         content: '',
@@ -164,14 +155,15 @@ export function FloatingChatBubble() {
           setStream(conversationId, streamedContentRef.current);
           queryClient.setQueryData(
             QUERY_KEYS.messages(conversationId),
-            (old: any[] | undefined) =>
+            (old: Message[] | undefined) =>
               old?.map(m => m.id === assistantMsgId ? { ...m, content: streamedContentRef.current } : m) || []
           );
         },
         onMetadata: (metadata) => {
+          invalidateToolSideEffects(workspaceId, metadata.tool_calls);
           queryClient.setQueryData(
             QUERY_KEYS.messages(conversationId),
-            (old: any[] | undefined) =>
+            (old: Message[] | undefined) =>
               old?.map(m => m.id === assistantMsgId ? {
                 ...m,
                 model: metadata.model || '',
@@ -185,7 +177,7 @@ export function FloatingChatBubble() {
           savedConfirmed = true;
           queryClient.setQueryData(
             QUERY_KEYS.messages(conversationId),
-            (old: any[] | undefined) =>
+            (old: Message[] | undefined) =>
               old?.map(m => m.id === assistantMsgId ? { ...m, id: messageId, status: 'saved' } : m) || []
           );
           if (savedConversationTitle) {
@@ -193,7 +185,7 @@ export function FloatingChatBubble() {
             for (const includeArchived of [false, true]) {
               queryClient.setQueryData(
                 QUERY_KEYS.conversations(workspaceId, includeArchived),
-                (old: any[] | undefined) => old?.map(conversation =>
+                (old: Conversation[] | undefined) => old?.map(conversation =>
                   conversation.id === conversationId
                     ? { ...conversation, title: savedConversationTitle }
                     : conversation
@@ -205,7 +197,7 @@ export function FloatingChatBubble() {
         onError: (message) => {
           queryClient.setQueryData(
             QUERY_KEYS.messages(conversationId),
-            (old: any[] | undefined) =>
+            (old: Message[] | undefined) =>
               old?.map(m => m.id === assistantMsgId ? { ...m, content: `${t.chat?.errorPrefix || 'Lỗi'}: ${message}`, status: 'error' } : m) || []
           );
         },
@@ -216,13 +208,15 @@ export function FloatingChatBubble() {
       };
 
       await apiClient.sendMessageStream(conversationId, text, streamOptions);
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
+    } catch (err: unknown) {
+      const errorName = err instanceof Error ? err.name : '';
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      if (errorName !== 'AbortError') {
         console.error('Bubble stream error:', err);
         queryClient.setQueryData(
           QUERY_KEYS.messages(conversationId),
-          (old: any[] | undefined) =>
-            old?.map(m => m.id === assistantMsgId ? { ...m, content: `${t.chat?.errorPrefix || 'Lỗi'}: ${err.message}`, status: 'error' } : m) || []
+          (old: Message[] | undefined) =>
+            old?.map(m => m.id === assistantMsgId ? { ...m, content: `${t.chat?.errorPrefix || 'Lỗi'}: ${errorMessage}`, status: 'error' } : m) || []
         );
       }
     } finally {
@@ -362,6 +356,7 @@ export function FloatingChatBubble() {
                 <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:m-0 [&_ul]:m-0 [&_ol]:m-0 [&_li]:m-0 text-sm">
                   <MessageContent content={msg.content} />
                   <StudyRunStatusCard toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
+                  <ToolEvidencePopover toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
                 </div>
               )}
             </div>

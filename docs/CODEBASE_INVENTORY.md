@@ -11,9 +11,15 @@
 ### docs/MANUAL_CHAT_TEST_PLAN.md
 - Current manual regression plan for chat modes, citations, tools, media and edit flows.
 
+### docs/DOCUMENT_PREPROCESSING_PIPELINE.md
+- Current Clean, Normalize, Structure and Chunk contract, quality gates, provenance fields and remaining product controls.
+
 ### docs/MULTI_AGENT_THESIS_UPGRADE_PLAN.md
 - Target architecture and phased implementation plan for the multi-agent thesis upgrade.
 - This is a roadmap, not a list of already implemented runtime features.
+
+### docs/AGENTIC_P1_IMPLEMENTATION_AUDIT.md
+- Current implementation status, verification evidence, limitations and remaining research gates for the P0/P1 pilot.
 
 ### docs/MULTI_AGENT_TWO_PERSON_WORK_BREAKDOWN.md
 - Two-person implementation ownership, code touchpoints, dependencies, tests and milestone acceptance criteria for the multi-agent upgrade.
@@ -39,6 +45,9 @@
 ### docs/uml/transformations_artifact_viewer_workflow.puml
 - Current Hoc ngay renderer, interaction, progress and export flow.
 
+### docs/uml/upload_workflow_new.puml
+- Current parser routing, canonical normalization, quality, indexing and Graph RAG enrichment flow.
+
 ### docs/archive/
 - Historical implementation audits retained for traceability, not current source of truth.
 
@@ -46,7 +55,7 @@
 - Research notes supporting the thesis and architecture decisions.
 
 ### docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx
-- Generated thesis tracker containing 60 broad-read papers, 15 detailed-review selections, 5 comparison methods, datasets, experiments and weekly reading progress.
+- Generated thesis tracker containing broad-read papers, detailed-review selections, comparison methods, datasets, experiments and weekly reading progress.
 - Run `python scripts/generate_paper_review_workbook.py` after changing the source metadata.
 
 ### scripts/generate_codebase_inventory.py
@@ -55,7 +64,7 @@
 ### scripts/generate_paper_review_workbook.py
 - Generates and validates `docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx` from reviewable source metadata.
 
-## Backend (Python) - 287 files
+## Backend (Python) - 351 files
 
 ### server/alembic/__init__.py
 - No top-level classes or functions.
@@ -79,13 +88,19 @@
 ### server/alembic/versions/__init__.py
 - No top-level classes or functions.
 
-### server/alembic/versions/add_citation_position.py
+### server/alembic/versions/add_agentic_workflow_tables.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
-
-### server/alembic/versions/add_graph_chunk_mappings.py
 - **Purpose:**
-  - Persists workspace-scoped LightRAG chunk references to canonical PostgreSQL chunks for citation-safe Graph RAG retrieval.
+  - Adds persistent P0/P1 runs, steps, idempotent tool calls, evidence, decisions, approvals and versioned workflow events.
+
+### server/alembic/versions/add_chunk_provenance_metadata.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+- **Purpose:**
+  - Adds page-layout, section, media timestamp, parser and source provenance to canonical chunks.
+
+### server/alembic/versions/add_citation_position.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
@@ -94,6 +109,20 @@
   - `upgrade`, `downgrade`
 
 ### server/alembic/versions/add_google_auth_user_fields.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_graph_chunk_mappings.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+- **Purpose:**
+  - Persists workspace-scoped LightRAG chunk references to canonical PostgreSQL chunks for citation-safe Graph RAG retrieval.
+
+### server/alembic/versions/add_memori_fact_localization_and_graph_links.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_memori_pending_facts.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
@@ -153,7 +182,15 @@
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
+### server/alembic/versions/add_workspace_tool_policy.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
 ### server/alembic/versions/cdaba46904f0_add_chunk_metadata_fields.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/remove_document_tags.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
@@ -176,7 +213,11 @@
 
 ### server/app/api/v1/admin.py
 - **Top-level functions:**
-  - `_count_admins`, `_build_user_response`, `list_users`, `create_user`, `update_user`, `update_user_role`, `reset_user_password`, `revoke_user_sessions`
+  - `_count_admins`, `_build_user_response`, `list_users`, `create_user`, `get_user_avatar`, `upload_user_avatar`, `delete_user_avatar`, `update_user`, `update_user_role`, `reset_user_password`, `revoke_user_sessions`, `_raise_admin_workspace_error`, `list_user_workspaces`, `create_user_workspace`, `update_workspace`, `delete_workspace`, `update_user_workspace_membership`, `remove_user_workspace_membership`, `transfer_workspace_owner`
+
+### server/app/api/v1/agent_runs.py
+- **Top-level functions:**
+  - `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`
 
 ### server/app/api/v1/analytics.py
 - **Top-level functions:**
@@ -208,7 +249,7 @@
 - **Classes:**
   - `MessageSearchResult`
 - **Top-level functions:**
-  - `_get_cloudcode_account_scope`, `_check_rate_limit`, `_release_stream`, `check_workspace_access`, `get_conversation_message_count`, `create_conversation`, `list_conversations`, `get_conversation`, `update_conversation`, `delete_conversation`, `toggle_pin_conversation`, `toggle_archive_conversation`, `update_conversation_note`, `get_messages`, `get_message_citations`, `edit_message_and_reprocess`, `send_message`, `stream_query`, `get_workspace_images`, `get_conversation_stats`, `search_workspace_messages`
+  - `_get_cloudcode_account_scope`, `_optional_uuid`, `_metadata_agent_citations`, `_check_rate_limit_local`, `_release_stream_local`, `_check_rate_limit`, `_release_stream`, `_reset_context_token`, `check_workspace_access`, `get_conversation_message_count`, `create_conversation`, `list_conversations`, `get_conversation`, `update_conversation`, `bulk_delete_conversations`, `delete_conversation`, `toggle_pin_conversation`, `toggle_archive_conversation`, `update_conversation_note`, `get_messages`, `get_message_citations`, `edit_message_and_reprocess`, `send_message`, `stream_query`, `get_workspace_images`, `get_conversation_stats`, `search_workspace_messages`
 
 ### server/app/api/v1/cloudcode.py
 - **Classes:**
@@ -223,7 +264,7 @@
   - `GenerateRequest`
   - `GenerateResponse`
 - **Top-level functions:**
-  - `_visible_cloudcode_accounts`, `_account_in_linked_group`, `start_oauth`, `browser_oauth_callback`, `_oauth_result_html`, `_process_oauth_callback`, `check_oauth_status`, `cancel_oauth`, `get_oauth_url`, `oauth_callback`, `add_account_from_refresh_token`, `list_accounts`, `add_account`, `remove_account`, `set_default_account`, `refresh_account`, `get_account_details`, `refresh_all_accounts`, `get_statistics`, `generate_content`, `list_available_models`, `reload_accounts`
+  - `_oauth_key`, `_oauth_redis`, `_oauth_set`, `_oauth_get`, `_oauth_claim`, `_oauth_delete`, `_account_in_linked_group`, `_require_cloudcode_admin`, `start_oauth`, `browser_oauth_callback`, `_oauth_result_html`, `_process_oauth_callback`, `check_oauth_status`, `cancel_oauth`, `get_oauth_url`, `oauth_callback`, `add_account_from_refresh_token`, `list_accounts`, `add_account`, `remove_account`, `set_default_account`, `refresh_account`, `get_account_details`, `refresh_all_accounts`, `get_statistics`, `generate_content`, `list_available_models`, `reload_accounts`
 
 ### server/app/api/v1/dashboard.py
 - **Classes:**
@@ -238,7 +279,7 @@
 
 ### server/app/api/v1/documents.py
 - **Top-level functions:**
-  - `get_current_user_with_token`, `get_document_tags`, `upload_document`, `upload_from_url`, `list_documents`, `get_document`, `confirm_presigned_upload_url`, `update_document`, `delete_document`, `archive_document`, `restore_document`, `reindex_document`, `get_document_versions`, `get_document_chunks`, `get_document_text`, `normalize_media_mime_type`, `build_content_disposition`, `download_document`
+  - `get_current_user_with_token`, `upload_document`, `upload_from_url`, `list_documents`, `get_document`, `confirm_presigned_upload_url`, `delete_document`, `archive_document`, `restore_document`, `reindex_document`, `retry_document_enrichment`, `get_document_versions`, `get_document_chunks`, `get_document_text`, `normalize_media_mime_type`, `build_content_disposition`, `download_document`
 
 ### server/app/api/v1/feedback.py
 - **Classes:**
@@ -259,7 +300,7 @@
   - `ReadinessResponse`
   - `LivenessResponse`
 - **Top-level functions:**
-  - `set_startup_time`, `get_uptime`, `check_database`, `check_redis`, `check_minio`, `check_celery`, `check_rag_cache`, `check_evaluation_service`, `check_timeline_service`, `get_provider_health_info`, `health_check`, `detailed_health_check`, `readiness_probe`, `liveness_probe`, `provider_health`, `provider_health_history`
+  - `set_startup_time`, `get_uptime`, `check_database`, `check_redis`, `check_celery_broker`, `check_minio`, `check_celery`, `check_rag_cache`, `check_evaluation_service`, `check_timeline_service`, `get_provider_health_info`, `health_check`, `detailed_health_check`, `readiness_probe`, `liveness_probe`, `provider_health`, `provider_health_history`
 
 ### server/app/api/v1/images.py
 - **Classes:**
@@ -274,7 +315,10 @@
 - **Classes:**
   - `FactCreate`
   - `FactContentUpdate`
+  - `FactBulkDeleteRequest`
   - `FactResponse`
+  - `PendingFactResponse`
+  - `PendingFactApproval`
   - `TripleCreate`
   - `TripleResponse`
   - `RecallRequest`
@@ -288,14 +332,14 @@
   - `HealthScoreResponse`
   - `UsageAnalyticsResponse`
 - **Top-level functions:**
-  - `_queue_memory_cache_invalidation`, `require_memori_access`, `recall_facts`, `list_facts`, `add_facts`, `add_triples`, `get_knowledge_graph`, `get_memory_stats`, `delete_fact`, `update_fact_content`, `cleanup_facts`, `add_preferences`, `get_preferences`, `update_preference`, `delete_preference`, `add_attributes`, `get_attributes`, `update_attribute`, `delete_attribute`, `get_health_score`, `get_usage_analytics`, `get_top_facts`, `update_fact_importance`, `pin_fact`
+  - `_queue_memory_cache_invalidation`, `require_memori_access`, `list_pending_facts`, `approve_pending_fact`, `reject_pending_fact`, `recall_facts`, `list_facts`, `bulk_delete_facts`, `add_facts`, `add_triples`, `get_knowledge_graph`, `get_memory_stats`, `delete_fact`, `update_fact_content`, `cleanup_facts`, `add_preferences`, `get_preferences`, `update_preference`, `delete_preference`, `add_attributes`, `get_attributes`, `update_attribute`, `delete_attribute`, `get_health_score`, `get_usage_analytics`, `get_top_facts`, `update_fact_importance`, `pin_fact`
 
 ### server/app/api/v1/models.py
 - **Classes:**
   - `ModelInfo`
   - `ModelsListResponse`
 - **Top-level functions:**
-  - `_has_provider_key`, `_model_info`, `list_all_models`, `list_available_models`, `list_models_by_provider`, `list_models_by_type`
+  - `_has_provider_key`, `_provider_model_ids`, `_model_info`, `list_all_models`, `list_available_models`, `list_models_by_provider`, `list_models_by_type`
 
 ### server/app/api/v1/notifications.py
 - **Top-level functions:**
@@ -337,7 +381,7 @@
 
 ### server/app/api/v1/study.py
 - **Top-level functions:**
-  - `_raise_provider_http_error`, `_ensure_workspace_access`, `_quiz_response`, `_deck_response`, `_artifact_response`, `create_transformation_run`, `list_transformation_runs`, `get_transformation_run`, `cancel_transformation_run`, `retry_transformation_run`, `delete_transformation_run`, `list_quizzes`, `create_quiz`, `ai_edit_study_text`, `list_artifacts`, `generate_artifact`, `create_artifact`, `get_artifact`, `delete_artifact`, `_delete_artifact_with_visuals`, `download_artifact`, `_generate_and_persist_artifact_visual`, `generate_artifact_visual`, `get_artifact_visual`, `update_artifact_progress`, `save_output_to_notebook`, `get_quiz`, `record_quiz_attempt`, `delete_quiz`, `list_flashcards`, `create_flashcards`, `get_flashcards`, `update_flashcard_status`, `reset_flashcards`, `delete_flashcards`
+  - `_artifact_export_extension`, `_artifact_export_status`, `_raise_provider_http_error`, `_ensure_workspace_access`, `_quiz_response`, `_deck_response`, `_artifact_response`, `create_transformation_run`, `list_transformation_runs`, `get_transformation_run`, `cancel_transformation_run`, `retry_transformation_run`, `delete_transformation_run`, `list_quizzes`, `create_quiz`, `ai_edit_study_text`, `list_artifacts`, `list_artifact_summaries`, `generate_artifact`, `create_artifact`, `get_artifact`, `bulk_delete_study_results`, `delete_artifact`, `_delete_artifact_with_visuals`, `download_artifact`, `prepare_artifact_export`, `get_artifact_export_status`, `_generate_and_persist_artifact_visual`, `generate_artifact_visual`, `get_artifact_visual`, `update_artifact_progress`, `save_output_to_notebook`, `get_quiz`, `record_quiz_attempt`, `delete_quiz`, `list_flashcards`, `create_flashcards`, `get_flashcards`, `update_flashcard_status`, `reset_flashcards`, `delete_flashcards`
 
 ### server/app/api/v1/tools.py
 - **Classes:**
@@ -350,7 +394,7 @@
   - `MostCitedDocument`
   - `MostCitedResponse`
 - **Top-level functions:**
-  - `count_documents`, `list_documents`, `get_document_stats`, `search_documents_by_name`, `get_recent_uploads`, `get_largest_documents`, `get_documents_by_type`, `search_by_date_range`, `get_documents_without_tags`, `get_chat_statistics`, `get_most_cited_documents`, `get_storage_usage`
+  - `require_tool_workspace`, `count_documents`, `list_documents`, `get_document_stats`, `search_documents_by_name`, `get_recent_uploads`, `get_largest_documents`, `get_documents_by_type`, `search_by_date_range`, `get_chat_statistics`, `get_most_cited_documents`, `get_storage_usage`
 
 ### server/app/api/v1/voice.py
 - **Classes:**
@@ -360,7 +404,7 @@
 
 ### server/app/api/v1/workspaces.py
 - **Top-level functions:**
-  - `create_workspace`, `list_workspaces`, `get_workspace`, `update_workspace`, `delete_workspace`, `add_member`, `remove_member`, `update_member_role`, `list_members`, `create_presigned_upload_url`, `upload_document_to_workspace`, `list_workspace_documents`
+  - `create_workspace`, `list_workspaces`, `get_workspace`, `get_workspace_overview`, `update_workspace`, `delete_workspace`, `leave_workspace`, `add_member`, `remove_member`, `update_member_role`, `list_members`, `create_presigned_upload_url`, `upload_document_to_workspace`, `list_workspace_documents`
 
 ### server/app/core/__init__.py
 - No top-level classes or functions.
@@ -378,11 +422,11 @@
 
 ### server/app/core/engines/ocr.py
 - **Classes:**
-  - `DocumentEngine` (methods: __init__, process_document, _process_with_docling, _extract_layout_from_docling, _extract_bbox, _build_lines_from_text, _decode_text_bytes, _extract_rtf_text, _extract_odt_text, _extract_text_like_file, _process_text_file, _extract_picture_info, _detect_document_type)
+  - `DocumentEngine` (methods: __init__, process_document, _process_with_docling, _extract_pages_from_docling, _extract_layout_from_docling, _extract_bbox, _build_lines_from_text, _decode_text_bytes, _extract_rtf_text, _extract_odt_text, _extract_text_like_file, _process_text_file, _extract_picture_info, _detect_document_type)
 
 ### server/app/core/engines/paddleocr_engine.py
 - **Classes:**
-  - `PaddleOCREngine` (methods: __init__, _ensure_initialized, process_document, _predict_structure, ocr_image, _predict_ocr, process_crops)
+  - `PaddleOCREngine` (methods: __init__, _ensure_initialized, process_document, _predict_scanned_pdf, _predict_structure, ocr_image, _predict_ocr, _predict_tesseract, _languages_for_hint, _looks_vietnamese, _detected_language, _tesseract_vertical_coverage, _merge_ocr_tail, _parse_tesseract_tsv, _predict_paddleocr, process_crops)
 - **Top-level functions:**
   - `should_use_paddleocr`
 
@@ -432,10 +476,18 @@
   - `Document`
   - `DocumentVersion`
   - `Chunk`
+  - `GraphChunkMapping`
   - `Job`
   - `Conversation`
   - `Message`
   - `Citation`
+  - `AgentRun`
+  - `AgentStep`
+  - `AgentToolCall`
+  - `AgentEvidence`
+  - `AgentDecision`
+  - `HumanApproval`
+  - `WorkflowOutbox`
   - `StudyQuizSet`
   - `StudyFlashcardDeck`
   - `StudyArtifact`
@@ -458,9 +510,11 @@
   - `FunctionCallStatus`
   - `MemoriEntity`
   - `MemoriEntityFact`
+  - `MemoriPendingFact`
   - `MemoriEntityPreference`
   - `MemoriEntityAttribute`
   - `MemoriKnowledgeGraph`
+  - `MemoriFactGraphLink`
   - `MemoriProcess`
   - `MemoriProcessAttribute`
   - `MemoriSession`
@@ -565,7 +619,7 @@
 
 ### server/app/queue/tasks/enrichment.py
 - **Top-level functions:**
-  - `_get_sync_session`, `_get_worker_event_loop`, `process_enrichment`
+  - `_acquire_enrichment_lock`, `_release_enrichment_lock`, `_get_sync_session`, `_get_worker_event_loop`, `_materialize_image_assets`, `_process_enrichment_impl`, `process_enrichment`, `delete_document_graph`
 
 ### server/app/queue/tasks/index.py
 - **Top-level functions:**
@@ -577,17 +631,17 @@
 
 ### server/app/queue/tasks/normalize.py
 - **Top-level functions:**
-  - `_split_markdown_sections`, `_detect_language`, `normalize_parser_output`, `quality_check`
+  - `_detect_language`, `_page_idx`, `_page_idx_from`, `_block_type`, `_block_content`, `_normalize_bbox`, `_base_block`, `_split_markdown_sections`, `_remove_represented_content`, `_reconcile_page_blocks`, `_blocks_from_pages`, `_append_structured_assets`, `_add_section_paths`, `_stable_block_id`, `_render_markdown`, `normalize_parser_output`, `quality_check`
 
 ### server/app/queue/tasks/ocr.py
 - **Classes:**
   - `NonRetryableOCRTaskError`
 - **Top-level functions:**
-  - `_safe_enhanced_text`, `_get_sync_session`, `_load_pdf_page_images`, `_decode_text_bytes`, `_extract_rtf_text`, `_extract_odt_text`, `_extract_direct_text`, `_extract_image_text_tesseract`, `_get_whisper_model`, `_format_media_time`, `_normalize_asr_text`, `_is_probably_asr_hallucination`, `_clean_asr_transcript`, `_format_groq_transcript`, `_prepare_media_for_transcription`, `_transcribe_media_file_with_groq`, `_transcribe_media_file`, `_extract_mixed_pdf_page_ocr`, `process_ocr`
+  - `_resolve_parse_method`, `_safe_enhanced_text`, `_get_sync_session`, `_load_pdf_page_images`, `_load_pdf_page_image_map`, `_pdf_embedded_image_regions`, `_bbox_measurements`, `_bbox_iou`, `_merge_pdf_image_regions`, `_picture_image`, `_persist_scanned_pdf_page_assets`, `_decode_text_bytes`, `_extract_rtf_text`, `_extract_html_text`, `_extract_odt_text`, `_extract_direct_text`, `_parse_csv_document`, `_extract_office_media_ocr`, `_extract_image_text_tesseract`, `_get_whisper_model`, `_format_media_time`, `_normalize_asr_text`, `_is_probably_asr_hallucination`, `_clean_asr_transcript`, `_format_groq_transcript`, `_prepare_media_for_transcription`, `_extract_video_subtitles`, `_extract_video_frame_text`, `_transcribe_media_file_with_groq`, `_transcribe_media_file`, `_extract_mixed_pdf_page_ocr`, `process_ocr`
 
 ### server/app/queue/tasks/study.py
 - **Top-level functions:**
-  - `process_study_transformation`, `_process_study_transformation`
+  - `_task_session_factory`, `process_study_transformation`, `_process_study_transformation`, `render_study_artifact_export`, `_render_study_artifact_export`
 
 ### server/app/schemas/__init__.py
 - No top-level classes or functions.
@@ -600,6 +654,19 @@
   - `AdminUpdateUserRequest`
   - `AdminUpdateRoleRequest` (methods: normalize_role)
   - `AdminResetPasswordRequest`
+  - `AdminWorkspaceResponse`
+  - `AdminWorkspaceListResponse`
+  - `AdminCreateWorkspaceRequest` (methods: normalize_name)
+  - `AdminUpdateWorkspaceRequest` (methods: normalize_name)
+  - `AdminUpdateWorkspaceMembershipRequest` (methods: normalize_role)
+  - `AdminTransferWorkspaceOwnerRequest`
+
+### server/app/schemas/agentic.py
+- **Classes:**
+  - `AgentRunResponse`
+  - `AgentStepResponse`
+  - `AgentEventResponse`
+  - `AgentEventListResponse`
 
 ### server/app/schemas/analytics.py
 - **Classes:**
@@ -643,13 +710,15 @@
   - `ConversationUpdate`
   - `ConversationResponse`
   - `ConversationNoteUpdate`
+  - `ConversationBulkDeleteRequest`
+  - `BulkDeleteResponse`
   - `ConversationListResponse`
   - `CitationResponse`
-  - `MessageCreate`
+  - `MessageCreate` (methods: validate_chat_mode)
   - `MessageResponse`
   - `MessageListResponse`
   - `SendMessageResponse`
-  - `ChatStreamRequest`
+  - `ChatStreamRequest` (methods: validate_chat_mode)
   - `ConversationStatsResponse`
 
 ### server/app/schemas/common.py
@@ -661,7 +730,6 @@
 - **Classes:**
   - `UploadFromUrlRequest`
   - `PresignedUploadRequest`
-  - `UpdateDocumentRequest`
   - `DocumentFilters`
   - `PresignedUploadResponse`
   - `DocumentVersionResponse`
@@ -708,22 +776,109 @@
   - `StudyFlashcardDeckResponse`
   - `StudyFlashcardListResponse`
   - `StudyArtifactResponse`
+  - `StudyArtifactExportStatusResponse`
   - `StudyArtifactListResponse`
+  - `StudyArtifactSummary`
+  - `StudyArtifactSummaryListResponse`
+  - `StudyResultBulkDeleteItem`
+  - `StudyResultBulkDeleteRequest`
+  - `StudyResultBulkDeleteResponse`
 
 ### server/app/schemas/workspace.py
 - **Classes:**
-  - `CreateWorkspaceRequest`
-  - `UpdateWorkspaceRequest`
+  - `CreateWorkspaceRequest` (methods: normalize_name)
+  - `UpdateWorkspaceRequest` (methods: normalize_name)
   - `AddMemberRequest`
   - `UpdateMemberRoleRequest`
   - `MemberResponse`
   - `WorkspaceResponse`
   - `WorkspaceDetailResponse`
   - `WorkspaceListResponse`
+  - `WorkspaceOverviewResponse`
 
 ### server/app/services/__init__.py
 - **Top-level functions:**
   - `__getattr__`, `__dir__`
+
+### server/app/services/agentic/__init__.py
+- No top-level classes or functions.
+
+### server/app/services/agentic/adapters/__init__.py
+- No top-level classes or functions.
+
+### server/app/services/agentic/adapters/retrieval_tools.py
+- **Top-level functions:**
+  - `_uuid`, `_milliseconds`, `_first_value`, `_section_label`, `_columns`, `_source_type`, `_result_to_evidence`, `register_retrieval_tools`
+
+### server/app/services/agentic/budget.py
+- **Classes:**
+  - `BudgetExceeded` (methods: __init__)
+  - `BudgetUsage`
+  - `BudgetTracker` (methods: __init__, check_deadline, remaining_seconds, consume_step, consume_replan, consume_tool_call, consume_tokens, remaining_output_tokens, consume_cost)
+
+### server/app/services/agentic/contracts.py
+- **Classes:**
+  - `ExecutionMode`
+  - `WorkflowVariant`
+  - `VerificationStatus`
+  - `VerificationAction`
+  - `EvidenceLocator`
+  - `Evidence`
+  - `EvidenceBundle`
+  - `Claim`
+  - `ClaimVerification`
+  - `VerificationResult` (methods: validate_action_payload)
+  - `AgentAction`
+  - `ToolResult`
+  - `AgentStepPlan`
+  - `RunBudget`
+  - `ExecutionContext`
+  - `RunProvenance`
+  - `AgentEventEnvelope`
+  - `WorkflowResult`
+
+### server/app/services/agentic/persistence.py
+- **Classes:**
+  - `StateConflict`
+  - `LeaseConflict`
+  - `AgentRunRepository` (methods: __init__, _locked_run, _new_event, create_run, start_step, complete_step, record_tool_call, persist_evidence, record_verification, record_replan, complete_run, _close_running_steps, fail_run, cancel_run, checkpoint, acquire_step_lease, heartbeat_step_lease)
+- **Top-level functions:**
+  - `_now`
+
+### server/app/services/agentic/prompts.py
+- No top-level classes or functions.
+
+### server/app/services/agentic/request_router.py
+- **Classes:**
+  - `RouteDecision`
+  - `ComplexityRouter` (methods: route)
+
+### server/app/services/agentic/tool_registry.py
+- **Classes:**
+  - `ToolDefinition` (methods: versioned_name)
+  - `ToolRegistry` (methods: __init__, register, definition, idempotency_key, execute)
+
+### server/app/services/agentic/workflow_engine.py
+- **Classes:**
+  - `AgenticWorkflowExecution` (methods: __init__, _hash, _provenance, _evidence_context, _draft, _citation_indices, _citation_contract_ok, _claim_citation_contract_ok, _refusal, _start, stream)
+- **Top-level functions:**
+  - `select_cited_evidence`
+- **Runtime contract:** executes the opt-in P0/P1 evidence-critic vertical slice with hard budgets, claim citation gates, bounded re-plan and structured trace only.
+
+### server/app/services/agents/__init__.py
+- No top-level classes or functions.
+
+### server/app/services/agents/coordinator_agent.py
+- **Classes:**
+  - `CoordinatorAgent` (methods: create_plan, replan_for_retrieval, replan_for_revision)
+
+### server/app/services/agents/critic_agent.py
+- **Classes:**
+  - `CriticVerificationAgent` (methods: __init__, _extract_json, _evidence_text, _parse_result, verify)
+
+### server/app/services/agents/evidence_agent.py
+- **Classes:**
+  - `MultimodalEvidenceAgent` (methods: __init__, _channels, _merge, collect)
 
 ### server/app/services/analytics/__init__.py
 - No top-level classes or functions.
@@ -759,10 +914,22 @@
   - `WorkspaceNotFoundError`
   - `PermissionDeniedError`
   - `MemberExistsError`
-  - `WorkspaceService` (methods: __init__, create, get, list_for_user, update, delete, add_member, remove_member, update_member_role, get_members, _get_membership, _check_permission, check_permission)
+  - `WorkspaceService` (methods: __init__, create, get, list_for_user, get_overview, update, delete, add_member, remove_member, leave, update_member_role, get_members, _get_membership, _check_permission, check_permission)
 
 ### server/app/services/auth/__init__.py
 - No top-level classes or functions.
+
+### server/app/services/auth/admin_avatar_service.py
+- **Classes:**
+  - `AvatarValidationError`
+  - `AdminAvatarService` (methods: __init__, object_key, detect_media_type, validate, upload, download, delete)
+
+### server/app/services/auth/admin_workspace_service.py
+- **Classes:**
+  - `AdminWorkspaceError`
+  - `AdminWorkspaceNotFoundError`
+  - `AdminWorkspaceConflictError`
+  - `AdminWorkspaceService` (methods: __init__, list_for_user, create_for_user, rename, delete, update_membership, remove_membership, transfer_owner, _get_user, _get_workspace, _get_membership)
 
 ### server/app/services/auth/api_key_service.py
 - **Classes:**
@@ -772,10 +939,6 @@
   - `APIKeyManager` (methods: __init__, _load_keys, _parse_keys, _get_user_keys_for_request, get_key, get_best_key, mark_success, mark_error, get_stats, get_account_details)
 - **Top-level functions:**
   - `get_key_manager`
-
-### server/app/services/auth/user_api_key_store.py
-- **Top-level functions:**
-  - `_encryption_key`, `_encrypt_value`, `_decrypt_value`, `_load`, `_save`, `_refresh`, `split_configured_keys`, `_merge_new_keys_first`, `_migrate_plaintext_keys`, `list_user_api_key_metadata`, `save_user_api_key`, `delete_user_api_key`, `set_user_api_key_validity`, `get_user_api_key`
 
 ### server/app/services/auth/auth_service.py
 - **Classes:**
@@ -788,11 +951,21 @@
   - `OTPMaxAttemptsError`
   - `AuthService` (methods: __init__, register, login, login_with_google, refresh, logout, _normalize_email, _otp_key, _otp_attempts_key, _otp_cooldown_key, _otp_email_cooldown_key, _otp_verified_key, request_otp, verify_otp_details, verify_otp, _consume_verified_otp_or_verify, forgot_password, change_password, _revoke_all_tokens, _revoke_all_tokens_by_email, get_user_by_id, get_user_by_email)
 
+### server/app/services/auth/credential_crypto.py
+- **Classes:**
+  - `CredentialDecryptionError`
+- **Top-level functions:**
+  - `_installation_key_material`, `_key`, `_key_id`, `_keyring`, `_active_key_material`, `_decode_payload`, `_decrypt_with_material`, `encrypt_secret`, `decrypt_secret`, `needs_rotation`
+
 ### server/app/services/auth/oauth_callback_server.py
 - **Classes:**
   - `OAuthCallbackServer` (methods: __init__, start, _serve, _handle_connection, _success_html, _error_html, wait_for_code, stop)
 - **Top-level functions:**
   - `start_oauth_flow`, `wait_for_oauth_code`, `cancel_oauth_flow`, `get_oauth_redirect_uri`
+
+### server/app/services/auth/user_api_key_store.py
+- **Top-level functions:**
+  - `_interprocess_store_lock`, `_encrypt_value`, `_decrypt_value`, `_load`, `_save`, `_refresh`, `split_configured_keys`, `_merge_new_keys_first`, `_migrate_plaintext_keys`, `list_user_api_key_metadata`, `save_user_api_key`, `delete_user_api_key`, `set_user_api_key_validity`, `get_user_api_key`
 
 ### server/app/services/conversation/__init__.py
 - **Top-level functions:**
@@ -805,7 +978,9 @@
   - `ProgressData`
   - `TokenData`
   - `MetadataData`
-  - `ChatPipeline` (methods: __init__, cancel, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _with_output_safety, _normalize_citation_scores, _relevant_citations, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _chat_mode, _current_user_uuid, _new_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
+  - `ChatPipeline` (methods: __init__, cancel, _has_memory_signal, _should_run_tools, _bounded_provider_stream, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _sanitize_output_content, _with_output_safety, _normalize_citation_scores, _relevant_citations, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _chat_mode, _current_user_uuid, _new_message, _is_blocked_history_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_agentic_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
+- **Top-level functions:**
+  - `resolve_runtime_model`, `has_memory_signal`
 - **Runtime contract:** evidence-first orchestration selects RAG behavior without an
   intermediate LLM call; retrieval and reranking run once, then the final prompt is
   streamed directly through `AIProviderManager`. Legacy `RAGService.query_stream()`
@@ -815,7 +990,7 @@
 
 ### server/app/services/conversation/conversation_service.py
 - **Classes:**
-  - `ConversationService` (methods: __init__, _ensure_valid_session, create_conversation, list_conversations, get_conversation, update_conversation, delete_conversation, get_messages, add_user_message, add_assistant_message, track_usage, auto_title_conversation, get_conversation_stats)
+  - `ConversationService` (methods: __init__, _ensure_valid_session, create_conversation, list_conversations, count_conversations, get_conversation, update_conversation, delete_conversation, delete_conversations, get_messages, add_user_message, add_assistant_message, track_usage, auto_title_conversation, get_conversation_stats)
 
 ### server/app/services/conversation/dedup_cache.py
 - **Classes:**
@@ -833,13 +1008,13 @@
   - `IntentResult`
   - `IntentResultWithMetrics`
   - `IntentMetrics`
-  - `IntentDetector` (methods: __init__, _ensure_router, set_category_context, set_category_context_string, set_document_context, detect, detect_with_caching, _cache_result, _classify_deterministic, _is_obvious_chitchat, get_metrics, add_vietnamese_patterns, _classify_by_semantic, _classify_with_free_llm, _classify_with_groq, _build_classification_prompt, _parse_llm_response)
+  - `IntentDetector` (methods: __init__, set_category_context, set_category_context_string, set_document_context, _ensure_router, detect, detect_with_caching, _cache_result, _classify_deterministic, _is_obvious_chitchat, get_metrics, add_vietnamese_patterns, _classify_by_semantic, _classify_with_free_llm, _classify_with_groq, _build_classification_prompt, _parse_llm_response)
 - **Top-level functions:**
   - `get_intent_detector`
 
 ### server/app/services/conversation/memory_cache.py
 - **Classes:**
-  - `MemoryCacheManager` (methods: __init__, _hash_query, get_memory, set_memory, get_memori, set_memori, invalidate_conversation, get_stats)
+  - `MemoryCacheManager` (methods: __init__, _hash_query, get_memory, set_memory, get_memori, set_memori, get_context_bundle, set_context_bundle, invalidate_conversation, get_stats)
 
 ### server/app/services/conversation/memory_service.py
 - **Classes:**
@@ -852,9 +1027,9 @@
 
 ### server/app/services/conversation/parallel_executor.py
 - **Classes:**
-  - `ParallelMemoryExecutor` (methods: __init__, execute_memory_recall, _get_memory_context, _get_memori_context, _get_graph_context)
+  - `ParallelMemoryExecutor` (methods: __init__, execute_memory_recall, _cancel_and_drain, _get_memory_context, _get_memori_context, _get_graph_context)
 - **Top-level functions:**
-  - `_import_module` (offloads heavy optional imports so recall timeout cannot block the event loop)
+  - `_import_module`
 
 ### server/app/services/conversation/rolling_summary_service.py
 - **Classes:**
@@ -890,7 +1065,7 @@
 ### server/app/services/core/embedding_service.py
 - **Classes:**
   - `EmbeddingModelInfo` (methods: __init__)
-  - `EmbeddingService` (methods: __init__, _resolve_model_name, _check_sentence_transformers_available, _infer_native_dimension, _build_default_model_info, ensure_model_loaded, _compute_cache_key, get_model_info, register_model, embed_text, embed_text_simple, embed_batch, embed_batch_simple, _normalize_embedding_dim, _get_st_model, _embed_with_st, _embed_batch_with_st, _embed_with_openai, _embed_batch_with_openai, delete_document_vectors, clear_cache, cache_size, default_model_info)
+  - `EmbeddingService` (methods: __init__, _resolve_model_name, _check_sentence_transformers_available, _infer_native_dimension, _build_default_model_info, ensure_model_loaded, get_tokenizer_functions, get_max_input_tokens, _compute_cache_key, get_model_info, register_model, embed_text, embed_text_simple, embed_batch, embed_batch_simple, _normalize_embedding_dim, _get_st_model, _embed_with_st, _embed_batch_with_st, _embed_with_openai, _embed_batch_with_openai, delete_document_vectors, clear_cache, cache_size, default_model_info)
 - **Top-level functions:**
   - `get_embedding_service`, `init_embedding_service`
 
@@ -909,9 +1084,13 @@
 - **Top-level functions:**
   - `graph_workspace_namespace`, `initialize_raganything`, `initialize_patterns`, `initialize_orchestration`
 
+### server/app/services/core/rag/response_validation.py
+- **Top-level functions:**
+  - `is_provider_control_error`, `validate_internal_llm_answer`, `purge_invalid_lightrag_cache`
+
 ### server/app/services/core/rag/service.py
 - **Classes:**
-  - `RAGService` (methods: __new__, __init__, get_instance, shutdown, _ensure_valid_session, _initialize, _ensure_legacy_initialized, query, query_stream, graph_query, graph_query_data, warm_workspace_graph, _finalize_pipeline, _get_workspace_graph_pipeline, _generate_answer_with_fallback, query_with_corrective_rag, query_with_self_rag, query_with_adaptive_rag, query_with_corag, query_with_coral)
+  - `RAGService` (methods: __new__, __init__, get_instance, _ensure_valid_session, _initialize, _ensure_legacy_initialized, query, query_stream, graph_query, graph_query_data, warm_workspace_graph, _finalize_pipeline, _get_workspace_graph_pipeline, shutdown, _generate_answer_with_fallback, query_with_corrective_rag, query_with_self_rag, query_with_adaptive_rag, query_with_corag, query_with_coral)
 - **Runtime contract:** core embedding/Graph dependencies initialize eagerly; the
   legacy RAGAnything/pattern facade initializes only when an explicit legacy API
   calls it. Chat evidence-first generation does not pay this initialization cost.
@@ -947,6 +1126,8 @@
 - **Classes:**
   - `RetrievalResult`
   - `RetrieverService` (methods: __init__, search, _search_with_pgvector, _search_basic, get_chunk_by_id)
+- **Top-level functions:**
+  - `resolve_chunk_provenance`
 
 ### server/app/services/core/service_registry.py
 - **Classes:**
@@ -968,14 +1149,25 @@
   - `ChunkingStrategy`
   - `ChunkMetadata`
   - `TextChunk`
-  - `ChunkingService` (methods: __init__, _estimate_tokens, _tokenize, _detokenize, _compute_hash, _extract_section_title, _normalize_chunk, chunk_content_list, chunk_text, chunk_by_paragraphs, _clean_text, _find_page_range, chunk_semantic, _split_sentences, _find_semantic_boundaries, _cosine_similarity, _create_chunks_from_boundaries, chunk_by_sentences, chunk_adaptive)
+  - `ChunkingService` (methods: __init__, _estimate_tokens, _tokenize, _detokenize, _compute_hash, _extract_section_title, _normalize_chunk, _split_table, _split_code, _merge_provenance_lists, _block_provenance, _page_range_from_provenance, _coalesce_content_blocks, _deduplicate_chunks, chunk_content_list, chunk_text, chunk_by_paragraphs, _clean_text, _find_page_range, chunk_semantic, _split_sentences, _find_semantic_boundaries, _cosine_similarity, _create_chunks_from_boundaries, chunk_by_sentences, chunk_adaptive)
+
+### server/app/services/documents/document_cleaner.py
+- **Classes:**
+  - `DocumentCleaner` (methods: clean_blocks, clean_text, measure_quality, is_noise, is_parser_artifact, media_segments, _text_key_for_type, _canonical_text, _canonical_margin, _provenance_entry, _combined_provenance, _merge_provenance, _find_repeated_margins, _repair_mojibake, _should_dehyphenate, _should_join_wrapped_line, _page_quality)
+- **Top-level functions:**
+  - `parse_timestamp_seconds`
+- **Runtime contract:** shared non-generative cleanup preserves document structure while removing encoding, repeated margin and OCR noise before chunking.
 
 ### server/app/services/documents/document_service.py
 - **Classes:**
   - `DocumentServiceError`
   - `DocumentNotFoundError`
   - `InvalidFileError`
-  - `DocumentService` (methods: __init__, upload, create_presigned_upload, confirm_presigned_upload, upload_from_url, _dispatch_ocr, get, list, update_tags, delete, archive, restore, reindex, get_versions, get_chunks, get_all_tags)
+  - `DocumentService` (methods: __init__, upload, create_presigned_upload, confirm_presigned_upload, upload_from_url, _dispatch_ocr, get, list, delete, archive, restore, reindex, retry_enrichment, get_versions, get_chunks)
+
+### server/app/services/documents/media_transcription.py
+- **Top-level functions:**
+  - `_env_int`, `_env_float`, `faster_whisper_options`, `transcription_metrics`
 
 ### server/app/services/documents/source_extraction_service.py
 - **Classes:**
@@ -1031,13 +1223,13 @@
   - `CloudCodeModel`
   - `ModelQuota` (methods: is_available, from_dict)
   - `GoogleToken` (methods: is_expired, to_dict, from_dict)
-  - `CloudCodeAccount` (methods: is_available, get_model_quota, has_quota_for_model, get_best_available_model, update_quota_after_use)
+  - `CloudCodeAccount` (methods: is_available, get_model_quota, has_quota_for_model, get_best_available_model, update_quota_after_use, daily_requests, weekly_requests, avg_latency_ms, record_request)
   - `CloudCodeResponse`
   - `GoogleOAuth` (methods: get_auth_url, exchange_code, refresh_token, get_user_info)
   - `CloudCodeClient` (methods: __init__, _get_client, close, fetch_project_id, fetch_quota, generate_content, _convert_messages_to_gemini, _extract_content, _handle_stream_response)
-  - `CloudCodeProviderManager` (methods: __init__, add_account_from_oauth, add_account_from_google_token, add_account_from_refresh_token, remove_account, list_accounts, load_accounts, load_antigravity_accounts_from_dir, _load_accounts_from_dir, _load_antigravity_accounts, _parse_antigravity_account, _parse_local_account, _save_account, _ensure_fresh_token, _accounts_for_request, _get_best_account_for_model, _get_best_account_any_model, _get_best_account, _detect_request_type, resolve_model, generate, stream_generate, close, refresh_account_quota, refresh_all_quotas, get_statistics, get_available_models, generate_image)
+  - `CloudCodeProviderManager` (methods: __init__, add_account_from_oauth, add_account_from_google_token, add_account_from_refresh_token, remove_account, list_accounts, _refresh_local_accounts_from_disk, _delete_account_files, _merge_duplicate_account, load_accounts, load_antigravity_accounts_from_dir, _load_accounts_from_dir, _load_antigravity_accounts, _parse_antigravity_account, _parse_local_account, _parse_optional_datetime, _save_account, _serialize_account, _merge_and_write_account_json, _sync_account_usage, _record_account_json, _record_account_request, _is_subscription_error, _mark_account_unavailable, _ensure_fresh_token, _accounts_for_request, _get_best_account_for_model, _get_best_account_any_model, _get_best_account, _detect_request_type, resolve_model, generate, stream_generate, close, refresh_account_quota, refresh_all_quotas, get_statistics, get_available_models, generate_image)
 - **Top-level functions:**
-  - `_build_generation_config`, `get_cloudcode_manager`, `init_cloudcode_manager`
+  - `_account_file_lock`, `_encrypt_credential`, `_decrypt_credential`, `_build_generation_config`, `get_cloudcode_manager`, `init_cloudcode_manager`
 
 ### server/app/services/infrastructure/ai_providers/config_loader.py
 - **Classes:**
@@ -1058,6 +1250,12 @@
 ### server/app/services/infrastructure/ai_providers/manager.py
 - **Classes:**
   - `AIProviderManager` (methods: __init__, _load_providers, _create_provider, _get_default_base_url, _get_default_model, _get_default_vision_model, _get_provider_for_request, enhance_text, get_specific_provider, generate_completion, stream_chat_completion, _create_enhancement_prompt, _create_vision_prompt, _detect_improvements, _get_available_providers, _mark_provider_quota_exceeded, _mark_provider_rate_limited, _mark_provider_error, _periodic_health_check, get_provider_status, get_active_provider, close)
+- **Top-level functions:**
+  - `get_ai_provider_manager`
+
+### server/app/services/infrastructure/ai_providers/user_scope.py
+- **Top-level functions:**
+  - `visible_cloudcode_accounts`, `user_ai_provider_scope`
 
 ### server/app/services/infrastructure/config_loader.py
 - **Classes:**
@@ -1139,7 +1337,7 @@
 
 ### server/app/services/memori/auto_cognify_service.py
 - **Classes:**
-  - `AutoCognifyService` (methods: __init__, _get_memori_manager, _get_ai_provider, cognify_message, _extract_facts, _extract_facts_with_llm, _extract_facts_rule_based, _score_facts_importance, cognify_conversation)
+  - `AutoCognifyService` (methods: __init__, _get_ai_provider, cognify_message, _extract_facts, _extract_facts_with_llm, _extract_facts_rule_based, _score_facts_importance, cognify_conversation)
 
 ### server/app/services/memori/entity_resolver_service.py
 - **Classes:**
@@ -1160,7 +1358,7 @@
 
 ### server/app/services/memori/manager_service.py
 - **Classes:**
-  - `MemoriManager` (methods: __init__, get_or_create_entity, add_facts, update_fact_importance, add_semantic_triples, get_knowledge_graph, _has_explicit_negative_preference, _sanitize_extracted_triples, _extract_triples_from_facts, get_or_create_session, _get_or_create_process, extract_facts_from_messages, add_preference, get_preferences, update_preference, delete_preference, add_attribute, get_attributes, update_attribute, delete_attribute, recall_for_query, format_recalled_facts, cleanup_old_facts)
+  - `MemoriManager` (methods: __init__, get_or_create_entity, add_facts, update_fact_importance, remove_graph_evidence_for_fact, add_semantic_triples, get_knowledge_graph, _has_explicit_negative_preference, _sanitize_extracted_triples, _extract_triples_from_facts, get_or_create_session, _get_or_create_process, extract_facts_from_messages, add_preference, get_preferences, update_preference, delete_preference, add_attribute, get_attributes, update_attribute, delete_attribute, recall_for_query, format_recalled_facts, cleanup_old_facts)
 
 ### server/app/services/memori/memify_service.py
 - **Classes:**
@@ -1180,7 +1378,13 @@
   - `MemoriEmbeddings`
   - `MemoriConfig` (methods: reset_cache, is_test_mode, from_conversation)
 - **Top-level functions:**
-  - `normalize_predicate`, `validate_predicate`, `get_allowed_predicates`, `suggest_predicate`
+  - `detect_text_language`, `normalize_predicate`, `validate_predicate`, `get_allowed_predicates`, `suggest_predicate`
+
+### server/app/services/memori/pending_fact_service.py
+- **Classes:**
+  - `PendingFactNotFoundError`
+  - `ApprovedPendingFact`
+  - `PendingFactService` (methods: __init__, normalize_content, content_hash, estimate_importance, create_candidates, list_candidates, approve, reject, _get_candidate)
 
 ### server/app/services/memori/recall_service.py
 - Unable to parse: SyntaxError
@@ -1203,7 +1407,8 @@
   - `TripleValidator` (methods: __init__, is_literal_attribute, validate_with_llm_critic, apply_decisions, filter_invalid_triples, deduplicate_triples, process_triples)
 
 ### server/app/services/quality/__init__.py
-- No top-level classes or functions.
+- **Top-level functions:**
+  - `__getattr__`
 
 ### server/app/services/quality/confidence_scorer.py
 - **Classes:**
@@ -1281,9 +1486,6 @@
   - `RagasSample`
   - `RagasResult` (methods: to_dict)
   - `RagasEvaluator` (methods: __init__, _check_ragas_available, evaluate_single, evaluate_batch, _ragas_evaluation, _fallback_evaluation, get_summary_report)
-- **Runtime contract:** uses RAGAS `metrics.collections` with adapters for the
-  application provider router and cached embedding service; legacy
-  `ragas.evaluate`/`ragas.metrics` imports are not used.
 
 ### server/app/services/quality/result_validator.py
 - **Classes:**
@@ -1353,11 +1555,8 @@
 - **Classes:**
   - `EvidencePatternProcessor` (methods: __init__, process_query)
   - `EvidenceFirstRAGOrchestrator` (methods: __init__, build_plan, execute)
-- **Behavior:**
-  - Builds an immutable RAG execution plan before retrieval.
-  - Runs the selected Multi-RAG patterns over one shared `EvidenceBundle`.
-  - Does not retrieve, call an LLM, or build a user-facing answer inside a pattern.
-  - Preserves the legacy orchestration path behind `RAG_ORCHESTRATION_MODE=legacy`.
+- **Top-level functions:**
+  - `_tokens`
 
 ### server/app/services/rag_patterns/orchestration/orchestrator.py
 - **Classes:**
@@ -1608,10 +1807,15 @@
 
 ### server/app/services/rag_patterns/pipeline/utils.py
 - **Top-level functions:**
-  - `separate_content`, `insert_text_content`, `insert_text_content_with_multimodal_content`, `get_processor_for_type`, `get_processor_supports`, `encode_image_to_base64`, `validate_image_file`, `get_image_mime_type`, `compute_mdhash_id`, `compute_file_hash`, `get_file_extension`, `get_file_basename`, `ensure_directory`, `is_supported_document`, `truncate_text`, `clean_text`, `count_tokens_approximate`, `format_table_body`
+  - `_collect_item_text`, `separate_content`, `insert_text_content`, `insert_text_content_with_multimodal_content`, `get_processor_for_type`, `get_processor_supports`, `encode_image_to_base64`, `validate_image_file`, `get_image_mime_type`, `compute_mdhash_id`, `compute_file_hash`, `get_file_extension`, `get_file_basename`, `ensure_directory`, `is_supported_document`, `truncate_text`, `clean_text`, `count_tokens_approximate`, `format_table_body`
 
 ### server/app/services/search/__init__.py
 - No top-level classes or functions.
+
+### server/app/services/search/graph_evidence_service.py
+- **Classes:**
+  - `GraphEvidenceResolver` (methods: resolve, _extract_document_id, _best_chunk_match, _content_similarity)
+- **Purpose:** enforces workspace/document scope and converts structured LightRAG graph evidence into real, persistable chunk citations.
 
 ### server/app/services/search/hybrid_retriever_service.py
 - **Classes:**
@@ -1620,13 +1824,7 @@
   - `BM25Result`
   - `BM25Index` (methods: __init__, _get_tokenizer, tokenize, search, _get_chunks)
   - `HybridResult`
-  - `HybridRetriever` (methods: __init__, _init_query_expander, retrieve, _track_background_graph_task, drain_background_graph_tasks, _consume_background_graph_result, retrieve_intersection, _rerank_results, _graph_search, _vector_search, _bm25_search, _reciprocal_rank_fusion, to_retrieval_results)
-
-### server/app/services/search/graph_evidence_service.py
-- **Classes:**
-  - `GraphEvidenceResolver` (methods: resolve, _extract_document_id, _best_chunk_match, _content_similarity)
-- **Purpose:**
-  - Enforces workspace/document/tag scope and converts structured LightRAG graph evidence into real, persistable chunk citations.
+  - `HybridRetriever` (methods: __init__, _init_query_expander, retrieve, _consume_background_graph_result, _track_background_graph_task, drain_background_graph_tasks, retrieve_intersection, _rerank_results, _graph_search, _vector_search, _bm25_search, _reciprocal_rank_fusion, to_retrieval_results)
 
 ### server/app/services/search/query_rewriter_service.py
 - **Classes:**
@@ -1688,13 +1886,9 @@
 
 ### server/app/services/tools/function_calling_service.py
 - **Classes:**
-  - `FunctionCallingService` (methods: __init__, _select_tool_call, should_use_function_calling, process_question)
+  - `FunctionCallingService` (methods: __init__, _validated_call, _select_tool_calls, _select_tool_call, should_use_function_calling, process_question)
 - **Top-level functions:**
-  - `_llm_confirm_tool_use`, `_workspace_allows_tools`
-
-### server/app/services/tools/study_tool_routes.py
-- **Top-level functions:**
-  - `match_study_artifact_request`, `is_study_artifact_request`
+  - `_workspace_allows_tools`
 
 ### server/app/services/tools/function_registry.py
 - **Classes:**
@@ -1706,6 +1900,14 @@
   - `FunctionRegistry` (methods: __init__, register, register_decorator, unregister, get_function, list_functions, get_schemas_for_provider, execute, execute_sequential, _add_to_history, get_call_history, clear_history)
 - **Top-level functions:**
   - `get_function_registry`, `register_builtin_functions`, `_builtin_calculate`, `_builtin_get_current_time`, `_builtin_format_text`
+
+### server/app/services/tools/study_tool_routes.py
+- **Top-level functions:**
+  - `normalize_tool_text`, `tool_request_language`, `_is_negated_or_explanatory`, `match_study_artifact_requests`, `match_study_artifact_request`, `is_study_artifact_request`
+
+### server/app/services/tools/tool_presentation.py
+- **Top-level functions:**
+  - `study_title`, `_safe_text`, `_number`, `_file_type_label`, `_size_label`, `format_tool_batch_answer`, `format_tool_answer`
 
 ### server/app/services/tools/tools_service_v2.py
 - **Classes:**
@@ -1723,9 +1925,9 @@
   - `CreateQuizInput`
   - `CreateFlashcardsInput`
   - `CreateStudyArtifactInput`
-  - `ToolsServiceV2` (methods: __init__, _get_models, _count_chunks_for_document, _document_to_info, _find_document, count_documents, list_documents, search_documents, get_document_info, get_recent_documents, get_document_stats, get_document_chunks, search_document_content, create_quiz, create_flashcards, create_study_artifact)
+  - `ToolsServiceV2` (methods: __init__, _get_models, _count_chunks_for_document, _document_to_info, _find_document, count_documents, _document_query, list_document_records, list_documents, search_documents, get_document_info, get_recent_documents, get_document_stats, get_storage_usage, get_chat_statistics, get_most_cited_documents, _chunk_citation, get_document_chunks, search_document_content, create_quiz, create_flashcards, create_study_artifact)
 - **Top-level functions:**
-  - `get_tools_definitions`, `format_tool_answer`, `execute_tool`
+  - `normalize_document_search_text`, `_normalized_sql_text`, `_search_terms`, `get_tools_definitions`, `execute_tool`
 
 ### server/app/storage/__init__.py
 - No top-level classes or functions.
@@ -1747,10 +1949,6 @@
 - **Classes:**
   - `RAGLogger` (methods: log_query, log_feedback)
 
-### server/app/utils/time.py
-- **Top-level functions:**
-  - `utc_now`
-
 ### server/app/utils/text.py
 - **Classes:**
   - `QueryExpansion`
@@ -1758,6 +1956,10 @@
   - `EnhancedTextProcessor` (methods: __init__, spell_check, preserve_technical_terms, expand_query, process_query)
 - **Top-level functions:**
   - `clean_text`, `preserve_layout_text`, `text_to_markdown`, `extract_metadata_from_text`, `format_confidence_score`, `split_text_by_pages`, `sanitize_filename`, `create_text_summary`
+
+### server/app/utils/time.py
+- **Top-level functions:**
+  - `utc_now`
 
 ### server/app/utils/validation.py
 - **Classes:**
@@ -1768,11 +1970,30 @@
 - **Top-level functions:**
   - `get_file_extension`, `validate_file_type`, `validate_file_size`, `detect_mime_type`, `get_document_type`, `validate_file`, `detect_sql_injection`, `detect_prompt_injection`, `detect_and_mask_pii`, `validate_text_input`
 
-### server/scripts/backfill_workspace_graph.py
-- **Purpose:**
-  - Dry-run or enqueue idempotent workspace-scoped Graph RAG enrichment for existing latest document versions.
+### server/evaluation/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/metrics.py
 - **Top-level functions:**
-  - `_sync_database_url`, `enqueue_backfill`, `main`
+  - `_tokens`, `exact_match`, `token_f1`, `_source_matches`, `_locator_matches`, `_maximum_locator_matches`, `citation_scores`, `_percentile`, `aggregate_metrics`
+
+### server/evaluation/runner.py
+- **Top-level functions:**
+  - `_is_refusal`, `_cited_source_numbers`, `_select_numbered_citations`, `_sha256`, `_git_commit`, `_load_cases`, `_validated_cases`, `_citation`, `_set_provider_scope`, `_generate_baseline`, `_run_agentic`, `run`, `parse_args`
+- **Purpose:** runs B0-B3, P0 and P1 on the same locked JSONL split and writes predictions, metrics and reproducibility provenance.
+
+### server/evaluation/schema.py
+- **Classes:**
+  - `GoldEvidenceLocator`
+  - `BenchmarkCase` (methods: validate_answerability)
+  - `PredictionCitation`
+  - `BenchmarkPrediction`
+  - `EvaluationRunProvenance`
+  - `EvaluationMetrics`
+
+### server/scripts/admin/backfill_document_checksums.py
+- **Top-level functions:**
+  - `backfill`, `main`
 
 ### server/scripts/admin/check_docs.py
 - **Top-level functions:**
@@ -1785,6 +2006,11 @@
 ### server/scripts/admin/requeue_stuck.py
 - **Top-level functions:**
   - `requeue_stuck_documents`
+
+### server/scripts/backfill_workspace_graph.py
+- **Top-level functions:**
+  - `_sync_database_url`, `enqueue_backfill`, `main`
+- **Purpose:** dry-run or enqueue idempotent workspace-scoped Graph RAG enrichment for existing latest document versions.
 
 ### server/scripts/cloudcode/add_cloudcode_account.py
 - **Top-level functions:**
@@ -1856,13 +2082,48 @@
 ### server/start_server.py
 - No top-level classes or functions.
 
+### server/tests/agentic/__init__.py
+- No top-level classes or functions.
+
+### server/tests/agentic/test_agent_runs_api.py
+- **Top-level functions:**
+  - `_provenance`, `test_agent_run_trace_api_enforces_acl_and_event_cursor`
+
+### server/tests/agentic/test_chat_citation_metadata.py
+- **Top-level functions:**
+  - `test_agent_citations_without_chunks_survive_message_reload`, `test_relational_citation_position_wins_over_metadata_fallback`
+
+### server/tests/agentic/test_contracts_router_budget.py
+- **Top-level functions:**
+  - `test_router_preserves_chat_mode_policy_and_routes_complex_goals`, `test_budget_hard_limits_are_enforced`, `test_budget_tracker_exposes_remaining_global_deadline`, `test_budget_tracker_caps_each_generation_by_remaining_output_tokens`, `test_tool_registry_reuses_result_for_same_idempotency_key`, `test_verification_contract_rejects_incomplete_action_payloads`
+
+### server/tests/agentic/test_evaluation_metrics.py
+- **Top-level functions:**
+  - `test_answer_and_citation_metrics_are_deterministic`, `test_citation_metric_distinguishes_bbox_and_modality`, `test_citation_metric_allows_prediction_to_have_more_locator_detail_than_gold`, `test_refusal_detection_is_consistent_for_vietnamese_and_english`, `test_baseline_citations_only_publish_sources_referenced_by_answer`, `test_unanswerable_cases_do_not_inflate_answer_or_citation_metrics`, `test_benchmark_validation_rejects_duplicate_case_ids`, `test_benchmark_validation_rejects_mixed_dataset_versions`
+
+### server/tests/agentic/test_evidence_and_critic.py
+- **Top-level functions:**
+  - `_evidence`, `test_evidence_merge_deduplicates_chunk_and_keeps_provenance`, `test_critic_downgrades_supported_claim_without_evidence`, `test_critic_rejects_out_of_range_evidence_index`, `test_critic_rejects_supported_claim_without_claim_text`, `test_agent_context_cannot_be_supplied_by_tool_input`, `test_only_evidence_explicitly_cited_by_the_answer_is_published`, `test_retrieval_adapter_preserves_typed_multimodal_locators`
+
+### server/tests/agentic/test_persistence.py
+- **Top-level functions:**
+  - `_provenance`, `test_run_outbox_checkpoint_and_lease_are_persistent`
+
+### server/tests/agentic/test_workflow_integration.py
+- **Classes:**
+  - `_FakeProvider` (methods: __init__, generate_completion)
+  - `_RevisionProvider` (methods: __init__, generate_completion)
+  - `_FailingProvider` (methods: generate_completion)
+- **Top-level functions:**
+  - `_register_fake_retrieval`, `test_p0_p1_workflow_persists_ordered_trace`, `test_p1_revision_is_reverified_before_release`, `test_step_budget_is_checked_before_persisting_the_next_step`, `test_runtime_failure_closes_the_active_step`
+
 ### server/tests/chat_flow_contract.py
 - **Top-level functions:**
-  - `read`, `between`, `test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint`, `test_backend_direct_endpoint_removed_from_chat_api_and_schema`, `test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id`, `test_cache_key_is_privacy_safe_and_mode_scoped`, `test_cache_hit_runs_output_safety_before_metadata`, `test_synthetic_graph_citation_ids_are_not_persisted_to_db`, `test_request_and_runtime_message_metadata_fields_are_persisted`, `test_empty_document_filter_only_blocks_rag_only`, `test_rag_only_safe_chitchat_does_not_fall_through_to_retrieval`, `test_llm_only_skips_function_calling_and_uses_only_history_summary_context`, `test_function_registry_is_not_used_inside_chat_pipeline`, `test_image_generation_policy_blocks_normal_mode_and_rag_only`, `test_image_generation_mode_must_bypass_tool_layer_before_generation`, `test_rag_pipeline_contains_required_backbone_steps`, `test_rag_citations_use_one_persisted_display_order_end_to_end`, `test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only`
+  - `read`, `between`, `test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint`, `test_backend_direct_endpoint_removed_from_chat_api_and_schema`, `test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id`, `test_cache_key_is_privacy_safe_and_mode_scoped`, `test_cache_hit_runs_output_safety_before_metadata`, `test_synthetic_graph_citation_ids_are_not_persisted_to_db`, `test_request_and_runtime_message_metadata_fields_are_persisted`, `test_empty_document_filter_only_blocks_rag_only`, `test_rag_only_safe_chitchat_does_not_fall_through_to_retrieval`, `test_llm_only_skips_function_calling_and_uses_only_history_summary_context`, `test_function_registry_is_not_used_inside_chat_pipeline`, `test_image_generation_policy_blocks_normal_mode_and_rag_only`, `test_image_generation_mode_must_bypass_tool_layer_before_generation`, `test_rag_pipeline_contains_required_backbone_steps`, `test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls`, `test_rag_citations_use_one_persisted_display_order_end_to_end`, `test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only`
 
 ### server/tests/conftest.py
 - **Top-level functions:**
-  - `db_session`, `redis_client`, `workspace_id`, `user_id`, `conversation_id`, `conversation_with_messages`
+  - `cleanup_async_singletons`, `db_session`, `redis_client`, `workspace_id`, `user_id`, `conversation_id`, `conversation_with_messages`
 
 ### server/tests/study_artifact_render_contract.py
 - **Top-level functions:**
@@ -1882,19 +2143,19 @@
 
 ### server/tests/test_04_function.py
 - **Top-level functions:**
-  - `test_function_calling_detection`, `test_function_calling_normal_query_skip`, `test_function_registry_builtin`, `test_function_registry_calculate`, `test_function_registry_time`, `test_study_artifact_router_covers_chat_commands`, `test_study_tool_inherits_chat_sources_model_and_trace`, `test_study_tool_answer_is_natural_and_links_to_shared_viewer`, `test_workspace_tool_policy_does_not_query_missing_settings_column`, `test_function_calling_recovers_failed_database_transaction`
+  - `test_function_calling_detection`, `test_function_calling_normal_query_skip`, `test_function_registry_builtin`, `test_function_registry_calculate`, `test_function_registry_time`, `test_study_artifact_router_covers_chat_commands`, `test_document_count_router_uses_active_workspace_scope`, `test_document_tools_group_current_ready_states`, `test_document_count_answer_hides_internal_workspace_id`, `test_study_tool_inherits_chat_sources_model_and_trace`, `test_study_tool_answer_is_natural_and_links_to_shared_viewer`, `test_workspace_tool_policy_uses_explicit_boolean_setting`, `test_function_calling_recovers_failed_database_transaction`
 
 ### server/tests/test_05_memory.py
 - **Top-level functions:**
-  - `test_memory_cache_set_get`, `test_memory_cache_memori`, `test_parallel_memory_executor`, `test_context_budget_allocation`, `test_latency_budget_allocation`, `test_retry_handler`
+  - `test_memory_cache_set_get`, `test_memory_cache_memori`, `test_memory_cache_keeps_complete_context_bundle`, `test_parallel_memory_executor`, `test_parallel_memory_timeout_drains_cancelled_tasks`, `test_context_budget_allocation`, `test_latency_budget_allocation`, `test_retry_handler`
 
 ### server/tests/test_05d_orchestration.py
 - **Top-level functions:**
-  - `test_query_analyzer_simple`, `test_query_analyzer_complex`, `test_smart_router_routing`, `test_pattern_registry`
+  - `test_query_analyzer_simple`, `test_query_analyzer_complex`, `test_smart_router_routing`, `test_pattern_registry`, `test_independent_query_does_not_use_conversation_pattern`, `test_follow_up_query_uses_conversation_pattern`, `test_follow_up_retrieval_query_contains_prior_grounded_context`, `test_evidence_first_patterns_reuse_one_retrieval_without_llm_generation`, `test_all_nine_patterns_follow_evidence_only_contract`
 
 ### server/tests/test_06_rag_stream.py
 - **Top-level functions:**
-  - `test_rag_service_init`, `test_rag_query_stream`, `test_prompt_builder_vietnamese`, `test_prompt_builder_no_memory`, `test_reranker_service`
+  - `test_rag_service_init`, `test_rag_query_stream`, `test_prompt_builder_vietnamese`, `test_prompt_builder_no_memory`, `test_prompt_builder_hybrid_can_supplement_missing_document_evidence`, `test_reranker_service`
 
 ### server/tests/test_07_quality.py
 - **Top-level functions:**
@@ -1904,25 +2165,71 @@
 - **Classes:**
   - `DummyLLMService` (methods: generate)
 - **Top-level functions:**
-  - `test_auto_cognify_service`, `test_augmentation_pipeline`, `test_fact_extractor`, `test_memori_manager_recall`
+  - `test_memory_language_detection_handles_accented_and_plain_vietnamese`, `test_memory_graph_fallback_predicates_are_localized`, `test_auto_cognify_service`, `test_augmentation_pipeline`, `test_fact_extractor`, `test_memori_manager_recall`, `test_conversation_fact_requires_approval`, `test_reject_conversation_fact_removes_candidate`, `test_fact_graph_evidence_keeps_shared_edge_until_last_fact_is_removed`, `test_knowledge_graph_hides_unlinked_legacy_edges_but_keeps_direct_edges`, `test_complementary_multi_value_edges_skip_llm_contradiction_check`, `test_graph_invalidation_is_scoped_to_one_entity`
 
 ### server/tests/test_09_monitoring.py
 - **Top-level functions:**
   - `test_pattern_monitor_record`, `test_pattern_monitor_multiple_records`, `test_latency_budget_exceeded`, `test_latency_budget_within`
 
+### server/tests/test_admin_avatar_service.py
+- **Classes:**
+  - `FakeObjectStore` (methods: __init__, upload, download, delete)
+- **Top-level functions:**
+  - `test_avatar_validation_accepts_supported_image_signatures`, `test_avatar_validation_rejects_spoofed_content_type`, `test_avatar_validation_rejects_oversized_file`, `test_avatar_service_uses_one_deterministic_object_per_user`
+
+### server/tests/test_admin_workspace_service.py
+- **Top-level functions:**
+  - `_create_user`, `test_admin_workspace_service_creates_and_lists_workspace`, `test_admin_workspace_service_transfers_owner_and_updates_membership`, `test_admin_workspace_service_does_not_remove_owner`, `test_admin_workspace_service_rejects_inactive_owner`, `test_workspace_member_can_leave_after_owner_transfer`, `test_workspace_owner_must_transfer_before_leaving`, `test_workspace_name_rejects_whitespace_only`
+
+### server/tests/test_audit_2026_09_14_contracts.py
+- **Top-level functions:**
+  - `_read`, `test_model_catalog_excludes_retired_models_and_checks_provider_catalog`, `test_chat_and_study_recall_use_separate_memory_types`, `test_graph_search_uses_real_models_and_scoped_fields`, `test_empty_category_filter_is_rejected_before_chat_is_created`, `test_complex_text_formats_use_extracted_document_content`, `test_study_media_export_uses_a_background_job_with_status`, `test_transform_categories_and_user_role_confirmation_are_wired`, `test_document_tags_are_retired_without_losing_source_scope`
+
+### server/tests/test_bulk_delete_contracts.py
+- **Top-level functions:**
+  - `_post_paths`, `test_bulk_delete_routes_are_registered_before_dynamic_fact_route`, `test_bulk_delete_contract_requires_one_to_one_hundred_items`, `test_conversation_bulk_delete_uses_one_transaction_and_one_timestamp`, `test_memory_bulk_delete_removes_graph_evidence_and_commits_once`, `test_study_bulk_delete_handles_mixed_results_in_one_commit`
+
 ### server/tests/test_chat_modes_matrix.py
 - **Top-level functions:**
-  - `test_llm_only_skips_tool_layer`, `test_rag_only_blocks_image_generation`, `test_cache_key_does_not_contain_raw_query`, `test_cache_hit_runs_safety_check`
+  - `test_llm_only_skips_tool_layer`, `test_rag_only_blocks_image_generation`, `test_cache_key_does_not_contain_raw_query`, `test_cache_hit_runs_safety_check`, `test_rag_only_rejects_synthetic_graph_source`
+
+### server/tests/test_cloudcode_usage_tracking.py
+- **Top-level functions:**
+  - `_token`, `test_cloudcode_account_tracks_daily_weekly_and_failure_counts`, `test_cloudcode_usage_survives_account_reload`, `test_duplicate_google_accounts_are_exposed_as_one_identity`, `test_cloudcode_usage_updates_do_not_get_lost_between_managers`, `test_cloudcode_token_update_preserves_usage_from_another_manager`, `test_cloudcode_model_quota_patch_preserves_other_process_updates`, `test_inflight_cloudcode_usage_does_not_recreate_deleted_account`
+
+### server/tests/test_document_preprocessing.py
+- **Top-level functions:**
+  - `test_every_allowed_upload_extension_has_an_extraction_route`, `test_direct_text_formats_preserve_visible_unicode`, `test_odt_direct_extraction_preserves_vietnamese`, `test_csv_is_normalized_as_a_table_without_breaking_quoted_cells`, `test_office_embedded_images_use_vietnamese_ocr`, `test_office_embedded_images_are_persisted_for_enrichment`, `test_docling_bottom_left_bbox_is_normalized_to_top_left`, `test_pdf_picture_crop_uses_normalized_render_coordinates`, `test_pdf_native_image_regions_fill_docling_detection_gaps`, `test_pdf_native_composite_is_not_duplicated_when_docling_splits_figures`, `test_enrichment_materializes_object_backed_images`, `test_normalize_keeps_object_backed_pdf_image_without_caption`, `test_every_image_extension_uses_the_lightweight_ocr_path`, `test_canonical_text_blocks_do_not_enter_multimodal_enrichment`, `test_multimodal_blocks_also_expose_searchable_text_to_graph_rag`, `test_parse_method_records_the_actual_extraction_engine`, `test_persisted_parse_method_fits_database_contract`, `test_combined_docling_ocr_provenance_is_preserved`, `test_missing_user_groq_key_falls_back_without_crashing`, `test_local_whisper_reports_segment_progress`, `test_local_whisper_keeps_quiet_decoded_speech`, `test_ocr_dispatch_persists_celery_task_id`, `test_standalone_image_uses_vietnamese_aware_ocr_without_structure_mode`, `test_paddleocr_v3_mapping_result_is_converted_to_text`, `test_paddleocr_inference_error_reaches_the_tesseract_fallback`, `test_tesseract_auto_mode_reruns_vietnamese_text_with_vie_model`, `test_tesseract_vietnamese_hint_uses_one_vie_pass`, `test_tesseract_normalizes_low_contrast_scan_before_ocr`, `test_tesseract_keeps_a4_resolution_and_records_word_confidence`, `test_tesseract_recovers_missing_tail_from_overlapping_strip`, `test_scanned_pdf_pages_are_persisted_for_vision`, `test_scanner_watermark_is_removed_without_dropping_page_text`, `test_multimodal_only_content_creates_lightrag_document_status`, `test_docling_dict_pages_and_body_model_are_not_serialized_as_text`, `test_quality_gate_rejects_serialized_docling_model_output`, `test_cleaner_removes_repeated_margins_and_preserves_lists`, `test_cleaner_normalizes_unicode_controls_and_pdf_line_wraps`, `test_empty_image_placeholder_does_not_bypass_quality_gate`, `test_multimodal_caption_does_not_bypass_multi_page_coverage_gate`, `test_numeric_equation_is_not_removed_as_a_page_number`, `test_fenced_and_typed_code_preserve_indentation`, `test_normalize_prefers_layout_and_keeps_page_bbox_and_section_path`, `test_incomplete_layout_is_reconciled_with_full_page_text`, `test_reconciliation_does_not_repeat_heading_and_preserves_reading_order`, `test_normalize_media_creates_timestamped_segments`, `test_source_contracts_preserve_format_for_docx_image_and_web`, `test_quality_gate_rejects_incomplete_multi_page_extraction`, `test_chunking_preserves_provenance_and_splits_long_tables`, `test_chunking_deduplicates_identical_blocks`, `test_image_caption_is_indexed_with_asset_metadata`, `test_duplicate_content_merges_all_provenance_locations`, `test_cleaner_dedup_provenance_sets_chunk_page_range`, `test_retrieval_and_rrf_preserve_chunk_provenance`, `test_query_embedding_does_not_block_async_retrieval_loop`, `test_cleaner_dedup_keeps_page_coverage_for_quality_gate`, `test_small_adjacent_ocr_blocks_are_coalesced_within_section`
 
 ### server/tests/test_e2e_pipeline.py
 - **Top-level functions:**
-  - `test_e2e_greeting_flow`, `test_rag_only_greeting_short_circuits_without_retrieval`, `test_e2e_document_query_flow`, `test_e2e_guardrails_block`, `test_e2e_stateless_flow`, `test_e2e_cancel_stream`, `test_e2e_conversation_auto_title`
+  - `_collect_until_terminal`, `test_e2e_greeting_flow`, `test_rag_only_greeting_short_circuits_without_retrieval`, `test_e2e_document_query_flow`, `test_e2e_guardrails_block`, `test_guardrails_failure_is_fail_closed`, `test_e2e_requires_conversation`, `test_e2e_cancel_stream`, `test_e2e_conversation_auto_title`, `test_conversation_auto_title_fallback_is_not_retried`
+
+### server/tests/test_graph_processing_status.py
+- **Top-level functions:**
+  - `test_completed_workspace_graph_requires_processed_status`, `test_failed_marker_is_not_treated_as_completed`, `test_processed_text_graph_does_not_require_multimodal_completion`, `test_wrong_workspace_or_backend_is_not_completed`, `test_internal_graph_llm_uses_controlled_fallback_models`, `test_internal_graph_llm_rejects_provider_control_message`, `test_invalid_lightrag_cache_entries_are_purged`, `test_explicit_request_model_never_uses_internal_fallback`, `test_vision_wrapper_forwards_image_data_to_provider`, `test_cloudcode_detects_openai_style_image_payload`, `test_multimodal_chunks_are_committed_before_document_status`
+
+### server/tests/test_hybrid_retriever_graph.py
+- **Top-level functions:**
+  - `test_graph_search_requests_text_context_without_intermediate_answer`, `test_graph_workspace_namespace_is_stable_and_isolated`, `test_graph_evidence_similarity_prefers_source_overlap`, `test_graph_timeout_keeps_warmup_running`
+
+### server/tests/test_product_security_contracts.py
+- **Top-level functions:**
+  - `test_memory_extraction_signal_only_accepts_durable_user_facts`, `test_runtime_model_prefers_provider_selected_model`, `test_manual_enrichment_retry_reuses_active_job`, `test_readiness_checks_cache_and_durable_celery_broker`, `test_stream_context_cleanup_tolerates_generator_finalization_in_copied_context`, `test_chat_provider_stream_has_a_first_item_deadline`, `test_conversation_list_reports_total_beyond_the_first_page`, `test_failed_staged_edit_preserves_the_existing_branch`, `test_successful_staged_edit_replaces_branch_only_at_done`, `test_cloudcode_account_list_serializes_visible_accounts`, `test_background_ai_scope_sets_and_resets_user_providers`, `test_chat_requests_reject_conflicting_modes`, `test_cloudcode_sensitive_routes_require_authentication`, `test_memori_mutations_are_scoped_to_entity_and_workspace`, `test_conversation_history_returns_latest_window_in_chronological_order`, `test_provider_stream_does_not_fallback_after_partial_output`, `test_redis_rate_counter_does_not_grow_after_limit`, `test_provider_health_uses_caller_cloudcode_scope`, `test_user_api_key_store_preserves_other_users_and_encrypts_secrets`, `test_credential_key_rotation_reads_retired_key_and_reencrypts`, `test_unreadable_user_api_key_is_quarantined_instead_of_breaking_catalog`
 
 ### server/tests/test_study_quality_service.py
 - **Top-level functions:**
   - `source_chunks`, `test_quiz_contract_accepts_complete_grounded_questions`, `test_quiz_contract_rejects_invalid_options_and_duplicate_questions`, `test_evidence_map_does_not_claim_an_unrelated_chunk`, `test_five_minute_lesson_requires_renderable_scene_contract`, `test_podcast_requires_two_speakers`, `test_system_contract_cannot_be_replaced_by_custom_user_instruction`, `test_mock_exam_counts_and_repair_failures_are_system_owned`, `test_english_faq_labels_are_parsed_and_pass_the_bilingual_contract`, `test_faq_contract_rejects_an_item_with_missing_learning_fields`, `test_study_citation_map_deduplicates_sources_and_maps_units`, `test_semantic_quality_only_repairs_critical_failures`
 
-## Frontend (TypeScript/JavaScript) - 119 files
+### server/tests/test_tool_product_contracts.py
+- **Top-level functions:**
+  - `test_non_commands_do_not_call_tools`, `test_polite_creation_requests_call_tools`, `test_multiple_tasks_preserve_mention_order`, `test_valid_negative_constraint_does_not_cancel_creation`, `test_natural_content_search_routes_to_context_tool`, `test_numbered_document_list_commands_route_to_list_tool`, `test_every_document_tool_has_a_natural_chat_route`, `test_every_study_artifact_has_a_natural_chat_route`, `test_tool_language`, `test_partial_failure_reports_each_task_and_keeps_context`, `test_two_successful_study_tasks_return_one_combined_answer`, `test_metadata_failure_never_becomes_rag_noop`, `test_list_presentation_is_localized_and_reports_truncation`, `test_multiple_study_tools_render_as_one_natural_response`, `test_partial_study_batch_summarizes_success_and_failure_once`, `test_sse_metadata_serializes_database_decimals`, `test_tool_evidence_is_persisted_in_assistant_runtime_metadata`, `test_study_bound_prevents_partial_execution`, `test_tools_api_all_routes_authorize_and_execute`, `test_document_tools_search_vietnamese_without_accents_and_keep_real_citations`
+
+### server/tests/test_workspace_overview.py
+- **Top-level functions:**
+  - `test_workspace_list_returns_loaded_member_count`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
+
+## Frontend (TypeScript/JavaScript) - 122 files
 
 ### frontend/src/App.tsx
 - **Exports:** `App`, `AppOutletContext`
@@ -1938,6 +2245,9 @@
 
 ### frontend/src/components/auth/RegisterForm.tsx
 - **Exports:** `RegisterForm`
+
+### frontend/src/components/chat/AgentTracePanel.tsx
+- **Exports:** `AgentTracePanel`
 
 ### frontend/src/components/chat/CitationModal.tsx
 - **Exports:** `CitationModal`
@@ -1966,6 +2276,9 @@
 ### frontend/src/components/chat/TokenUsageDisplay.tsx
 - **Exports:** `TokenUsageDisplay`
 
+### frontend/src/components/chat/ToolEvidencePopover.tsx
+- **Exports:** `ToolEvidencePopover`
+
 ### frontend/src/components/chat/VoiceMicButton.tsx
 - **Exports:** `VoiceMicButton`
 
@@ -1987,6 +2300,9 @@
 ### frontend/src/components/layout/Sidebar.tsx
 - **Exports:** `Sidebar`
 
+### frontend/src/components/layout/WorkspaceDialogs.tsx
+- **Exports:** `CreateWorkspaceDialog`, `ManageWorkspaceDialog`
+
 ### frontend/src/components/memori/FactManagementPanel.tsx
 - **Exports:** `FactManagementPanel`
 
@@ -2003,7 +2319,10 @@
 - **Exports:** `ProgressiveSearchUI`
 
 ### frontend/src/components/study/ArtifactViewer.tsx
-- **Exports:** `ArtifactRenderPayload`, `ArtifactSection`, `ArtifactSources`, `ArtifactViewer`
+- **Exports:** `ArtifactProgress`, `ArtifactRenderPayload`, `ArtifactSection`, `ArtifactSources`, `ArtifactViewer`
+
+### frontend/src/components/study/LearningReviewPanel.tsx
+- **Exports:** `LearningReviewPanel`
 
 ### frontend/src/components/study/StudyRunStatusCard.tsx
 - **Exports:** `StudyRunStatusCard`
@@ -2171,7 +2490,7 @@
 - **Exports:** `useVoiceRecorder`
 
 ### frontend/src/lib/api.ts
-- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `Job`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `ProviderHealth`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
+- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `Job`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `ProviderHealth`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
 
 ### frontend/src/lib/auth.tsx
 - **Exports:** `AuthProvider`, `useAuth`, `useAuthStore`
@@ -2201,7 +2520,7 @@
 - **Exports:** `SpeechLanguage`, `SpeechLanguageAnalysis`, `SpeechSegment`, `analyzeSpeechLanguages`, `buildSpeechSegments`, `detectSpeechLanguage`, `loadSpeechVoices`, `selectSpeechPersona`, `selectSpeechPersonas`, `selectSpeechVoice`, `stripSpeechMarkdown`
 
 ### frontend/src/lib/queryClient.ts
-- **Exports:** `QUERY_KEYS`, `queryClient`
+- **Exports:** `QUERY_KEYS`, `WORKSPACE_DATA_CHANGED_EVENT`, `invalidateToolSideEffects`, `queryClient`
 
 ### frontend/src/lib/utils.ts
 - **Exports:** `cn`
@@ -2251,9 +2570,6 @@
 ### frontend/src/routes/Users.tsx
 - **Exports:** `Users`
 
-### frontend/src/routes/Workspaces.tsx
-- **Exports:** `Workspaces`
-
 ### frontend/src/stores/bubbleStore.ts
 - **Exports:** `BubbleMode`, `useBubbleStore`
 
@@ -2267,10 +2583,10 @@
 - **Exports:** `ALLOWED_EXTENSIONS`, `ALLOWED_TYPES`, `BatchJob`, `BoundingBox`, `ConvertOptions`, `DocumentIntelligence`, `HighlightMatch`, `LayoutSettings`, `MAX_FILE_SIZE`, `OcrBlock`, `OcrLanguage`, `OcrLayoutPage`, `OcrLine`, `OcrMode`, `OcrPage`, `OcrResult`, `OcrSettings`, `OcrWord`, `OutputFormat`, `OutputOptions`, `PostProcessing`, `PreprocessSettings`, `ProcessStatus`, `ProgressState`, `RegionBox`, `RegionSelection`, `SecuritySettings`, `StructuredResult`, `TabType`, `ThemeMode`, `ToastMessage`
 
 ### frontend/src/types/memori.ts
-- **Exports:** `MemoriFact`, `MemoriStats`, `MemoriTriple`, `MemorySourceType`, `MemoryType`, `RecallRequest`, `RecallResponse`
+- **Exports:** `MemoriFact`, `MemoriStats`, `MemoriTriple`, `MemorySourceType`, `MemoryType`, `PendingMemoryFact`, `RecallRequest`, `RecallResponse`
 
 ### frontend/src/utils/citationParser.ts
-- **Exports:** `Citation`, `ParseResult`, `ParsedCitation`, `formatRelevance`, `getRelevanceColor`, `groupCitationsByDocument`, `normalizeCitation`, `normalizeCitations`, `parseCitations`, `stripGeneratedReferenceSection`, `truncateText`
+- **Exports:** `Citation`, `ParseResult`, `ParsedCitation`, `formatCitationPages`, `formatRelevance`, `getCitationPages`, `getRelevanceColor`, `groupCitationsByDocument`, `normalizeCitation`, `normalizeCitations`, `parseCitations`, `stripGeneratedReferenceSection`, `truncateText`
 
 ### frontend/src/utils/error.ts
 - **Exports:** `translateErrorMessage`

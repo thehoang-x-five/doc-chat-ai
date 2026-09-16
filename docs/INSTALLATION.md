@@ -24,7 +24,8 @@ Các service mặc định:
 | Backend | `thedocai-backend` | `http://localhost:8000` |
 | Swagger | backend | `http://localhost:8000/docs` |
 | PostgreSQL | `thedocai-postgres` | `5432` |
-| Redis | `thedocai-redis` | `6380` |
+| Redis cache | `thedocai-redis` | `6380` |
+| Redis broker/result | `thedocai-redis-broker` | internal only |
 | Neo4j Browser | `thedocai-neo4j` | `http://localhost:7474` |
 | MinIO API | `thedocai-minio` | `9000` |
 | MinIO Console | `thedocai-minio` | `http://localhost:9001` |
@@ -36,6 +37,8 @@ Worker bắt buộc:
 | `thedocai-celery-ocr` | `ocr,convert` | Parse file, OCR và ASR/media extraction |
 | `thedocai-celery-index` | `index,default` | Chunk, embedding và pgvector index |
 | `thedocai-celery-enrichment` | `enrichment` | Neo4j/knowledge graph enrichment |
+| `thedocai-celery-study` | `study` | Durable learning transformations and artifact generation |
+| `thedocai-celery-memori` | `memori` | Conversation fact extraction, approval enrichment and cache invalidation |
 
 ## Cấu hình tối thiểu
 
@@ -44,15 +47,23 @@ Không commit `server/.env`. Trước production cần thay đổi ít nhất:
 ```env
 APP_ENV=prod
 JWT_SECRET_KEY=<random-secret>
+CREDENTIAL_ENCRYPTION_KEY=<separate-stable-random-secret>
+# Chỉ dùng tạm khi xoay khóa; xóa sau khi mọi bản ghi đã migrate sang v3.
+CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS=<old-key-1,old-key-2>
 DATABASE_URL=postgresql+asyncpg://...
 REDIS_URL=redis://...
+CACHE_REDIS_URL=redis://...
+CELERY_BROKER_URL=redis://...
+CELERY_RESULT_BACKEND_URL=redis://...
 MINIO_ENDPOINT=...
 NEO4J_URI=...
 NEO4J_USERNAME=...
 NEO4J_PASSWORD=...
 ```
 
-API key Gemini, Groq và DeepSeek phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, database, Redis, MinIO và Neo4j.
+API key Gemini, Groq và DeepSeek phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`; OAuth access/refresh token được mã hóa AES-GCM `enc:v3` bằng `CREDENTIAL_ENCRYPTION_KEY`, ghi atomically và đặt quyền file `0600` trên Linux. Bản ghi v3 chứa `key_id` không bí mật để chọn đúng khóa. Khi xoay khóa, đặt khóa cũ tạm thời trong `CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS`; bản ghi sẽ được mã hóa lại bằng khóa active khi được đọc/lưu. Có thể xoay `JWT_SECRET_KEY` độc lập sau khi credential v1 cũ đã migration. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, credential encryption, database, Redis, MinIO và Neo4j.
+
+CloudCode dùng khóa liên process và read-modify-write theo từng nhóm trường, nên backend và Celery dùng chung storage không ghi đè counter, quota hoặc token của nhau. Mọi container backend/worker phải mount cùng `STORAGE_DIR` và nhận cùng bộ biến `CREDENTIAL_ENCRYPTION_*`.
 
 ## Kiểm tra sau khi chạy
 
@@ -63,9 +74,11 @@ docker compose logs --tail 100 backend
 docker compose logs --tail 100 celery-worker-ocr
 docker compose logs --tail 100 celery-worker-index
 docker compose logs --tail 100 celery-worker-enrichment
+docker compose logs --tail 100 celery-worker-study
+docker compose logs --tail 100 celery-worker-memori
 ```
 
-Pass khi frontend mở được, backend healthy, migration ở head và ba Celery worker đều kết nối Redis.
+Pass khi frontend mở được, backend healthy, migration ở head và năm Celery worker đều kết nối đúng broker.
 
 ## Lệnh vận hành
 
@@ -74,7 +87,7 @@ Pass khi frontend mở được, backend healthy, migration ở head và ba Cele
 docker compose up -d --build backend frontend
 
 # Restart worker
-docker compose restart celery-worker-ocr celery-worker-index celery-worker-enrichment
+docker compose restart celery-worker-ocr celery-worker-index celery-worker-enrichment celery-worker-study celery-worker-memori
 
 # Theo dõi toàn bộ log
 docker compose logs -f

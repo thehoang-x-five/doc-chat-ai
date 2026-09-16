@@ -580,12 +580,7 @@ class ImageModalProcessor(BaseModalProcessor):
             
         except Exception as e:
             self.logger.error(f"Error processing image content: {e}")
-            fallback_entity = {
-                "entity_name": entity_name or f"image_{compute_hash_id(str(content))}",
-                "entity_type": "image",
-                "summary": f"Image content: {str(content)[:100]}",
-            }
-            return str(content), fallback_entity
+            raise
     
     def supports_type(self, content_type: str) -> bool:
         return content_type == "image"
@@ -823,7 +818,7 @@ class GenericModalProcessor(BaseModalProcessor):
             if self.llm_func:
                 response = await self.llm_func(
                     generic_prompt,
-                    system_prompt=PROMPTS["generic_analysis_system"].format(
+                    system_prompt=PROMPTS["GENERIC_ANALYSIS_SYSTEM"].format(
                         content_type=content_type
                     ),
                 )

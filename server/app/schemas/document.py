@@ -16,7 +16,6 @@ class UploadFromUrlRequest(BaseModel):
     """Upload from URL request."""
     url: HttpUrl
     title: Optional[str] = None
-    tags: List[str] = Field(default=[])
     source_type: Literal["web", "youtube"] = "web"
 
 
@@ -25,18 +24,11 @@ class PresignedUploadRequest(BaseModel):
     filename: str
     size: int
     mime_type: Optional[str] = None
-    tags: List[str] = Field(default=[])
-
-
-class UpdateDocumentRequest(BaseModel):
-    """Update document request."""
-    tags: List[str]
 
 
 class DocumentFilters(BaseModel):
     """Document list filters."""
     status: Optional[str] = None
-    tags: Optional[List[str]] = None
     search: Optional[str] = None
     skip: int = Field(default=0, ge=0)
     limit: int = Field(default=50, ge=1, le=100)
@@ -75,6 +67,12 @@ class ChunkResponse(BaseModel):
     page_end: Optional[int]
     bbox_json: Optional[dict] = None
     section_title: Optional[str]
+    section_path: Optional[List[str]] = None
+    timestamp_start: Optional[float] = None
+    timestamp_end: Optional[float] = None
+    parser: Optional[str] = None
+    source_metadata: Optional[dict] = None
+    chunk_type: Optional[str] = None
     
     model_config = ConfigDict(from_attributes=True)
 
@@ -86,7 +84,6 @@ class DocumentResponse(BaseModel):
     title: str
     doc_type: str
     source: str
-    tags: List[str]
     status: str
     category_id: Optional[UUID] = None
     content_summary: Optional[str] = None

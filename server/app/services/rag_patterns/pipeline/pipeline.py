@@ -47,6 +47,7 @@ from app.services.rag_patterns.pipeline.callbacks import (
     CallbackManager,
     MetricsCallback,
 )
+from app.services.core.rag.response_validation import purge_invalid_lightrag_cache
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +120,9 @@ class RAGPipeline:
 
     _parser_installation_checked: bool = field(default=False, init=False)
     """Flag to track parser installation check."""
+
+    _invalid_llm_cache_purged: bool = field(default=False, init=False)
+    """Whether stale provider control responses were removed for this instance."""
 
     def __post_init__(self):
         """Post-initialization setup."""
@@ -603,6 +607,10 @@ class RAGPipeline:
                         await initialize_pipeline_status()
                     except ImportError:
                         self.logger.warning("Could not import initialize_pipeline_status")
+
+                if not self._invalid_llm_cache_purged:
+                    await purge_invalid_lightrag_cache(self.lightrag)
+                    self._invalid_llm_cache_purged = True
 
                 # Initialize parse cache if not done
                 if self.parse_cache is None and hasattr(self.lightrag, "key_string_value_json_storage_cls"):
@@ -1097,17 +1105,7 @@ class RAGPipeline:
 
         except Exception as e:
             self.logger.error(f"Error in multimodal processing: {e}")
-            self.logger.warning("Falling back to individual processing")
-            await self._process_multimodal_content_individual(multimodal_items, file_path, doc_id)
-            await self._mark_multimodal_processing_complete(doc_id)
-            duration = time.time() - mm_start_time
-            self.callback_manager.dispatch(
-                "on_multimodal_complete",
-                file_path=file_path,
-                processed_count=len(multimodal_items),
-                duration_seconds=duration,
-                doc_id=doc_id,
-            )
+            raise
 
     async def _process_multimodal_content_individual(
         self,
@@ -1254,9 +1252,11 @@ class RAGPipeline:
             if result is not None:
                 multimodal_data_list.append(result)
 
-        if not multimodal_data_list:
-            self.logger.warning("No valid multimodal descriptions generated")
-            return
+        if len(multimodal_data_list) != len(multimodal_items):
+            raise RuntimeError(
+                "Multimodal enrichment incomplete: "
+                f"processed {len(multimodal_data_list)}/{len(multimodal_items)} items"
+            )
 
         self.logger.info(f"Generated descriptions for {len(multimodal_data_list)}/{len(multimodal_items)} items")
 
@@ -1308,9 +1308,20 @@ class RAGPipeline:
                 await self.lightrag.text_chunks.upsert(chunks)
                 await self.lightrag.chunks_vdb.upsert(chunks)
 
+                # Both storage implementations buffer writes. Commit the KV
+                # chunks and their vectors before advertising them through
+                # doc_status; otherwise a worker restart leaves dangling chunk
+                # IDs and the images disappear from subsequent retrievals.
+                await self.lightrag.chunks_vdb.index_done_callback()
+                await self.lightrag.text_chunks.index_done_callback()
+
                 # Update doc_status
                 chunk_ids = list(chunks.keys())
-                await self._update_doc_status_with_chunks(doc_id, chunk_ids)
+                await self._update_doc_status_with_chunks(
+                    doc_id,
+                    chunk_ids,
+                    file_path=file_ref,
+                )
 
                 self.logger.info(f"Stored {len(chunks)} multimodal chunks to LightRAG")
 
@@ -1318,7 +1329,12 @@ class RAGPipeline:
                 self.logger.error(f"Error storing chunks: {e}")
                 raise
 
-    async def _update_doc_status_with_chunks(self, doc_id: str, chunk_ids: List[str]):
+    async def _update_doc_status_with_chunks(
+        self,
+        doc_id: str,
+        chunk_ids: List[str],
+        file_path: str = "unknown_source",
+    ):
         """Update document status with multimodal chunks."""
         if not self.lightrag:
             return
@@ -1326,24 +1342,37 @@ class RAGPipeline:
         try:
             current_doc_status = await self.lightrag.doc_status.get_by_id(doc_id)
 
-            if current_doc_status:
-                existing_chunks_list = current_doc_status.get("chunks_list", [])
-                existing_chunks_count = current_doc_status.get("chunks_count", 0)
+            now = time.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+            if not current_doc_status:
+                current_doc_status = {
+                    "content_summary": "",
+                    "content_length": 0,
+                    "file_path": file_path or "unknown_source",
+                    "status": "processed",
+                    "created_at": now,
+                    "updated_at": now,
+                    "track_id": None,
+                    "chunks_count": 0,
+                    "chunks_list": [],
+                    "error_msg": None,
+                    "metadata": {"content_mode": "multimodal_only"},
+                    "multimodal_processed": False,
+                }
 
-                updated_chunks_list = existing_chunks_list + chunk_ids
-                updated_chunks_count = existing_chunks_count + len(chunk_ids)
+            existing_chunks_list = current_doc_status.get("chunks_list") or []
+            updated_chunks_list = list(dict.fromkeys([*existing_chunks_list, *chunk_ids]))
 
-                await self.lightrag.doc_status.upsert({
-                    doc_id: {
-                        **current_doc_status,
-                        "chunks_list": updated_chunks_list,
-                        "chunks_count": updated_chunks_count,
-                        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00"),
-                    }
-                })
+            await self.lightrag.doc_status.upsert({
+                doc_id: {
+                    **current_doc_status,
+                    "chunks_list": updated_chunks_list,
+                    "chunks_count": len(updated_chunks_list),
+                    "updated_at": now,
+                }
+            })
 
-                await self.lightrag.doc_status.index_done_callback()
-                self.logger.info(f"Updated doc_status with {len(chunk_ids)} multimodal chunks")
+            await self.lightrag.doc_status.index_done_callback()
+            self.logger.info(f"Updated doc_status with {len(chunk_ids)} multimodal chunks")
 
         except Exception as e:
             self.logger.warning(f"Error updating doc_status: {e}")

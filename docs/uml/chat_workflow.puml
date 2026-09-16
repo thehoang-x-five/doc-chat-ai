@@ -13,7 +13,7 @@ skinparam noteBorderColor #FBC02D
 start
 :User nhập prompt;
 :Chọn workspace, conversation,
-chat mode, model, docs/tags,
+chat mode, model, document IDs,
 image_generation_mode, ảnh đính kèm?;
 
 note right
@@ -32,13 +32,19 @@ endif
 
 if (Đang sửa message?) then (yes)
   :Gọi editMessageStream();
+  note right
+    Staged edit keeps the current branch visible and persisted
+    while generation runs. It replaces the target and old future
+    branch only after SAVED + DONE without ERROR; failure or
+    disconnect preserves the original branch.
+  end note
 else (no)
   :Gọi sendMessageStream();
 endif
 
 |#C8E6C9|API chat.py|
 :Auth + workspace access;
-:Rate limit
+:Distributed Redis rate limit
 (concurrent/user, req/workspace, req/IP);
 if (Rate limited?) then (yes)
   :429 / SSE ERROR;
@@ -47,11 +53,13 @@ endif
 
 :ChatPipeline.stream_response(
 query, workspace_id, conversation_id,
-document_ids, tags, model,
+document_ids, model,
 rag_only, llm_only,
 has_image, image_data, image_mime_type,
 image_generation_mode,
-user_message_id?);
+user_message_id?, request_user_id, top_k,
+execution_mode, agent_variant,
+max_agent_steps, max_replans);
 
 |#FFF9C4|ChatPipeline|
 :Generate trace_id;
@@ -63,6 +71,19 @@ endif
 
 partition "Common Pre-Processing" #FFF3E0 {
   :Validate conversation + workspace;
+  :Resolve authenticated request user;
+  :Acquire atomic Redis processing lock
+  before persisting a new turn;
+  if (Same request already running?) then (yes)
+    :Emit ERROR DUPLICATE_IN_FLIGHT;
+    stop
+  endif
+  :Persist/reuse user message;
+  note right
+    The lock has a 900-second safety TTL and is
+    explicitly cleared from stream_response.finally.
+    A duplicate never creates a second USER bubble.
+  end note
   :Empty document filter;
   note right
     document_ids=[] chỉ chặn khi **rag_only**.
@@ -70,7 +91,7 @@ partition "Common Pre-Processing" #FFF3E0 {
   end note
   :Dedup cache with privacy-safe key
   (conversation_id, mode, image hash,
-   docs/tags hash, query hash,
+   document IDs hash, query hash,
    guardrails/policy version);
   if (Cache hit?) then (yes)
     :Save/reuse user message;
@@ -82,6 +103,11 @@ partition "Common Pre-Processing" #FFF3E0 {
   if (Blocked?) then (yes)
     :Save safe rejection;
     :Emit TOKEN + METADATA + SAVED;
+    stop
+  endif
+  if (Guardrail/PII checker unavailable?) then (yes)
+    :Fail closed with internal safety response;
+    :Do not send the original query to a provider;
     stop
   endif
   :PII redaction before downstream AI/RAG;
@@ -164,15 +190,24 @@ partition "Mode + Input Router" #E1BEE7 {
   if (RAG/Hybrid non-factual greeting or safe chitchat?) then (yes)
     :Direct conversational stream
     without document retrieval;
+    :For Hybrid conversational intent, recall
+    approved Memory/Memori/Graph with 2.5s bound;
     :Emit TOKEN + METADATA + SAVED;
     stop
   endif
 
   if (not llm_only?) then (yes)
-    :Internal document tool router;
+    :Internal document tool router
+    explicit command + negation/question guard;
+    :Verify workspace ACL + selected source scope;
+    if (1..4 Study artifact commands?) then (yes)
+      :Create idempotent run per requested artifact;
+      :Return localized response + progress cards;
+      stop
+    endif
     if (Metadata tool?) then (yes)
       :Short-circuit answer
-      (count/list/search/info/recent/stats);
+      (localized count/list/search/info/recent/stats);
       :Emit TOKEN + METADATA(tool_calls) + SAVED;
       stop
     elseif (Context tool?) then (yes)
@@ -181,11 +216,38 @@ partition "Mode + Input Router" #E1BEE7 {
   endif
 }
 
+partition "Execution Router" #D1C4E9 {
+  :ComplexityRouter selects fast, rag or multi_agent
+  after Guardrails/PII and mode policy;
+  if (multi_agent and no image/study command?) then (yes)
+    :CoordinatorAgent creates bounded plan;
+    :MultimodalEvidenceAgent invokes typed Hybrid Retrieval tool;
+    :Draft answer from numbered evidence;
+    if (P1?) then (yes)
+      :CriticVerificationAgent verifies atomic claims;
+      while (retrieve_more or revise within budget?) is (yes)
+        if (retrieve_more?) then (yes)
+          :Retrieve focused evidence and redraft;
+        else (revise)
+          :Apply bounded Critic revision;
+        endif
+        :Re-verify every final claim;
+      endwhile (accept/refuse)
+    endif
+    :Claim-to-evidence citation gate;
+    :Persist run/step/tool/evidence/decision/outbox;
+    :Emit versioned agent events + legacy TOKEN/CITATIONS/METADATA/SAVED;
+    stop
+  endif
+}
+
 |#E0F7FA|Full RAG Path|
 :RAGService setup;
 :Save/reuse user message;
 :Load conversation history;
-:Memory recall + cache;
+:Read latest history window;
+:Memory/Memori/Graph recall + atomic bundle cache
+scoped by authenticated request user;
 note right
   RAG-only:
   history/rolling summary/memori only resolve references.
@@ -204,20 +266,23 @@ if (CORAL follow-up selected?) then (yes)
   for retrieval only;
 endif
 :Hybrid retrieval
-(workspace-scoped Graph context max 20s
-+ pgvector + BM25, 30s total, ACL scoped);
+(workspace-scoped Graph context max 45s
++ pgvector + BM25, shared 60s ladder budget, ACL scoped);
+:Run synchronous query embedding off the event loop;
 :Map structured Graph evidence to canonical chunks;
 if (Graph misses response deadline?) then (yes)
   :Continue Graph cache warmup in background;
   :Use vector/BM25 now + mark graph_degraded;
 endif
 :Fallback ladder on weak evidence only
-(retry -> on-demand step-back -> refuse);
+(retry -> on-demand step-back -> refuse,
+using only the remaining shared budget);
 :Run selected patterns on one shared EvidenceBundle;
 if (Pattern processing failed/timeout?) then (yes)
   :Keep unmodified evidence + degraded trace;
 endif
 :Canonicalize numbered citation candidates;
+:Stream final provider with first-token and idle deadlines;
 note right
   Keep score >= 0.30 and only real PostgreSQL Chunk rows.
   Synthetic/missing Graph chunk IDs may remain as unnumbered

@@ -31,6 +31,8 @@ type RendererType = 'pdf' | 'image' | 'audio' | 'video' | 'docx' | 'text' | 'htm
 interface DocumentViewerProps {
   /** Document ID for API calls */
   documentId: string;
+  /** Changes when a new processed version is available for the same document ID. */
+  contentRevision?: string;
   /** Display name shown in header */
   documentName: string;
   /** MIME type from backend (e.g. application/pdf, image/jpeg) */
@@ -57,6 +59,7 @@ const BLOB_RENDERERS: RendererType[] = ['audio', 'video', 'docx'];
  * ──────────────────────────────────────────────────────────── */
 export default function DocumentViewer({
   documentId,
+  contentRevision,
   documentName,
   mimeType,
   downloadUrl,
@@ -77,6 +80,8 @@ export default function DocumentViewer({
   const docxContainerRef = useRef<HTMLDivElement>(null);
   const fetchOriginalBlobRef = useRef(fetchOriginalBlob);
   const fetchOcrTextRef = useRef(fetchOcrText);
+  const originalLoadingRef = useRef(false);
+  const rawLoadingRef = useRef(false);
   const ext = extOf(documentName);
 
   /* ── Determine renderer type for original file ── */
@@ -98,13 +103,15 @@ export default function DocumentViewer({
     setOcrText(null);
     setRawText(null);
     setRawLoading(false);
+    rawLoadingRef.current = false;
     setOriginalError(null);
     setOriginalLoading(false);
+    originalLoadingRef.current = false;
     setOriginalObjectUrl(prev => {
       if (prev) URL.revokeObjectURL(prev);
       return null;
     });
-  }, [documentId]);
+  }, [documentId, contentRevision]);
 
   useEffect(() => {
     return () => {
@@ -119,12 +126,13 @@ export default function DocumentViewer({
       isDirect ||
       !needsBlob ||
       originalObjectUrl ||
-      originalLoading
+      originalLoadingRef.current
     ) return;
     const loader = fetchOriginalBlobRef.current;
     if (!loader) return;
 
     const controller = new AbortController();
+    originalLoadingRef.current = true;
     setOriginalLoading(true);
     setOriginalError(null);
     loader(controller.signal)
@@ -139,16 +147,21 @@ export default function DocumentViewer({
       })
       .finally(() => {
         if (controller.signal.aborted) return;
+        originalLoadingRef.current = false;
         setOriginalLoading(false);
       });
 
-    return () => controller.abort();
-  }, [activeTab, rendererType, needsBlob, isDirect, originalObjectUrl, documentId]);
+    return () => {
+      originalLoadingRef.current = false;
+      controller.abort();
+    };
+  }, [activeTab, needsBlob, isDirect, originalObjectUrl, documentId, t?.kb?.fileLoadFailed]);
 
   useEffect(() => {
-    if (activeTab !== 'original' || rendererType !== 'extracted' || rawText !== null || rawLoading) return;
+    if (activeTab !== 'original' || rendererType !== 'extracted' || rawText !== null || rawLoadingRef.current) return;
 
     let cancelled = false;
+    rawLoadingRef.current = true;
     setRawLoading(true);
     fetchOcrTextRef.current()
       .then(text => {
@@ -162,13 +175,15 @@ export default function DocumentViewer({
         setRawText(t?.kb?.extractedContentLoadFailed || '(Failed to load extracted content)');
       })
       .finally(() => {
+        rawLoadingRef.current = false;
         if (!cancelled) setRawLoading(false);
       });
 
     return () => {
       cancelled = true;
+      rawLoadingRef.current = false;
     };
-  }, [activeTab, rendererType, rawText, documentId]);
+  }, [activeTab, rendererType, rawText, documentId, contentRevision, t?.kb?.noExtractedContent, t?.kb?.extractedContentLoadFailed]);
 
   /* ── Lazy-load OCR text when switching to Tab 2 ── */
   useEffect(() => {
@@ -179,15 +194,16 @@ export default function DocumentViewer({
         .catch(() => setOcrText(t?.kb?.ocrTextLoadFailed || '(Failed to load text)'))
         .finally(() => setOcrLoading(false));
     }
-  }, [activeTab, ocrText, ocrLoading, fetchOcrText]);
+  }, [activeTab, ocrText, ocrLoading, fetchOcrText, t?.kb?.noOcrText, t?.kb?.ocrTextLoadFailed]);
 
   /* ── Lazy-load raw text for TXT/MD/CSV viewers ── */
   useEffect(() => {
-    if (activeTab !== 'original' || rendererType !== 'text' || rawText !== null || rawLoading) return;
+    if (activeTab !== 'original' || rendererType !== 'text' || rawText !== null || rawLoadingRef.current) return;
 
     const controller = new AbortController();
     const loader = fetchOriginalBlobRef.current;
 
+    rawLoadingRef.current = true;
     setRawLoading(true);
     setOriginalError(null);
 
@@ -210,10 +226,14 @@ export default function DocumentViewer({
         setRawText('');
       })
       .finally(() => {
+        rawLoadingRef.current = false;
         if (!controller.signal.aborted) setRawLoading(false);
       });
 
-    return () => controller.abort();
+    return () => {
+      rawLoadingRef.current = false;
+      controller.abort();
+    };
   }, [activeTab, rendererType, rawText, downloadUrl, documentId, t]);
 
   /* ── Lazy-load DOCX rendering ── */
@@ -328,6 +348,7 @@ export default function DocumentViewer({
             <OcrTextViewer
               text={ocrText}
               loading={ocrLoading}
+              documentName={documentName}
               t={t}
             />
           )}
@@ -369,7 +390,7 @@ function getRendererType(ext: string, mimeType: string): RendererType {
     return 'video';
   if (ext === 'docx' || normalizedMime.includes('wordprocessingml.document')) return 'docx';
   if (
-    ['pptx', 'xlsx'].includes(ext) ||
+    ['pptx', 'xlsx', 'rtf', 'odt'].includes(ext) ||
     normalizedMime.includes('spreadsheetml.sheet') ||
     normalizedMime.includes('presentationml.presentation')
   ) return 'extracted';
@@ -380,7 +401,7 @@ function getRendererType(ext: string, mimeType: string): RendererType {
     normalizedMime.includes('json') ||
     normalizedMime.includes('csv')
   ) return 'text';
-  if (['txt', 'md', 'csv', 'json', 'rtf', 'odt'].includes(ext)) return 'text';
+  if (['txt', 'md', 'csv', 'json'].includes(ext)) return 'text';
   if (['html', 'xhtml'].includes(ext)) return 'html';
   return 'placeholder';
 }
@@ -634,14 +655,14 @@ function MarkdownTable({ rows }: { rows: string[][] }) {
   const columnCount = Math.max(...rows.map(row => row.length));
 
   return (
-    <div className="overflow-hidden border border-border rounded-lg">
-      <table className="w-full table-fixed text-xs border-collapse">
+    <div className="w-max min-w-full">
+      <table className="w-max min-w-full border-collapse text-left text-sm">
         <thead className="sticky top-0 z-10">
           <tr>
             {Array.from({ length: columnCount }).map((_, index) => (
               <th
                 key={index}
-                className="px-2 py-2 text-left text-[11px] font-semibold bg-primary/10 text-primary border-b border-border whitespace-normal break-words align-top"
+                className="min-w-40 border border-border bg-primary/10 px-3 py-2 text-left text-sm font-semibold text-primary align-top whitespace-pre-wrap break-words"
               >
                 {header[index] || ''}
               </th>
@@ -652,10 +673,10 @@ function MarkdownTable({ rows }: { rows: string[][] }) {
           {body.map((row, rowIndex) => (
             <tr
               key={rowIndex}
-              className={`border-b border-border/50 hover:bg-muted/40 ${rowIndex % 2 === 1 ? 'bg-muted/20' : ''}`}
+              className={`hover:bg-muted/40 ${rowIndex % 2 === 1 ? 'bg-muted/20' : ''}`}
             >
               {Array.from({ length: columnCount }).map((_, cellIndex) => (
-                <td key={cellIndex} className="px-2 py-2 align-top text-foreground whitespace-pre-wrap break-words">
+                <td key={cellIndex} className="min-w-40 border border-border px-3 py-2 text-sm text-foreground align-top whitespace-pre-wrap break-words">
                   {row[cellIndex] || ''}
                 </td>
               ))}
@@ -683,7 +704,7 @@ function parseMarkdownBlocks(text: string): MarkdownBlock[] {
       const rows = tableLines
         .filter(line => !isMarkdownSeparatorRow(line))
         .map(splitMarkdownRow)
-        .filter(row => row.length > 1);
+        .filter(row => row.length > 0);
 
       if (rows.length > 0) {
         blocks.push({ type: 'table', rows });
@@ -716,7 +737,7 @@ function isMarkdownTableStart(lines: string[], index: number): boolean {
 
 function isMarkdownSeparatorRow(line: string): boolean {
   const cells = splitMarkdownRow(line);
-  return cells.length > 1 && cells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, '')));
+  return cells.length > 0 && cells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, '')));
 }
 
 function splitMarkdownRow(line: string): string[] {
@@ -738,18 +759,19 @@ function CsvTableViewer({ rawText }: { rawText: string }) {
   const rows = parseCsv(rawText);
   if (rows.length === 0) return <pre className="p-5 text-sm text-muted-foreground">(Empty CSV)</pre>;
 
-  const header = rows[0];
+  const columnCount = Math.max(...rows.map(row => row.length));
+  const header = [...rows[0], ...Array(Math.max(0, columnCount - rows[0].length)).fill('')];
   const body = rows.slice(1);
 
   return (
     <div className="h-full overflow-auto">
-      <table className="w-full text-sm border-collapse">
+      <table className="w-max min-w-full border-collapse text-sm">
         <thead className="sticky top-0 z-10">
           <tr>
             {header.map((cell, i) => (
               <th
                 key={i}
-                className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider bg-primary/10 text-primary border-b border-border whitespace-nowrap"
+                className="min-w-40 border border-border bg-primary/10 px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-primary whitespace-nowrap"
               >
                 {cell}
               </th>
@@ -760,18 +782,13 @@ function CsvTableViewer({ rawText }: { rawText: string }) {
           {body.map((row, ri) => (
             <tr
               key={ri}
-              className={`border-b border-border/50 hover:bg-muted/40 transition ${ri % 2 === 1 ? 'bg-muted/20' : ''}`}
+              className={`hover:bg-muted/40 transition ${ri % 2 === 1 ? 'bg-muted/20' : ''}`}
             >
-              {row.map((cell, ci) => (
-                <td key={ci} className="px-3 py-2 text-foreground whitespace-nowrap">
-                  {cell}
+              {Array.from({ length: columnCount }).map((_, ci) => (
+                <td key={ci} className="min-w-40 border border-border px-3 py-2 text-foreground align-top whitespace-pre-wrap break-words">
+                  {row[ci] || ''}
                 </td>
               ))}
-              {/* Pad missing columns */}
-              {row.length < header.length &&
-                Array.from({ length: header.length - row.length }).map((_, ci) => (
-                  <td key={`pad-${ci}`} className="px-3 py-2" />
-                ))}
             </tr>
           ))}
         </tbody>
@@ -782,34 +799,75 @@ function CsvTableViewer({ rawText }: { rawText: string }) {
 
 /** Simple CSV parser that handles quoted fields */
 function parseCsv(text: string): string[][] {
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  return lines.map(line => {
-    const cells: string[] = [];
-    let current = '';
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"' && line[i + 1] === '"') { current += '"'; i++; }
-        else if (ch === '"') { inQuotes = false; }
-        else { current += ch; }
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  const source = text.replace(/^\uFEFF/, '');
+  const delimiter = detectCsvDelimiter(source);
+
+  const pushRow = () => {
+    row.push(current.trim());
+    if (row.some(cell => cell.length > 0)) rows.push(row);
+    row = [];
+    current = '';
+  };
+
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
+    if (inQuotes) {
+      if (char === '"' && source[index + 1] === '"') {
+        current += '"';
+        index++;
+      } else if (char === '"') {
+        inQuotes = false;
       } else {
-        if (ch === '"') { inQuotes = true; }
-        else if (ch === ',') { cells.push(current.trim()); current = ''; }
-        else { current += ch; }
+        current += char;
       }
+    } else if (char === '"') {
+      inQuotes = true;
+    } else if (char === delimiter) {
+      row.push(current.trim());
+      current = '';
+    } else if (char === '\n') {
+      pushRow();
+    } else if (char !== '\r') {
+      current += char;
     }
-    cells.push(current.trim());
-    return cells;
-  });
+  }
+
+  if (current.length > 0 || row.length > 0) pushRow();
+  return rows;
 }
+
+function detectCsvDelimiter(text: string): string {
+  const counts = new Map([[',', 0], [';', 0], ['\t', 0], ['|', 0]]);
+  let inQuotes = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"' && text[index + 1] === '"' && inQuotes) {
+      index++;
+      continue;
+    }
+    if (char === '"') {
+      inQuotes = !inQuotes;
+      continue;
+    }
+    if (!inQuotes && (char === '\n' || char === '\r')) break;
+    if (!inQuotes && counts.has(char)) counts.set(char, (counts.get(char) || 0) + 1);
+  }
+  return [...counts.entries()].sort((left, right) => right[1] - left[1])[0]?.[0] || ',';
+}
+
 function OcrTextViewer({
   text,
   loading,
+  documentName,
   t,
 }: {
   text: string | null;
   loading: boolean;
+  documentName: string;
   t?: Record<string, any>;
 }) {
   if (loading) return <LoadingSpinner label={t?.kb?.loadingOcr || 'Loading OCR text...'} />;
@@ -820,10 +878,36 @@ function OcrTextViewer({
       </div>
     );
   }
+  if (extOf(documentName) === 'csv' && !isMarkdownTableStart(text.split(/\r?\n/), 0)) {
+    return <CsvTableViewer rawText={text} />;
+  }
   return (
-    <div className="h-full overflow-auto p-5">
-      <div className="prose prose-sm dark:prose-invert max-w-none text-sm font-sans break-words">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+    <div className="h-full overflow-auto bg-white p-5 text-black">
+      <div className="prose prose-sm max-w-none text-sm font-sans text-black break-words prose-headings:text-black prose-p:text-black prose-a:text-black prose-blockquote:text-black prose-strong:text-black prose-code:text-black prose-li:text-black prose-th:text-black prose-td:text-black">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          components={{
+            table: ({ children }) => (
+              <div className="my-4 w-max min-w-full">
+                <table className="m-0 w-max min-w-full border-collapse text-left text-sm">{children}</table>
+              </div>
+            ),
+            thead: ({ children }) => <thead className="bg-slate-100 text-black">{children}</thead>,
+            tr: ({ children }) => <tr className="even:bg-muted/20 hover:bg-muted/40">{children}</tr>,
+            th: ({ children }) => (
+              <th className="min-w-40 border border-slate-400 px-3 py-2 text-left text-sm font-semibold text-black align-top whitespace-pre-wrap break-words">
+                {children}
+              </th>
+            ),
+            td: ({ children }) => (
+              <td className="min-w-40 border border-slate-400 px-3 py-2 text-sm text-black align-top whitespace-pre-wrap break-words">
+                {children}
+              </td>
+            ),
+          }}
+        >
+          {text}
+        </ReactMarkdown>
       </div>
     </div>
   );

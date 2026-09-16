@@ -2,10 +2,10 @@
 Pydantic schemas for chat/conversation endpoints.
 """
 from datetime import datetime
-from typing import Any, List, Optional, Dict
+from typing import Any, List, Optional, Dict, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # =============================================================================
@@ -15,19 +15,11 @@ from pydantic import BaseModel, Field
 class ConversationCreate(BaseModel):
     """Request to create a conversation."""
     title: Optional[str] = Field(None, max_length=500)
-    scope_tags: Optional[List[str]] = Field(
-        None, 
-        description="Tags to filter documents for RAG. Empty = search all documents in workspace"
-    )
 
 
 class ConversationUpdate(BaseModel):
     """Request to update a conversation."""
     title: Optional[str] = Field(None, max_length=500)
-    scope_tags: Optional[List[str]] = Field(
-        None,
-        description="Tags to filter documents for RAG. Empty = search all documents in workspace"
-    )
 
 
 class ConversationResponse(BaseModel):
@@ -35,7 +27,6 @@ class ConversationResponse(BaseModel):
     id: UUID
     workspace_id: UUID
     title: Optional[str]
-    scope_tags: Optional[List[str]] = []
     created_by: Optional[UUID]
     created_at: datetime
     updated_at: Optional[datetime]
@@ -50,6 +41,17 @@ class ConversationResponse(BaseModel):
 class ConversationNoteUpdate(BaseModel):
     """Request to update a conversation note."""
     note: Optional[str] = Field(None, max_length=2000)
+
+
+class ConversationBulkDeleteRequest(BaseModel):
+    """Delete several conversations in one authorized operation."""
+    conversation_ids: List[UUID] = Field(min_length=1, max_length=100)
+
+
+class BulkDeleteResponse(BaseModel):
+    """Stable response shared by bulk-delete chat operations."""
+    deleted_ids: List[UUID]
+    deleted_count: int
 
 
 
@@ -67,14 +69,19 @@ class ConversationListResponse(BaseModel):
 
 class CitationResponse(BaseModel):
     """Citation in a message."""
-    id: UUID
-    chunk_id: UUID
+    id: Optional[UUID] = None
+    chunk_id: Optional[UUID] = None
+    evidence_id: Optional[UUID] = None
     document_id: Optional[UUID] = None
     document_title: Optional[str] = None
     score: float
     quote: Optional[str]
     page: Optional[int]
+    page_end: Optional[int] = None
+    provenance: List[dict] = Field(default_factory=list)
     display_index: Optional[int] = None
+    modality: Optional[str] = None
+    locator: dict = Field(default_factory=dict)
     
     model_config = {"from_attributes": True}
 
@@ -87,7 +94,7 @@ class MessageCreate(BaseModel):
     """Request to send a message."""
     content: str = Field(..., min_length=1, max_length=10000)
     document_ids: Optional[List[UUID]] = Field(None, description="Filter by document IDs")
-    tags: Optional[List[str]] = Field(None, description="Filter by document tags (overrides conversation scope_tags)")
+    top_k: int = Field(5, ge=1, le=20)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
     rag_only: bool = Field(False, description="If true, only answer from documents, no LLM fallback")
@@ -95,6 +102,18 @@ class MessageCreate(BaseModel):
     image_data: Optional[str] = Field(None, description="Base64 encoded image data")
     image_mime_type: Optional[str] = Field("image/jpeg", description="MIME type of the image")
     image_generation_mode: bool = Field(False, description="If true, image-generation requests may create images")
+    idempotency_key: Optional[str] = Field(None, min_length=8, max_length=100)
+    execution_mode: Literal["auto", "fast", "rag", "multi_agent"] = "auto"
+    agent_variant: Literal["p0", "p1", "p2"] = "p2"
+    max_agent_steps: Optional[int] = Field(None, ge=3, le=20)
+    max_replans: Optional[int] = Field(None, ge=0, le=2)
+    approval_mode: Literal["auto", "manual"] = "auto"
+
+    @model_validator(mode="after")
+    def validate_chat_mode(self):
+        if self.rag_only and self.llm_only:
+            raise ValueError("rag_only and llm_only cannot both be true")
+        return self
 
 
 class MessageResponse(BaseModel):
@@ -144,7 +163,6 @@ class ChatStreamRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=10000)
     workspace_id: UUID
     document_ids: Optional[List[UUID]] = Field(None, description="Filter by document IDs")
-    tags: Optional[List[str]] = Field(None, description="Filter by document tags")
     top_k: int = Field(5, ge=1, le=20)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
@@ -156,6 +174,18 @@ class ChatStreamRequest(BaseModel):
     image_generation_mode: bool = Field(False, description="If true, image-generation requests may create images")
     # Contextual streaming support
     conversation_id: UUID = Field(..., description="Conversation ID for contextual streaming")
+    idempotency_key: Optional[str] = Field(None, min_length=8, max_length=100)
+    execution_mode: Literal["auto", "fast", "rag", "multi_agent"] = "auto"
+    agent_variant: Literal["p0", "p1", "p2"] = "p2"
+    max_agent_steps: Optional[int] = Field(None, ge=3, le=20)
+    max_replans: Optional[int] = Field(None, ge=0, le=2)
+    approval_mode: Literal["auto", "manual"] = "auto"
+
+    @model_validator(mode="after")
+    def validate_chat_mode(self):
+        if self.rag_only and self.llm_only:
+            raise ValueError("rag_only and llm_only cannot both be true")
+        return self
 
 
 # =============================================================================

@@ -12,7 +12,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.services.infrastructure.ai_providers.manager import AIProviderManager
+from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 from app.services.core.rag.types import RAGResponse
 from app.services.core.rag.factory import (
     initialize_raganything,
@@ -94,7 +94,7 @@ class RAGService:
         
         # 1. AI Manager
         if not self._ai_manager:
-            self._ai_manager = AIProviderManager()
+            self._ai_manager = get_ai_provider_manager()
 
         # 2. Embedding Service
         if self._embedding_service is None:
@@ -316,6 +316,8 @@ class RAGService:
                     "document_title": c.document_title if hasattr(c, 'document_title') else "",
                     "content": c.content if hasattr(c, 'content') else "",
                     "page": c.page if hasattr(c, 'page') else None,
+                    "page_end": c.page_end if hasattr(c, 'page_end') else None,
+                    "provenance": c.provenance if hasattr(c, 'provenance') else [],
                     "score": c.score if hasattr(c, 'score') else 0.0,
                 }
                 for c in response.citations
@@ -483,7 +485,7 @@ class RAGService:
         await self._ensure_valid_session()
 
         if not self._ai_manager:
-            self._ai_manager = AIProviderManager()
+            self._ai_manager = get_ai_provider_manager()
 
         messages = [
             {

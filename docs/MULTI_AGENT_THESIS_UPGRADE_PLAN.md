@@ -260,7 +260,6 @@ class ExecutionContext(BaseModel):
     chat_mode: Literal["rag_only", "hybrid", "llm_only"]
     model_requested: str | None
     document_ids: list[UUID]
-    tags: list[str]
     policy_version: str
 ```
 
@@ -975,15 +974,15 @@ Một feature Agent chỉ hoàn thành khi truy ngược được tới RQ/exper
 - [ ] Xin giảng viên duyệt chính thức RQ1-RQ3, Nhánh A chính và Nhánh B mở rộng.
 - [ ] Xác minh thông tin, source code và khả năng tái lập của 15 paper đọc sâu/5 mô hình đối sánh trong workbook.
 - [ ] Chốt dataset manifest, license, split, preprocessing và schema ground truth citation/page/timestamp.
-- [ ] Tạo evaluation runner và metric scripts; lưu config, seed, raw output và commit SHA.
+- [x] Tạo evaluation runner và metric scripts; lưu config, seed, raw output và commit SHA.
 - [ ] Lưu software-regression baseline hiện tại; không dùng báo cáo regression như kết quả nghiên cứu.
 - [ ] Chạy pilot `B0-B3` trên cùng split nhỏ và kiểm tra chất lượng annotation/metric.
-- [ ] Đồng bộ `multi_agent_target.puml` về đúng bốn Agent; Coordinator kiêm lập kế hoạch, không tách thêm PlannerAgent.
+- [x] Đồng bộ `multi_agent_target.puml` theo P1 hiện hành; Coordinator kiêm lập kế hoạch, LearningDecisionAgent được ghi rõ là deferred và không tách thêm PlannerAgent.
 - [ ] Sau Research Gate mới chốt Pydantic contract, ERD trace và tạo request router không xâm lấn pipeline cũ.
 - [ ] Chốt optimistic locking, step lease/heartbeat, unique idempotency và transactional outbox trong contract/ERD trước khi chạy worker song song.
 - [ ] Chốt immutable RunProvenance và schema version cho workflow/Agent/prompt/tool/policy/model/retrieval/decision/dataset/commit.
 - [ ] Tách Decision Engine deterministic khỏi LLM explanation; viết test cho mastery, forgetting, ranking và constraints.
 - [ ] Viết Data Governance matrix cho consent, retention, export, reset và deletion propagation.
 - [ ] Đo baseline rồi khóa SLO v1; không tuyên bố đạt các ngưỡng SLO v0 trước khi đo.
-- [ ] Implement vertical slice `P0`: Coordinator -> Evidence -> answer có citation, rồi `P1`: thêm Critic + bounded re-plan.
+- [x] Implement vertical slice kỹ thuật `P0`: Coordinator -> Evidence -> answer có citation, rồi `P1`: thêm Critic + bounded re-plan. Trạng thái này không thay thế Research Gate hoặc pilot khoa học.
 - [ ] Chỉ sau khi Nhánh A ổn định mới triển khai LearningDecisionAgent, Nhánh B và artifact orchestration.

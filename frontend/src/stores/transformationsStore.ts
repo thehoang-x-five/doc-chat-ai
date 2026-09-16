@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export interface TransformationsUiSnapshot {
   selectedModel: string;
   selectedDocumentIds: string[];
+  selectedCategoryId: string | null;
   sourceSearch: string;
   manualText: string;
   activeAction: string;

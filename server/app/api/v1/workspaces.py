@@ -4,7 +4,7 @@ Workspace API endpoints.
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -18,9 +18,7 @@ from app.services.analytics.workspace_service import (
 )
 from app.services.documents.document_service import (
     DocumentService,
-    DocumentNotFoundError,
     InvalidFileError,
-    DocumentServiceError,
 )
 from app.schemas.workspace import (
     CreateWorkspaceRequest,
@@ -30,6 +28,7 @@ from app.schemas.workspace import (
     WorkspaceResponse,
     WorkspaceDetailResponse,
     WorkspaceListResponse,
+    WorkspaceOverviewResponse,
     MemberResponse,
 )
 from app.schemas.document import (
@@ -58,9 +57,12 @@ async def create_workspace(
         plan=data.plan,
         answer_policy=data.answer_policy,
         evidence_threshold=data.evidence_threshold,
+        allow_function_calling=data.allow_function_calling,
     )
     
-    return WorkspaceResponse.model_validate(workspace)
+    return WorkspaceResponse.model_validate(workspace).model_copy(
+        update={"member_count": 1}
+    )
 
 
 @router.get("", response_model=WorkspaceListResponse)
@@ -74,7 +76,12 @@ async def list_workspaces(
     workspaces = await service.list_for_user(current_user.id)
     
     return WorkspaceListResponse(
-        workspaces=[WorkspaceResponse.model_validate(w) for w in workspaces],
+        workspaces=[
+            WorkspaceResponse.model_validate(workspace).model_copy(
+                update={"member_count": len(workspace.members)}
+            )
+            for workspace in workspaces
+        ],
         total=len(workspaces),
     )
 
@@ -112,6 +119,22 @@ async def get_workspace(
         raise HTTPException(status_code=403, detail=str(e))
 
 
+@router.get("/{workspace_id}/overview", response_model=WorkspaceOverviewResponse)
+async def get_workspace_overview(
+    workspace_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return aggregate counts that connect a workspace to its learning areas."""
+    service = WorkspaceService(db)
+    try:
+        return WorkspaceOverviewResponse(
+            **await service.get_overview(workspace_id, current_user.id)
+        )
+    except PermissionDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
 @router.put("/{workspace_id}", response_model=WorkspaceResponse)
 async def update_workspace(
     workspace_id: UUID,
@@ -129,8 +152,11 @@ async def update_workspace(
             name=data.name,
             answer_policy=data.answer_policy,
             evidence_threshold=data.evidence_threshold,
+            allow_function_calling=data.allow_function_calling,
         )
-        return WorkspaceResponse.model_validate(workspace)
+        return WorkspaceResponse.model_validate(workspace).model_copy(
+            update={"member_count": len(workspace.members)}
+        )
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
     except WorkspaceNotFoundError:
@@ -151,6 +177,20 @@ async def delete_workspace(
         return SuccessResponse(message="Workspace deleted")
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
+
+
+@router.post("/{workspace_id}/leave", response_model=SuccessResponse)
+async def leave_workspace(
+    workspace_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Leave a workspace. Owners must transfer ownership or delete it instead."""
+    try:
+        await WorkspaceService(db).leave(workspace_id, current_user.id)
+        return SuccessResponse(message="Workspace left")
+    except PermissionDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
 # =============================================================================
@@ -304,7 +344,6 @@ async def create_presigned_upload_url(
             filename=data.filename,
             size=data.size,
             mime_type=data.mime_type,
-            tags=data.tags,
         )
         return PresignedUploadResponse(
             document_id=document.id,
@@ -335,7 +374,6 @@ async def create_presigned_upload_url(
 async def upload_document_to_workspace(
     workspace_id: UUID,
     file: UploadFile = File(...),
-    tags: Optional[str] = Form(None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -348,15 +386,6 @@ async def upload_document_to_workspace(
     
     service = DocumentService(db)
     
-    # Parse tags
-    tag_list = []
-    if tags:
-        try:
-            import json
-            tag_list = json.loads(tags)
-        except (json.JSONDecodeError, TypeError):
-            tag_list = [t.strip() for t in tags.split(",") if t.strip()]
-    
     try:
         # DocumentService.upload() now handles:
         # 1. File validation + storage upload
@@ -366,7 +395,6 @@ async def upload_document_to_workspace(
             workspace_id=workspace_id,
             user_id=current_user.id,
             file=file,
-            tags=tag_list,
         )
         
         # Build response with version info
@@ -402,7 +430,6 @@ async def upload_document_to_workspace(
             title=document.title,
             doc_type=document.doc_type,
             source=document.source,
-            tags=document.tags or [],
             status=document.status,
             category_id=document.category_id,
             content_summary=document.content_summary,
@@ -425,7 +452,6 @@ async def upload_document_to_workspace(
 async def list_workspace_documents(
     workspace_id: UUID,
     status: Optional[str] = Query(None),
-    tags: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
@@ -435,14 +461,11 @@ async def list_workspace_documents(
     """List documents in workspace with filters."""
     service = DocumentService(db)
     
-    tag_list = [t.strip() for t in tags.split(",")] if tags else None
-    
     try:
         documents = await service.list(
             workspace_id=workspace_id,
             user_id=current_user.id,
             status=status,
-            tags=tag_list,
             search=search,
             skip=skip,
             limit=limit,

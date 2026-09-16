@@ -2,45 +2,65 @@
 
 from __future__ import annotations
 
-import base64
-import hashlib
 import json
 import os
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Optional
 
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
 from app.core.config import settings
+from app.services.auth.credential_crypto import (
+    CURRENT_PREFIX,
+    CredentialDecryptionError,
+    decrypt_secret,
+    encrypt_secret,
+    needs_rotation,
+)
 from app.utils.time import utc_now
 
 
 SUPPORTED_PROVIDERS = ("groq", "deepseek", "gemini", "together", "huggingface", "stability")
-_ENCRYPTED_PREFIX = "enc:v1:"
+_ENCRYPTED_PREFIX = CURRENT_PREFIX
 _api_keys_file = Path(settings.STORAGE_DIR) / "api_keys.json"
+_api_keys_lock_file = Path(settings.STORAGE_DIR) / "api_keys.lock"
 _store_lock = threading.RLock()
 
 
-def _encryption_key() -> bytes:
-    return hashlib.sha256(settings.jwt_secret_key.encode("utf-8")).digest()
+@contextmanager
+def _interprocess_store_lock():
+    """Serialize JSON read-modify-write operations across backend processes."""
+    _api_keys_lock_file.parent.mkdir(parents=True, exist_ok=True)
+    with _api_keys_lock_file.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            if handle.tell() == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def _encrypt_value(value: str) -> str:
-    if not value or value.startswith(_ENCRYPTED_PREFIX):
-        return value
-    nonce = os.urandom(12)
-    encrypted = AESGCM(_encryption_key()).encrypt(nonce, value.encode("utf-8"), None)
-    return _ENCRYPTED_PREFIX + base64.urlsafe_b64encode(nonce + encrypted).decode("ascii")
+    return encrypt_secret(value)
 
 
 def _decrypt_value(value: Optional[str]) -> str:
-    if not value:
-        return ""
-    if not value.startswith(_ENCRYPTED_PREFIX):
-        return value
-    raw = base64.urlsafe_b64decode(value[len(_ENCRYPTED_PREFIX):].encode("ascii"))
-    return AESGCM(_encryption_key()).decrypt(raw[:12], raw[12:], None).decode("utf-8")
+    return decrypt_secret(value)
 
 
 def _load() -> dict[str, Any]:
@@ -94,7 +114,8 @@ def _merge_new_keys_first(new_value: str, existing_value: Optional[str]) -> str:
 
 
 def _migrate_plaintext_keys() -> None:
-    with _store_lock:
+    with _store_lock, _interprocess_store_lock():
+        _refresh()
         changed = False
         for providers in _user_api_keys.values():
             if not isinstance(providers, dict):
@@ -103,8 +124,13 @@ def _migrate_plaintext_keys() -> None:
                 if not isinstance(key_info, dict):
                     continue
                 value = key_info.get("api_key")
-                if value and not str(value).startswith(_ENCRYPTED_PREFIX):
-                    key_info["api_key"] = _encrypt_value(str(value))
+                if needs_rotation(value):
+                    try:
+                        key_info["api_key"] = _encrypt_value(str(value))
+                        key_info.pop("credential_error", None)
+                    except CredentialDecryptionError as exc:
+                        key_info["is_valid"] = False
+                        key_info["credential_error"] = str(exc)
                     changed = True
         if changed:
             _save()
@@ -112,7 +138,7 @@ def _migrate_plaintext_keys() -> None:
 
 def list_user_api_key_metadata(user_id: str) -> dict[str, dict[str, Any]]:
     """Return provider metadata without exposing decrypted secrets."""
-    with _store_lock:
+    with _store_lock, _interprocess_store_lock():
         _refresh()
         records = _user_api_keys.get(str(user_id), {})
         return {
@@ -127,10 +153,15 @@ def save_user_api_key(user_id: str, provider: str, new_value: str) -> None:
         raise ValueError("Invalid provider")
     if not new_value.strip():
         raise ValueError("API key cannot be empty")
-    with _store_lock:
+    with _store_lock, _interprocess_store_lock():
         _refresh()
         records = _user_api_keys.setdefault(str(user_id), {})
-        existing = _decrypt_value(records.get(provider, {}).get("api_key"))
+        try:
+            existing = _decrypt_value(records.get(provider, {}).get("api_key"))
+        except CredentialDecryptionError:
+            # A credential encrypted by a lost historical key cannot be merged.
+            # The newly entered value replaces it and restores this provider.
+            existing = ""
         records[provider] = {
             "api_key": _encrypt_value(_merge_new_keys_first(new_value, existing)),
             "last_updated": utc_now().isoformat(),
@@ -140,7 +171,7 @@ def save_user_api_key(user_id: str, provider: str, new_value: str) -> None:
 
 
 def delete_user_api_key(user_id: str, provider: str) -> None:
-    with _store_lock:
+    with _store_lock, _interprocess_store_lock():
         _refresh()
         records = _user_api_keys.get(str(user_id), {})
         if provider in records:
@@ -149,7 +180,7 @@ def delete_user_api_key(user_id: str, provider: str) -> None:
 
 
 def set_user_api_key_validity(user_id: str, provider: str, is_valid: bool) -> None:
-    with _store_lock:
+    with _store_lock, _interprocess_store_lock():
         _refresh()
         records = _user_api_keys.get(str(user_id), {})
         if provider in records:
@@ -159,12 +190,19 @@ def set_user_api_key_validity(user_id: str, provider: str, is_valid: bool) -> No
 
 def get_user_api_key(user_id: str, provider: str, *, require_valid: bool = True) -> Optional[str]:
     """Return decrypted key rotation values for one request user/provider."""
-    with _store_lock:
+    with _store_lock, _interprocess_store_lock():
         _refresh()
         key_info = _user_api_keys.get(str(user_id), {}).get(provider, {})
         if require_valid and key_info.get("is_valid") is not True:
             return None
-        return _decrypt_value(key_info.get("api_key")) or None
+        try:
+            return _decrypt_value(key_info.get("api_key")) or None
+        except CredentialDecryptionError as exc:
+            if key_info:
+                key_info["is_valid"] = False
+                key_info["credential_error"] = str(exc)
+                _save()
+            return None
 
 
 _migrate_plaintext_keys()

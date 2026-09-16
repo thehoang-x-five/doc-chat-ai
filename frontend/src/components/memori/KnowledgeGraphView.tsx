@@ -122,13 +122,43 @@ const formatTypeLabel = (type: string) =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
 
+const PREDICATE_ALIASES: Record<string, string> = {
+  resides_in: 'lives_in',
+  living_in: 'lives_in',
+  staying_in: 'lives_in',
+  employed_at: 'works_at',
+  working_at: 'works_at',
+  works_for: 'works_at',
+  loves: 'likes',
+  enjoys: 'likes',
+  familiar_with: 'knows',
+  understands: 'knows',
+  is_learning: 'learning',
+  studying: 'learning',
+  friend_with: 'friend_of',
+  friends_with: 'friend_of',
+  acquainted_with: 'knows',
+  'bi\u1ebft': 'knows',
+  's\u1ed1ng_t\u1ea1i': 'lives_in',
+  's\u1ed1ng_\u1edf': 'lives_in',
+  'l\u00e0m_vi\u1ec7c_t\u1ea1i': 'works_at',
+  'l\u00e0m_vi\u1ec7c_cho': 'works_at',
+  'h\u1ecdc_t\u1ea1i': 'studies_at',
+  'th\u00edch': 'likes',
+  'kh\u00f4ng_th\u00edch': 'dislikes',
+  '\u01b0u_ti\u00ean': 'prefers',
+  'quan_t\u00e2m_\u0111\u1ebfn': 'interested_in',
+  '\u0111ang_h\u1ecdc': 'learning',
+};
+
 const getPredicateLabel = (
   predicate: string,
   t: ReturnType<typeof useI18n>['t'],
 ) => {
   const normalizedPredicate = predicate.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const canonicalPredicate = PREDICATE_ALIASES[normalizedPredicate] || normalizedPredicate;
   const relationTypes = t.memory?.relationTypes as Record<string, string> | undefined;
-  return relationTypes?.[normalizedPredicate] || formatTypeLabel(normalizedPredicate);
+  return relationTypes?.[canonicalPredicate] || relationTypes?.related_to || formatTypeLabel(canonicalPredicate);
 };
 
 const truncateLabel = (label: string, maxLength = 18) =>
@@ -661,7 +691,7 @@ export function KnowledgeGraphView({
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[1fr_320px]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-h-[480px] overflow-hidden border-b border-border bg-muted/20 xl:border-b-0 xl:border-r">
           {renderGraphContent()}
         </div>

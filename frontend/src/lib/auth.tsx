@@ -21,25 +21,27 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const store = useAuthStore();
+  const bootstrap = store.bootstrap;
+  const handleUnauthorized = store.handleUnauthorized;
 
   // Bootstrap auth state on mount
   useEffect(() => {
-    store.bootstrap();
-  }, []);
+    void bootstrap();
+  }, [bootstrap]);
 
   // Listen for 401 unauthorized events
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const onUnauthorized = () => {
-      store.handleUnauthorized();
+      handleUnauthorized();
     };
 
     window.addEventListener('auth:unauthorized', onUnauthorized);
     return () => {
       window.removeEventListener('auth:unauthorized', onUnauthorized);
     };
-  }, [store.handleUnauthorized]);
+  }, [handleUnauthorized]);
 
   // Auto handle token expiration
   useEffect(() => {
@@ -52,16 +54,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const delay = expMs - now;
 
     if (delay <= 0) {
-      store.handleUnauthorized();
+      handleUnauthorized();
       return;
     }
 
     const id = setTimeout(() => {
-      store.handleUnauthorized();
+      handleUnauthorized();
     }, delay);
 
     return () => clearTimeout(id);
-  }, [store.accessToken, store.accessTokenExpiresAt, store.handleUnauthorized]);
+  }, [store.accessToken, store.accessTokenExpiresAt, handleUnauthorized]);
 
   return (
     <AuthContext.Provider value={{

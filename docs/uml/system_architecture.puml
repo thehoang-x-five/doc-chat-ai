@@ -1,6 +1,6 @@
 @startuml system_architecture
 !theme plain
-title TheDocAI System Architecture (Current — ChatPipeline)
+title TheDocAI System Architecture (Current — ChatPipeline + P0/P1 Pilot)
 skinparam backgroundColor #FFFFFF
 skinparam componentStyle uml2
 
@@ -12,13 +12,14 @@ skinparam componentStyle uml2
 
 package "Frontend (React + TypeScript)" as FE #E3F2FD {
   [Chat UI] as ChatUI
+  [Agent Trace Panel] as AgentTrace
   [Document Manager] as DocMgr
   [Workspace Manager] as WSMgr
 
   note bottom of ChatUI
     **SSE Stream Consumer**
     - sendMessageStream()
-    - 7 event handlers
+    - Existing chat events + versioned agent events
     - Model/Doc comboboxes
   end note
 }
@@ -29,6 +30,7 @@ package "API Layer (FastAPI)" as API #E8F5E9 {
   [Document Router] as DocRouter
   [Auth Router] as AuthRouter
   [Memori Router] as MemoriRouter
+  [Agent Runs Router] as AgentRunsRouter
 }
 
 package "Service Layer" as SVC #FFFDE7 {
@@ -44,6 +46,20 @@ package "Service Layer" as SVC #FFFDE7 {
     [ParallelExecutor] as Parallel
     [DedupCache] as Dedup
     [MemoryCacheManager] as MemCache
+  }
+
+  package "Agentic P0/P1 Pilot" #DDEBFF {
+    [ComplexityRouter] as ComplexityRouter
+    [AgenticWorkflowExecution] as AgentWorkflow
+    [CoordinatorAgent] as Coordinator
+    [MultimodalEvidenceAgent] as EvidenceAgent
+    [CriticVerificationAgent] as Critic
+    [Typed ToolRegistry] as AgentTools
+    [Evaluation Runner] as EvalRunner
+    note right of AgentWorkflow
+      Structured trace only; no chain-of-thought.
+      Bounded steps, replans, tools, tokens and deadline.
+    end note
   }
 
   package "Memory Services" #E0F7FA {
@@ -117,14 +133,16 @@ package "Service Layer" as SVC #FFFDE7 {
   package "Tools" #FFE0B2 {
     [FunctionCallingService] as FC
     [ToolsServiceV2] as Tools
+    [Tool Presentation\nVI/EN + empty/error states] as ToolUI
     [FunctionRegistry] as FuncReg
   }
 }
 
 package "Infrastructure" as INFRA #ECEFF1 {
   database "PostgreSQL\n+ PGVector" as PG
-  database "Redis" as Redis
-  queue "Celery\n(Redis broker/result)" as Celery
+  database "Redis Cache\n(bounded, evictable)" as Redis
+  database "Redis Broker\n(durable, no eviction)" as Broker
+  queue "Celery\n(5 dedicated workers)" as Celery
 }
 
 package "External APIs (LLM Providers)" as EXT #F3E5F5 {
@@ -136,11 +154,16 @@ package "External APIs (LLM Providers)" as EXT #F3E5F5 {
 
 ' Frontend connections
 ChatUI --> ChatRouter : SSE (POST /stream)
+ChatUI --> AgentTrace : live agent events
+AgentTrace --> AgentRunsRouter : reconnect/reload by event cursor
 DocMgr --> DocRouter : HTTP
 WSMgr --> API : HTTP
 
 ' API to Service
 ChatRouter --> SM : stream_response()
+AgentRunsRouter --> PG : scoped run/step/event reads
+FC --> Tools : validated tool contract\nworkspace + source scope
+Tools --> ToolUI : structured result
 SearchRouter --> HybridSearch
 DocRouter --> Embed
 MemoriRouter --> Memori
@@ -156,7 +179,19 @@ SM --> Parallel : ⑥b Parallel Recall
 SM --> RAG : ⑦ RAG Stream
 SM --> Halluc : ⑧ Post Quality
 SM --> Ground : ⑧ Post Quality
-SM ..> Celery : Background memory extraction
+SM --> ComplexityRouter : after guardrails + PII
+ComplexityRouter --> AgentWorkflow : multi_agent only
+AgentWorkflow --> Coordinator
+AgentWorkflow --> EvidenceAgent
+AgentWorkflow --> Critic : P1 only
+EvidenceAgent --> AgentTools
+AgentTools --> HybridSearch : existing retrieval service
+AgentWorkflow --> PG : runs, steps, evidence,
+decisions and outbox
+EvalRunner --> SM : B0-B3
+EvalRunner --> AgentWorkflow : P0/P1
+SM ..> Celery : Background candidate extraction
+Celery ..> MemoriRouter : Pending facts await user approval
 
 ' ChatPipeline uses ChatService for DB
 SM --> ChatSvc : DB operations
@@ -216,6 +251,7 @@ MemCache --> Redis : Memory cache
 SCache --> Redis : Search cache
 RCache --> Redis : RAG cache
 MemoriRouter --> Celery : Async embedding/graph/cache
+Celery --> Broker : Broker/result transport
 
 legend right
   **System Components**
@@ -223,8 +259,8 @@ legend right
   | Frontend | React, TypeScript, Vite |
   | API | FastAPI (Python 3.11+) |
   | Database | PostgreSQL + PGVector |
-  | Cache | Redis |
-  | Queue | Celery + Redis |
+  | Cache | Bounded Redis cache |
+  | Queue | Celery + durable Redis broker |
   | LLM | CloudCode, Google, Groq, DeepSeek |
 
   **ChatPipeline (conversation-aware SSE pipeline)**

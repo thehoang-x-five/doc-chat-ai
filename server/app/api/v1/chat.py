@@ -5,11 +5,11 @@ import asyncio
 import json
 import logging
 import time
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import UUID
 from pydantic import BaseModel
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query, Response, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,6 +22,8 @@ from app.services.infrastructure.ai_providers.cloudcode_provider_service import 
     get_cloudcode_manager,
 )
 from app.schemas.chat import (
+    BulkDeleteResponse,
+    ConversationBulkDeleteRequest,
     ConversationCreate,
     ConversationUpdate,
     ConversationNoteUpdate,
@@ -43,11 +45,80 @@ logger = logging.getLogger(__name__)
 
 async def _get_cloudcode_account_scope(db: AsyncSession, user: User) -> frozenset[str]:
     """Resolve CloudCode accounts visible to this user, including linked Google identities."""
-    from app.api.v1.cloudcode import _visible_cloudcode_accounts
+    from app.services.infrastructure.ai_providers.user_scope import visible_cloudcode_accounts
 
     manager = get_cloudcode_manager()
-    visible_accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
+    if not manager.list_accounts():
+        await manager.load_accounts()
+    visible_accounts, _, _ = await visible_cloudcode_accounts(
+        manager.list_accounts(),
+        user,
+        db,
+    )
     return frozenset(account.id for account in visible_accounts)
+
+
+def _optional_uuid(value: Any) -> Optional[UUID]:
+    if not value:
+        return None
+    try:
+        return value if isinstance(value, UUID) else UUID(str(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _metadata_agent_citations(
+    message: Message,
+    existing_positions: set[int] | None = None,
+) -> List[CitationResponse]:
+    """Restore non-relational agent evidence such as web or graph citations."""
+    metadata = message.message_metadata or {}
+    raw_citations = metadata.get("agent_citations") or []
+    if not isinstance(raw_citations, list):
+        return []
+
+    occupied = existing_positions or set()
+    restored: List[CitationResponse] = []
+    for fallback_position, raw in enumerate(raw_citations, start=1):
+        if not isinstance(raw, dict):
+            continue
+        position = raw.get("display_index") or fallback_position
+        try:
+            position = int(position)
+        except (TypeError, ValueError):
+            position = fallback_position
+        if position in occupied:
+            continue
+
+        locator = raw.get("locator") if isinstance(raw.get("locator"), dict) else {}
+        page = raw.get("page")
+        if page is None:
+            page = locator.get("page_start")
+        page_end = raw.get("page_end")
+        if page_end is None:
+            page_end = locator.get("page_end")
+        score = raw.get("score") or 0.0
+        try:
+            score = float(score)
+        except (TypeError, ValueError):
+            score = 0.0
+        evidence_id = _optional_uuid(raw.get("evidence_id"))
+        restored.append(CitationResponse(
+            id=evidence_id,
+            chunk_id=_optional_uuid(raw.get("chunk_id") or raw.get("chunkId")),
+            evidence_id=evidence_id,
+            document_id=_optional_uuid(raw.get("document_id") or raw.get("documentId")),
+            document_title=raw.get("document_title") or raw.get("documentTitle"),
+            score=score,
+            quote=raw.get("quote") or raw.get("content"),
+            page=page,
+            page_end=page_end,
+            provenance=raw.get("provenance") if isinstance(raw.get("provenance"), list) else [],
+            display_index=position,
+            modality=raw.get("modality"),
+            locator=locator,
+        ))
+    return restored
 
 
 # =============================================================================
@@ -66,10 +137,10 @@ MAX_REQUESTS_PER_MINUTE_PER_WORKSPACE = 20
 MAX_REQUESTS_PER_MINUTE_PER_IP = 30
 
 
-def _check_rate_limit(
+def _check_rate_limit_local(
     user_id: UUID, workspace_id: UUID, ip_address: str = ""
 ) -> tuple[bool, str]:
-    """Return (allowed, reason). Thread-safe. Checks user, workspace, and IP."""
+    """Single-process fallback used only when Redis is unavailable."""
     now = time.time()
     with _rate_lock:
         # 1) concurrent stream check
@@ -104,10 +175,101 @@ def _check_rate_limit(
         return True, ""
 
 
-def _release_stream(user_id: UUID):
+def _release_stream_local(user_id: UUID):
     with _rate_lock:
         key = str(user_id)
         _active_streams[key] = max(0, _active_streams.get(key, 1) - 1)
+
+
+_RATE_INCREMENT_SCRIPT = """
+local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+if current >= tonumber(ARGV[1]) then return 0 end
+current = redis.call('INCR', KEYS[1])
+if current == 1 then redis.call('EXPIRE', KEYS[1], ARGV[2]) end
+return 1
+"""
+
+_RATE_RELEASE_SCRIPT = """
+local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+if current <= 1 then redis.call('DEL', KEYS[1]); return 0 end
+return redis.call('DECR', KEYS[1])
+"""
+
+
+async def _check_rate_limit(
+    user_id: UUID, workspace_id: UUID, ip_address: str = ""
+) -> tuple[bool, str]:
+    """Apply distributed request and concurrent-stream limits through Redis."""
+    redis = None
+    user_key = f"chat:active:{user_id}"
+    user_slot_reserved = False
+    try:
+        from app.services.infrastructure.redis_manager import get_redis
+
+        redis = await get_redis()
+        if redis is None:
+            return _check_rate_limit_local(user_id, workspace_id, ip_address)
+
+        reserved = bool(await redis.eval(
+            _RATE_INCREMENT_SCRIPT, 1, user_key,
+            MAX_CONCURRENT_STREAMS_PER_USER, 900,
+        ))
+        if not reserved:
+            return False, "Bạn đang có quá nhiều stream đang chạy. Chờ kết thúc trước."
+        user_slot_reserved = True
+
+        workspace_allowed = bool(await redis.eval(
+            _RATE_INCREMENT_SCRIPT, 1, f"chat:rate:workspace:{workspace_id}",
+            MAX_REQUESTS_PER_MINUTE_PER_WORKSPACE, 60,
+        ))
+        if not workspace_allowed:
+            await redis.eval(_RATE_RELEASE_SCRIPT, 1, user_key)
+            return False, f"Workspace đã đạt {MAX_REQUESTS_PER_MINUTE_PER_WORKSPACE} req/phút. Vui lòng chờ."
+
+        if ip_address:
+            ip_allowed = bool(await redis.eval(
+                _RATE_INCREMENT_SCRIPT, 1, f"chat:rate:ip:{ip_address}",
+                MAX_REQUESTS_PER_MINUTE_PER_IP, 60,
+            ))
+            if not ip_allowed:
+                await redis.eval(_RATE_RELEASE_SCRIPT, 1, user_key)
+                await redis.eval(
+                    _RATE_RELEASE_SCRIPT,
+                    1,
+                    f"chat:rate:workspace:{workspace_id}",
+                )
+                return False, f"IP đã đạt {MAX_REQUESTS_PER_MINUTE_PER_IP} req/phút."
+        return True, ""
+    except Exception as exc:
+        logger.warning("Distributed chat rate limiter unavailable; using local fallback: %s", exc)
+        if redis is not None and user_slot_reserved:
+            try:
+                await redis.eval(_RATE_RELEASE_SCRIPT, 1, user_key)
+            except Exception:
+                pass
+        return _check_rate_limit_local(user_id, workspace_id, ip_address)
+
+
+async def _release_stream(user_id: UUID):
+    try:
+        from app.services.infrastructure.redis_manager import get_redis
+
+        redis = await get_redis()
+        if redis is not None:
+            await redis.eval(_RATE_RELEASE_SCRIPT, 1, f"chat:active:{user_id}")
+    except Exception as exc:
+        logger.warning("Distributed stream release failed: %s", exc)
+    _release_stream_local(user_id)
+
+
+def _reset_context_token(variable: Any, token: Any) -> None:
+    """Reset request context safely when an SSE generator is closed elsewhere."""
+    try:
+        variable.reset(token)
+    except ValueError:
+        # Starlette may finalize a disconnected streaming generator from a
+        # copied context. Clear that copy instead of raising an orphan task.
+        variable.set(None)
 
 
 # =============================================================================
@@ -169,14 +331,12 @@ async def create_conversation(
         workspace_id=workspace_id,
         user_id=current_user.id,
         title=data.title,
-        scope_tags=data.scope_tags,
     )
     
     return ConversationResponse(
         id=conversation.id,
         workspace_id=conversation.workspace_id,
         title=conversation.title,
-        scope_tags=conversation.scope_tags or [],
         created_by=conversation.created_by,
         created_at=conversation.created_at,
         updated_at=conversation.updated_at,
@@ -213,20 +373,34 @@ async def list_conversations(
         offset=offset,
         include_archived=include_archived,
     )
-    
-    # Get message counts
+
+    total = await chat_service.count_conversations(
+        workspace_id=workspace_id,
+        include_archived=include_archived,
+    )
+    conversation_ids = [conversation.id for conversation in conversations]
+    message_counts: dict[UUID, int] = {}
+    if conversation_ids:
+        count_result = await db.execute(
+            select(Message.conversation_id, func.count(Message.id))
+            .where(Message.conversation_id.in_(conversation_ids))
+            .group_by(Message.conversation_id)
+        )
+        message_counts = {
+            conversation_id: int(message_count)
+            for conversation_id, message_count in count_result.all()
+        }
+
     items = []
     for conv in conversations:
-        msg_count = await get_conversation_message_count(db, conv.id)
         items.append(ConversationResponse(
             id=conv.id,
             workspace_id=conv.workspace_id,
             title=conv.title,
-            scope_tags=conv.scope_tags or [],
             created_by=conv.created_by,
             created_at=conv.created_at,
             updated_at=conv.updated_at,
-            message_count=msg_count,
+            message_count=message_counts.get(conv.id, 0),
             is_pinned=conv.is_pinned,
             is_archived=conv.is_archived,
             note=conv.note,
@@ -234,7 +408,7 @@ async def list_conversations(
     
     return ConversationListResponse(
         items=items,
-        total=len(items),  # TODO: Get actual total count
+        total=total,
         limit=limit,
         offset=offset,
     )
@@ -274,7 +448,6 @@ async def get_conversation(
         id=conversation.id,
         workspace_id=conversation.workspace_id,
         title=conversation.title,
-        scope_tags=conversation.scope_tags or [],
         created_by=conversation.created_by,
         created_at=conversation.created_at,
         updated_at=conversation.updated_at,
@@ -313,9 +486,7 @@ async def update_conversation(
             detail="No access to this conversation",
         )
     
-    updated = await chat_service.update_conversation(
-        conversation_id, title=data.title, scope_tags=data.scope_tags
-    )
+    updated = await chat_service.update_conversation(conversation_id, title=data.title)
     
     msg_count = await get_conversation_message_count(db, conversation_id)
     
@@ -323,7 +494,6 @@ async def update_conversation(
         id=updated.id,
         workspace_id=updated.workspace_id,
         title=updated.title,
-        scope_tags=updated.scope_tags or [],
         created_by=updated.created_by,
         created_at=updated.created_at,
         updated_at=updated.updated_at,
@@ -331,6 +501,48 @@ async def update_conversation(
         is_pinned=updated.is_pinned,
         is_archived=updated.is_archived,
         note=updated.note,
+    )
+
+
+@router.post(
+    "/conversations/bulk-delete",
+    response_model=BulkDeleteResponse,
+)
+async def bulk_delete_conversations(
+    payload: ConversationBulkDeleteRequest,
+    hard_delete: bool = Query(False),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete up to 100 conversations after validating every requested item."""
+    conversation_ids = list(dict.fromkeys(payload.conversation_ids))
+    result = await db.execute(
+        select(Conversation).where(
+            Conversation.id.in_(conversation_ids),
+            Conversation.deleted_at.is_(None),
+        )
+    )
+    conversations = list(result.scalars().all())
+    if len(conversations) != len(conversation_ids):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="One or more conversations were not found",
+        )
+
+    for workspace_id in {conversation.workspace_id for conversation in conversations}:
+        if not await check_workspace_access(db, current_user.id, workspace_id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No access to one or more conversations",
+            )
+
+    deleted_ids = await ChatService(db).delete_conversations(
+        conversation_ids,
+        hard_delete=hard_delete,
+    )
+    return BulkDeleteResponse(
+        deleted_ids=deleted_ids,
+        deleted_count=len(deleted_ids),
     )
 
 
@@ -399,7 +611,6 @@ async def toggle_pin_conversation(
         id=updated.id,
         workspace_id=updated.workspace_id,
         title=updated.title,
-        scope_tags=updated.scope_tags or [],
         created_by=updated.created_by,
         created_at=updated.created_at,
         updated_at=updated.updated_at,
@@ -444,7 +655,6 @@ async def toggle_archive_conversation(
         id=updated.id,
         workspace_id=updated.workspace_id,
         title=updated.title,
-        scope_tags=updated.scope_tags or [],
         created_by=updated.created_by,
         created_at=updated.created_at,
         updated_at=updated.updated_at,
@@ -489,7 +699,6 @@ async def update_conversation_note(
         id=updated.id,
         workspace_id=updated.workspace_id,
         title=updated.title,
-        scope_tags=updated.scope_tags or [],
         created_by=updated.created_by,
         created_at=updated.created_at,
         updated_at=updated.updated_at,
@@ -544,27 +753,41 @@ async def get_messages(
     process_start = time.time()
     
     items = []
+    if include_citations:
+        from app.services.core.retriever_service import resolve_chunk_provenance
+
     for msg in messages:
         # Only build citations if they were loaded
         citations = []
         if include_citations and msg.citations:
-            citations = [
-                CitationResponse(
-                    id=c.id,
-                    chunk_id=c.chunk_id,
-                    document_id=c.chunk.document_version.document_id if c.chunk and c.chunk.document_version else None,
+            for position, citation in enumerate(msg.citations, start=1):
+                _, provenance, page_start, page_end = resolve_chunk_provenance(
+                    citation.chunk.source_metadata if citation.chunk else {},
+                    citation.chunk.page_start if citation.chunk else citation.page,
+                    citation.chunk.page_end if citation.chunk else citation.page,
+                )
+                citations.append(CitationResponse(
+                    id=citation.id,
+                    chunk_id=citation.chunk_id,
+                    document_id=citation.chunk.document_version.document_id if citation.chunk and citation.chunk.document_version else None,
                     document_title=(
-                        c.chunk.document_version.document.title 
-                        if c.chunk and c.chunk.document_version and c.chunk.document_version.document 
+                        citation.chunk.document_version.document.title
+                        if citation.chunk and citation.chunk.document_version and citation.chunk.document_version.document
                         else "Tài liệu không xác định"
                     ),
-                    score=c.score,
-                    quote=c.quote,
-                    page=c.page,
-                    display_index=c.position or position,
-                )
-                for position, c in enumerate(msg.citations, start=1)
-            ]
+                    score=citation.score,
+                    quote=citation.quote,
+                    page=page_start or citation.page,
+                    page_end=page_end,
+                    provenance=provenance,
+                    display_index=citation.position or position,
+                ))
+        if include_citations:
+            citations.extend(_metadata_agent_citations(
+                msg,
+                {item.display_index for item in citations if item.display_index is not None},
+            ))
+            citations.sort(key=lambda item: item.display_index or 0)
         
         # Determine if this is an AI image response
         images = None
@@ -620,6 +843,7 @@ async def get_message_citations(
     """Get citations for a specific message (lazy loading)."""
     from sqlalchemy.orm import selectinload, joinedload
     from app.db.models import Message, Citation, Chunk, DocumentVersion
+    from app.services.core.retriever_service import resolve_chunk_provenance
     
     # Fetch message with citations
     query = select(Message).where(Message.id == message_id).options(
@@ -646,23 +870,34 @@ async def get_message_citations(
         )
     
     # Build citations response
-    citations = [
-        CitationResponse(
-            id=c.id,
-            chunk_id=c.chunk_id,
-            document_id=c.chunk.document_version.document_id if c.chunk and c.chunk.document_version else None,
+    citations = []
+    for position, citation in enumerate((message.citations or []), start=1):
+        _, provenance, page_start, page_end = resolve_chunk_provenance(
+            citation.chunk.source_metadata if citation.chunk else {},
+            citation.chunk.page_start if citation.chunk else citation.page,
+            citation.chunk.page_end if citation.chunk else citation.page,
+        )
+        citations.append(CitationResponse(
+            id=citation.id,
+            chunk_id=citation.chunk_id,
+            document_id=citation.chunk.document_version.document_id if citation.chunk and citation.chunk.document_version else None,
             document_title=(
-                c.chunk.document_version.document.title 
-                if c.chunk and c.chunk.document_version and c.chunk.document_version.document 
+                citation.chunk.document_version.document.title
+                if citation.chunk and citation.chunk.document_version and citation.chunk.document_version.document
                 else "Tài liệu không xác định"
             ),
-            score=c.score,
-            quote=c.quote,
-            page=c.page,
-            display_index=c.position or position,
-        )
-        for position, c in enumerate((message.citations or []), start=1)
-    ]
+            score=citation.score,
+            quote=citation.quote,
+            page=page_start or citation.page,
+            page_end=page_end,
+            provenance=provenance,
+            display_index=citation.position or position,
+        ))
+    citations.extend(_metadata_agent_citations(
+        message,
+        {item.display_index for item in citations if item.display_index is not None},
+    ))
+    citations.sort(key=lambda item: item.display_index or 0)
     
     return citations
 
@@ -710,61 +945,130 @@ async def edit_message_and_reprocess(
     except ValueError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
 
-    # Update user message content and other settings in-place
-    target_message.content = data.content
-    if not target_message.created_by:
-        target_message.created_by = current_user.id
-    if data.model:
-        target_message.model = data.model
-
-    # Only delete subsequent messages (strictly after the edited user message)
-    ids_to_delete = ordered_ids[target_index + 1:]
-    if ids_to_delete:
-        await db.execute(delete(Message).where(Message.id.in_(ids_to_delete)))
-
-    remaining_count = await db.scalar(
-        select(func.count(Message.id)).where(Message.conversation_id == conversation_id)
+    client_ip = request.client.host if request.client else ""
+    allowed, reason = await _check_rate_limit(
+        current_user.id,
+        conversation.workspace_id,
+        client_ip,
     )
-    remaining_count = remaining_count or 0
-    await db.execute(
-        delete(ConversationSummary).where(
-            ConversationSummary.conversation_id == conversation_id,
-            ConversationSummary.messages_summarized > remaining_count,
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=reason,
+            headers={"Retry-After": "10"},
         )
-    )
-    await db.execute(
-        update(ConversationSummary)
-        .where(ConversationSummary.conversation_id == conversation_id)
-        .values(is_latest=False)
-    )
-    latest_summary_result = await db.execute(
-        select(ConversationSummary)
-        .where(ConversationSummary.conversation_id == conversation_id)
-        .order_by(ConversationSummary.version.desc(), ConversationSummary.created_at.desc())
-        .limit(1)
-    )
-    latest_summary = latest_summary_result.scalar_one_or_none()
-    if latest_summary:
-        latest_summary.is_latest = True
-    await db.commit()
 
-    cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
+    try:
+        cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
+    except Exception:
+        await db.rollback()
+        await _release_stream(current_user.id)
+        raise
+
+    ids_to_delete = ordered_ids[target_index + 1:]
+
+    async def finalize_edit(staged_message_id: UUID) -> None:
+        """Atomically publish the staged edit after generation succeeds."""
+        staged_target = await db.get(Message, message_id)
+        if not staged_target or staged_target.conversation_id != conversation_id:
+            raise RuntimeError("Edited message disappeared before commit")
+
+        staged_target.content = data.content
+        if not staged_target.created_by:
+            staged_target.created_by = current_user.id
+        if data.model:
+            staged_target.model = data.model
+        if ids_to_delete:
+            await db.execute(delete(Message).where(Message.id.in_(ids_to_delete)))
+        staged_assistant = await db.get(Message, staged_message_id)
+        if not staged_assistant or staged_assistant.conversation_id != conversation_id:
+            raise RuntimeError("Staged assistant message disappeared before commit")
+        staged_metadata = dict(staged_assistant.message_metadata or {})
+        staged_metadata["edit_staged"] = False
+        staged_assistant.message_metadata = staged_metadata
+
+        remaining_count = await db.scalar(
+            select(func.count(Message.id)).where(Message.conversation_id == conversation_id)
+        )
+        remaining_count = remaining_count or 0
+        await db.execute(
+            delete(ConversationSummary).where(
+                ConversationSummary.conversation_id == conversation_id,
+                ConversationSummary.messages_summarized > remaining_count,
+            )
+        )
+        await db.execute(
+            update(ConversationSummary)
+            .where(ConversationSummary.conversation_id == conversation_id)
+            .values(is_latest=False)
+        )
+        latest_summary_result = await db.execute(
+            select(ConversationSummary)
+            .where(ConversationSummary.conversation_id == conversation_id)
+            .order_by(ConversationSummary.version.desc(), ConversationSummary.created_at.desc())
+            .limit(1)
+        )
+        latest_summary = latest_summary_result.scalar_one_or_none()
+        if latest_summary:
+            latest_summary.is_latest = True
+        await db.commit()
+
+    def queue_edit_background_tasks() -> None:
+        """Queue memory work only after the edited branch is committed."""
+        from app.services.conversation.chat_pipeline import has_memory_signal
+
+        try:
+            from app.queue.tasks.memori_tasks import (
+                auto_title_conversation_task,
+                create_rolling_summary_task,
+                extract_memori_facts_task,
+            )
+        except Exception as exc:
+            logger.warning("Edited conversation background tasks could not be imported: %s", exc)
+            return
+
+        jobs = [
+            (
+                "rolling summary",
+                lambda: create_rolling_summary_task.delay(
+                    str(conversation_id),
+                    str(current_user.id),
+                ),
+            ),
+            (
+                "auto title",
+                lambda: auto_title_conversation_task.delay(
+                    str(conversation_id),
+                    str(current_user.id),
+                ),
+            ),
+        ]
+        if has_memory_signal(data.content):
+            jobs.append(
+                (
+                    "memory extraction",
+                    lambda: extract_memori_facts_task.delay(
+                        conversation_id=str(conversation_id),
+                        workspace_id=str(conversation.workspace_id),
+                        user_id=str(current_user.id),
+                        trigger_message_id=str(message_id),
+                    ),
+                )
+            )
+        for label, enqueue in jobs:
+            try:
+                enqueue()
+            except Exception as exc:
+                logger.warning("Edited conversation %s could not be queued: %s", label, exc)
 
     async def event_generator():
-        from app.services.conversation.chat_pipeline import ChatPipeline
+        from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
         user_context_token = current_user_id.set(str(current_user.id))
         cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
-
-        allowed, reason = _check_rate_limit(
-            current_user.id,
-            conversation.workspace_id,
-            request.client.host if request.client else "",
-        )
-        if not allowed:
-            current_cloudcode_account_ids.reset(cloudcode_context_token)
-            current_user_id.reset(user_context_token)
-            yield f"event: error\ndata: {json.dumps({'message': reason, 'code': 'RATE_LIMIT'}, ensure_ascii=False)}\n\n"
-            return
+        pending_saved_event = None
+        generated_message_id = None
+        saw_error = False
+        edit_finalized = False
 
         try:
             pipeline = ChatPipeline(db)
@@ -772,7 +1076,7 @@ async def edit_message_and_reprocess(
                 query=data.content,
                 workspace_id=conversation.workspace_id,
                 document_ids=data.document_ids,
-                tags=data.tags,
+                top_k=data.top_k,
                 model=data.model,
                 conversation_id=conversation_id,
                 rag_only=data.rag_only,
@@ -782,15 +1086,55 @@ async def edit_message_and_reprocess(
                 image_mime_type=data.image_mime_type,
                 image_generation_mode=data.image_generation_mode,
                 user_message_id=message_id,
+                request_user_id=current_user.id,
+                idempotency_key=data.idempotency_key,
+                execution_mode=data.execution_mode,
+                agent_variant=data.agent_variant,
+                max_agent_steps=data.max_agent_steps,
+                max_replans=data.max_replans,
+                approval_mode=data.approval_mode,
             ):
+                if event.type == StreamEventType.ERROR:
+                    saw_error = True
+                if event.type == StreamEventType.SAVED:
+                    pending_saved_event = event
+                    saved_id = (event.data or {}).get("message_id")
+                    generated_message_id = UUID(saved_id) if saved_id else None
+                    continue
+                if event.type == StreamEventType.DONE and pending_saved_event and not saw_error:
+                    if not generated_message_id:
+                        raise RuntimeError("Edit completed without a staged assistant message")
+                    await finalize_edit(generated_message_id)
+                    edit_finalized = True
+                    queue_edit_background_tasks()
+                    yield pending_saved_event.to_sse()
                 yield event.to_sse()
         except Exception as exc:
+            saw_error = True
             logger.error("Edit/reprocess stream failed: %s", exc, exc_info=True)
-            yield f"event: error\ndata: {json.dumps({'message': str(exc), 'code': 'EDIT_ERROR'}, ensure_ascii=False)}\n\n"
+            yield f"event: error\ndata: {json.dumps({'message': 'Không thể xử lý lại tin nhắn. Vui lòng thử lại.', 'code': 'EDIT_ERROR'}, ensure_ascii=False)}\n\n"
         finally:
-            current_cloudcode_account_ids.reset(cloudcode_context_token)
-            current_user_id.reset(user_context_token)
-            _release_stream(current_user.id)
+            if not edit_finalized and generated_message_id:
+                try:
+                    await db.rollback()
+                    await db.execute(
+                        delete(Message).where(
+                            Message.id == generated_message_id,
+                            Message.conversation_id == conversation_id,
+                        )
+                    )
+                    await db.commit()
+                except Exception as cleanup_exc:
+                    await db.rollback()
+                    logger.error(
+                        "Could not discard failed staged edit response %s: %s",
+                        generated_message_id,
+                        cleanup_exc,
+                        exc_info=True,
+                    )
+            _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+            _reset_context_token(current_user_id, user_context_token)
+            await _release_stream(current_user.id)
 
     return StreamingResponse(
         event_generator(),
@@ -811,6 +1155,7 @@ async def edit_message_and_reprocess(
 async def send_message(
     conversation_id: UUID,
     data: MessageCreate,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -831,7 +1176,21 @@ async def send_message(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No access to this conversation",
         )
-    
+
+    client_ip = request.client.host if request.client else ""
+    allowed, reason = await _check_rate_limit(
+        current_user.id,
+        conversation.workspace_id,
+        client_ip,
+    )
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=reason,
+            headers={"Retry-After": "10"},
+        )
+    rate_slot_reserved = True
+
     try:
         # Use ChatPipeline (buffered mode) instead of removed ChatService.send_message()
         from app.services.conversation.chat_pipeline import ChatPipeline
@@ -844,13 +1203,17 @@ async def send_message(
         # Collect streaming events into buffered response
         answer_parts = []
         metadata = {}
+        saved_assistant_id: Optional[UUID] = None
+        saved_user_id: Optional[UUID] = None
+        terminal_error: Optional[dict[str, Any]] = None
+        completed = False
         
         try:
             async for event in pipeline.stream_response(
                 query=data.content,
                 workspace_id=conversation.workspace_id,
                 document_ids=data.document_ids,
-                tags=data.tags,
+                top_k=data.top_k,
                 model=data.model,
                 conversation_id=conversation_id,
                 rag_only=data.rag_only,
@@ -859,29 +1222,60 @@ async def send_message(
                 image_data=data.image_data,
                 image_mime_type=data.image_mime_type,
                 image_generation_mode=data.image_generation_mode,
+                request_user_id=current_user.id,
+                idempotency_key=data.idempotency_key,
+                execution_mode=data.execution_mode,
+                agent_variant=data.agent_variant,
+                max_agent_steps=data.max_agent_steps,
+                max_replans=data.max_replans,
+                approval_mode=data.approval_mode,
             ):
                 if event.type.value == "token" and event.data:
                     answer_parts.append(event.data.get("content", ""))
                 elif event.type.value == "metadata" and event.data:
                     metadata = event.data
+                elif event.type.value == "saved" and event.data:
+                    if event.data.get("message_id"):
+                        saved_assistant_id = UUID(str(event.data["message_id"]))
+                    if event.data.get("user_message_id"):
+                        saved_user_id = UUID(str(event.data["user_message_id"]))
+                elif event.type.value == "error" and event.data:
+                    terminal_error = dict(event.data)
                 elif event.type.value == "done" and event.data:
                     metadata["total_time_ms"] = event.data.get("total_time_ms", 0)
+                    completed = True
         finally:
-            current_cloudcode_account_ids.reset(cloudcode_context_token)
-            current_user_id.reset(user_context_token)
-        
-        # Retrieve the saved messages from DB
+            _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+            _reset_context_token(current_user_id, user_context_token)
+
+        await _release_stream(current_user.id)
+        rate_slot_reserved = False
+
+        if terminal_error:
+            error_code = str(terminal_error.get("code") or "CHAT_FAILED")
+            status_code = (
+                status.HTTP_409_CONFLICT
+                if error_code == "DUPLICATE_IN_FLIGHT"
+                else status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+            raise HTTPException(
+                status_code=status_code,
+                detail={
+                    "code": error_code,
+                    "message": terminal_error.get("message") or "Failed to process message",
+                },
+            )
+        if not completed or not saved_assistant_id or not saved_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail={"code": "CHAT_NOT_PERSISTED", "message": "Chat response was not persisted"},
+            )
+
+        # Retrieve and verify the exact turn confirmed by the SAVED event.
         conv_service = ChatService(db)
-        messages = await conv_service.get_messages(conversation_id, limit=2)
-        
-        # Find user and assistant messages (last 2)
-        user_msg = None
-        assistant_msg = None
-        for msg in reversed(messages):
-            if msg.role.value == "user" and user_msg is None:
-                user_msg = msg
-            elif msg.role.value == "assistant" and assistant_msg is None:
-                assistant_msg = msg
+        messages = await conv_service.get_messages(conversation_id, limit=20)
+        user_msg = next((msg for msg in messages if msg.id == saved_user_id), None)
+        assistant_msg = next((msg for msg in messages if msg.id == saved_assistant_id), None)
         
         if not user_msg or not assistant_msg:
             raise HTTPException(
@@ -889,11 +1283,16 @@ async def send_message(
                 detail="Failed to save messages",
             )
     except HTTPException:
+        if rate_slot_reserved:
+            await _release_stream(current_user.id)
         raise
     except Exception as e:
+        if rate_slot_reserved:
+            await _release_stream(current_user.id)
+        logger.error("Buffered chat request failed: %s", e, exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to process message: {str(e)}",
+            detail="Failed to process message",
         )
     
     # Build response
@@ -1013,7 +1412,7 @@ async def stream_query(
 
     # ── Rate limit ──────────────────────────────────────────────────────────
     client_ip = request.client.host if request.client else ""
-    allowed, reason = _check_rate_limit(current_user.id, data.workspace_id, ip_address=client_ip)
+    allowed, reason = await _check_rate_limit(current_user.id, data.workspace_id, ip_address=client_ip)
     if not allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -1024,7 +1423,15 @@ async def stream_query(
     from app.services.conversation.chat_pipeline import ChatPipeline
 
     pipeline = ChatPipeline(db)
-    cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
+    try:
+        cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
+    except Exception as exc:
+        await _release_stream(current_user.id)
+        logger.error("Could not initialize provider scope: %s", exc, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI provider configuration is temporarily unavailable",
+        )
 
     async def event_generator():
         user_context_token = current_user_id.set(str(current_user.id))
@@ -1034,7 +1441,7 @@ async def stream_query(
                 query=data.question,
                 workspace_id=data.workspace_id,
                 document_ids=data.document_ids,
-                tags=data.tags,
+                top_k=data.top_k,
                 model=data.model,
                 conversation_id=data.conversation_id,
                 rag_only=data.rag_only,
@@ -1043,15 +1450,41 @@ async def stream_query(
                 image_data=data.image_data,
                 image_mime_type=data.image_mime_type,
                 image_generation_mode=data.image_generation_mode,
+                request_user_id=current_user.id,
+                idempotency_key=data.idempotency_key,
+                execution_mode=data.execution_mode,
+                agent_variant=data.agent_variant,
+                max_agent_steps=data.max_agent_steps,
+                max_replans=data.max_replans,
+                approval_mode=data.approval_mode,
             ):
                 yield event.to_sse()
+        except asyncio.CancelledError:
+            await db.rollback()
+            if pipeline._current_user_message_id and not pipeline._assistant_saved:
+                cancelled_message = Message(
+                    conversation_id=data.conversation_id,
+                    role=MessageRole.ASSISTANT,
+                    content="Đã dừng tạo phản hồi.",
+                    model="cancelled",
+                    provider="system",
+                    created_by=current_user.id,
+                    message_metadata={
+                        "status": "cancelled",
+                        "trace_id": pipeline._current_trace_id,
+                        "user_message_id": str(pipeline._current_user_message_id),
+                    },
+                )
+                db.add(cancelled_message)
+                await db.commit()
+            raise
         except Exception as e:
-            logger.error(f"Stream error: {e}")
-            yield f"event: error\ndata: {json.dumps({'message': str(e)})}\n\n"
+            logger.error("Stream error: %s", e, exc_info=True)
+            yield f"event: error\ndata: {json.dumps({'message': 'Không thể xử lý tin nhắn. Vui lòng thử lại.', 'code': 'STREAM_ERROR'}, ensure_ascii=False)}\n\n"
         finally:
-            current_cloudcode_account_ids.reset(cloudcode_context_token)
-            current_user_id.reset(user_context_token)
-            _release_stream(current_user.id)
+            _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+            _reset_context_token(current_user_id, user_context_token)
+            await _release_stream(current_user.id)
 
     return StreamingResponse(
         event_generator(),

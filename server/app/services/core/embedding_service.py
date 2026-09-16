@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import threading
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import httpx
 
@@ -145,6 +146,54 @@ class EmbeddingService:
         if self._default_model.provider != "sentence-transformers":
             return
         self._get_st_model(self._default_model)
+
+    def get_tokenizer_functions(
+        self,
+    ) -> Tuple[Callable[[str], List[Any]], Callable[[List[Any]], str], str]:
+        """Return tokenizer functions aligned with the active embedding model."""
+        model_info = self.get_model_info()
+        if model_info.provider == "sentence-transformers":
+            model = self._get_st_model(model_info)
+            tokenizer = getattr(model, "tokenizer", None)
+            if tokenizer is not None:
+                return (
+                    lambda text: tokenizer.encode(text, add_special_tokens=False),
+                    lambda tokens: tokenizer.decode(tokens, skip_special_tokens=True),
+                    model_info.name,
+                )
+
+        if model_info.provider == "openai":
+            try:
+                import tiktoken
+
+                try:
+                    encoding = tiktoken.encoding_for_model(model_info.name)
+                except KeyError:
+                    encoding = tiktoken.get_encoding("cl100k_base")
+                return encoding.encode, encoding.decode, f"{model_info.name}:{encoding.name}"
+            except ImportError:
+                logger.warning(
+                    "tiktoken is unavailable; using Unicode token fallback for %s",
+                    model_info.name,
+                )
+
+        # OpenAI tokenization is model-specific. This deterministic fallback is
+        # preferable to pretending whitespace count equals embedding tokens.
+        token_pattern = re.compile(r"\w+|[^\w\s]", flags=re.UNICODE)
+        return (
+            lambda text: token_pattern.findall(text),
+            lambda tokens: " ".join(str(token) for token in tokens),
+            f"{model_info.name}:unicode-fallback",
+        )
+
+    def get_max_input_tokens(self) -> int:
+        """Return the active embedding model's usable sequence length."""
+        model_info = self.get_model_info()
+        if model_info.provider == "sentence-transformers":
+            model = self._get_st_model(model_info)
+            return max(64, int(getattr(model, "max_seq_length", 512) or 512))
+        configured = model_info.config.get("max_input_tokens")
+        return max(64, int(configured or 8191))
 
     def _compute_cache_key(self, text: str, model_id: Optional[uuid.UUID] = None) -> str:
         key_str = f"{model_id or 'default'}:{text}"

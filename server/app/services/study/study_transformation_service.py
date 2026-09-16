@@ -71,7 +71,6 @@ class StudyTransformationService:
         if not (
             str(config.get("source_text") or "").strip()
             or config.get("document_ids")
-            or config.get("tags")
         ):
             ready_result = await self.db.execute(
                 select(Document.id)
@@ -320,7 +319,6 @@ class StudyTransformationService:
             "source_text": config.get("source_text"),
             "instruction": config.get("instruction"),
             "document_ids": [UUID(value) for value in config.get("document_ids") or []],
-            "tags": config.get("tags") or None,
             "model": config.get("model") or None,
             "output_language": config.get("output_language") or "vi",
             "repair_violations": config.get("repair_violations") or None,

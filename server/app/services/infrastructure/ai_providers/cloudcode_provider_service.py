@@ -20,6 +20,7 @@ import json
 import os
 import logging
 import time
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -28,10 +29,48 @@ from enum import Enum
 from pathlib import Path
 from typing import Dict, List, Optional, Any, Tuple, AsyncGenerator
 from urllib.parse import urlencode
+from uuid import uuid4
 
 import httpx
+from app.core.config import settings
+from app.services.auth.credential_crypto import decrypt_secret, encrypt_secret, needs_rotation
 
 logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def _account_file_lock(lock_path: Path):
+    """Serialize one account file across API and Celery processes."""
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+
+            if handle.tell() == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+def _encrypt_credential(value: str) -> str:
+    return encrypt_secret(value)
+
+
+def _decrypt_credential(value: str) -> str:
+    return decrypt_secret(value)
 
 current_cloudcode_account_ids: ContextVar[Optional[frozenset[str]]] = ContextVar(
     "current_cloudcode_account_ids",
@@ -345,8 +384,8 @@ class GoogleToken:
     
     def to_dict(self) -> Dict[str, Any]:
         return {
-            "access_token": self.access_token,
-            "refresh_token": self.refresh_token,
+            "access_token": _encrypt_credential(self.access_token),
+            "refresh_token": _encrypt_credential(self.refresh_token),
             "expires_in": self.expires_in,
             "expiry_timestamp": self.expiry_timestamp,
             "email": self.email,
@@ -359,8 +398,8 @@ class GoogleToken:
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "GoogleToken":
         return cls(
-            access_token=data["access_token"],
-            refresh_token=data["refresh_token"],
+            access_token=_decrypt_credential(data["access_token"]),
+            refresh_token=_decrypt_credential(data["refresh_token"]),
             expires_in=data.get("expires_in", 3599),
             expiry_timestamp=data.get("expiry_timestamp", int(time.time()) + 3599),
             email=data.get("email", ""),
@@ -383,6 +422,11 @@ class CloudCodeAccount:
     last_used: Optional[datetime] = None
     total_requests: int = 0
     total_failures: int = 0
+    request_counts_by_day: Dict[str, int] = field(default_factory=dict)
+    failure_counts_by_day: Dict[str, int] = field(default_factory=dict)
+    total_latency_ms: int = 0
+    latency_samples: int = 0
+    last_error: Optional[str] = None
     is_disabled: bool = False
     disabled_until: Optional[datetime] = None
     is_forbidden: bool = False
@@ -425,6 +469,68 @@ class CloudCodeAccount:
         """Giảm quota sau khi dùng model (ước lượng thôi)."""
         if model in self.quotas:
             self.quotas[model].percentage = max(0, self.quotas[model].percentage - decrease)
+
+    @property
+    def daily_requests(self) -> int:
+        """Return generation attempts recorded for the current UTC day."""
+        return self.request_counts_by_day.get(utc_now().date().isoformat(), 0)
+
+    @property
+    def weekly_requests(self) -> int:
+        """Return generation attempts recorded since Monday of the current UTC week."""
+        current_day = utc_now().date()
+        week_start = current_day - timedelta(days=current_day.weekday())
+        start_key = week_start.isoformat()
+        end_key = current_day.isoformat()
+        return sum(
+            count
+            for day, count in self.request_counts_by_day.items()
+            if start_key <= day <= end_key
+        )
+
+    @property
+    def avg_latency_ms(self) -> Optional[int]:
+        if self.latency_samples <= 0:
+            return None
+        return round(self.total_latency_ms / self.latency_samples)
+
+    def record_request(
+        self,
+        *,
+        success: bool,
+        latency_ms: Optional[int] = None,
+        error: Optional[str] = None,
+        recorded_at: Optional[datetime] = None,
+    ) -> None:
+        """Record one provider generation attempt and retain 90 days of daily counters."""
+        now = recorded_at or utc_now()
+        day_key = now.date().isoformat()
+        self.total_requests += 1
+        self.request_counts_by_day[day_key] = self.request_counts_by_day.get(day_key, 0) + 1
+        self.last_used = now
+
+        if success:
+            self.last_error = None
+        else:
+            self.total_failures += 1
+            self.failure_counts_by_day[day_key] = self.failure_counts_by_day.get(day_key, 0) + 1
+            self.last_error = error
+
+        if latency_ms is not None and latency_ms >= 0:
+            self.total_latency_ms += int(latency_ms)
+            self.latency_samples += 1
+
+        oldest_day = (now.date() - timedelta(days=89)).isoformat()
+        self.request_counts_by_day = {
+            day: count
+            for day, count in self.request_counts_by_day.items()
+            if day >= oldest_day
+        }
+        self.failure_counts_by_day = {
+            day: count
+            for day, count in self.failure_counts_by_day.items()
+            if day >= oldest_day
+        }
 
 
 @dataclass
@@ -1034,6 +1140,8 @@ class CloudCodeProviderManager:
         self._current_index = 0
         self._last_used_account: Optional[Tuple[str, float]] = None
         self._lock = asyncio.Lock()
+        self._account_save_locks: Dict[str, asyncio.Lock] = {}
+        self._local_account_ids: set[str] = set()
         self._client = CloudCodeClient()
         self._model_mapping = MODEL_ROUTES.copy()
     
@@ -1043,6 +1151,7 @@ class CloudCodeProviderManager:
     
     async def add_account_from_oauth(self, code: str, redirect_uri: str) -> CloudCodeAccount:
         """Thêm account từ OAuth authorization code."""
+        self._refresh_local_accounts_from_disk()
         token = await GoogleOAuth.exchange_code(code, redirect_uri)
         
         if not token.refresh_token:
@@ -1063,7 +1172,11 @@ class CloudCodeProviderManager:
         )
         
         self._accounts[account_id] = account
-        await self._save_account(account)
+        await self._save_account(
+            account,
+            update_fields={"email", "name", "token", "quotas", "created_at"},
+            allow_create=True,
+        )
         
         logger.info(f"Added Cloud Code account: {token.email}")
         return account
@@ -1075,6 +1188,7 @@ class CloudCodeProviderManager:
         owner_id: Optional[str] = None,
     ) -> CloudCodeAccount:
         """Add or update a Cloud Code account from an already exchanged Google token."""
+        self._refresh_local_accounts_from_disk()
         if not token.refresh_token:
             raise ValueError(
                 "Google did not return refresh_token. "
@@ -1107,12 +1221,17 @@ class CloudCodeProviderManager:
             logger.warning(f"Không lấy được quota cho {token.email}: {e}")
 
         self._accounts[account_id] = account
-        await self._save_account(account)
+        await self._save_account(
+            account,
+            update_fields={"email", "name", "token", "quotas", "owner_id"},
+            allow_create=True,
+        )
         logger.info(f"Linked Cloud Code account from Google login: {token.email}")
         return account
     
     async def add_account_from_refresh_token(self, email: str, refresh_token: str, name: str = None) -> CloudCodeAccount:
         """Thêm account dùng refresh token trực tiếp."""
+        self._refresh_local_accounts_from_disk()
         access_token, expires_in, expiry_timestamp = await GoogleOAuth.refresh_token(refresh_token)
         
         # Tự động lấy email từ Google nếu không có
@@ -1156,25 +1275,127 @@ class CloudCodeProviderManager:
             logger.warning(f"Không lấy được quota cho {email}: {e}")
         
         self._accounts[account_id] = account
-        await self._save_account(account)
+        await self._save_account(
+            account,
+            update_fields={"email", "name", "token", "quotas"},
+            allow_create=True,
+        )
         
         logger.info(f"Added Cloud Code account from refresh token: {email}")
         return account
     
     def remove_account(self, account_id: str) -> bool:
         """Xóa một account."""
-        if account_id in self._accounts:
-            account = self._accounts.pop(account_id)
-            account_file = self._accounts_dir / f"{account_id}.json"
-            if account_file.exists():
-                account_file.unlink()
+        account = self._accounts.get(account_id)
+        if account:
+            normalized_email = (account.email or "").strip().lower()
+            duplicate_ids = [
+                stored_id
+                for stored_id, stored_account in self._accounts.items()
+                if stored_id == account_id
+                or (
+                    normalized_email
+                    and (stored_account.email or "").strip().lower() == normalized_email
+                )
+            ]
+            self._delete_account_files(duplicate_ids)
+            for stored_id in duplicate_ids:
+                self._accounts.pop(stored_id, None)
+                self._account_save_locks.pop(stored_id, None)
+                self._local_account_ids.discard(stored_id)
             logger.info(f"Đã xóa Cloud Code account: {account.email}")
             return True
         return False
     
     def list_accounts(self) -> List[CloudCodeAccount]:
-        """Liệt kê tất cả accounts."""
-        return list(self._accounts.values())
+        """List one runtime account per normalized Google email."""
+        self._refresh_local_accounts_from_disk()
+        unique_accounts: Dict[str, CloudCodeAccount] = {}
+        for account in self._accounts.values():
+            normalized_email = (account.email or "").strip().lower()
+            identity_key = normalized_email or account.id
+            existing = unique_accounts.get(identity_key)
+            if existing is None:
+                unique_accounts[identity_key] = account
+                continue
+
+            canonical_id = hashlib.sha256(normalized_email.encode()).hexdigest()[:12]
+            candidates = (existing, account)
+            preferred = max(
+                candidates,
+                key=lambda item: (
+                    item.id == canonical_id,
+                    item.is_default,
+                    item.is_available,
+                    int(item.token.expiry_timestamp or 0),
+                    item.last_used.isoformat() if item.last_used else "",
+                ),
+            )
+            duplicate = account if preferred is existing else existing
+            self._merge_duplicate_account(preferred, duplicate)
+            unique_accounts[identity_key] = preferred
+
+        return list(unique_accounts.values())
+
+    def _refresh_local_accounts_from_disk(self) -> None:
+        """Refresh process-local account objects from the shared durable store."""
+        if not self._accounts_dir.exists():
+            return
+        lock_path = self._accounts_dir / ".accounts.lock"
+        with _account_file_lock(lock_path):
+            persisted_ids: set[str] = set()
+            for file_path in self._accounts_dir.glob("*.json"):
+                try:
+                    with file_path.open("r", encoding="utf-8") as handle:
+                        data = json.load(handle)
+                    account = self._parse_local_account(data)
+                    if account:
+                        self._accounts[account.id] = account
+                        persisted_ids.add(account.id)
+                except (OSError, ValueError, TypeError) as exc:
+                    logger.warning("Cannot refresh CloudCode account %s: %s", file_path, exc)
+            for removed_id in self._local_account_ids - persisted_ids:
+                self._accounts.pop(removed_id, None)
+                self._account_save_locks.pop(removed_id, None)
+            self._local_account_ids = persisted_ids
+
+    def _delete_account_files(self, account_ids: List[str]) -> None:
+        """Delete account files atomically with respect to all account writers."""
+        self._accounts_dir.mkdir(parents=True, exist_ok=True)
+        with _account_file_lock(self._accounts_dir / ".accounts.lock"):
+            for stored_id in account_ids:
+                try:
+                    (self._accounts_dir / f"{stored_id}.json").unlink(missing_ok=True)
+                except OSError as exc:
+                    logger.error("Cannot delete CloudCode account %s: %s", stored_id, exc)
+
+    @staticmethod
+    def _merge_duplicate_account(target: CloudCodeAccount, duplicate: CloudCodeAccount) -> None:
+        """Conservatively merge duplicated persisted views of one Google identity."""
+        target.total_requests = max(target.total_requests, duplicate.total_requests)
+        target.total_failures = max(target.total_failures, duplicate.total_failures)
+        for day, count in duplicate.request_counts_by_day.items():
+            target.request_counts_by_day[day] = max(target.request_counts_by_day.get(day, 0), count)
+        for day, count in duplicate.failure_counts_by_day.items():
+            target.failure_counts_by_day[day] = max(target.failure_counts_by_day.get(day, 0), count)
+
+        if duplicate.latency_samples > target.latency_samples:
+            target.total_latency_ms = duplicate.total_latency_ms
+            target.latency_samples = duplicate.latency_samples
+
+        if duplicate.last_used and (
+            target.last_used is None or duplicate.last_used.isoformat() > target.last_used.isoformat()
+        ):
+            target.last_used = duplicate.last_used
+            target.last_error = duplicate.last_error
+
+        for model_name, quota in duplicate.quotas.items():
+            current = target.quotas.get(model_name)
+            if current is None or quota.percentage > current.percentage:
+                target.quotas[model_name] = quota
+
+        target.is_default = target.is_default or duplicate.is_default
+        target.owner_id = target.owner_id or duplicate.owner_id
     
     async def load_accounts(self) -> int:
         """Load accounts từ disk (cả local và format Antigravity)."""
@@ -1190,8 +1411,13 @@ class CloudCodeProviderManager:
         if self._antigravity_accounts_dir and self._antigravity_accounts_dir.exists():
             count += await self._load_antigravity_accounts(self._antigravity_accounts_dir)
         
-        logger.info(f"Đã load {count} Cloud Code accounts tổng cộng")
-        return count
+        unique_count = len(self.list_accounts())
+        logger.info(
+            "Đã load %s Cloud Code account files (%s Google identities)",
+            count,
+            unique_count,
+        )
+        return unique_count
     
     async def load_antigravity_accounts_from_dir(self, dir_path: Path) -> int:
         """Load accounts từ thư mục format Antigravity."""
@@ -1213,7 +1439,18 @@ class CloudCodeProviderManager:
                 
                 if account:
                     self._accounts[account.id] = account
+                    if dir_path.resolve() == self._accounts_dir.resolve():
+                        self._local_account_ids.add(account.id)
                     count += 1
+                    token_data = data.get("token") if isinstance(data.get("token"), dict) else {}
+                    needs_migration = any(
+                        needs_rotation(token_data.get(name))
+                        for name in ("access_token", "refresh_token")
+                    )
+                    if needs_migration and dir_path.resolve() == self._accounts_dir.resolve():
+                        await self._save_account(account, update_fields={"token"})
+                    elif os.name != "nt" and dir_path.resolve() == self._accounts_dir.resolve():
+                        os.chmod(file_path, 0o600)
                     logger.info(f"Đã load account: {account.email} ({account.name or 'Không có tên'})")
             except Exception as e:
                 logger.warning(f"Không load được account từ {file_path}: {e}")
@@ -1244,8 +1481,8 @@ class CloudCodeProviderManager:
             token_data = data.get("token", {})
             
             token = GoogleToken(
-                access_token=token_data.get("access_token", ""),
-                refresh_token=token_data.get("refresh_token", ""),
+                access_token=_decrypt_credential(token_data.get("access_token", "")),
+                refresh_token=_decrypt_credential(token_data.get("refresh_token", "")),
                 expires_in=token_data.get("expires_in", 3599),
                 expiry_timestamp=token_data.get("expiry_timestamp", int(time.time()) + 3599),
                 email=token_data.get("email", data.get("email", "")),
@@ -1305,7 +1542,25 @@ class CloudCodeProviderManager:
                 quotas=quotas,
                 created_at=created_at,
                 last_used=last_used,
-                is_forbidden=quota_data.get("is_forbidden", False) if quota_data else False,
+                total_requests=int(data.get("total_requests", 0) or 0),
+                total_failures=int(data.get("total_failures", 0) or 0),
+                request_counts_by_day={
+                    str(day): int(count)
+                    for day, count in data.get("request_counts_by_day", {}).items()
+                },
+                failure_counts_by_day={
+                    str(day): int(count)
+                    for day, count in data.get("failure_counts_by_day", {}).items()
+                },
+                total_latency_ms=int(data.get("total_latency_ms", 0) or 0),
+                latency_samples=int(data.get("latency_samples", 0) or 0),
+                last_error=data.get("last_error"),
+                is_disabled=bool(data.get("is_disabled", False)),
+                disabled_until=self._parse_optional_datetime(data.get("disabled_until")),
+                is_forbidden=bool(
+                    data.get("is_forbidden", False)
+                    or (quota_data.get("is_forbidden", False) if quota_data else False)
+                ),
                 owner_id=data.get("owner_id"),
                 is_default=bool(data.get("is_default", False)),
             )
@@ -1338,8 +1593,20 @@ class CloudCodeProviderManager:
                 token=token,
                 quotas=quotas,
                 created_at=datetime.fromisoformat(data.get("created_at", utc_now().isoformat())),
+                last_used=self._parse_optional_datetime(data.get("last_used")),
                 total_requests=data.get("total_requests", 0),
                 total_failures=data.get("total_failures", 0),
+                request_counts_by_day={
+                    str(day): int(count)
+                    for day, count in data.get("request_counts_by_day", {}).items()
+                },
+                failure_counts_by_day={
+                    str(day): int(count)
+                    for day, count in data.get("failure_counts_by_day", {}).items()
+                },
+                total_latency_ms=int(data.get("total_latency_ms", 0) or 0),
+                latency_samples=int(data.get("latency_samples", 0) or 0),
+                last_error=data.get("last_error"),
                 is_disabled=bool(data.get("is_disabled", False)),
                 disabled_until=disabled_until,
                 is_forbidden=bool(data.get("is_forbidden", False)),
@@ -1349,12 +1616,50 @@ class CloudCodeProviderManager:
         except Exception as e:
             logger.error(f"Error parsing local account: {e}")
             return None
+
+    @staticmethod
+    def _parse_optional_datetime(value: Any) -> Optional[datetime]:
+        if not value:
+            return None
+        if isinstance(value, datetime):
+            return value
+        if isinstance(value, (int, float)):
+            return datetime.fromtimestamp(value)
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return parsed.replace(tzinfo=None) if parsed.tzinfo is not None else parsed
+        except (TypeError, ValueError):
+            return None
     
-    async def _save_account(self, account: CloudCodeAccount) -> None:
-        """Save account to disk."""
+    async def _save_account(
+        self,
+        account: CloudCodeAccount,
+        *,
+        update_fields: Optional[set[str]] = None,
+        quota_updates: Optional[Dict[str, ModelQuota]] = None,
+        allow_create: bool = False,
+    ) -> None:
+        """Persist selected fields without overwriting another process' usage."""
         self._accounts_dir.mkdir(parents=True, exist_ok=True)
-        
-        data = {
+        file_path = self._accounts_dir / f"{account.id}.json"
+        save_lock = self._account_save_locks.setdefault(account.id, asyncio.Lock())
+        async with save_lock:
+            data = self._serialize_account(account)
+            stored = await asyncio.to_thread(
+                self._merge_and_write_account_json,
+                file_path,
+                data,
+                update_fields,
+                quota_updates,
+                allow_create,
+            )
+            if stored is not None:
+                self._sync_account_usage(account, stored)
+                self._local_account_ids.add(account.id)
+
+    @staticmethod
+    def _serialize_account(account: CloudCodeAccount) -> Dict[str, Any]:
+        return {
             "id": account.id,
             "email": account.email,
             "name": account.name,
@@ -1371,6 +1676,11 @@ class CloudCodeProviderManager:
             "last_used": account.last_used.isoformat() if account.last_used else None,
             "total_requests": account.total_requests,
             "total_failures": account.total_failures,
+            "request_counts_by_day": account.request_counts_by_day,
+            "failure_counts_by_day": account.failure_counts_by_day,
+            "total_latency_ms": account.total_latency_ms,
+            "latency_samples": account.latency_samples,
+            "last_error": account.last_error,
             "owner_id": account.owner_id,
             "is_default": account.is_default,
             "is_disabled": account.is_disabled,
@@ -1381,10 +1691,203 @@ class CloudCodeProviderManager:
             ),
             "is_forbidden": account.is_forbidden,
         }
-        
-        file_path = self._accounts_dir / f"{account.id}.json"
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+
+    @classmethod
+    def _merge_and_write_account_json(
+        cls,
+        file_path: Path,
+        incoming: Dict[str, Any],
+        update_fields: Optional[set[str]],
+        quota_updates: Optional[Dict[str, ModelQuota]],
+        allow_create: bool,
+    ) -> Optional[Dict[str, Any]]:
+        """Read-modify-write one account while holding the directory lock."""
+        lock_path = file_path.parent / ".accounts.lock"
+        usage_fields = {
+            "last_used",
+            "total_requests",
+            "total_failures",
+            "request_counts_by_day",
+            "failure_counts_by_day",
+            "total_latency_ms",
+            "latency_samples",
+            "last_error",
+        }
+        all_mutable_fields = set(incoming) - {"id"} - usage_fields
+        temp_path = file_path.with_name(
+            f".{file_path.name}.{os.getpid()}.{uuid4().hex}.tmp"
+        )
+        with _account_file_lock(lock_path):
+            try:
+                if not file_path.exists() and not allow_create:
+                    return None
+                existing: Dict[str, Any] = {}
+                if file_path.exists():
+                    try:
+                        with file_path.open("r", encoding="utf-8") as handle:
+                            loaded = json.load(handle)
+                        if isinstance(loaded, dict):
+                            existing = loaded
+                    except (OSError, ValueError, TypeError):
+                        existing = {}
+
+                merged = dict(existing) if existing else dict(incoming)
+                merged["id"] = incoming["id"]
+                fields = all_mutable_fields if update_fields is None else update_fields
+                for field_name in fields:
+                    if field_name in incoming:
+                        merged[field_name] = incoming[field_name]
+                if quota_updates:
+                    merged_quotas = dict(merged.get("quotas") or {})
+                    for model_name, quota in quota_updates.items():
+                        merged_quotas[model_name] = {
+                            "name": quota.name,
+                            "percentage": quota.percentage,
+                            "reset_time": quota.reset_time.isoformat() if quota.reset_time else None,
+                        }
+                    merged["quotas"] = merged_quotas
+                if not existing:
+                    for field_name in usage_fields:
+                        merged[field_name] = incoming.get(field_name)
+
+                with open(temp_path, "x", encoding="utf-8") as file_handle:
+                    json.dump(merged, file_handle, indent=2, ensure_ascii=False)
+                    file_handle.flush()
+                    os.fsync(file_handle.fileno())
+                os.replace(temp_path, file_path)
+                if os.name != "nt":
+                    os.chmod(file_path, 0o600)
+                return merged
+            finally:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    @staticmethod
+    def _sync_account_usage(account: CloudCodeAccount, data: Dict[str, Any]) -> None:
+        """Keep the caller's object aligned with counters committed to disk."""
+        account.total_requests = int(data.get("total_requests", 0) or 0)
+        account.total_failures = int(data.get("total_failures", 0) or 0)
+        account.request_counts_by_day = {
+            str(day): int(count)
+            for day, count in (data.get("request_counts_by_day") or {}).items()
+        }
+        account.failure_counts_by_day = {
+            str(day): int(count)
+            for day, count in (data.get("failure_counts_by_day") or {}).items()
+        }
+        account.total_latency_ms = int(data.get("total_latency_ms", 0) or 0)
+        account.latency_samples = int(data.get("latency_samples", 0) or 0)
+        account.last_used = CloudCodeProviderManager._parse_optional_datetime(data.get("last_used"))
+        account.last_error = data.get("last_error")
+
+    @classmethod
+    def _record_account_json(
+        cls,
+        file_path: Path,
+        incoming: Dict[str, Any],
+        *,
+        success: bool,
+        latency_ms: int,
+        error: Optional[str],
+        recorded_at: datetime,
+    ) -> Optional[Dict[str, Any]]:
+        """Atomically increment usage and conservatively persist consumed quota."""
+        lock_path = file_path.parent / ".accounts.lock"
+        temp_path = file_path.with_name(
+            f".{file_path.name}.{os.getpid()}.{uuid4().hex}.tmp"
+        )
+        with _account_file_lock(lock_path):
+            try:
+                if not file_path.exists():
+                    return None
+                stored: Dict[str, Any] = {}
+                if file_path.exists():
+                    try:
+                        with file_path.open("r", encoding="utf-8") as handle:
+                            loaded = json.load(handle)
+                        if isinstance(loaded, dict):
+                            stored = loaded
+                    except (OSError, ValueError, TypeError):
+                        stored = {}
+                merged = dict(stored) if stored else dict(incoming)
+
+                day_key = recorded_at.date().isoformat()
+                request_days = dict(merged.get("request_counts_by_day") or {})
+                failure_days = dict(merged.get("failure_counts_by_day") or {})
+                request_days[day_key] = int(request_days.get(day_key, 0) or 0) + 1
+                merged["total_requests"] = int(merged.get("total_requests", 0) or 0) + 1
+                merged["request_counts_by_day"] = request_days
+                merged["last_used"] = recorded_at.isoformat()
+                merged["last_error"] = None if success else error
+                if not success:
+                    merged["total_failures"] = int(merged.get("total_failures", 0) or 0) + 1
+                    failure_days[day_key] = int(failure_days.get(day_key, 0) or 0) + 1
+                merged["failure_counts_by_day"] = failure_days
+                merged["total_latency_ms"] = int(merged.get("total_latency_ms", 0) or 0) + latency_ms
+                merged["latency_samples"] = int(merged.get("latency_samples", 0) or 0) + 1
+
+                oldest_day = (recorded_at.date() - timedelta(days=89)).isoformat()
+                merged["request_counts_by_day"] = {
+                    day: count for day, count in request_days.items() if day >= oldest_day
+                }
+                merged["failure_counts_by_day"] = {
+                    day: count for day, count in failure_days.items() if day >= oldest_day
+                }
+
+                persisted_quotas = dict(merged.get("quotas") or {})
+                for model_name, candidate in (incoming.get("quotas") or {}).items():
+                    current = persisted_quotas.get(model_name)
+                    if not isinstance(current, dict):
+                        persisted_quotas[model_name] = candidate
+                        continue
+                    if current.get("reset_time") == candidate.get("reset_time"):
+                        current["percentage"] = min(
+                            float(current.get("percentage", 100) or 0),
+                            float(candidate.get("percentage", 100) or 0),
+                        )
+                merged["quotas"] = persisted_quotas
+
+                with temp_path.open("x", encoding="utf-8") as file_handle:
+                    json.dump(merged, file_handle, indent=2, ensure_ascii=False)
+                    file_handle.flush()
+                    os.fsync(file_handle.fileno())
+                os.replace(temp_path, file_path)
+                if os.name != "nt":
+                    os.chmod(file_path, 0o600)
+                return merged
+            finally:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    async def _record_account_request(
+        self,
+        account: CloudCodeAccount,
+        *,
+        success: bool,
+        started_at: float,
+        error: Optional[str] = None,
+    ) -> None:
+        latency_ms = max(0, round((time.perf_counter() - started_at) * 1000))
+        recorded_at = utc_now()
+        try:
+            file_path = self._accounts_dir / f"{account.id}.json"
+            stored = await asyncio.to_thread(
+                self._record_account_json,
+                file_path,
+                self._serialize_account(account),
+                success=success,
+                latency_ms=latency_ms,
+                error=error,
+                recorded_at=recorded_at,
+            )
+            if stored is not None:
+                self._sync_account_usage(account, stored)
+        except Exception as exc:
+            logger.error("Failed to persist CloudCode usage for %s: %s", account.email, exc)
 
     @staticmethod
     def _is_subscription_error(error: Optional[str]) -> bool:
@@ -1414,7 +1917,10 @@ class CloudCodeProviderManager:
                 "CloudCode authentication failed for %s; cooling down for 5 minutes",
                 account.email,
             )
-        await self._save_account(account)
+        await self._save_account(
+            account,
+            update_fields={"is_disabled", "disabled_until", "is_forbidden"},
+        )
     
     # =========================================================================
     # QUẢN LÝ TOKEN
@@ -1436,7 +1942,7 @@ class CloudCodeProviderManager:
             account.token.expires_in = expires_in
             account.token.expiry_timestamp = expiry_timestamp
             
-            await self._save_account(account)
+            await self._save_account(account, update_fields={"token"})
             logger.info(f"Đã làm mới token cho {account.email}")
             
             return access_token
@@ -1452,11 +1958,11 @@ class CloudCodeProviderManager:
         """Return only accounts authorized for the current request, when scoped."""
         allowed_ids = current_cloudcode_account_ids.get()
         if allowed_ids is None:
-            return list(self._accounts.values())
+            return self.list_accounts()
         return [
             account
-            for account_id, account in self._accounts.items()
-            if account_id in allowed_ids
+            for account in self.list_accounts()
+            if account.id in allowed_ids
         ]
 
     def _get_best_account_for_model(self, model: str) -> Optional[CloudCodeAccount]:
@@ -1582,6 +2088,13 @@ class CloudCodeProviderManager:
             return 'text'
         
         content = last_message.lower() if isinstance(last_message, str) else str(last_message).lower()
+
+        # An attached image always means analysis. Vision prompts can contain
+        # generation-like wording while asking for a description.
+        if isinstance(last_message, list):
+            for part in last_message:
+                if isinstance(part, dict) and part.get('type') in {'image', 'image_url'}:
+                    return 'image_analysis'
         
         # Từ khóa tạo ảnh
         image_gen_keywords = [
@@ -1595,12 +2108,6 @@ class CloudCodeProviderManager:
         for keyword in image_gen_keywords:
             if keyword in content:
                 return 'image_generation'
-        
-        # Check có dữ liệu ảnh trong message không (vision/analysis)
-        if isinstance(last_message, list):
-            for part in last_message:
-                if isinstance(part, dict) and part.get('type') == 'image':
-                    return 'image_analysis'
         
         # Từ khóa code
         code_keywords = ['code', 'function', 'class', 'def ', 'import ', 'const ', 'let ', 'var ']
@@ -1709,6 +2216,9 @@ class CloudCodeProviderManager:
         retry_handler = RetryHandler(max_retries=max_retries, base_delay=1.0)
         
         for attempt in range(max_retries):
+            account: Optional[CloudCodeAccount] = None
+            request_started_at: Optional[float] = None
+            request_recorded = False
             try:
                 # Lấy account và model tốt nhất
                 force_rotate = attempt > 0
@@ -1717,6 +2227,9 @@ class CloudCodeProviderManager:
                     force_rotate=force_rotate,
                     allow_model_fallback=auto_fallback,
                 )
+                from app.services.infrastructure.ai_providers.manager import current_model_used
+
+                current_model_used.set(actual_model)
                 
                 # Track những gì đã thử
                 tried_accounts.add(account.id)
@@ -1729,6 +2242,7 @@ class CloudCodeProviderManager:
                 project_id = account.token.project_id
                 
                 # Gọi request
+                request_started_at = time.perf_counter()
                 response = await self._client.generate_content(
                     access_token=access_token,
                     model=actual_model,
@@ -1739,22 +2253,24 @@ class CloudCodeProviderManager:
                     stream=stream,
                     project_id=project_id,
                 )
-                
-                # Cập nhật stats account
-                account.total_requests += 1
-                account.last_used = utc_now()
+
+                if response.success:
+                    account.update_quota_after_use(actual_model, decrease=2.0)
+
+                await self._record_account_request(
+                    account,
+                    success=response.success,
+                    started_at=request_started_at,
+                    error=response.error,
+                )
+                request_recorded = True
                 
                 if response.success:
                     response.account_email = account.email
                     response.model = actual_model
-                    
-                    # Ước lượng giảm quota
-                    account.update_quota_after_use(actual_model, decrease=2.0)
-                    
                     return response
                 
                 # Xử lý lỗi
-                account.total_failures += 1
                 last_error = response.error
                 
                 # Check xem hết quota chưa (bao gồm 429, 404 project_id lỗi, 500)
@@ -1766,6 +2282,11 @@ class CloudCodeProviderManager:
                         account.quotas[actual_model].percentage = 0
                     else:
                         account.quotas[actual_model] = ModelQuota(name=actual_model, percentage=0)
+                    await self._save_account(
+                        account,
+                        update_fields=set(),
+                        quota_updates={actual_model: account.quotas[actual_model]},
+                    )
                     
                     if auto_fallback:
                         async with self._lock:
@@ -1784,9 +2305,23 @@ class CloudCodeProviderManager:
                 return response
                 
             except RuntimeError as e:
+                if account and request_started_at is not None and not request_recorded:
+                    await self._record_account_request(
+                        account,
+                        success=False,
+                        started_at=request_started_at,
+                        error=str(e),
+                    )
                 last_error = str(e)
                 break
             except Exception as e:
+                if account and request_started_at is not None and not request_recorded:
+                    await self._record_account_request(
+                        account,
+                        success=False,
+                        started_at=request_started_at,
+                        error=str(e),
+                    )
                 last_error = str(e)
                 logger.warning(f"Lần thử {attempt + 1}/{max_retries} thất bại: {e}")
                 # Exponential backoff: 1s, 2s, 4s...
@@ -1827,6 +2362,10 @@ class CloudCodeProviderManager:
         tried_accounts = set()
         
         for attempt in range(max_retries):
+            account: Optional[CloudCodeAccount] = None
+            request_started_at: Optional[float] = None
+            request_recorded = False
+            emitted_output = False
             try:
                 # Get best account
                 force_rotate = attempt > 0
@@ -1835,6 +2374,9 @@ class CloudCodeProviderManager:
                     force_rotate=force_rotate,
                     allow_model_fallback=auto_fallback,
                 )
+                from app.services.infrastructure.ai_providers.manager import current_model_used
+
+                current_model_used.set(actual_model)
                 tried_accounts.add(account.id)
                 
                 # Ensure fresh token
@@ -1902,6 +2444,7 @@ class CloudCodeProviderManager:
                 }
                 
                 stream_success = False
+                request_started_at = time.perf_counter()
                 for ep_idx, base_url in enumerate(CLOUDCODE_FALLBACK_URLS):
                     url = f"{base_url}:streamGenerateContent?alt=sse"
                     has_next_ep = ep_idx + 1 < len(CLOUDCODE_FALLBACK_URLS)
@@ -1935,10 +2478,6 @@ class CloudCodeProviderManager:
                             if ep_idx > 0:
                                 logger.info(f"✓ Stream fallback endpoint thành công: {base_url}")
                             
-                            # Update stats
-                            account.total_requests += 1
-                            account.last_used = utc_now()
-                            
                             # Stream processing
                             async for line in response.aiter_lines():
                                 if line.startswith("data: "):
@@ -1949,6 +2488,7 @@ class CloudCodeProviderManager:
                                         data = json.loads(data_str)
                                         text = self._client._extract_content(data)
                                         if text:
+                                            emitted_output = True
                                             yield text
                                     except json.JSONDecodeError:
                                         continue
@@ -1956,20 +2496,39 @@ class CloudCodeProviderManager:
                         stream_success = True
                         break  # Stream completed successfully
                     except httpx.HTTPStatusError:
-                        if has_next_ep:
+                        if has_next_ep and not emitted_output:
                             continue
                         raise
                     except Exception as ep_err:
-                        if has_next_ep:
+                        if has_next_ep and not emitted_output:
                             logger.warning(f"Stream endpoint {base_url} lỗi mạng: {ep_err}, thử tiếp...")
                             continue
                         raise
                 
                 if stream_success:
+                    account.update_quota_after_use(actual_model, decrease=2.0)
+                    await self._record_account_request(
+                        account,
+                        success=True,
+                        started_at=request_started_at,
+                    )
+                    request_recorded = True
                     return
                 
             except Exception as e:
+                if account and request_started_at is not None and not request_recorded:
+                    await self._record_account_request(
+                        account,
+                        success=False,
+                        started_at=request_started_at,
+                        error=str(e),
+                    )
+                    request_recorded = True
                 logger.warning(f"Stream attempt {attempt + 1} failed: {e}")
+                if emitted_output:
+                    raise ProviderException(
+                        "Cloud Code stream was interrupted after output started; retry the request"
+                    ) from e
                 
                 # Handle quota/auth errors similar to generate
                 if isinstance(e, httpx.HTTPStatusError):
@@ -1979,6 +2538,11 @@ class CloudCodeProviderManager:
                              account.quotas[actual_model].percentage = 0
                          else:
                              account.quotas[actual_model] = ModelQuota(name=actual_model, percentage=0)
+                         await self._save_account(
+                             account,
+                             update_fields=set(),
+                             quota_updates={actual_model: account.quotas[actual_model]},
+                         )
                          async with self._lock:
                              self._last_used_account = None
                          await asyncio.sleep(0.3)
@@ -1996,6 +2560,19 @@ class CloudCodeProviderManager:
                 
                 delay = retry_handler.get_delay(attempt)
                 await asyncio.sleep(delay)
+            finally:
+                if account and request_started_at is not None and not request_recorded:
+                    try:
+                        await asyncio.shield(
+                            self._record_account_request(
+                                account,
+                                success=False,
+                                started_at=request_started_at,
+                                error="Stream was cancelled before completion",
+                            )
+                        )
+                    except asyncio.CancelledError:
+                        pass
         
         # If we get here, all retries failed
         logger.error("All stream attempts failed")
@@ -2028,7 +2605,7 @@ class CloudCodeProviderManager:
             
             if quotas:
                 account.quotas = quotas
-                await self._save_account(account)
+                await self._save_account(account, update_fields={"quotas"})
                 logger.info(f"Đã làm mới quota cho {account.email}: {len(quotas)} models")
                 return True
             else:
@@ -2054,9 +2631,9 @@ class CloudCodeProviderManager:
     # THỐNG KÊ
     # =========================================================================
     
-    def get_statistics(self) -> Dict[str, Any]:
+    def get_statistics(self, accounts: Optional[List[CloudCodeAccount]] = None) -> Dict[str, Any]:
         """Lấy thống kê provider."""
-        accounts = list(self._accounts.values())
+        accounts = self.list_accounts() if accounts is None else accounts
         
         return {
             "total_accounts": len(accounts),
@@ -2085,11 +2662,12 @@ class CloudCodeProviderManager:
             ],
         }
     
-    def get_available_models(self) -> List[Dict[str, Any]]:
+    def get_available_models(self, accounts: Optional[List[CloudCodeAccount]] = None) -> List[Dict[str, Any]]:
         """Lấy danh sách models có sẵn trên tất cả accounts."""
         model_availability = {}
         
-        for account in self._accounts.values():
+        target_accounts = self.list_accounts() if accounts is None else accounts
+        for account in target_accounts:
             if not account.is_available:
                 continue
             
@@ -2130,16 +2708,20 @@ class CloudCodeProviderManager:
         Returns:
             Dict với success, images (base64), model, error
         """
+        account: Optional[CloudCodeAccount] = None
+        request_started_at: Optional[float] = None
+        request_recorded = False
         try:
             # Lấy account tốt nhất có sẵn cho model chỉ định
-            account, _ = await self._get_best_account(model, allow_model_fallback=False)
+            account, actual_model = await self._get_best_account(model, allow_model_fallback=False)
             access_token = await self._ensure_fresh_token(account)
             project_id = account.token.project_id
             
             # Gọi API Cloud Code tạo ảnh/nội dung
+            request_started_at = time.perf_counter()
             response = await self._client.generate_content(
                 access_token=access_token,
-                model=model,
+                model=actual_model,
                 messages=[{
                     "role": "user",
                     "content": f"Tạo một ảnh chất lượng cao: {prompt}"
@@ -2148,11 +2730,11 @@ class CloudCodeProviderManager:
                 temperature=0.9,
                 project_id=project_id,
             )
-            
+
+            images: List[str] = []
             if response.success and response.content:
                 # Check có dữ liệu ảnh trong response không
                 import re
-                images = []
                 
                 # Check dữ liệu ảnh base64
                 if "data:image" in response.content:
@@ -2160,24 +2742,38 @@ class CloudCodeProviderManager:
                     images.extend(matches)
                 elif response.content.startswith('/9j/') or response.content.startswith('iVBOR'):
                     images.append(response.content)
-                
-                if images:
-                    return {
-                        "success": True,
-                        "images": images,
-                        "model": model,
-                        "error": None,
-                    }
-            
-            # Tạo ảnh không có qua method này
+
+            image_success = bool(images)
+            image_error = response.error or (
+                None
+                if image_success
+                else "Tạo ảnh không khả dụng qua Cloud Code. Model trả về text thay vì ảnh."
+            )
+            if response.success:
+                account.update_quota_after_use(actual_model, decrease=2.0)
+            await self._record_account_request(
+                account,
+                success=image_success,
+                started_at=request_started_at,
+                error=image_error,
+            )
+            request_recorded = True
+
             return {
-                "success": False,
-                "images": [],
-                "model": model,
-                "error": "Tạo ảnh không khả dụng qua Cloud Code. Model trả về text thay vì ảnh.",
+                "success": image_success,
+                "images": images,
+                "model": actual_model,
+                "error": image_error,
             }
             
         except Exception as e:
+            if account and request_started_at is not None and not request_recorded:
+                await self._record_account_request(
+                    account,
+                    success=False,
+                    started_at=request_started_at,
+                    error=str(e),
+                )
             logger.error(f"Cloud Code tạo ảnh thất bại: {e}")
             return {
                 "success": False,

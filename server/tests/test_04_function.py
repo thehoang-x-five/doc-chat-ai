@@ -108,6 +108,74 @@ def test_study_artifact_router_covers_chat_commands(question, artifact_type):
     assert call["arguments"]["artifact_type"] == artifact_type
 
 
+def test_document_count_router_uses_active_workspace_scope():
+    """An unqualified count must match the visible Knowledge Base inventory."""
+    from app.services.tools.function_calling_service import FunctionCallingService
+
+    service = FunctionCallingService(AsyncMock(), uuid4())
+    call = service._select_tool_call("Trong kho có bao nhiêu tài liệu?")
+
+    assert call == {"tool_name": "count_documents", "arguments": {}}
+
+
+@pytest.mark.asyncio
+async def test_document_tools_group_current_ready_states(
+    db_session,
+    workspace_id,
+    user_id,
+):
+    """ACTIVE mirrors Knowledge Base; READY covers legacy and staged ready states."""
+    from app.db.models import Document
+    from app.services.tools.tools_service_v2 import (
+        CountDocumentsInput,
+        ListDocumentsInput,
+        ToolsServiceV2,
+    )
+
+    marker = f"tool-status-{uuid4()}"
+    statuses = ["READY", "READY_BASIC", "READY_ENRICHED", "ARCHIVED", "DELETED"]
+    for status in statuses:
+        db_session.add(Document(
+            workspace_id=workspace_id,
+            title=f"{marker}-{status}",
+            doc_type="txt",
+            source="upload",
+            status=status,
+            created_by=user_id,
+        ))
+    await db_session.flush()
+
+    service = ToolsServiceV2(db_session, workspace_id)
+    active_count = await service.count_documents(CountDocumentsInput())
+    ready_count = await service.count_documents(CountDocumentsInput(status="READY"))
+    active_list = await service.list_documents(ListDocumentsInput())
+
+    assert active_count.total == 3
+    assert active_count.status_filter == "ACTIVE"
+    assert ready_count.total == 3
+    assert {document.status for document in active_list.documents} == {
+        "READY",
+        "READY_BASIC",
+        "READY_ENRICHED",
+    }
+
+
+def test_document_count_answer_hides_internal_workspace_id():
+    from app.services.tools.tools_service_v2 import format_tool_answer
+
+    workspace_id = str(uuid4())
+    answer = format_tool_answer("count_documents", {
+        "total": 28,
+        "status_filter": "ACTIVE",
+        "workspace_id": workspace_id,
+    })
+
+    assert "**28 tài liệu**" in answer
+    assert "workspace hiện tại" in answer
+    assert workspace_id not in answer
+    assert "Workspace" not in answer
+
+
 @pytest.mark.asyncio
 async def test_study_tool_inherits_chat_sources_model_and_trace():
     from app.services.tools.function_calling_service import FunctionCallingService
@@ -126,10 +194,6 @@ async def test_study_tool_inherits_chat_sources_model_and_trace():
     }
     with (
         patch(
-            "app.services.tools.function_calling_service._llm_confirm_tool_use",
-            new=AsyncMock(return_value=True),
-        ) as confirm,
-        patch(
             "app.services.tools.function_calling_service._workspace_allows_tools",
             new=AsyncMock(return_value=True),
         ),
@@ -142,7 +206,6 @@ async def test_study_tool_inherits_chat_sources_model_and_trace():
             "Tạo quiz 8 câu từ tài liệu đang chọn",
             user_id=user_id,
             document_ids=[document_id],
-            tags=["AI"],
             model="gemini-test",
             output_language="vi",
             conversation_id=conversation_id,
@@ -150,10 +213,9 @@ async def test_study_tool_inherits_chat_sources_model_and_trace():
         )
 
     assert result["used_function_calling"] is True
-    confirm.assert_not_awaited()
     arguments = execute.await_args.kwargs["arguments"]
     assert arguments["document_ids"] == [str(document_id)]
-    assert arguments["tags"] == ["AI"]
+    assert "tags" not in arguments
     assert arguments["model"] == "gemini-test"
     assert arguments["idempotency_key"].startswith("chat-study-")
     assert execute.await_args.kwargs["parent_trace_id"] == "chat-trace-1"
@@ -181,14 +243,17 @@ def test_study_tool_answer_is_natural_and_links_to_shared_viewer():
 
 
 @pytest.mark.asyncio
-async def test_workspace_tool_policy_does_not_query_missing_settings_column():
+async def test_workspace_tool_policy_uses_explicit_boolean_setting():
     from app.services.tools.function_calling_service import _workspace_allows_tools
 
     session = AsyncMock()
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = False
+    session.execute.return_value = result
     allowed = await _workspace_allows_tools(session, uuid4())
 
-    assert allowed is True
-    session.execute.assert_not_awaited()
+    assert allowed is False
+    session.execute.assert_awaited_once()
 
 
 @pytest.mark.asyncio

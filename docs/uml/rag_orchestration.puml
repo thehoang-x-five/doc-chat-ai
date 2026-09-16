@@ -28,7 +28,7 @@ partition "1. Plan (no retrieval, no LLM)" #E8EAF6 {
 partition "2. Shared retrieval" #E8F5E9 {
   :Use original query on normal evidence-first path;
   :HybridRetriever.retrieve(top_k=20,
-  workspace_id, document_ids, tags) [30s total];
+  workspace_id, document_ids) [30s total];
   fork
     :Workspace-scoped LightRAG/Neo4j search
     via aquery_data() [20s response budget];
@@ -108,6 +108,8 @@ partition "5. Final answer path" #FFF3E0 {
   :Cross-encoder rerank top-20 -> top-5;
   :Revalidate final chunks and assign
   backend display_index 1..N;
+  :Preserve provenance-derived page range and
+  every page/layout/timestamp occurrence;
   :ContextBudgetManager packs evidence
   + allowed conversational context;
   :PromptBuilder creates exact [Source 1..N] contract;

@@ -25,7 +25,8 @@ class DedupCache:
     TTL: 5 seconds
     """
     
-    TTL = 5  # seconds
+    TTL = 5  # completed response replay window, in seconds
+    PROCESSING_TTL = 900  # matches the maximum protected chat execution window
     
     def __init__(self, redis_client=None):
         """
@@ -139,12 +140,16 @@ class DedupCache:
         try:
             key = self._make_key(user_id, workspace_id, query) + ":processing"
             
-            # Atomic set-if-not-exists
-            result = await self.redis.setnx(key, "1")
-            
+            # SET NX EX is atomic; SETNX followed by EXPIRE can leave a stale
+            # permanent lock if the process dies between the two commands.
+            result = await self.redis.set(
+                key,
+                "1",
+                nx=True,
+                ex=self.PROCESSING_TTL,
+            )
+
             if result:
-                # We got the lock, set TTL
-                await self.redis.expire(key, self.TTL)
                 return True
             else:
                 # Already being processed

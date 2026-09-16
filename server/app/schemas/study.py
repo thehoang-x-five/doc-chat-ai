@@ -50,7 +50,6 @@ class CreateQuizRequest(BaseModel):
     instruction: Optional[str] = Field(default=None, max_length=4000)
     count: int = Field(default=8, ge=3, le=20)
     document_ids: Optional[list[UUID]] = None
-    tags: Optional[list[str]] = None
     model: Optional[str] = None
     output_language: Literal["vi", "en"] = "vi"
 
@@ -63,7 +62,6 @@ class CreateFlashcardDeckRequest(BaseModel):
     instruction: Optional[str] = Field(default=None, max_length=4000)
     count: int = Field(default=10, ge=3, le=30)
     document_ids: Optional[list[UUID]] = None
-    tags: Optional[list[str]] = None
     model: Optional[str] = None
     output_language: Literal["vi", "en"] = "vi"
 
@@ -91,7 +89,6 @@ class CreateStudyArtifactRequest(BaseModel):
     content_markdown: str = Field(min_length=1, max_length=120000)
     source_mode: str = Field(default="manual", max_length=50)
     document_ids: Optional[list[UUID]] = None
-    tags: Optional[list[str]] = None
     source_chunks: list[StudySourceChunk] = Field(default_factory=list)
     meta: dict[str, Any] = Field(default_factory=dict)
 
@@ -103,7 +100,6 @@ class GenerateStudyArtifactRequest(BaseModel):
     instruction: str = Field(min_length=2, max_length=4000)
     source_text: Optional[str] = Field(default=None, max_length=60000)
     document_ids: Optional[list[UUID]] = None
-    tags: Optional[list[str]] = None
     model: Optional[str] = None
     output_language: Literal["vi", "en"] = "vi"
 
@@ -115,7 +111,6 @@ class CreateStudyTransformationRunRequest(BaseModel):
     instruction: str = Field(min_length=2, max_length=4000)
     source_text: Optional[str] = Field(default=None, max_length=60000)
     document_ids: Optional[list[UUID]] = Field(default=None, max_length=100)
-    tags: Optional[list[str]] = Field(default=None, max_length=50)
     model: Optional[str] = None
     count: int = Field(default=8, ge=3, le=30)
     output_language: Literal["vi", "en"] = "vi"
@@ -200,7 +195,6 @@ class StudyQuizSetResponse(BaseModel):
     title: str
     source_mode: str
     document_ids: list[UUID] = Field(default_factory=list)
-    tags: list[str] = Field(default_factory=list)
     questions: list[QuizQuestion] = Field(default_factory=list)
     source_chunks: list[StudySourceChunk] = Field(default_factory=list)
     best_score: Optional[int] = None
@@ -225,7 +219,6 @@ class StudyFlashcardDeckResponse(BaseModel):
     title: str
     source_mode: str
     document_ids: list[UUID] = Field(default_factory=list)
-    tags: list[str] = Field(default_factory=list)
     cards: list[FlashcardItem] = Field(default_factory=list)
     source_chunks: list[StudySourceChunk] = Field(default_factory=list)
     meta: dict[str, Any] = Field(default_factory=dict)
@@ -249,13 +242,51 @@ class StudyArtifactResponse(BaseModel):
     content_markdown: str
     source_mode: str
     document_ids: list[UUID] = Field(default_factory=list)
-    tags: list[str] = Field(default_factory=list)
     source_chunks: list[StudySourceChunk] = Field(default_factory=list)
     meta: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: Optional[datetime] = None
 
 
+class StudyArtifactExportStatusResponse(BaseModel):
+    artifact_id: UUID
+    extension: Literal["md", "mp3", "mp4"]
+    status: Literal["queued", "processing", "completed", "failed"]
+    progress: int = Field(default=0, ge=0, le=100)
+    stage: str = "queued"
+    error: Optional[str] = None
+    download_ready: bool = False
+
+
 class StudyArtifactListResponse(BaseModel):
     items: list[StudyArtifactResponse]
     total: int
+
+
+class StudyArtifactSummary(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    artifact_type: str
+    title: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+
+class StudyArtifactSummaryListResponse(BaseModel):
+    items: list[StudyArtifactSummary]
+    total: int
+
+
+class StudyResultBulkDeleteItem(BaseModel):
+    kind: Literal["run", "artifact", "quiz", "flashcards"]
+    id: UUID
+
+
+class StudyResultBulkDeleteRequest(BaseModel):
+    workspace_id: str
+    items: list[StudyResultBulkDeleteItem] = Field(min_length=1, max_length=100)
+
+
+class StudyResultBulkDeleteResponse(BaseModel):
+    deleted_ids: list[str]
+    deleted_count: int

@@ -15,14 +15,27 @@ os.environ.setdefault("USE_TF", "0")
 os.environ.setdefault("TRANSFORMERS_NO_TF", "1")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 os.environ["DEBUG"] = "false"
-os.environ["DATABASE_URL"] = os.environ.get(
-    "TEST_DATABASE_URL",
-    "postgresql+asyncpg://postgres:postgres@localhost:5432/thedocai",
+os.environ["DATABASE_URL"] = (
+    os.environ.get("TEST_DATABASE_URL")
+    or os.environ.get("DATABASE_URL")
+    or "postgresql+asyncpg://postgres:postgres@localhost:5432/thedocai"
 )
-os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL", "redis://localhost:6380/0")
-os.environ["NEO4J_URI"] = os.environ.get("TEST_NEO4J_URI", "bolt://localhost:7687")
+os.environ["REDIS_URL"] = (
+    os.environ.get("TEST_REDIS_URL")
+    or os.environ.get("REDIS_URL")
+    or "redis://localhost:6380/0"
+)
+os.environ["NEO4J_URI"] = (
+    os.environ.get("TEST_NEO4J_URI")
+    or os.environ.get("NEO4J_URI")
+    or "bolt://localhost:7687"
+)
 os.environ["NEO4J_USERNAME"] = "neo4j"
 os.environ["NEO4J_PASSWORD"] = "neo4jpassword"
+os.environ["STORAGE_DIR"] = (
+    os.environ.get("TEST_STORAGE_DIR")
+    or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "storage"))
+)
 
 # Ensure server is on sys.path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

@@ -1,9 +1,20 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ResponsiveContainer, BarChart, Bar, Tooltip, LineChart, Line } from 'recharts';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Brain,
-  CalendarDays,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpenCheck,
   CheckCircle2,
   Clock3,
   FileText,
@@ -13,9 +24,26 @@ import {
   RefreshCw,
   Sparkles,
   Target,
+  WandSparkles,
 } from 'lucide-react';
-import { apiClient, type Document, type StudyFlashcardDeck, type StudyQuizSet } from '@/lib/api';
+import {
+  apiClient,
+  type Conversation,
+  type Document,
+  type StudyArtifactSummary,
+  type StudyFlashcardDeck,
+  type StudyQuizSet,
+  type StudyTransformationRun,
+  type WorkspaceOverview,
+} from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { QUERY_KEYS, WORKSPACE_DATA_CHANGED_EVENT } from '@/lib/queryClient';
+
+const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
+const READY_STATUSES = new Set(['READY', 'READY_BASIC', 'READY_ENRICHED', 'INDEXED']);
+const FAILED_STATUSES = new Set(['FAILED', 'ERROR', 'CANCELED']);
+const ACTIVE_RUN_STATUSES = new Set(['QUEUED', 'RUNNING', 'RETRYING']);
 
 type MemoryStats = {
   totalFacts: number;
@@ -23,309 +51,659 @@ type MemoryStats = {
   avgImportance: number;
 };
 
-const readyStatuses = new Set(['READY', 'READY_BASIC', 'READY_ENRICHED', 'INDEXED']);
-
-const getDocumentTitle = (doc: Document) => doc.title || doc.name || doc.originalName || 'Untitled';
-const normalizeStatus = (status?: string) => String(status || '').toUpperCase();
-const isReady = (doc: Document) => readyStatuses.has(normalizeStatus(doc.status));
-const formatDate = (value?: string) => {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString();
+type DashboardData = {
+  overview: WorkspaceOverview;
+  documents: Document[];
+  conversations: Conversation[];
+  conversationTotal: number;
+  quizzes: StudyQuizSet[];
+  decks: StudyFlashcardDeck[];
+  artifacts: StudyArtifactSummary[];
+  artifactTotal: number;
+  runs: StudyTransformationRun[];
+  memory: MemoryStats;
+  failedSections: string[];
 };
 
-const Dashboard = () => {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const [workspaceId, setWorkspaceId] = useState<string | null>(() => localStorage.getItem('currentWorkspaceId'));
-  const [documents, setDocuments] = useState<Document[]>([]);
-  const [quizzes, setQuizzes] = useState<StudyQuizSet[]>([]);
-  const [decks, setDecks] = useState<StudyFlashcardDeck[]>([]);
-  const [memoryStats, setMemoryStats] = useState<MemoryStats>({ totalFacts: 0, totalTriples: 0, avgImportance: 0 });
-  const [loading, setLoading] = useState(false);
+type ActivityItem = {
+  id: string;
+  title: string;
+  detail: string;
+  timestamp: string;
+  to: string;
+  icon: ComponentType<{ className?: string }>;
+  tone: string;
+};
 
-  const loadDashboard = async () => {
-    setLoading(true);
+const emptyOverview: WorkspaceOverview = {
+  documentCount: 0,
+  readyDocumentCount: 0,
+  processingDocumentCount: 0,
+  conversationCount: 0,
+  memoryCount: 0,
+  artifactCount: 0,
+  memberCount: 0,
+};
+const EMPTY_DOCUMENTS: Document[] = [];
+const EMPTY_CONVERSATIONS: Conversation[] = [];
+const EMPTY_QUIZZES: StudyQuizSet[] = [];
+const EMPTY_DECKS: StudyFlashcardDeck[] = [];
+const EMPTY_ARTIFACTS: StudyArtifactSummary[] = [];
+const EMPTY_RUNS: StudyTransformationRun[] = [];
+
+const normalizeStatus = (status?: string) => String(status || '').toUpperCase();
+const isReady = (document: Document) => READY_STATUSES.has(normalizeStatus(document.status));
+const isFailed = (document: Document) => FAILED_STATUSES.has(normalizeStatus(document.status));
+const documentTitle = (document: Document) => document.title || document.name || document.originalName || 'Untitled';
+const timestampOf = (item: { createdAt?: string; updatedAt?: string }) => item.updatedAt || item.createdAt || '';
+const clampPercent = (value: number) => Math.min(100, Math.max(0, Math.round(value)));
+
+const localDateKey = (value: Date | string) => {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+async function loadDashboardData(workspaceId: string): Promise<DashboardData> {
+  const failedSections: string[] = [];
+  const capture = async <T,>(section: string, request: Promise<T>, fallback: T): Promise<T> => {
     try {
-      let ws = workspaceId || localStorage.getItem('currentWorkspaceId');
-      if (!ws) {
-        const workspaces = await apiClient.getWorkspaces();
-        ws = workspaces[0]?.id || null;
-        if (ws) {
-          localStorage.setItem('currentWorkspaceId', ws);
-          setWorkspaceId(ws);
-        }
-      }
-      if (!ws) return;
-
-      const [docs, quizItems, deckItems, memStats] = await Promise.all([
-        apiClient.getDocuments(ws, { includeArchived: false }).catch(() => []),
-        apiClient.listStudyQuizzes(ws).catch(() => []),
-        apiClient.listStudyFlashcards(ws).catch(() => []),
-        apiClient.getMemoryStats({ entityId: 'user', workspaceId: ws }).catch(() => ({ totalFacts: 0, totalTriples: 0, avgImportance: 0 })),
-      ]);
-
-      setDocuments(docs);
-      setQuizzes(quizItems);
-      setDecks(deckItems);
-      setMemoryStats(memStats);
-    } finally {
-      setLoading(false);
+      return await request;
+    } catch {
+      failedSections.push(section);
+      return fallback;
     }
   };
 
+  const [overview, documents, conversationPage, quizzes, decks, artifacts, runs, memory] = await Promise.all([
+    capture('overview', apiClient.getWorkspaceOverview(workspaceId), emptyOverview),
+    capture('documents', apiClient.getDocuments(workspaceId, { includeArchived: false }), [] as Document[]),
+    capture('conversations', apiClient.getConversationsPage(workspaceId, false, 50, 0), {
+      items: [] as Conversation[],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    }),
+    capture('quizzes', apiClient.listStudyQuizzes(workspaceId), [] as StudyQuizSet[]),
+    capture('flashcards', apiClient.listStudyFlashcards(workspaceId), [] as StudyFlashcardDeck[]),
+    capture('artifacts', apiClient.listStudyArtifactSummaries(workspaceId, 100), {
+      items: [] as StudyArtifactSummary[],
+      total: 0,
+    }),
+    capture('runs', apiClient.listStudyTransformationRuns(workspaceId, { limit: 40 }), [] as StudyTransformationRun[]),
+    capture<MemoryStats>('memory', apiClient.getMemoryStats({ entityId: 'user', workspaceId }), {
+      totalFacts: 0,
+      totalTriples: 0,
+      avgImportance: 0,
+    }),
+  ]);
+
+  return {
+    overview,
+    documents,
+    conversations: conversationPage.items,
+    conversationTotal: conversationPage.total,
+    quizzes,
+    decks,
+    artifacts: artifacts.items,
+    artifactTotal: artifacts.total,
+    runs,
+    memory,
+    failedSections,
+  };
+}
+
+const Dashboard = () => {
+  const { t, language } = useI18n();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const d = t.dashboard;
+  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+  const [workspaceId, setWorkspaceId] = useState<string | null>(() => localStorage.getItem('currentWorkspaceId'));
+
+  const workspacesQuery = useQuery({
+    queryKey: QUERY_KEYS.workspaces(),
+    queryFn: () => apiClient.getWorkspaces(),
+  });
+
   useEffect(() => {
-    void loadDashboard();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!workspacesQuery.data?.length) return;
+    if (workspaceId && workspacesQuery.data.some((workspace) => workspace.id === workspaceId)) return;
+    const nextWorkspaceId = workspacesQuery.data[0].id;
+    localStorage.setItem('currentWorkspaceId', nextWorkspaceId);
+    setWorkspaceId(nextWorkspaceId);
+  }, [workspaceId, workspacesQuery.data]);
+
+  useEffect(() => {
+    const handleWorkspaceChanged = (event: Event) => {
+      const nextWorkspaceId = (event as CustomEvent<{ workspaceId?: string | null }>).detail?.workspaceId
+        || localStorage.getItem('currentWorkspaceId');
+      setWorkspaceId(nextWorkspaceId || null);
+    };
+    window.addEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+    window.addEventListener('storage', handleWorkspaceChanged as EventListener);
+    return () => {
+      window.removeEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
+      window.removeEventListener('storage', handleWorkspaceChanged as EventListener);
+    };
   }, []);
 
-  const readyDocs = useMemo(() => documents.filter(isReady), [documents]);
-  const processingDocs = useMemo(() => documents.filter((doc) => !isReady(doc) && !['FAILED', 'ERROR'].includes(normalizeStatus(doc.status))), [documents]);
-  const failedDocs = useMemo(() => documents.filter((doc) => ['FAILED', 'ERROR'].includes(normalizeStatus(doc.status))), [documents]);
-  const cardsCount = decks.reduce((total, deck) => total + deck.cards.length, 0);
-  const questionsCount = quizzes.reduce((total, quiz) => total + quiz.questions.length, 0);
-  const latestMaterials = [...documents]
-    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
-    .slice(0, 5);
-  const latestPractice = [...quizzes, ...decks]
-    .sort((a, b) => new Date((b as any).updatedAt || (b as any).createdAt || 0).getTime() - new Date((a as any).updatedAt || (a as any).createdAt || 0).getTime())
-    .slice(0, 5);
+  const dashboardQuery = useQuery({
+    queryKey: QUERY_KEYS.dashboard(workspaceId || 'none'),
+    queryFn: () => loadDashboardData(workspaceId!),
+    enabled: Boolean(workspaceId),
+    refetchInterval: (query) => {
+      const data = query.state.data as DashboardData | undefined;
+      const hasActiveWork = data?.runs.some((run) => ACTIVE_RUN_STATUSES.has(run.status))
+        || data?.documents.some((document) => !isReady(document) && !isFailed(document));
+      return hasActiveWork ? 10_000 : false;
+    },
+  });
+
+  useEffect(() => {
+    const handleDataChanged = (event: Event) => {
+      const changedWorkspaceId = (event as CustomEvent<{ workspaceId?: string }>).detail?.workspaceId;
+      if (!workspaceId || (changedWorkspaceId && changedWorkspaceId !== workspaceId)) return;
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.dashboard(workspaceId), exact: true });
+    };
+    window.addEventListener(WORKSPACE_DATA_CHANGED_EVENT, handleDataChanged as EventListener);
+    return () => window.removeEventListener(WORKSPACE_DATA_CHANGED_EVENT, handleDataChanged as EventListener);
+  }, [queryClient, workspaceId]);
+
+  const data = dashboardQuery.data;
+  const currentWorkspace = workspacesQuery.data?.find((workspace) => workspace.id === workspaceId);
+  const documents = data?.documents || EMPTY_DOCUMENTS;
+  const quizzes = data?.quizzes || EMPTY_QUIZZES;
+  const decks = data?.decks || EMPTY_DECKS;
+  const artifacts = data?.artifacts || EMPTY_ARTIFACTS;
+  const conversations = data?.conversations || EMPTY_CONVERSATIONS;
+  const runs = data?.runs || EMPTY_RUNS;
+  const readyDocuments = documents.filter(isReady);
+  const failedDocuments = documents.filter(isFailed);
+  const processingDocuments = documents.filter((document) => !isReady(document) && !isFailed(document));
+  const documentTotal = data?.failedSections.includes('overview')
+    ? documents.length
+    : data?.overview.documentCount || documents.length;
+  const conversationTotal = data?.failedSections.includes('overview')
+    ? data?.conversationTotal || conversations.length
+    : data?.overview.conversationCount || data?.conversationTotal || conversations.length;
+  const cardCount = decks.reduce((sum, deck) => sum + deck.cards.length, 0);
+  const knownCardCount = decks.reduce(
+    (sum, deck) => sum + deck.cards.filter((card) => card.status === 'known').length,
+    0,
+  );
+  const dueCardCount = decks.reduce(
+    (sum, deck) => sum + deck.cards.filter((card) => {
+      if (card.status === 'review' && !card.nextReviewAt) return true;
+      if (!card.nextReviewAt) return false;
+      const dueAt = new Date(card.nextReviewAt).getTime();
+      return Number.isFinite(dueAt) && dueAt <= Date.now();
+    }).length,
+    0,
+  );
+  const attemptedQuizzes = quizzes.filter((quiz) => Number(quiz.lastTotal) > 0);
+  const quizAverage = attemptedQuizzes.length
+    ? clampPercent(attemptedQuizzes.reduce((sum, quiz) => {
+      const total = Number(quiz.lastTotal) || quiz.questions.length || 1;
+      const score = Number(quiz.bestScore ?? quiz.lastScore ?? 0);
+      return sum + (score / total) * 100;
+    }, 0) / attemptedQuizzes.length)
+    : 0;
+  const materialReadiness = documentTotal ? clampPercent((readyDocuments.length / documentTotal) * 100) : 0;
+  const flashcardMastery = cardCount ? clampPercent((knownCardCount / cardCount) * 100) : 0;
+  const activeRuns = runs
+    .filter((run) => ACTIVE_RUN_STATUSES.has(run.status))
+    .sort((a, b) => new Date(timestampOf(b)).getTime() - new Date(timestampOf(a)).getTime());
+
+  const formatDateTime = (value?: string) => {
+    if (!value) return d.unknownTime;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return d.unknownTime;
+    return new Intl.DateTimeFormat(locale, {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  };
 
   const weeklyData = useMemo(() => {
+    const now = new Date();
     const days = Array.from({ length: 7 }, (_, index) => {
-      const date = new Date();
-      date.setDate(date.getDate() - (6 - index));
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - index));
       return {
-        label: date.toLocaleDateString(undefined, { weekday: 'short' }),
-        docs: 0,
-        practice: 0,
-        notes: 0,
+        key: localDateKey(date),
+        label: new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date),
+        documents: 0,
+        conversations: 0,
+        study: 0,
       };
     });
-
-    documents.forEach((doc) => {
-      const day = new Date(doc.createdAt || doc.updatedAt || 0).toLocaleDateString(undefined, { weekday: 'short' });
-      const item = days.find((entry) => entry.label === day);
-      if (item) item.docs += 1;
+    const byDate = new Map(days.map((day) => [day.key, day]));
+    documents.forEach((document) => {
+      const day = byDate.get(localDateKey(document.createdAt || document.updatedAt));
+      if (day) day.documents += 1;
     });
-    [...quizzes, ...decks].forEach((item: any) => {
-      const day = new Date(item.createdAt || item.updatedAt || 0).toLocaleDateString(undefined, { weekday: 'short' });
-      const entry = days.find((d) => d.label === day);
-      if (entry) entry.practice += 1;
+    conversations.forEach((conversation) => {
+      const day = byDate.get(localDateKey(conversation.updatedAt || conversation.createdAt));
+      if (day) day.conversations += 1;
     });
-    days[days.length - 1].notes = memoryStats.totalFacts;
+    [...quizzes, ...decks, ...artifacts].forEach((item) => {
+      const day = byDate.get(localDateKey(timestampOf(item)));
+      if (day) day.study += 1;
+    });
     return days;
-  }, [decks, documents, memoryStats.totalFacts, quizzes]);
+  }, [artifacts, conversations, decks, documents, locale, quizzes]);
 
-  const learningScore = Math.min(100, Math.round(
-    readyDocs.length * 8
-    + quizzes.length * 8
-    + decks.length * 7
-    + Math.min(memoryStats.totalFacts, 30)
-  ));
+  const recentActivity = useMemo<ActivityItem[]>(() => {
+    const items: ActivityItem[] = [
+      ...documents.map((document) => ({
+        id: `document-${document.id}`,
+        title: documentTitle(document),
+        detail: isReady(document) ? d.materialReady : isFailed(document) ? d.materialFailed : d.materialProcessing,
+        timestamp: timestampOf(document),
+        to: `/knowledge?docId=${encodeURIComponent(document.id)}`,
+        icon: FileText,
+        tone: isFailed(document) ? 'text-destructive' : 'text-blue-500',
+      })),
+      ...conversations.map((conversation) => ({
+        id: `conversation-${conversation.id}`,
+        title: conversation.title || d.untitledConversation,
+        detail: `${conversation.messageCount || 0} ${d.messages}`,
+        timestamp: timestampOf(conversation),
+        to: '/chat',
+        icon: MessageSquareText,
+        tone: 'text-cyan-500',
+      })),
+      ...quizzes.map((quiz) => ({
+        id: `quiz-${quiz.id}`,
+        title: quiz.title,
+        detail: `${quiz.questions.length} ${d.questions}`,
+        timestamp: timestampOf(quiz),
+        to: '/transformations?tab=quiz',
+        icon: CheckCircle2,
+        tone: 'text-emerald-500',
+      })),
+      ...decks.map((deck) => ({
+        id: `deck-${deck.id}`,
+        title: deck.title,
+        detail: `${deck.cards.length} ${d.cards}`,
+        timestamp: timestampOf(deck),
+        to: '/transformations?tab=flashcards',
+        icon: Layers3,
+        tone: 'text-violet-500',
+      })),
+      ...artifacts.map((artifact) => ({
+        id: `artifact-${artifact.id}`,
+        title: artifact.title,
+        detail: d.studyResult,
+        timestamp: timestampOf(artifact),
+        to: `/transformations?tab=${encodeURIComponent(artifact.artifactType)}`,
+        icon: WandSparkles,
+        tone: 'text-amber-500',
+      })),
+    ];
+    return items
+      .filter((item) => item.timestamp)
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 7);
+  }, [artifacts, conversations, d, decks, documents, quizzes]);
+
+  const recentDocuments = [...documents]
+    .sort((a, b) => new Date(timestampOf(b)).getTime() - new Date(timestampOf(a)).getTime())
+    .slice(0, 5);
+  const memoryFacts = data?.failedSections.includes('memory')
+    ? data.overview.memoryCount
+    : data?.memory.totalFacts || data?.overview.memoryCount || 0;
+  const studyOutputCount = quizzes.length + decks.length + (data?.artifactTotal || 0);
 
   const statCards = [
-    { label: 'Học liệu sẵn sàng', value: readyDocs.length, hint: `${processingDocs.length} đang xử lý`, icon: FileText, tone: 'text-blue-500', to: '/knowledge' },
-    { label: 'Quiz', value: quizzes.length, hint: `${questionsCount} câu hỏi`, icon: CheckCircle2, tone: 'text-emerald-500', to: '/transformations?tab=quiz' },
-    { label: 'Flashcard', value: decks.length, hint: `${cardsCount} thẻ`, icon: Layers3, tone: 'text-violet-500', to: '/transformations?tab=flashcards' },
-    { label: 'Sổ tay', value: memoryStats.totalFacts, hint: `${memoryStats.totalTriples} quan hệ`, icon: NotebookPen, tone: 'text-cyan-500', to: '/memory' },
-  ];
-
-  const nextActions = [
     {
-      title: 'Hỏi bài theo học liệu',
-      desc: 'Chat với nguồn, citation và bộ nhớ học tập.',
+      label: d.materials,
+      value: `${readyDocuments.length}/${documentTotal}`,
+      hint: `${processingDocuments.length} ${d.processing} · ${failedDocuments.length} ${d.failed}`,
+      icon: BookOpenCheck,
+      tone: 'text-blue-500',
+      to: '/knowledge',
+    },
+    {
+      label: d.conversations,
+      value: conversationTotal,
+      hint: d.conversationHint,
       icon: MessageSquareText,
+      tone: 'text-cyan-500',
       to: '/chat',
     },
     {
-      title: 'Tạo đề thi thử',
-      desc: 'Sinh đề giống đề thật từ tài liệu đã chọn.',
-      icon: Target,
-      to: '/transformations?tab=mock_exam',
+      label: d.studyOutputs,
+      value: studyOutputCount,
+      hint: `${quizzes.length} ${d.quizSets} · ${decks.length} ${d.decks}`,
+      icon: Sparkles,
+      tone: 'text-violet-500',
+      to: '/transformations',
     },
     {
-      title: 'Tạo kế hoạch học',
-      desc: 'Lên lịch ôn 7 ngày theo nguồn hiện có.',
-      icon: CalendarDays,
-      to: '/transformations?tab=study_plan',
-    },
-    {
-      title: 'Gia sư Socratic',
-      desc: 'Ôn bài bằng câu hỏi gợi mở từng bước.',
-      icon: Brain,
-      to: '/transformations?tab=socratic_tutor',
+      label: d.longTermMemory,
+      value: memoryFacts,
+      hint: `${data?.memory.totalTriples || 0} ${d.relations}`,
+      icon: NotebookPen,
+      tone: 'text-emerald-500',
+      to: '/memory',
     },
   ];
 
+  const primaryAction = activeRuns.length
+    ? { title: d.followActiveTasks, detail: `${activeRuns.length} ${d.tasksRunning}`, to: '/transformations' }
+    : dueCardCount > 0
+      ? { title: d.reviewDueCards, detail: `${dueCardCount} ${d.cardsDue}`, to: '/analytics?focus=review&type=flashcards' }
+      : documentTotal === 0
+        ? { title: d.addFirstMaterial, detail: d.addFirstMaterialDesc, to: '/knowledge' }
+        : { title: d.askFromMaterials, detail: d.askFromMaterialsDesc, to: '/chat' };
+
+  if (workspacesQuery.isLoading || (workspaceId && dashboardQuery.isLoading && !data)) {
+    return (
+      <div className="flex h-[calc(100vh-5rem)] items-center justify-center text-sm text-muted-foreground">
+        <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+        {d.loadingOverview}
+      </div>
+    );
+  }
+
+  if (!workspaceId || !workspacesQuery.data?.length) {
+    return (
+      <div className="flex h-[calc(100vh-5rem)] items-center justify-center">
+        <div className="max-w-md text-center">
+          <BookOpenCheck className="mx-auto h-9 w-9 text-muted-foreground" />
+          <h1 className="mt-3 text-lg font-semibold">{d.noWorkspace}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{d.noWorkspaceDesc}</p>
+          <button
+            type="button"
+            onClick={() => navigate(user?.role === 'admin' ? '/users' : '/account')}
+            className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            {d.manageWorkspace}
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex h-[calc(100vh-5rem)] flex-col gap-2 overflow-hidden">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold leading-tight">{t.dashboard?.continueLearning || 'Tổng quan học tập'}</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Theo dõi học liệu, quiz, flashcard, sổ tay và việc học tiếp theo trong một nơi.
+    <div className="flex h-[calc(100vh-5rem)] min-h-0 min-w-0 flex-col gap-2 overflow-hidden">
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold leading-tight">{d.title}</h1>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {d.subtitle} · {currentWorkspace?.name || d.currentWorkspace}
           </p>
         </div>
         <button
           type="button"
-          onClick={() => void loadDashboard()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold transition hover:bg-muted disabled:opacity-60"
+          onClick={() => void dashboardQuery.refetch()}
+          disabled={dashboardQuery.isFetching}
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-background px-3 text-sm font-semibold transition hover:bg-muted disabled:opacity-60"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Làm mới
+          <RefreshCw className={`h-4 w-4 ${dashboardQuery.isFetching ? 'animate-spin' : ''}`} />
+          {d.refresh}
         </button>
+      </header>
+
+      {dashboardQuery.isError && (
+        <div className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+          <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 text-destructive" />{d.loadFailed}</span>
+          <button type="button" onClick={() => void dashboardQuery.refetch()} className="font-semibold text-primary">{d.retry}</button>
+        </div>
+      )}
+      {Boolean(data?.failedSections.length) && (
+        <div className="flex shrink-0 items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">
+          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />
+          {d.partialData}
+        </div>
+      )}
+
+      <div className="grid min-w-0 shrink-0 gap-2 lg:grid-cols-12">
+        <section className="grid min-w-0 gap-2 sm:grid-cols-2 lg:col-span-9 lg:grid-cols-4" aria-label={d.keyMetrics}>
+          {statCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.label}
+                type="button"
+                onClick={() => navigate(card.to)}
+                className="min-w-0 overflow-hidden rounded-md border border-border bg-card p-2.5 text-left transition hover:border-primary/40 hover:bg-muted/40"
+              >
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-muted-foreground">{card.label}</p>
+                    <p className="mt-0.5 truncate text-xl font-bold tabular-nums">{card.value}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{card.hint}</p>
+                  </div>
+                  <Icon className={`h-4 w-4 shrink-0 ${card.tone}`} />
+                </div>
+              </button>
+            );
+          })}
+        </section>
+
+        <section className="min-w-0 overflow-hidden rounded-md border border-border bg-card px-3 py-2.5 lg:col-span-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <Target className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold">{d.workspaceSnapshot}</h2>
+              <p className="truncate text-[11px] text-muted-foreground">{currentWorkspace?.name || d.currentWorkspace}</p>
+            </div>
+          </div>
+          <dl className="mt-2 grid min-w-0 grid-cols-2 border-t border-border pt-2 text-xs">
+            <div className="flex min-w-0 items-center justify-between gap-2 pr-3">
+              <dt className="truncate text-muted-foreground">{d.members}</dt>
+              <dd className="shrink-0 font-semibold tabular-nums">{data?.overview.memberCount || currentWorkspace?.memberCount || 0}</dd>
+            </div>
+            <div className="flex min-w-0 items-center justify-between gap-2 border-l border-border pl-3">
+              <dt className="truncate text-muted-foreground">{d.questions}</dt>
+              <dd className="shrink-0 font-semibold tabular-nums">{quizzes.reduce((sum, quiz) => sum + quiz.questions.length, 0)}</dd>
+            </div>
+            <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 pr-3">
+              <dt className="truncate text-muted-foreground">{d.cards}</dt>
+              <dd className="shrink-0 font-semibold tabular-nums">{cardCount}</dd>
+            </div>
+            <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 border-l border-border pl-3">
+              <dt className="truncate text-muted-foreground">{d.cardsDueLabel}</dt>
+              <dd className="shrink-0 font-semibold tabular-nums">{dueCardCount}</dd>
+            </div>
+          </dl>
+        </section>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-12 gap-2 overflow-hidden">
-        <section className="col-span-12 flex min-h-0 flex-col gap-2 lg:col-span-8">
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {statCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <button
-                  key={card.label}
-                  onClick={() => navigate(card.to)}
-                  className="rounded-xl border border-border bg-card p-3 text-left transition hover:border-primary/40 hover:bg-primary/5"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs text-muted-foreground">{card.label}</p>
-                      <p className="mt-1 text-2xl font-bold">{card.value}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{card.hint}</p>
-                    </div>
-                    <Icon className={`h-5 w-5 ${card.tone}`} />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 xl:grid-cols-5">
-            <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3 xl:col-span-3">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold">Tiếp tục học</h2>
-                  <p className="text-xs text-muted-foreground">Gợi ý thao tác học tập có thể làm ngay.</p>
-                </div>
-                <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">{learningScore}% sẵn sàng</span>
+      <div className="grid min-h-0 min-w-0 flex-1 gap-2 overflow-hidden lg:grid-cols-12">
+        <main className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden lg:col-span-8">
+          <section className="min-w-0 shrink-0 overflow-hidden rounded-md border border-border bg-card p-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">{d.learningProgress}</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{d.learningProgressDesc}</p>
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {nextActions.map((action) => {
-                  const Icon = action.icon;
+              <button
+                type="button"
+                onClick={() => navigate(primaryAction.to)}
+                className="inline-flex max-w-[45%] min-w-0 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                <span className="truncate">{primaryAction.title}</span><ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            </div>
+            <div className="mt-2 grid gap-4 md:grid-cols-3">
+              {[
+                {
+                  label: d.materialReadiness,
+                  value: materialReadiness,
+                  detail: documentTotal ? `${readyDocuments.length}/${documentTotal} ${d.ready}` : d.noMaterialsShort,
+                  tone: 'bg-blue-500',
+                },
+                {
+                  label: d.quizPerformance,
+                  value: quizAverage,
+                  detail: attemptedQuizzes.length ? `${attemptedQuizzes.length}/${quizzes.length} ${d.quizzesAttempted}` : d.noQuizAttempts,
+                  tone: 'bg-emerald-500',
+                },
+                {
+                  label: d.flashcardMastery,
+                  value: flashcardMastery,
+                  detail: cardCount ? `${knownCardCount}/${cardCount} ${d.cardsKnown}` : d.noFlashcards,
+                  tone: 'bg-violet-500',
+                },
+              ].map((metric) => (
+                <div key={metric.label} className="min-w-0">
+                  <div className="flex items-end justify-between gap-2">
+                    <span className="min-w-0 truncate text-sm font-medium">{metric.label}</span>
+                    <span className="text-lg font-bold tabular-nums">{metric.value}%</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className={`h-full ${metric.tone}`} style={{ width: `${metric.value}%` }} />
+                  </div>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">{metric.detail}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <div className="grid min-h-0 min-w-0 flex-1 gap-2 overflow-hidden md:grid-cols-5">
+            <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-border bg-card p-3 md:col-span-3">
+              <div className="shrink-0">
+                <h2 className="text-sm font-semibold">{d.weeklyActivity}</h2>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{d.weeklyActivityDesc}</p>
+              </div>
+              <div className="mt-2 min-h-0 flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={weeklyData} margin={{ top: 8, right: 4, left: -24, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      cursor={{ fill: 'hsl(var(--muted) / 0.35)' }}
+                      contentStyle={{
+                        borderRadius: 6,
+                        borderColor: 'hsl(var(--border))',
+                        background: 'hsl(var(--popover))',
+                        color: 'hsl(var(--popover-foreground))',
+                        fontSize: 12,
+                      }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
+                    <Bar name={d.materialsSeries} dataKey="documents" fill="#3b82f6" radius={[3, 3, 0, 0]} />
+                    <Bar name={d.conversationsSeries} dataKey="conversations" fill="#06b6d4" radius={[3, 3, 0, 0]} />
+                    <Bar name={d.studySeries} dataKey="study" fill="#8b5cf6" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </section>
+
+            <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-border bg-card md:col-span-2">
+              <div className="flex shrink-0 items-center justify-between gap-3 px-3 py-2.5">
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold">{d.recentActivity}</h2>
+                  <p className="truncate text-xs text-muted-foreground">{d.recentActivityDesc}</p>
+                </div>
+                <Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </div>
+              <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto border-t border-border">
+                {recentActivity.map((item) => {
+                  const Icon = item.icon;
                   return (
                     <button
-                      key={action.to}
-                      onClick={() => navigate(action.to)}
-                      className="rounded-xl border border-border bg-background p-3 text-left transition hover:border-primary/40 hover:bg-muted/60"
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigate(item.to)}
+                      className="flex w-full items-center gap-2.5 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-muted/40"
                     >
-                      <Icon className="h-4 w-4 text-primary" />
-                      <p className="mt-2 text-sm font-semibold">{action.title}</p>
-                      <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{action.desc}</p>
+                      <Icon className={`h-4 w-4 shrink-0 ${item.tone}`} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{item.title}</p>
+                        <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
+                      </div>
+                      <time className="shrink-0 text-[11px] text-muted-foreground">{formatDateTime(item.timestamp)}</time>
                     </button>
                   );
                 })}
+                {!recentActivity.length && <p className="px-3 py-8 text-center text-sm text-muted-foreground">{d.noRecentActivity}</p>}
               </div>
-              <div className="mt-3 min-h-0 flex-1 rounded-xl border border-border bg-background p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold">Nhịp học 7 ngày</h3>
-                  <Clock3 className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div className="h-44">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={weeklyData}>
-                      <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-                      <Line type="monotone" dataKey="docs" stroke="#3b82f6" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="practice" stroke="#22c55e" strokeWidth={2} dot={false} />
-                      <Line type="monotone" dataKey="notes" stroke="#a855f7" strokeWidth={2} dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            </div>
+            </section>
+          </div>
+        </main>
 
-            <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-3 xl:col-span-2">
-              <h2 className="text-sm font-semibold">Học liệu gần đây</h2>
-              <div className="scrollbar-thin mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto">
-                {latestMaterials.map((doc) => (
-                  <button
-                    key={doc.id}
-                    onClick={() => navigate(`/knowledge?docId=${doc.id}`)}
-                    className="w-full rounded-xl border border-border bg-background p-3 text-left transition hover:bg-muted/60"
-                  >
-                    <div className="flex items-start gap-2">
-                      <FileText className="mt-0.5 h-4 w-4 text-primary" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{getDocumentTitle(doc)}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{doc.chunkCount || 0} chunks • {formatDate(doc.updatedAt || doc.createdAt)}</p>
-                      </div>
-                    </div>
-                  </button>
-                ))}
-                {!latestMaterials.length && (
-                  <div className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
-                    Chưa có học liệu. Hãy tải file hoặc thêm nguồn web trong Kho học liệu.
+        <aside className="grid min-h-0 min-w-0 gap-2 overflow-hidden lg:col-span-4 lg:grid-rows-2">
+          <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-border bg-card">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-3 py-2.5">
+              <div>
+                <h2 className="text-sm font-semibold">{d.activeTasks}</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{d.activeTasksDesc}</p>
+              </div>
+              {activeRuns.length > 0 && (
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">{activeRuns.length}</span>
+              )}
+            </div>
+            <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto border-t border-border">
+              {activeRuns.map((run) => (
+                <button
+                  key={run.id}
+                  type="button"
+                  onClick={() => navigate(`/transformations?tab=${encodeURIComponent(run.artifactType)}&run=${encodeURIComponent(run.id)}`)}
+                  className="block w-full border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-muted/40"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="truncate text-sm font-medium">{run.title}</p>
+                    <span className="shrink-0 text-xs font-semibold text-primary">{clampPercent(run.progress)}%</span>
                   </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <aside className="col-span-12 flex min-h-0 flex-col gap-2 lg:col-span-4">
-          <div className="rounded-xl border border-border bg-card p-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <h2 className="text-sm font-semibold">Tổng quan tiến độ</h2>
-            </div>
-            <div className="mt-3 h-32 rounded-xl bg-muted/30 p-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={[
-                  { name: 'Ready', value: readyDocs.length },
-                  { name: 'Process', value: processingDocs.length },
-                  { name: 'Failed', value: failedDocs.length },
-                  { name: 'Quiz', value: quizzes.length },
-                  { name: 'Cards', value: decks.length },
-                ]}>
-                  <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
-                  <Bar dataKey="value" fill="#3b82f6" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-card p-3">
-            <h2 className="text-sm font-semibold">Ôn tập gần đây</h2>
-            <div className="scrollbar-thin mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto">
-              {latestPractice.map((item: any) => {
-                const isQuiz = 'questions' in item;
-                return (
-                  <button
-                    key={`${isQuiz ? 'quiz' : 'deck'}-${item.id}`}
-                    onClick={() => navigate(`/transformations?tab=${isQuiz ? 'quiz' : 'flashcards'}`)}
-                    className="w-full rounded-xl border border-border bg-background p-3 text-left transition hover:bg-muted/60"
-                  >
-                    <div className="flex items-start gap-2">
-                      {isQuiz ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-500" /> : <Layers3 className="mt-0.5 h-4 w-4 text-violet-500" />}
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{item.title}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {isQuiz ? `${item.questions.length} câu hỏi` : `${item.cards.length} thẻ`} • {formatDate(item.updatedAt || item.createdAt)}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-              {!latestPractice.length && (
-                <div className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
-                  Chưa có quiz hoặc flashcard.
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full bg-primary" style={{ width: `${clampPercent(run.progress)}%` }} />
+                  </div>
+                  <p className="mt-1.5 truncate text-xs text-muted-foreground">{run.stage || d.waiting}</p>
+                </button>
+              ))}
+              {!activeRuns.length && (
+                <div className="px-3 py-5 text-center">
+                  <CheckCircle2 className="mx-auto h-5 w-5 text-emerald-500" />
+                  <p className="mt-2 text-sm text-muted-foreground">{d.noActiveTasks}</p>
                 </div>
               )}
             </div>
-          </div>
+          </section>
+
+          <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-border bg-card">
+            <div className="flex shrink-0 items-center justify-between gap-3 px-3 py-2.5">
+              <div>
+                <h2 className="text-sm font-semibold">{d.recentMaterials}</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{d.recentMaterialsDesc}</p>
+              </div>
+              <button type="button" onClick={() => navigate('/knowledge')} className="shrink-0 text-sm font-semibold text-primary hover:underline">{d.viewAll}</button>
+            </div>
+            <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto border-t border-border">
+              {recentDocuments.map((document) => (
+                <button
+                  key={document.id}
+                  type="button"
+                  onClick={() => navigate(`/knowledge?docId=${encodeURIComponent(document.id)}`)}
+                  className="flex w-full items-start gap-3 border-b border-border px-3 py-2.5 text-left last:border-b-0 hover:bg-muted/40"
+                >
+                  <FileText className={`mt-0.5 h-4 w-4 shrink-0 ${isFailed(document) ? 'text-destructive' : 'text-blue-500'}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{documentTitle(document)}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {document.chunkCount || 0} {d.chunks} · {formatDateTime(timestampOf(document))}
+                    </p>
+                  </div>
+                </button>
+              ))}
+              {!recentDocuments.length && (
+                <button type="button" onClick={() => navigate('/knowledge')} className="w-full px-3 py-5 text-center text-sm text-primary hover:bg-muted/40">
+                  {d.addMaterial}
+                </button>
+              )}
+            </div>
+          </section>
+
         </aside>
       </div>
     </div>
@@ -333,4 +711,3 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
-

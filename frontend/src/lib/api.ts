@@ -38,6 +38,25 @@ export interface AdminUserListResponse {
   total: number;
   limit: number;
   offset: number;
+  activeCount: number;
+  adminCount: number;
+  inactiveCount: number;
+}
+
+export interface AdminWorkspace {
+  id: string;
+  name: string;
+  ownerId: string;
+  ownerEmail: string;
+  memberRole: 'OWNER' | 'EDITOR' | 'VIEWER';
+  memberCount: number;
+  documentCount: number;
+  readyDocumentCount: number;
+  processingDocumentCount: number;
+  conversationCount: number;
+  memoryCount: number;
+  artifactCount: number;
+  createdAt: string;
 }
 
 export interface AppNotification {
@@ -69,6 +88,7 @@ export interface Workspace {
   ownerId: string;
   answerPolicy: 'strict' | 'balanced' | 'open';
   confidenceThreshold: number;
+  allowFunctionCalling: boolean;
   createdAt: string;
   updatedAt: string;
   memberCount?: number;
@@ -82,6 +102,16 @@ export interface WorkspaceMember {
   joinedAt: string;
 }
 
+export interface WorkspaceOverview {
+  documentCount: number;
+  readyDocumentCount: number;
+  processingDocumentCount: number;
+  conversationCount: number;
+  memoryCount: number;
+  artifactCount: number;
+  memberCount: number;
+}
+
 export interface Document {
   id: string;
   workspaceId: string;
@@ -91,7 +121,6 @@ export interface Document {
   size: number;
   status: 'NEW' | 'UPLOADING' | 'INDEXING' | 'READY' | 'READY_BASIC' | 'READY_ENRICHED' | 'FAILED' | 'DELETED' | 'ARCHIVED' | 'CANCELED' | 'pending' | 'processing' | 'indexed' | 'error';
   version: number;
-  tags: string[];
   createdAt: string;
   updatedAt: string;
   indexedAt?: string;
@@ -137,6 +166,31 @@ export interface Conversation {
   note?: string | null;
 }
 
+export interface ConversationPage {
+  items: Conversation[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+interface ConversationApiPayload {
+  id: string;
+  workspace_id?: string;
+  workspaceId?: string;
+  title?: string;
+  created_at?: string;
+  createdAt?: string;
+  updated_at?: string;
+  updatedAt?: string;
+  message_count?: number;
+  messageCount?: number;
+  is_pinned?: boolean;
+  isPinned?: boolean;
+  is_archived?: boolean;
+  isArchived?: boolean;
+  note?: string | null;
+}
+
 export interface Message {
   id: string;
   conversationId: string;
@@ -161,17 +215,27 @@ export interface Message {
 
 export interface Citation {
   id?: string;
-  chunkId: string;
+  chunkId?: string;
+  evidenceId?: string;
   documentId?: string;
   documentTitle?: string;  // Changed from documentName to match backend
   content?: string;
   page?: number;
+  pageEnd?: number;
+  provenance?: Array<{
+    page_idx?: number;
+    bbox?: Record<string, unknown>;
+    timestamp_start?: number;
+    timestamp_end?: number;
+  }>;
   score: number;
   relevanceScore?: number;
   rawScore?: number;
   scoreSource?: string;
   quote?: string;
   displayIndex?: number;
+  modality?: string;
+  locator?: Record<string, unknown>;
 }
 
 export interface ChatQualityWarning {
@@ -182,6 +246,9 @@ export interface ChatQualityWarning {
 
 export interface StudyToolCall {
   tool?: string;
+  arguments?: Record<string, unknown>;
+  outcome?: 'success' | 'empty' | 'error' | string;
+  duration_ms?: number;
   result?: {
     run_id?: string;
     artifact_type?: string;
@@ -190,6 +257,17 @@ export interface StudyToolCall {
     stage?: string;
     progress?: number;
     url?: string;
+    error_code?: string;
+    total?: number;
+    total_documents?: number;
+    documents?: Array<{ id?: string; title?: string; status?: string }>;
+    evidence?: {
+      kind?: string;
+      workspace_id?: string;
+      observed_at?: string;
+      citation_policy?: string;
+    };
+    [key: string]: unknown;
   };
 }
 
@@ -208,7 +286,101 @@ export interface ChatRuntimeMetadata {
   tool_calls?: StudyToolCall[];
   model_requested?: string;
   model_used?: string;
+  execution_mode?: 'auto' | 'fast' | 'rag' | 'multi_agent';
+  agent_variant?: 'p0' | 'p1' | 'p2';
+  agent_run_id?: string;
+  agent_status?: string;
+  agent_trace?: AgentEventEnvelope[];
+  learning_decision?: LearningDecision;
   [key: string]: unknown;
+}
+
+export interface LearningActionCandidate {
+  action_type: 'diagnostic_quiz' | 'review_concept' | 'practice_quiz' | 'review_flashcards' | 'create_study_plan';
+  title: string;
+  concept_key?: string;
+  priority_score: number;
+  expected_benefit: number;
+  estimated_minutes: number;
+  difficulty: 'foundation' | 'standard' | 'advanced';
+  rationale_summary: string;
+  evidence_ids: string[];
+  approval_required: boolean;
+}
+
+export interface LearningDecision {
+  primary_action: LearningActionCandidate;
+  alternatives: LearningActionCandidate[];
+  confidence: number;
+  rationale_summary: string;
+  profile_confidence: number;
+  algorithm_version: string;
+  approval_required: boolean;
+}
+
+export interface HumanApproval {
+  id: string;
+  run_id: string;
+  decision_id: string;
+  requested_action: string;
+  status: 'pending' | 'approved' | 'rejected';
+  resolved_by?: string;
+  comment?: string;
+  requested_at: string;
+  resolved_at?: string;
+}
+
+export interface AgentEventEnvelope {
+  event_id: string;
+  schema_version: string;
+  run_id: string;
+  sequence: number;
+  event_type: 'run_started' | 'step_started' | 'evidence_found' | 'learning_decision' | 'approval_required' | 'verification' | 'replanned' | 'completed' | 'failed';
+  occurred_at: string;
+  payload: Record<string, unknown>;
+}
+
+export interface AgentRun {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  conversation_id?: string;
+  request_message_id?: string;
+  goal: string;
+  route: string;
+  variant: 'p0' | 'p1' | 'p2';
+  status: string;
+  workflow_version: string;
+  state_version: number;
+  state: Record<string, unknown>;
+  plan: Array<Record<string, unknown>>;
+  budget: Record<string, unknown>;
+  provenance: Record<string, unknown>;
+  trace_id?: string;
+  error_code?: string;
+  created_at: string;
+  updated_at?: string;
+  completed_at?: string;
+}
+
+export interface AgentStep {
+  id: string;
+  run_id: string;
+  step_key: string;
+  sequence: number;
+  agent: string;
+  objective: string;
+  status: string;
+  attempt: number;
+  input_summary?: string;
+  output_summary?: string;
+  confidence?: number;
+  provider_used?: string;
+  model_used?: string;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number;
+  error_code?: string;
 }
 
 export interface WorkspaceImage {
@@ -221,8 +393,8 @@ export interface WorkspaceImage {
 }
 
 export interface ChatStreamOptions {
+  idempotencyKey?: string;
   model?: string;
-  tags?: string[];
   documentIds?: string[];
   ragOnly?: boolean;
   llmOnly?: boolean;
@@ -231,15 +403,20 @@ export interface ChatStreamOptions {
   imageData?: string;
   imageMimeType?: string;
   imageGenerationMode?: boolean;
+  executionMode?: 'auto' | 'fast' | 'rag' | 'multi_agent';
+  agentVariant?: 'p0' | 'p1' | 'p2';
+  maxAgentSteps?: number;
+  maxReplans?: number;
   onProgress?: (step: string, progress: number, message?: string) => void;
   onToken?: (token: string, index: number) => void;
   onMetadata?: (metadata: ChatRuntimeMetadata) => void;
   onError?: (message: string, code?: string) => void;
   onDone?: (totalTimeMs: number) => void;
   onCitations?: (citations: Citation[]) => void;
-  onSaved?: (messageId: string, conversationId?: string, conversationTitle?: string) => void;
+  onSaved?: (messageId: string, conversationId?: string, conversationTitle?: string, userMessageId?: string) => void;
   onQualityWarning?: (warning: ChatQualityWarning) => void;
   onReplaceResponse?: (newContent: string) => void;
+  onAgentEvent?: (event: AgentEventEnvelope) => void;
   signal?: AbortSignal;
 }
 
@@ -353,6 +530,16 @@ export interface StudyTransformationRun {
   finishedAt?: string;
 }
 
+export interface StudyArtifactExportStatus {
+  artifactId: string;
+  extension: 'md' | 'mp3' | 'mp4';
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  progress: number;
+  stage: string;
+  error?: string;
+  downloadReady: boolean;
+}
+
 export interface CreateStudyTransformationRunPayload {
   workspaceId: string;
   artifactType: string;
@@ -360,7 +547,6 @@ export interface CreateStudyTransformationRunPayload {
   instruction: string;
   sourceText?: string;
   documentIds?: string[];
-  tags?: string[];
   model?: string;
   count: number;
   outputLanguage?: 'vi' | 'en';
@@ -376,7 +562,6 @@ export interface StudyQuizSet {
   title: string;
   sourceMode: string;
   documentIds: string[];
-  tags: string[];
   questions: StudyQuizQuestion[];
   sourceChunks: StudySourceChunk[];
   bestScore?: number;
@@ -405,7 +590,6 @@ export interface StudyFlashcardDeck {
   title: string;
   sourceMode: string;
   documentIds: string[];
-  tags: string[];
   cards: StudyFlashcard[];
   sourceChunks: StudySourceChunk[];
   meta?: Record<string, any>;
@@ -421,7 +605,6 @@ export interface CreateStudyPracticePayload {
   instruction?: string;
   count: number;
   documentIds?: string[];
-  tags?: string[];
   model?: string;
 }
 
@@ -449,9 +632,17 @@ export interface StudyArtifact {
   contentMarkdown: string;
   sourceMode: string;
   documentIds: string[];
-  tags: string[];
   sourceChunks: StudySourceChunk[];
   meta?: Record<string, any>;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface StudyArtifactSummary {
+  id: string;
+  workspaceId: string;
+  title: string;
+  artifactType: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -463,7 +654,6 @@ export interface CreateStudyArtifactPayload {
   contentMarkdown: string;
   sourceMode?: string;
   documentIds?: string[];
-  tags?: string[];
   sourceChunks?: StudySourceChunk[];
   meta?: Record<string, any>;
 }
@@ -475,7 +665,6 @@ export interface GenerateStudyArtifactPayload {
   instruction: string;
   sourceText?: string;
   documentIds?: string[];
-  tags?: string[];
   model?: string;
 }
 
@@ -581,8 +770,9 @@ class ApiClient {
     requireAuth: boolean = false,
     timeoutMs: number = 60000 // 60 seconds default
   ): Promise<T> {
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+      ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...(options.headers as Record<string, string>),
     };
 
@@ -853,7 +1043,60 @@ class ApiClient {
       total: data.total || 0,
       limit: data.limit || params.limit || 50,
       offset: data.offset || params.offset || 0,
+      activeCount: data.active_count || 0,
+      adminCount: data.admin_count || 0,
+      inactiveCount: data.inactive_count || 0,
     };
+  }
+
+  async getAdminUserWorkspaces(userId: string): Promise<AdminWorkspace[]> {
+    const data = await this.request<any>(`/api/v1/admin/users/${userId}/workspaces`, {}, true);
+    return (data.workspaces || []).map((workspace: any) => this.normalizeAdminWorkspace(workspace));
+  }
+
+  async createAdminUserWorkspace(userId: string, name: string): Promise<AdminWorkspace> {
+    const data = await this.request<any>(`/api/v1/admin/users/${userId}/workspaces`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }, true);
+    return this.normalizeAdminWorkspace(data);
+  }
+
+  async updateAdminWorkspace(workspaceId: string, name: string): Promise<void> {
+    await this.request(`/api/v1/admin/workspaces/${workspaceId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ name }),
+    }, true);
+  }
+
+  async deleteAdminWorkspace(workspaceId: string): Promise<void> {
+    await this.request(`/api/v1/admin/workspaces/${workspaceId}`, { method: 'DELETE' }, true);
+  }
+
+  async updateAdminWorkspaceMembership(
+    userId: string,
+    workspaceId: string,
+    role: 'EDITOR' | 'VIEWER'
+  ): Promise<void> {
+    await this.request(`/api/v1/admin/users/${userId}/workspaces/${workspaceId}/membership`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }, true);
+  }
+
+  async removeAdminWorkspaceMembership(userId: string, workspaceId: string): Promise<void> {
+    await this.request(
+      `/api/v1/admin/users/${userId}/workspaces/${workspaceId}/membership`,
+      { method: 'DELETE' },
+      true
+    );
+  }
+
+  async transferAdminWorkspaceOwner(workspaceId: string, newOwnerId: string): Promise<void> {
+    await this.request(`/api/v1/admin/workspaces/${workspaceId}/transfer-owner`, {
+      method: 'POST',
+      body: JSON.stringify({ new_owner_id: newOwnerId }),
+    }, true);
   }
 
   async createAdminUser(data: { email: string; password: string; fullName?: string; role: 'ADMIN' | 'USER' | 'admin' | 'user'; isActive?: boolean }): Promise<AdminUser> {
@@ -877,6 +1120,23 @@ class ApiClient {
         full_name: data.fullName,
         is_active: data.isActive,
       }),
+    }, true);
+    return this.normalizeAdminUser(response);
+  }
+
+  async uploadAdminUserAvatar(userId: string, file: File): Promise<AdminUser> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await this.request<unknown>(`/api/v1/admin/users/${userId}/avatar`, {
+      method: 'POST',
+      body: formData,
+    }, true);
+    return this.normalizeAdminUser(response);
+  }
+
+  async deleteAdminUserAvatar(userId: string): Promise<AdminUser> {
+    const response = await this.request<unknown>(`/api/v1/admin/users/${userId}/avatar`, {
+      method: 'DELETE',
     }, true);
     return this.normalizeAdminUser(response);
   }
@@ -910,6 +1170,10 @@ class ApiClient {
   private normalizeUser(data: any): User {
     const rawRole = String(data.role_global || data.role || 'user').toLowerCase();
     const role = rawRole === 'admin' ? 'admin' : 'user';
+    const rawAvatarUrl = data.avatar_url || data.avatarUrl;
+    const avatarUrl = typeof rawAvatarUrl === 'string' && rawAvatarUrl.startsWith('/')
+      ? `${this.baseUrl.replace(/\/$/, '')}${rawAvatarUrl}`
+      : rawAvatarUrl;
     return {
       id: data.id,
       email: data.email,
@@ -922,7 +1186,7 @@ class ApiClient {
       emailVerifiedAt: data.email_verified_at || data.emailVerifiedAt,
       createdBy: data.created_by || data.createdBy,
       googleId: data.google_id || data.googleId,
-      avatarUrl: data.avatar_url || data.avatarUrl,
+      avatarUrl,
     };
   }
 
@@ -969,19 +1233,21 @@ class ApiClient {
       ownerId: data.owner_id || data.ownerId,
       answerPolicy: data.answer_policy || data.answerPolicy || 'balanced',
       confidenceThreshold: data.evidence_threshold || data.confidenceThreshold || 0.7,
+      allowFunctionCalling: data.allow_function_calling ?? data.allowFunctionCalling ?? true,
       createdAt: data.created_at || data.createdAt,
       updatedAt: data.updated_at || data.updatedAt,
-      memberCount: data.member_count || data.memberCount,
+      memberCount: data.member_count ?? data.memberCount ?? 0,
     };
   }
 
-  async createWorkspace(data: { name: string; description?: string; answerPolicy?: string; confidenceThreshold?: number }): Promise<Workspace> {
+  async createWorkspace(data: { name: string; description?: string; answerPolicy?: string; confidenceThreshold?: number; allowFunctionCalling?: boolean }): Promise<Workspace> {
     const result = await this.request<any>('/api/v1/workspaces', {
       method: 'POST',
       body: JSON.stringify({
         name: data.name,
         answer_policy: data.answerPolicy,
         evidence_threshold: data.confidenceThreshold,
+        allow_function_calling: data.allowFunctionCalling,
       }),
     }, true);
     return this.normalizeWorkspace(result);
@@ -992,6 +1258,37 @@ class ApiClient {
     return this.normalizeWorkspace(data);
   }
 
+  private normalizeAdminWorkspace(data: any): AdminWorkspace {
+    return {
+      id: data.id,
+      name: data.name,
+      ownerId: data.owner_id || data.ownerId,
+      ownerEmail: data.owner_email || data.ownerEmail || '',
+      memberRole: String(data.member_role || data.memberRole || 'VIEWER').toUpperCase() as AdminWorkspace['memberRole'],
+      memberCount: data.member_count || data.memberCount || 0,
+      documentCount: data.document_count || data.documentCount || 0,
+      readyDocumentCount: data.ready_document_count || data.readyDocumentCount || 0,
+      processingDocumentCount: data.processing_document_count || data.processingDocumentCount || 0,
+      conversationCount: data.conversation_count || data.conversationCount || 0,
+      memoryCount: data.memory_count || data.memoryCount || 0,
+      artifactCount: data.artifact_count || data.artifactCount || 0,
+      createdAt: data.created_at || data.createdAt,
+    };
+  }
+
+  async getWorkspaceOverview(id: string): Promise<WorkspaceOverview> {
+    const data = await this.request<any>(`/api/v1/workspaces/${id}/overview`, {}, true);
+    return {
+      documentCount: data.document_count || 0,
+      readyDocumentCount: data.ready_document_count || 0,
+      processingDocumentCount: data.processing_document_count || 0,
+      conversationCount: data.conversation_count || 0,
+      memoryCount: data.memory_count || 0,
+      artifactCount: data.artifact_count || 0,
+      memberCount: data.member_count || 0,
+    };
+  }
+
   async updateWorkspace(id: string, data: Partial<Workspace>): Promise<Workspace> {
     const result = await this.request<any>(`/api/v1/workspaces/${id}`, {
       method: 'PUT',
@@ -999,6 +1296,7 @@ class ApiClient {
         name: data.name,
         answer_policy: data.answerPolicy,
         evidence_threshold: data.confidenceThreshold,
+        allow_function_calling: data.allowFunctionCalling,
       }),
     }, true);
     return this.normalizeWorkspace(result);
@@ -1033,19 +1331,34 @@ class ApiClient {
     return this.normalizeWorkspaceMember(data);
   }
 
+  async updateWorkspaceMemberRole(
+    workspaceId: string,
+    userId: string,
+    role: 'EDITOR' | 'VIEWER'
+  ): Promise<WorkspaceMember> {
+    const data = await this.request<any>(`/api/v1/workspaces/${workspaceId}/members/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ role }),
+    }, true);
+    return this.normalizeWorkspaceMember(data);
+  }
+
   async removeWorkspaceMember(workspaceId: string, userId: string): Promise<void> {
     await this.request(`/api/v1/workspaces/${workspaceId}/members/${userId}`, { method: 'DELETE' }, true);
+  }
+
+  async leaveWorkspace(workspaceId: string): Promise<void> {
+    await this.request(`/api/v1/workspaces/${workspaceId}/leave`, { method: 'POST' }, true);
   }
 
   // ==========================================================================
   // Document Endpoints
   // ==========================================================================
 
-  async getDocuments(workspaceId: string, params?: { search?: string; tags?: string[]; status?: string; includeArchived?: boolean }): Promise<Document[]> {
+  async getDocuments(workspaceId: string, params?: { search?: string; status?: string; includeArchived?: boolean }): Promise<Document[]> {
     const query = new URLSearchParams();
     query.set('workspace_id', workspaceId);
     if (params?.search) query.set('search', params.search);
-    if (params?.tags?.length) query.set('tags', params.tags.join(','));
     if (params?.status) query.set('status', params.status);
     if (params?.includeArchived) query.set('include_archived', 'true');
     const queryStr = query.toString();
@@ -1065,7 +1378,6 @@ class ApiClient {
       size: data.size || 0,
       status: data.status || 'pending',
       version: data.version || 1,
-      tags: data.tags || [],
       createdAt: data.created_at || data.createdAt,
       updatedAt: data.updated_at || data.updatedAt,
       indexedAt: data.indexed_at || data.indexedAt,
@@ -1078,14 +1390,13 @@ class ApiClient {
     };
   }
 
-  async uploadDocument(workspaceId: string, file: File, tags?: string[]): Promise<Document> {
+  async uploadDocument(workspaceId: string, file: File): Promise<Document> {
     // Try presigned upload (MinIO/S3), fall back to FormData upload (local storage)
     try {
       const presignReq = {
         filename: file.name,
         size: file.size,
         mime_type: file.type || undefined,
-        tags: tags || [],
       };
 
       interface PresignedResponse { document_id: string; upload_url: string; }
@@ -1099,7 +1410,7 @@ class ApiClient {
       if (presigned.upload_url.startsWith('file://')) {
         // Delete the placeholder document created by presigned flow
         try { await this.request(`/api/v1/documents/${presigned.document_id}`, { method: 'DELETE' }, true); } catch { /* ignore */ }
-        return this._uploadViaFormData(workspaceId, file, tags);
+        return this._uploadViaFormData(workspaceId, file);
       }
 
       // Presigned flow: PUT directly to MinIO/S3
@@ -1122,16 +1433,13 @@ class ApiClient {
     } catch (err) {
       // If presigned flow fails entirely, fall back to FormData
       console.warn('Presigned upload failed, falling back to FormData:', err);
-      return this._uploadViaFormData(workspaceId, file, tags);
+      return this._uploadViaFormData(workspaceId, file);
     }
   }
 
-  private async _uploadViaFormData(workspaceId: string, file: File, tags?: string[]): Promise<Document> {
+  private async _uploadViaFormData(workspaceId: string, file: File): Promise<Document> {
     const formData = new FormData();
     formData.append('file', file);
-    if (tags && tags.length > 0) {
-      formData.append('tags', JSON.stringify(tags));
-    }
 
     // Use fetch directly — this.request() forces Content-Type: application/json
     // which breaks multipart/form-data uploads
@@ -1155,7 +1463,7 @@ class ApiClient {
     return this.normalizeDocument(docData);
   }
 
-  async uploadDocumentFromUrl(workspaceId: string, payload: { url: string; title?: string; tags?: string[]; sourceType?: 'web' | 'youtube' }): Promise<Document> {
+  async uploadDocumentFromUrl(workspaceId: string, payload: { url: string; title?: string; sourceType?: 'web' | 'youtube' }): Promise<Document> {
     const data = await this.request<any>(
       `/api/v1/documents/upload-url?workspace_id=${encodeURIComponent(workspaceId)}`,
       {
@@ -1163,7 +1471,6 @@ class ApiClient {
         body: JSON.stringify({
           url: payload.url,
           title: payload.title || undefined,
-          tags: payload.tags || [],
           source_type: payload.sourceType || 'web',
         }),
       },
@@ -1177,19 +1484,16 @@ class ApiClient {
     return this.normalizeDocument(data);
   }
 
-  async updateDocument(documentId: string, data: { name?: string; tags?: string[] }): Promise<Document> {
-    return this.request<Document>(`/api/v1/documents/${documentId}`, {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    }, true);
-  }
-
   async deleteDocument(documentId: string): Promise<void> {
     await this.request(`/api/v1/documents/${documentId}`, { method: 'DELETE' }, true);
   }
 
   async reindexDocument(documentId: string): Promise<Job> {
     return this.request<Job>(`/api/v1/documents/${documentId}/reindex`, { method: 'POST' }, true);
+  }
+
+  async retryDocumentEnrichment(documentId: string): Promise<Job> {
+    return this.request<Job>(`/api/v1/documents/${documentId}/retry-enrichment`, { method: 'POST' }, true);
   }
 
   async getDocumentVersions(documentId: string): Promise<DocumentVersion[]> {
@@ -1210,13 +1514,6 @@ class ApiClient {
     }));
   }
 
-  async getDocumentTags(workspaceId?: string): Promise<{ name: string; count: number }[]> {
-    const query = workspaceId ? `?workspace_id=${workspaceId}` : '';
-    // Backend returns array directly: [{"name": "tag1", "count": 5}, ...]
-    const data = await this.request<any>(`/api/v1/documents/tags${query}`, {}, true);
-    return Array.isArray(data) ? data : [];
-  }
-
   async archiveDocument(documentId: string): Promise<void> {
     await this.request(`/api/v1/documents/${documentId}/archive`, { method: 'POST' }, true);
   }
@@ -1231,6 +1528,7 @@ class ApiClient {
     const fetchText = async (format: 'markdown' | 'text'): Promise<string | null> => {
       const doFetch = () => fetch(`${this.baseUrl}/api/v1/documents/${documentId}/text?format=${format}`, {
         headers: this.accessToken ? { 'Authorization': `Bearer ${this.accessToken}` } : {},
+        cache: 'no-store',
       });
 
       let res = await doFetch();
@@ -1326,10 +1624,50 @@ class ApiClient {
   // Chat Endpoints
   // ==========================================================================
 
+  async getConversationsPage(
+    workspaceId: string,
+    includeArchived: boolean = false,
+    limit: number = 100,
+    offset: number = 0,
+  ): Promise<ConversationPage> {
+    const params = new URLSearchParams({
+      include_archived: String(includeArchived),
+      limit: String(limit),
+      offset: String(offset),
+    });
+    const data = await this.request<{ items: ConversationApiPayload[]; total: number; limit: number; offset: number }>(
+      `/api/v1/chat/workspaces/${workspaceId}/conversations?${params.toString()}`,
+      {},
+      true,
+    );
+    return {
+      items: (data.items || []).map((item) => this.normalizeConversation(item)),
+      total: Number(data.total) || 0,
+      limit: Number(data.limit) || limit,
+      offset: Number(data.offset) || offset,
+    };
+  }
+
   async getConversations(workspaceId: string, includeArchived: boolean = false): Promise<Conversation[]> {
-    // Backend returns: { items: [...], total: N, limit: N, offset: N }
-    const data = await this.request<{ items: any[]; total: number }>(`/api/v1/chat/workspaces/${workspaceId}/conversations?include_archived=${includeArchived}`, {}, true);
-    return (data.items || []).map((item: any) => this.normalizeConversation(item));
+    const pageSize = 100;
+    const conversations: Conversation[] = [];
+    const seenIds = new Set<string>();
+    let offset = 0;
+    let total = Number.POSITIVE_INFINITY;
+
+    while (offset < total) {
+      const page = await this.getConversationsPage(workspaceId, includeArchived, pageSize, offset);
+      total = page.total;
+      if (page.items.length === 0) break;
+      for (const conversation of page.items) {
+        if (!seenIds.has(conversation.id)) {
+          seenIds.add(conversation.id);
+          conversations.push(conversation);
+        }
+      }
+      offset += page.items.length;
+    }
+    return conversations;
   }
 
   async getWorkspaceImages(workspaceId: string): Promise<WorkspaceImage[]> {
@@ -1337,7 +1675,7 @@ class ApiClient {
   }
 
   async createConversation(workspaceId: string, title?: string): Promise<Conversation> {
-    const data = await this.request<any>(`/api/v1/chat/workspaces/${workspaceId}/conversations`, {
+    const data = await this.request<ConversationApiPayload>(`/api/v1/chat/workspaces/${workspaceId}/conversations`, {
       method: 'POST',
       body: JSON.stringify({ title }),
     }, true);
@@ -1345,22 +1683,22 @@ class ApiClient {
   }
 
   // Helper to normalize conversation response from backend
-  private normalizeConversation(data: any): Conversation {
+  private normalizeConversation(data: ConversationApiPayload): Conversation {
     return {
       id: data.id,
-      workspaceId: data.workspace_id || data.workspaceId,
+      workspaceId: data.workspace_id || data.workspaceId || '',
       title: data.title || 'New Conversation',
-      createdAt: data.created_at || data.createdAt,
-      updatedAt: data.updated_at || data.updatedAt,
-      messageCount: data.message_count || data.messageCount || 0,
-      isPinned: data.is_pinned || data.isPinned || false,
-      isArchived: data.is_archived || data.isArchived || false,
-      note: data.note || null,
+      createdAt: data.created_at || data.createdAt || '',
+      updatedAt: data.updated_at || data.updatedAt || '',
+      messageCount: data.message_count ?? data.messageCount ?? 0,
+      isPinned: data.is_pinned ?? data.isPinned ?? false,
+      isArchived: data.is_archived ?? data.isArchived ?? false,
+      note: data.note ?? null,
     };
   }
 
   async getConversation(conversationId: string): Promise<Conversation> {
-    const data = await this.request<any>(`/api/v1/chat/conversations/${conversationId}`, {}, true);
+    const data = await this.request<ConversationApiPayload>(`/api/v1/chat/conversations/${conversationId}`, {}, true);
     return this.normalizeConversation(data);
   }
 
@@ -1368,22 +1706,33 @@ class ApiClient {
     await this.request(`/api/v1/chat/conversations/${conversationId}`, { method: 'DELETE' }, true);
   }
 
+  async deleteConversations(conversationIds: string[]): Promise<{ deletedIds: string[]; deletedCount: number }> {
+    const data = await this.request<{ deleted_ids: string[]; deleted_count: number }>('/api/v1/chat/conversations/bulk-delete', {
+      method: 'POST',
+      body: JSON.stringify({ conversation_ids: conversationIds }),
+    }, true);
+    return {
+      deletedIds: data.deleted_ids || [],
+      deletedCount: data.deleted_count || 0,
+    };
+  }
+
   async togglePinConversation(conversationId: string, isPinned: boolean): Promise<Conversation> {
-    const data = await this.request<any>(`/api/v1/chat/conversations/${conversationId}/pin?is_pinned=${isPinned}`, {
+    const data = await this.request<ConversationApiPayload>(`/api/v1/chat/conversations/${conversationId}/pin?is_pinned=${isPinned}`, {
       method: 'PUT',
     }, true);
     return this.normalizeConversation(data);
   }
 
   async toggleArchiveConversation(conversationId: string, isArchived: boolean): Promise<Conversation> {
-    const data = await this.request<any>(`/api/v1/chat/conversations/${conversationId}/archive?is_archived=${isArchived}`, {
+    const data = await this.request<ConversationApiPayload>(`/api/v1/chat/conversations/${conversationId}/archive?is_archived=${isArchived}`, {
       method: 'PUT',
     }, true);
     return this.normalizeConversation(data);
   }
 
   async updateConversationNote(conversationId: string, note: string | null): Promise<Conversation> {
-    const data = await this.request<any>(`/api/v1/chat/conversations/${conversationId}/note`, {
+    const data = await this.request<ConversationApiPayload>(`/api/v1/chat/conversations/${conversationId}/note`, {
       method: 'PUT',
       body: JSON.stringify({ note }),
     }, true);
@@ -1411,17 +1760,22 @@ class ApiClient {
     const data = await this.request<any[]>(`/api/v1/chat/messages/${messageId}/citations`, {}, true);
     return (data || []).map((c: any) => ({
       id: c.id,
+      evidenceId: c.evidence_id || c.evidenceId,
       documentId: c.document_id || c.documentId,
       documentTitle: c.document_title || c.documentTitle || c.documentName || '',
       chunkId: c.chunk_id || c.chunkId,
       content: c.content || c.quote || '',
       quote: c.quote,
       page: c.page,
+      pageEnd: c.page_end ?? c.pageEnd,
+      provenance: c.provenance || [],
       score: c.relevance_score ?? c.relevanceScore ?? c.score,
       relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
       rawScore: c.raw_score ?? c.rawScore,
       scoreSource: c.score_source ?? c.scoreSource,
       displayIndex: c.display_index ?? c.displayIndex,
+      modality: c.modality,
+      locator: c.locator || {},
     }));
   }
 
@@ -1446,17 +1800,22 @@ class ApiClient {
       } : data.token_usage || data.tokenUsage,
       citations: (data.citations || []).map((c: any) => ({
         id: c.id,
+        evidenceId: c.evidence_id || c.evidenceId,
         documentId: c.document_id || c.documentId,
         documentTitle: c.document_title || c.documentTitle || c.documentName || '',
         chunkId: c.chunk_id || c.chunkId,
         content: c.content || c.quote || '',
         quote: c.quote,
         page: c.page,
+        pageEnd: c.page_end ?? c.pageEnd,
+        provenance: c.provenance || [],
         score: c.relevance_score ?? c.relevanceScore ?? c.score,
         relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
         rawScore: c.raw_score ?? c.rawScore,
         scoreSource: c.score_source ?? c.scoreSource,
         displayIndex: c.display_index ?? c.displayIndex,
+        modality: c.modality,
+        locator: c.locator || {},
       })),
       contextStats: data.context_stats || data.contextStats,
       paragraphCitations: data.paragraph_citations || data.paragraphCitations,
@@ -1475,12 +1834,12 @@ class ApiClient {
     content: string,
     options?: {
       model?: string;
-      tags?: string[];
       documentIds?: string[];
       hasImage?: boolean;
       imageData?: string;
       imageMimeType?: string;
       imageGenerationMode?: boolean;
+      idempotencyKey?: string;
     }
   ): Promise<{ userMessage: Message; assistantMessage: Message }> {
     // Backend returns: { user_message: {...}, assistant_message: {...} }
@@ -1489,10 +1848,10 @@ class ApiClient {
       body: JSON.stringify({
         content,
         model: options?.model,
-        tags: options?.tags,
         document_ids: options?.documentIds,
         has_image: options?.hasImage,
         image_generation_mode: options?.imageGenerationMode || false,
+        idempotency_key: options?.idempotencyKey,
       }),
     }, true, 180000); // 180 seconds timeout for RAG queries (can be slow on first request)
 
@@ -1524,7 +1883,6 @@ class ApiClient {
         workspace_id: options.workspaceId,
         conversation_id: conversationId,
         model: options.model,
-        tags: options.tags,
         document_ids: options.documentIds,
         rag_only: options.ragOnly,
         llm_only: options.llmOnly,
@@ -1532,6 +1890,11 @@ class ApiClient {
         image_data: options.imageData,
         image_mime_type: options.imageMimeType || 'image/jpeg',
         image_generation_mode: options.imageGenerationMode || false,
+        execution_mode: options.executionMode || 'auto',
+        agent_variant: options.agentVariant || 'p2',
+        max_agent_steps: options.maxAgentSteps,
+        max_replans: options.maxReplans,
+        idempotency_key: options.idempotencyKey,
       }),
       signal: options.signal,
     });
@@ -1561,7 +1924,6 @@ class ApiClient {
       body: JSON.stringify({
         content,
         model: options.model,
-        tags: options.tags,
         document_ids: options.documentIds,
         rag_only: options.ragOnly,
         llm_only: options.llmOnly,
@@ -1569,6 +1931,11 @@ class ApiClient {
         image_data: options.imageData,
         image_mime_type: options.imageMimeType || 'image/jpeg',
         image_generation_mode: options.imageGenerationMode || false,
+        execution_mode: options.executionMode || 'auto',
+        agent_variant: options.agentVariant || 'p2',
+        max_agent_steps: options.maxAgentSteps,
+        max_replans: options.maxReplans,
+        idempotency_key: options.idempotencyKey,
       }),
       signal: options.signal,
     });
@@ -1588,6 +1955,7 @@ class ApiClient {
     const decoder = new TextDecoder();
     let buffer = '';
     let currentEventType = '';
+    let terminalError: Error | null = null;
 
     try {
       while (true) {
@@ -1627,17 +1995,22 @@ class ApiClient {
                     provider: data.provider,
                     citations: data.citations?.map((c: any) => ({
                       id: c.id,
+                      evidenceId: c.evidence_id || c.evidenceId,
                       chunkId: c.chunk_id || c.chunkId,
                       documentId: c.document_id || c.documentId,
                       documentTitle: c.document_title || c.documentTitle || '',
                       content: c.content || c.quote || '',
                       quote: c.quote || c.content,
                       page: c.page,
+                      pageEnd: c.page_end ?? c.pageEnd,
+                      provenance: c.provenance || [],
                       score: c.relevance_score ?? c.relevanceScore ?? c.score,
                       relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
                       rawScore: c.raw_score ?? c.rawScore,
                       scoreSource: c.score_source ?? c.scoreSource,
                       displayIndex: c.display_index ?? c.displayIndex,
+                      modality: c.modality,
+                      locator: c.locator || {},
                     })),
                     quality: data.quality,
                     quality_warnings: data.quality_warnings,
@@ -1649,17 +2022,22 @@ class ApiClient {
                 case 'citations':
                   options.onCitations?.((data.citations || []).map((c: any) => ({
                     id: c.id,
+                    evidenceId: c.evidence_id || c.evidenceId,
                     chunkId: c.chunk_id || c.chunkId,
                     documentId: c.document_id || c.documentId,
                     documentTitle: c.document_title || c.documentTitle || '',
                     content: c.content || c.quote || '',
                     quote: c.quote || c.content,
                     page: c.page,
+                    pageEnd: c.page_end ?? c.pageEnd,
+                    provenance: c.provenance || [],
                     score: c.relevance_score ?? c.relevanceScore ?? c.score,
                     relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
                     rawScore: c.raw_score ?? c.rawScore,
                     scoreSource: c.score_source ?? c.scoreSource,
                     displayIndex: c.display_index ?? c.displayIndex,
+                    modality: c.modality,
+                    locator: c.locator || {},
                   })));
                   break;
                 case 'saved':
@@ -1667,10 +2045,12 @@ class ApiClient {
                     data.message_id || data.messageId,
                     data.conversation_id || data.conversationId,
                     data.conversation_title || data.conversationTitle,
+                    data.user_message_id || data.userMessageId,
                   );
                   break;
                 case 'error':
                   options.onError?.(data.message, data.code);
+                  terminalError = new Error(`[${data.code || 'CHAT_FAILED'}] ${data.message || 'Chat request failed'}`);
                   break;
                 case 'done':
                   options.onDone?.(data.total_time_ms);
@@ -1680,6 +2060,17 @@ class ApiClient {
                   break;
                 case 'replace_response':
                   options.onReplaceResponse?.(data.content);
+                  break;
+                case 'run_started':
+                case 'step_started':
+                case 'evidence_found':
+                case 'learning_decision':
+                case 'approval_required':
+                case 'verification':
+                case 'replanned':
+                case 'completed':
+                case 'failed':
+                  options.onAgentEvent?.(data as AgentEventEnvelope);
                   break;
                 default:
                   // Fallback: detect by data fields (backward compat)
@@ -1694,17 +2085,22 @@ class ApiClient {
                       provider: data.provider,
                       citations: data.citations?.map((c: any) => ({
                         id: c.id,
+                        evidenceId: c.evidence_id || c.evidenceId,
                         chunkId: c.chunk_id || c.chunkId,
                         documentId: c.document_id || c.documentId,
                         documentTitle: c.document_title || c.documentTitle || '',
                         content: c.content || c.quote || '',
                         quote: c.quote || c.content,
                         page: c.page,
+                        pageEnd: c.page_end ?? c.pageEnd,
+                        provenance: c.provenance || [],
                         score: c.relevance_score ?? c.relevanceScore ?? c.score,
                         relevanceScore: c.relevance_score ?? c.relevanceScore ?? c.score,
                         rawScore: c.raw_score ?? c.rawScore,
                         scoreSource: c.score_source ?? c.scoreSource,
                         displayIndex: c.display_index ?? c.displayIndex,
+                        modality: c.modality,
+                        locator: c.locator || {},
                       })),
                       quality: data.quality,
                       quality_warnings: data.quality_warnings,
@@ -1714,6 +2110,7 @@ class ApiClient {
                     });
                   } else if (data.message !== undefined && data.code !== undefined) {
                     options.onError?.(data.message, data.code);
+                    terminalError = new Error(`[${data.code || 'CHAT_FAILED'}] ${data.message || 'Chat request failed'}`);
                   } else if (data.total_time_ms !== undefined) {
                     options.onDone?.(data.total_time_ms);
                   }
@@ -1725,12 +2122,51 @@ class ApiClient {
             } catch (e) {
               console.warn('Failed to parse SSE data:', dataStr, e);
             }
+            if (terminalError) {
+              await reader.cancel();
+              throw terminalError;
+            }
           }
         }
       }
     } finally {
       reader.releaseLock();
     }
+  }
+
+  async getAgentRun(runId: string): Promise<AgentRun> {
+    return this.request<AgentRun>(`/api/v1/agent-runs/${runId}`, {}, true);
+  }
+
+  async getAgentRunSteps(runId: string): Promise<AgentStep[]> {
+    return this.request<AgentStep[]>(`/api/v1/agent-runs/${runId}/steps`, {}, true);
+  }
+
+  async getAgentRunEvents(
+    runId: string,
+    afterSequence = 0,
+  ): Promise<{ items: AgentEventEnvelope[]; next_sequence: number }> {
+    const query = new URLSearchParams({ after_sequence: String(afterSequence) });
+    return this.request<{ items: AgentEventEnvelope[]; next_sequence: number }>(
+      `/api/v1/agent-runs/${runId}/events?${query.toString()}`,
+      {},
+      true,
+    );
+  }
+
+  async resolveAgentApproval(
+    runId: string,
+    approvalId: string,
+    action: 'approve' | 'reject',
+  ): Promise<HumanApproval> {
+    return this.request<HumanApproval>(
+      `/api/v1/agent-runs/${runId}/approvals/${approvalId}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+      },
+      true,
+    );
   }
 
   // ==========================================================================
@@ -1779,7 +2215,6 @@ class ApiClient {
       title: item.title,
       sourceMode: item.source_mode || item.sourceMode || 'manual',
       documentIds: item.document_ids || item.documentIds || [],
-      tags: item.tags || [],
       questions: (item.questions || []).map((q: any) => ({
         id: q.id,
         question: q.question,
@@ -1807,7 +2242,6 @@ class ApiClient {
       title: item.title,
       sourceMode: item.source_mode || item.sourceMode || 'manual',
       documentIds: item.document_ids || item.documentIds || [],
-      tags: item.tags || [],
       cards: (item.cards || []).map((card: any) => ({
         id: card.id,
         front: card.front || '',
@@ -1835,7 +2269,6 @@ class ApiClient {
       contentMarkdown: item.content_markdown || item.contentMarkdown || '',
       sourceMode: item.source_mode || item.sourceMode || 'manual',
       documentIds: item.document_ids || item.documentIds || [],
-      tags: item.tags || [],
       sourceChunks: (item.source_chunks || item.sourceChunks || []).map((chunk: any) => this.normalizeStudyChunk(chunk)),
       meta: item.meta || {},
       createdAt: item.created_at || item.createdAt,
@@ -1852,7 +2285,6 @@ class ApiClient {
       instruction: payload.instruction || undefined,
       count: payload.count,
       document_ids: payload.documentIds || undefined,
-      tags: payload.tags || undefined,
       model: payload.model || undefined,
     };
   }
@@ -1924,7 +2356,6 @@ class ApiClient {
         instruction: payload.instruction,
         source_text: payload.sourceText || undefined,
         document_ids: payload.documentIds || undefined,
-        tags: payload.tags || undefined,
         model: payload.model || undefined,
         count: payload.count,
         output_language: payload.outputLanguage || 'vi',
@@ -1977,6 +2408,28 @@ class ApiClient {
     return (data.items || []).map((item: any) => this.normalizeStudyArtifact(item));
   }
 
+  async listStudyArtifactSummaries(
+    workspaceId: string,
+    limit: number = 100,
+  ): Promise<{ items: StudyArtifactSummary[]; total: number }> {
+    const query = new URLSearchParams({
+      workspace_id: workspaceId,
+      limit: String(limit),
+    });
+    const data = await this.request<any>(`/api/v1/study/artifact-summaries?${query.toString()}`, {}, true);
+    return {
+      items: (data.items || []).map((item: any) => ({
+        id: item.id,
+        workspaceId: item.workspace_id || item.workspaceId,
+        title: item.title || 'Study artifact',
+        artifactType: item.artifact_type || item.artifactType || 'artifact',
+        createdAt: item.created_at || item.createdAt,
+        updatedAt: item.updated_at || item.updatedAt,
+      })),
+      total: Number(data.total) || 0,
+    };
+  }
+
   async getStudyQuiz(quizId: string): Promise<StudyQuizSet> {
     const data = await this.request<any>(`/api/v1/study/quizzes/${quizId}`, {}, true);
     return this.normalizeQuizSet(data);
@@ -2002,7 +2455,6 @@ class ApiClient {
         content_markdown: payload.contentMarkdown,
         source_mode: payload.sourceMode || 'manual',
         document_ids: payload.documentIds || undefined,
-        tags: payload.tags || undefined,
         source_chunks: payload.sourceChunks?.map((chunk) => ({
           chunk_id: chunk.chunkId,
           document_id: chunk.documentId,
@@ -2028,7 +2480,6 @@ class ApiClient {
         instruction: payload.instruction,
         source_text: payload.sourceText || undefined,
         document_ids: payload.documentIds || undefined,
-        tags: payload.tags || undefined,
         model: payload.model || undefined,
       }),
     }, true, payload.artifactType === 'five_min_lesson' ? 600000 : 120000);
@@ -2039,7 +2490,66 @@ class ApiClient {
     await this.request<void>(`/api/v1/study/artifacts/${artifactId}`, { method: 'DELETE' }, true);
   }
 
-  async downloadStudyArtifact(artifactId: string): Promise<{ blob: Blob; filename: string; mimeType: string }> {
+  async deleteStudyResults(
+    workspaceId: string,
+    items: Array<{ kind: 'run' | 'artifact' | 'quiz' | 'flashcards'; id: string }>
+  ): Promise<{ deletedIds: string[]; deletedCount: number }> {
+    const data = await this.request<{ deleted_ids: string[]; deleted_count: number }>('/api/v1/study/results/bulk-delete', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspace_id: workspaceId,
+        items,
+      }),
+    }, true);
+    return {
+      deletedIds: data.deleted_ids || [],
+      deletedCount: data.deleted_count || 0,
+    };
+  }
+
+  private normalizeStudyArtifactExportStatus(data: any): StudyArtifactExportStatus {
+    return {
+      artifactId: data.artifact_id || data.artifactId,
+      extension: data.extension || 'md',
+      status: data.status || 'queued',
+      progress: Number(data.progress || 0),
+      stage: data.stage || 'queued',
+      error: data.error || undefined,
+      downloadReady: Boolean(data.download_ready ?? data.downloadReady),
+    };
+  }
+
+  async prepareStudyArtifactExport(artifactId: string): Promise<StudyArtifactExportStatus> {
+    const data = await this.request<any>(`/api/v1/study/artifacts/${artifactId}/export`, {
+      method: 'POST',
+    }, true);
+    return this.normalizeStudyArtifactExportStatus(data);
+  }
+
+  async getStudyArtifactExportStatus(artifactId: string): Promise<StudyArtifactExportStatus> {
+    const data = await this.request<any>(`/api/v1/study/artifacts/${artifactId}/export/status`, {}, true);
+    return this.normalizeStudyArtifactExportStatus(data);
+  }
+
+  async downloadStudyArtifact(
+    artifactId: string,
+    onProgress?: (status: StudyArtifactExportStatus) => void,
+  ): Promise<{ blob: Blob; filename: string; mimeType: string }> {
+    let exportStatus = await this.prepareStudyArtifactExport(artifactId);
+    onProgress?.(exportStatus);
+    const deadline = Date.now() + 15 * 60 * 1000;
+    while (!exportStatus.downloadReady && exportStatus.extension !== 'md') {
+      if (exportStatus.status === 'failed') {
+        throw new Error(exportStatus.error || 'Artifact export failed.');
+      }
+      if (Date.now() >= deadline) {
+        throw new Error('Artifact export timed out. You can retry the download.');
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 1200));
+      exportStatus = await this.getStudyArtifactExportStatus(artifactId);
+      onProgress?.(exportStatus);
+    }
+
     const doFetch = () => fetch(`${this.baseUrl}/api/v1/study/artifacts/${artifactId}/download`, {
       headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
     });
@@ -2435,6 +2945,60 @@ class ApiClient {
   // Memori (Memory Management) Endpoints
   // ==========================================================================
 
+  async listPendingMemoryFacts(params: {
+    entityId: string;
+    workspaceId: string;
+    limit?: number;
+  }): Promise<import('@/types/memori').PendingMemoryFact[]> {
+    const query = new URLSearchParams({ workspace_id: params.workspaceId });
+    if (params.limit) query.set('limit', String(params.limit));
+    const data = await this.request<Array<Record<string, unknown>>>(
+      `/api/v1/memori/pending-facts/${params.entityId}?${query}`,
+      {},
+      true,
+    );
+    return data.map((item) => ({
+      id: Number(item.id),
+      content: String(item.content || ''),
+      contentVi: String(item.content_vi ?? item.contentVi ?? '') || undefined,
+      contentEn: String(item.content_en ?? item.contentEn ?? '') || undefined,
+      sourceLanguage: (item.source_language ?? item.sourceLanguage ?? undefined) as 'vi' | 'en' | undefined,
+      importanceScore: Number(item.importance_score ?? item.importanceScore ?? 5),
+      conversationId: String(item.conversation_id ?? item.conversationId ?? '') || undefined,
+      createdAt: String(item.created_at ?? item.createdAt ?? '') || undefined,
+    }));
+  }
+
+  async approvePendingMemoryFact(params: {
+    entityId: string;
+    workspaceId: string;
+    candidateId: number;
+    importanceScore: number;
+  }): Promise<void> {
+    const query = new URLSearchParams({ workspace_id: params.workspaceId });
+    await this.request(
+      `/api/v1/memori/pending-facts/${params.entityId}/${params.candidateId}/approve?${query}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ importance_score: params.importanceScore }),
+      },
+      true,
+    );
+  }
+
+  async rejectPendingMemoryFact(params: {
+    entityId: string;
+    workspaceId: string;
+    candidateId: number;
+  }): Promise<void> {
+    const query = new URLSearchParams({ workspace_id: params.workspaceId });
+    await this.request(
+      `/api/v1/memori/pending-facts/${params.entityId}/${params.candidateId}?${query}`,
+      { method: 'DELETE' },
+      true,
+    );
+  }
+
   /**
    * List all facts for an entity (no semantic search)
    */
@@ -2454,6 +3018,9 @@ class ApiClient {
     createdAt?: string;
     memoryType?: 'memory' | 'study';
     sourceType?: 'manual' | 'conversation' | 'study_note';
+    contentVi?: string;
+    contentEn?: string;
+    sourceLanguage?: 'vi' | 'en';
   }>> {
     const queryParams = new URLSearchParams();
     queryParams.set('workspace_id', params.workspaceId);
@@ -2478,6 +3045,9 @@ class ApiClient {
       createdAt: f.created_at ?? f.createdAt,
       memoryType: f.memory_type ?? f.memoryType ?? 'memory',
       sourceType: f.source_type ?? f.sourceType ?? 'manual',
+      contentVi: f.content_vi ?? f.contentVi ?? undefined,
+      contentEn: f.content_en ?? f.contentEn ?? undefined,
+      sourceLanguage: f.source_language ?? f.sourceLanguage ?? undefined,
     }));
   }
 
@@ -2502,6 +3072,9 @@ class ApiClient {
       createdAt?: string;
       memoryType?: 'memory' | 'study';
       sourceType?: 'manual' | 'conversation' | 'study_note';
+      contentVi?: string;
+      contentEn?: string;
+      sourceLanguage?: 'vi' | 'en';
     }>;
     query: string;
     totalFound: number;
@@ -2532,6 +3105,9 @@ class ApiClient {
         createdAt: f.created_at ?? f.createdAt,
         memoryType: f.memory_type ?? f.memoryType ?? 'memory',
         sourceType: f.source_type ?? f.sourceType ?? 'manual',
+        contentVi: f.content_vi ?? f.contentVi ?? undefined,
+        contentEn: f.content_en ?? f.contentEn ?? undefined,
+        sourceLanguage: f.source_language ?? f.sourceLanguage ?? undefined,
       })),
       query: data.query,
       totalFound: data.total_found || data.totalFound || 0,
@@ -2650,7 +3226,13 @@ class ApiClient {
     queryParams.set('importance_score', importanceScore.toString());
     queryParams.set('workspace_id', workspaceId); // Add workspaceId to query params
 
-    const data = await this.request<any>(
+    const data = await this.request<{
+      success: boolean;
+      fact_id: number;
+      factId?: number;
+      importance_score: number;
+      importanceScore?: number;
+    }>(
       `/api/v1/memori/facts/${factId}/importance?${queryParams}`,
       { method: 'PATCH' },
       true
@@ -2722,6 +3304,24 @@ class ApiClient {
       { method: 'DELETE' },
       true
     );
+  }
+
+  async deleteFacts(factIds: number[], workspaceId: string): Promise<{ deletedIds: number[]; deletedCount: number }> {
+    const queryParams = new URLSearchParams();
+    queryParams.set('workspace_id', workspaceId);
+
+    const data = await this.request<{ deleted_ids: number[]; deleted_count: number }>(
+      `/api/v1/memori/facts/bulk-delete?${queryParams}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ fact_ids: factIds }),
+      },
+      true
+    );
+    return {
+      deletedIds: data.deleted_ids || [],
+      deletedCount: data.deleted_count || 0,
+    };
   }
 
   // ============================================================================

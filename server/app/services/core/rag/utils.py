@@ -86,6 +86,16 @@ def convert_to_response(result: Any, pattern: str, ai_manager=None) -> RAGRespon
             or metadata.get("page_number")
             or metadata.get("page_start")
         )
+        page_end = _get_value(doc, "page_end", default=None) or metadata.get("page_end")
+        source_metadata = _get_value(doc, "source_metadata", default={}) or {}
+        if not isinstance(source_metadata, dict):
+            source_metadata = {}
+        provenance = (
+            _get_value(doc, "provenance", default=None)
+            or source_metadata.get("provenance")
+            or metadata.get("provenance")
+            or []
+        )
 
         if not chunk_id and not content:
             return None
@@ -97,6 +107,8 @@ def convert_to_response(result: Any, pattern: str, ai_manager=None) -> RAGRespon
             document_id=document_id,
             document_title=str(document_title or ""),
             page=page,
+            page_end=page_end,
+            provenance=[dict(item) for item in provenance if isinstance(item, dict)],
             quote=str(content or "")[:500],
         )
 

@@ -94,6 +94,12 @@ Nhóm không huấn luyện foundation model mới. Nghiên cứu nằm ở ki�
 - Chat và Transformations chưa dùng một workflow Agent thống nhất.
 - Chưa có evaluation harness khóa cấu hình để chạy các baseline trên cùng dataset.
 
+### 4.3. Trạng thái triển khai pilot kỹ thuật ngày 16/09/2026
+
+Các giới hạn ở mục 4.2 mô tả baseline trước nâng cấp. Code hiện đã có vertical slice đồng bộ cho Complexity Router, P0, P1, typed Evidence locator, persistent run/step/evidence/decision/outbox, SSE trace và evaluation runner B0-B3/P0-P1. `CriticVerificationAgent` kiểm tra claim và mọi nội dung do nhánh `revise` tạo ra phải được kiểm chứng lại trước khi phát hành. Citation cuối chỉ xuất evidence được câu trả lời tham chiếu; evidence retrieval đầy đủ vẫn nằm trong run provenance. Citation URL/graph/multimodal không có chunk được lưu trong message metadata để không mất locator sau reload. Failure/cancel đóng step đang chạy để trace không còn trạng thái treo.
+
+Phần này mới xác nhận khả năng chạy phần mềm. Research Gate, benchmark được duyệt, khóa cấu hình, pilot B0-B3/P0-P1, ablation và kết luận thống kê vẫn chưa hoàn tất. Runtime hiện chạy đồng bộ trong request; distributed Agent worker, outbox dispatcher, cost metering chuẩn hóa và `LearningDecisionAgent` chưa được triển khai.
+
 ---
 
 ## 5. Hiện trạng nghiên cứu và khoảng trống dự kiến
@@ -470,18 +476,18 @@ Các phần dự kiến thêm/sửa:
 | Miền code | Thay đổi dự kiến |
 |---|---|
 | `server/app/services/conversation/chat_pipeline.py` | Tách route decision khỏi pipeline; giữ compatibility SSE và mode policy |
-| `server/app/services/agents/` | Thêm Coordinator, Evidence, Critic và Learning Decision Agent sau khi contract được duyệt |
-| `server/app/services/agent_runtime/` | Workflow state, budget, lifecycle, event bus, retry/cancel và persistence |
+| `server/app/services/agents/` | Đã có Coordinator, Evidence và Critic cho P0/P1; Learning Decision Agent được hoãn |
+| `server/app/services/agentic/` | Đã có typed contract, global budget, lifecycle, tool registry, request router và persistence đồng bộ |
 | `server/app/services/tools/` | Tool Registry typed contract; adapter cho retrieval/graph/media/table/study/quality |
 | `server/app/services/search/` | Trả evidence có modality locator và retrieval score |
 | `server/app/services/quality/` | Claim-evidence verification, citation validation và decision validation |
 | `server/app/services/learner/` | Learner state, concept mastery, observation và action ranking |
 | `server/app/db/models.py` + Alembic | Agent runs, steps, tool calls, evidence, decisions và approvals |
 | `server/app/api/v1/chat.py` | SSE events cho plan/step/evidence/verification/artifact |
-| `server/app/api/v1/agent_runs.py` | Xem run, cancel, retry, approval và trace sau reload |
-| `server/evaluation/` | Dataset adapters, baseline runners, metrics, report export và fixed configs |
+| `server/app/api/v1/agent_runs.py` | Hiện có API đọc run/step/event theo workspace ACL; cancel/retry/approval endpoint chưa triển khai |
+| `server/evaluation/` | Đã có schema, validation-only Research Gate, B0-B3/P0-P1 runner, metric, run manifest và JSONL/CSV export; run có prediction lỗi mặc định không được xem là thành công; chưa có benchmark đã duyệt |
 
-Tên thư mục/file mới chỉ là proposal; khi tạo thực tế phải cập nhật inventory và UML theo quy định repo.
+Các đường dẫn trên phản ánh code pilot hiện tại; phần chưa triển khai được ghi rõ và inventory/UML phải tiếp tục đồng bộ sau mỗi thay đổi.
 
 ### 13.3. Frontend
 

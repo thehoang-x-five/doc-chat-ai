@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FileText, Target } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { Citation } from '@/utils/citationParser';
-import { formatRelevance, getRelevanceColor, truncateText } from '@/utils/citationParser';
+import { formatCitationPages, formatRelevance, getRelevanceColor, truncateText } from '@/utils/citationParser';
 import { useI18n } from '@/lib/i18n';
 
 interface CollapsibleCitationsProps {
@@ -46,7 +46,9 @@ export function CollapsibleCitations({ citations, label, onCitationClick, iconOn
           <p className="text-xs text-muted-foreground">{citations.length} {t.chat.retrievedSources.toLowerCase()}</p>
         </div>
         <div className="max-h-[360px] space-y-1 overflow-y-auto p-2">
-          {citations.map((citation, index) => (
+          {citations.map((citation, index) => {
+            const pageLabel = formatCitationPages(citation);
+            return (
             <button
               key={`${citation.chunk_id || citation.id || index}`}
               type="button"
@@ -64,7 +66,7 @@ export function CollapsibleCitations({ citations, label, onCitationClick, iconOn
                   {citation.document_title}
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {citation.page_number ? <span>{t.chat.pageLabel} {citation.page_number}</span> : null}
+                  {pageLabel ? <span>{t.chat.pageLabel} {pageLabel}</span> : null}
                   <span className={getRelevanceColor(citation.relevance_score)}>
                     {formatRelevance(citation.relevance_score)}
                   </span>
@@ -76,7 +78,8 @@ export function CollapsibleCitations({ citations, label, onCitationClick, iconOn
                 ) : null}
               </span>
             </button>
-          ))}
+            );
+          })}
         </div>
         <div className="flex items-center gap-1.5 border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <Target className="h-3.5 w-3.5" />

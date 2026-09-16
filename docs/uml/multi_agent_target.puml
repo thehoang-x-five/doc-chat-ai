@@ -1,72 +1,101 @@
-@startuml multi_agent_target
+@startuml multi_agent_p1
 !theme plain
-title TheDocAI Multi-Agent Architecture - Target (Not Implemented Yet)
+title TheDocAI P1 Evidence-Critic Runtime (Current Pilot)
 skinparam linetype ortho
 skinparam componentStyle rectangle
 
 actor User
-[Chat / Transformations] as UI
-[Execution Router] as Router
-[Current ChatPipeline] as Current
-[Supervisor Agent] as Supervisor
-[Planner Agent] as Planner
-[Evidence Agent] as Evidence
-[Critic Agent] as Critic
-[Learning Decision Agent] as Decision
-[Workflow State + Checkpoint] as State
-[Trace Store] as Trace
+[Chat UI] as UI
+[Chat API / SSE] as API
+[Guardrails + PII] as Safety
+[ComplexityRouter] as Router
+[Existing Fast Chat] as Fast
+[Existing Standard RAG] as Rag
+[AgenticWorkflowExecution] as Runtime
+[CoordinatorAgent] as Coordinator
+[MultimodalEvidenceAgent] as EvidenceAgent
+[CriticVerificationAgent] as Critic
+[Draft Answer] as Draft
+[Final Citation Gate] as CitationGate
 
-package "Tools and Services" {
-  [Document Processing]
-  [Hybrid Retrieval]
-  [Vision / Media]
-  [Knowledge Graph]
-  [Study Artifact Generation]
-  [Calendar / Progress Policy]
+package "Tools and Services (not Agents)" {
+  [Hybrid Retrieval] as Retrieval
+  [Reranking] as Reranking
+  [Graph Search] as Graph
+  [OCR / ASR] as Media
+  [Quiz / Flashcard] as Study
+  [TTS] as TTS
+  [AI Provider Manager] as Provider
 }
 
 database "PostgreSQL + pgvector" as PG
 database Neo4j
-cloud MinIO
+database "Agent Run / Step / Tool /\nEvidence / Decision / Outbox" as Trace
 
 User --> UI
-UI --> Router
-Router --> Current : simple/one-step request
-Router --> Supervisor : complex multi-step goal
-Supervisor --> State
-Supervisor --> Planner
-Planner --> State
-Planner --> [Document Processing]
-Planner --> [Hybrid Retrieval]
-Planner --> [Vision / Media]
-Planner --> [Knowledge Graph]
-Planner --> [Study Artifact Generation]
-Planner --> [Calendar / Progress Policy]
-Planner --> Evidence
-Evidence --> Critic
-Critic --> Planner : bounded retry/re-plan
-Critic --> Decision : verified result
-Decision --> UI
+UI --> API
+API --> Safety
+Safety --> Router
+Router --> Fast : fast
+Router --> Rag : rag
+Router --> Runtime : multi_agent
 
-Supervisor --> Trace
-Planner --> Trace
-Evidence --> Trace
-Critic --> Trace
-Decision --> Trace
-Trace --> PG
-[Hybrid Retrieval] --> PG
-[Knowledge Graph] --> Neo4j
-[Document Processing] --> MinIO
-[Study Artifact Generation] --> PG
+Runtime --> Coordinator
+Coordinator --> EvidenceAgent : bounded plan
+EvidenceAgent --> Retrieval : typed read-only tool
+Retrieval --> Reranking
+Retrieval --> Graph
+Retrieval --> PG
+Graph --> Neo4j
+EvidenceAgent --> Coordinator : evidence + locators
+Coordinator --> Provider : draft
+Provider --> Draft
+Draft --> Critic : P1 only
+Critic --> Provider : JSON verification
+Critic --> EvidenceAgent : retrieve_more\n(max replans)
+Critic --> Coordinator : revise, then re-verify
+Critic --> CitationGate : accept / refuse
+Draft --> CitationGate : P0 citation gate
+CitationGate --> API : answer + explicitly cited evidence
+CitationGate --> PG : chunk Citation rows +\nMessage agent_citations fallback
 
-note bottom of Router
-  chat_mode controls source policy.
-  execution_mode controls fast/rag/multi_agent runtime.
+Runtime --> Trace : structured events/state
+Coordinator --> Trace : action summary
+EvidenceAgent --> Trace : evidence/provenance
+Critic --> Trace : claim decisions
+API --> UI : versioned SSE events
+UI --> API : reload events after sequence
+
+note right of CitationGate
+  display_index remains stable.
+  URL/graph/multimodal locators without
+  a Chunk FK survive message reload.
+end note
+
+note right of Runtime
+  Hard limits:
+  max_steps, max_replans,
+  tool_calls, global deadline,
+  input/output tokens; cost field is reserved
+  until provider usage is normalized.
+end note
+
+note bottom of Trace
+  No chain-of-thought is stored.
+  Only action/input summaries, evidence,
+  decisions, timing and errors.
+  Terminal failure/cancel closes active steps;
+  full retrieved evidence remains auditable.
+end note
+
+note bottom of Study
+  OCR, ASR, retrieval, reranking, graph,
+  quiz, flashcard and TTS remain services/tools.
 end note
 
 note bottom
-  Fixed operations remain tools/services.
-  An Agent must own state, choose actions,
-  observe results and support bounded re-planning.
+  LearningDecisionAgent is a deferred research branch.
+  It is not on the P1 critical path.
+  Scientific B0-B3/P0/P1 results are not available yet.
 end note
 @enduml

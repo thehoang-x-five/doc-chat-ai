@@ -24,6 +24,8 @@ from app.models.enums import ProviderConfig, ProviderStatus, EnhancementResult, 
 logger = logging.getLogger(__name__)
 
 current_user_id: ContextVar[Optional[str]] = ContextVar("current_user_id", default=None)
+current_provider_used: ContextVar[Optional[str]] = ContextVar("current_provider_used", default=None)
+current_model_used: ContextVar[Optional[str]] = ContextVar("current_model_used", default=None)
 TEXT_PROVIDER_NAMES = {
     ProviderName.CLOUDCODE,
     ProviderName.GROQ,
@@ -151,19 +153,19 @@ class AIProviderManager:
     def _get_default_model(self, provider_name: str) -> str:
         from app.core.config import settings
         if provider_name == ProviderName.GROQ:
-            return settings.GROQ_MODEL if hasattr(settings, 'GROQ_MODEL') else "llama-3.3-70b-versatile"
+            return settings.GROQ_MODEL if hasattr(settings, 'GROQ_MODEL') else "openai/gpt-oss-120b"
         elif provider_name == ProviderName.DEEPSEEK:
             return settings.DEEPSEEK_MODEL if hasattr(settings, 'DEEPSEEK_MODEL') else "deepseek-chat"
         elif provider_name == ProviderName.GEMINI:
-            return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-1.5-flash"
+            return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-3.6-flash"
         return ""
 
     def _get_default_vision_model(self, provider_name: str) -> Optional[str]:
         from app.core.config import settings
         if provider_name == ProviderName.GROQ:
-            return settings.GROQ_VISION_MODEL if hasattr(settings, 'GROQ_VISION_MODEL') else "llama-3.2-90b-vision-preview"
+            return settings.GROQ_VISION_MODEL if hasattr(settings, 'GROQ_VISION_MODEL') else "qwen/qwen3.6-27b"
         elif provider_name == ProviderName.GEMINI:
-            return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-1.5-flash"
+            return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-3.6-flash"
         return None
 
     def _get_provider_for_request(self, provider_name: str, user_id: Optional[str] = None):
@@ -389,8 +391,10 @@ class AIProviderManager:
             "deepseek-chat": ProviderName.DEEPSEEK,
             "deepseek-reasoner": ProviderName.DEEPSEEK,
             "gemini-pro": ProviderName.GEMINI,
-            "gemini-1.5-pro": ProviderName.GEMINI,
-            "gemini-1.5-flash": ProviderName.GEMINI,
+            "gemini-3.1-pro-preview": ProviderName.GEMINI,
+            "gemini-3.6-flash": ProviderName.GEMINI,
+            "openai/gpt-oss-120b": ProviderName.GROQ,
+            "qwen/qwen3.6-27b": ProviderName.GROQ,
             "gemini-3.5-flash": ProviderName.CLOUDCODE,
             "gemini-3.5-flash-high": ProviderName.CLOUDCODE,
             "gemini-3.5-flash-medium": ProviderName.CLOUDCODE,
@@ -399,6 +403,7 @@ class AIProviderManager:
             "gemini-3.1-pro": ProviderName.CLOUDCODE,
             "gemini-3.1-pro-high": ProviderName.CLOUDCODE,
             "gemini-3.1-pro-low": ProviderName.CLOUDCODE,
+            "gemini-pro-agent": ProviderName.CLOUDCODE,
             "gemini-3.1-flash-lite": ProviderName.CLOUDCODE,
             "gemini-3.1-flash-image": ProviderName.CLOUDCODE,
             "gemini-3-pro-high": ProviderName.CLOUDCODE,
@@ -545,12 +550,17 @@ class AIProviderManager:
                 # Success - cache this provider if not strict
                 if not strict_mode:
                     self.cached_provider = provider_name
+                current_provider_used.set(str(provider_name))
+                current_model_used.set(target_model or getattr(provider, "model", None) or "auto")
                     
                 return response, provider_name, target_model or "auto"
                 
             except QuotaExceededException as e:
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
-                if not is_temp:
+                # A strict request can exhaust one model/account pool while
+                # other CloudCode models remain usable. Do not poison the
+                # provider-wide health state for a model-scoped quota error.
+                if not is_temp and not strict_mode:
                     self._mark_provider_quota_exceeded(provider_name, str(e))
                 last_error = str(e)
                 if strict_mode:
@@ -626,6 +636,7 @@ class AIProviderManager:
         for provider_name in available_providers:
             provider = None
             is_temp = False
+            stream_started = False
             try:
                 provider, is_temp = self._get_provider_for_request(provider_name, user_id=user_id)
                 if not provider:
@@ -633,10 +644,11 @@ class AIProviderManager:
                 target_model = model if strict_mode else (
                     None if provider_name == ProviderName.CLOUDCODE else provider.model
                 )
+                current_provider_used.set(str(provider_name))
+                current_model_used.set(target_model or getattr(provider, "model", None) or "auto")
                 
                 logger.debug(f"Attempting stream with {provider_name} (model: {target_model})")
                 
-                stream_started = False
                 try:
                     async for chunk in provider.stream_chat_completion(messages, model=target_model, **kwargs):
                         stream_started = True
@@ -656,6 +668,10 @@ class AIProviderManager:
                 if not is_temp:
                     self._mark_provider_quota_exceeded(provider_name, str(e))
                 last_error = str(e)
+                if stream_started:
+                    raise ProviderException(
+                        "Provider stream was interrupted after output started; retry the request"
+                    ) from e
                 if strict_mode:
                     raise e
                 continue
@@ -665,6 +681,10 @@ class AIProviderManager:
                 if not is_temp:
                     self._mark_provider_error(provider_name, str(e))
                 last_error = str(e)
+                if stream_started:
+                    raise ProviderException(
+                        "Provider stream was interrupted after output started; retry the request"
+                    ) from e
                 if strict_mode:
                     raise e
                 continue
@@ -973,3 +993,8 @@ manager = AIProviderManager()
 
 # Alias for backward compatibility
 provider_manager = manager
+
+
+def get_ai_provider_manager() -> AIProviderManager:
+    """Return the process-wide manager; request credentials remain ContextVar-scoped."""
+    return manager

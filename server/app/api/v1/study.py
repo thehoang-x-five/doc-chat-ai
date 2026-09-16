@@ -9,11 +9,11 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db, resolve_workspace_id
-from app.db.models import StudyArtifact, StudyFlashcardDeck, StudyQuizSet, User, WorkspaceUser
+from app.db.models import Job, JobType, StudyArtifact, StudyFlashcardDeck, StudyQuizSet, User, WorkspaceUser
 from app.schemas.study import (
     CreateStudyArtifactRequest,
     CreateStudyTransformationRunRequest,
@@ -28,6 +28,11 @@ from app.schemas.study import (
     StudyAIEditRequest,
     StudyAIEditResponse,
     StudyArtifactListResponse,
+    StudyArtifactExportStatusResponse,
+    StudyArtifactSummary,
+    StudyArtifactSummaryListResponse,
+    StudyResultBulkDeleteRequest,
+    StudyResultBulkDeleteResponse,
     StudyArtifactProgressRequest,
     StudyArtifactResponse,
     StudyArtifactVisualResponse,
@@ -53,6 +58,33 @@ from app.services.study.study_transformation_service import (
 )
 
 router = APIRouter(prefix="/study", tags=["Study Practice"])
+
+
+def _artifact_export_extension(artifact: StudyArtifact) -> str:
+    if artifact.artifact_type == "audio_script":
+        return "mp3"
+    if artifact.artifact_type == "five_min_lesson":
+        return "mp4"
+    return "md"
+
+
+def _artifact_export_status(artifact: StudyArtifact) -> StudyArtifactExportStatusResponse:
+    extension = _artifact_export_extension(artifact)
+    meta = dict(artifact.meta_json or {})
+    asset = dict(meta.get("export_assets") or {}).get(extension)
+    job = dict(meta.get("export_jobs") or {}).get(extension) or {}
+    ready = isinstance(asset, dict) and bool(asset.get("key"))
+    raw_status = str(job.get("status") or "queued")
+    job_status = raw_status if raw_status in {"queued", "processing", "completed", "failed"} else "failed"
+    return StudyArtifactExportStatusResponse(
+        artifact_id=artifact.id,
+        extension=extension,
+        status="completed" if ready else job_status,
+        progress=100 if ready else int(job.get("progress") or 0),
+        stage="completed" if ready else str(job.get("stage") or "queued"),
+        error=None if ready else job.get("error"),
+        download_ready=ready,
+    )
 
 
 def _raise_provider_http_error(exc: ProviderException) -> None:
@@ -100,7 +132,6 @@ def _quiz_response(quiz: StudyQuizSet) -> StudyQuizSetResponse:
         title=quiz.title,
         source_mode=quiz.source_mode,
         document_ids=quiz.document_ids or [],
-        tags=quiz.tags or [],
         questions=quiz.questions_json or [],
         source_chunks=quiz.source_chunks_json or [],
         best_score=quiz.best_score,
@@ -120,7 +151,6 @@ def _deck_response(deck: StudyFlashcardDeck) -> StudyFlashcardDeckResponse:
         title=deck.title,
         source_mode=deck.source_mode,
         document_ids=deck.document_ids or [],
-        tags=deck.tags or [],
         cards=deck.cards_json or [],
         source_chunks=deck.source_chunks_json or [],
         meta=deck.meta_json or {},
@@ -160,7 +190,6 @@ def _artifact_response(artifact: StudyArtifact) -> StudyArtifactResponse:
         content_markdown=artifact.content_markdown,
         source_mode=artifact.source_mode,
         document_ids=artifact.document_ids or [],
-        tags=artifact.tags or [],
         source_chunks=artifact.source_chunks_json or [],
         meta=meta,
         created_at=artifact.created_at,
@@ -188,7 +217,6 @@ async def create_transformation_run(
         "instruction": payload.instruction,
         "source_text": payload.source_text,
         "document_ids": [str(value) for value in payload.document_ids or []],
-        "tags": payload.tags or [],
         "model": payload.model,
         "count": payload.count,
         "output_language": payload.output_language,
@@ -343,7 +371,6 @@ async def create_quiz(
                 instruction=payload.instruction,
                 count=payload.count,
                 document_ids=payload.document_ids,
-                tags=payload.tags,
                 model=payload.model,
                 output_language=payload.output_language,
             )
@@ -406,6 +433,40 @@ async def list_artifacts(
     return StudyArtifactListResponse(items=[_artifact_response(item) for item in artifacts], total=len(artifacts))
 
 
+@router.get("/artifact-summaries", response_model=StudyArtifactSummaryListResponse)
+async def list_artifact_summaries(
+    workspace_id: str = Query("default"),
+    limit: int = Query(100, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return lightweight artifact metadata for overview and activity screens."""
+    actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    filters = (
+        StudyArtifact.workspace_id == actual_workspace_id,
+        StudyArtifact.created_by == current_user.id,
+    )
+    total = await db.scalar(select(func.count()).select_from(StudyArtifact).where(*filters))
+    result = await db.execute(
+        select(
+            StudyArtifact.id,
+            StudyArtifact.workspace_id,
+            StudyArtifact.artifact_type,
+            StudyArtifact.title,
+            StudyArtifact.created_at,
+            StudyArtifact.updated_at,
+        )
+        .where(*filters)
+        .order_by(func.coalesce(StudyArtifact.updated_at, StudyArtifact.created_at).desc())
+        .limit(limit)
+    )
+    return StudyArtifactSummaryListResponse(
+        items=[StudyArtifactSummary(**row._mapping) for row in result.all()],
+        total=int(total or 0),
+    )
+
+
 @router.post("/artifacts/generate", response_model=StudyArtifactResponse)
 async def generate_artifact(
     payload: GenerateStudyArtifactRequest,
@@ -424,7 +485,6 @@ async def generate_artifact(
                 instruction=payload.instruction,
                 source_text=payload.source_text,
                 document_ids=payload.document_ids,
-                tags=payload.tags,
                 model=payload.model,
                 output_language=payload.output_language,
             )
@@ -472,7 +532,6 @@ async def create_artifact(
         content_markdown=payload.content_markdown,
         source_mode=payload.source_mode,
         document_ids=payload.document_ids or [],
-        tags=payload.tags or [],
         source_chunks_json=[chunk.model_dump(mode="json") for chunk in payload.source_chunks],
         meta_json=payload.meta or {},
     )
@@ -502,6 +561,65 @@ async def get_artifact(
     return _artifact_response(artifact)
 
 
+@router.post("/results/bulk-delete", response_model=StudyResultBulkDeleteResponse)
+async def bulk_delete_study_results(
+    payload: StudyResultBulkDeleteRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete heterogeneous persisted study results in one authorized transaction."""
+    workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, workspace_id)
+    unique_items = list(dict.fromkeys((item.kind, item.id) for item in payload.items))
+    ids_by_kind = {
+        kind: [item_id for item_kind, item_id in unique_items if item_kind == kind]
+        for kind in ("run", "artifact", "quiz", "flashcards")
+    }
+
+    async def load_owned(model, ids: list[UUID]):
+        if not ids:
+            return []
+        result = await db.execute(
+            select(model).where(
+                model.id.in_(ids),
+                model.workspace_id == workspace_id,
+                model.created_by == current_user.id,
+            )
+        )
+        rows = list(result.scalars().all())
+        if len(rows) != len(ids):
+            raise HTTPException(status_code=404, detail="One or more study results were not found")
+        return rows
+
+    runs = await load_owned(Job, ids_by_kind["run"])
+    artifacts = await load_owned(StudyArtifact, ids_by_kind["artifact"])
+    quizzes = await load_owned(StudyQuizSet, ids_by_kind["quiz"])
+    decks = await load_owned(StudyFlashcardDeck, ids_by_kind["flashcards"])
+    if any(run.type != JobType.TRANSFORMATION for run in runs):
+        raise HTTPException(status_code=404, detail="One or more study results were not found")
+    non_terminal_runs = [run for run in runs if run.status not in StudyTransformationService.TERMINAL_STATUSES]
+    if non_terminal_runs:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cancel active transformations before deleting them",
+        )
+
+    try:
+        for artifact in artifacts:
+            await _delete_artifact_with_visuals(db, artifact, commit=False)
+        for row in [*runs, *quizzes, *decks]:
+            await db.delete(row)
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+
+    return StudyResultBulkDeleteResponse(
+        deleted_ids=[f"{kind}:{item_id}" for kind, item_id in unique_items],
+        deleted_count=len(unique_items),
+    )
+
+
 @router.delete("/artifacts/{artifact_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_artifact(
     artifact_id: UUID,
@@ -521,7 +639,12 @@ async def delete_artifact(
     await _delete_artifact_with_visuals(db, artifact)
 
 
-async def _delete_artifact_with_visuals(db: AsyncSession, artifact: StudyArtifact) -> None:
+async def _delete_artifact_with_visuals(
+    db: AsyncSession,
+    artifact: StudyArtifact,
+    *,
+    commit: bool = True,
+) -> None:
     visual_assets = dict((artifact.meta_json or {}).get("visual_assets") or {})
     export_assets = dict((artifact.meta_json or {}).get("export_assets") or {})
     if visual_assets or export_assets:
@@ -536,7 +659,8 @@ async def _delete_artifact_with_visuals(db: AsyncSession, artifact: StudyArtifac
                 except Exception:
                     pass
     await db.delete(artifact)
-    await db.commit()
+    if commit:
+        await db.commit()
 
 
 @router.get("/artifacts/{artifact_id}/download")
@@ -558,22 +682,22 @@ async def download_artifact(
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
 
     service = StudyArtifactExportService()
-    expected_extension = (
-        "mp3" if artifact.artifact_type == "audio_script"
-        else "mp4" if artifact.artifact_type == "five_min_lesson"
-        else "md"
-    )
+    expected_extension = _artifact_export_extension(artifact)
     meta = dict(artifact.meta_json or {})
     export_assets = dict(meta.get("export_assets") or {})
     cached_asset = export_assets.get(expected_extension)
-    export = None
-
     if isinstance(cached_asset, dict) and cached_asset.get("key"):
         try:
             data = await asyncio.to_thread(service.store.download, cached_asset["key"])
             media_type = str(cached_asset.get("content_type") or "application/octet-stream")
         except Exception:
             cached_asset = None
+
+    if not cached_asset and expected_extension in {"mp3", "mp4"}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Artifact export is not ready. Start the background export and try again.",
+        )
 
     if not cached_asset:
         try:
@@ -609,6 +733,112 @@ async def download_artifact(
             "Cache-Control": "private, max-age=3600",
         },
     )
+
+
+@router.post(
+    "/artifacts/{artifact_id}/export",
+    response_model=StudyArtifactExportStatusResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def prepare_artifact_export(
+    artifact_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Idempotently queue a durable MP3/MP4 render for an artifact."""
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        ).with_for_update()
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+
+    extension = _artifact_export_extension(artifact)
+    if extension == "md":
+        return StudyArtifactExportStatusResponse(
+            artifact_id=artifact.id,
+            extension="md",
+            status="completed",
+            progress=100,
+            stage="completed",
+            download_ready=True,
+        )
+
+    current_status = _artifact_export_status(artifact)
+    existing_job = dict((artifact.meta_json or {}).get("export_jobs") or {}).get(extension)
+    if current_status.download_ready or (
+        isinstance(existing_job, dict) and current_status.status in {"queued", "processing"}
+    ):
+        return current_status
+
+    meta = dict(artifact.meta_json or {})
+    jobs = dict(meta.get("export_jobs") or {})
+    previous = dict(jobs.get(extension) or {})
+    jobs[extension] = {
+        "status": "queued",
+        "progress": 0,
+        "stage": "queued",
+        "error": None,
+        "attempt": int(previous.get("attempt") or 0) + 1,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    meta["export_jobs"] = jobs
+    artifact.meta_json = meta
+    await db.commit()
+
+    from app.queue.tasks.study import render_study_artifact_export
+
+    try:
+        task = render_study_artifact_export.apply_async(
+            args=[str(artifact.id), str(current_user.id)],
+            queue="study",
+        )
+    except Exception as exc:
+        meta = dict(artifact.meta_json or {})
+        jobs = dict(meta.get("export_jobs") or {})
+        jobs[extension] = {
+            **dict(jobs.get(extension) or {}),
+            "status": "failed",
+            "stage": "failed",
+            "error": "Could not enqueue the media export.",
+        }
+        meta["export_jobs"] = jobs
+        artifact.meta_json = meta
+        await db.commit()
+        raise HTTPException(status_code=503, detail="Could not enqueue the media export") from exc
+    meta = dict(artifact.meta_json or {})
+    jobs = dict(meta.get("export_jobs") or {})
+    jobs[extension] = {**dict(jobs.get(extension) or {}), "task_id": task.id}
+    meta["export_jobs"] = jobs
+    artifact.meta_json = meta
+    await db.commit()
+    return _artifact_export_status(artifact)
+
+
+@router.get(
+    "/artifacts/{artifact_id}/export/status",
+    response_model=StudyArtifactExportStatusResponse,
+)
+async def get_artifact_export_status(
+    artifact_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(
+        select(StudyArtifact).where(
+            StudyArtifact.id == artifact_id,
+            StudyArtifact.created_by == current_user.id,
+        )
+    )
+    artifact = result.scalar_one_or_none()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+    return _artifact_export_status(artifact)
 
 
 async def _generate_and_persist_artifact_visual(
@@ -935,7 +1165,6 @@ async def create_flashcards(
                 instruction=payload.instruction,
                 count=payload.count,
                 document_ids=payload.document_ids,
-                tags=payload.tags,
                 model=payload.model,
                 output_language=payload.output_language,
             )

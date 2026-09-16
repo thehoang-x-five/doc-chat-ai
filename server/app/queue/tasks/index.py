@@ -124,13 +124,49 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
             
             chunk_size = config.get("chunk_size", 512)
             chunk_overlap = config.get("chunk_overlap", 50)
+            embedding_service = get_embedding_service()
+            tokenizer, detokenizer, tokenizer_name = (
+                embedding_service.get_tokenizer_functions()
+            )
+            model_max_tokens = embedding_service.get_max_input_tokens()
+            effective_chunk_size = max(32, min(chunk_size, model_max_tokens - 2))
+            effective_overlap = min(
+                chunk_overlap,
+                max(0, effective_chunk_size // 4),
+            )
+            if effective_chunk_size != chunk_size:
+                logger.info(
+                    "Clamped chunk_size from %s to %s for embedding model max_seq_length=%s",
+                    chunk_size,
+                    effective_chunk_size,
+                    model_max_tokens,
+                )
             
             chunking_service = ChunkingService(
-                chunk_size=chunk_size,
-                chunk_overlap=chunk_overlap,
+                chunk_size=effective_chunk_size,
+                chunk_overlap=effective_overlap,
+                tokenizer=tokenizer,
+                detokenizer=detokenizer,
+                tokenizer_name=tokenizer_name,
             )
             
             content_list = structured_json.get("content_list") or []
+            for block in content_list:
+                if not isinstance(block, dict):
+                    continue
+                source_metadata = block.setdefault("source_metadata", {})
+                if not isinstance(source_metadata, dict):
+                    source_metadata = {}
+                    block["source_metadata"] = source_metadata
+                source_metadata.update(
+                    {
+                        "document_id": str(doc_version.document_id),
+                        "document_version_id": str(doc_version.id),
+                        "document_title": (
+                            doc_version.document.title if doc_version.document else None
+                        ),
+                    }
+                )
             use_structure_aware = (
                 config.get("chunking_strategy")
                 or getattr(chunking_service, "strategy", None)
@@ -164,7 +200,6 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
             )
             session.commit()
             
-            embedding_service = get_embedding_service()
             chunk_texts = [c.content for c in text_chunks]
             # embed_batch returns (List[List[float]], EmbeddingModelInfo)
             embeddings, model_info = embedding_service.embed_batch(chunk_texts)
@@ -202,6 +237,11 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                     page_end=text_chunk.metadata.page_end,
                     bbox_json=text_chunk.metadata.bbox_json,
                     section_title=text_chunk.metadata.section_title,
+                    section_path=text_chunk.metadata.section_path,
+                    timestamp_start=text_chunk.metadata.timestamp_start,
+                    timestamp_end=text_chunk.metadata.timestamp_end,
+                    parser=text_chunk.metadata.parser,
+                    source_metadata=text_chunk.metadata.source_metadata,
                     hash=text_chunk.hash,
                     chunk_type=text_chunk.metadata.chunk_type,
                 )

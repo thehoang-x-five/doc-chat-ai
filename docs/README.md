@@ -12,6 +12,7 @@ Thư mục này chứa tài liệu kỹ thuật của TheDocAI, trợ lý AI qu�
 | [ERD](./ERD_DIAGRAM.md) | Mô hình dữ liệu PostgreSQL hiện tại |
 | [Kiến trúc hệ thống](./SYSTEM_ARCHITECTURE_DIAGRAM.md) | Thành phần và luồng runtime hiện tại |
 | [Ma trận chế độ chat](./chat_modes_matrix.md) | Chính sách RAG-only, Hybrid và LLM-only |
+| [Audit P0/P1](./AGENTIC_P1_IMPLEMENTATION_AUDIT.md) | Trạng thái runtime pilot, kiểm thử và các Research Gate còn mở |
 | [Kiểm thử chat thủ công](./MANUAL_CHAT_TEST_PLAN.md) | Baseline kiểm thử chat, citation và media |
 | [Hướng dẫn Memory/Memori](./MEMORI-FRONTEND-GUIDE.md) | Bộ nhớ dài hạn, sổ tay học tập và đồ thị tri thức |
 
@@ -33,12 +34,15 @@ Thư mục này chứa tài liệu kỹ thuật của TheDocAI, trợ lý AI qu�
 
 ## Kiến trúc mục tiêu
 
-[Kế hoạch nâng cấp Multi-Agent](./MULTI_AGENT_THESIS_UPGRADE_PLAN.md) mô tả kiến trúc mục tiêu cho đề tài. Nội dung trong file này là roadmap, không phải cam kết rằng các Agent đã được triển khai.
+[Kế hoạch nâng cấp Multi-Agent](./MULTI_AGENT_THESIS_UPGRADE_PLAN.md) mô tả toàn bộ roadmap của đề tài. Vertical slice P0/P1 đã có runtime pilot; LearningDecisionAgent, worker phân tán và kết luận thực nghiệm vẫn là target, chưa được xem là hoàn thành.
 
 Sơ đồ target: [Multi-Agent architecture](./uml/multi_agent_target.puml).
 
 ## Research và archive
 
+- [Protocol nghiên cứu và thực nghiệm](./RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md): bài toán, claim, dataset, baseline, metrics và quy tắc đối sánh.
+- [Báo cáo tiến độ tuần 4](./WEEK_04_RESEARCH_PROGRESS_REPORT.md): làm rõ bài toán, khoảng trống và kiến trúc đề xuất.
+- [Báo cáo tiến độ tuần 5](./WEEK_05_RESEARCH_PROGRESS_REPORT.md): chuyển claim sang pilot benchmark và kế hoạch chạy B0-P1.
 - `research/`: tài liệu nền phục vụ nghiên cứu, không phải mô tả implementation.
 - `archive/`: snapshot lịch sử để truy vết quyết định cũ, không được dùng làm source of truth.
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -77,11 +77,11 @@ export function MessageContent({ content, citations = [], paragraphCitations, on
   );
   const normalizedContent = useMemo(() => normalizeLatex(contentWithInlineCitations), [contentWithInlineCitations]);
 
-  const renderWithCitations = (Tag: string, defaultClass = '') => ({ children, className, node: _node, ...props }: any) => (
+  const renderWithCitations = useCallback((Tag: string, defaultClass = '') => ({ children, className, node: _node, ...props }: any) => (
     <Tag className={`${defaultClass} ${className || ''}`.trim()} {...props}>
       {processTextWithCitations(children, citationMap, onCitationClick)}
     </Tag>
-  );
+  ), [citationMap, onCitationClick]);
 
   const components = useMemo(() => ({
     p: renderWithCitations('p', 'mb-2 last:mb-0 leading-relaxed'),
@@ -143,7 +143,7 @@ export function MessageContent({ content, citations = [], paragraphCitations, on
         </code>
       );
     }
-  }), [citationMap, isDark, onCitationClick]);
+  }), [isDark, renderWithCitations]);
 
   return (
     <div className="chat-markdown prose prose-sm max-w-none break-words text-sm leading-relaxed text-foreground dark:prose-invert prose-headings:text-foreground prose-p:my-1 prose-p:text-foreground prose-ul:my-2 prose-ol:my-2 prose-li:text-foreground prose-pre:m-0 prose-pre:max-w-none prose-pre:overflow-visible prose-pre:bg-transparent prose-pre:p-0 prose-pre:text-inherit">

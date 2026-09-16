@@ -1,10 +1,16 @@
 import pytest
+from types import SimpleNamespace
 
-from app.services.core.rag.wrappers import create_llm_wrapper
+from app.services.core.rag.wrappers import create_llm_wrapper, create_vision_wrapper
+from app.services.core.rag.response_validation import purge_invalid_lightrag_cache
 from app.services.core.rag.status import (
     graph_processing_error,
     has_completed_workspace_graph,
 )
+from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+    CloudCodeProviderManager,
+)
+from app.services.rag_patterns.pipeline.pipeline import RAGPipeline
 
 
 def test_completed_workspace_graph_requires_processed_status() -> None:
@@ -98,6 +104,56 @@ async def test_internal_graph_llm_uses_controlled_fallback_models() -> None:
 
 
 @pytest.mark.asyncio
+async def test_internal_graph_llm_rejects_provider_control_message() -> None:
+    calls: list[str | None] = []
+
+    async def generate_answer_func(*, messages, model):
+        calls.append(model)
+        if model == "retired-primary":
+            return (
+                "Gemini Flash is no longer available. Please switch to a newer model.",
+                "cloudcode",
+                model,
+            )
+        return "valid extraction", "cloudcode", model
+
+    wrapper = create_llm_wrapper(
+        object(),
+        generate_answer_func,
+        default_model="retired-primary",
+        fallback_models=["active-fallback"],
+    )
+
+    assert await wrapper("extract entities") == "valid extraction"
+    assert calls == ["retired-primary", "active-fallback"]
+
+
+@pytest.mark.asyncio
+async def test_invalid_lightrag_cache_entries_are_purged() -> None:
+    class FakeCache:
+        def __init__(self):
+            self._data = {
+                "bad": {"return": "Model is no longer available. Please switch to v2."},
+                "good": {"return": "valid extraction"},
+            }
+            self.flushed = False
+
+        async def delete(self, keys):
+            for key in keys:
+                self._data.pop(key, None)
+
+        async def index_done_callback(self):
+            self.flushed = True
+
+    cache = FakeCache()
+    lightrag = type("FakeLightRAG", (), {"llm_response_cache": cache})()
+
+    assert await purge_invalid_lightrag_cache(lightrag) == 1
+    assert set(cache._data) == {"good"}
+    assert cache.flushed is True
+
+
+@pytest.mark.asyncio
 async def test_explicit_request_model_never_uses_internal_fallback() -> None:
     calls: list[str | None] = []
 
@@ -116,3 +172,100 @@ async def test_explicit_request_model_never_uses_internal_fallback() -> None:
         await wrapper("answer", model="user-selected")
 
     assert set(calls) == {"user-selected"}
+
+
+@pytest.mark.asyncio
+async def test_vision_wrapper_forwards_image_data_to_provider() -> None:
+    captured = {}
+
+    async def generate_answer_func(*, messages, model):
+        captured["messages"] = messages
+        captured["model"] = model
+        return '{"detailed_description":"page","entity_info":{}}', "cloudcode", model
+
+    wrapper = create_vision_wrapper(generate_answer_func)
+    result = await wrapper("Describe this page", image_data="iVBORw0KGgo=")
+
+    user_content = captured["messages"][-1]["content"]
+    assert captured["model"] == "gemini-pro-agent"
+    assert user_content[0] == {"type": "text", "text": "Describe this page"}
+    assert user_content[1]["type"] == "image_url"
+    assert user_content[1]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert result.startswith('{"detailed_description"')
+
+
+def test_cloudcode_detects_openai_style_image_payload() -> None:
+    manager = CloudCodeProviderManager.__new__(CloudCodeProviderManager)
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "Generate an image description"},
+                {
+                    "type": "image_url",
+                    "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="},
+                },
+            ],
+        }
+    ]
+
+    assert manager._detect_request_type(messages) == "image_analysis"
+
+
+@pytest.mark.asyncio
+async def test_multimodal_chunks_are_committed_before_document_status() -> None:
+    events: list[str] = []
+
+    class FakeStore:
+        def __init__(self, name: str):
+            self.name = name
+
+        async def upsert(self, chunks):
+            assert chunks
+            events.append(f"{self.name}.upsert")
+
+        async def index_done_callback(self):
+            events.append(f"{self.name}.commit")
+
+    class FakeProcessor:
+        @staticmethod
+        def format_chunk(item, description):
+            return f"Image: {item['img_path']}\nDescription: {description}"
+
+    pipeline = RAGPipeline.__new__(RAGPipeline)
+    pipeline.config = SimpleNamespace(use_full_path=False)
+    pipeline.lightrag = SimpleNamespace(
+        text_chunks=FakeStore("text"),
+        chunks_vdb=FakeStore("vector"),
+    )
+    pipeline.logger = SimpleNamespace(info=lambda *args: None, error=lambda *args: None)
+
+    async def update_status(doc_id, chunk_ids, file_path):
+        assert doc_id == "doc-1"
+        assert chunk_ids
+        events.append("status.commit")
+
+    pipeline._update_doc_status_with_chunks = update_status
+    await pipeline._process_multimodal_with_lightrag(
+        [
+            {
+                "description": "A scanned contract page",
+                "entity_info": {"entity_name": "contract page"},
+                "chunk_order_index": 0,
+                "content_type": "image",
+                "original_item": {"img_path": "page-1.png"},
+                "processor": FakeProcessor(),
+                "item_info": {"page_idx": 0},
+            }
+        ],
+        "document.pdf",
+        "doc-1",
+    )
+
+    assert events == [
+        "text.upsert",
+        "vector.upsert",
+        "vector.commit",
+        "text.commit",
+        "status.commit",
+    ]

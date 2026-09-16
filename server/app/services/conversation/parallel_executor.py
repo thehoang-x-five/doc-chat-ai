@@ -89,14 +89,17 @@ class ParallelMemoryExecutor:
         try:
             results = await asyncio.wait_for(
                 asyncio.gather(*tasks, return_exceptions=True),
-                timeout=timeout
+                timeout=timeout,
             )
         except asyncio.TimeoutError:
-            logger.warning(f"Parallel memory recall timed out after {timeout}s")
-            # Cancel any still-running tasks
-            for task in tasks:
-                task.cancel()
+            logger.warning("Parallel memory recall timed out after %.1fs", timeout)
+            await self._cancel_and_drain(tasks)
             return "", "", ""
+        except asyncio.CancelledError:
+            # A disconnected stream or server shutdown must not leave recall
+            # coroutines holding checked-out SQLAlchemy connections.
+            await self._cancel_and_drain(tasks)
+            raise
         
         # Extract results, handling exceptions
         memory_context = ""
@@ -123,6 +126,14 @@ class ParallelMemoryExecutor:
         logger.info(f"⏱️ Parallel memory recall completed in {total_time:.0f}ms (memory: {'✓' if memory_context else '✗'}, memori: {'✓' if memori_context else '✗'}, graph: {'✓' if graph_context else '✗'})")
         
         return memory_context, memori_context, graph_context
+
+    @staticmethod
+    async def _cancel_and_drain(tasks: list[asyncio.Task]) -> None:
+        """Cancel owned tasks and wait for their resource cleanup to finish."""
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
     
     async def _get_memory_context(self, conversation_id: UUID) -> str:
         """Get memory context from MemoryManager."""
@@ -185,11 +196,15 @@ class ParallelMemoryExecutor:
                     query=query,
                     conversation_id=conversation_id,
                     limit=5,
+                    memory_type="memory",
                 )
 
                 context = ""
                 if recalled_facts:
                     context = memori_manager.format_recalled_facts(recalled_facts)
+                    # recall updates last_accessed_at; this short-lived session must
+                    # commit explicitly or the access metadata is rolled back.
+                    await session.commit()
             
             elapsed = (time.time() - start_time) * 1000
             logger.debug(f"Memori recall: {elapsed:.0f}ms, facts: {len(recalled_facts) if recalled_facts else 0}")
@@ -234,6 +249,7 @@ class ParallelMemoryExecutor:
                     workspace_id=workspace_id,
                     search_type=SearchType.COMBINED,
                     limit=5,
+                    memory_type="memory",
                 )
 
                 context = ""

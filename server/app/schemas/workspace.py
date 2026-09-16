@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 # =============================================================================
@@ -18,6 +18,15 @@ class CreateWorkspaceRequest(BaseModel):
     plan: str = Field(default="free", pattern="^(free|pro|enterprise)$")
     answer_policy: str = Field(default="balanced", pattern="^(strict|balanced|open)$")
     evidence_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
+    allow_function_calling: bool = True
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Workspace name cannot be empty")
+        return value
 
 
 class UpdateWorkspaceRequest(BaseModel):
@@ -25,6 +34,17 @@ class UpdateWorkspaceRequest(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     answer_policy: Optional[str] = Field(None, pattern="^(strict|balanced|open)$")
     evidence_threshold: Optional[float] = Field(None, ge=0.0, le=1.0)
+    allow_function_calling: Optional[bool] = None
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            raise ValueError("Workspace name cannot be empty")
+        return value
 
 
 class AddMemberRequest(BaseModel):
@@ -61,8 +81,9 @@ class WorkspaceResponse(BaseModel):
     plan: str
     answer_policy: str
     evidence_threshold: float
+    allow_function_calling: bool = True
     created_at: datetime
-    member_count: Optional[int] = None
+    member_count: int = 0
     
     model_config = ConfigDict(from_attributes=True)
 
@@ -76,3 +97,15 @@ class WorkspaceListResponse(BaseModel):
     """List of workspaces response."""
     workspaces: List[WorkspaceResponse]
     total: int
+
+
+class WorkspaceOverviewResponse(BaseModel):
+    """Workspace-scoped counts used by the workspace management dashboard."""
+
+    document_count: int = 0
+    ready_document_count: int = 0
+    processing_document_count: int = 0
+    conversation_count: int = 0
+    memory_count: int = 0
+    artifact_count: int = 0
+    member_count: int = 0

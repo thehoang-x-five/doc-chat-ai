@@ -5,8 +5,9 @@
 # ==============================================================================
 
 # Add new packages below this line:
-paddlepaddle>=3.0.0          # PaddlePaddle runtime (CPU) — REQUIRED by paddleocr PPStructureV3
-paddleocr>=3.0.0             # PaddleOCR PP-OCRv5 + PPStructureV3 (CPU-optimized)
+paddlepaddle==3.3.1          # Reproducible CPU runtime validated with PaddleOCR 3.7
+paddleocr==3.7.0             # PP-OCRv5 + PPStructureV3
+paddlex[ocr]==3.7.2          # Matching PPStructureV3 runtime extras for scanned PDFs/layout extraction
 llama-index-core>=0.10.0     # SentenceSplitter for sentence-aware chunking
 neo4j>=5.14.0                # Neo4j python driver for LightRAG graph storage
 pypdf>=3.17.0                # PDF text-layer inspection for scanned-vs-digital routing

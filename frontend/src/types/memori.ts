@@ -16,6 +16,20 @@ export interface MemoriFact {
   isPinned?: boolean;
   memoryType?: MemoryType;
   sourceType?: MemorySourceType;
+  contentVi?: string;
+  contentEn?: string;
+  sourceLanguage?: 'vi' | 'en';
+}
+
+export interface PendingMemoryFact {
+  id: number;
+  content: string;
+  importanceScore: number;
+  conversationId?: string;
+  createdAt?: string;
+  contentVi?: string;
+  contentEn?: string;
+  sourceLanguage?: 'vi' | 'en';
 }
 
 export interface MemoriTriple {

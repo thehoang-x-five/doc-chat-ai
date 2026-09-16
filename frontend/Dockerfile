@@ -6,9 +6,8 @@ WORKDIR /app
 # Copy package files
 COPY package.json package-lock.json* ./
 
-# Fresh install
-RUN rm -rf node_modules package-lock.json && \
-    npm install --silent --no-audit --no-fund
+# Reproducible install from the audited lockfile.
+RUN npm ci --silent --no-audit --no-fund
 
 # Copy source code
 COPY . .

@@ -2,7 +2,10 @@
 Document processing engine using Docling
 """
 import asyncio
+import base64
+import io
 import logging
+import os
 import time
 from pathlib import Path
 from typing import Dict, Any, Optional, List
@@ -27,7 +30,7 @@ except ImportError:
 
 # Try to import AI provider manager
 try:
-    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+    from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
     AI_ENHANCEMENT_AVAILABLE = True
 except ImportError:
     AI_ENHANCEMENT_AVAILABLE = False
@@ -56,6 +59,10 @@ class DocumentEngine:
                 pipeline_options.do_table_structure = True
                 pipeline_options.generate_page_images = True
                 pipeline_options.generate_picture_images = True
+                pipeline_options.images_scale = max(
+                    1.0,
+                    float(os.getenv("DOCLING_PICTURE_IMAGE_SCALE", "1.5")),
+                )
                 pipeline_options.ocr_options = OcrAutoOptions()
                 
                 self.converter = DocumentConverter(
@@ -76,7 +83,7 @@ class DocumentEngine:
         # Initialize AI provider manager if enabled
         if settings.AI_ENHANCEMENT_ENABLED and AI_ENHANCEMENT_AVAILABLE:
             try:
-                self.ai_manager = AIProviderManager()
+                self.ai_manager = get_ai_provider_manager()
                 logger.info("AI Provider Manager initialized successfully")
             except Exception as e:
                 logger.error(f"Failed to initialize AI Provider Manager: {e}")
@@ -316,45 +323,10 @@ class DocumentEngine:
         else:
             markdown_text = full_text
         
-        # Build pages - try to get page-level content
-        pages = []
-        page_count = 1
-        
-        # Try different ways to get pages
-        if hasattr(doc, 'pages') and doc.pages:
-            page_count = len(doc.pages)
-            for i, page in enumerate(doc.pages):
-                page_text = ""
-                if hasattr(page, 'export_to_text'):
-                    page_text = page.export_to_text()
-                elif hasattr(page, 'text'):
-                    page_text = page.text
-                else:
-                    page_text = str(page)
-                pages.append({
-                    "page": i + 1,
-                    "text": page_text,
-                    "confidence": 0.95
-                })
-        elif hasattr(doc, 'num_pages'):
-            page_count = doc.num_pages() if callable(doc.num_pages) else doc.num_pages
-            # Split text evenly across pages as fallback
-            if page_count and page_count > 1:
-                lines = full_text.split('\n')
-                lines_per_page = max(1, len(lines) // page_count)
-                for i in range(page_count):
-                    start = i * lines_per_page
-                    end = start + lines_per_page if i < page_count - 1 else len(lines)
-                    page_text = '\n'.join(lines[start:end])
-                    pages.append({
-                        "page": i + 1,
-                        "text": page_text,
-                        "confidence": 0.95
-                    })
-            else:
-                pages = [{"page": 1, "text": full_text, "confidence": 0.95}]
-        else:
-            pages = [{"page": 1, "text": full_text, "confidence": 0.95}]
+        # Build page text through the document exporter. In current Docling,
+        # ``doc.pages`` is a dict; iterating it yields integer keys, not pages.
+        pages = self._extract_pages_from_docling(doc, full_text)
+        page_count = len(pages)
         
         logger.info(f"Extracted {len(pages)} pages")
         
@@ -362,13 +334,21 @@ class DocumentEngine:
         tables = []
         if hasattr(doc, 'tables') and doc.tables:
             for i, table in enumerate(doc.tables):
-                table_data = str(table)
+                table_data = ""
+                if hasattr(table, 'export_to_markdown'):
+                    try:
+                        table_data = table.export_to_markdown(doc=doc)
+                    except Exception:
+                        table_data = ""
                 if hasattr(table, 'export_to_dataframe'):
                     try:
-                        df = table.export_to_dataframe()
-                        table_data = df.to_string()
-                    except:
+                        df = table.export_to_dataframe(doc=doc)
+                        if not table_data:
+                            table_data = df.to_markdown(index=False)
+                    except Exception:
                         pass
+                if not table_data.strip():
+                    continue
                 tables.append({
                     "id": f"table-{i+1}",
                     "name": f"Table {i+1}",
@@ -410,6 +390,63 @@ class DocumentEngine:
             "error": None
         }
 
+    def _extract_pages_from_docling(
+        self,
+        doc: Any,
+        full_text: str,
+    ) -> List[Dict[str, Any]]:
+        """Export real page text without serializing Docling model objects."""
+        page_numbers: List[int] = []
+        raw_pages = getattr(doc, "pages", None)
+        if isinstance(raw_pages, dict):
+            for position, (key, page) in enumerate(raw_pages.items(), start=1):
+                candidate = getattr(page, "page_no", key)
+                try:
+                    page_numbers.append(int(candidate))
+                except (TypeError, ValueError):
+                    page_numbers.append(position)
+        elif raw_pages:
+            for position, page in enumerate(raw_pages, start=1):
+                candidate = getattr(page, "page_no", position)
+                try:
+                    page_numbers.append(int(candidate))
+                except (TypeError, ValueError):
+                    page_numbers.append(position)
+
+        if not page_numbers and hasattr(doc, "num_pages"):
+            raw_count = doc.num_pages() if callable(doc.num_pages) else doc.num_pages
+            try:
+                page_numbers = list(range(1, max(1, int(raw_count)) + 1))
+            except (TypeError, ValueError):
+                page_numbers = []
+        if not page_numbers:
+            return [{"page": 1, "text": full_text, "confidence": 0.95}]
+
+        pages: List[Dict[str, Any]] = []
+        for page_no in sorted(set(page_numbers)):
+            page_text = ""
+            if hasattr(doc, "export_to_text"):
+                try:
+                    page_text = doc.export_to_text(page_no=page_no)
+                except (TypeError, ValueError):
+                    page_text = ""
+            if not page_text and hasattr(doc, "iterate_items"):
+                try:
+                    page_text = "\n".join(
+                        text
+                        for item, _level in doc.iterate_items(page_no=page_no)
+                        if isinstance((text := getattr(item, "text", "")), str)
+                        and text.strip()
+                    )
+                except (TypeError, ValueError):
+                    page_text = ""
+            pages.append({
+                "page": page_no,
+                "text": page_text,
+                "confidence": 0.95,
+            })
+        return pages
+
     def _extract_layout_from_docling(
         self,
         doc: Any,
@@ -424,38 +461,40 @@ class DocumentEngine:
             doc_items = []
             page_dimensions = {}
             
-            # Method 1: Try to get items from document body
-            if hasattr(doc, 'body') and doc.body:
-                for item in doc.body:
-                    doc_items.append(item)
-            
-            # Method 2: Try iterate_items method
-            if not doc_items and hasattr(doc, 'iterate_items'):
+            # ``doc.body`` is a Pydantic model in current Docling. Iterating it
+            # yields field tuples such as ('children', [RefItem(...)]) rather
+            # than document items, so iterate only through the public API.
+            if hasattr(doc, 'iterate_items'):
                 try:
                     for item, level in doc.iterate_items():
                         doc_items.append(item)
-                except:
+                except Exception:
                     pass
-            
-            # Method 3: Try to get from pages directly
-            if hasattr(doc, 'pages') and doc.pages:
-                for page_no, page in enumerate(doc.pages):
-                    page_num = page_no + 1
-                    page_width = getattr(page, 'width', 1.0) or 1.0
-                    page_height = getattr(page, 'height', 1.414) or 1.414
-                    page_dimensions[page_num] = (page_width, page_height)
-                    
-                    # Try to get items from page
-                    if hasattr(page, 'items'):
-                        for item in page.items:
-                            if not hasattr(item, 'page_no'):
-                                item.page_no = page_num
-                            doc_items.append(item)
+
+            raw_pages = getattr(doc, 'pages', None)
+            page_entries = raw_pages.items() if isinstance(raw_pages, dict) else enumerate(raw_pages or [], start=1)
+            for fallback_page_no, page in page_entries:
+                page_num = getattr(page, 'page_no', fallback_page_no)
+                try:
+                    page_num = int(page_num)
+                except (TypeError, ValueError):
+                    continue
+                size = getattr(page, 'size', None)
+                page_width = getattr(size, 'width', None) or getattr(page, 'width', 1.0) or 1.0
+                page_height = getattr(size, 'height', None) or getattr(page, 'height', 1.414) or 1.414
+                page_dimensions[page_num] = (float(page_width), float(page_height))
             
             # Group items by page
             items_by_page = {}
             for item in doc_items:
-                page_no = getattr(item, 'page_no', 1) or 1
+                page_no = getattr(item, 'page_no', None)
+                provenance = getattr(item, 'prov', None) or []
+                if provenance:
+                    page_no = getattr(provenance[0], 'page_no', page_no)
+                try:
+                    page_no = int(page_no or 1)
+                except (TypeError, ValueError):
+                    page_no = 1
                 if page_no not in items_by_page:
                     items_by_page[page_no] = []
                 items_by_page[page_no].append(item)
@@ -472,12 +511,9 @@ class DocumentEngine:
                 for idx, item in enumerate(page_items):
                     # Extract text
                     item_text = ""
-                    if hasattr(item, 'text'):
-                        item_text = item.text
-                    elif hasattr(item, 'export_to_text'):
-                        item_text = item.export_to_text()
-                    else:
-                        item_text = str(item)
+                    raw_item_text = getattr(item, 'text', '')
+                    if isinstance(raw_item_text, str):
+                        item_text = raw_item_text
                     
                     # Determine block type
                     block_type = "text"
@@ -496,6 +532,16 @@ class DocumentEngine:
                     if PictureItem is not None and isinstance(item, PictureItem):
                         block_type = "image"
                         is_image = True
+                        if not item_text and hasattr(item, 'caption_text'):
+                            try:
+                                item_text = item.caption_text(doc)
+                            except Exception:
+                                item_text = ""
+                    elif block_type == "table" and hasattr(item, 'export_to_markdown'):
+                        try:
+                            item_text = item.export_to_markdown(doc=doc)
+                        except Exception:
+                            item_text = ""
                     
                     # Skip items with no text UNLESS they are images
                     if (not item_text or not item_text.strip()) and not is_image:
@@ -580,15 +626,23 @@ class DocumentEngine:
             if bbox:
                 # Normalize coordinates to 0-1 range
                 if hasattr(bbox, 'l'):  # Docling BoundingBox format
-                    x = bbox.l / page_width if page_width else bbox.l
-                    y = bbox.t / page_height if page_height else bbox.t
-                    w = (bbox.r - bbox.l) / page_width if page_width else (bbox.r - bbox.l)
-                    h = (bbox.b - bbox.t) / page_height if page_height else (bbox.b - bbox.t)
+                    left, right = sorted((float(bbox.l), float(bbox.r)))
+                    top, bottom = float(bbox.t), float(bbox.b)
+                    origin = str(getattr(bbox, "coord_origin", "TOPLEFT")).upper()
+                    if "BOTTOMLEFT" in origin:
+                        top, bottom = page_height - top, page_height - bottom
+                    top, bottom = sorted((top, bottom))
+                    x = left / page_width if page_width else left
+                    y = top / page_height if page_height else top
+                    w = (right - left) / page_width if page_width else (right - left)
+                    h = (bottom - top) / page_height if page_height else (bottom - top)
                 elif isinstance(bbox, (list, tuple)) and len(bbox) >= 4:
-                    x = bbox[0] / page_width if page_width else bbox[0]
-                    y = bbox[1] / page_height if page_height else bbox[1]
-                    w = (bbox[2] - bbox[0]) / page_width if page_width else (bbox[2] - bbox[0])
-                    h = (bbox[3] - bbox[1]) / page_height if page_height else (bbox[3] - bbox[1])
+                    left, right = sorted((float(bbox[0]), float(bbox[2])))
+                    top, bottom = sorted((float(bbox[1]), float(bbox[3])))
+                    x = left / page_width if page_width else left
+                    y = top / page_height if page_height else top
+                    w = (right - left) / page_width if page_width else (right - left)
+                    h = (bottom - top) / page_height if page_height else (bottom - top)
                 elif hasattr(bbox, 'x'):
                     x = bbox.x / page_width if page_width else bbox.x
                     y = bbox.y / page_height if page_height else bbox.y
@@ -871,29 +925,45 @@ class DocumentEngine:
         try:
             page_no = 1
             bbox_dict = None
+            source_bbox = None
+            page_width = 1.0
+            page_height = 1.0
             
             # Get page number and bbox from provenance (prov)
             if hasattr(item, 'prov') and item.prov:
                 prov = item.prov[0]
                 if hasattr(prov, 'page_no'):
                     page_no = prov.page_no
+                raw_pages = getattr(doc, "pages", None)
+                page = (
+                    raw_pages.get(page_no)
+                    if isinstance(raw_pages, dict)
+                    else None
+                )
+                size = getattr(page, "size", None)
+                page_width = float(getattr(size, "width", 1.0) or 1.0)
+                page_height = float(getattr(size, "height", 1.0) or 1.0)
                 if hasattr(prov, 'bbox') and prov.bbox:
                     bbox = prov.bbox
-                    # Docling BoundingBox has l, t, r, b (left, top, right, bottom)
                     if hasattr(bbox, 'l'):
-                        bbox_dict = {
+                        source_bbox = {
                             "x1": float(bbox.l),
                             "y1": float(bbox.t),
                             "x2": float(bbox.r),
                             "y2": float(bbox.b),
+                            "coord_origin": str(
+                                getattr(bbox, "coord_origin", "TOPLEFT")
+                            ).split(".")[-1],
                         }
                     elif isinstance(bbox, (list, tuple)) and len(bbox) >= 4:
-                        bbox_dict = {
+                        source_bbox = {
                             "x1": float(bbox[0]),
                             "y1": float(bbox[1]),
                             "x2": float(bbox[2]),
                             "y2": float(bbox[3]),
+                            "coord_origin": "TOPLEFT",
                         }
+                    bbox_dict = self._extract_bbox(item, page_width, page_height)
             
             if not bbox_dict:
                 # Can't crop without a bounding box
@@ -908,13 +978,36 @@ class DocumentEngine:
                     caption = item.caption.text
                 else:
                     caption = str(item.caption)
+
+            image_data_uri = None
+            try:
+                image_ref = getattr(item, "image", None)
+                image_uri = getattr(image_ref, "uri", None)
+                if image_uri and str(image_uri).startswith("data:image/"):
+                    image_data_uri = str(image_uri)
+                elif hasattr(item, "get_image"):
+                    picture = item.get_image(doc)
+                    if picture is not None:
+                        buffer = io.BytesIO()
+                        picture.convert("RGB").save(buffer, format="PNG")
+                        image_data_uri = (
+                            "data:image/png;base64,"
+                            + base64.b64encode(buffer.getvalue()).decode("ascii")
+                        )
+            except Exception as exc:
+                logger.debug("Could not export picture bitmap: %s", exc)
             
             return {
                 "id": f"img-p{page_no}-{id(item)}",
                 "page": page_no,
-                "bbox": bbox_dict,  # Absolute pixel coordinates
+                "page_idx": max(0, int(page_no) - 1),
+                "bbox": bbox_dict,
+                "source_bbox": source_bbox,
+                "page_width": page_width,
+                "page_height": page_height,
                 "caption": caption,
                 "label": str(getattr(item, 'label', 'picture')),
+                "image_data_uri": image_data_uri,
             }
             
         except Exception as e:

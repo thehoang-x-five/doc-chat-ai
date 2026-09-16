@@ -11,12 +11,30 @@ Việc gộp này giúp giảm 3 file xuống 1 để dễ bảo trì.
 
 import logging
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Any, Set
 from uuid import UUID
 
 logger = logging.getLogger(__name__)
+
+
+_VIETNAMESE_DIACRITICS = re.compile(r"[ăâđêôơưà-ỹĂÂĐÊÔƠƯÀ-Ỹ]")
+_VIETNAMESE_HINTS = {
+    "ai", "ban", "biet", "cua", "dang", "de", "duoc", "gi", "hoc",
+    "khong", "la", "lam", "minh", "mot", "nguoi", "nhieu", "noi",
+    "tai", "the", "thich", "toi", "trong", "va", "ve", "voi",
+}
+
+
+def detect_text_language(text: str) -> str:
+    """Detect Vietnamese/English memory text without another model call."""
+    if _VIETNAMESE_DIACRITICS.search(text):
+        return "vi"
+    tokens = re.findall(r"[a-z]+", text.casefold())
+    vietnamese_hits = sum(token in _VIETNAMESE_HINTS for token in tokens)
+    return "vi" if vietnamese_hits >= 2 else "en"
 
 
 # =============================================================================
@@ -64,6 +82,31 @@ PREDICATE_SYNONYMS: Dict[str, str] = {
     "familiar_with": "knows", "understands": "knows", "learned": "knows", "studied": "knows",
     "is_learning": "learning", "studying": "learning",
     "friend_with": "friend_of", "friends_with": "friend_of", "acquainted_with": "knows",
+    "dislike": "dislikes", "hate": "dislikes", "hates": "dislikes",
+    "biết": "knows", "quen_biết": "knows", "bạn_bè_với": "friend_of",
+    "đồng_nghiệp_với": "colleague_of", "liên_quan_đến": "related_to",
+    "làm_việc_cùng": "works_with", "báo_cáo_cho": "reports_to",
+    "sống_tại": "lives_in", "sống_ở": "lives_in", "đến_từ": "from",
+    "làm_việc_tại": "works_at", "làm_việc_cho": "works_at", "học_tại": "studies_at",
+    "thích": "likes", "ghét": "dislikes", "không_thích": "dislikes",
+    "ưu_tiên": "prefers", "quan_tâm_đến": "interested_in", "muốn": "wants",
+    "sử_dụng": "uses", "đang_học": "learning", "thành_thạo": "expert_in",
+    "thực_hành": "practices", "có": "has", "là": "is", "làm_nghề": "works_as",
+}
+
+CANONICAL_PREDICATES: Set[str] = {
+    predicate
+    for predicates in PREDICATE_WHITELIST.values()
+    for predicate in predicates
+} | set(PREDICATE_SYNONYMS.values()) | {
+    "is", "has", "has_trait", "wants", "works_as", "studies", "covers",
+    "contains", "requires", "depends_on", "created_by", "has_topic",
+    "learned_from", "mentioned_in", "supports", "teaches", "taught_by",
+    "manages", "managed_by", "part_of", "belongs_to", "located_in",
+    "related_to", "experiences", "practices", "uses", "expert_in",
+    "indirectly_works_at", "indirectly_located_in", "indirectly_part_of",
+    "indirectly_belongs_to", "employs", "resident_of", "has_deprecation",
+    "removes_support_for", "has_migration_info", "is_used_for",
 }
 
 
@@ -88,6 +131,9 @@ def normalize_predicate(
                     if normalized in allowed_pred or allowed_pred in normalized:
                         return allowed_pred
     
+    if normalized not in CANONICAL_PREDICATES:
+        logger.info("Unknown predicate '%s' normalized to related_to", predicate)
+        return "related_to"
     return normalized
 
 
@@ -181,6 +227,7 @@ class Entity:
     """Cấu trúc bộ nhớ Entity với facts và semantic triples."""
     def __init__(self):
         self.facts: List[str] = []
+        self.fact_localizations: List[Dict[str, Optional[str]]] = []
         self.fact_embeddings: List[List[float]] = []
         self.fact_importance_scores: List[float] = []
         self.semantic_triples: List[SemanticTriple] = []
@@ -267,6 +314,9 @@ class RecalledFact:
     is_pinned: bool = False
     memory_type: str = "memory"
     source_type: str = "manual"
+    content_vi: Optional[str] = None
+    content_en: Optional[str] = None
+    source_language: Optional[str] = None
 
 
 @dataclass

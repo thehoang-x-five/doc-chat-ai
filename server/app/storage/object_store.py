@@ -269,14 +269,16 @@ class ObjectStore:
         if self._use_local:
             return self._local_store.download(key)
         
+        response = None
         try:
             response = self.client.get_object(self.bucket, key)
             return response.read()
         except S3Error as e:
             raise ObjectStoreError(f"Failed to download: {e}")
         finally:
-            response.close()
-            response.release_conn()
+            if response is not None:
+                response.close()
+                response.release_conn()
     
     def download_to_file(self, key: str, path: Path) -> Path:
         """

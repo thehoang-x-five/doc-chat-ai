@@ -73,7 +73,6 @@ interface CloudCodeAccountDetails extends CloudCodeAccount {
   };
   successRate?: number;
   avgLatencyMs?: number | null;
-  lastError?: string | null;
   dailyRequests?: number;
   weeklyRequests?: number;
 }
@@ -183,7 +182,9 @@ export default function AIConfig() {
   const labels = t.aiConfig;
   const { pushToast } = useOutletContext<AppOutletContext>();
 
-  const [models, setModels] = useState<AIModel[]>([]);
+  const [models, setModels] = useState<AIModel[]>(() => (
+    queryClient.getQueryData<AIModel[]>(QUERY_KEYS.models()) || []
+  ));
   const [accounts, setAccounts] = useState<CloudCodeAccount[]>(() => (
     queryClient.getQueryData<RawCloudCodeAccount[]>(QUERY_KEYS.cloudCodeAccounts()) || []
   ).map(normalizeAccount));
@@ -240,22 +241,27 @@ export default function AIConfig() {
 
   const loadData = async (showLoader = false) => {
     const requestId = ++loadRequestIdRef.current;
-    if (showLoader) setIsLoading(true);
+    const hasCachedData = Boolean(
+      queryClient.getQueryData<AIModel[]>(QUERY_KEYS.models())
+      || queryClient.getQueryData<RawCloudCodeAccount[]>(QUERY_KEYS.cloudCodeAccounts())
+      || queryClient.getQueryData<SavedApiKey[]>(QUERY_KEYS.apiKeys())
+    );
+    if (showLoader && !hasCachedData) setIsLoading(true);
     const results = await Promise.allSettled([
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.models(),
         queryFn: () => apiClient.getModels(),
-        staleTime: showLoader ? 5 * 60_000 : 0,
+        staleTime: 0,
       }),
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.cloudCodeAccounts(),
         queryFn: () => apiClient.getCloudCodeAccounts(),
-        staleTime: showLoader ? 60_000 : 0,
+        staleTime: 0,
       }),
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.apiKeys(),
         queryFn: () => apiClient.getApiKeys(),
-        staleTime: showLoader ? 60_000 : 0,
+        staleTime: 0,
       }),
     ]);
 
@@ -542,7 +548,6 @@ export default function AIConfig() {
         quotas: details.quotas,
         successRate: details.successRate ?? details.success_rate,
         avgLatencyMs: details.avgLatencyMs ?? details.avg_latency_ms,
-        lastError: details.lastError ?? details.last_error,
         dailyRequests: details.dailyRequests ?? details.daily_requests,
         weeklyRequests: details.weeklyRequests ?? details.weekly_requests,
       });
@@ -569,7 +574,7 @@ export default function AIConfig() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-88px)] min-h-0 flex-col gap-3 overflow-hidden">
+    <div className="flex h-[calc(100vh-88px)] min-h-0 flex-col gap-2 overflow-hidden">
       <header className="flex flex-none items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold">{labels.title}</h1>
@@ -586,17 +591,11 @@ export default function AIConfig() {
         </button>
       </header>
 
-      <section className="grid flex-none grid-cols-2 gap-2 lg:grid-cols-4">
-        <StatCard icon={<LayersIcon />} label={labels.availableModels} value={`${stats.availableModels}/${models.length}`} />
-        <StatCard icon={<Server className="h-4 w-4" />} label={labels.cloudCodeAccounts} value={accounts.length} />
-        <StatCard icon={<KeyRound className="h-4 w-4" />} label={labels.savedApiKeys} value={stats.configuredKeys} />
-        <StatCard icon={<CheckCircle2 className="h-4 w-4" />} label={labels.validApiKeys} value={stats.validKeys} />
-      </section>
-
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.8fr)_minmax(360px,0.95fr)]">
+      <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.8fr)_minmax(360px,0.95fr)]">
         <Panel
           icon={<LayersIcon />}
           title={labels.modelsSection}
+          subtitle={`${stats.availableModels}/${models.length} ${labels.availableModels}`}
           action={
             <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
               <div className="relative min-w-0 flex-1 sm:w-40 sm:flex-none xl:w-36 2xl:w-44">
@@ -634,6 +633,7 @@ export default function AIConfig() {
         <Panel
           icon={<Server className="h-4 w-4" />}
           title={labels.cloudCodeSection}
+          subtitle={`${accounts.length} ${labels.cloudCodeAccounts}`}
           action={
             <button
               type="button"
@@ -666,6 +666,7 @@ export default function AIConfig() {
         <Panel
           icon={<KeyRound className="h-4 w-4" />}
           title={labels.apiKeysSection}
+          subtitle={`${stats.validKeys}/${stats.configuredKeys} ${labels.validApiKeys}`}
           action={
             <div className="flex w-full min-w-0 items-center justify-end gap-2 sm:w-auto">
               <FilterCombobox
@@ -788,20 +789,6 @@ export default function AIConfig() {
 
 function LayersIcon() {
   return <Zap className="h-4 w-4" />;
-}
-
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
-  return (
-    <article className="rounded-xl border border-border bg-card px-3 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xs text-muted-foreground">{label}</p>
-          <p className="mt-0.5 text-xl font-bold">{value}</p>
-        </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</div>
-      </div>
-    </article>
-  );
 }
 
 function Panel({
@@ -1011,7 +998,7 @@ function AccountRow({
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-muted-foreground" title={labels.requestCountHint}>
           {account.totalRequests || 0} {labels.requests}
         </span>
         <div className="flex items-center gap-1">
@@ -1400,12 +1387,6 @@ function AccountQuotaDialog({
                 </div>
               </div>
 
-              {details.lastError && (
-                <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3">
-                  <p className="text-xs font-semibold text-rose-500">{labels.lastError}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{details.lastError}</p>
-                </div>
-              )}
             </div>
           ) : null}
         </div>

@@ -3,10 +3,11 @@ OCR processing task — Super RAG Pipeline (Chained Ensemble).
 
 Flow:
   Stage 1 — Structural Extraction
-    • Images / Scanned PDFs  → PaddleOCREngine (PPStructureV3 layout → Markdown)
+    • Standalone images      → PaddleOCR PP-OCRv5 mobile text extraction
+    • Scanned PDFs           → PaddleOCREngine (PPStructureV3 layout → Markdown)
     • Digital PDFs / DOCX    → DocumentEngine (Docling layout parser)
       └─ If Docling detects embedded images → PaddleOCR Sub-OCR on each crop
-    • NO fallback — PaddleOCR is required. If unavailable, task fails immediately.
+    • Image PaddleOCR failure → Tesseract fallback, then the same quality gate
 
   Stage 2 — Semantic Enrichment (if ENABLE_RAGANYTHING_PARSING)
     • Pass clean content_list into RAGAnything → Knowledge Graph
@@ -15,9 +16,16 @@ Flow:
     • Queue JobType.INDEX → ChunkingService → EmbeddingService → pgvector
 """
 import asyncio
+import base64
+import csv
+import io
+import os
+import re
+from datetime import datetime, timezone
 from uuid import UUID
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
+from billiard.exceptions import SoftTimeLimitExceeded
 from celery import shared_task
 from celery.utils.log import get_task_logger
 from sqlalchemy import create_engine, select
@@ -41,7 +49,45 @@ MEDIA_EXTENSIONS = {
     ".mp3", ".wav", ".ogg", ".oga", ".flac", ".m4a", ".aac", ".opus",
     ".mp4", ".webm", ".mov", ".mkv", ".avi", ".mpeg", ".mpg", ".3gp", ".3g2",
 }
+VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".mkv", ".avi", ".mpeg", ".mpg", ".3gp", ".3g2"}
+DIRECT_TEXT_EXTENSIONS = {
+    ".txt", ".md", ".csv", ".json", ".rtf", ".odt", ".html", ".xhtml",
+}
+DOCLING_EXTENSIONS = {".pdf", ".docx", ".pptx", ".xlsx"}
 _whisper_model = None
+
+
+def _resolve_parse_method(
+    parser_used: Optional[str],
+    file_extension: str,
+    configured_method: Optional[str] = None,
+) -> str:
+    """Return the concrete extraction method persisted for provenance."""
+    if parser_used == "paddleocr":
+        return (
+            "pp_ocrv5_mobile"
+            if file_extension.lower() in IMAGE_EXTENSIONS
+            else "pp_structurev3"
+        )
+    if parser_used == "tesseract":
+        return (
+            "tesseract_pdf_vi"
+            if file_extension.lower() == ".pdf"
+            else "tesseract_vie_eng"
+        )
+    if parser_used in {"faster-whisper", "groq-whisper"}:
+        return parser_used
+    if parser_used == "visual-ocr":
+        return "video_frame_tesseract"
+    if parser_used == "direct":
+        return "direct"
+    if parser_used and parser_used.startswith("docling+"):
+        return (
+            "docling_tess_vi"
+            if parser_used.endswith("tesseract")
+            else "docling_paddle"
+        )
+    return configured_method or "auto"
 
 
 def _safe_enhanced_text(original_text: str, enhanced_text: str | None) -> str | None:
@@ -118,25 +164,352 @@ def _load_pdf_page_images(file_path: Path) -> List[Any]:
         return []
 
 
+def _load_pdf_page_image_map(
+    file_path: Path,
+    page_indices: set[int],
+) -> Dict[int, Any]:
+    """Render only requested PDF pages to keep large mixed PDFs memory bounded."""
+    if not page_indices:
+        return {}
+    try:
+        import fitz
+        from PIL import Image as PILImage
+
+        images: Dict[int, Any] = {}
+        with fitz.open(str(file_path)) as pdf_doc:
+            for page_idx in sorted(page_indices):
+                if page_idx < 0 or page_idx >= len(pdf_doc):
+                    continue
+                pix = pdf_doc[page_idx].get_pixmap(
+                    matrix=fitz.Matrix(2, 2),
+                    alpha=False,
+                )
+                images[page_idx] = PILImage.frombytes(
+                    "RGB",
+                    [pix.width, pix.height],
+                    pix.samples,
+                )
+        return images
+    except Exception as exc:
+        logger.warning("[Stage1] Targeted PDF page rendering failed: %s", exc)
+        return {}
+
+
+def _pdf_embedded_image_regions(file_path: Path) -> List[Dict[str, Any]]:
+    """Return raster-image placements that Docling may not classify as pictures."""
+    try:
+        import fitz
+
+        regions: List[Dict[str, Any]] = []
+        with fitz.open(str(file_path)) as pdf_doc:
+            for page_idx, page in enumerate(pdf_doc):
+                page_width = max(float(page.rect.width), 1.0)
+                page_height = max(float(page.rect.height), 1.0)
+                seen = set()
+                for image in page.get_images(full=True):
+                    xref = int(image[0])
+                    for placement_idx, rect in enumerate(page.get_image_rects(xref)):
+                        if rect.is_empty or rect.is_infinite:
+                            continue
+                        if rect.width < 12 or rect.height < 12:
+                            continue
+                        signature = tuple(round(value, 2) for value in rect)
+                        if signature in seen:
+                            continue
+                        seen.add(signature)
+                        regions.append(
+                            {
+                                "id": f"pdf-p{page_idx + 1}-x{xref}-{placement_idx}",
+                                "page": page_idx + 1,
+                                "page_idx": page_idx,
+                                "bbox": {
+                                    "x": max(0.0, float(rect.x0) / page_width),
+                                    "y": max(0.0, float(rect.y0) / page_height),
+                                    "w": min(1.0, float(rect.width) / page_width),
+                                    "h": min(1.0, float(rect.height) / page_height),
+                                },
+                                "source_bbox": {
+                                    "x1": float(rect.x0),
+                                    "y1": float(rect.y0),
+                                    "x2": float(rect.x1),
+                                    "y2": float(rect.y1),
+                                    "coord_origin": "TOPLEFT",
+                                },
+                                "page_width": page_width,
+                                "page_height": page_height,
+                                "caption": "",
+                                "label": "embedded_raster",
+                            }
+                        )
+        return regions
+    except Exception as exc:
+        logger.warning("[Stage1] Could not enumerate PDF image regions: %s", exc)
+        return []
+
+
+def _bbox_measurements(
+    first: Dict[str, Any],
+    second: Dict[str, Any],
+) -> tuple[float, float, float]:
+    """Return intersection and both areas for normalized top-left boxes."""
+    try:
+        ax1, ay1 = float(first["x"]), float(first["y"])
+        ax2, ay2 = ax1 + float(first["w"]), ay1 + float(first["h"])
+        bx1, by1 = float(second["x"]), float(second["y"])
+        bx2, by2 = bx1 + float(second["w"]), by1 + float(second["h"])
+        intersection = max(0.0, min(ax2, bx2) - max(ax1, bx1)) * max(
+            0.0, min(ay2, by2) - max(ay1, by1)
+        )
+        first_area = max(0.0, (ax2 - ax1) * (ay2 - ay1))
+        second_area = max(0.0, (bx2 - bx1) * (by2 - by1))
+        return intersection, first_area, second_area
+    except (KeyError, TypeError, ValueError):
+        return 0.0, 0.0, 0.0
+
+
+def _bbox_iou(first: Dict[str, Any], second: Dict[str, Any]) -> float:
+    """Compute IoU for normalized top-left x/y/w/h boxes."""
+    intersection, first_area, second_area = _bbox_measurements(first, second)
+    union = first_area + second_area - intersection
+    return intersection / union if union > 0 else 0.0
+
+
+def _merge_pdf_image_regions(
+    docling_images: List[Dict[str, Any]],
+    detected_regions: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Union semantic Docling pictures with PDF-native raster placements."""
+    merged = [dict(item) for item in docling_images if isinstance(item, dict)]
+    for region in detected_regions:
+        same_page = [
+            existing
+            for existing in merged
+            if int(existing.get("page", 1)) == int(region.get("page", 1))
+        ]
+        duplicate = any(
+            _bbox_iou(existing.get("bbox") or {}, region.get("bbox") or {}) >= 0.8
+            for existing in same_page
+        )
+        if not duplicate:
+            region_box = region.get("bbox") or {}
+            region_area = _bbox_measurements(region_box, region_box)[1]
+            covered_area = sum(
+                _bbox_measurements(region_box, existing.get("bbox") or {})[0]
+                for existing in same_page
+            )
+            duplicate = region_area > 0 and covered_area / region_area >= 0.75
+        if not duplicate:
+            merged.append(dict(region))
+    return merged
+
+
+def _picture_image(
+    image_info: Dict[str, Any],
+    page_images: Any,
+) -> Any:
+    """Decode a Docling bitmap or crop its normalized region from a PDF page."""
+    from PIL import Image as PILImage
+
+    data_uri = image_info.get("image_data_uri")
+    if isinstance(data_uri, str) and data_uri.startswith("data:image/"):
+        try:
+            payload = base64.b64decode(data_uri.split(",", 1)[1], validate=True)
+            with PILImage.open(io.BytesIO(payload)) as opened:
+                return opened.convert("RGB").copy()
+        except Exception as exc:
+            logger.debug("[Stage1] Invalid Docling picture payload: %s", exc)
+
+    page_idx = int(image_info.get("page_idx", int(image_info.get("page", 1)) - 1))
+    page_image = (
+        page_images.get(page_idx)
+        if isinstance(page_images, dict)
+        else page_images[page_idx]
+        if 0 <= page_idx < len(page_images)
+        else None
+    )
+    if page_image is None:
+        return None
+    bbox = image_info.get("bbox") or {}
+    try:
+        if all(key in bbox for key in ("x", "y", "w", "h")):
+            left = float(bbox["x"]) * page_image.width
+            top = float(bbox["y"]) * page_image.height
+            right = (float(bbox["x"]) + float(bbox["w"])) * page_image.width
+            bottom = (float(bbox["y"]) + float(bbox["h"])) * page_image.height
+        else:
+            source = image_info.get("source_bbox") or bbox
+            page_width = max(float(image_info.get("page_width") or 1.0), 1.0)
+            page_height = max(float(image_info.get("page_height") or 1.0), 1.0)
+            left, right = sorted((float(source["x1"]), float(source["x2"])))
+            top, bottom = float(source["y1"]), float(source["y2"])
+            if "BOTTOMLEFT" in str(source.get("coord_origin", "TOPLEFT")).upper():
+                top, bottom = page_height - top, page_height - bottom
+            top, bottom = sorted((top, bottom))
+            left = left / page_width * page_image.width
+            right = right / page_width * page_image.width
+            top = top / page_height * page_image.height
+            bottom = bottom / page_height * page_image.height
+        padding = max(2, int(min(page_image.size) * 0.002))
+        crop_box = (
+            max(0, int(left) - padding),
+            max(0, int(top) - padding),
+            min(page_image.width, int(right) + padding),
+            min(page_image.height, int(bottom) + padding),
+        )
+        if crop_box[2] - crop_box[0] < 10 or crop_box[3] - crop_box[1] < 10:
+            return None
+        return page_image.crop(crop_box).convert("RGB")
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _persist_scanned_pdf_page_assets(
+    file_path: Path,
+    structured_json: Dict[str, Any],
+    storage: Any,
+    *,
+    storage_dir: Path,
+    workspace_id: str,
+    document_id: str,
+    version: int,
+    parser: str,
+) -> int:
+    """Persist each scanned page as a multimodal asset for vision enrichment."""
+    pages = [page for page in structured_json.get("pages") or [] if isinstance(page, dict)]
+    page_indices = {
+        int(page.get("page_idx", int(page.get("page", 1)) - 1))
+        for page in pages
+    }
+    rendered_pages = _load_pdf_page_image_map(file_path, page_indices)
+    if not rendered_pages:
+        return 0
+
+    asset_dir = (
+        Path(storage_dir)
+        / "extracted_assets"
+        / workspace_id
+        / document_id
+        / f"v{version}"
+    )
+    asset_dir.mkdir(parents=True, exist_ok=True)
+    asset_prefix = f"outputs/{workspace_id}/{document_id}/v{version}/images"
+    assets: List[Dict[str, Any]] = []
+    page_by_idx = {
+        int(page.get("page_idx", int(page.get("page", 1)) - 1)): page
+        for page in pages
+    }
+
+    for page_idx, page_image in sorted(rendered_pages.items()):
+        asset_name = f"scanned-page-{page_idx + 1:04d}.png"
+        asset_path = asset_dir / asset_name
+        buffer = io.BytesIO()
+        page_image.save(buffer, format="PNG", compress_level=3)
+        image_bytes = buffer.getvalue()
+        asset_path.write_bytes(image_bytes)
+        object_key = f"{asset_prefix}/{asset_name}"
+        storage.upload(object_key, image_bytes, content_type="image/png")
+        page = page_by_idx.get(page_idx, {})
+        assets.append(
+            {
+                "id": f"scanned-page-{page_idx + 1}",
+                "page": page_idx + 1,
+                "page_idx": page_idx,
+                "bbox": {"x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0},
+                "caption": "",
+                "ocr_text": str(page.get("text") or ""),
+                "ocr_parser": parser,
+                "parser": parser,
+                "img_path": str(asset_path),
+                "image_object_key": object_key,
+                "extraction_status": "extracted",
+                "asset_role": "scanned_page",
+            }
+        )
+
+    structured_json["images"] = assets
+    return len(assets)
+
+
 def _decode_text_bytes(file_content: bytes) -> str:
     """Decode text-like uploads with a conservative encoding fallback."""
+    if file_content.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return file_content.decode("utf-16")
     try:
         return file_content.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return file_content.decode("latin-1", errors="ignore")
+        try:
+            from charset_normalizer import from_bytes
+
+            detected = from_bytes(file_content).best()
+            if detected is not None:
+                return str(detected)
+        except Exception:
+            pass
+
+        for encoding in ("cp1258", "cp1252", "latin-1"):
+            try:
+                return file_content.decode(encoding)
+            except UnicodeDecodeError:
+                continue
+        return file_content.decode("utf-8", errors="replace")
 
 
 def _extract_rtf_text(file_content: bytes) -> str:
     """Best-effort plain text extraction from RTF without external deps."""
     import re
 
-    text = _decode_text_bytes(file_content)
+    text = file_content.decode("latin-1", errors="replace")
+    codepage_match = re.search(r"\\ansicpg(\d+)", text)
+    codepage = f"cp{codepage_match.group(1)}" if codepage_match else "cp1252"
+
+    def replace_unicode(match) -> str:
+        value = int(match.group(1))
+        if value < 0:
+            value += 65536
+        return chr(value)
+
+    def replace_hex(match) -> str:
+        value = bytes([int(match.group(1), 16)])
+        try:
+            return value.decode(codepage)
+        except (LookupError, UnicodeDecodeError):
+            return value.decode("cp1252", errors="replace")
+
+    text = re.sub(r"\\u(-?\d+)\??", replace_unicode, text)
+    text = re.sub(r"\\'([0-9a-fA-F]{2})", replace_hex, text)
     text = re.sub(r"\\par[d]?", "\n", text)
     text = re.sub(r"\\tab", "\t", text)
-    text = re.sub(r"\\'[0-9a-fA-F]{2}", " ", text)
     text = re.sub(r"\\[a-zA-Z]+-?\d* ?", "", text)
     text = re.sub(r"[{}]", "", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
+
+
+def _extract_html_text(file_content: bytes) -> str:
+    """Extract visible HTML/XHTML text instead of indexing markup and scripts."""
+    import html
+    import re
+
+    source = _decode_text_bytes(file_content)
+    try:
+        from bs4 import BeautifulSoup
+
+        soup = BeautifulSoup(source, "html.parser")
+        for hidden in soup(["script", "style", "noscript", "template"]):
+            hidden.decompose()
+        return "\n".join(
+            line.strip()
+            for line in soup.get_text("\n").splitlines()
+            if line.strip()
+        )
+    except Exception:
+        source = re.sub(
+            r"<(script|style|noscript|template)\b[^>]*>.*?</\1>",
+            " ",
+            source,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        source = re.sub(r"<[^>]+>", " ", source)
+        return re.sub(r"\s+", " ", html.unescape(source)).strip()
 
 
 def _extract_odt_text(file_content: bytes) -> str:
@@ -164,6 +537,8 @@ def _extract_direct_text(file_content: bytes, file_ext: str) -> str:
         return _extract_rtf_text(file_content)
     if file_ext == ".odt":
         return _extract_odt_text(file_content)
+    if file_ext in {".html", ".xhtml"}:
+        return _extract_html_text(file_content)
 
     text = _decode_text_bytes(file_content)
     if file_ext == ".json":
@@ -174,6 +549,124 @@ def _extract_direct_text(file_content: bytes, file_ext: str) -> str:
         except Exception:
             return text
     return text
+
+
+def _parse_csv_document(text: str) -> tuple[List[List[str]], str]:
+    """Parse CSV once and render a canonical Markdown table for storage/RAG."""
+    source = str(text or "").lstrip("\ufeff")
+    if not source.strip():
+        return [], ""
+
+    try:
+        dialect = csv.Sniffer().sniff(source[:8192], delimiters=",;\t|")
+    except csv.Error:
+        dialect = csv.excel
+
+    rows = [
+        [str(cell).strip() for cell in row]
+        for row in csv.reader(io.StringIO(source), dialect)
+        if any(str(cell).strip() for cell in row)
+    ]
+    if not rows:
+        return [], ""
+
+    column_count = max(len(row) for row in rows)
+
+    def markdown_cell(value: str) -> str:
+        return (
+            value.replace("\\", "\\\\")
+            .replace("|", "\\|")
+            .replace("\r\n", "<br>")
+            .replace("\r", "<br>")
+            .replace("\n", "<br>")
+        )
+
+    padded = [row + [""] * (column_count - len(row)) for row in rows]
+    rendered_rows = [
+        "| " + " | ".join(markdown_cell(cell) for cell in row) + " |"
+        for row in padded
+    ]
+    separator = "| " + " | ".join(["---"] * column_count) + " |"
+    markdown = "\n".join([rendered_rows[0], separator, *rendered_rows[1:]])
+    return padded, markdown
+
+
+def _extract_office_media_ocr(
+    file_path: Path,
+    ocr_engine: Any,
+    *,
+    asset_dir: Optional[Path] = None,
+    storage: Any = None,
+    object_prefix: Optional[str] = None,
+) -> List[Dict[str, str]]:
+    """OCR raster images embedded in PPTX/XLSX packages."""
+    import io
+    import zipfile
+    from PIL import Image
+
+    prefixes = {
+        ".pptx": "ppt/media/",
+        ".xlsx": "xl/media/",
+    }
+    prefix = prefixes.get(file_path.suffix.lower())
+    if not prefix:
+        return []
+
+    results: List[Dict[str, str]] = []
+    event_loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(event_loop)
+    try:
+        with zipfile.ZipFile(file_path, "r") as office_zip:
+            media_names = sorted(
+                name
+                for name in office_zip.namelist()
+                if name.lower().startswith(prefix)
+            )
+            for media_index, media_name in enumerate(media_names, start=1):
+                try:
+                    image_bytes = office_zip.read(media_name)
+                    with Image.open(io.BytesIO(image_bytes)) as image:
+                        image_format = (image.format or "PNG").lower()
+                        suffix = ".jpg" if image_format in {"jpg", "jpeg"} else f".{image_format}"
+                        text = event_loop.run_until_complete(
+                            ocr_engine.ocr_image(image.convert("RGB"))
+                        ).strip()
+
+                    persisted_path = media_name
+                    image_object_key = ""
+                    if asset_dir is not None:
+                        asset_dir.mkdir(parents=True, exist_ok=True)
+                        asset_name = f"office-image-{media_index:04d}{suffix}"
+                        destination = asset_dir / asset_name
+                        destination.write_bytes(image_bytes)
+                        persisted_path = str(destination)
+                        if storage is not None and object_prefix:
+                            image_object_key = f"{object_prefix}/{asset_name}"
+                            storage.upload(
+                                image_object_key,
+                                image_bytes,
+                                content_type=Image.MIME.get(image.format, "image/png"),
+                            )
+
+                    result = {
+                        "path": persisted_path,
+                        "text": text,
+                        "parser": ocr_engine._last_ocr_backend or "paddleocr",
+                    }
+                    if image_object_key:
+                        result["image_object_key"] = image_object_key
+                    results.append(result)
+                except Exception as exc:
+                    logger.warning(
+                        "[Stage1] Skipping unsupported Office media %s: %s",
+                        media_name,
+                        exc,
+                    )
+    finally:
+        event_loop.close()
+        asyncio.set_event_loop(None)
+
+    return results
 
 
 def _extract_image_text_tesseract(file_path: Path) -> str:
@@ -192,7 +685,7 @@ def _extract_image_text_tesseract(file_path: Path) -> str:
         ],
         capture_output=True,
         text=True,
-        timeout=90,
+        timeout=max(30, int(os.getenv("TESSERACT_OCR_TIMEOUT_SECONDS", "180"))),
         check=False,
     )
     if result.returncode != 0:
@@ -330,23 +823,9 @@ def _prepare_media_for_transcription(file_path: Path) -> tuple[Path, Optional[Pa
     output_handle.close()
 
     command = [
-        "ffmpeg",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-y",
-        "-i",
-        str(file_path),
-        "-map",
-        "0:a:0",
-        "-vn",
-        "-ac",
-        "1",
-        "-ar",
-        "16000",
-        "-acodec",
-        "pcm_s16le",
-        str(output_path),
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(file_path),
+        "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "16000",
+        "-acodec", "pcm_s16le", str(output_path),
     ]
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=180, check=False)
@@ -367,10 +846,93 @@ def _prepare_media_for_transcription(file_path: Path) -> tuple[Path, Optional[Pa
         return file_path, None
 
 
+def _extract_video_subtitles(file_path: Path) -> str:
+    """Extract the first embedded subtitle stream without failing video ingestion."""
+    import shutil
+    import subprocess
+
+    if file_path.suffix.lower() not in VIDEO_EXTENSIONS or not shutil.which("ffmpeg"):
+        return ""
+    command = [
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(file_path),
+        "-map", "0:s:0", "-f", "webvtt", "pipe:1",
+    ]
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=90, check=False)
+        if result.returncode != 0:
+            return ""
+        decoded = result.stdout.decode("utf-8", errors="replace")
+        lines: List[str] = []
+        previous = ""
+        for raw_line in decoded.splitlines():
+            line = raw_line.strip()
+            if not line or line == "WEBVTT" or "-->" in line or line.isdigit():
+                continue
+            line = re.sub(r"<[^>]+>", "", line).strip()
+            if line and line != previous:
+                lines.append(line)
+                previous = line
+        return "\n".join(lines)[:30000]
+    except Exception as exc:
+        logger.warning("[Stage1] Embedded subtitle extraction failed: %s", exc)
+        return ""
+
+
+def _extract_video_frame_text(file_path: Path) -> tuple[str, List[Dict[str, Any]]]:
+    """OCR a bounded set of sampled video frames for slides and on-screen text."""
+    import shutil
+    import subprocess
+    import tempfile
+
+    if file_path.suffix.lower() not in VIDEO_EXTENSIONS:
+        return "", []
+    enabled = os.getenv("VIDEO_VISUAL_OCR_ENABLED", "true").lower() in {"1", "true", "yes", "on"}
+    if not enabled or not shutil.which("ffmpeg"):
+        return "", []
+    try:
+        interval = max(5, int(os.getenv("VIDEO_VISUAL_OCR_INTERVAL_SECONDS", "30")))
+    except ValueError:
+        interval = 30
+    try:
+        max_frames = max(1, min(30, int(os.getenv("VIDEO_VISUAL_OCR_MAX_FRAMES", "12"))))
+    except ValueError:
+        max_frames = 12
+
+    with tempfile.TemporaryDirectory(prefix="video-frame-ocr-") as temp_dir:
+        output_pattern = str(Path(temp_dir) / "frame-%04d.jpg")
+        command = [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(file_path),
+            "-vf", f"fps=1/{interval},scale=min(1600\\,iw):-2",
+            "-frames:v", str(max_frames), "-q:v", "3", output_pattern,
+        ]
+        try:
+            result = subprocess.run(command, capture_output=True, timeout=180, check=False)
+            if result.returncode != 0:
+                logger.warning("[Stage1] Video frame sampling failed: %s", result.stderr.decode(errors="replace")[-300:])
+                return "", []
+        except Exception as exc:
+            logger.warning("[Stage1] Video frame sampling error: %s", exc)
+            return "", []
+
+        frames: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        for index, frame_path in enumerate(sorted(Path(temp_dir).glob("frame-*.jpg"))):
+            text = (_extract_image_text_tesseract(frame_path) or "").strip()
+            normalized = re.sub(r"\W+", " ", text.lower()).strip()
+            if len(normalized) < 3 or normalized in seen:
+                continue
+            seen.add(normalized)
+            timestamp = index * interval
+            frames.append({"timestamp_seconds": timestamp, "text": text[:6000]})
+        rendered = "\n\n".join(
+            f"[{_format_media_time(frame['timestamp_seconds'])}] {frame['text']}" for frame in frames
+        )
+        return rendered[:40000], frames
+
 def _transcribe_media_file_with_groq(
     file_path: Path,
     user_id: Optional[str] = None,
-) -> Optional[tuple[str, str, float, str]]:
+) -> Optional[tuple[str, str, float, str, Dict[str, Any]]]:
     """Use Groq Whisper when configured; local faster-whisper remains the fallback."""
     import os
 
@@ -379,7 +941,7 @@ def _transcribe_media_file_with_groq(
 
     from app.services.auth.user_api_key_store import get_user_api_key
 
-    raw_keys = get_user_api_key(str(user_id), "groq") if user_id else ""
+    raw_keys = (get_user_api_key(str(user_id), "groq") if user_id else "") or ""
     api_keys = [key.strip() for key in raw_keys.split(",") if key.strip()]
     if not api_keys:
         return None
@@ -422,7 +984,21 @@ def _transcribe_media_file_with_groq(
             payload = response.json()
             text = _format_groq_transcript(payload)
             if text:
-                return text, payload.get("language") or "unknown", 1.0, "groq-whisper"
+                segments = payload.get("segments") or []
+                duration = float(payload.get("duration") or 0.0)
+                return (
+                    text,
+                    payload.get("language") or "unknown",
+                    1.0,
+                    "groq-whisper",
+                    {
+                        "duration_seconds": round(duration, 3),
+                        "speech_duration_seconds": None,
+                        "speech_coverage": None,
+                        "segment_count": len(segments),
+                        "transcript_characters": len(text),
+                    },
+                )
         except Exception as exc:
             logger.warning("[Stage1] Groq STT attempt failed with key %s/%s: %s", key_index, len(api_keys), exc)
             continue
@@ -432,10 +1008,9 @@ def _transcribe_media_file_with_groq(
 def _transcribe_media_file(
     file_path: Path,
     user_id: Optional[str] = None,
-) -> tuple[str, str, float, str]:
+    progress_callback: Optional[Callable[[float], None]] = None,
+) -> tuple[str, str, float, str, Dict[str, Any]]:
     """Transcribe an uploaded audio/video file into indexable text."""
-    import os
-
     stt_path, cleanup_path = _prepare_media_for_transcription(file_path)
     try:
         groq_result = _transcribe_media_file_with_groq(stt_path, user_id=user_id)
@@ -444,41 +1019,44 @@ def _transcribe_media_file(
             return groq_result
 
         model = _get_whisper_model()
-        beam_size = int(os.getenv("WHISPER_BEAM_SIZE", "1"))
-        vad_filter = os.getenv("WHISPER_VAD_FILTER", "true").lower() == "true"
-        language_hint = os.getenv("WHISPER_LANGUAGE", "auto").strip().lower()
-        segments, info = model.transcribe(
-            str(stt_path),
-            language=None if language_hint in {"", "auto"} else language_hint,
-            beam_size=beam_size,
-            vad_filter=vad_filter,
-            vad_parameters=dict(
-                min_silence_duration_ms=500,
-                speech_pad_ms=200,
-            ),
+        from app.services.documents.media_transcription import (
+            faster_whisper_options,
+            transcription_metrics,
         )
+
+        segments, info = model.transcribe(str(stt_path), **faster_whisper_options())
         lines = []
+        accepted_segments = 0
+        duration = float(getattr(info, "duration", 0.0) or 0.0)
+        last_reported_percent = -5
         for segment in segments:
+            if progress_callback and duration > 0:
+                completed_percent = min(
+                    100,
+                    max(0, int(float(getattr(segment, "end", 0.0) or 0.0) / duration * 100)),
+                )
+                if completed_percent >= last_reported_percent + 5:
+                    progress_callback(completed_percent / 100)
+                    last_reported_percent = completed_percent
             seg_text = (segment.text or "").strip()
             if not seg_text:
-                continue
-            no_speech_prob = float(getattr(segment, "no_speech_prob", 0.0) or 0.0)
-            avg_logprob = float(getattr(segment, "avg_logprob", 0.0) or 0.0)
-            if no_speech_prob >= 0.85 and avg_logprob <= -0.5:
-                logger.warning(
-                    "[Stage1] Dropping low-confidence ASR segment: no_speech=%s avg_logprob=%s text=%s",
-                    round(no_speech_prob, 3),
-                    round(avg_logprob, 3),
-                    seg_text[:120],
-                )
                 continue
             if _is_probably_asr_hallucination(seg_text):
                 logger.warning("[Stage1] Dropping likely ASR hallucination segment: %s", seg_text[:160])
                 continue
             lines.append(f"[{_format_media_time(segment.start)}] {seg_text}")
+            accepted_segments += 1
 
         text = _clean_asr_transcript("\n\n".join(lines)) if lines else ""
-        return text, info.language or "unknown", round(info.language_probability or 0.0, 3), "faster-whisper"
+        metrics = transcription_metrics(info, accepted_segments, text)
+        logger.info("[Stage1] Local ASR diagnostics: %s", metrics)
+        return (
+            text,
+            info.language or "unknown",
+            round(info.language_probability or 0.0, 3),
+            "faster-whisper",
+            metrics,
+        )
     finally:
         if cleanup_path:
             cleanup_path.unlink(missing_ok=True)
@@ -561,7 +1139,7 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
         config: Optional configuration dict
     """
     from app.core.config import settings
-    from app.db.models import DocumentVersion, Job, JobStatus, Document, JobType
+    from app.db.models import DocumentVersion, Job, JobStatus, JobType
     from app.storage.object_store import ObjectStore
 
     logger.info(f"[SuperRAG] Starting OCR job {job_id} for version {document_version_id}")
@@ -582,11 +1160,25 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
             ).scalar_one_or_none()
 
             if job:
+                if job.status == JobStatus.CANCELED:
+                    logger.info(
+                        "[SuperRAG] OCR job %s was canceled before execution",
+                        job_id,
+                    )
+                    return {"status": "canceled", "job_id": job_id}
+                if job.status == JobStatus.DONE:
+                    logger.info(
+                        "[SuperRAG] OCR job %s already completed; ignoring redelivery",
+                        job_id,
+                    )
+                    return {"status": "already_completed", "job_id": job_id}
                 config = {**(job.config_json or {}), **config}
                 job.status = JobStatus.RUNNING
                 job.step = "initializing"
                 job.progress = 0
                 job.error_message = None
+                job.started_at = job.started_at or datetime.now(timezone.utc)
+                job.finished_at = None
                 session.commit()
 
             # ── Load document version ─────────────────────────────────
@@ -754,7 +1346,6 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                 structured_json = {}
                 page_count = 1
                 language = config.get("language", "auto")
-                mixed_page_markdown_appendix = ""
                 routing_metadata = {
                     "input_extension": tmp_path.suffix.lower(),
                     "parser_override": config.get("parser"),
@@ -779,7 +1370,12 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         routing_metadata.update(pdf_routing)
                         config["pdf_content_type"] = pdf_routing.get("content_type")
                         routing_metadata["routing_decision"] = (
-                            "scanned_pdf_paddleocr"
+                            (
+                                "scanned_pdf_ppstructure"
+                                if os.getenv("SCANNED_PDF_OCR_MODE", "tesseract").lower()
+                                == "structure"
+                                else "scanned_pdf_tesseract"
+                            )
                             if pdf_routing.get("content_type") == "scanned"
                             else "digital_pdf_docling"
                             if pdf_routing.get("content_type") == "digital"
@@ -791,9 +1387,6 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         )
 
                 # ── Route 0: Direct Text (TXT / MD / CSV / JSON / RTF / ODT / HTML / XHTML) ──
-                DIRECT_TEXT_EXTENSIONS = {
-                    '.txt', '.md', '.csv', '.json', '.rtf', '.odt', '.html', '.xhtml'
-                }
                 if tmp_path.suffix.lower() in DIRECT_TEXT_EXTENSIONS:
                     logger.info(f"[Stage1] Route 0: Direct text read for {tmp_path.suffix}")
                     update_doc_progress(
@@ -802,10 +1395,26 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     )
                     try:
                         full_text = _extract_direct_text(file_content, tmp_path.suffix.lower())
-                        markdown_text = full_text
-                        structured_json = {
-                            "source_format": tmp_path.suffix.lower().lstrip("."),
-                        }
+                        source_format = tmp_path.suffix.lower().lstrip(".")
+                        if tmp_path.suffix.lower() == ".csv":
+                            csv_rows, markdown_text = _parse_csv_document(full_text)
+                            structured_json = {
+                                "source_format": source_format,
+                                "content_list": [
+                                    {
+                                        "type": "table",
+                                        "block_type": "table",
+                                        "table_body": markdown_text,
+                                        "rows": csv_rows,
+                                        "page_idx": 0,
+                                        "parser": "direct",
+                                        "source_format": source_format,
+                                    }
+                                ] if markdown_text else [],
+                            }
+                        else:
+                            markdown_text = full_text
+                            structured_json = {"source_format": source_format}
                         page_count = 1
                         parser_used = "direct"
                         logger.info(
@@ -830,23 +1439,60 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         if doc_version.document and doc_version.document.created_by
                         else None
                     )
-                    transcript, detected_language, confidence, media_parser = _transcribe_media_file(
-                        tmp_path,
-                        user_id=source_user_id,
-                    )
-                    transcript = (transcript or "").strip()
-                    if not transcript:
-                        transcript = (
-                            "Không phát hiện lời thoại đủ rõ trong tệp audio/video này. "
-                            "Hệ thống vẫn lưu file gốc để xem lại, nhưng không có transcript đáng tin cậy để lập chỉ mục nội dung."
+                    media_progress = {"reported": -5}
+
+                    def report_media_progress(completed: float) -> None:
+                        completed_percent = min(100, max(0, int(completed * 100)))
+                        if completed_percent < media_progress["reported"] + 5:
+                            return
+                        media_progress["reported"] = completed_percent
+                        overall_progress = 30 + int(completed_percent * 0.35)
+                        if job:
+                            job.progress = overall_progress
+                            job.step = "transcribing"
+                        update_doc_progress(
+                            session,
+                            doc_version.document,
+                            overall_progress,
+                            f"Transcribing audio/video... {completed_percent}%",
                         )
-                    full_text = transcript
+
+                    is_video = tmp_path.suffix.lower() in VIDEO_EXTENSIONS
+                    try:
+                        transcript, detected_language, confidence, media_parser, media_metrics = _transcribe_media_file(
+                            tmp_path,
+                            user_id=source_user_id,
+                            progress_callback=report_media_progress,
+                        )
+                    except Exception as exc:
+                        if not is_video:
+                            raise
+                        logger.warning("[Stage1] Video has no usable audio stream: %s", exc)
+                        transcript, detected_language, confidence, media_parser, media_metrics = (
+                            "", "unknown", 0.0, "visual-ocr", {"transcript_characters": 0}
+                        )
+                    transcript = (transcript or "").strip()
+                    subtitles = _extract_video_subtitles(tmp_path) if is_video else ""
+                    visual_text, visual_frames = _extract_video_frame_text(tmp_path) if is_video else ("", [])
+                    content_parts = [part for part in (transcript, subtitles, visual_text) if part]
+                    if not content_parts:
+                        content_parts = [
+                            "Không phát hiện nội dung lời thoại, phụ đề hoặc chữ trên khung hình đủ tin cậy."
+                        ]
+                    full_text = "\n\n".join(content_parts)
+                    markdown_sections = []
+                    if transcript:
+                        markdown_sections.append(f"## Transcript\n\n{transcript}")
+                    if subtitles:
+                        markdown_sections.append(f"## Embedded subtitles\n\n{subtitles}")
+                    if visual_text:
+                        markdown_sections.append(f"## On-screen text\n\n{visual_text}")
                     markdown_text = (
-                        f"# Transcript\n\n"
+                        f"# Media content\n\n"
                         f"- Source file: {tmp_path.name}\n"
                         f"- Detected language: {detected_language}\n"
                         f"- Language confidence: {confidence}\n\n"
-                        f"## Content\n\n{transcript}"
+                        + ("\n\n".join(markdown_sections) if markdown_sections else f"## Content\n\n{full_text}")
                     )
                     structured_json = {
                         "source_format": tmp_path.suffix.lower().lstrip("."),
@@ -854,6 +1500,11 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         "media": {
                             "detected_language": detected_language,
                             "language_confidence": confidence,
+                            "subtitle_characters": len(subtitles),
+                            "visual_ocr_characters": len(visual_text),
+                            "visual_frame_count": len(visual_frames),
+                            "visual_frames": visual_frames,
+                            **media_metrics,
                         },
                     }
                     page_count = 1
@@ -870,7 +1521,7 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                 # ── Route 1: PaddleOCREngine (images / scanned PDFs) ──────
                 try:
                     from app.core.engines.paddleocr_engine import (
-                        should_use_paddleocr, PaddleOCREngine, PADDLEOCR_AVAILABLE,
+                        should_use_paddleocr, PaddleOCREngine,
                     )
 
                     if parser_used is None and should_use_paddleocr(tmp_path, config):
@@ -879,9 +1530,14 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                             or ("image_paddleocr" if tmp_path.suffix.lower() != ".pdf" else "pdf_paddleocr")
                         )
                         logger.info(f"[Stage1] Routing to PaddleOCREngine for {tmp_path.suffix}")
+                        is_standalone_image = tmp_path.suffix.lower() in IMAGE_EXTENSIONS
                         update_doc_progress(
                             session, doc_version.document, 25,
-                            "PaddleOCR (PPStructureV3 layout)...",
+                            (
+                                "Vietnamese-aware image OCR..."
+                                if is_standalone_image
+                                else "Page-aware scanned PDF OCR..."
+                            ),
                         )
 
                         loop = asyncio.new_event_loop()
@@ -894,7 +1550,11 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                 file_path=tmp_path,
                                 settings_dict={
                                     "parser": "paddleocr",
-                                    "parse_method": "pp_structurev3",
+                                    "parse_method": (
+                                        "pp_ocrv5_mobile"
+                                        if is_standalone_image
+                                        else "pp_structurev3"
+                                    ),
                                     "language": language,
                                 },
                             )
@@ -905,12 +1565,51 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         full_text = ocr_result.get("fullText", "")
                         markdown_text = ocr_result.get("markdownText", full_text)
                         structured_json = ocr_result.get("structured", {})
+                        if ocr_result.get("pages"):
+                            structured_json["pages"] = ocr_result["pages"]
+                        if ocr_result.get("layout", {}).get("pages"):
+                            structured_json["layout_pages"] = ocr_result["layout"]["pages"]
                         page_count = ocr_result.get("meta", {}).get("pageCount", 1)
                         language = ocr_result.get("meta", {}).get("language", "auto")
-                        parser_used = "paddleocr"
+                        parser_used = ocr_result.get("meta", {}).get("parser", "paddleocr")
+                        if is_standalone_image:
+                            routing_metadata["routing_decision"] = (
+                                "image_tesseract"
+                                if parser_used == "tesseract"
+                                else "image_paddleocr"
+                            )
+                        elif parser_used == "tesseract":
+                            routing_metadata["routing_decision"] = "scanned_pdf_tesseract"
+
+                        is_scanned_pdf = (
+                            tmp_path.suffix.lower() == ".pdf"
+                            and (
+                                config.get("pdf_content_type") == "scanned"
+                                or routing_metadata.get("content_type") == "scanned"
+                                or str(routing_metadata.get("routing_decision") or "").startswith(
+                                    "scanned_pdf_"
+                                )
+                            )
+                        )
+                        if is_scanned_pdf and doc_version.document:
+                            scanned_assets = _persist_scanned_pdf_page_assets(
+                                tmp_path,
+                                structured_json,
+                                storage,
+                                storage_dir=Path(settings.STORAGE_DIR),
+                                workspace_id=str(doc_version.document.workspace_id),
+                                document_id=str(doc_version.document_id),
+                                version=doc_version.version,
+                                parser=parser_used,
+                            )
+                            routing_metadata["scanned_page_assets"] = scanned_assets
+                            logger.info(
+                                "[Stage1] Persisted %s scanned PDF page assets for vision",
+                                scanned_assets,
+                            )
 
                         logger.info(
-                            f"[Stage1] PaddleOCREngine OK: {len(full_text)} chars, "
+                            f"[Stage1] OCR engine OK: {len(full_text)} chars, "
                             f"{page_count} pages"
                         )
 
@@ -1003,6 +1702,10 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                             else ocr_result.get("markdownText", original_text)
                         )
                         structured_json = ocr_result.get("structured", {})
+                        if ocr_result.get("pages"):
+                            structured_json["pages"] = ocr_result["pages"]
+                        if ocr_result.get("layout", {}).get("pages"):
+                            structured_json["layout_pages"] = ocr_result["layout"]["pages"]
                         page_count = ocr_result.get("meta", {}).get("pageCount", 1)
                         language = ocr_result.get("meta", {}).get("language", "auto")
                         parser_used = "docling"
@@ -1021,6 +1724,13 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                             "page_width": lp.get("width", 1),
                                             "page_height": lp.get("height", 1),
                                         })
+
+                        if tmp_path.suffix.lower() == ".pdf":
+                            embedded_images = _merge_pdf_image_regions(
+                                embedded_images,
+                                _pdf_embedded_image_regions(tmp_path),
+                            )
+                            structured_json["images"] = embedded_images
 
                         _sub_ocr_available = False
                         _sub_ocr_engine = None
@@ -1072,14 +1782,10 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                         "\n\n--- Mixed PDF Page OCR ---\n"
                                         f"{mixed_page_text}"
                                     )
-                                    mixed_page_markdown_appendix = "\n\n".join(
-                                        (
-                                            f"### Scanned Page {item['page_number']}\n\n{item['text']}"
-                                        )
-                                        for item in mixed_page_ocr_results
-                                        if item.get("text")
+                                    parser_used = (
+                                        "docling+"
+                                        f"{_sub_ocr_engine._last_ocr_backend or 'paddleocr'}"
                                     )
-                                    parser_used = "docling+paddleocr"
                                     logger.info(
                                         "[Stage1] Mixed PDF page OCR recovered %s chars across pages %s",
                                         len(mixed_page_text),
@@ -1090,7 +1796,12 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                     "[Stage1] Mixed PDF route selected, but no low-text pages required PaddleOCR"
                                 )
 
-                        if embedded_images and _sub_ocr_available and _sub_ocr_label == "paddleocr":
+                        if (
+                            embedded_images
+                            and tmp_path.suffix.lower() == ".pdf"
+                            and _sub_ocr_available
+                            and _sub_ocr_label == "paddleocr"
+                        ):
                             routing_metadata["sub_ocr_used"] = True
                             logger.info(
                                 f"[Stage1] Nested OCR: {len(embedded_images)} "
@@ -1106,62 +1817,97 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                 import gc
                                 gc.collect()
 
-                                from PIL import Image as PILImage
-                                page_images = []
-                                if tmp_path.suffix.lower() == '.pdf':
-                                    page_images = _load_pdf_page_images(tmp_path)
-                                else:
-                                    page_images = [PILImage.open(str(tmp_path)).convert("RGB")]
+                                missing_bitmap_pages = {
+                                    int(item.get("page_idx", int(item.get("page", 1)) - 1))
+                                    for item in embedded_images
+                                    if not item.get("image_data_uri")
+                                }
+                                page_images = _load_pdf_page_image_map(
+                                    tmp_path,
+                                    missing_bitmap_pages,
+                                )
 
                                 paddle_engine = _sub_ocr_engine
                                 sub_loop = asyncio.new_event_loop()
                                 asyncio.set_event_loop(sub_loop)
 
                                 sub_ocr_texts = []
-                                crops_by_page = {}
-                                for img_info in embedded_images:
-                                    pg = img_info.get("page", 1) - 1
-                                    bbox = img_info.get("bbox", {})
-                                    abs_bbox = None
-                                    
-                                    if isinstance(bbox, dict):
-                                        if "x1" in bbox:
-                                            abs_bbox = [bbox["x1"], bbox["y1"], bbox["x2"], bbox["y2"]]
-                                        elif "x" in bbox and "width" in bbox:
-                                            pw = img_info.get("page_width", 1)
-                                            ph = img_info.get("page_height", 1)
-                                            abs_bbox = [
-                                                bbox["x"] * pw, bbox["y"] * ph,
-                                                (bbox["x"] + bbox["width"]) * pw,
-                                                (bbox["y"] + bbox["height"]) * ph,
-                                            ]
-                                    elif isinstance(bbox, (list, tuple)):
-                                        abs_bbox = list(bbox[:4])
-                                    
-                                    if not abs_bbox:
-                                        continue
-                                    width = abs_bbox[2] - abs_bbox[0]
-                                    height = abs_bbox[3] - abs_bbox[1]
-                                    if width < 50 or height < 50:
-                                        continue
-                                    if height > 0 and (width / height > 15 or height / width > 15):
-                                        continue
-                                    
-                                    if pg not in crops_by_page:
-                                        crops_by_page[pg] = []
-                                    crops_by_page[pg].append({"bbox": abs_bbox})
+                                asset_dir = (
+                                    Path(settings.STORAGE_DIR)
+                                    / "extracted_assets"
+                                    / str(doc_version.document.workspace_id)
+                                    / str(doc_version.document_id)
+                                    / f"v{doc_version.version}"
+                                )
+                                asset_dir.mkdir(parents=True, exist_ok=True)
+                                asset_prefix = (
+                                    f"outputs/{doc_version.document.workspace_id}/"
+                                    f"{doc_version.document_id}/v{doc_version.version}/images"
+                                )
+                                try:
+                                    for image_index, img_info in enumerate(embedded_images, start=1):
+                                        try:
+                                            picture = _picture_image(img_info, page_images)
+                                            img_info.pop("image_data_uri", None)
+                                            if picture is None:
+                                                img_info["extraction_status"] = "missing_bitmap"
+                                                continue
 
-                                for pg_idx, crops in crops_by_page.items():
-                                    if pg_idx < len(page_images):
-                                        text = sub_loop.run_until_complete(
-                                            paddle_engine.process_crops(
-                                                crops, page_images[pg_idx]
+                                            asset_name = f"image-{image_index:04d}.png"
+                                            asset_path = asset_dir / asset_name
+                                            image_buffer = io.BytesIO()
+                                            picture.save(
+                                                image_buffer,
+                                                format="PNG",
+                                                compress_level=3,
                                             )
-                                        )
-                                        if text.strip():
-                                            sub_ocr_texts.append(text)
+                                            image_bytes = image_buffer.getvalue()
+                                            asset_path.write_bytes(image_bytes)
+                                            image_object_key = f"{asset_prefix}/{asset_name}"
+                                            storage.upload(
+                                                image_object_key,
+                                                image_bytes,
+                                                content_type="image/png",
+                                            )
 
-                                sub_loop.close()
+                                            img_info["img_path"] = str(asset_path)
+                                            img_info["image_object_key"] = image_object_key
+                                            img_info["parser"] = "docling"
+                                            img_info["extraction_status"] = "extracted"
+
+                                            text = sub_loop.run_until_complete(
+                                                paddle_engine.ocr_image(picture)
+                                            ).strip()
+                                            if text:
+                                                existing_caption = str(
+                                                    img_info.get("caption") or ""
+                                                ).strip()
+                                                if text.casefold() not in existing_caption.casefold():
+                                                    img_info["caption"] = "\n".join(
+                                                        part
+                                                        for part in (existing_caption, text)
+                                                        if part
+                                                    )
+                                                img_info["ocr_text"] = text
+                                                img_info["ocr_parser"] = (
+                                                    paddle_engine._last_ocr_backend
+                                                    or "paddleocr"
+                                                )
+                                                sub_ocr_texts.append(
+                                                    f"[Page {int(img_info.get('page', 1))}] {text}"
+                                                )
+                                        except Exception as image_exc:
+                                            img_info.pop("image_data_uri", None)
+                                            img_info["extraction_status"] = "failed"
+                                            img_info["extraction_error"] = str(image_exc)[:300]
+                                            logger.warning(
+                                                "[Stage1] Failed to extract PDF image %s: %s",
+                                                img_info.get("id", image_index),
+                                                image_exc,
+                                            )
+                                finally:
+                                    sub_loop.close()
+                                    asyncio.set_event_loop(None)
 
                                 if sub_ocr_texts:
                                     sub_text = "\n\n".join(sub_ocr_texts)
@@ -1176,7 +1922,10 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                         f"{len(embedded_images)} images"
                                     )
 
-                                parser_used = "docling+paddleocr"
+                                parser_used = (
+                                    "docling+"
+                                    f"{paddle_engine._last_ocr_backend or 'paddleocr'}"
+                                )
 
                             except Exception as sub_e:
                                 logger.warning(
@@ -1184,19 +1933,12 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                     f"continuing with Docling text only."
                                 )
 
-                        elif embedded_images and not _sub_ocr_available:
-                            logger.warning(
-                                f"[Stage1] {len(embedded_images)} embedded images detected "
-                                f"but PaddleOCR sub-OCR is not available. Skipping image OCR."
-                            )
-
                         elif tmp_path.suffix.lower() == ".docx" and _sub_ocr_available:
                             # ── Position-aware DOCX image OCR ──
                             # Parse the DOCX XML to find images in their correct
                             # paragraph positions and insert OCR text inline.
                             logger.info(f"[Stage1] DOCX inline image OCR (via {_sub_ocr_label}): parsing XML structure...")
                             import zipfile
-                            import io
                             import xml.etree.ElementTree as ET
                             try:
                                 with zipfile.ZipFile(tmp_path, "r") as docx_zip:
@@ -1313,13 +2055,82 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                                                 f"[Stage1] DOCX inline OCR ({_sub_ocr_label}): inserted {img_count} "
                                                 f"image(s), total {len(full_text)} chars"
                                             )
-                                            parser_used = f"docling+{_sub_ocr_label}"
+                                            parser_used = (
+                                                "docling+"
+                                                f"{paddle_eng._last_ocr_backend or 'paddleocr'}"
+                                            )
                                             routing_metadata["sub_ocr_used"] = True
                                         else:
                                             logger.info("[Stage1] DOCX images had no extractable text")
 
                             except Exception as e:
                                 logger.warning(f"[Stage1] Failed DOCX inline image OCR: {e}", exc_info=True)
+                        elif (
+                            tmp_path.suffix.lower() in {".pptx", ".xlsx"}
+                            and _sub_ocr_available
+                            and _sub_ocr_label == "paddleocr"
+                        ):
+                            try:
+                                office_asset_dir = (
+                                    Path(settings.STORAGE_DIR)
+                                    / "extracted_assets"
+                                    / str(doc_version.document.workspace_id)
+                                    / str(doc_version.document_id)
+                                    / f"v{doc_version.version}"
+                                )
+                                office_asset_prefix = (
+                                    f"outputs/{doc_version.document.workspace_id}/"
+                                    f"{doc_version.document_id}/v{doc_version.version}/images"
+                                )
+                                office_media = _extract_office_media_ocr(
+                                    tmp_path,
+                                    _sub_ocr_engine,
+                                    asset_dir=office_asset_dir,
+                                    storage=storage,
+                                    object_prefix=office_asset_prefix,
+                                )
+                                if office_media:
+                                    office_text = "\n\n".join(
+                                        item["text"] for item in office_media if item["text"]
+                                    )
+                                    if office_text:
+                                        full_text += (
+                                            "\n\n--- Embedded Image Text ---\n"
+                                            f"{office_text}"
+                                        )
+                                        markdown_text += (
+                                            "\n\n---\n\n### Embedded Image Text\n\n"
+                                            f"{office_text}"
+                                        )
+                                    structured_images = structured_json.setdefault("images", [])
+                                    for item in office_media:
+                                        structured_images.append(
+                                            {
+                                                "caption": item["text"],
+                                                "path": item["path"],
+                                                "image_object_key": item.get("image_object_key"),
+                                                "page_idx": 0,
+                                                "parser": item["parser"],
+                                            }
+                                        )
+                                    parser_used = f"docling+{office_media[0]['parser']}"
+                                    routing_metadata["sub_ocr_used"] = True
+                                    logger.info(
+                                        "[Stage1] Office media OCR extracted %s image(s), %s chars",
+                                        len(office_media),
+                                        len(office_text),
+                                    )
+                            except Exception as exc:
+                                logger.warning(
+                                    "[Stage1] Office embedded image OCR failed: %s",
+                                    exc,
+                                    exc_info=True,
+                                )
+                        elif embedded_images and not _sub_ocr_available:
+                            logger.warning(
+                                f"[Stage1] {len(embedded_images)} embedded images detected "
+                                f"but PaddleOCR sub-OCR is not available. Skipping image OCR."
+                            )
                         else:
                             if embedded_images and not _sub_ocr_available:
                                 logger.info(
@@ -1354,6 +2165,11 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     normalize_parser_output, quality_check,
                 )
 
+                structured_json.setdefault(
+                    "source_format",
+                    config.get("extraction_content_type")
+                    or tmp_path.suffix.lower().lstrip("."),
+                )
                 normalized = normalize_parser_output(
                     parser_used=parser_used or "unknown",
                     full_text=full_text,
@@ -1362,6 +2178,8 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     page_count=page_count,
                     language=language,
                 )
+                full_text = normalized.get("full_text", full_text)
+                markdown_text = normalized.get("markdown_text", markdown_text)
                 logger.info(
                     f"[Stage1.5] Normalized: {normalized['stats']}"
                 )
@@ -1386,12 +2204,6 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     }
 
                 logger.info("[Stage1.5] Quality gate PASSED")
-
-                if mixed_page_markdown_appendix:
-                    markdown_text += (
-                        "\n\n---\n\n## Mixed PDF PaddleOCR Recovery\n\n"
-                        f"{mixed_page_markdown_appendix}"
-                    )
 
                 if settings.STRICT_NEO4J and not settings.ENABLE_RAGANYTHING_PARSING:
                     raise RuntimeError(
@@ -1478,10 +2290,10 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                 doc_version.page_count = page_count
                 doc_version.language_detected = normalized.get("language", language)
                 doc_version.parser = parser_used or doc_version.parser
-                doc_version.parse_method = (
-                    "pp_structurev3"
-                    if parser_used == "paddleocr"
-                    else config.get("parse_method", "auto")
+                doc_version.parse_method = _resolve_parse_method(
+                    parser_used,
+                    tmp_path.suffix,
+                    config.get("parse_method"),
                 )
 
                 # Queue INDEX job (Stage 3 — Vector Indexing)
@@ -1563,6 +2375,7 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     job.step = "completed"
                     job.progress = 100
                     job.error_message = None
+                    job.finished_at = datetime.now(timezone.utc)
                     session.commit()
 
                 logger.info(
@@ -1582,15 +2395,26 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
     except Exception as e:
         logger.error(f"[SuperRAG] OCR job {job_id} failed: {e}", exc_info=True)
 
-        # Update job status to ERROR
+        terminal_failure = isinstance(
+            e,
+            (NonRetryableOCRTaskError, SoftTimeLimitExceeded),
+        ) or self.request.retries >= self.max_retries
+
+        # Keep transient failures in RETRYING; expose FAILED only when no later
+        # attempt can repair the document.
         try:
             with _get_sync_session() as session:
                 job = session.execute(
                     select(Job).where(Job.id == UUID(job_id))
                 ).scalar_one_or_none()
                 if job:
-                    job.status = JobStatus.ERROR
+                    job.status = (
+                        JobStatus.ERROR if terminal_failure else JobStatus.RETRYING
+                    )
                     job.error_message = str(e)
+                    job.finished_at = (
+                        datetime.now(timezone.utc) if terminal_failure else None
+                    )
                     session.commit()
 
                 # Also mark document as FAILED
@@ -1599,16 +2423,24 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     .options(joinedload(DocumentVersion.document))
                     .where(DocumentVersion.id == UUID(document_version_id))
                 ).unique().scalar_one_or_none()
-                if dv and dv.document:
-                    dv.document.status = "FAILED"
-                    dv.document.processing_step = f"Error: {str(e)[:200]}"
+                if (
+                    dv
+                    and dv.document
+                    and dv.document.status not in {"CANCELED", "DELETED"}
+                ):
+                    if terminal_failure:
+                        dv.document.status = "FAILED"
+                        dv.document.processing_step = f"Error: {str(e)[:200]}"
+                    else:
+                        dv.document.status = "INDEXING"
+                        dv.document.processing_step = "Retrying document extraction..."
                     session.commit()
         except Exception:
             pass
 
         # Do not retry deterministic failures. Retrying these only blocks the OCR
         # queue and delays valid uploads behind stale failed jobs.
-        if isinstance(e, NonRetryableOCRTaskError):
+        if terminal_failure:
             raise e
 
         # Retry transient infrastructure/parser failures.

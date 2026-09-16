@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BriefcaseBusiness, Check, CheckCheck, ChevronsUpDown, Info, LogOut, Plus, Search } from 'lucide-react';
+import { Bell, BriefcaseBusiness, Check, CheckCheck, ChevronsUpDown, Info, LogOut, Plus, Search, Settings2 } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { apiClient, type AppNotification, type Workspace } from '@/lib/api';
@@ -15,49 +16,66 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CreateWorkspaceDialog, ManageWorkspaceDialog } from '@/components/layout/WorkspaceDialogs';
+import { QUERY_KEYS } from '@/lib/queryClient';
 import { cn } from '@/lib/utils';
+import type { ToastMessage } from '@/types';
 
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onToggleTheme?: () => void;
+  pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
 }
 
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
 
-const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => {
+const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: HeaderProps) => {
   useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { language, setLanguage, t } = useI18n();
   const { user, logout } = useAuth();
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null);
+  const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string | null>(
+    () => localStorage.getItem('currentWorkspaceId')
+  );
   const [workspacePopoverOpen, setWorkspacePopoverOpen] = useState(false);
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
+  const [manageWorkspaceOpen, setManageWorkspaceOpen] = useState(false);
   const [notificationPopoverOpen, setNotificationPopoverOpen] = useState(false);
   const [logoutPopoverOpen, setLogoutPopoverOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
 
-  const loadWorkspaces = useCallback(() => {
-    apiClient.getWorkspaces().then((ws) => {
-      setWorkspaces(ws);
-      if (ws.length === 0) {
-        setCurrentWorkspace(null);
-        localStorage.removeItem('currentWorkspaceId');
-        return;
-      }
+  const workspacesQuery = useQuery({
+    queryKey: QUERY_KEYS.workspaces(),
+    queryFn: () => apiClient.getWorkspaces(),
+  });
+  const workspaces = useMemo(() => workspacesQuery.data || [], [workspacesQuery.data]);
+  const currentWorkspace = useMemo(
+    () => workspaces.find((workspace) => workspace.id === currentWorkspaceId) || null,
+    [currentWorkspaceId, workspaces]
+  );
 
-      const savedId = localStorage.getItem('currentWorkspaceId');
-      const found = ws.find((workspace) => workspace.id === savedId) || ws[0];
-      setCurrentWorkspace(found);
-      localStorage.setItem('currentWorkspaceId', found.id);
-    }).catch(() => { });
+  const broadcastWorkspace = useCallback((workspaceId: string | null) => {
+    setCurrentWorkspaceId(workspaceId);
+    if (workspaceId) localStorage.setItem('currentWorkspaceId', workspaceId);
+    else localStorage.removeItem('currentWorkspaceId');
+    window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT, { detail: { workspaceId } }));
   }, []);
 
   useEffect(() => {
-    loadWorkspaces();
-  }, [loadWorkspaces]);
+    if (!workspacesQuery.isSuccess) return;
+    if (workspaces.length === 0) {
+      if (currentWorkspaceId) broadcastWorkspace(null);
+      return;
+    }
+    if (!currentWorkspace) {
+      const savedId = localStorage.getItem('currentWorkspaceId');
+      broadcastWorkspace(workspaces.find((workspace) => workspace.id === savedId)?.id || workspaces[0].id);
+    }
+  }, [broadcastWorkspace, currentWorkspace, currentWorkspaceId, workspaces, workspacesQuery.isSuccess]);
 
   const loadNotifications = useCallback((showLoading = false) => {
     if (showLoading) setNotificationsLoading(true);
@@ -85,16 +103,16 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
         || localStorage.getItem('currentWorkspaceId');
 
       if (!workspaceId) {
-        setCurrentWorkspace(null);
-        loadWorkspaces();
+        setCurrentWorkspaceId(null);
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.workspaces() });
         return;
       }
 
       const found = workspaces.find((workspace) => workspace.id === workspaceId);
       if (found) {
-        setCurrentWorkspace(found);
+        setCurrentWorkspaceId(found.id);
       } else {
-        loadWorkspaces();
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.workspaces() });
       }
     };
 
@@ -104,7 +122,7 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
       window.removeEventListener(WORKSPACE_CHANGED_EVENT, handleWorkspaceChanged as EventListener);
       window.removeEventListener('storage', handleWorkspaceChanged as EventListener);
     };
-  }, [loadWorkspaces, workspaces]);
+  }, [queryClient, workspaces]);
 
   const toggleLanguage = () => {
     const newLang: Language = language === 'en' ? 'vi' : 'en';
@@ -112,12 +130,13 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
   };
 
   const handleSelectWorkspace = (workspace: Workspace) => {
-    setCurrentWorkspace(workspace);
-    localStorage.setItem('currentWorkspaceId', workspace.id);
-    window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT, {
-      detail: { workspaceId: workspace.id },
-    }));
+    broadcastWorkspace(workspace.id);
     setWorkspacePopoverOpen(false);
+  };
+
+  const handleWorkspaceRemoved = (workspaceId: string) => {
+    const next = workspaces.find((item) => item.id !== workspaceId);
+    broadcastWorkspace(next?.id || null);
   };
 
   const getInitials = (name: string) => {
@@ -190,6 +209,7 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
   const userRole = user?.role || 'user';
 
   return (
+    <>
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur dark:bg-slate-950/70">
       <div className="flex w-full flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
@@ -217,7 +237,13 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
           </button>
 
           <div className="hidden border-l border-border/50 pl-3 sm:block">
-            <Popover open={workspacePopoverOpen} onOpenChange={setWorkspacePopoverOpen}>
+            <Popover
+              open={workspacePopoverOpen}
+              onOpenChange={(open) => {
+                setWorkspacePopoverOpen(open);
+                if (open) void workspacesQuery.refetch();
+              }}
+            >
               <PopoverTrigger asChild>
                 <Button
                   type="button"
@@ -229,7 +255,7 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
                   <span className="flex min-w-0 items-center gap-2">
                     <BriefcaseBusiness className="h-4 w-4 shrink-0 text-primary" />
                     <span className="truncate font-medium">
-                      {currentWorkspace?.name || (language === 'vi' ? 'Chọn không gian' : 'Select workspace')}
+                      {currentWorkspace?.name || t.workspace.selectWorkspace}
                     </span>
                   </span>
                   <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
@@ -237,25 +263,29 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
               </PopoverTrigger>
               <PopoverContent className="w-[280px] p-0" align="start">
                 <Command>
-                  <CommandInput placeholder={language === 'vi' ? 'Tìm không gian...' : 'Search workspaces...'} />
+                  <CommandInput placeholder={t.workspace.searchPlaceholder} />
                   <CommandList>
                     <CommandEmpty>
-                      {language === 'vi' ? 'Không có không gian phù hợp' : 'No matching workspaces'}
+                      {t.workspace.noWorkspaceMatches}
                     </CommandEmpty>
-                    <CommandGroup heading={language === 'vi' ? 'Không gian làm việc' : 'Workspaces'}>
+                    <CommandGroup heading={t.workspace.yourWorkspaces}>
                       {workspaces.map((workspace) => (
                         <CommandItem
                           key={workspace.id}
-                          value={`${workspace.name} ${workspace.memberCount || ''}`}
+                          value={`${workspace.name} ${workspace.memberCount ?? ''}`}
                           onSelect={() => handleSelectWorkspace(workspace)}
+                          className={cn(
+                            'gap-2 data-[selected=true]:bg-muted data-[selected=true]:text-foreground',
+                            currentWorkspace?.id === workspace.id && 'bg-muted/70'
+                          )}
                         >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/15 text-xs font-medium text-primary">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-medium text-foreground">
                             {workspace.name.charAt(0).toUpperCase()}
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">{workspace.name}</p>
                             <p className="text-xs text-muted-foreground">
-                              {workspace.memberCount || 1} {language === 'vi' ? 'thành viên' : 'members'}
+                              {workspace.memberCount ?? 0} {t.workspace.memberUnit}
                             </p>
                           </div>
                           <Check className={cn('h-4 w-4 text-primary', currentWorkspace?.id === workspace.id ? 'opacity-100' : 'opacity-0')} />
@@ -264,18 +294,33 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
                     </CommandGroup>
                   </CommandList>
                 </Command>
-                <div className="border-t border-border p-2">
+                <div className="grid grid-cols-2 gap-2 border-t border-border p-2">
                   <Button
                     type="button"
-                    variant="outline"
-                    className="h-9 w-full justify-center rounded-lg border-dashed border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+                    variant="default"
+                    size="sm"
+                    className="h-9 justify-center rounded-lg"
                     onClick={() => {
                       setWorkspacePopoverOpen(false);
-                      navigate('/workspaces');
+                      setCreateWorkspaceOpen(true);
                     }}
                   >
                     <Plus className="h-4 w-4" />
-                    {language === 'vi' ? 'Quản lý không gian' : 'Manage Workspaces'}
+                    {t.workspace.createShort}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 justify-center rounded-lg"
+                    disabled={!currentWorkspace}
+                    onClick={() => {
+                      setWorkspacePopoverOpen(false);
+                      setManageWorkspaceOpen(true);
+                    }}
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    {t.workspace.settingsShort}
                   </Button>
                 </div>
               </PopoverContent>
@@ -428,7 +473,12 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
                       try {
                         await logout();
                         navigate('/login');
-                      } catch { }
+                      } catch (error) {
+                        pushToast({
+                          type: 'error',
+                          message: error instanceof Error ? error.message : t.common.error,
+                        });
+                      }
                     }}
                   >
                     {language === 'vi' ? 'Đăng xuất' : 'Log out'}
@@ -440,6 +490,26 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme }: HeaderProps) => 
         </div>
       </div>
     </header>
+    <CreateWorkspaceDialog
+      open={createWorkspaceOpen}
+      onOpenChange={setCreateWorkspaceOpen}
+      pushToast={pushToast}
+      onCreated={(workspace) => broadcastWorkspace(workspace.id)}
+    />
+    <ManageWorkspaceDialog
+      open={manageWorkspaceOpen}
+      onOpenChange={setManageWorkspaceOpen}
+      workspace={currentWorkspace}
+      currentUserId={user?.id}
+      pushToast={pushToast}
+      onUpdated={(workspace) => {
+        queryClient.setQueryData<Workspace[]>(QUERY_KEYS.workspaces(), (items = []) =>
+          items.map((item) => item.id === workspace.id ? workspace : item)
+        );
+      }}
+      onRemoved={handleWorkspaceRemoved}
+    />
+    </>
   );
 };
 

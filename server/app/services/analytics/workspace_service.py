@@ -4,11 +4,22 @@ Workspace service cho việc quản lý workspace và cộng tác.
 from typing import List, Optional
 from uuid import UUID
 
-from sqlalchemy import select, update, delete
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.models import Workspace, WorkspaceUser, User, WorkspaceRole
+from app.db.models import (
+    Conversation,
+    Document,
+    DocumentStatus,
+    MemoriEntity,
+    MemoriEntityFact,
+    StudyArtifact,
+    User,
+    Workspace,
+    WorkspaceRole,
+    WorkspaceUser,
+)
 
 
 class WorkspaceServiceError(Exception):
@@ -50,6 +61,7 @@ class WorkspaceService:
         plan: str = "free",
         answer_policy: str = "balanced",
         evidence_threshold: float = 0.7,
+        allow_function_calling: bool = True,
     ) -> Workspace:
         """
         Tạo workspace mới và gán người tạo làm OWNER.
@@ -71,6 +83,7 @@ class WorkspaceService:
             plan=plan,
             answer_policy=answer_policy,
             evidence_threshold=evidence_threshold,
+            allow_function_calling=allow_function_calling,
         )
         self.session.add(workspace)
         await self.session.flush()
@@ -136,6 +149,63 @@ class WorkspaceService:
             .options(selectinload(Workspace.members))
         )
         return list(result.scalars().all())
+
+    async def get_overview(self, workspace_id: UUID, user_id: UUID) -> dict[str, int]:
+        """Return workspace-scoped product counts after validating membership."""
+        if not await self._get_membership(workspace_id, user_id):
+            raise PermissionDeniedError("Khong phai la thanh vien cua workspace nay")
+
+        active_document_filter = (
+            Document.workspace_id == workspace_id,
+            Document.status.not_in([DocumentStatus.DELETED, DocumentStatus.ARCHIVED]),
+        )
+        ready_statuses = [
+            DocumentStatus.READY,
+            DocumentStatus.READY_BASIC,
+            DocumentStatus.READY_ENRICHED,
+        ]
+        processing_statuses = [
+            DocumentStatus.NEW,
+            DocumentStatus.UPLOADING,
+            DocumentStatus.INDEXING,
+        ]
+
+        statement = select(
+            select(func.count(Document.id))
+            .where(*active_document_filter)
+            .scalar_subquery()
+            .label("document_count"),
+            select(func.count(Document.id))
+            .where(*active_document_filter, Document.status.in_(ready_statuses))
+            .scalar_subquery()
+            .label("ready_document_count"),
+            select(func.count(Document.id))
+            .where(*active_document_filter, Document.status.in_(processing_statuses))
+            .scalar_subquery()
+            .label("processing_document_count"),
+            select(func.count(Conversation.id))
+            .where(
+                Conversation.workspace_id == workspace_id,
+                Conversation.deleted_at.is_(None),
+            )
+            .scalar_subquery()
+            .label("conversation_count"),
+            select(func.count(MemoriEntityFact.id))
+            .join(MemoriEntity, MemoriEntity.id == MemoriEntityFact.entity_id)
+            .where(MemoriEntity.workspace_id == workspace_id)
+            .scalar_subquery()
+            .label("memory_count"),
+            select(func.count(StudyArtifact.id))
+            .where(StudyArtifact.workspace_id == workspace_id)
+            .scalar_subquery()
+            .label("artifact_count"),
+            select(func.count(WorkspaceUser.user_id))
+            .where(WorkspaceUser.workspace_id == workspace_id)
+            .scalar_subquery()
+            .label("member_count"),
+        )
+        row = (await self.session.execute(statement)).one()
+        return {key: int(value or 0) for key, value in row._mapping.items()}
     
     async def update(
         self,
@@ -144,6 +214,7 @@ class WorkspaceService:
         name: Optional[str] = None,
         answer_policy: Optional[str] = None,
         evidence_threshold: Optional[float] = None,
+        allow_function_calling: Optional[bool] = None,
     ) -> Workspace:
         """
         Cập nhật setting workspace. Chỉ OWNER mới có quyền cập nhật.
@@ -159,6 +230,8 @@ class WorkspaceService:
             updates["answer_policy"] = answer_policy
         if evidence_threshold is not None:
             updates["evidence_threshold"] = evidence_threshold
+        if allow_function_calling is not None:
+            updates["allow_function_calling"] = allow_function_calling
         
         if updates:
             await self.session.execute(
@@ -264,7 +337,16 @@ class WorkspaceService:
             .where(WorkspaceUser.user_id == member_id)
         )
         await self.session.flush()
-        return result.rowcount > 0
+
+    async def leave(self, workspace_id: UUID, user_id: UUID) -> None:
+        """Remove the current user from a workspace while preserving its owner."""
+        membership = await self._get_membership(workspace_id, user_id)
+        if membership is None:
+            raise PermissionDeniedError("Khong phai la thanh vien cua workspace nay")
+        if membership.role == WorkspaceRole.OWNER:
+            raise PermissionDeniedError("Owner must transfer or delete the workspace")
+        await self.session.delete(membership)
+        await self.session.flush()
 
     async def update_member_role(
         self,

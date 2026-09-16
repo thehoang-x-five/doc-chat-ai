@@ -11,7 +11,6 @@ note right
   - query: string
   - workspace_id: UUID
   - document_ids?: UUID[]
-  - tags?: string[]
   - limit: int (default 5)
 end note
 
@@ -53,7 +52,7 @@ partition "Vector Search (50-200ms)" #FCE4EC {
     SELECT ... 
     FROM chunks
     WHERE workspace_id = ?
-      AND (document_id IN ? OR tags @> ?)
+      AND document_id IN ? (when selected)
     ORDER BY embedding <=> query_vector
     LIMIT ?
   end note
@@ -139,7 +138,7 @@ legend right
   |= Option |= Effect |
   | All Documents | No filter (workspace scope) |
   | Selected Documents | Filter by document_ids |
-  | Tagged Documents | Filter by tags array |
+  | Category selection | Frontend resolves category to document_ids |
   
   **Performance Factors**
   |= Factor |= Impact |

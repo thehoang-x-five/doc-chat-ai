@@ -20,6 +20,8 @@ class Citation:
     document_id: Optional[UUID] = None
     document_title: str = ""
     page: Optional[int] = None
+    page_end: Optional[int] = None
+    provenance: List[Dict[str, Any]] = field(default_factory=list)
     quote: str = ""
 
 @dataclass

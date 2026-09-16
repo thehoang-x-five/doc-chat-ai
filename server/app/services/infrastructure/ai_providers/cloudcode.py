@@ -62,10 +62,14 @@ class CloudCodeProvider(BaseAIProvider):
             return
         
         try:
-            from app.services.infrastructure.ai_providers.cloudcode_provider_service import CloudCodeProviderManager
-            
-            self._manager = CloudCodeProviderManager(self._accounts_dir)
-            count = await self._manager.load_accounts()
+            from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
+
+            # Share the application singleton with the Cloud Code account API so
+            # quota and usage changes are visible immediately across the backend.
+            self._manager = get_cloudcode_manager()
+            count = len(self._manager.list_accounts())
+            if count == 0:
+                count = await self._manager.load_accounts()
             
             if count == 0:
                 logger.warning("No Cloud Code accounts found. Add accounts via /api/v1/cloudcode/accounts")
@@ -127,6 +131,9 @@ class CloudCodeProvider(BaseAIProvider):
                 raise ProviderException(f"Cloud Code error: {error}")
             
             content = response.content or ""
+            from app.services.infrastructure.ai_providers.manager import current_model_used
+
+            current_model_used.set(response.model or model or "cloudcode-auto")
             logger.debug(f"Cloud Code response: {len(content)} chars from {response.model} ({response.account_email})")
             
             return content

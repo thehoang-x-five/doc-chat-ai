@@ -9,8 +9,8 @@ from app.core.config import settings
 # Create Celery app
 celery_app = Celery(
     "rag_platform",
-    broker=settings.redis_url,
-    backend=settings.redis_url,
+    broker=settings.celery_broker_url or settings.redis_url,
+    backend=settings.celery_result_backend_url or settings.celery_broker_url or settings.redis_url,
 )
 
 # Celery configuration
@@ -25,6 +25,11 @@ celery_app.conf.update(
     # Task execution settings
     task_acks_late=True,  # Acknowledge after task completes
     task_reject_on_worker_lost=True,  # Requeue if worker dies
+    # Enrichment can legitimately take tens of minutes for large multimodal
+    # documents. Keep the Redis lease above the one-hour hard task limit so a
+    # still-running task is not delivered a second time.
+    broker_transport_options={"visibility_timeout": 7200},
+    result_backend_transport_options={"visibility_timeout": 7200},
     task_time_limit=3600,  # 1 hour hard limit
     task_soft_time_limit=3300,  # 55 min soft limit
     
@@ -47,7 +52,7 @@ celery_app.conf.update(
         "app.queue.tasks.index.*": {"queue": "index"},
         "app.queue.tasks.enrichment.*": {"queue": "enrichment"},
         "app.queue.tasks.study.*": {"queue": "study"},
-        "app.queue.tasks.memori_tasks.*": {"queue": "default"},
+        "app.queue.tasks.memori_tasks.*": {"queue": "memori"},
     },
     
     # Queue definitions
@@ -57,6 +62,7 @@ celery_app.conf.update(
         Queue("index", routing_key="index"),
         Queue("enrichment", routing_key="enrichment"),
         Queue("study", routing_key="study"),
+        Queue("memori", routing_key="memori"),
     ),
     
     # Default queue

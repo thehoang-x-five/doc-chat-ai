@@ -335,6 +335,33 @@ export function useMemori(workspaceId?: string, entityId?: string) {
     }
   }, [workspaceId, entityId, loadStats]);
 
+  const deleteFacts = useCallback(async (factIds: number[]) => {
+    if (!workspaceId) {
+      setError('Workspace ID is required');
+      return false;
+    }
+
+    const uniqueIds = Array.from(new Set(factIds));
+    if (uniqueIds.length === 0) return false;
+    setLoading(true);
+    setError(null);
+    try {
+      await apiClient.deleteFacts(uniqueIds, workspaceId);
+      const deletedSet = new Set(uniqueIds);
+      setFacts(prev => prev.filter(fact => !deletedSet.has(fact.id)));
+      queryClient.invalidateQueries({ queryKey: ['memory', 'facts', workspaceId, entityId] });
+      queryClient.invalidateQueries({ queryKey: ['memory', 'graph', workspaceId, entityId] });
+      await loadStats();
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to delete facts';
+      setError(message);
+      throw err instanceof Error ? err : new Error(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [workspaceId, entityId, loadStats]);
+
   // Pin/unpin fact (NEW - Memory Intelligence)
   const pinFact = useCallback(async (factId: number, pinned: boolean) => {
     if (!workspaceId) {
@@ -384,6 +411,7 @@ export function useMemori(workspaceId?: string, entityId?: string) {
     updateFactImportance,  // NEW
     pinFact,               // NEW
     deleteFact,
+    deleteFacts,
     loadKnowledgeGraph,
     loadStats,
   };

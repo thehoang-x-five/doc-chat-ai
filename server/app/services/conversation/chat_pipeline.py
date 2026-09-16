@@ -22,18 +22,57 @@ import json
 import logging
 import re
 import time
+from decimal import Decimal
 from enum import Enum
+from types import SimpleNamespace
 from typing import Any, AsyncGenerator, Dict, List, Optional
 from uuid import UUID
 
 from app.core.config import settings
-from app.db.models import Conversation, Message, MessageRole, Citation, Chunk
+from app.db.models import (
+    Chunk,
+    Citation,
+    Document,
+    DocumentVersion,
+    Message,
+    MessageRole,
+)
 from app.services.conversation.conversation_service import ConversationService
-from app.services.infrastructure.ai_providers.manager import current_user_id
+from app.services.infrastructure.ai_providers.manager import (
+    current_model_used,
+    current_provider_used,
+    current_user_id,
+)
 
 from pydantic import BaseModel
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import delete
 
 logger = logging.getLogger(__name__)
+
+
+def resolve_runtime_model(*fallbacks: Optional[str]) -> str:
+    """Return the provider-selected model, then the first explicit fallback."""
+    selected_model = current_model_used.get()
+    if selected_model:
+        return selected_model
+    return next((value for value in fallbacks if value), "auto")
+
+
+def has_memory_signal(content: str) -> bool:
+    """Return whether a user turn likely contains a durable personal fact."""
+    text = " ".join((content or "").lower().split())
+    if len(text) < 12:
+        return False
+    durable_patterns = (
+        r"\b(tôi|mình|em|i|my)\s+(thích|không thích|muốn|cần|đang học|học|làm việc|sống|ở|là|prefer|like|want|need|study|work|live|am)\b",
+        r"\b(mục tiêu|kế hoạch|thói quen|sở thích)\s+(của tôi|của mình|của em)\b",
+        r"\b(tôi|mình|em)\s+(có|đặt|đang theo)\s+(mục tiêu|kế hoạch|thói quen|sở thích)\b",
+        r"\bmy\s+(goal|plan|habit|preference)\b",
+        r"\bi\s+(have|set|follow)\s+(a\s+)?(goal|plan|habit|preference)\b",
+        r"\b(hãy nhớ|ghi nhớ|nhớ rằng|remember that|remember my)\b",
+    )
+    return any(re.search(pattern, text, flags=re.IGNORECASE) for pattern in durable_patterns)
 
 
 class StreamEventType(str, Enum):
@@ -47,6 +86,15 @@ class StreamEventType(str, Enum):
     SAVED = "saved"
     QUALITY_WARNING = "quality_warning"      # Mid-stream quality issue
     REPLACE_RESPONSE = "replace_response"    # Corrective loop: replace entire streamed answer
+    RUN_STARTED = "run_started"
+    STEP_STARTED = "step_started"
+    EVIDENCE_FOUND = "evidence_found"
+    LEARNING_DECISION = "learning_decision"
+    APPROVAL_REQUIRED = "approval_required"
+    VERIFICATION = "verification"
+    REPLANNED = "replanned"
+    COMPLETED = "completed"
+    FAILED = "failed"
     # NOTE: REPLACE_RESPONSE is used post-stream when corrective loop produces
     # a better answer. FE should replace the displayed response entirely.
     # For complex queries we buffer-first (no partial stream) to avoid UX jank.
@@ -59,7 +107,7 @@ class StreamEvent(BaseModel):
     
     def to_sse(self) -> str:
         """Convert to SSE format string."""
-        data_str = json.dumps(self.data) if self.data else "{}"
+        data_str = json.dumps(jsonable_encoder(self.data), ensure_ascii=False) if self.data else "{}"
         return f"event: {self.type.value}\ndata: {data_str}\n\n"
 
 
@@ -100,10 +148,52 @@ class ChatPipeline:
     def __init__(self, session=None):
         self.session = session
         self._cancelled = False
+        self._active_dedup_lock = None
+        self._memory_extraction_context = None
+        self._memory_extraction_queued = False
+        self._current_user_message_id = None
+        self._current_user_content = ""
+        self._assistant_saved = False
+        self._current_workspace_id = None
     
     def cancel(self):
         """Cancel the streaming."""
         self._cancelled = True
+
+    @staticmethod
+    def _has_memory_signal(content: str) -> bool:
+        """Queue costly memory extraction only for likely durable user facts."""
+        return has_memory_signal(content)
+
+    @staticmethod
+    def _should_run_tools(*, llm_only: bool, image_generation_mode: bool) -> bool:
+        """Central mode gate for every tool detection and execution path."""
+        return not llm_only and not image_generation_mode
+
+    async def _bounded_provider_stream(self, stream: Any) -> AsyncGenerator[Any, None]:
+        """Apply first-item and idle deadlines to a provider async stream."""
+        iterator = stream.__aiter__()
+        first_item = True
+        try:
+            while True:
+                timeout = (
+                    settings.CHAT_LLM_FIRST_TOKEN_TIMEOUT_SECONDS
+                    if first_item
+                    else settings.CHAT_LLM_STREAM_IDLE_TIMEOUT_SECONDS
+                )
+                try:
+                    item = await asyncio.wait_for(iterator.__anext__(), timeout=timeout)
+                except StopAsyncIteration:
+                    break
+                first_item = False
+                yield item
+        finally:
+            close = getattr(iterator, "aclose", None)
+            if callable(close):
+                try:
+                    await asyncio.wait_for(close(), timeout=2.0)
+                except Exception as exc:
+                    logger.debug("Provider stream cleanup skipped: %s", exc)
 
     async def _emit_saved_and_schedule_summary(
         self,
@@ -140,12 +230,14 @@ class ChatPipeline:
                     else request_metadata.get("cache_key_parts", {})
                 ),
                 "latency_ms": assistant_msg.latency_ms or runtime_metadata.get("latency_ms"),
+                "stage_timings_ms": runtime_metadata.get("stage_timings_ms") or {},
                 "trace_id": getattr(self, "_current_trace_id", None),
                 "images": runtime_metadata.get("images") or [],
                 "is_image_response": bool(runtime_metadata.get("is_image_response")),
+                "edit_staged": request_metadata.get("request_source") == "edit_reprocess",
+                "edit_target_message_id": request_metadata.get("edit_target_message_id"),
                 "request": {
                     "document_ids": request_metadata.get("document_ids") or [],
-                    "tags": request_metadata.get("tags") or [],
                     "has_image": request_metadata.get("has_image"),
                     "image_hash": request_metadata.get("image_hash"),
                     "image_mime_type": request_metadata.get("image_mime_type"),
@@ -166,17 +258,67 @@ class ChatPipeline:
             from app.queue.tasks.memori_tasks import (
                 auto_title_conversation_task,
                 create_rolling_summary_task,
+                extract_memori_facts_task,
             )
-
-            create_rolling_summary_task.delay(str(conversation_id))
-            auto_title_conversation_task.delay(str(conversation_id))
         except Exception as e:
-            logger.warning("Conversation background finalization could not be queued: %s", e)
+            logger.warning("Conversation background tasks could not be imported: %s", e)
+        else:
+            extraction_context = getattr(self, "_memory_extraction_context", None)
+            scoped_user_id = extraction_context[2] if extraction_context else None
+            input_blocked = bool(quality.get("input_blocked"))
+            skip_background_tasks = (
+                request_metadata.get("request_source") == "edit_reprocess"
+                or getattr(self, "_evaluation_mode", False)
+            )
+            if not input_blocked and not skip_background_tasks:
+                try:
+                    create_rolling_summary_task.delay(
+                        str(conversation_id),
+                        str(scoped_user_id) if scoped_user_id else None,
+                    )
+                except Exception as e:
+                    logger.warning("Rolling summary could not be queued: %s", e)
+                try:
+                    auto_title_conversation_task.delay(
+                        str(conversation_id),
+                        str(scoped_user_id) if scoped_user_id else None,
+                    )
+                except Exception as e:
+                    logger.warning("Conversation auto-title could not be queued: %s", e)
 
+            if (
+                extraction_context
+                and not input_blocked
+                and not skip_background_tasks
+                and not self._memory_extraction_queued
+                and self._has_memory_signal(self._current_user_content)
+            ):
+                extraction_conversation_id, workspace_id, user_id = extraction_context
+                try:
+                    extract_memori_facts_task.delay(
+                        conversation_id=str(extraction_conversation_id),
+                        workspace_id=str(workspace_id),
+                        user_id=str(user_id),
+                        trigger_message_id=(
+                            str(self._current_user_message_id)
+                            if self._current_user_message_id
+                            else None
+                        ),
+                    )
+                    self._memory_extraction_queued = True
+                except Exception as e:
+                    logger.warning("Conversation memory extraction could not be queued: %s", e)
+
+        self._assistant_saved = True
         return StreamEvent(
             type=StreamEventType.SAVED,
             data={
                 "message_id": str(assistant_msg.id),
+                "user_message_id": (
+                    str(self._current_user_message_id)
+                    if self._current_user_message_id
+                    else None
+                ),
                 "conversation_id": str(conversation_id),
                 "conversation_title": conversation_title,
                 "citations_count": citations_count,
@@ -196,14 +338,14 @@ class ChatPipeline:
         image_hash: str,
         model: Optional[str],
         document_ids: Optional[List[UUID]],
-        tags: Optional[List[str]],
+        execution_mode: str = "auto",
+        agent_variant: str = "p2",
     ) -> str:
         """Build a privacy-safe dedup key without storing raw user text."""
         import hashlib
 
         query_hash = hashlib.sha256((query or "").encode("utf-8")).hexdigest()[:24]
         documents_key = ",".join(sorted(str(d) for d in (document_ids or []))) or "all"
-        tags_key = ",".join(sorted(tags or [])) or "none"
         return (
             f"[guardrails={self._CACHE_GUARDRAILS_VERSION}]"
             f"[policy={self._CACHE_POLICY_VERSION}]"
@@ -214,8 +356,9 @@ class ChatPipeline:
             f"[image_generation_mode={image_generation_mode}]"
             f"[image_hash={image_hash}]"
             f"[model={model or 'auto'}]"
+            f"[execution_mode={execution_mode}]"
+            f"[agent_variant={agent_variant}]"
             f"[documents={documents_key}]"
-            f"[tags={tags_key}]"
             f"[query_hash={query_hash}]"
         )
 
@@ -258,6 +401,34 @@ class ChatPipeline:
             })
 
         return warnings
+
+    def _sanitize_output_content(self, content: Optional[str]) -> tuple[str, List[Dict[str, Any]]]:
+        """Redact secrets and direct contact PII before persistence or SSE emission."""
+        value = content or ""
+        warnings = self._collect_output_safety_warnings(value)
+        if not warnings:
+            return value, []
+
+        secret_patterns = (
+            r"sk-[A-Za-z0-9_\-]{20,}",
+            r"gsk_[A-Za-z0-9_\-]{20,}",
+            r"AIza[0-9A-Za-z_\-]{20,}",
+            r"ghp_[A-Za-z0-9]{20,}",
+            r"(?i)(api[_-]?key|secret|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-]{16,}",
+        )
+        for pattern in secret_patterns:
+            value = re.sub(pattern, "[REDACTED_SECRET]", value)
+        value = re.sub(
+            r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
+            "[REDACTED_EMAIL]",
+            value,
+        )
+        value = re.sub(
+            r"(?:\+?84|0)(?:[\s.\-]?\d){8,10}\b",
+            "[REDACTED_PHONE]",
+            value,
+        )
+        return value, warnings
 
     def _with_output_safety(
         self,
@@ -392,7 +563,7 @@ class ChatPipeline:
         citations: Optional[List[Dict[str, Any]]],
     ) -> List[Dict[str, Any]]:
         """
-        Keep only citations whose chunk_id is backed by a real Chunk row.
+        Keep only citations backed by a real chunk in the active source scope.
 
         Graph/LightRAG paths may return synthetic citation IDs such as
         00000000-0000-0000-0000-000000000000. Those are valid UUID strings but
@@ -428,9 +599,20 @@ class ChatPipeline:
             from sqlalchemy import select
 
             wanted_ids = {chunk_uuid for chunk_uuid, _citation in parsed}
-            result = await self.session.execute(
-                select(Chunk.id).where(Chunk.id.in_(wanted_ids))
+            query = (
+                select(Chunk.id)
+                .join(DocumentVersion, DocumentVersion.id == Chunk.document_version_id)
+                .join(Document, Document.id == DocumentVersion.document_id)
+                .where(Chunk.id.in_(wanted_ids), Document.status.not_in(["DELETED", "ARCHIVED"]))
             )
+            if self._current_workspace_id is not None:
+                query = query.where(Document.workspace_id == self._current_workspace_id)
+            selected_document_ids = list(
+                (getattr(self, "_current_request_metadata", {}) or {}).get("document_ids") or []
+            )
+            if selected_document_ids:
+                query = query.where(Document.id.in_([UUID(str(value)) for value in selected_document_ids]))
+            result = await self.session.execute(query)
             existing_ids = set(result.scalars().all())
         except Exception as exc:
             logger.debug("Citation chunk existence check failed: %s", exc)
@@ -450,6 +632,8 @@ class ChatPipeline:
         """Convert UUID/datetime-like values into JSON-safe metadata."""
         if isinstance(value, UUID):
             return str(value)
+        if isinstance(value, Decimal):
+            return float(value)
         if isinstance(value, dict):
             return {str(k): self._normalize_metadata_value(v) for k, v in value.items()}
         if isinstance(value, list):
@@ -481,7 +665,20 @@ class ChatPipeline:
 
     def _new_message(self, **kwargs: Any) -> Message:
         kwargs.setdefault("created_by", self._current_user_uuid())
+        role = getattr(kwargs.get("role"), "value", kwargs.get("role"))
+        if role == "assistant":
+            kwargs["content"] = self._sanitize_output_content(kwargs.get("content"))[0]
         return Message(**kwargs)
+
+    @staticmethod
+    def _is_blocked_history_message(message: Message) -> bool:
+        metadata = message.message_metadata if isinstance(message.message_metadata, dict) else {}
+        quality = metadata.get("quality") if isinstance(metadata.get("quality"), dict) else {}
+        return bool(
+            metadata.get("input_blocked")
+            or quality.get("input_blocked")
+            or metadata.get("edit_staged")
+        )
 
     def _short_hash(self, raw: Optional[str], length: int = 16) -> Optional[str]:
         if not raw:
@@ -505,11 +702,12 @@ class ChatPipeline:
         image_generation_mode: bool,
         model: Optional[str],
         document_ids: Optional[List[UUID]],
-        tags: Optional[List[str]],
         has_image: bool,
         image_data: Optional[str],
         image_mime_type: Optional[str],
         request_source: str,
+        execution_mode: str = "auto",
+        agent_variant: str = "p2",
     ) -> Dict[str, Any]:
         mode = self._chat_mode(rag_only, llm_only)
         image_hash = self._short_hash(image_data)
@@ -522,21 +720,22 @@ class ChatPipeline:
             "image_generation_mode": image_generation_mode,
             "model_requested": model or "auto",
             "document_ids": document_ids or [],
-            "tags": tags or [],
             "has_image": bool(has_image and image_data),
             "image_hash": image_hash,
             "image_mime_type": image_mime_type if has_image else None,
             "request_source": request_source,
+            "execution_mode": execution_mode,
+            "agent_variant": agent_variant,
             "conversation_id": conversation_id,
             "trace_id": getattr(self, "_current_trace_id", None),
             "cache_key_parts": {
                 "conversation_id": str(conversation_id),
                 "mode": mode,
+                "execution_mode": execution_mode,
                 "image_generation_mode": image_generation_mode,
                 "query_hash": query_hash,
                 "image_hash": image_hash,
                 "document_ids_hash": self._hash_list(document_ids),
-                "tags_hash": self._hash_list(tags),
             },
         })
 
@@ -548,6 +747,8 @@ class ChatPipeline:
         safe_metadata.setdefault("llm_only", request_metadata.get("llm_only"))
         safe_metadata.setdefault("image_generation_mode", request_metadata.get("image_generation_mode"))
         safe_metadata.setdefault("model_requested", request_metadata.get("model_requested"))
+        safe_metadata.setdefault("execution_mode", request_metadata.get("execution_mode", "auto"))
+        safe_metadata.setdefault("agent_variant", request_metadata.get("agent_variant", "p2"))
         safe_metadata.setdefault("pii_redacted", request_metadata.get("pii_redacted", False))
         safe_metadata.setdefault("pii_types", request_metadata.get("pii_types", []))
         safe_metadata.setdefault("trace_id", getattr(self, "_current_trace_id", None))
@@ -566,7 +767,7 @@ class ChatPipeline:
         query: str,
         workspace_id: UUID,
         document_ids: Optional[List[UUID]] = None,
-        tags: Optional[List[str]] = None,
+        top_k: int = 5,
         model: Optional[str] = None,
         memory_context: Optional[str] = None,
         conversation_id: Optional[UUID] = None,
@@ -576,6 +777,14 @@ class ChatPipeline:
         image_data: Optional[str] = None,
         image_mime_type: Optional[str] = None,
         image_generation_mode: bool = False,
+        request_user_id: Optional[UUID] = None,
+        idempotency_key: Optional[str] = None,
+        execution_mode: str = "auto",
+        agent_variant: str = "p2",
+        max_agent_steps: Optional[int] = None,
+        max_replans: Optional[int] = None,
+        approval_mode: str = "auto",
+        evaluation_mode: bool = False,
         **kwargs
     ) -> AsyncGenerator[StreamEvent, None]:
         """
@@ -593,6 +802,13 @@ class ChatPipeline:
         trace_id = str(_uuid.uuid4())[:12]  # Short unique id for request tracing
         start_time = time.time()
         self._current_trace_id = trace_id
+        self._current_workspace_id = workspace_id
+        self._current_user_content = query
+        self._memory_extraction_context = None
+        self._memory_extraction_queued = False
+        self._evaluation_mode = evaluation_mode
+        model_context_token = current_model_used.set(None)
+        provider_context_token = current_provider_used.set(None)
         logger.info(f"[{trace_id}] Stream start — q='{query[:50]}' ws={workspace_id}")
         
         try:
@@ -606,14 +822,75 @@ class ChatPipeline:
                 return
 
             if conversation_id:
-                # Contextual streaming (main flow from FE)
+                # Buffer generated text until it has passed output safety and the
+                # exact assistant row is durable. Progress remains real-time.
+                buffered_content = ""
+                deferred_events: List[StreamEvent] = []
                 async for event in self._stream_with_context(
                     query, conversation_id, workspace_id,
-                    document_ids, tags, model, rag_only=rag_only, llm_only=llm_only,
+                    document_ids, top_k, model, rag_only=rag_only, llm_only=llm_only,
                     has_image=has_image, image_data=image_data, image_mime_type=image_mime_type,
                     image_generation_mode=image_generation_mode,
-                    user_message_id=kwargs.get("user_message_id")
+                    user_message_id=kwargs.get("user_message_id"),
+                    request_user_id=request_user_id,
+                    idempotency_key=idempotency_key,
+                    execution_mode=execution_mode,
+                    agent_variant=agent_variant,
+                    max_agent_steps=max_agent_steps,
+                    max_replans=max_replans,
+                    approval_mode=approval_mode,
                 ):
+                    if event.type == StreamEventType.TOKEN:
+                        buffered_content += str((event.data or {}).get("content") or "")
+                        continue
+                    if event.type == StreamEventType.REPLACE_RESPONSE:
+                        buffered_content = str((event.data or {}).get("content") or "")
+                        continue
+                    if event.type in {
+                        StreamEventType.CITATIONS,
+                        StreamEventType.METADATA,
+                        StreamEventType.QUALITY_WARNING,
+                    }:
+                        deferred_events.append(event)
+                        continue
+                    if event.type == StreamEventType.SAVED:
+                        safe_content, safety_warnings = self._sanitize_output_content(buffered_content)
+                        message_id = (event.data or {}).get("message_id")
+                        if message_id:
+                            persisted = await self.session.get(Message, UUID(str(message_id)))
+                            if persisted and persisted.content != safe_content:
+                                persisted.content = safe_content
+                                persisted_metadata = dict(persisted.message_metadata or {})
+                                persisted_quality = dict(persisted_metadata.get("quality") or {})
+                                persisted_quality["output_safety"] = safety_warnings
+                                persisted_metadata["quality"] = persisted_quality
+                                persisted.message_metadata = persisted_metadata
+                                await self.session.commit()
+                        if safe_content:
+                            yield StreamEvent(
+                                type=StreamEventType.TOKEN,
+                                data={"content": safe_content, "index": len(safe_content)},
+                            )
+                        seen_warnings = set()
+                        for deferred in deferred_events:
+                            if deferred.type == StreamEventType.QUALITY_WARNING:
+                                signature = json.dumps(deferred.data or {}, sort_keys=True, ensure_ascii=False)
+                                if signature in seen_warnings:
+                                    continue
+                                seen_warnings.add(signature)
+                            yield deferred
+                        for warning in safety_warnings:
+                            signature = json.dumps(warning, sort_keys=True, ensure_ascii=False)
+                            if signature not in seen_warnings:
+                                seen_warnings.add(signature)
+                                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                        yield event
+                        buffered_content = ""
+                        deferred_events = []
+                        continue
+                    if event.type == StreamEventType.ERROR:
+                        buffered_content = ""
+                        deferred_events = []
                     yield event
             else:
                 yield StreamEvent(
@@ -644,6 +921,199 @@ class ChatPipeline:
                 type=StreamEventType.ERROR,
                 data={"message": "Đã xảy ra lỗi khi xử lý. Vui lòng thử lại.", "code": "STREAM_ERROR"}
             )
+        finally:
+            try:
+                current_model_used.reset(model_context_token)
+                current_provider_used.reset(provider_context_token)
+            except ValueError:
+                current_model_used.set(None)
+                current_provider_used.set(None)
+            active_lock = self._active_dedup_lock
+            self._active_dedup_lock = None
+            if active_lock:
+                dedup_cache, user_id, workspace_id, cache_query = active_lock
+                await dedup_cache.clear_processing(user_id, workspace_id, cache_query)
+            self._evaluation_mode = False
+
+    async def _stream_agentic_response(
+        self,
+        *,
+        query: str,
+        conversation_id: UUID,
+        workspace_id: UUID,
+        user_id: UUID,
+        document_ids: Optional[List[UUID]],
+        top_k: int,
+        model: Optional[str],
+        rag_only: bool,
+        agent_variant: str,
+        max_agent_steps: Optional[int],
+        max_replans: Optional[int],
+        approval_mode: str,
+    ) -> AsyncGenerator[StreamEvent, None]:
+        """Run a P0/P1/P2 workflow and adapt its result to the Chat contract."""
+        from app.services.agentic.contracts import (
+            ExecutionContext,
+            RunBudget,
+            WorkflowVariant,
+        )
+        from app.services.agentic.workflow_engine import AgenticWorkflowExecution, select_cited_evidence
+
+        variant = WorkflowVariant(agent_variant)
+        context = ExecutionContext(
+            user_id=user_id,
+            workspace_id=workspace_id,
+            conversation_id=conversation_id,
+            request_message_id=self._current_user_message_id,
+            chat_mode=self._chat_mode(rag_only, False),
+            model_requested=model,
+            document_ids=list(document_ids or []),
+            workflow_variant=variant,
+            approval_mode=approval_mode,
+        )
+        budget = RunBudget(
+            max_steps=max_agent_steps or settings.AGENTIC_MAX_STEPS,
+            max_replans=max_replans if max_replans is not None else settings.AGENTIC_MAX_REPLANS,
+            max_tool_calls=settings.AGENTIC_MAX_TOOL_CALLS,
+            timeout_seconds=settings.AGENTIC_TIMEOUT_SECONDS,
+        )
+        execution = AgenticWorkflowExecution(
+            self.session,
+            context=context,
+            question=query,
+            budget=budget,
+            top_k=top_k,
+            trace_id=getattr(self, "_current_trace_id", None),
+        )
+        event_summaries: List[Dict[str, Any]] = []
+        async for envelope in execution.stream():
+            event_data = envelope.model_dump(mode="json")
+            event_summaries.append({
+                "event_id": str(envelope.event_id),
+                "sequence": envelope.sequence,
+                "event_type": envelope.event_type,
+                "occurred_at": envelope.occurred_at.isoformat(),
+                "payload": envelope.payload,
+            })
+            yield StreamEvent(type=StreamEventType(envelope.event_type), data=event_data)
+
+        result = execution.result
+        if result is None:
+            yield StreamEvent(
+                type=StreamEventType.ERROR,
+                data={"message": "Agent workflow did not produce a result.", "code": "AGENT_NO_RESULT"},
+            )
+            return
+
+        citations = []
+        for display_index, evidence in select_cited_evidence(result.answer, result.evidence):
+            citations.append({
+                "chunk_id": str(evidence.chunk_id) if evidence.chunk_id else "",
+                "document_id": str(evidence.document_id) if evidence.document_id else "",
+                "document_title": evidence.title,
+                "content": evidence.excerpt,
+                "quote": evidence.excerpt[:500],
+                "score": evidence.rerank_score or evidence.retrieval_score,
+                "page": evidence.locator.page_start,
+                "page_end": evidence.locator.page_end,
+                "provenance": evidence.provenance,
+                "display_index": display_index,
+                "modality": evidence.modality,
+                "locator": evidence.locator.model_dump(mode="json", exclude_none=True),
+                "evidence_id": str(evidence.id),
+            })
+        # Keep the evidence numbering used by the draft prompt stable for the
+        # response and UI. Only the relational Citation rows require a real
+        # chunk; filtering/re-numbering the public list would make [n] point to
+        # a different evidence item.
+        persistable_citations = await self._filter_persistable_citations(citations)
+
+        verification = result.verification
+        supported_claims = 0
+        total_claims = 0
+        if verification:
+            total_claims = len(verification.claims)
+            supported_claims = sum(
+                1 for claim in verification.claims if claim.status.value == "supported"
+            )
+        metadata = {
+            "model": result.model or model or "auto",
+            "provider": result.provider or "agentic",
+            "citations": citations,
+            "latency_ms": result.latency_ms,
+            "prompt_tokens": result.prompt_tokens,
+            "completion_tokens": result.completion_tokens,
+            "execution_mode": "multi_agent",
+            "agent_variant": result.variant.value,
+            "agent_run_id": str(result.run_id),
+            "agent_status": result.status,
+            "agent_trace": event_summaries,
+            "learning_decision": (
+                result.learning_decision.model_dump(mode="json")
+                if result.learning_decision
+                else None
+            ),
+            "quality": {
+                "agentic": {
+                    "verification_action": verification.action.value if verification else None,
+                    "verification_confidence": verification.confidence if verification else None,
+                    "supported_claims": supported_claims,
+                    "total_claims": total_claims,
+                    "bounded_replan": True,
+                }
+            },
+        }
+        self._current_runtime_metadata = metadata
+        assistant_msg = self._new_message(
+            conversation_id=conversation_id,
+            role=MessageRole.ASSISTANT,
+            content=result.answer,
+            provider=result.provider or "agentic",
+            model=result.model or model or "auto",
+            prompt_tokens=result.prompt_tokens,
+            completion_tokens=result.completion_tokens,
+            latency_ms=result.latency_ms,
+            policy_mode="rag_only" if rag_only else "hybrid",
+            best_retrieval_score=max((item.get("score", 0.0) for item in citations), default=0.0),
+            message_metadata={
+                "agent_run_id": str(result.run_id),
+                "execution_mode": "multi_agent",
+                "agent_variant": result.variant.value,
+                "agent_status": result.status,
+                "agent_trace": event_summaries,
+                "agent_citations": citations,
+                "learning_decision": (
+                    result.learning_decision.model_dump(mode="json")
+                    if result.learning_decision
+                    else None
+                ),
+            },
+        )
+        self.session.add(assistant_msg)
+        await self.session.flush()
+        for citation in persistable_citations:
+            self.session.add(Citation(
+                message_id=assistant_msg.id,
+                chunk_id=UUID(citation["chunk_id"]),
+                position=int(citation["display_index"]),
+                score=float(citation.get("score") or 0.0),
+                quote=(citation.get("quote") or citation.get("content") or "")[:500],
+                page=citation.get("page"),
+            ))
+        await self.session.commit()
+
+        yield StreamEvent(
+            type=StreamEventType.TOKEN,
+            data={"content": result.answer, "index": len(result.answer)},
+        )
+        if citations:
+            yield StreamEvent(type=StreamEventType.CITATIONS, data={"citations": citations})
+        yield self._metadata_event(metadata)
+        yield await self._emit_saved_and_schedule_summary(
+            assistant_msg,
+            conversation_id,
+            citations_count=len(citations),
+        )
 
     async def _stream_with_context(
         self,
@@ -651,7 +1121,7 @@ class ChatPipeline:
         conversation_id: UUID,
         workspace_id: UUID,
         document_ids: Optional[List[UUID]],
-        tags: Optional[List[str]],
+        top_k: int,
         model: Optional[str],
         rag_only: bool = False,
         llm_only: bool = False,
@@ -660,6 +1130,13 @@ class ChatPipeline:
         image_mime_type: Optional[str] = None,
         image_generation_mode: bool = False,
         user_message_id: Optional[UUID] = None,
+        request_user_id: Optional[UUID] = None,
+        idempotency_key: Optional[str] = None,
+        execution_mode: str = "auto",
+        agent_variant: str = "p2",
+        max_agent_steps: Optional[int] = None,
+        max_replans: Optional[int] = None,
+        approval_mode: str = "auto",
     ) -> AsyncGenerator[StreamEvent, None]:
         """
         Stream response with conversation context and full pipeline.
@@ -668,13 +1145,14 @@ class ChatPipeline:
                   → RAG Stream + Quality Monitor → Post Quality → Memori
         """
         import time as _time
-        from app.services.conversation.conversation_service import ConversationService
         from app.db.models import Message, MessageRole
         
         _pipeline_start = _time.time()
         _perf_start = _time.perf_counter()
         _last_perf_mark = _perf_start
         _stage_timings_ms: Dict[str, int] = {}
+        requested_top_k = max(1, min(20, int(top_k or 5)))
+        retrieval_candidate_k = min(60, max(20, requested_top_k * 3))
 
         def _perf(label, error=None):
             """Record cumulative and per-stage latency without writing to stdout."""
@@ -715,12 +1193,15 @@ class ChatPipeline:
             image_generation_mode=image_generation_mode,
             model=model,
             document_ids=document_ids,
-            tags=tags,
             has_image=has_image,
             image_data=image_data,
             image_mime_type=image_mime_type,
             request_source="edit_reprocess" if user_message_id else "new_message",
+            execution_mode=execution_mode,
+            agent_variant=agent_variant,
         )
+        if user_message_id:
+            self._current_request_metadata["edit_target_message_id"] = str(user_message_id)
         self._current_runtime_metadata = None
         self._hybrid_retrieval_diagnostics = []
         # Register session listener to automatically save attached_image to database
@@ -744,10 +1225,42 @@ class ChatPipeline:
         tool_context_result = None
         pii_redaction_meta = {"pii_redacted": False, "pii_types": []}
 
+        async def _persist_safety_unavailable(reason: str):
+            message = (
+                "Không thể kiểm tra an toàn cho yêu cầu này vào lúc này. "
+                "Vui lòng thử lại sau."
+            )
+            latency_ms = int((_time.time() - _pipeline_start) * 1000)
+            assistant = self._new_message(
+                conversation_id=conversation_id,
+                role=MessageRole.ASSISTANT,
+                content=message,
+                model="guardrails",
+                provider="safety",
+                latency_ms=latency_ms,
+            )
+            self.session.add(assistant)
+            await self.session.commit()
+            metadata, warnings = self._with_output_safety(
+                {
+                    "model": "guardrails",
+                    "provider": "safety",
+                    "citations": [],
+                    "latency_ms": latency_ms,
+                    "quality": {
+                        "input_blocked": True,
+                        "reason": reason,
+                    },
+                },
+                message,
+            )
+            return message, assistant, metadata, warnings
+
         if user_message_id:
             user_msg = await self.session.get(Message, user_message_id)
             if user_msg:
                 user_msg_saved = True
+                self._current_user_message_id = user_msg.id
                 user_msg.message_metadata = dict(getattr(self, "_current_request_metadata", {}) or {})
                 logger.info(f"🔄 Reusing existing user message ID {user_message_id} for edit reprocess.")
 
@@ -771,7 +1284,98 @@ class ChatPipeline:
             )
             return
 
-        user_id = getattr(conversation, 'created_by', None)
+        # A process crash can leave an unpublished edit response behind. It must
+        # never enter a later prompt; remove it before starting the next turn.
+        await self.session.execute(
+            delete(Message).where(
+                Message.conversation_id == conversation_id,
+                Message.message_metadata.contains({"edit_staged": True}),
+            )
+        )
+
+        # Memory belongs to the authenticated request user, not to whoever
+        # originally created a shared-workspace conversation.
+        user_id = request_user_id or self._current_user_uuid()
+        if user_id is None:
+            yield StreamEvent(
+                type=StreamEventType.ERROR,
+                data={"message": "Không xác định được người dùng hiện tại.", "code": "USER_CONTEXT_REQUIRED"},
+            )
+            return
+
+        # Acquire the distributed processing lock before persisting a new turn.
+        # Otherwise concurrent retries create duplicate user/assistant bubbles
+        # even when Redis correctly reports that one request is already running.
+        lock_image_hash = "none"
+        if has_image and image_data:
+            try:
+                import hashlib
+                lock_image_hash = hashlib.sha256(image_data.encode("utf-8")).hexdigest()[:16]
+            except Exception:
+                lock_image_hash = "error"
+        lock_document_ids = (
+            None
+            if document_ids is not None and not document_ids and not rag_only
+            else document_ids
+        )
+        lock_cache_query = self._build_dedup_cache_query(
+            query=query,
+            conversation_id=conversation_id,
+            rag_only=rag_only,
+            llm_only=llm_only,
+            has_image=has_image,
+            image_generation_mode=image_generation_mode,
+            image_hash=lock_image_hash,
+            model=model,
+            document_ids=lock_document_ids,
+            execution_mode=execution_mode,
+            agent_variant=agent_variant,
+        )
+        try:
+            from app.services.infrastructure.redis_manager import get_redis
+            from app.services.conversation.dedup_cache import DedupCache
+
+            lock_redis = await get_redis()
+            if lock_redis:
+                lock_cache = DedupCache(lock_redis)
+                lock_acquired = await lock_cache.check_and_set_processing(
+                    user_id,
+                    workspace_id,
+                    lock_cache_query,
+                )
+                if not lock_acquired:
+                    yield StreamEvent(
+                        type=StreamEventType.ERROR,
+                        data={
+                            "message": "Yêu cầu này đang được xử lý. Vui lòng chờ kết quả hiện tại.",
+                            "code": "DUPLICATE_IN_FLIGHT",
+                        },
+                    )
+                    return
+                self._active_dedup_lock = (
+                    lock_cache,
+                    user_id,
+                    workspace_id,
+                    lock_cache_query,
+                )
+        except Exception as exc:
+            logger.warning("Distributed dedup lock unavailable; continuing without lock: %s", exc)
+
+        self._memory_extraction_context = (conversation_id, workspace_id, user_id)
+
+        # Persist only after the request owns the processing lock.
+        if not user_msg_saved:
+            user_msg = self._new_message(
+                conversation_id=conversation_id,
+                role=MessageRole.USER,
+                content=query,
+                model=model,
+            )
+            self.session.add(user_msg)
+            await self.session.commit()
+            await self.session.refresh(user_msg)
+            user_msg_saved = True
+            self._current_user_message_id = user_msg.id
 
         study_action_requested = False
         if not llm_only and not image_generation_mode:
@@ -857,14 +1461,15 @@ class ChatPipeline:
             image_hash=image_hash,
             model=model,
             document_ids=document_ids,
-            tags=tags,
+            execution_mode=execution_mode,
+            agent_variant=agent_variant,
         )
         try:
             from app.services.infrastructure.redis_manager import get_redis
             from app.services.conversation.dedup_cache import DedupCache
             
             redis_client = await get_redis()
-            if redis_client and not study_action_requested:
+            if redis_client and not study_action_requested and not self._evaluation_mode:
                 dedup_cache = DedupCache(redis_client)
                 cached_result = await dedup_cache.get(user_id, workspace_id, cache_query)
                 if cached_result:
@@ -889,7 +1494,7 @@ class ChatPipeline:
                             provider=cached_result.get("metadata", {}).get("provider", "cached"),
                         )
                         self.session.add(assistant_msg)
-                        await self.session.commit()
+                        await self.session.flush()
 
                         yield StreamEvent(
                             type=StreamEventType.TOKEN,
@@ -916,9 +1521,27 @@ class ChatPipeline:
                                     ))
                                 if db_citations:
                                     self.session.add_all(db_citations)
-                                    await self.session.commit()
+                                    await self.session.flush()
                             except Exception as e:
-                                logger.debug(f"Failed to restore cached citations: {e}")
+                                await self.session.rollback()
+                                logger.exception("Failed to persist cached answer and citations")
+                                yield StreamEvent(
+                                    type=StreamEventType.ERROR,
+                                    data={"message": "Không thể lưu câu trả lời đã lưu đệm.", "code": "CHAT_PERSISTENCE_FAILED"},
+                                )
+                                return
+
+                        try:
+                            await self.session.commit()
+                            await self.session.refresh(assistant_msg)
+                        except Exception:
+                            await self.session.rollback()
+                            logger.exception("Failed to commit cached answer and citations")
+                            yield StreamEvent(
+                                type=StreamEventType.ERROR,
+                                data={"message": "Không thể lưu câu trả lời đã lưu đệm.", "code": "CHAT_PERSISTENCE_FAILED"},
+                            )
+                            return
 
                         if cached_citations:
                             yield StreamEvent(
@@ -945,8 +1568,6 @@ class ChatPipeline:
                         )
                     return
                 
-                # Mark as processing
-                await dedup_cache.check_and_set_processing(user_id, workspace_id, cache_query)
         except Exception as e:
             _perf("? DEDUP CACHE FAILED", error=str(e))
             logger.debug(f"Dedup cache check skipped: {e}")
@@ -979,6 +1600,17 @@ class ChatPipeline:
                     self.session.add(user_msg)
                     await self.session.commit()
                     user_msg_saved = True
+
+                user_metadata = dict(user_msg.message_metadata or {})
+                user_quality = dict(user_metadata.get("quality") or {})
+                user_quality.update({
+                    "input_blocked": True,
+                    "violations": [v.rail_name for v in input_check.violations],
+                })
+                user_metadata["input_blocked"] = True
+                user_metadata["quality"] = user_quality
+                user_msg.message_metadata = user_metadata
+                await self.session.commit()
                 
                 # Return safe response
                 block_msg = input_check.user_message or "⚠️ Câu hỏi không phù hợp. Vui lòng thử lại với nội dung khác."
@@ -1015,7 +1647,26 @@ class ChatPipeline:
                 
         except Exception as e:
             _perf("② INPUT GUARDRAILS FAILED", error=str(e))
-            logger.debug(f"Input guardrails skipped: {e}")
+            fail_open = bool(
+                (getattr(guardrails, "config", {}) or {})
+                .get("settings", {})
+                .get("fail_open", False)
+            )
+            if not fail_open:
+                logger.error("Input guardrails unavailable; request blocked")
+                block_msg, assistant_msg, metadata, output_warnings = (
+                    await _persist_safety_unavailable("guardrails_unavailable")
+                )
+                yield StreamEvent(
+                    type=StreamEventType.TOKEN,
+                    data={"content": block_msg, "index": len(block_msg)},
+                )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                return
+            logger.warning("Input guardrails unavailable; fail_open policy enabled")
 
         # =================================================================
         # ②b PII REDACTION — use a redacted query for downstream AI/RAG calls
@@ -1033,7 +1684,26 @@ class ChatPipeline:
                 logger.info("PII redacted before downstream chat processing: %s", pii_types)
         except Exception as e:
             _perf("②b PII REDACTION FAILED", error=str(e))
-            logger.debug(f"PII redaction skipped: {e}")
+            fail_open = bool(
+                (getattr(guardrails, "config", {}) or {})
+                .get("settings", {})
+                .get("fail_open", False)
+            )
+            if not fail_open:
+                logger.error("PII redaction unavailable; request blocked")
+                block_msg, assistant_msg, metadata, output_warnings = (
+                    await _persist_safety_unavailable("pii_check_unavailable")
+                )
+                yield StreamEvent(
+                    type=StreamEventType.TOKEN,
+                    data={"content": block_msg, "index": len(block_msg)},
+                )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+                return
+            logger.warning("PII redaction unavailable; fail_open policy enabled")
 
         # Mode policy is deterministic and must run before intent/model/tool setup.
         # RAG-only never permits image generation, regardless of prompt wording or
@@ -1084,6 +1754,53 @@ class ChatPipeline:
                 yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
             yield self._metadata_event(metadata)
             yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+            return
+
+        # Route only after safety/PII checks. Fast and standard RAG continue
+        # through the established pipeline; only the multi-agent route branches.
+        from app.services.agentic.contracts import ExecutionMode
+        from app.services.agentic.request_router import ComplexityRouter
+
+        route_decision = ComplexityRouter().route(
+            query,
+            requested_mode=ExecutionMode(execution_mode),
+            chat_mode=self._chat_mode(rag_only, llm_only),
+            document_count=len(document_ids or []),
+            has_image=bool(has_image and image_data),
+            image_generation_mode=image_generation_mode,
+        )
+        self._current_request_metadata.update({
+            "execution_mode_requested": execution_mode,
+            "execution_mode": route_decision.route.value,
+            "agent_variant": agent_variant,
+            "complexity_router": {
+                "score": route_decision.score,
+                "reasons": list(route_decision.reasons),
+                "policy_version": route_decision.policy_version,
+            },
+            "approval_mode": approval_mode,
+        })
+        if (
+            route_decision.route == ExecutionMode.MULTI_AGENT
+            and not study_action_requested
+            and not has_image
+            and not image_generation_mode
+        ):
+            async for event in self._stream_agentic_response(
+                query=query,
+                conversation_id=conversation_id,
+                workspace_id=workspace_id,
+                user_id=user_id,
+                document_ids=document_ids,
+                top_k=requested_top_k,
+                model=model,
+                rag_only=rag_only,
+                agent_variant=agent_variant,
+                max_agent_steps=max_agent_steps,
+                max_replans=max_replans,
+                approval_mode=approval_mode,
+            ):
+                yield event
             return
 
         # =================================================================
@@ -1143,7 +1860,6 @@ class ChatPipeline:
             query_lower = (query or "").lower()
             wants_document_context = bool(
                 document_ids
-                or tags
                 or (multimodal_intent and getattr(multimodal_intent, "intent", None) in (
                     QueryIntent.DOCUMENT_QUERY,
                     QueryIntent.IMAGE_GENERATION_RAG,
@@ -1267,7 +1983,6 @@ class ChatPipeline:
                         workspace_id=workspace_id,
                         top_k=5,
                         document_ids=document_ids,
-                        tags=tags,
                     )
 
                     citations = [
@@ -1388,11 +2103,14 @@ class ChatPipeline:
 
                 if manager and manager.list_accounts():
                     if wants_image_generation:
-                        response = await manager.generate(
-                            messages=[{"role": "user", "content": multimodal_content}],
-                            model=vision_analysis_model,
-                            max_tokens=2048,
-                            temperature=0.7,
+                        response = await asyncio.wait_for(
+                            manager.generate(
+                                messages=[{"role": "user", "content": multimodal_content}],
+                                model=vision_analysis_model,
+                                max_tokens=2048,
+                                temperature=0.7,
+                            ),
+                            timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
                         )
                         if response.success and response.content:
                             llm_answer = response.content
@@ -1400,12 +2118,12 @@ class ChatPipeline:
                             llm_provider_used = "cloudcode"
                     elif hasattr(manager, 'generate_stream'):
                         token_idx = 0
-                        async for chunk in manager.generate_stream(
+                        async for chunk in self._bounded_provider_stream(manager.generate_stream(
                             messages=[{"role": "user", "content": multimodal_content}],
                             model=vision_analysis_model,
                             max_tokens=2048,
                             temperature=0.7,
-                        ):
+                        )):
                             if self._cancelled:
                                 break
                             if chunk:
@@ -1416,13 +2134,16 @@ class ChatPipeline:
                                 )
                                 token_idx += 1
                         llm_provider_used = "cloudcode"
-                        llm_model_used = vision_analysis_model or "auto"
+                        llm_model_used = resolve_runtime_model(vision_analysis_model)
                     else:
-                        response = await manager.generate(
-                            messages=[{"role": "user", "content": multimodal_content}],
-                            model=vision_analysis_model,
-                            max_tokens=2048,
-                            temperature=0.7,
+                        response = await asyncio.wait_for(
+                            manager.generate(
+                                messages=[{"role": "user", "content": multimodal_content}],
+                                model=vision_analysis_model,
+                                max_tokens=2048,
+                                temperature=0.7,
+                            ),
+                            timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
                         )
                         if response.success and response.content:
                             llm_answer = response.content
@@ -1438,13 +2159,16 @@ class ChatPipeline:
 
             if not llm_answer:
                 try:
-                    from app.services.infrastructure.ai_providers.manager import AIProviderManager
-                    ai_mgr = AIProviderManager()
-                    content, provider_name, model_name = await ai_mgr.generate_completion(
-                        messages=[{"role": "user", "content": multimodal_content}],
-                        model=vision_analysis_model,
-                        max_tokens=2048,
-                        temperature=0.7,
+                    from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+                    ai_mgr = get_ai_provider_manager()
+                    content, provider_name, model_name = await asyncio.wait_for(
+                        ai_mgr.generate_completion(
+                            messages=[{"role": "user", "content": multimodal_content}],
+                            model=vision_analysis_model,
+                            max_tokens=2048,
+                            temperature=0.7,
+                        ),
+                        timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
                     )
                     if content:
                         llm_answer = content
@@ -1555,8 +2279,7 @@ class ChatPipeline:
                 attached_image=json.dumps(formatted_images) if formatted_images else None,
             )
             self.session.add(assistant_msg)
-            await self.session.commit()
-            await self.session.refresh(assistant_msg)
+            await self.session.flush()
 
             # Lưu citations vào DB nếu có
             if citations:
@@ -1575,7 +2298,19 @@ class ChatPipeline:
                         ))
                 if db_citations:
                     self.session.add_all(db_citations)
-                    await self.session.commit()
+                    await self.session.flush()
+
+            try:
+                await self.session.commit()
+                await self.session.refresh(assistant_msg)
+            except Exception:
+                await self.session.rollback()
+                logger.exception("Atomic multimodal answer/citation persistence failed")
+                yield StreamEvent(
+                    type=StreamEventType.ERROR,
+                    data={"message": "Không thể lưu câu trả lời đa phương thức.", "code": "CHAT_PERSISTENCE_FAILED"},
+                )
+                return
 
             # Emit citations if present
             if citations:
@@ -1616,12 +2351,36 @@ class ChatPipeline:
         # =================================================================
         intent_result = None
         try:
-            from app.services.conversation.intent_detector import IntentDetector, QueryIntent
+            from app.services.conversation.intent_detector import IntentDetector, IntentResult, QueryIntent
+
+            # Deterministic tool commands must not wait for the LLM-backed intent
+            # classifier. Guardrails and PII handling have already run, and the
+            # tool service will still enforce workspace policy and authorization.
+            tool_route_candidate = False
+            if self._should_run_tools(
+                llm_only=llm_only,
+                image_generation_mode=image_generation_mode,
+            ):
+                try:
+                    from app.services.tools.function_calling_service import FunctionCallingService
+
+                    tool_route_candidate = bool(
+                        FunctionCallingService(self.session, workspace_id)._select_tool_calls(query)
+                    )
+                except Exception as exc:
+                    logger.debug("Tool fast-path detection skipped: %s", exc)
             
             image_models = {'flux-schnell', 'flux', 'sdxl', 'imagen-3', 'gemini-3-pro-image', 'gemini-2.0-flash-img', 'stable-diffusion', 'auto-image'}
-            if image_generation_mode and model in image_models:
-                from app.services.conversation.intent_detector import IntentResult
-                
+            if tool_route_candidate:
+                intent_result = IntentResult(
+                    intent=QueryIntent.DOCUMENT_QUERY,
+                    confidence=1.0,
+                    reason="Deterministic tool route matched",
+                    should_search=False,
+                    direct_response=None,
+                )
+                logger.info("Skipped LLM intent detection for deterministic tool route")
+            elif image_generation_mode and model in image_models:
                 has_rag_keywords = any(kw in query.lower() for kw in [
                     "tài liệu", "document", "file", "sách", "giáo trình", 
                     "nội dung", "văn bản", "trong đó", "đã tải", "pdf", 
@@ -1738,25 +2497,57 @@ class ChatPipeline:
                 )
                 
                 # 2. Retrieve history and rolling summary context
-                history = await conv_service.get_messages(conversation_id, limit=10)
+                history = await conv_service.get_messages(
+                    conversation_id,
+                    limit=10,
+                    before_id=user_message_id,
+                )
                 history_dicts = [
                     {"role": getattr(m.role, 'value', m.role), "content": m.content} 
-                    for m in history if m.id != user_msg.id
+                    for m in history
+                    if m.id != user_msg.id and not self._is_blocked_history_message(m)
                 ]
                 
                 memory_ctx_parts = []
                 try:
                     from app.services.conversation.rolling_summary_service import RollingSummaryService
-                    rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
-                        conversation_id=conversation_id,
-                        current_query=query,
-                        top_k_old=2,
-                    )
-                    rolling_summary_text = rolling_summary_context.to_context_string()
-                    if rolling_summary_text:
-                        memory_ctx_parts.append(rolling_summary_text)
+                    if not user_message_id:
+                        rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
+                            conversation_id=conversation_id,
+                            current_query=query,
+                            top_k_old=2,
+                        )
+                        rolling_summary_text = rolling_summary_context.to_context_string()
+                        if rolling_summary_text:
+                            memory_ctx_parts.append(rolling_summary_text)
                 except Exception as e:
                     logger.debug(f"Rolling summary load failed for conversational path: {e}")
+
+                # Conversational requests still need approved long-term memory
+                # (preferences, profile facts and graph relations). Keep this
+                # recall bounded so the lightweight path remains responsive.
+                try:
+                    from app.services.conversation.parallel_executor import ParallelMemoryExecutor
+
+                    if not user_message_id:
+                        recalled_memory, recalled_memori, recalled_graph = (
+                            await ParallelMemoryExecutor(self.session).execute_memory_recall(
+                                conversation_id=conversation_id,
+                                query=query,
+                                workspace_id=workspace_id,
+                                user_id=user_id,
+                                timeout=2.5,
+                                include_graph_search=True,
+                            )
+                        )
+                        if recalled_memory:
+                            memory_ctx_parts.append(f"Bộ nhớ hội thoại:\n{recalled_memory}")
+                        if recalled_memori:
+                            memory_ctx_parts.append(f"Bộ nhớ dài hạn đã duyệt:\n{recalled_memori}")
+                        if recalled_graph:
+                            memory_ctx_parts.append(f"Quan hệ bộ nhớ đã duyệt:\n{recalled_graph}")
+                except Exception as e:
+                    logger.warning("Conversational memory recall failed: %s", e)
                 
                 if history_dicts:
                     memory_ctx_parts.append("Lịch sử trò chuyện gần đây:")
@@ -1768,9 +2559,9 @@ class ChatPipeline:
                 
                 conv_prompt = (
                     "Bạn là trợ lý AI học tập và hỗ trợ phân tích tài liệu văn minh, lịch sự.\n"
-                    "Người dùng đang hỏi hoặc yêu cầu tóm tắt/nhớ lại về chính cuộc trò chuyện hiện tại của bạn với họ.\n"
-                    "Dựa trên lịch sử hội thoại và tóm tắt bên dưới, hãy trả lời câu hỏi của người dùng.\n"
-                    "Không được bịa đặt thông tin nếu không có trong lịch sử.\n"
+                    "Người dùng đang hội thoại hoặc yêu cầu nhớ lại thông tin về họ.\n"
+                    "Dựa trên lịch sử hội thoại và bộ nhớ dài hạn đã duyệt bên dưới để trả lời.\n"
+                    "Không được bịa đặt thông tin nếu không có trong ngữ cảnh bộ nhớ.\n"
                     "Trả lời bằng tiếng Việt thân thiện, rõ ràng, chi tiết.\n\n"
                     f"TÓM TẮT & LỊCH SỬ HỘI THOẠI:\n{memory_text}"
                 )
@@ -1788,7 +2579,7 @@ class ChatPipeline:
                     if manager and manager.list_accounts():
                         if hasattr(manager, 'generate_stream'):
                             token_idx = 0
-                            async for chunk in manager.generate_stream(
+                            async for chunk in self._bounded_provider_stream(manager.generate_stream(
                                 messages=[
                                     {"role": "system", "content": conv_prompt},
                                     {"role": "user", "content": query}
@@ -1796,7 +2587,7 @@ class ChatPipeline:
                                 model=model,
                                 max_tokens=2048,
                                 temperature=0.3,
-                            ):
+                            )):
                                 if self._cancelled:
                                     break
                                 if chunk:
@@ -1807,23 +2598,26 @@ class ChatPipeline:
                                     )
                                     token_idx += 1
                             llm_provider_used = "cloudcode"
-                            llm_model_used = model or "auto"
+                            llm_model_used = resolve_runtime_model(model)
                 except Exception as e:
                     logger.warning(f"Conversational path CloudCode failed: {e}")
                 
                 # Fallback to other providers
                 if not llm_answer:
                     try:
-                        from app.services.infrastructure.ai_providers.manager import AIProviderManager
-                        ai_mgr = AIProviderManager()
-                        content, provider_name, model_name = await ai_mgr.generate_completion(
-                            messages=[
-                                {"role": "system", "content": conv_prompt},
-                                {"role": "user", "content": query}
-                            ],
-                            model=model,
-                            max_tokens=2048,
-                            temperature=0.3,
+                        from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+                        ai_mgr = get_ai_provider_manager()
+                        content, provider_name, model_name = await asyncio.wait_for(
+                            ai_mgr.generate_completion(
+                                messages=[
+                                    {"role": "system", "content": conv_prompt},
+                                    {"role": "user", "content": query}
+                                ],
+                                model=model,
+                                max_tokens=2048,
+                                temperature=0.3,
+                            ),
+                            timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
                         )
                         if content:
                             llm_answer = content
@@ -1908,22 +2702,31 @@ class ChatPipeline:
         # =================================================================
         # ④ FUNCTION CALLING — Metadata queries (fast, no RAG needed)
         # =================================================================
-        if not llm_only and not image_generation_mode:
+        if self._should_run_tools(
+            llm_only=llm_only,
+            image_generation_mode=image_generation_mode,
+        ):
+            tool_language = "vi"
+            tool_timeout_seconds = 8.0
             try:
                 from app.services.tools.function_calling_service import FunctionCallingService
+                from app.services.tools.study_tool_routes import tool_request_language
+                tool_language = tool_request_language(query)
                 fc_service = FunctionCallingService(self.session, workspace_id)
 
-                tool_timeout_seconds = 15.0 if study_action_requested else 5.0
+                # Each call has its own deadline; allow up to four durable tasks.
+                tool_timeout_seconds = 65.0 if study_action_requested else 8.0
                 result = await asyncio.wait_for(
                     fc_service.process_question(
                         query,
-                        user_id=self._current_user_uuid(),
+                        user_id=user_id,
                         document_ids=document_ids,
-                        tags=tags,
                         model=model,
-                        output_language="vi",
+                        output_language=tool_language,
                         conversation_id=conversation_id,
                         trace_id=getattr(self, "_current_trace_id", None),
+                        request_id=user_msg.id,
+                        idempotency_key=idempotency_key,
                     ),
                     timeout=tool_timeout_seconds,
                 )
@@ -1937,7 +2740,7 @@ class ChatPipeline:
                             data={
                                 "step": "tool_context",
                                 "progress": 18,
-                                "message": "🔎 Đã lấy ngữ cảnh từ tool, đang tiếp tục RAG...",
+                                "message": "Đang tổng hợp nội dung học liệu..." if tool_language == "vi" else "Reviewing the learning materials...",
                             },
                         )
                         logger.info(
@@ -1962,7 +2765,7 @@ class ChatPipeline:
                         # Stream result
                         yield StreamEvent(
                             type=StreamEventType.PROGRESS,
-                            data={"step": "generating", "progress": 90, "message": "🔧 Trả lời từ metadata..."}
+                            data={"step": "generating", "progress": 90, "message": "Đang chuẩn bị phản hồi..." if tool_language == "vi" else "Preparing the response..."}
                         )
                         yield StreamEvent(
                             type=StreamEventType.TOKEN,
@@ -2001,12 +2804,20 @@ class ChatPipeline:
                     yield StreamEvent(
                         type=StreamEventType.ERROR,
                         data={
-                            "message": "Tạo tác vụ học tập quá thời gian. Vui lòng thử lại.",
+                            "message": (
+                                "Tạo tác vụ học tập quá thời gian. Bạn thử lại nhé."
+                                if tool_language == "vi"
+                                else "Creating the study task timed out. Please try again."
+                            ),
                             "code": "STUDY_TASK_TIMEOUT",
                         },
                     )
                     return
-                logger.debug("Function calling timeout, continuing to RAG")
+                yield StreamEvent(
+                    type=StreamEventType.ERROR,
+                    data={"message": "Yêu cầu quá thời gian. Bạn thử lại nhé." if tool_language == "vi" else "The request timed out. Please try again.", "code": "TOOL_TIMEOUT"},
+                )
+                return
             except Exception as e:
                 _perf("? FUNCTION CALLING FAILED", error=str(e))
                 if study_action_requested:
@@ -2014,12 +2825,20 @@ class ChatPipeline:
                     yield StreamEvent(
                         type=StreamEventType.ERROR,
                         data={
-                            "message": "Không thể tạo tác vụ học tập lúc này. Vui lòng thử lại.",
+                            "message": (
+                                "Mình chưa thể tạo tác vụ học tập lúc này. Bạn thử lại nhé."
+                                if tool_language == "vi"
+                                else "I couldn't create the study task right now. Please try again."
+                            ),
                             "code": "STUDY_TASK_CREATION_FAILED",
                         },
                     )
                     return
-                logger.debug(f"Function calling skipped: {e}")
+                yield StreamEvent(
+                    type=StreamEventType.ERROR,
+                    data={"message": "Chưa xử lý được yêu cầu. Bạn thử lại nhé." if tool_language == "vi" else "The request failed. Please try again.", "code": "TOOL_EXECUTION_FAILED"},
+                )
+                return
         
         # Initialize quality_scores dict — collects data from ④b through ⑨
         quality_scores = {}
@@ -2142,8 +2961,8 @@ class ChatPipeline:
                     # Optimize the prompt for image generation using an LLM (translates Vietnamese and enriches prompt details)
                     image_prompt = query
                     try:
-                        from app.services.infrastructure.ai_providers.manager import AIProviderManager
-                        ai_mgr = AIProviderManager()
+                        from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+                        ai_mgr = get_ai_provider_manager()
                         
                         # Retrieve RAG context only if intent is IMAGE_GENERATION_RAG
                         rag_context = ""
@@ -2154,7 +2973,6 @@ class ChatPipeline:
                                     workspace_id=workspace_id,
                                     top_k=5,
                                     document_ids=document_ids,
-                                    tags=tags,
                                 )
                                 if results:
                                     rag_context = "\n\n📚 Context from documents:\n"
@@ -2214,7 +3032,6 @@ class ChatPipeline:
                         answer_text = "🎨 Đã tạo ảnh thành công!"
                         
                         # Add prefix if not already present
-                        import json
                         formatted_images = []
                         for img in result.images:
                             if not img.startswith("data:"):
@@ -2313,10 +3130,16 @@ class ChatPipeline:
                 "rolling_summary": False,
             }
             try:
-                recent_messages = await conv_service.get_messages(conversation_id, limit=10)
+                recent_messages = await conv_service.get_messages(
+                    conversation_id,
+                    limit=10,
+                    before_id=user_message_id,
+                )
                 history_messages = []
                 for msg in recent_messages:
                     if user_msg and msg.id == user_msg.id:
+                        continue
+                    if self._is_blocked_history_message(msg):
                         continue
                     role = getattr(msg.role, "value", msg.role)
                     if role not in ("user", "assistant"):
@@ -2332,15 +3155,16 @@ class ChatPipeline:
                 try:
                     from app.services.conversation.rolling_summary_service import RollingSummaryService
 
-                    rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
-                        conversation_id=conversation_id,
-                        current_query=query,
-                        top_k_old=0,
-                    )
-                    rolling_summary_text = rolling_summary_context.to_context_string()
-                    if rolling_summary_text:
-                        system_parts.append(f"Tóm tắt hội thoại trước đó:\n{rolling_summary_text}")
-                        llm_context_meta["rolling_summary"] = True
+                    if not user_message_id:
+                        rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
+                            conversation_id=conversation_id,
+                            current_query=query,
+                            top_k_old=0,
+                        )
+                        rolling_summary_text = rolling_summary_context.to_context_string()
+                        if rolling_summary_text:
+                            system_parts.append(f"Tóm tắt hội thoại trước đó:\n{rolling_summary_text}")
+                            llm_context_meta["rolling_summary"] = True
                 except Exception as summary_err:
                     logger.debug(f"LLM-only rolling summary skipped: {summary_err}")
 
@@ -2367,12 +3191,12 @@ class ChatPipeline:
                     # Use streaming if available
                     if hasattr(manager, 'generate_stream'):
                         token_idx = 0
-                        async for chunk in manager.generate_stream(
+                        async for chunk in self._bounded_provider_stream(manager.generate_stream(
                             messages=llm_messages,
                             model=model,
                             max_tokens=2048,
                             temperature=0.7,
-                        ):
+                        )):
                             if self._cancelled:
                                 break
                             if chunk:
@@ -2383,14 +3207,17 @@ class ChatPipeline:
                                 )
                                 token_idx += 1
                         llm_provider_used = "cloudcode"
-                        llm_model_used = model or "auto"
+                        llm_model_used = resolve_runtime_model(model)
                     else:
                         # Non-streaming fallback
-                        response = await manager.generate(
-                            messages=llm_messages,
-                            model=model,
-                            max_tokens=2048,
-                            temperature=0.7,
+                        response = await asyncio.wait_for(
+                            manager.generate(
+                                messages=llm_messages,
+                                model=model,
+                                max_tokens=2048,
+                                temperature=0.7,
+                            ),
+                            timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
                         )
                         if response.success and response.content:
                             llm_answer = response.content
@@ -2406,13 +3233,16 @@ class ChatPipeline:
             # Fallback to other providers
             if not llm_answer:
                 try:
-                    from app.services.infrastructure.ai_providers.manager import AIProviderManager
-                    ai_mgr = AIProviderManager()
-                    content, provider_name, model_name = await ai_mgr.generate_completion(
-                        messages=llm_messages,
-                        model=model,
-                        max_tokens=2048,
-                        temperature=0.7,
+                    from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+                    ai_mgr = get_ai_provider_manager()
+                    content, provider_name, model_name = await asyncio.wait_for(
+                        ai_mgr.generate_completion(
+                            messages=llm_messages,
+                            model=model,
+                            max_tokens=2048,
+                            temperature=0.7,
+                        ),
+                        timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
                     )
                     if content:
                         llm_answer = content
@@ -2508,11 +3338,19 @@ class ChatPipeline:
             user_msg_saved = True
         
         # Get History
-        history = await conv_service.get_messages(conversation_id, limit=10)
+        history = await conv_service.get_messages(
+            conversation_id,
+            limit=10,
+            before_id=user_message_id,
+        )
         history_dicts = [
             {"role": getattr(m.role, 'value', m.role), "content": m.content} 
-            for m in history if m.id != user_msg.id
+            for m in history
+            if m.id != user_msg.id and not self._is_blocked_history_message(m)
         ]
+        exact_tool_context = bool(
+            tool_context_result and tool_context_result.get("citations")
+        )
         
         _perf("⑤ MEMORY RECALL")
         # =================================================================
@@ -2521,12 +3359,14 @@ class ChatPipeline:
         memory_context = ""
         memori_context = ""
         graph_context = ""
+        memory_bundle_cache_hit = exact_tool_context
         
         try:
-            yield StreamEvent(
-                type=StreamEventType.PROGRESS, 
-                data={"step": "retrieving", "progress": 10, "message": "🧠 Đang phân tích ngữ cảnh..."}
-            )
+            if not exact_tool_context:
+                yield StreamEvent(
+                    type=StreamEventType.PROGRESS,
+                    data={"step": "retrieving", "progress": 10, "message": "🧠 Đang phân tích ngữ cảnh..."},
+                )
             
             # Try memory cache first
             memory_cache_mgr = None
@@ -2536,17 +3376,40 @@ class ChatPipeline:
                 redis_client = await get_redis()
                 if redis_client:
                     memory_cache_mgr = MemoryCacheManager(redis_client)
-                    cached_memory = await memory_cache_mgr.get_memory(conversation_id)
-                    cached_memori = await memory_cache_mgr.get_memori(conversation_id, query)
-                    if cached_memory or cached_memori:
-                        memory_context = cached_memory or ""
-                        memori_context = cached_memori or ""
-                        logger.info("âš¡ Memory cache HIT")
+                    cached_bundle = await memory_cache_mgr.get_context_bundle(conversation_id, query)
+                    if cached_bundle is not None:
+                        memory_bundle_cache_hit = True
+                        memory_context = cached_bundle["memory"]
+                        memori_context = cached_bundle["memori"]
+                        graph_context = cached_bundle["graph"]
+                        logger.info("⚡ Memory context bundle cache HIT")
             except Exception:
                 pass
+
+            if exact_tool_context:
+                memory_context = ""
+                memori_context = ""
+                graph_context = ""
+                quality_scores["tool_context"] = {
+                    "memory_recall_skipped": True,
+                    "reason": "exact_document_evidence",
+                }
+
+            if user_message_id:
+                # A staged edit must not consume memory/cache derived from the
+                # messages that follow the edited turn. The bounded history
+                # window above is the authoritative context until commit.
+                memory_bundle_cache_hit = True
+                memory_context = ""
+                memori_context = ""
+                graph_context = ""
+                quality_scores["edit_context"] = {
+                    "history_cutoff": str(user_message_id),
+                    "memory_recall_skipped": True,
+                }
             
             # If no cache hit, do parallel recall (with retry for transient errors)
-            if not memory_context and not memori_context:
+            if not memory_bundle_cache_hit:
                 from app.services.conversation.parallel_executor import ParallelMemoryExecutor
                 parallel_executor = ParallelMemoryExecutor(self.session)
                 
@@ -2560,21 +3423,22 @@ class ChatPipeline:
                         include_graph_search=True,
                     )
                 
-                try:
-                    from app.services.infrastructure.retry_handler import RetryHandler
-                    retry = RetryHandler(max_retries=2, base_delay=0.5, max_delay=2.0)
-                    memory_context, memori_context, graph_context = await retry.execute(_do_memory_recall)
-                    if retry.last_attempt_count > 1:
-                        logger.info(f"🔄 Memory recall succeeded after {retry.last_attempt_count} attempts")
-                except Exception:
-                    # Fallback: try once without retry wrapper
-                    memory_context, memori_context, graph_context = await _do_memory_recall()
+                # Recall already runs three independent sources with its own
+                # timeout and partial-result fallback. Repeating the complete
+                # bundle after a timeout multiplied this stage to ~20 seconds
+                # without adding useful evidence.
+                memory_context, memori_context, graph_context = await _do_memory_recall()
                 
                 # Cache the result
                 if memory_cache_mgr:
                     try:
-                        await memory_cache_mgr.set_memory(conversation_id, memory_context or "")
-                        await memory_cache_mgr.set_memori(conversation_id, query, memori_context or "")
+                        await memory_cache_mgr.set_context_bundle(
+                            conversation_id,
+                            query,
+                            memory=memory_context or "",
+                            memori=memori_context or "",
+                            graph=graph_context or "",
+                        )
                     except Exception as e:
                         _perf("⑤ MEMORY SET CACHE FAILED", error=str(e))
                         pass
@@ -2622,14 +3486,16 @@ class ChatPipeline:
         # ⑤c LATENCY BUDGET — Allocate SLA timing constraints
         # =================================================================
         try:
-            from app.services.conversation.rolling_summary_service import RollingSummaryService
+            rolling_summary_text = ""
+            if not exact_tool_context and not user_message_id:
+                from app.services.conversation.rolling_summary_service import RollingSummaryService
 
-            rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
-                conversation_id=conversation_id,
-                current_query=query,
-                top_k_old=2,
-            )
-            rolling_summary_text = rolling_summary_context.to_context_string()
+                rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
+                    conversation_id=conversation_id,
+                    current_query=query,
+                    top_k_old=2,
+                )
+                rolling_summary_text = rolling_summary_context.to_context_string()
             if rolling_summary_text:
                 memory_context = (
                     f"{rolling_summary_text}\n\n{memory_context}"
@@ -2677,17 +3543,29 @@ class ChatPipeline:
         orchestration_prebuilt_answer = ""
         orchestration_meta: Dict[str, Any] = {}
         rag_execution_plan = None
-        orchestration_mode = str(settings.RAG_ORCHESTRATION_MODE or "evidence_first").strip().lower()
-        orchestration_timeout = float(settings.CHAT_RAG_ORCHESTRATION_TIMEOUT_SECONDS)
-        yield StreamEvent(
-            type=StreamEventType.PROGRESS,
-            data={
-                "step": "orchestrating",
-                "progress": 16,
-                "message": "Đang chọn chiến lược truy xuất...",
-            },
+        orchestration_mode = (
+            "tool_context"
+            if exact_tool_context
+            else str(settings.RAG_ORCHESTRATION_MODE or "evidence_first").strip().lower()
         )
-        if orchestration_mode == "evidence_first":
+        orchestration_timeout = float(settings.CHAT_RAG_ORCHESTRATION_TIMEOUT_SECONDS)
+        if not exact_tool_context:
+            yield StreamEvent(
+                type=StreamEventType.PROGRESS,
+                data={
+                    "step": "orchestrating",
+                    "progress": 16,
+                    "message": "Đang chọn chiến lược truy xuất...",
+                },
+            )
+        if exact_tool_context:
+            quality_scores["orchestration"] = {
+                "mode": "tool_context",
+                "bypassed": True,
+                "reason": "exact_document_evidence",
+                "internal_llm_calls": 0,
+            }
+        elif orchestration_mode == "evidence_first":
             try:
                 from app.services.rag_patterns.orchestration.evidence_first import (
                     EvidenceFirstRAGOrchestrator,
@@ -2730,14 +3608,13 @@ class ChatPipeline:
                     "error": str(exc),
                 }
 
-        if orchestration_mode != "evidence_first":
+        if not exact_tool_context and orchestration_mode != "evidence_first":
             try:
                 orchestration_context, orchestration_meta = await asyncio.wait_for(
                     self._run_mandatory_rag_orchestration(
                         query=query,
                         workspace_id=workspace_id,
                         document_ids=document_ids,
-                        tags=tags,
                         model=model,
                         history_dicts=history_dicts,
                         memory_context=memory_context,
@@ -2840,7 +3717,9 @@ class ChatPipeline:
             # rewrite is reserved for the weak-evidence fallback ladder below,
             # avoiding an intermediate model call on the normal path.
             should_rewrite_before_retrieval = (
-                orchestration_mode != "evidence_first" and len(query.split()) > 5
+                not exact_tool_context
+                and orchestration_mode != "evidence_first"
+                and len(query.split()) > 5
             )
             if should_rewrite_before_retrieval:
                 from app.services.search.query_rewriter_service import QueryRewriterService, RewriteStrategy
@@ -2848,8 +3727,8 @@ class ChatPipeline:
 
                 # Try to get an LLM function for smarter rewrites
                 try:
-                    from app.services.infrastructure.ai_providers.manager import AIProviderManager
-                    _mgr = AIProviderManager()
+                    from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+                    _mgr = get_ai_provider_manager()
 
                     async def _llm_fn(prompt: str) -> str:
                         content, _provider, _model = await _mgr.generate_completion(
@@ -2918,6 +3797,7 @@ class ChatPipeline:
             tool_name = (tool_context_result.get("tool_calls") or [{}])[0].get("tool", "tool")
             combined_context += f"Tool Context ({tool_name}):\n{tool_context_result['context']}\n"
             quality_scores["tool_context"] = {
+                **quality_scores.get("tool_context", {}),
                 "tool": tool_name,
                 "citations": len(tool_context_result.get("citations") or []),
             }
@@ -2933,8 +3813,6 @@ class ChatPipeline:
 
             async def _retrieve_document_chunks(search_query: str, top_k: int = 20):
                 """Use mandatory hybrid retrieval for chat RAG."""
-                from types import SimpleNamespace
-
                 nonlocal retrieval_count
                 retrieval_count += 1
 
@@ -2943,7 +3821,6 @@ class ChatPipeline:
                     workspace_id=workspace_id,
                     top_k=top_k,
                     document_ids=document_ids,
-                    tags=tags,
                 )
                 return SimpleNamespace(
                     answer=None,
@@ -2955,21 +3832,52 @@ class ChatPipeline:
                             "document_id": str(r.document_id),
                             "document_title": r.document_title,
                             "page": r.page_start,
+                            "page_end": r.page_end,
+                            "provenance": list(getattr(r, "provenance", []) or []),
                         }
                         for r in results
                     ],
                 )
 
-            # ◀◀◀ PHASE A: RETRIEVE (non-stream, fast — get raw candidates) ◀◀◀
-            raw_retrieval = None
-            try:
-                raw_retrieval = await asyncio.wait_for(
-                    _retrieve_document_chunks(retrieval_query, top_k=20),
-                    timeout=float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS),
+            # One request owns one retrieval budget. Applying the configured
+            # timeout independently to every fallback can multiply latency by
+            # three while the user sees the same retrieval stage.
+            retrieval_deadline = (
+                asyncio.get_running_loop().time()
+                + float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS)
+            )
+
+            def _remaining_retrieval_budget(cap: float | None = None) -> float:
+                remaining = retrieval_deadline - asyncio.get_running_loop().time()
+                if remaining <= 0:
+                    raise asyncio.TimeoutError("retrieval budget exhausted")
+                return min(remaining, cap) if cap is not None else remaining
+
+            async def _retrieve_within_budget(search_query: str, top_k: int = 20):
+                timeout = _remaining_retrieval_budget()
+                return await asyncio.wait_for(
+                    _retrieve_document_chunks(search_query, top_k=top_k),
+                    timeout=timeout,
                 )
-            except (asyncio.TimeoutError, Exception) as _e:
-                _perf("? RAG PIPELINE PHASE A (RETRIEVE) FAILED", error=str(_e))
-                logger.warning(f"â–¶ Phase A retrieve failed ({_e}), entering fallback ladder")
+
+            # ◀◀◀ PHASE A: RETRIEVE (non-stream, fast — get raw candidates) ◀◀◀
+            tool_citations = list((tool_context_result or {}).get("citations") or [])
+            raw_retrieval = None
+            if tool_citations:
+                # Explicit context tools already queried canonical Chunk rows with
+                # workspace/source ACLs. Re-running hybrid/Graph retrieval adds
+                # latency and can replace the exact evidence the user requested.
+                raw_retrieval = SimpleNamespace(answer=None, citations=tool_citations)
+                quality_scores["tool_context"]["retrieval_reused"] = True
+            else:
+                try:
+                    raw_retrieval = await _retrieve_within_budget(
+                        retrieval_query,
+                        top_k=retrieval_candidate_k,
+                    )
+                except (asyncio.TimeoutError, Exception) as _e:
+                    _perf("? RAG PIPELINE PHASE A (RETRIEVE) FAILED", error=str(_e))
+                    logger.warning(f"Phase A retrieve failed ({_e}), entering fallback ladder")
 
             # ── FALLBACK LADDER (empty OR low-confidence retrieval) ────────
             # Prevents hallucination by progressively broadening or refusing.
@@ -2999,9 +3907,9 @@ class ChatPipeline:
                 if retrieval_query != query:
                     try:
                         logger.info("🪜 Fallback step 1: retry with original query")
-                        raw_retrieval = await asyncio.wait_for(
-                            _retrieve_document_chunks(query, top_k=20),
-                            timeout=float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS),
+                        raw_retrieval = await _retrieve_within_budget(
+                            query,
+                            top_k=retrieval_candidate_k,
                         )
                         _fallback_tried = True
                     except Exception:
@@ -3015,9 +3923,9 @@ class ChatPipeline:
                     try:
                         # Use step-back rewrite: remove specific constraints, expand to broader concept
                         from app.services.search.query_rewriter_service import QueryRewriterService, RewriteStrategy
-                        from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                        from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
-                        _rewrite_manager = AIProviderManager()
+                        _rewrite_manager = get_ai_provider_manager()
 
                         async def _fallback_rewrite_llm(prompt: str) -> str:
                             rewrite_models = [settings.GRAPH_RAG_ENRICHMENT_MODEL]
@@ -3052,9 +3960,10 @@ class ChatPipeline:
                             llm_generate_fn=_fallback_rewrite_llm,
                             language="vi",
                         )
+                        rewrite_timeout = _remaining_retrieval_budget(cap=5.0)
                         _sb = await asyncio.wait_for(
                             _rewriter.rewrite(retrieval_query, strategy=RewriteStrategy.STEP_BACK),
-                            timeout=5.0,
+                            timeout=rewrite_timeout,
                         )
                         _broad_q = (
                             _sb.step_back_query
@@ -3067,9 +3976,9 @@ class ChatPipeline:
                             "rewritten": _broad_q[:80],
                         }
                         logger.info(f"🪜 Fallback step 2: step-back '{_broad_q[:40]}'")
-                        raw_retrieval = await asyncio.wait_for(
-                            _retrieve_document_chunks(_broad_q, top_k=10),
-                            timeout=float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS),
+                        raw_retrieval = await _retrieve_within_budget(
+                            _broad_q,
+                            top_k=max(10, requested_top_k),
                         )
                         _fallback_tried = True
                     except Exception:
@@ -3117,6 +4026,8 @@ class ChatPipeline:
                             "document_id": str(getattr(c, "document_id", "")),
                             "document_title": getattr(c, "document_title", ""),
                             "page": getattr(c, "page", None),
+                            "page_end": getattr(c, "page_end", None),
+                            "provenance": getattr(c, "provenance", []) or [],
                         })
 
             if tool_context_result and tool_context_result.get("citations"):
@@ -3282,7 +4193,14 @@ class ChatPipeline:
                     return
                 raw_citations = good_citations
 
-            if raw_citations:
+            if exact_tool_context and raw_citations:
+                citations = raw_citations[:requested_top_k]
+                quality_scores["reranker"] = {
+                    "bypassed": True,
+                    "reason": "tool_preserved_order",
+                    "selected_count": len(citations),
+                }
+            elif raw_citations:
                 yield StreamEvent(
                     type=StreamEventType.PROGRESS,
                     data={"step": "reranking", "progress": 30, "message": "🔀 Đang chọn tài liệu tốt nhất..."}
@@ -3292,9 +4210,11 @@ class ChatPipeline:
                     from app.services.core.retriever_service import RetrievalResult
                     reranker = get_reranker_service()
                     if reranker and len(raw_citations) > 3:
-                        rerank_candidates = raw_citations[
-                            : settings.RERANKER_CANDIDATE_LIMIT
-                        ]
+                        rerank_candidate_limit = max(
+                            settings.RERANKER_CANDIDATE_LIMIT,
+                            requested_top_k,
+                        )
+                        rerank_candidates = raw_citations[:rerank_candidate_limit]
                         retrieval_results = [
                             RetrievalResult(
                                 chunk_id=c.get("chunk_id", ""),
@@ -3303,6 +4223,12 @@ class ChatPipeline:
                                 document_id=c.get("document_id", ""),
                                 document_title=c.get("document_title", ""),
                                 page_start=c.get("page"),
+                                page_end=c.get("page_end"),
+                                provenance=[
+                                    dict(item)
+                                    for item in (c.get("provenance") or [])
+                                    if isinstance(item, dict)
+                                ],
                             )
                             for c in rerank_candidates
                         ]
@@ -3310,7 +4236,7 @@ class ChatPipeline:
                             reranker.rerank(
                                 query,
                                 retrieval_results,
-                                top_k=settings.RERANKER_TOP_K,
+                                top_k=requested_top_k,
                             ),
                             timeout=settings.RERANKER_TIMEOUT_SECONDS,
                         )
@@ -3321,6 +4247,8 @@ class ChatPipeline:
                                 "document_id": r.document_id,
                                 "document_title": r.document_title,
                                 "page": r.page_start,
+                                "page_end": r.page_end,
+                                "provenance": [dict(item) for item in r.provenance],
                             }
                             for r in reranked
                         ]
@@ -3328,12 +4256,12 @@ class ChatPipeline:
                             "original_count": len(retrieval_results),
                             "reranked_count": len(citations),
                             "top_score": round(citations[0]["score"], 3) if citations else 0,
-                            "candidate_limit": settings.RERANKER_CANDIDATE_LIMIT,
+                            "candidate_limit": rerank_candidate_limit,
                             "timeout_seconds": settings.RERANKER_TIMEOUT_SECONDS,
                         }
                         logger.info(f"🔀 Reranker: {len(retrieval_results)} → {len(citations)} (top={citations[0]['score']:.3f})")
                     else:
-                        citations = raw_citations[:5]
+                        citations = raw_citations[:requested_top_k]
                 except Exception as _e:
                     _perf("? RAG PIPELINE PHASE B (RERANK) FAILED", error=str(_e))
                     logger.warning("Reranker degraded to fused order: %s", _e)
@@ -3343,7 +4271,7 @@ class ChatPipeline:
                         "error": str(_e)[:240],
                         "fallback": "rrf_fused_order",
                     }
-                    citations = raw_citations[:5]
+                    citations = raw_citations[:requested_top_k]
             else:
                 citations = []
 
@@ -3377,7 +4305,8 @@ class ChatPipeline:
             rag_system_prompt = None
             try:
                 from app.services.generation.prompt_builder import PromptBuilder
-                pb = PromptBuilder(language="vi")
+                answer_language = (tool_context_result or {}).get("output_language", "vi")
+                pb = PromptBuilder(language=answer_language)
                 combined_memory = "".join(filter(None, [
                     f"Memory: {memory_context}\n" if memory_context else "",
                     f"Facts: {memori_context}\n" if memori_context else "",
@@ -3411,7 +4340,7 @@ class ChatPipeline:
                     f"Grounding context:\n{combined_context}"
                 )
                 quality_scores["prompt_builder"] = {
-                    "language": "vi",
+                    "language": answer_language,
                     "has_system_prompt": bool(rag_system_prompt),
                     "has_memory": bool(combined_memory),
                     "citation_count": len(citations),
@@ -3467,7 +4396,7 @@ class ChatPipeline:
                 # Retrieval and prompt construction are complete. Stream one
                 # final provider call instead of entering the legacy RAG
                 # orchestrator and generating a second time.
-                from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
                 generation_messages = [
                     {
@@ -3478,14 +4407,14 @@ class ChatPipeline:
                     *history_dicts[-8:],
                     {"role": "user", "content": query},
                 ]
-                ai_manager = AIProviderManager()
-                async for chunk in ai_manager.stream_chat_completion(
+                ai_manager = get_ai_provider_manager()
+                async for chunk in self._bounded_provider_stream(ai_manager.stream_chat_completion(
                     messages=generation_messages,
                     model=model,
                     user_id=str(user_id),
                     max_tokens=4096,
                     temperature=0.2,
-                ):
+                )):
                     if self._cancelled:
                         break
 
@@ -3503,7 +4432,6 @@ class ChatPipeline:
                         if len(answer_accumulator) % 400 < len(chunk) + 1:
                             if _SECRETS_RE.search(answer_accumulator[-300:]):
                                 quality_warnings.append({"type": "secret_leak", "severity": "error", "message": "Potential secret/API key detected"})
-                                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=quality_warnings[-1])
                             if _PII_RE.search(answer_accumulator[-300:]):
                                 quality_warnings.append({"type": "pii_leak", "severity": "warning", "message": "Possible PII in response"})
                             if len(answer_accumulator) > 8000:
@@ -3520,8 +4448,8 @@ class ChatPipeline:
                             stats.update(chunk["stats"])
 
                 stats = {
-                    "model": model or "auto",
-                    "provider": ai_manager.cached_provider or "auto-router",
+                    "model": resolve_runtime_model(model),
+                    "provider": current_provider_used.get() or ai_manager.cached_provider or "auto-router",
                     "completion_tokens": len(answer_accumulator.split()),
                 }
 
@@ -3529,17 +4457,66 @@ class ChatPipeline:
             _perf(f"⑥ RAG COMPLETE — rag_latency={rag_latency_ms}ms, answer_len={len(answer_accumulator)}")
 
             # Emit any light-QA warnings collected
+            emitted_warning_signatures = set()
             for _w in quality_warnings:
+                signature = json.dumps(_w, sort_keys=True, ensure_ascii=False)
+                if signature in emitted_warning_signatures:
+                    continue
+                emitted_warning_signatures.add(signature)
                 yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=_w)
 
         except Exception as e:
             _perf("? RAG PIPELINE CRASHED", error=str(e))
-            logger.error(f"RAG pipeline failed: {e}")
-            error_msg = f"\n[System Error: {str(e)}]"
-            answer_accumulator += error_msg
-            yield StreamEvent(type=StreamEventType.TOKEN, data={"content": error_msg, "index": len(answer_accumulator)})
-            yield StreamEvent(type=StreamEventType.ERROR, data={"message": str(e), "code": "RAG_ERROR"})
-            rag_latency_ms = int((_time.time() - rag_start) * 1000) if 'rag_start' in locals() else 0
+            logger.error("RAG pipeline failed: %s", e, exc_info=True)
+            quality_scores["generation"] = {
+                "failed": True,
+                "reason": type(e).__name__,
+            }
+            error_msg = (
+                "Xin lỗi, dịch vụ AI hiện chưa thể hoàn tất câu trả lời. "
+                "Vui lòng thử lại sau hoặc chọn một mô hình khác."
+            )
+            answer_accumulator = error_msg
+            failure_latency = int((_time.time() - _pipeline_start) * 1000)
+            assistant_msg = self._new_message(
+                conversation_id=conversation_id,
+                role=MessageRole.ASSISTANT,
+                content=error_msg,
+                model="generation-failed",
+                provider="unavailable",
+                latency_ms=failure_latency,
+                message_metadata={
+                    "status": "error",
+                    "quality": {
+                        "generation": quality_scores["generation"],
+                        "confidence": 0.0,
+                        "confidence_label": "failed",
+                    },
+                },
+            )
+            self.session.add(assistant_msg)
+            await self.session.commit()
+            yield StreamEvent(
+                type=StreamEventType.TOKEN,
+                data={"content": error_msg, "index": len(error_msg)},
+            )
+            yield self._metadata_event({
+                "model": "generation-failed",
+                "provider": "unavailable",
+                "citations": [],
+                "latency_ms": failure_latency,
+                "quality": assistant_msg.message_metadata["quality"],
+                "status": "error",
+            })
+            yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
+            yield StreamEvent(
+                type=StreamEventType.ERROR,
+                data={
+                    "message": "Không thể hoàn tất câu trả lời vào lúc này.",
+                    "code": "RAG_GENERATION_FAILED",
+                },
+            )
+            return
 
         _perf("⑦ POST-STREAM QUALITY — Hallucination + Grounding + Fact Check")
         # =================================================================
@@ -3628,7 +4605,7 @@ class ChatPipeline:
                                     type=StreamEventType.PROGRESS,
                                     data={"step": "corrective", "progress": 92, "message": "🔄 Kiểm tra lại thông tin..."}
                                 )
-                                from app.services.infrastructure.ai_providers.manager import AIProviderManager
+                                from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
                                 evidence_excerpt = "\n\n".join(
                                     f"[{index}] {citation.get('content', '')}"
@@ -3654,7 +4631,7 @@ class ChatPipeline:
                                     },
                                 ]
                                 corrective_answer, _, _ = await asyncio.wait_for(
-                                    AIProviderManager().generate_completion(
+                                    get_ai_provider_manager().generate_completion(
                                         messages=corrective_messages,
                                         model=model,
                                         user_id=str(user_id),
@@ -3841,6 +4818,12 @@ class ChatPipeline:
                 "document_title": c.get("document_title", "Unknown"),
                 "content": c.get("content", ""),
                 "page": c.get("page"),
+                "page_end": c.get("page_end"),
+                "provenance": [
+                    dict(item)
+                    for item in (c.get("provenance") or [])
+                    if isinstance(item, dict)
+                ],
                 "score": c.get("score", 0.0),
             })
 
@@ -3879,6 +4862,11 @@ class ChatPipeline:
             if unsupported_paragraphs:
                 quality_scores["unsupported_claims"] = unsupported_paragraphs
 
+        answer_accumulator, final_safety_warnings = self._sanitize_output_content(answer_accumulator)
+        for warning in final_safety_warnings:
+            if warning not in quality_warnings:
+                quality_warnings.append(warning)
+
         metadata = {
             "model": stats.get("model", model),
             "provider": stats.get("provider", "unknown"),
@@ -3887,6 +4875,8 @@ class ChatPipeline:
             "trace_id": self._current_trace_id,
             "stage_timings_ms": dict(_stage_timings_ms),
         }
+        if tool_context_result:
+            metadata["tool_calls"] = tool_context_result.get("tool_calls") or []
         if paragraph_citations:
             metadata["paragraph_citations"] = paragraph_citations
         if quality_scores:
@@ -3894,13 +4884,6 @@ class ChatPipeline:
         if quality_warnings:
             metadata["quality_warnings"] = quality_warnings
         
-        if formatted_citations:
-            yield StreamEvent(
-                type=StreamEventType.CITATIONS,
-                data={"citations": formatted_citations},
-            )
-        yield self._metadata_event(metadata)
-
         # =================================================================
         # SAVE ASSISTANT MESSAGE + CITATIONS
         # =================================================================
@@ -3908,38 +4891,51 @@ class ChatPipeline:
             conversation_id=conversation_id,
             role=MessageRole.ASSISTANT,
             content=answer_accumulator,
-            model=model or "auto",
+            model=stats.get("model") or model or "auto",
             provider=stats.get("provider", "unknown"),
             prompt_tokens=stats.get("prompt_tokens", 0),
             completion_tokens=stats.get("completion_tokens", 0),
             latency_ms=total_rag_latency,
+            message_metadata=self._normalize_metadata_value({
+                **metadata,
+                "role_metadata_type": "runtime",
+                "request": dict(getattr(self, "_current_request_metadata", {}) or {}),
+            }),
         )
-        self.session.add(assistant_msg)
-        await self.session.commit()
-        await self.session.refresh(assistant_msg)
-        
-        # Save Citations
-        if citations:
-            try:
-                db_citations = []
-                persistable_citations = await self._filter_persistable_citations(citations)
-                for position, c in enumerate(persistable_citations, start=1):
-                    if "chunk_id" in c and c["chunk_id"]:
-                        db_citations.append(Citation(
-                            message_id=assistant_msg.id,
-                            chunk_id=UUID(c["chunk_id"]) if isinstance(c["chunk_id"], str) else c["chunk_id"],
-                            position=position,
-                            score=c.get("score"),
-                            quote=c.get("content", "")[:500],
-                            page=c.get("page")
-                        ))
-                
-                if db_citations:
-                    self.session.add_all(db_citations)
-                    await self.session.commit()
-                    logger.info(f"Saved {len(db_citations)} citations")
-            except Exception as e:
-                logger.error(f"Failed to save citations: {e}")
+        try:
+            self.session.add(assistant_msg)
+            await self.session.flush()
+            db_citations = [
+                Citation(
+                    message_id=assistant_msg.id,
+                    chunk_id=UUID(str(c["chunk_id"])),
+                    position=position,
+                    score=c.get("score"),
+                    quote=c.get("content", "")[:500],
+                    page=c.get("page"),
+                )
+                for position, c in enumerate(citations, start=1)
+                if c.get("chunk_id")
+            ]
+            if db_citations:
+                self.session.add_all(db_citations)
+            await self.session.commit()
+            await self.session.refresh(assistant_msg)
+        except Exception:
+            await self.session.rollback()
+            logger.exception("Atomic assistant/citation persistence failed")
+            yield StreamEvent(
+                type=StreamEventType.ERROR,
+                data={"message": "Không thể lưu câu trả lời.", "code": "CHAT_PERSISTENCE_FAILED"},
+            )
+            return
+
+        if formatted_citations:
+            yield StreamEvent(
+                type=StreamEventType.CITATIONS,
+                data={"citations": formatted_citations},
+            )
+        yield self._metadata_event(metadata)
 
         yield await self._emit_saved_and_schedule_summary(
             assistant_msg,
@@ -3950,24 +4946,6 @@ class ChatPipeline:
         # =================================================================
         # ? POST-PROCESSING (Background, non-blocking)
         # =================================================================
-        
-        # Memory learning owns its own worker session. Request-scoped database
-        # sessions must never escape into detached asyncio tasks.
-        try:
-            from app.queue.tasks.memori_tasks import extract_memori_facts_task
-
-            extract_memori_facts_task.delay(
-                conversation_id=str(conversation_id),
-                workspace_id=str(workspace_id),
-                user_id=str(user_id),
-            )
-            logger.info(
-                "Conversation memory extraction queued conversation=%s workspace=%s",
-                conversation_id,
-                workspace_id,
-            )
-        except Exception as e:
-            logger.warning("Could not queue conversation memory extraction: %s", e)
         
         # Dedup Cache Save — Cache response for future dedup hits
         if dedup_cache:
@@ -4012,7 +4990,6 @@ class ChatPipeline:
         workspace_id: UUID,
         top_k: int = 20,
         document_ids: Optional[List[UUID]] = None,
-        tags: Optional[List[str]] = None,
     ) -> List[Any]:
         """Retrieve chunks through HybridRetriever, with vector fallback only on failure."""
         try:
@@ -4024,7 +5001,6 @@ class ChatPipeline:
                 workspace_id=workspace_id,
                 top_k=top_k,
                 document_ids=document_ids,
-                tags=tags,
                 use_graph=True,
                 use_vector=True,
                 use_bm25=True,
@@ -4057,7 +5033,6 @@ class ChatPipeline:
                 top_k=top_k,
                 min_score=0.0,
                 document_ids=document_ids,
-                tags=tags,
             )
 
     async def _run_mandatory_rag_orchestration(
@@ -4065,7 +5040,6 @@ class ChatPipeline:
         query: str,
         workspace_id: UUID,
         document_ids: Optional[List[UUID]],
-        tags: Optional[List[str]],
         model: Optional[str],
         history_dicts: List[Dict[str, Any]],
         memory_context: str = "",
@@ -4146,11 +5120,10 @@ class ChatPipeline:
                 workspace_id=workspace_id,
                 top_k=top_k,
                 document_ids=document_ids,
-                tags=tags,
             )
 
         async def _generate_func(prompt: str, documents=None, **_kwargs):
-            from app.services.infrastructure.ai_providers.manager import AIProviderManager
+            from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
             doc_context = ""
             if isinstance(documents, str):
@@ -4180,7 +5153,7 @@ class ChatPipeline:
                     ),
                 },
             ]
-            content, _provider, _model = await AIProviderManager().generate_completion(
+            content, _provider, _model = await get_ai_provider_manager().generate_completion(
                 messages=messages,
                 model=model,
                 max_tokens=512,
@@ -4417,7 +5390,6 @@ class ChatPipeline:
             retrieve_func=_retrieve_func,
             workspace_id=workspace_id,
             document_ids=document_ids,
-            tags=tags,
             model=model,
         )
 

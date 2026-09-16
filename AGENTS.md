@@ -1,7 +1,7 @@
 # Repository Guidelines for TheDocAI
 
 ## Project Overview
-TheDocAI (formerly doc-chat-ai/RAG-Anything) is a full-stack AI knowledge assistant system leveraging RAG (Retrieval-Augmented Generation), advanced OCR (**PaddleOCR PP-OCRv5 / PPStructureV3** for images, scanned PDFs, and mixed-PDF page/sub-OCR, **Docling** for digital docs, Surya legacy retained, PDF routing via `server/app/core/engines/pdf_routing.py`), structure-aware chunking built on LlamaIndex SentenceSplitter, configurable local embeddings, and a specialized Memory Graph (Memori) with optional strict Neo4j enforcement.
+TheDocAI (formerly doc-chat-ai/RAG-Anything) is a full-stack AI knowledge assistant system leveraging RAG (Retrieval-Augmented Generation), advanced OCR (**PaddleOCR PP-OCRv5 mobile** for standalone images and sub-OCR, **PPStructureV3** for scanned PDFs and layout extraction, **Docling** for digital docs, Surya legacy retained, PDF routing via `server/app/core/engines/pdf_routing.py`), structure-aware chunking built on LlamaIndex SentenceSplitter, configurable local embeddings, and a specialized Memory Graph (Memori) with optional strict Neo4j enforcement.
 
 The current runtime is still centered on the conversation-aware `ChatPipeline`. The thesis target is a stateful multi-agent learning workflow with explicit Agent/Tool contracts, evidence, verification and traceability. Treat `docs/MULTI_AGENT_THESIS_UPGRADE_PLAN.md` and `docs/uml/multi_agent_target.puml` as target-state documentation; never describe those Agent capabilities as implemented until the corresponding runtime code and tests exist.
 
@@ -24,6 +24,7 @@ TheDocAI/
 │   ├── MULTI_AGENT_TWO_PERSON_WORK_BREAKDOWN.md # Two-person implementation ownership and task breakdown
 │   ├── RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md # Thesis problem, datasets, baselines, metrics and experiment protocol
 │   ├── WEEK_04_RESEARCH_PROGRESS_REPORT.md # Week 4 response to advisor feedback and research progress
+│   ├── WEEK_05_RESEARCH_PROGRESS_REPORT.md # Week 5 transition from research claims to reproducible experiments
 │   ├── SYSTEM_ARCHITECTURE_DIAGRAM.md
 │   ├── archive/              # Historical audits retained for traceability
 │   ├── research/             # Research notes and engineering references
@@ -60,6 +61,8 @@ TheDocAI/
     ├── alembic/              # Database migration scripts
     ├── config/               # YAML configurations (Guardrails, Orchestration)
     ├── scripts/              # Admin scripts (DB reset, memory debug)
+    ├── tests/                # Unit, integration and product contract tests
+    ├── evaluation/           # Locked B0-B3/P0/P1 benchmark schema, runner and metrics
     └── app/                  # Application Code
         ├── main.py           # Application entrypoint
         ├── api/              # 🔌 API Route Controllers
@@ -86,16 +89,18 @@ TheDocAI/
         ├── storage/          # 🗄️ MinIO/S3 integrations
         ├── utils/            # Helper functions
         └── services/         # 🏢 Core Business Logic Domains
+            ├── agentic/              # P0/P1 contracts, router, budgets, tools, persistence and workflow runtime
+            ├── agents/               # Coordinator, Multimodal Evidence and Critic Verification agents
             ├── analytics/            # System metrics and dashboard data
-            ├── auth/                 # API Key & JWT authorization logic
+            ├── auth/                 # API Key, JWT, admin workspace and avatar management logic
             ├── conversation/         # Chat pipelines, Intent detectors, Semantic Routers
             ├── core/                 # Retrieval, Embeddings, Context Budget
             │   └── rag/              # RAG wrappers, factory, service and persisted Graph status validation
-            ├── documents/            # Chunking (LlamaIndex SentenceSplitter) and file processing
+            ├── documents/            # File processing, shared media ASR policy and structure-aware chunking
             ├── generation/           # Prompt Builders, Response Formatters, image generation
             ├── infrastructure/       # Telemetry, Cache
             │   └── ai_providers/     # DeepSeek, Gemini, OpenAI wrappers
-            ├── memori/               # 🧠 Graph memory, Entity extraction
+            ├── memori/               # Graph memory, entity extraction and approval-gated conversation facts
             ├── quality/              # NeMo Guardrails, Verification
             ├── rag_patterns/         # Advanced Orchestration
              │   ├── contracts.py       # Typed execution plan, evidence bundle, pattern result
@@ -128,7 +133,7 @@ Both Frontend and Backend use Docker **bind mounts** for development. DO NOT reb
   ```bash
   docker-compose restart backend
   docker-compose restart celery-worker-ocr
-  # (or index/enrichment workers depending on what was edited)
+  # (or index/enrichment/study/memori workers depending on what was edited)
   ```
 
 ### 2. Dependency Management (⚠️ CRITICAL — READ CAREFULLY)
@@ -174,6 +179,8 @@ Documentation must describe the code and architecture that actually exist. A pla
 
 ## 📊 Infrastructure
 - **Main DB**: PostgreSQL + pgvector (port 5432).
-- **Cache & Queue Broker**: Redis (port 6379).
+- **Cache**: bounded, non-durable Redis cache (`redis`, container port 6379).
+- **Queue Broker/Results**: durable Redis (`redis-broker`) on separate logical databases.
 - **Blob Storage**: MinIO (port 9000).
-- **Background Workers**: 3 dedicated Celery queues (`ocr`, `index`, `enrichment`).
+- **Background Workers**: dedicated Celery workers for `ocr,convert`, `index,default`, `enrichment`, `study`, and `memori` queues.
+- **Conversation memory extraction**: `has_memory_signal()` gates costly extraction; `memori` tasks use a trigger-message marker and a PostgreSQL advisory lock to avoid duplicate LLM work.

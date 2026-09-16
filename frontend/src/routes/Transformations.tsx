@@ -16,6 +16,7 @@ import {
   GitCompare,
   HelpCircle,
   Layers3,
+  ListFilter,
   ListChecks,
   Loader2,
   Map as MapIcon,
@@ -26,10 +27,12 @@ import {
   Sparkles,
   Trash2,
   Workflow,
+  X,
 } from 'lucide-react';
 import {
   apiClient,
   type AIModel,
+  type Category,
   type Document,
   type StudyArtifact,
   type StudyFlashcard,
@@ -41,13 +44,14 @@ import {
 } from '@/lib/api';
 import type { AppOutletContext } from '@/App';
 import { useI18n } from '@/lib/i18n';
-import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
+import { QUERY_KEYS, queryClient, WORKSPACE_DATA_CHANGED_EVENT } from '@/lib/queryClient';
 import {
   type TransformationsUiSnapshot,
   useTransformationsStore,
 } from '@/stores/transformationsStore';
 import {
   ArtifactViewer,
+  type ArtifactProgress,
   type ArtifactRenderPayload,
 } from '@/components/study/ArtifactViewer';
 import {
@@ -114,6 +118,25 @@ type OutputItem = {
   artifact: OutputArtifact;
 };
 
+type StudyResultDeleteRef = {
+  kind: 'run' | 'artifact' | 'quiz' | 'flashcards';
+  id: string;
+};
+
+const resultDeleteRef = (item: OutputItem): StudyResultDeleteRef | null => {
+  if (item.runId) return { kind: 'run', id: item.runId };
+  if ((item.artifact.kind === 'markdown' || item.artifact.kind === 'diagram') && item.artifact.artifactId) {
+    return { kind: 'artifact', id: item.artifact.artifactId };
+  }
+  if (item.artifact.kind === 'quiz' && item.artifact.quizId) {
+    return { kind: 'quiz', id: item.artifact.quizId };
+  }
+  if (item.artifact.kind === 'flashcards' && item.artifact.deckId) {
+    return { kind: 'flashcards', id: item.artifact.deckId };
+  }
+  return null;
+};
+
 type TransformationConfig = {
   id: TransformationId;
   group: TaskGroup;
@@ -138,6 +161,7 @@ type TransformationFamily = {
 
 type TransformationsBootstrap = {
   documents: Document[];
+  categories: Category[];
   quizzes: StudyQuizSet[];
   decks: StudyFlashcardDeck[];
   artifacts: StudyArtifact[];
@@ -536,11 +560,13 @@ export default function Transformations() {
   const initialUiState = initialUiStateRef.current;
   const saveWorkspaceState = useTransformationsStore((state) => state.saveWorkspaceState);
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [models, setModels] = useState<AIModel[]>([]);
   const [selectedModel, setSelectedModel] = useState(initialUiState?.selectedModel || 'auto');
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
   const [taskPopoverOpen, setTaskPopoverOpen] = useState<string | null>(null);
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>(initialUiState?.selectedDocumentIds || []);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(initialUiState?.selectedCategoryId || null);
   const [sourceSearch, setSourceSearch] = useState(initialUiState?.sourceSearch || '');
   const [manualText, setManualText] = useState(initialUiState?.manualText || '');
   const [activeAction, setActiveAction] = useState<TransformationId>(
@@ -562,12 +588,18 @@ export default function Transformations() {
   const [selectedOutputId, setSelectedOutputId] = useState<string | null>(initialUiState?.selectedOutputId || null);
   const [studyModalOpen, setStudyModalOpen] = useState(false);
   const [loadingDocs, setLoadingDocs] = useState(false);
-  const [creatingRun, setCreatingRun] = useState(false);
+  const creatingRunWorkspacesRef = useRef(new Set<string>());
+  const [creatingRunWorkspaces, setCreatingRunWorkspaces] = useState<Set<string>>(new Set());
   const [savingNotebookId, setSavingNotebookId] = useState<string | null>(null);
   const [deletingOutputId, setDeletingOutputId] = useState<string | null>(null);
   const [downloadingOutputId, setDownloadingOutputId] = useState<string | null>(null);
+  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
   const [pendingDelete, setPendingDelete] = useState<OutputItem | null>(null);
   const [deletePopoverId, setDeletePopoverId] = useState<string | null>(null);
+  const [resultSelectionMode, setResultSelectionMode] = useState(false);
+  const [selectedResultIds, setSelectedResultIds] = useState<Set<string>>(new Set());
+  const [bulkResultDeleteOpen, setBulkResultDeleteOpen] = useState(false);
+  const [bulkDeletingResults, setBulkDeletingResults] = useState(false);
   const [updatingCardKey, setUpdatingCardKey] = useState<string | null>(null);
   const [resettingDeckId, setResettingDeckId] = useState<string | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, Record<number, number>>>({});
@@ -584,6 +616,22 @@ export default function Transformations() {
   const syncTransformationRunsRef = useRef<(workspaceId: string) => Promise<void>>(async () => undefined);
   const activeWorkspaceId = useRef(workspaceId);
   activeWorkspaceId.current = workspaceId;
+  const creatingRun = creatingRunWorkspaces.has(workspaceId);
+
+  const setWorkspaceRunBusy = (targetWorkspaceId: string, busy: boolean) => {
+    if (busy) creatingRunWorkspacesRef.current.add(targetWorkspaceId);
+    else creatingRunWorkspacesRef.current.delete(targetWorkspaceId);
+    setCreatingRunWorkspaces(new Set(creatingRunWorkspacesRef.current));
+  };
+
+  const cacheRunForWorkspace = (targetWorkspaceId: string, run: StudyTransformationRun) => {
+    queryClient.setQueryData<TransformationsBootstrap>(
+      QUERY_KEYS.transformations(targetWorkspaceId),
+      (previous) => previous
+        ? { ...previous, runs: [run, ...previous.runs.filter((item) => item.id !== run.id)] }
+        : previous,
+    );
+  };
 
   const current = configById.get(activeAction) || localizedTransformations[0];
   const currentPromptTemplate = activeAction === 'summary'
@@ -591,16 +639,42 @@ export default function Transformations() {
     : current.defaultPrompt;
   const selectedOutput = outputs.find((item) => item.id === selectedOutputId) || outputs[0];
   const runningJobCount = outputs.filter((item) => item.status === 'pending').length;
+  const deletableOutputs = useMemo(
+    () => outputs.filter((item) => item.status !== 'pending' && resultDeleteRef(item)),
+    [outputs]
+  );
+
+  useEffect(() => {
+    setResultSelectionMode(false);
+    setSelectedResultIds(new Set());
+    setBulkResultDeleteOpen(false);
+  }, [workspaceId]);
+
+  useEffect(() => {
+    const deletableIds = new Set(deletableOutputs.map((item) => item.id));
+    setSelectedResultIds((current) => {
+      const next = new Set(Array.from(current).filter((id) => deletableIds.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [deletableOutputs]);
 
   const filteredDocuments = useMemo(() => {
     const keyword = sourceSearch.trim().toLowerCase();
-    if (!keyword) return documents;
-    return documents.filter((doc) => documentTitle(doc).toLowerCase().includes(keyword));
-  }, [documents, sourceSearch]);
+    return documents.filter((doc) => {
+      const matchesSearch = !keyword || documentTitle(doc).toLowerCase().includes(keyword);
+      const matchesCategory = !selectedCategoryId
+        || (selectedCategoryId === 'uncategorized' ? !doc.categoryId : doc.categoryId === selectedCategoryId);
+      return matchesSearch && matchesCategory;
+    });
+  }, [documents, selectedCategoryId, sourceSearch]);
 
   const selectedDocuments = useMemo(
     () => documents.filter((doc) => selectedDocumentIds.includes(doc.id)),
     [documents, selectedDocumentIds]
+  );
+  const uncategorizedDocumentCount = useMemo(
+    () => documents.filter((document) => !document.categoryId).length,
+    [documents]
   );
   const selectableDocumentIds = useMemo(
     () => filteredDocuments.filter(isReadyDocument).map((doc) => doc.id),
@@ -656,9 +730,18 @@ export default function Transformations() {
         || localStorage.getItem('currentWorkspaceId')
         || 'default';
       const restored = useTransformationsStore.getState().workspaceState[nextWorkspaceId];
+      activeWorkspaceId.current = nextWorkspaceId;
+      setDocuments([]);
+      setCategories([]);
+      setOutputs([]);
+      setLoadingDocs(true);
+      setStudyModalOpen(false);
+      setPendingDelete(null);
+      setDeletePopoverId(null);
       setWorkspaceId(nextWorkspaceId);
       setSelectedModel(restored?.selectedModel || 'auto');
       setSelectedDocumentIds(restored?.selectedDocumentIds || []);
+      setSelectedCategoryId(restored?.selectedCategoryId || null);
       setSourceSearch(restored?.sourceSearch || '');
       setManualText(restored?.manualText || '');
       const restoredAction = artifactTypeToTransformation(restored?.activeAction || 'summary');
@@ -680,9 +763,23 @@ export default function Transformations() {
   }, [configById]);
 
   useEffect(() => {
+    const handleWorkspaceDataChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ workspaceId?: string; domains?: string[] }>).detail;
+      if (
+        detail?.workspaceId !== workspaceId
+        || !detail.domains?.some((domain) => ['documents', 'categories', 'transformations'].includes(domain))
+      ) return;
+      void loadInitialDataRef.current(workspaceId, true);
+    };
+    window.addEventListener(WORKSPACE_DATA_CHANGED_EVENT, handleWorkspaceDataChanged as EventListener);
+    return () => window.removeEventListener(WORKSPACE_DATA_CHANGED_EVENT, handleWorkspaceDataChanged as EventListener);
+  }, [workspaceId]);
+
+  useEffect(() => {
     const snapshot: TransformationsUiSnapshot = {
       selectedModel,
       selectedDocumentIds,
+      selectedCategoryId,
       sourceSearch,
       manualText,
       activeAction,
@@ -702,6 +799,7 @@ export default function Transformations() {
     mockExamChoiceCount,
     mockExamEssayCount,
     saveWorkspaceState,
+    selectedCategoryId,
     selectedDocumentIds,
     selectedModel,
     selectedOutputId,
@@ -716,7 +814,7 @@ export default function Transformations() {
     lastIdlePollAt.current = 0;
     completedRunIds.current.clear();
     reportedFailedRunIds.current.clear();
-    void loadInitialDataRef.current(workspaceId);
+    void loadInitialDataRef.current(workspaceId, true);
   }, [workspaceId]);
 
   useEffect(() => {
@@ -734,6 +832,7 @@ export default function Transformations() {
 
     const hydrate = ({
       documents: docs,
+      categories: sourceCategories = [],
       quizzes,
       decks,
       artifacts,
@@ -743,6 +842,7 @@ export default function Transformations() {
       if (activeWorkspaceId.current !== requestedWorkspaceId) return;
 
       setDocuments(docs);
+      setCategories(sourceCategories);
       const textModels = availableModels.filter(
         (model) => model.type === 'text' || model.type === 'thinking'
       );
@@ -752,11 +852,16 @@ export default function Transformations() {
           ? currentModel
           : 'auto'
       );
-      const readyIds = docs.filter(isReadyDocument).slice(0, 3).map((doc) => doc.id);
       setSelectedDocumentIds((prev) => {
-        const valid = prev.filter((id) => docs.some((doc) => doc.id === id));
-        return valid.length > 0 ? valid : readyIds;
+        return prev.filter((id) => docs.some((doc) => doc.id === id));
       });
+      setSelectedCategoryId((currentCategoryId) => (
+        !currentCategoryId
+        || currentCategoryId === 'uncategorized'
+        || sourceCategories.some((category) => category.id === currentCategoryId)
+          ? currentCategoryId
+          : null
+      ));
 
       const persistedOutputs: OutputItem[] = [
         ...quizzes.map((quiz): OutputItem => ({
@@ -825,7 +930,7 @@ export default function Transformations() {
 
     if (cached) {
       hydrate(cached);
-      setLoadingDocs(forceRefresh);
+      setLoadingDocs(false);
     } else {
       setLoadingDocs(true);
     }
@@ -842,7 +947,7 @@ export default function Transformations() {
             queryClient.fetchQuery({
               queryKey: QUERY_KEYS.documents(requestedWorkspaceId, false),
               queryFn: () => apiClient.getDocuments(requestedWorkspaceId, { includeArchived: false }),
-              staleTime: 60_000,
+              staleTime: forceRefresh ? 0 : 60_000,
             }),
             apiClient.listStudyQuizzes(requestedWorkspaceId),
             apiClient.listStudyFlashcards(requestedWorkspaceId),
@@ -850,9 +955,10 @@ export default function Transformations() {
             queryClient.fetchQuery({
               queryKey: QUERY_KEYS.models(),
               queryFn: () => apiClient.getModels(),
-              staleTime: 5 * 60_000,
+              staleTime: forceRefresh ? 0 : 5 * 60_000,
             }),
             apiClient.listStudyTransformationRuns(requestedWorkspaceId, { limit: 30 }),
+            apiClient.getCategories(requestedWorkspaceId),
           ]);
 
           const previous = queryClient.getQueryData<TransformationsBootstrap>(cacheKey);
@@ -873,6 +979,7 @@ export default function Transformations() {
           const artifacts = resolveSection(results[3], previous?.artifacts ?? [], 'artifacts');
           const models = resolveSection(results[4], previous?.models ?? [], 'models');
           const runs = resolveSection(results[5], previous?.runs ?? [], 'runs');
+          const categories = resolveSection(results[6], previous?.categories ?? [], 'categories');
 
           if (failedSections.length > 0) {
             pushToast({
@@ -880,7 +987,7 @@ export default function Transformations() {
               message: `${tx.messages.partialLoadFailed} (${failedSections.join(', ')})`,
             });
           }
-          return { documents, quizzes, decks, artifacts, models, runs };
+          return { documents, categories, quizzes, decks, artifacts, models, runs };
         },
       });
       hydrate(data);
@@ -1075,13 +1182,14 @@ export default function Transformations() {
   };
 
   const runTransformation = async () => {
-    if (creatingRun) return;
+    if (creatingRunWorkspacesRef.current.has(workspaceId)) return;
     const jobType = activeAction;
     const jobConfig = current;
     const jobCount = count;
     const jobWorkspaceId = workspaceId;
     const sourceText = manualText.trim().slice(0, 60000);
     const readyDocumentIds = selectedDocuments.filter(isReadyDocument).map((document) => document.id);
+    const sourceDocumentCount = readyDocumentIds.length;
     const requestedModel = selectedModel === 'auto' ? undefined : selectedModel;
     const requestedModelConfig = models.find((model) => model.id === selectedModel);
 
@@ -1092,11 +1200,11 @@ export default function Transformations() {
       });
       return;
     }
-    if (!sourceText && readyDocumentIds.length === 0) {
+    if (!sourceText && sourceDocumentCount === 0) {
       pushToast({ type: 'error', message: tx.messages.sourceRequired });
       return;
     }
-    if (jobType === 'compare_sources' && readyDocumentIds.length + (sourceText ? 1 : 0) < 2) {
+    if (jobType === 'compare_sources' && sourceDocumentCount + (sourceText ? 1 : 0) < 2) {
       pushToast({ type: 'error', message: tx.messages.compareNeedsTwo });
       return;
     }
@@ -1123,7 +1231,7 @@ export default function Transformations() {
     };
     setOutputs((previous) => [pendingOutput, ...previous]);
 
-    setCreatingRun(true);
+    setWorkspaceRunBusy(jobWorkspaceId, true);
     try {
       const run = await apiClient.createStudyTransformationRun({
         workspaceId: jobWorkspaceId,
@@ -1140,16 +1248,23 @@ export default function Transformations() {
         summaryLevel: jobType === 'summary' ? summaryLevel : undefined,
         idempotencyKey,
       });
-      setOutputs((previous) => previous.map((output) => (
-        output.id === jobId ? localizedRunToOutput(run) : output
-      )));
-      pushToast({ type: 'success', message: `${jobConfig.shortTitle} ${tx.messages.queued}` });
+      cacheRunForWorkspace(jobWorkspaceId, run);
+      if (activeWorkspaceId.current === jobWorkspaceId) {
+        const runOutput = localizedRunToOutput(run);
+        setOutputs((previous) => previous.some((output) => output.id === jobId)
+          ? previous.map((output) => output.id === jobId ? runOutput : output)
+          : [runOutput, ...previous]
+        );
+        pushToast({ type: 'success', message: `${jobConfig.shortTitle} ${tx.messages.queued}` });
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : tx.messages.generationFailed;
-      failBackgroundJob(jobId, message);
-      pushToast({ type: 'error', message });
+      if (activeWorkspaceId.current === jobWorkspaceId) {
+        failBackgroundJob(jobId, message);
+        pushToast({ type: 'error', message });
+      }
     } finally {
-      setCreatingRun(false);
+      setWorkspaceRunBusy(jobWorkspaceId, false);
     }
   };
 
@@ -1238,19 +1353,72 @@ export default function Transformations() {
     }
   };
 
+  const toggleResultSelection = (resultId: string) => {
+    setSelectedResultIds((current) => {
+      const next = new Set(current);
+      if (next.has(resultId)) next.delete(resultId);
+      else next.add(resultId);
+      return next;
+    });
+  };
+
+  const toggleAllResults = () => {
+    setSelectedResultIds((current) => (
+      current.size === deletableOutputs.length
+        ? new Set()
+        : new Set(deletableOutputs.map((item) => item.id))
+    ));
+  };
+
+  const deleteSelectedResults = async () => {
+    if (selectedResultIds.size === 0 || bulkDeletingResults) return;
+    const selectedOutputs = deletableOutputs.filter((item) => selectedResultIds.has(item.id));
+    const refs = selectedOutputs
+      .map(resultDeleteRef)
+      .filter((item): item is StudyResultDeleteRef => item !== null);
+    if (refs.length === 0) return;
+
+    setBulkDeletingResults(true);
+    try {
+      await apiClient.deleteStudyResults(workspaceId, refs);
+      const deletedIds = new Set(selectedOutputs.map((item) => item.id));
+      setOutputs((current) => current.filter((item) => !deletedIds.has(item.id)));
+      setSelectedOutputId((current) => current && deletedIds.has(current) ? null : current);
+      setSelectedResultIds(new Set());
+      setResultSelectionMode(false);
+      setBulkResultDeleteOpen(false);
+      setStudyModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.transformations(workspaceId), exact: true });
+      pushToast({ type: 'success', message: tx.bulkDeleteSuccess });
+    } catch (error) {
+      pushToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : tx.bulkDeleteFailed,
+      });
+    } finally {
+      setBulkDeletingResults(false);
+    }
+  };
+
   const retryTransformation = async (item: OutputItem) => {
-    if (!item.runId || creatingRun) return;
-    setCreatingRun(true);
+    const jobWorkspaceId = workspaceId;
+    if (!item.runId || creatingRunWorkspacesRef.current.has(jobWorkspaceId)) return;
+    setWorkspaceRunBusy(jobWorkspaceId, true);
     try {
       const run = await apiClient.retryStudyTransformationRun(item.runId);
-      setOutputs((previous) => previous.map((output) => (
-        output.id === item.id ? localizedRunToOutput(run) : output
-      )));
-      pushToast({ type: 'success', message: tx.messages.retryQueued });
+      cacheRunForWorkspace(jobWorkspaceId, run);
+      if (activeWorkspaceId.current === jobWorkspaceId) {
+        setOutputs((previous) => previous.map((output) => (
+          output.id === item.id ? localizedRunToOutput(run) : output
+        )));
+        pushToast({ type: 'success', message: tx.messages.retryQueued });
+      }
     } catch (error) {
-      pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.retryFailed });
+      if (activeWorkspaceId.current === jobWorkspaceId) {
+        pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.retryFailed });
+      }
     } finally {
-      setCreatingRun(false);
+      setWorkspaceRunBusy(jobWorkspaceId, false);
     }
   };
 
@@ -1261,7 +1429,13 @@ export default function Transformations() {
       let blob: Blob;
       let filename: string;
       if ((item.artifact.kind === 'markdown' || item.artifact.kind === 'diagram') && item.artifact.artifactId) {
-        const result = await apiClient.downloadStudyArtifact(item.artifact.artifactId);
+        const result = await apiClient.downloadStudyArtifact(
+          item.artifact.artifactId,
+          (status) => setDownloadProgress((currentProgress) => ({
+            ...currentProgress,
+            [item.id]: status.progress,
+          })),
+        );
         blob = result.blob;
         filename = result.filename;
       } else if (item.artifact.kind === 'quiz') {
@@ -1291,6 +1465,11 @@ export default function Transformations() {
       pushToast({ type: 'error', message: error instanceof Error ? error.message : tx.messages.downloadFailed });
     } finally {
       setDownloadingOutputId(null);
+      setDownloadProgress((currentProgress) => {
+        const nextProgress = { ...currentProgress };
+        delete nextProgress[item.id];
+        return nextProgress;
+      });
     }
   };
 
@@ -1599,7 +1778,7 @@ export default function Transformations() {
         payload={(item.meta?.render_payload ?? item.meta?.renderPayload) as ArtifactRenderPayload | undefined}
         sourceChunks={item.sourceChunks}
         showSources={false}
-        initialProgress={item.meta?.learning_progress ?? item.meta?.learningProgress}
+        initialProgress={(item.meta?.learning_progress ?? item.meta?.learningProgress) as ArtifactProgress | undefined}
         onProgress={(progress) => saveArtifactProgress(item, progress)}
       />
     );
@@ -1639,10 +1818,12 @@ export default function Transformations() {
         onClick={() => void downloadOutput(item)}
         disabled={downloadingOutputId === item.id || item.status === 'pending'}
         className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted disabled:opacity-50"
-        title={tx.downloadResult}
+        title={`${tx.downloadResult}${downloadingOutputId === item.id ? ` (${downloadProgress[item.id] || 0}%)` : ''}`}
         aria-label={tx.downloadResult}
       >
-        {downloadingOutputId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+        {downloadingOutputId === item.id
+          ? <span className="min-w-5 text-[10px] font-semibold tabular-nums">{downloadProgress[item.id] || 0}%</span>
+          : <Download className="h-4 w-4" />}
       </button>
       <button
         type="button"
@@ -1689,6 +1870,70 @@ export default function Transformations() {
                 <p className="text-xs text-muted-foreground">{selectedDocumentIds.length} {tx.selectedSources}</p>
               </div>
               <div className="flex items-center gap-1">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className={`relative rounded-lg border p-1.5 transition ${selectedCategoryId
+                        ? 'border-primary/50 bg-primary/10 text-primary'
+                        : 'border-border text-muted-foreground hover:bg-muted hover:text-foreground'
+                      }`}
+                      title={tx.filterByCategory}
+                      aria-label={tx.filterByCategory}
+                      aria-pressed={Boolean(selectedCategoryId)}
+                    >
+                      <ListFilter className="h-4 w-4" />
+                      {selectedCategoryId && (
+                        <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full border border-card bg-primary" />
+                      )}
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-64 p-2">
+                    <p className="px-2 pb-1.5 text-xs font-medium text-muted-foreground">
+                      {tx.filterByCategory}
+                    </p>
+                    <div className="max-h-56 space-y-1 overflow-y-auto">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategoryId(null)}
+                        className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm ${!selectedCategoryId ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{tx.allCategories}</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{documents.length}</span>
+                        {!selectedCategoryId && <Check className="h-4 w-4 shrink-0" />}
+                      </button>
+                      {categories.map((category) => {
+                        const selected = selectedCategoryId === category.id;
+                        return (
+                          <button
+                            key={category.id}
+                            type="button"
+                            onClick={() => setSelectedCategoryId(category.id)}
+                            className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm ${selected ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}
+                          >
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                              style={{ backgroundColor: category.color || '#3b82f6' }}
+                            />
+                            <span className="min-w-0 flex-1 truncate">{category.name}</span>
+                            <span className="text-xs tabular-nums text-muted-foreground">{category.documentCount}</span>
+                            {selected && <Check className="h-4 w-4 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCategoryId('uncategorized')}
+                        className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm ${selectedCategoryId === 'uncategorized' ? 'bg-primary/10 text-primary' : 'hover:bg-muted'}`}
+                      >
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-sm border border-border bg-muted" />
+                        <span className="min-w-0 flex-1 truncate">{tx.uncategorized}</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">{uncategorizedDocumentCount}</span>
+                        {selectedCategoryId === 'uncategorized' && <Check className="h-4 w-4 shrink-0" />}
+                      </button>
+                    </div>
+                  </PopoverContent>
+                </Popover>
                 <Link
                   to="/knowledge"
                   className="rounded-lg border border-border p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
@@ -1724,14 +1969,16 @@ export default function Transformations() {
                 </button>
               </div>
             </div>
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <input
-                value={sourceSearch}
-                onChange={(event) => setSourceSearch(event.target.value)}
-                placeholder={tx.searchSources}
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
+            <div className="mt-2 flex min-w-0 items-center">
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5">
+                <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <input
+                  value={sourceSearch}
+                  onChange={(event) => setSourceSearch(event.target.value)}
+                  placeholder={tx.searchSources}
+                  className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                />
+              </div>
             </div>
           </div>
 
@@ -2058,18 +2305,70 @@ export default function Transformations() {
 
         <aside className="col-span-12 flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-3">
           <div className="border-b border-border p-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold">{tx.learningResults}</h2>
-                <p className="text-xs text-muted-foreground">
-                  {outputs.filter((item) => item.status !== 'pending' && item.status !== 'failed').length} {tx.dynamic.resultUnit}
-                  {runningJobCount > 0 ? ` · ${runningJobCount} ${tx.dynamic.running}` : ''}
-                </p>
+            {resultSelectionMode ? (
+              <div className="flex min-h-8 w-full items-center gap-1">
+                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-muted-foreground">
+                    {selectedResultIds.size} {t.common.selectedItems}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleAllResults}
+                    disabled={deletableOutputs.length === 0 || bulkDeletingResults}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+                    title={selectedResultIds.size === deletableOutputs.length ? t.common.deselectAll : t.common.selectAll}
+                    aria-label={selectedResultIds.size === deletableOutputs.length ? t.common.deselectAll : t.common.selectAll}
+                  >
+                    <ListChecks className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBulkResultDeleteOpen(true)}
+                    disabled={selectedResultIds.size === 0 || bulkDeletingResults}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-destructive/30 text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+                    title={t.common.deleteSelected}
+                    aria-label={t.common.deleteSelected}
+                  >
+                    {bulkDeletingResults ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResultSelectionMode(false);
+                      setSelectedResultIds(new Set());
+                    }}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                    title={t.common.cancelSelection}
+                    aria-label={t.common.cancelSelection}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
               </div>
-              <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
-                {tx.learnNow}
-              </span>
-            </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="truncate text-sm font-semibold">{tx.learningResults}</h2>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {outputs.filter((item) => item.status !== 'pending' && item.status !== 'failed').length} {tx.dynamic.resultUnit}
+                    {runningJobCount > 0 ? ` · ${runningJobCount} ${tx.dynamic.running}` : ''}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">
+                    {tx.learnNow}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setResultSelectionMode(true)}
+                    disabled={deletableOutputs.length === 0}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+                    title={t.common.selectItems}
+                    aria-label={t.common.selectItems}
+                  >
+                    <ListChecks className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="scrollbar-thin min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
@@ -2079,6 +2378,7 @@ export default function Transformations() {
               const pending = item.status === 'pending';
               const failed = item.status === 'failed';
               const selected = !pending && !failed && selectedOutputId === item.id;
+              const canDelete = !pending && Boolean(resultDeleteRef(item));
               const quality = item.meta?.quality as { status?: string; score?: number } | undefined;
               return (
                 <div
@@ -2091,8 +2391,17 @@ export default function Transformations() {
                         : selected
                           ? 'border-primary/60 bg-primary/10'
                           : 'border-border bg-background hover:border-primary/30 hover:bg-muted/60'
-                  }`}
+                  } ${selectedResultIds.has(item.id) ? 'ring-1 ring-primary/60' : ''}`}
                 >
+                  {resultSelectionMode && canDelete && (
+                    <input
+                      type="checkbox"
+                      checked={selectedResultIds.has(item.id)}
+                      onChange={() => toggleResultSelection(item.id)}
+                      className="absolute left-2.5 top-3.5 z-10 h-4 w-4 accent-primary"
+                      aria-label={`${t.common.selected}: ${item.title}`}
+                    />
+                  )}
                   <button
                     type="button"
                     disabled={pending}
@@ -2103,7 +2412,7 @@ export default function Transformations() {
                       }
                       openOutputForStudy(item.id);
                     }}
-                    className="w-full pr-14 text-left"
+                    className={`w-full pr-14 text-left ${resultSelectionMode && canDelete ? 'pl-6' : ''}`}
                   >
                   <div className="flex items-start gap-2">
                     <div className="rounded-lg bg-primary/10 p-1.5 text-primary">
@@ -2144,7 +2453,7 @@ export default function Transformations() {
                     </div>
                   </div>
                   </button>
-                  {(item.runId || !pending) && (
+                  {!resultSelectionMode && (item.runId || !pending) && (
                     <div className="absolute right-2 top-2 flex items-center gap-1 rounded-md bg-card/90 p-0.5 opacity-80 shadow-sm backdrop-blur transition group-hover:opacity-100">
                       {!item.runId && (
                         <button
@@ -2155,7 +2464,9 @@ export default function Transformations() {
                           title={tx.downloadResult}
                           aria-label={`${tx.downloadResult}: ${item.title}`}
                         >
-                          {downloadingOutputId === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                          {downloadingOutputId === item.id
+                            ? <span className="min-w-5 text-[10px] font-semibold tabular-nums">{downloadProgress[item.id] || 0}%</span>
+                            : <Download className="h-3.5 w-3.5" />}
                         </button>
                       )}
                       {failed && item.runId && (
@@ -2266,6 +2577,28 @@ export default function Transformations() {
         </div>
       )}
 
+      <AlertDialog open={bulkResultDeleteOpen} onOpenChange={setBulkResultDeleteOpen}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.common.bulkDeleteTitle}</AlertDialogTitle>
+            <AlertDialogDescription>{tx.bulkDeleteDescription}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDeletingResults}>{t.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                void deleteSelectedResults();
+              }}
+              disabled={selectedResultIds.size === 0 || bulkDeletingResults}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {bulkDeletingResults ? t.common.deleting : `${t.common.delete} ${selectedResultIds.size}`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <AlertDialog open={Boolean(pendingDelete)} onOpenChange={(open) => !open && setPendingDelete(null)}>
         <AlertDialogContent className="max-w-sm">
           <AlertDialogHeader>
@@ -2288,4 +2621,3 @@ export default function Transformations() {
     </div>
   );
 }
-

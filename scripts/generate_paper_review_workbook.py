@@ -118,24 +118,26 @@ MODEL_COMPARISON = [
 DATASETS = [
     ("D1", "MultiModalQA", "Multimodal QA", "Text, table, image", "29,918 questions", "Official split", "Gold answer + supporting modality/evidence", "EM, F1, retrieval metrics", "https://arxiv.org/abs/2104.06039", "Cần kiểm tra repo/license trước tải", "Cốt lõi T1", "Chưa tải"),
     ("D2", "EdNet", "Knowledge tracing/learner state", "Temporal learner events", "131,441,538 interactions; 784,309 learners", "Temporal user split/subset có seed", "Correctness and timestamped activities", "AUC, accuracy, log loss", "https://arxiv.org/abs/1912.03072", "CC BY-NC 4.0 theo paper; xác minh lại", "Cốt lõi T3; không phải gold recommendation", "Chưa tải"),
-    ("D3", "RAGTruth", "Hallucination detection", "Text context + generated responses", "Gần 18,000 responses", "Official split", "Case-level và word-level hallucination", "Precision, Recall, F1", "https://aclanthology.org/2024.acl-long.585/", "Kiểm tra license repository", "Bổ trợ Critic", "Chưa tải"),
-    ("D4", "TheDocAI Learning Evidence Benchmark", "Vietnamese multimodal evidence QA + multi-step tasks", "PDF/Office/table/image/audio-video transcript", "Pilot 100-150 questions", "Split theo document/topic; test khóa checksum", "Gold answer + page/bbox/sheet-cell/timestamp + answerability", "Faithfulness, Citation F1, Task Completion", "Nội bộ", "Chỉ phát hành dữ liệu có quyền chia sẻ", "Cốt lõi end-to-end", "Chưa annotation"),
+    ("D3", "TheDocAI Learning Evidence Benchmark", "Vietnamese multimodal evidence QA + multi-step tasks", "PDF/Office/table/image/audio-video transcript", "Pilot 100-150 questions", "Split theo document/topic; test khóa checksum", "Gold answer + page/bbox/sheet-cell/timestamp + answerability", "Faithfulness, Citation F1, Task Completion", "Nội bộ", "Chỉ phát hành dữ liệu có quyền chia sẻ", "Cốt lõi end-to-end", "Chưa annotation"),
+    ("D4", "RAGTruth", "Hallucination detection", "Text context + generated responses", "Gần 18,000 responses", "Official split", "Case-level và word-level hallucination", "Precision, Recall, F1", "https://aclanthology.org/2024.acl-long.585/", "Kiểm tra license repository", "Bổ trợ Critic", "Chưa tải"),
     ("D5", "MMLongBench-Doc", "Long-document multimodal QA", "Long PDF pages, layout, figures, tables", "Theo official release", "Official split", "Answer/evidence type", "Accuracy and evidence breakdown", "https://arxiv.org/abs/2407.01523", "Kiểm tra license/repo", "Bổ trợ stress test", "Chưa tải"),
     ("D6", "LongVideoBench", "Long-video QA", "Video, subtitles, frames", "Theo official release", "Official split/subset", "Multiple-choice answers and temporal context", "Accuracy", "https://arxiv.org/abs/2407.15754", "Kiểm tra license/data access", "Bổ trợ video evidence", "Chưa tải"),
 ]
 
 
 EXPERIMENTS = [
-    ("E01", "B0", "Direct LLM", "Không retrieval", "Không", "D1,D4", "RQ1", "Answer metrics, hallucination, latency", "Chưa chạy"),
-    ("E02", "B1", "BM25 + LLM", "Sparse top-k", "Không", "D1,D4", "RQ1", "Recall@k, answer/citation metrics", "Chưa chạy"),
-    ("E03", "B2", "Vector RAG", "Dense top-k", "Không", "D1,D4", "RQ1", "Recall@k, answer/citation metrics", "Chưa chạy"),
-    ("E04", "B3", "Current Hybrid RAG", "BM25 + vector + configured graph/rerank", "Current quality pipeline", "D1,D4", "RQ1,RQ5", "Faithfulness, Citation F1, latency/cost", "Chưa chạy scientific baseline"),
-    ("E05", "B4", "Corrective/Self-reflective RAG", "Retrieve + correction", "Self/corrective", "D1,D3,D4", "RQ2", "Hallucination, false refusal, citation", "Chưa chạy"),
-    ("E06", "P0", "Coordinator + Evidence, no Critic", "Agent-selected retrieval", "Không Critic", "D1,D4", "RQ2,RQ3", "Task completion, tool accuracy, citation", "Chưa triển khai"),
-    ("E07", "P1", "Full Evidence-Critic Multi-Agent", "Evidence Agent", "Critic + bounded re-plan", "D1,D3,D4", "RQ1-RQ3,RQ5", "All QA/agent/efficiency metrics", "Chưa triển khai"),
-    ("E08", "D0", "Rule-only learning decision", "Learner statistics", "Rule validation", "D2,D4 decision cases", "RQ4", "AUC/NDCG/expert agreement", "Chưa chạy"),
-    ("E09", "D1", "LLM-only decision", "History summary", "Không evidence Critic", "D2,D4 decision cases", "RQ4", "NDCG/expert agreement/calibration", "Chưa chạy"),
-    ("E10", "P2", "LearningDecisionAgent", "Learner state + verified evidence", "Decision Critic", "D2,D4 decision cases", "RQ4,RQ5", "NDCG/expert agreement/calibration/cost", "Chưa triển khai"),
+    ("E01", "B0", "Direct LLM", "Không retrieval", "Không", "D1,D3", "RQ1", "Answer metrics, hallucination, latency", "Chưa chạy"),
+    ("E02", "B1", "BM25 + LLM", "Sparse top-k", "Không", "D1,D3", "RQ1", "Recall@k, answer/citation metrics", "Chưa chạy"),
+    ("E03", "B2", "Vector RAG", "Dense top-k", "Không", "D1,D3", "RQ1", "Recall@k, answer/citation metrics", "Chưa chạy"),
+    ("E04", "B3", "Current Hybrid RAG", "BM25 + vector + configured graph/rerank", "Current quality pipeline", "D1,D3", "RQ1", "Faithfulness, Citation F1, latency/cost", "Chưa chạy scientific baseline"),
+    ("E05", "B4", "Corrective/Self-reflective RAG", "Retrieve + correction", "Self/corrective", "D1,D3,D4", "RQ1,RQ2", "Hallucination, false refusal, citation", "Chưa chạy"),
+    ("E06", "B5", "MAIN-RAG/multi-agent filtering reproduction", "Retrieve + agent filtering", "Pre-generation filtering", "D1,D3", "RQ1,RQ2", "Answer/citation metrics, consistency, latency/cost", "Chưa xác minh khả năng tái lập"),
+    ("E07", "P0", "Coordinator + Evidence, no Critic", "Agent-selected retrieval", "Không Critic", "D1,D3", "RQ1,RQ2", "Task completion, tool accuracy, citation", "Chưa triển khai"),
+    ("E08", "P1", "Full Evidence-Critic Multi-Agent", "Evidence Agent", "Critic + bounded re-plan", "D1,D3,D4", "RQ1,RQ2", "All QA/agent/efficiency metrics", "Chưa triển khai"),
+    ("E09", "D0", "Rule-only learning decision", "Learner statistics", "Rule validation", "D2,D3 decision cases", "RQ3", "AUC/NDCG/expert agreement", "Chưa chạy"),
+    ("E10", "D1", "LLM-only decision", "History summary", "Không evidence Critic", "D2,D3 decision cases", "RQ3", "NDCG/expert agreement/calibration", "Chưa chạy"),
+    ("E11", "D2", "Hybrid RAG + learner context", "Hybrid evidence + learner context", "Không Critic", "D2,D3 decision cases", "RQ3", "NDCG/expert agreement/calibration", "Chưa chạy"),
+    ("E12", "P2", "LearningDecisionAgent", "Learner state + verified evidence", "Decision Critic", "D2,D3 decision cases", "RQ3", "NDCG/expert agreement/calibration/cost", "Chưa triển khai"),
 ]
 
 
@@ -396,7 +398,7 @@ def build_experiments(wb: Workbook) -> None:
     style_header(ws, 1, 1, len(headers))
     apply_body_style(ws, 2, len(EXPERIMENTS) + 1, 1, len(headers))
     add_table(ws, "ExperimentsTable", f"A1:P{len(EXPERIMENTS) + 1}")
-    add_list_validation(ws, "Chưa chạy,Chưa chạy scientific baseline,Chưa triển khai,Đang chạy,Hoàn thành,Lỗi", "I2:I100")
+    add_list_validation(ws, "Chưa chạy,Chưa chạy scientific baseline,Chưa xác minh khả năng tái lập,Chưa triển khai,Đang chạy,Hoàn thành,Lỗi", "I2:I100")
     style_sheet(ws, {
         "A": 8, "B": 12, "C": 38, "D": 38, "E": 34, "F": 24, "G": 18, "H": 42,
         "I": 30, "J": 26, "K": 30, "L": 14, "M": 35, "N": 35, "O": 30, "P": 42,

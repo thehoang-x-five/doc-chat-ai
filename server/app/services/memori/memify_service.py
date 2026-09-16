@@ -79,8 +79,8 @@ class MemifyService:
         """Lazy load AI provider for LLM inference."""
         if self._ai_provider is None:
             try:
-                from app.services.infrastructure.ai_providers.manager import AIProviderManager
-                self._ai_provider = AIProviderManager()
+                from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+                self._ai_provider = get_ai_provider_manager()
             except ImportError as e:
                 logger.warning(f"AIProviderManager not available: {e}")
         return self._ai_provider

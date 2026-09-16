@@ -168,7 +168,7 @@ class APIKeyManager:
         manager = APIKeyManager()
         key = manager.get_key("groq")
         # Sử dụng key...
-        manager.mark_success("groq", key, latency_ms=100, model="llama-3.3-70b", tokens=500)
+        manager.mark_success("groq", key, latency_ms=100, model="openai/gpt-oss-120b", tokens=500)
     """
     
     def __init__(self):

@@ -18,6 +18,8 @@ partition "Hydrate product state" #E8F5E9 {
   fork
     :Load READY learning sources;
   fork again
+    :Load workspace topics/categories;
+  fork again
     :Load quiz, flashcard and artifacts;
   fork again
     :Load available text/thinking models;
@@ -37,6 +39,7 @@ partition "Configure transformation" #F3E5F5 {
       annotated_reading, audio_script, five_min_lesson
     Planning: study_plan, exam_outline
   end note
+  :Filter the source list by topic/category;
   :Select READY documents and/or manual content;
   :Choose Auto or a strict explicit model;
   :Edit product prompt and task controls;

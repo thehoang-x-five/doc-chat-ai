@@ -24,6 +24,8 @@ class MemoryCacheManager:
     
     MEMORY_TTL = 600  # 10 minutes
     MEMORI_TTL = 900  # 15 minutes
+    CONTEXT_BUNDLE_TTL = 600
+    CONTEXT_BUNDLE_VERSION = 1
     
     def __init__(self, redis_client=None):
         """
@@ -140,6 +142,53 @@ class MemoryCacheManager:
             
         except Exception as e:
             logger.warning(f"Memori cache set error: {e}")
+
+    async def get_context_bundle(self, conversation_id: UUID, query: str) -> Optional[dict]:
+        """Return memory, semantic-memory and graph context as one atomic cache value."""
+        if not self._enabled:
+            return None
+        try:
+            key = f"memory-context:v{self.CONTEXT_BUNDLE_VERSION}:{conversation_id}:{self._hash_query(query)}"
+            raw = await self.redis.get(key)
+            if not raw:
+                return None
+            if isinstance(raw, bytes):
+                raw = raw.decode("utf-8")
+            payload = json.loads(raw)
+            if not isinstance(payload, dict) or payload.get("version") != self.CONTEXT_BUNDLE_VERSION:
+                return None
+            return {
+                "memory": str(payload.get("memory") or ""),
+                "memori": str(payload.get("memori") or ""),
+                "graph": str(payload.get("graph") or ""),
+            }
+        except Exception as e:
+            logger.warning(f"Memory context bundle get error: {e}")
+            return None
+
+    async def set_context_bundle(
+        self,
+        conversation_id: UUID,
+        query: str,
+        *,
+        memory: str,
+        memori: str,
+        graph: str,
+    ) -> None:
+        """Cache a complete recall result, including intentionally empty fields."""
+        if not self._enabled:
+            return
+        try:
+            key = f"memory-context:v{self.CONTEXT_BUNDLE_VERSION}:{conversation_id}:{self._hash_query(query)}"
+            payload = json.dumps({
+                "version": self.CONTEXT_BUNDLE_VERSION,
+                "memory": memory or "",
+                "memori": memori or "",
+                "graph": graph or "",
+            }, ensure_ascii=False)
+            await self.redis.setex(key, self.CONTEXT_BUNDLE_TTL, payload)
+        except Exception as e:
+            logger.warning(f"Memory context bundle set error: {e}")
     
     async def invalidate_conversation(self, conversation_id: UUID) -> None:
         """
@@ -165,6 +214,13 @@ class MemoryCacheManager:
             
             if keys:
                 await self.redis.delete(*keys)
+
+            bundle_pattern = f"memory-context:v*:{conversation_id}:*"
+            bundle_keys = []
+            async for key in self.redis.scan_iter(match=bundle_pattern):
+                bundle_keys.append(key)
+            if bundle_keys:
+                await self.redis.delete(*bundle_keys)
             
             logger.debug(f"Cache invalidated for conversation: {conversation_id}")
             

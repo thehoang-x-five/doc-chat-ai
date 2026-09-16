@@ -1,0 +1,715 @@
+"""Security, tenancy and streaming regression contracts for product-critical flows."""
+
+import asyncio
+import contextvars
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+from uuid import uuid4
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from app.models.enums import ProviderName
+from app.schemas.chat import ChatStreamRequest, MessageCreate
+from app.services.infrastructure.ai_providers.base_provider import ProviderException
+from app.utils.time import utc_now
+
+
+def test_memory_extraction_signal_only_accepts_durable_user_facts() -> None:
+    from app.services.conversation.chat_pipeline import has_memory_signal
+
+    assert has_memory_signal("Hãy nhớ rằng tôi đang học JavaScript mỗi tối")
+    assert has_memory_signal("My goal is to pass the machine learning exam")
+    assert not has_memory_signal("Tóm tắt chương này giúp tôi")
+    assert not has_memory_signal("Tạo kế hoạch học trong 5 ngày")
+    assert not has_memory_signal("Xin chào")
+
+
+def test_runtime_model_prefers_provider_selected_model() -> None:
+    from app.services.conversation.chat_pipeline import resolve_runtime_model
+    from app.services.infrastructure.ai_providers.manager import current_model_used
+
+    token = current_model_used.set("gemini-actual-fallback")
+    try:
+        assert resolve_runtime_model("auto") == "gemini-actual-fallback"
+    finally:
+        current_model_used.reset(token)
+
+    assert resolve_runtime_model("gemini-requested") == "gemini-requested"
+    assert resolve_runtime_model(None) == "auto"
+
+
+@pytest.mark.asyncio
+async def test_manual_enrichment_retry_reuses_active_job(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from sqlalchemy import delete
+
+    from app.db.models import Document, DocumentStatus, DocumentVersion, Job
+    from app.queue.tasks.enrichment import process_enrichment
+    from app.services.documents.document_service import DocumentService
+
+    document = Document(
+        workspace_id=workspace_id,
+        created_by=user_id,
+        title=f"Enrichment retry {uuid4()}.pdf",
+        doc_type="pdf",
+        source="upload",
+        status=DocumentStatus.READY_BASIC,
+        processing_step="Basic index ready; graph enrichment failed",
+    )
+    db_session.add(document)
+    await db_session.flush()
+    version = DocumentVersion(
+        document_id=document.id,
+        version=1,
+        original_file_key="tests/enrichment-retry.pdf",
+        structured_json_key="tests/enrichment-retry.json",
+        mime_type="application/pdf",
+    )
+    db_session.add(version)
+    await db_session.flush()
+    version_id = version.id
+    await db_session.commit()
+
+    dispatched = MagicMock(return_value=SimpleNamespace(id="enrichment-task-1"))
+    monkeypatch.setattr(process_enrichment, "delay", dispatched)
+    service = DocumentService(db_session)
+    service.workspace_service.check_permission = AsyncMock(return_value=True)
+
+    first = await service.retry_enrichment(document.id, user_id)
+    second = await service.retry_enrichment(document.id, user_id)
+
+    assert first.id == second.id
+    assert first.document_version_id == version_id
+    assert first.config_json["strict_neo4j"] is True
+    assert first.celery_task_id == "enrichment-task-1"
+    dispatched.assert_called_once()
+    await db_session.refresh(document)
+    assert document.processing_progress == 0
+    assert document.processing_step == "STRICT_NEO4J enrichment queued by user"
+
+    await db_session.execute(delete(Job).where(Job.document_version_id == version_id))
+    await db_session.delete(document)
+    await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_readiness_checks_cache_and_durable_celery_broker(monkeypatch) -> None:
+    from app.api.v1 import health
+
+    async def component(name: str):
+        return health.ComponentHealth(name=name, status="healthy")
+
+    monkeypatch.setattr(health, "check_database", lambda _db: component("database"))
+    monkeypatch.setattr(health, "check_redis", lambda: component("redis_cache"))
+    monkeypatch.setattr(
+        health,
+        "check_celery_broker",
+        lambda: component("celery_broker"),
+    )
+    monkeypatch.setattr(health, "check_rag_cache", lambda: component("rag_cache"))
+    monkeypatch.setattr(
+        health,
+        "check_evaluation_service",
+        lambda: component("evaluation_service"),
+    )
+    monkeypatch.setattr(
+        health,
+        "check_timeline_service",
+        lambda _db: component("timeline_service"),
+    )
+
+    response = await health.readiness_probe(AsyncMock())
+
+    assert response.ready is True
+    assert response.checks["redis_cache"] is True
+    assert response.checks["celery_broker"] is True
+
+
+def test_stream_context_cleanup_tolerates_generator_finalization_in_copied_context() -> None:
+    from app.api.v1.chat import _reset_context_token
+
+    value = contextvars.ContextVar("stream_scope_test", default=None)
+    base_token = value.set("base")
+    stream_token = value.set("stream")
+    copied_context = contextvars.Context()
+    try:
+        copied_context.run(_reset_context_token, value, stream_token)
+        assert copied_context.run(value.get) is None
+        assert value.get() == "stream"
+    finally:
+        value.reset(stream_token)
+        value.reset(base_token)
+
+
+@pytest.mark.asyncio
+async def test_chat_provider_stream_has_a_first_item_deadline(monkeypatch) -> None:
+    from app.core.config import settings
+    from app.services.conversation.chat_pipeline import ChatPipeline
+
+    async def stalled_stream():
+        await asyncio.sleep(0.2)
+        yield "late"
+
+    monkeypatch.setattr(settings, "CHAT_LLM_FIRST_TOKEN_TIMEOUT_SECONDS", 0.02)
+    pipeline = ChatPipeline()
+
+    with pytest.raises(asyncio.TimeoutError):
+        async for _item in pipeline._bounded_provider_stream(stalled_stream()):
+            pass
+
+
+@pytest.mark.asyncio
+async def test_conversation_list_reports_total_beyond_the_first_page(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from app.api.v1 import chat
+    from app.db.models import Conversation, User
+    from app.services.conversation.conversation_service import ConversationService
+
+    service = ConversationService(db_session)
+    initial_total = await service.count_conversations(workspace_id)
+    db_session.add_all([
+        Conversation(
+            workspace_id=workspace_id,
+            created_by=user_id,
+            title=f"Pagination contract {index}",
+        )
+        for index in range(55)
+    ])
+    # Keep product-contract fixtures inside the session transaction so the
+    # shared integration database is restored by the fixture rollback.
+    await db_session.flush()
+
+    async def allow(*_args, **_kwargs):
+        return True
+
+    monkeypatch.setattr(chat, "check_workspace_access", allow)
+    user = await db_session.get(User, user_id)
+    assert user is not None
+
+    response = await chat.list_conversations(
+        workspace_id=workspace_id,
+        limit=20,
+        offset=0,
+        include_archived=False,
+        db=db_session,
+        current_user=user,
+    )
+
+    assert len(response.items) == 20
+    assert response.total == initial_total + 55
+    assert response.total > 50
+
+
+@pytest.mark.asyncio
+async def test_failed_staged_edit_preserves_the_existing_branch(
+    db_session,
+    conversation_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from starlette.requests import Request
+
+    from app.api.v1 import chat
+    from app.db.models import Message, User
+    from app.services.conversation.chat_pipeline import (
+        ChatPipeline,
+        StreamEvent,
+        StreamEventType,
+    )
+    from app.services.conversation.conversation_service import ConversationService
+
+    service = ConversationService(db_session)
+    target = await service.add_user_message(
+        conversation_id,
+        "original question",
+        created_by=user_id,
+    )
+    old_answer = await service.add_assistant_message(
+        conversation_id=conversation_id,
+        content="original answer",
+        provider="test",
+        model="test",
+    )
+    target_id = target.id
+    old_answer_id = old_answer.id
+    user = await db_session.get(User, user_id)
+    assert user is not None
+
+    async def allow(*_args, **_kwargs):
+        return True, "ok"
+
+    async def provider_scope(*_args, **_kwargs):
+        return frozenset()
+
+    async def release(*_args, **_kwargs):
+        return None
+
+    async def failed_stream(self, **_kwargs):
+        yield StreamEvent(
+            type=StreamEventType.ERROR,
+            data={"code": "TEST_FAILURE", "message": "failed"},
+        )
+        yield StreamEvent(type=StreamEventType.DONE, data={})
+
+    monkeypatch.setattr(chat, "check_workspace_access", allow)
+    monkeypatch.setattr(chat, "_check_rate_limit", allow)
+    monkeypatch.setattr(chat, "_get_cloudcode_account_scope", provider_scope)
+    monkeypatch.setattr(chat, "_release_stream", release)
+    monkeypatch.setattr(ChatPipeline, "stream_response", failed_stream)
+
+    response = await chat.edit_message_and_reprocess(
+        conversation_id=conversation_id,
+        message_id=target_id,
+        data=MessageCreate(content="edited question"),
+        request=Request({"type": "http", "client": ("127.0.0.1", 1234)}),
+        db=db_session,
+        current_user=user,
+    )
+    async for _chunk in response.body_iterator:
+        pass
+
+    db_session.expire_all()
+    preserved_target = await db_session.get(Message, target_id)
+    preserved_answer = await db_session.get(Message, old_answer_id)
+    assert preserved_target is not None
+    assert preserved_target.content == "original question"
+    assert preserved_answer is not None
+    assert preserved_answer.content == "original answer"
+
+
+@pytest.mark.asyncio
+async def test_successful_staged_edit_replaces_branch_only_at_done(
+    db_session,
+    conversation_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from starlette.requests import Request
+
+    from app.api.v1 import chat
+    from app.db.models import Message, MessageRole, User
+    from app.queue.tasks import memori_tasks
+    from app.services.conversation.chat_pipeline import (
+        ChatPipeline,
+        StreamEvent,
+        StreamEventType,
+    )
+    from app.services.conversation.conversation_service import ConversationService
+
+    service = ConversationService(db_session)
+    target = await service.add_user_message(
+        conversation_id,
+        "original question",
+        created_by=user_id,
+    )
+    old_answer = await service.add_assistant_message(
+        conversation_id=conversation_id,
+        content="original answer",
+        provider="test",
+        model="test",
+    )
+    target_id = target.id
+    old_answer_id = old_answer.id
+    user = await db_session.get(User, user_id)
+    assert user is not None
+    generated_id = uuid4()
+
+    async def allow(*_args, **_kwargs):
+        return True, "ok"
+
+    async def provider_scope(*_args, **_kwargs):
+        return frozenset()
+
+    async def release(*_args, **_kwargs):
+        return None
+
+    async def successful_stream(self, **_kwargs):
+        self.session.add(Message(
+            id=generated_id,
+            conversation_id=conversation_id,
+            role=MessageRole.ASSISTANT,
+            content="new answer",
+            provider="test",
+            model="test",
+            created_by=user_id,
+        ))
+        await self.session.commit()
+        yield StreamEvent(
+            type=StreamEventType.SAVED,
+            data={"message_id": str(generated_id)},
+        )
+        yield StreamEvent(type=StreamEventType.DONE, data={})
+
+    monkeypatch.setattr(chat, "check_workspace_access", allow)
+    monkeypatch.setattr(chat, "_check_rate_limit", allow)
+    monkeypatch.setattr(chat, "_get_cloudcode_account_scope", provider_scope)
+    monkeypatch.setattr(chat, "_release_stream", release)
+    monkeypatch.setattr(ChatPipeline, "stream_response", successful_stream)
+    monkeypatch.setattr(memori_tasks.create_rolling_summary_task, "delay", MagicMock())
+    monkeypatch.setattr(memori_tasks.auto_title_conversation_task, "delay", MagicMock())
+    monkeypatch.setattr(memori_tasks.extract_memori_facts_task, "delay", MagicMock())
+
+    response = await chat.edit_message_and_reprocess(
+        conversation_id=conversation_id,
+        message_id=target_id,
+        data=MessageCreate(content="edited question"),
+        request=Request({"type": "http", "client": ("127.0.0.1", 1234)}),
+        db=db_session,
+        current_user=user,
+    )
+    async for _chunk in response.body_iterator:
+        pass
+
+    db_session.expire_all()
+    edited_target = await db_session.get(Message, target_id)
+    removed_answer = await db_session.get(Message, old_answer_id)
+    new_answer = await db_session.get(Message, generated_id)
+    assert edited_target is not None
+    assert edited_target.content == "edited question"
+    assert removed_answer is None
+    assert new_answer is not None
+    assert new_answer.content == "new answer"
+
+
+@pytest.mark.asyncio
+async def test_cloudcode_account_list_serializes_visible_accounts(monkeypatch) -> None:
+    """Regression: list_accounts must not reference a stale loop variable."""
+    from types import SimpleNamespace
+
+    from app.api.v1 import cloudcode
+
+    user_id = uuid4()
+    user = SimpleNamespace(
+        id=user_id,
+        email="owner@example.com",
+        role_global="ADMIN",
+    )
+    account = SimpleNamespace(
+        id="account-1",
+        email="owner@example.com",
+        name="Primary",
+        owner_id=str(user_id),
+        is_available=True,
+        total_requests=3,
+        total_failures=0,
+        last_used=None,
+        is_default=True,
+        quotas={},
+    )
+    manager = MagicMock()
+    manager.list_accounts.return_value = [account]
+    monkeypatch.setattr(cloudcode, "get_cloudcode_manager", lambda: manager)
+
+    result = await cloudcode.list_accounts(user=user, db=AsyncMock())
+
+    assert len(result) == 1
+    assert result[0].id == "account-1"
+    assert result[0].isOwn is True
+    manager._save_account.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_background_ai_scope_sets_and_resets_user_providers(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.services.infrastructure.ai_providers import cloudcode_provider_service
+    from app.services.infrastructure.ai_providers import user_scope
+    from app.services.infrastructure.ai_providers.manager import current_user_id
+    from app.services.study.study_ai_scope import study_user_ai_scope
+
+    user = SimpleNamespace(id=uuid4(), email="scope@example.com", role_global="USER")
+    account = SimpleNamespace(id="scoped-account")
+    manager = MagicMock()
+    manager.list_accounts.return_value = [account]
+    monkeypatch.setattr(
+        user_scope,
+        "get_cloudcode_manager",
+        lambda: manager,
+    )
+    monkeypatch.setattr(
+        user_scope,
+        "visible_cloudcode_accounts",
+        AsyncMock(return_value=([account], {str(user.id)}, {user.email})),
+    )
+
+    previous_user = current_user_id.get()
+    previous_accounts = cloudcode_provider_service.current_cloudcode_account_ids.get()
+    async with study_user_ai_scope(AsyncMock(), user):
+        assert current_user_id.get() == str(user.id)
+        assert cloudcode_provider_service.current_cloudcode_account_ids.get() == frozenset(
+            {"scoped-account"}
+        )
+
+    assert current_user_id.get() == previous_user
+    assert cloudcode_provider_service.current_cloudcode_account_ids.get() == previous_accounts
+
+
+def test_chat_requests_reject_conflicting_modes() -> None:
+    with pytest.raises(ValidationError):
+        ChatStreamRequest(
+            question="test",
+            workspace_id=uuid4(),
+            rag_only=True,
+            llm_only=True,
+        )
+    with pytest.raises(ValidationError):
+        MessageCreate(content="test", rag_only=True, llm_only=True)
+
+
+def test_cloudcode_sensitive_routes_require_authentication() -> None:
+    from app.api.deps import get_current_user
+    from app.api.v1.cloudcode import router
+
+    protected = {
+        "/cloudcode/accounts/refresh-token",
+        "/cloudcode/statistics",
+        "/cloudcode/generate",
+        "/cloudcode/models",
+        "/cloudcode/reload",
+    }
+    routes = {route.path: route for route in router.routes if route.path in protected}
+
+    assert routes.keys() == protected
+    for route in routes.values():
+        assert get_current_user in {dependency.call for dependency in route.dependant.dependencies}
+
+
+@pytest.mark.asyncio
+async def test_memori_mutations_are_scoped_to_entity_and_workspace(
+    db_session,
+    workspace_id,
+) -> None:
+    from app.db.models import MemoriEntityAttribute, MemoriEntityPreference
+    from app.services.memori.manager_service import MemoriManager
+    from app.services.memori.models import MemoriConfig
+
+    owner_id = str(uuid4())
+    attacker_id = str(uuid4())
+    owner = MemoriManager(
+        db_session,
+        MemoriConfig(entity_id=owner_id, workspace_id=workspace_id),
+    )
+    attacker = MemoriManager(
+        db_session,
+        MemoriConfig(entity_id=attacker_id, workspace_id=workspace_id),
+    )
+    preference_id = await owner.add_preference(owner_id, "response", "style", "short")
+    attribute_id = await owner.add_attribute(owner_id, "profile", "role", "student")
+
+    assert not await attacker.update_preference(preference_id, "stolen", 10)
+    assert not await attacker.delete_preference(preference_id)
+    assert not await attacker.update_attribute(attribute_id, "stolen", 10)
+    assert not await attacker.delete_attribute(attribute_id)
+
+    preference = await db_session.scalar(
+        select(MemoriEntityPreference).where(MemoriEntityPreference.id == preference_id)
+    )
+    attribute = await db_session.scalar(
+        select(MemoriEntityAttribute).where(MemoriEntityAttribute.id == attribute_id)
+    )
+    assert preference.preference_value == "short"
+    assert attribute.attribute_value == "student"
+
+
+@pytest.mark.asyncio
+async def test_conversation_history_returns_latest_window_in_chronological_order(
+    db_session,
+    conversation_id,
+) -> None:
+    from app.db.models import Message, MessageRole
+    from app.services.conversation.conversation_service import ConversationService
+
+    started = utc_now() - timedelta(minutes=5)
+    messages = [
+        Message(
+            conversation_id=conversation_id,
+            role=MessageRole.USER if index % 2 == 0 else MessageRole.ASSISTANT,
+            content=f"turn-{index}",
+            created_at=started + timedelta(seconds=index),
+        )
+        for index in range(4)
+    ]
+    db_session.add_all(messages)
+    await db_session.flush()
+
+    latest = await ConversationService(db_session).get_messages(
+        conversation_id,
+        limit=2,
+        include_citations=False,
+    )
+    assert [message.content for message in latest] == ["turn-2", "turn-3"]
+
+
+@pytest.mark.asyncio
+async def test_provider_stream_does_not_fallback_after_partial_output() -> None:
+    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+    class BrokenProvider:
+        model = "first-model"
+
+        async def stream_chat_completion(self, *args, **kwargs):
+            yield "partial"
+            raise RuntimeError("connection reset")
+
+    class BackupProvider:
+        model = "second-model"
+
+        async def stream_chat_completion(self, *args, **kwargs):
+            yield "must-not-be-emitted"
+
+    manager = AIProviderManager.__new__(AIProviderManager)
+    manager.cached_provider = None
+    manager._periodic_health_check = AsyncMock()
+    manager._get_available_providers = MagicMock(
+        return_value=[ProviderName.GEMINI, ProviderName.GROQ]
+    )
+    providers = {
+        ProviderName.GEMINI: BrokenProvider(),
+        ProviderName.GROQ: BackupProvider(),
+    }
+    manager._get_provider_for_request = MagicMock(
+        side_effect=lambda name, user_id=None: (providers[name], False)
+    )
+    manager._mark_provider_error = MagicMock()
+
+    chunks = []
+    with pytest.raises(ProviderException, match="interrupted"):
+        async for chunk in manager.stream_chat_completion([{"role": "user", "content": "hi"}]):
+            chunks.append(chunk)
+
+    assert chunks == ["partial"]
+    assert manager._get_provider_for_request.call_count == 1
+
+
+@pytest.mark.asyncio
+async def test_redis_rate_counter_does_not_grow_after_limit(redis_client) -> None:
+    from app.api.v1.chat import _RATE_INCREMENT_SCRIPT
+
+    key = f"test:chat-rate:{uuid4()}"
+    try:
+        assert await redis_client.eval(_RATE_INCREMENT_SCRIPT, 1, key, 2, 60) == 1
+        assert await redis_client.eval(_RATE_INCREMENT_SCRIPT, 1, key, 2, 60) == 1
+        assert await redis_client.eval(_RATE_INCREMENT_SCRIPT, 1, key, 2, 60) == 0
+        assert int(await redis_client.get(key)) == 2
+    finally:
+        await redis_client.delete(key)
+
+
+@pytest.mark.asyncio
+async def test_provider_health_uses_caller_cloudcode_scope(monkeypatch) -> None:
+    from app.api.v1.health import get_provider_health_info
+    from app.services.infrastructure.ai_providers import cloudcode_provider_service
+    from app.services.infrastructure.ai_providers import manager as provider_manager_module
+
+    fake_cloudcode = MagicMock()
+    fake_cloudcode.get_statistics.return_value = {
+        "total_accounts": 0,
+        "available_accounts": 0,
+        "total_requests": 0,
+        "total_failures": 0,
+    }
+    monkeypatch.setattr(
+        cloudcode_provider_service,
+        "get_cloudcode_manager",
+        lambda: fake_cloudcode,
+    )
+    monkeypatch.setattr(
+        provider_manager_module.manager,
+        "get_provider_status",
+        AsyncMock(return_value={}),
+    )
+
+    providers = await get_provider_health_info([])
+
+    fake_cloudcode.get_statistics.assert_called_once_with(accounts=[])
+    cloudcode = next(provider for provider in providers if provider.name == "cloudcode")
+    assert not cloudcode.available
+
+
+def test_user_api_key_store_preserves_other_users_and_encrypts_secrets(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    from app.services.auth import user_api_key_store as store
+    from app.services.auth import credential_crypto
+
+    data_file = tmp_path / "api_keys.json"
+    monkeypatch.setattr(store, "_api_keys_file", data_file)
+    monkeypatch.setattr(store, "_api_keys_lock_file", tmp_path / "api_keys.lock")
+    monkeypatch.setattr(store, "_user_api_keys", {})
+    monkeypatch.setattr(store, "_api_keys_mtime_ns", 0)
+    monkeypatch.setattr(credential_crypto.settings, "credential_encryption_key", "test-credential-key")
+
+    store.save_user_api_key("user-a", "gemini", "secret-a")
+    store.save_user_api_key("user-b", "groq", "secret-b")
+    store.set_user_api_key_validity("user-a", "gemini", True)
+    store.set_user_api_key_validity("user-b", "groq", True)
+
+    raw = data_file.read_text(encoding="utf-8")
+    assert "secret-a" not in raw
+    assert "secret-b" not in raw
+
+    monkeypatch.setattr(store, "_user_api_keys", {})
+    monkeypatch.setattr(store, "_api_keys_mtime_ns", -1)
+    assert store.get_user_api_key("user-a", "gemini") == "secret-a"
+    assert store.get_user_api_key("user-b", "groq") == "secret-b"
+
+
+def test_credential_key_rotation_reads_retired_key_and_reencrypts(tmp_path, monkeypatch) -> None:
+    from app.services.auth import credential_crypto
+
+    monkeypatch.setattr(credential_crypto.settings, "STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(credential_crypto.settings, "credential_encryption_key", "old-key")
+    monkeypatch.setattr(credential_crypto.settings, "credential_encryption_previous_keys", "")
+    encrypted_with_old_key = credential_crypto.encrypt_secret("secret-value")
+
+    monkeypatch.setattr(credential_crypto.settings, "credential_encryption_key", "new-key")
+    monkeypatch.setattr(
+        credential_crypto.settings,
+        "credential_encryption_previous_keys",
+        "old-key",
+    )
+
+    assert credential_crypto.decrypt_secret(encrypted_with_old_key) == "secret-value"
+    assert credential_crypto.needs_rotation(encrypted_with_old_key)
+    rotated = credential_crypto.encrypt_secret(encrypted_with_old_key)
+    assert rotated.startswith(credential_crypto.CURRENT_PREFIX)
+    assert credential_crypto.decrypt_secret(rotated) == "secret-value"
+    assert not credential_crypto.needs_rotation(rotated)
+
+
+def test_unreadable_user_api_key_is_quarantined_instead_of_breaking_catalog(
+    tmp_path,
+    monkeypatch,
+) -> None:
+    from app.services.auth import credential_crypto
+    from app.services.auth import user_api_key_store as store
+
+    data_file = tmp_path / "api_keys.json"
+    data_file.write_text(
+        '{"user-a":{"gemini":{"api_key":"enc:v2:invalid","is_valid":true}}}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(store, "_api_keys_file", data_file)
+    monkeypatch.setattr(store, "_api_keys_lock_file", tmp_path / "api_keys.lock")
+    monkeypatch.setattr(store, "_user_api_keys", {})
+    monkeypatch.setattr(store, "_api_keys_mtime_ns", -1)
+    monkeypatch.setattr(credential_crypto.settings, "STORAGE_DIR", tmp_path)
+    monkeypatch.setattr(credential_crypto.settings, "credential_encryption_key", "current-key")
+    monkeypatch.setattr(credential_crypto.settings, "credential_encryption_previous_keys", "")
+
+    assert store.get_user_api_key("user-a", "gemini", require_valid=False) is None
+    metadata = store.list_user_api_key_metadata("user-a")["gemini"]
+    assert metadata["is_valid"] is False
+    assert metadata["credential_error"]

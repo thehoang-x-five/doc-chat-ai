@@ -24,16 +24,19 @@ import logging
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.db.models import Chunk, Document, DocumentVersion
 from app.services.core.embedding_service import EmbeddingService, get_embedding_service
-from app.services.core.retriever_service import RetrieverService, RetrievalResult
+from app.services.core.retriever_service import (
+    RetrievalResult,
+    RetrieverService,
+    resolve_chunk_provenance,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -124,6 +127,8 @@ class BM25Result:
     page_start: Optional[int] = None
     page_end: Optional[int] = None
     section_title: Optional[str] = None
+    source_metadata: Dict[str, object] = field(default_factory=dict)
+    provenance: List[Dict[str, object]] = field(default_factory=list)
 
 
 class BM25Index:
@@ -182,7 +187,6 @@ class BM25Index:
         workspace_id: UUID,
         top_k: int = 10,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List[BM25Result]:
         """
         Tìm kiếm sử dụng thuật toán BM25.
@@ -192,7 +196,6 @@ class BM25Index:
             workspace_id: Workspace để tìm kiếm
             top_k: Số kết quả cần trả về
             document_ids: Lọc theo document (tùy chọn)
-            tags: Lọc theo tag (tùy chọn)
             
         Returns:
             Danh sách BM25Result sắp xếp theo score giảm dần
@@ -206,7 +209,7 @@ class BM25Index:
             return []
         
         # Get chunks from database
-        chunks = await self._get_chunks(workspace_id, document_ids, tags)
+        chunks = await self._get_chunks(workspace_id, document_ids)
         
         if not chunks:
             return []
@@ -256,15 +259,22 @@ class BM25Index:
                 score += idf * tf_norm
             
             if score > 0:
+                metadata, provenance, page_start, page_end = resolve_chunk_provenance(
+                    chunk.source_metadata,
+                    chunk.page_start,
+                    chunk.page_end,
+                )
                 results.append(BM25Result(
                     chunk_id=chunk.id,
                     document_id=chunk.document_id,
                     document_title=chunk.document_title,
                     content=content,
                     score=score,
-                    page_start=chunk.page_start,
-                    page_end=chunk.page_end,
+                    page_start=page_start,
+                    page_end=page_end,
                     section_title=chunk.section_title,
+                    source_metadata=metadata,
+                    provenance=provenance,
                 ))
         
         # Sort by score and return top_k
@@ -275,7 +285,6 @@ class BM25Index:
         self,
         workspace_id: UUID,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List:
         """Lấy chunks từ database với các filter."""
         try:
@@ -289,10 +298,6 @@ class BM25Index:
                 doc_ids_str = ",".join(f"'{str(did)}'" for did in document_ids)
                 conditions.append(f"d.id IN ({doc_ids_str})")
             
-            if tags:
-                tags_str = ",".join(f"'{t}'" for t in tags)
-                conditions.append(f"d.tags && ARRAY[{tags_str}]::varchar[]")
-            
             where_clause = " AND ".join(conditions)
             
             sql = text(f"""
@@ -303,7 +308,8 @@ class BM25Index:
                     c.content,
                     c.page_start,
                     c.page_end,
-                    c.section_title
+                    c.section_title,
+                    c.source_metadata
                 FROM chunks c
                 JOIN document_versions dv ON c.document_version_id = dv.id
                 JOIN documents d ON dv.document_id = d.id
@@ -337,6 +343,8 @@ class HybridResult:
     page_start: Optional[int] = None
     page_end: Optional[int] = None
     section_title: Optional[str] = None
+    source_metadata: Dict[str, object] = field(default_factory=dict)
+    provenance: List[Dict[str, object]] = field(default_factory=list)
     
     # Source scores
     graph_score: Optional[float] = None
@@ -453,7 +461,6 @@ class HybridRetriever:
         workspace_id: UUID,
         top_k: int = 10,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
         use_graph: bool = True,
         use_vector: bool = True,
         use_bm25: bool = True,
@@ -468,7 +475,6 @@ class HybridRetriever:
             workspace_id: Workspace để tìm kiếm
             top_k: Số lượng kết quả cuối cùng cần trả về
             document_ids: Lọc theo document (tùy chọn)
-            tags: Lọc theo tag (tùy chọn)
             use_graph: Có sử dụng Graph RAG không
             use_vector: Có sử dụng Vector RAG không
             use_bm25: Có sử dụng BM25 keyword search không
@@ -480,7 +486,8 @@ class HybridRetriever:
         """
         if not query or not query.strip():
             return []
-            
+
+
         # Dispatch to specific strategy if requested
         if strategy == "intersection":
             return await self.retrieve_intersection(
@@ -488,7 +495,6 @@ class HybridRetriever:
                 workspace_id=workspace_id,
                 top_k=top_k,
                 document_ids=document_ids,
-                tags=tags,
             )
         
         # Apply HyDE query expansion if enabled
@@ -530,7 +536,6 @@ class HybridRetriever:
                     workspace_id,
                     retrieval_k,
                     document_ids=document_ids,
-                    tags=tags,
                 )
             )
         
@@ -539,7 +544,7 @@ class HybridRetriever:
             vector_started = time.perf_counter()
             try:
                 vector_results = await self._vector_search(
-                    search_query, workspace_id, retrieval_k, document_ids, tags
+                    search_query, workspace_id, retrieval_k, document_ids
                 )
                 self.diagnostics["vector"] = {
                     "status": "ok",
@@ -566,7 +571,7 @@ class HybridRetriever:
             bm25_started = time.perf_counter()
             try:
                 bm25_results = await self._bm25_search(
-                    query, workspace_id, retrieval_k, document_ids, tags
+                    query, workspace_id, retrieval_k, document_ids
                 )
                 self.diagnostics["bm25"] = {
                     "status": "ok",
@@ -698,7 +703,6 @@ class HybridRetriever:
         workspace_id: UUID,
         top_k: int = 10,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List[HybridResult]:
         """
         Truy vấn sử dụng 'Chiến lược Giao' (mẫu Claude-mem).
@@ -719,7 +723,7 @@ class HybridRetriever:
         
         # Run BM25 and Graph in parallel
         bm25_task = asyncio.create_task(
-            self._bm25_search(query, workspace_id, candidate_k, document_ids, tags)
+            self._bm25_search(query, workspace_id, candidate_k, document_ids)
         )
         graph_task = asyncio.create_task(
             self._graph_search(
@@ -727,7 +731,6 @@ class HybridRetriever:
                 workspace_id,
                 candidate_k,
                 document_ids=document_ids,
-                tags=tags,
             )
         )
 
@@ -752,7 +755,7 @@ class HybridRetriever:
         if not candidates:
             logger.info("Intersection strategy: No metadata candidates found, falling back to Vector search")
             # Fallback: pure vector search if keyword search fails
-            vector_results = await self._vector_search(query, workspace_id, top_k, document_ids, tags)
+            vector_results = await self._vector_search(query, workspace_id, top_k, document_ids)
         else:
             # Step 2: Vector Search scoped to Candidates
             # We need to modify vector search to accept allowed_ids
@@ -774,7 +777,7 @@ class HybridRetriever:
             # Since I can't check RetrieverService deeply right now without reading it, 
             # I will implement a logical intersection (Reranking phase).
             
-            vector_results = await self._vector_search(query, workspace_id, candidate_k, document_ids, tags)
+            vector_results = await self._vector_search(query, workspace_id, candidate_k, document_ids)
             
             # Keep only vector results that produce a hit in candidates
             # OR include if vector score is VERY high (safety valve)
@@ -799,6 +802,8 @@ class HybridRetriever:
                 page_start=result.page_start,
                 page_end=result.page_end,
                 section_title=result.section_title,
+                source_metadata=dict(result.source_metadata or {}),
+                provenance=[dict(item) for item in result.provenance],
                 vector_score=result.score,
                 vector_rank=rank
             )
@@ -865,7 +870,6 @@ class HybridRetriever:
         workspace_id: UUID,
         top_k: int,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List[RetrievalResult]:
         """
         Tìm kiếm sử dụng Graph RAG (RAGAnything/LightRAG).
@@ -906,7 +910,6 @@ class HybridRetriever:
                 graph_payload=graph_payload,
                 workspace_id=workspace_id,
                 document_ids=document_ids,
-                tags=tags,
                 limit=top_k,
             )
             
@@ -920,7 +923,6 @@ class HybridRetriever:
         workspace_id: UUID,
         top_k: int,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List[RetrievalResult]:
         """
         Tìm kiếm sử dụng Vector RAG (pgvector).
@@ -933,7 +935,6 @@ class HybridRetriever:
                 workspace_id=workspace_id,
                 top_k=top_k,
                 document_ids=document_ids,
-                tags=tags,
             )
         except Exception as e:
             logger.warning(f"Vector search error: {e}")
@@ -950,7 +951,6 @@ class HybridRetriever:
         workspace_id: UUID,
         top_k: int,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List[BM25Result]:
         """
         Tìm kiếm sử dụng BM25 keyword search.
@@ -961,7 +961,6 @@ class HybridRetriever:
                 workspace_id=workspace_id,
                 top_k=top_k,
                 document_ids=document_ids,
-                tags=tags,
             )
         except Exception as e:
             logger.warning(f"BM25 search error: {e}")
@@ -1003,11 +1002,18 @@ class HybridRetriever:
                     page_start=getattr(result, 'page_start', None),
                     page_end=getattr(result, 'page_end', None),
                     section_title=getattr(result, 'section_title', None),
+                    source_metadata=dict(getattr(result, 'source_metadata', {}) or {}),
+                    provenance=[dict(item) for item in (getattr(result, 'provenance', []) or [])],
                 )
             
             results_map[chunk_id].score += rrf_score
             results_map[chunk_id].graph_score = result.score
             results_map[chunk_id].graph_rank = rank
+            if not results_map[chunk_id].source_metadata:
+                results_map[chunk_id].source_metadata = dict(getattr(result, 'source_metadata', {}) or {})
+            for item in getattr(result, 'provenance', []) or []:
+                if isinstance(item, dict) and item not in results_map[chunk_id].provenance:
+                    results_map[chunk_id].provenance.append(dict(item))
         
         # Process Vector results
         for rank, result in enumerate(vector_results, start=1):
@@ -1024,11 +1030,18 @@ class HybridRetriever:
                     page_start=result.page_start,
                     page_end=result.page_end,
                     section_title=result.section_title,
+                    source_metadata=dict(result.source_metadata or {}),
+                    provenance=[dict(item) for item in result.provenance],
                 )
             
             results_map[chunk_id].score += rrf_score
             results_map[chunk_id].vector_score = result.score
             results_map[chunk_id].vector_rank = rank
+            if not results_map[chunk_id].source_metadata:
+                results_map[chunk_id].source_metadata = dict(result.source_metadata or {})
+            for item in result.provenance:
+                if item not in results_map[chunk_id].provenance:
+                    results_map[chunk_id].provenance.append(dict(item))
         
         # Process BM25 results
         for rank, result in enumerate(bm25_results, start=1):
@@ -1045,11 +1058,18 @@ class HybridRetriever:
                     page_start=result.page_start,
                     page_end=result.page_end,
                     section_title=result.section_title,
+                    source_metadata=dict(result.source_metadata or {}),
+                    provenance=[dict(item) for item in result.provenance],
                 )
             
             results_map[chunk_id].score += rrf_score
             results_map[chunk_id].bm25_score = result.score
             results_map[chunk_id].bm25_rank = rank
+            if not results_map[chunk_id].source_metadata:
+                results_map[chunk_id].source_metadata = dict(result.source_metadata or {})
+            for item in result.provenance:
+                if item not in results_map[chunk_id].provenance:
+                    results_map[chunk_id].provenance.append(dict(item))
         
         # Sort by combined RRF score
         results = list(results_map.values())
@@ -1076,6 +1096,8 @@ class HybridRetriever:
                 page_start=r.page_start,
                 page_end=r.page_end,
                 section_title=r.section_title,
+                source_metadata=dict(r.source_metadata),
+                provenance=[dict(item) for item in r.provenance],
             )
             for r in hybrid_results
         ]

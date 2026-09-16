@@ -62,7 +62,7 @@ end note
     note right
       PUT /api/v1/chat/conversations/{id}
           /messages/{msg_id}/edit
-      { content, model?, tags?, document_ids?,
+      { content, model?, document_ids?,
         rag_only, llm_only,
         image_generation_mode,
         **hasImage**, **imageData**, **imageMimeType** }
@@ -90,35 +90,51 @@ end note
 
 :Verify workspace access;
 :Verify target role == USER;
-:Update target USER message content in-place;
-:Delete only messages after target USER message;
-:Prune stale ConversationSummary versions;
-:Mark latest summary is_latest=True;
-:Rate limit check;
+:Distributed rate limit check;
 if (Rate limited?) then (yes)
-  :Emit ERROR "RATE_LIMIT";
+  :Return HTTP 429;
   stop
 endif
+:Resolve user-scoped API key and CloudCode accounts;
+:Snapshot IDs of the existing branch after target;
+note right
+  The database branch remains unchanged while
+  the replacement response is being generated.
+end note
 :ChatPipeline(db).stream_response(
   query=new_content,
   workspace_id=conversation.workspace_id,
   conversation_id,
-  document_ids, tags, model,
+  document_ids, model,
   rag_only, llm_only,
   image_generation_mode,
   has_image, image_data, image_mime_type,
   user_message_id=target_message.id
 );
 note right
-  Edit/reprocess reuses the edited
-  USER message. Early-return paths
-  (guardrails, intent_direct,
-  function-calling, image generation,
-  llm_only, RAG) must not create
-  a second USER bubble.
+  Pipeline history is cut off strictly before the target.
+  Rolling summary and memory derived from the stale future
+  branch are skipped. The existing USER row is reused, so
+  no second USER bubble is created.
 end note
-#BCAAA4:→ Đi đến "Pipeline Chính";
-detach
+:Hold the SAVED event until terminal status;
+if (ERROR or disconnect before successful DONE?) then (yes)
+  :Rollback pending transaction;
+  :Delete generated assistant message if it was persisted;
+  :Keep target content and old branch unchanged;
+  :Release provider scope and stream slot;
+  stop
+else (SAVED + DONE)
+  :Update target USER content;
+  :Delete snapshotted old branch IDs;
+  :Prune stale ConversationSummary versions;
+  :Mark latest surviving summary;
+  :Commit replacement atomically;
+  :Queue rolling summary, auto-title and memory extraction;
+  :Emit held SAVED then DONE;
+  :Release provider scope and stream slot;
+  stop
+endif
 
 == Pipeline Chính — SSE Streaming (ChatPipeline) ==
 
@@ -126,7 +142,8 @@ detach
 
 partition "Rate Limit + Auth" #E8F5E9 {
   :check_workspace_access(user, workspace);
-  :_check_rate_limit(user_id, workspace_id, IP);
+  :_check_rate_limit(user_id, workspace_id, IP)
+  using shared Redis counters;
   note right
     3 layers:
     • 3 concurrent streams / user
@@ -141,9 +158,11 @@ partition "Rate Limit + Auth" #E8F5E9 {
 
 :ChatPipeline(db).stream_response(
   query, workspace_id, conversation_id,
-  document_ids, tags, model, rag_only, llm_only,
+  document_ids, model, rag_only, llm_only,
   image_generation_mode,
-  has_image, image_data, image_mime_type
+  has_image, image_data, image_mime_type,
+  execution_mode, agent_variant,
+  max_agent_steps, max_replans
 );
 
 |#FFF9C4|ChatPipeline.stream_response|
@@ -160,11 +179,39 @@ endif
 
 |#FFE0B2|_stream_with_context — Full Pipeline|
 
+:ConversationService.get_conversation();
+if (Not found?) then (yes)
+  :Emit ERROR "NOT_FOUND";
+  stop
+endif
+if (workspace_id mismatch?) then (yes)
+  :Emit ERROR "WORKSPACE_MISMATCH";
+  stop
+endif
+:user_id = authenticated request user;
+note right
+  Never use conversation.created_by for personal memory.
+  Shared-workspace members keep isolated Memory/Memori.
+end note
+:Build processing key from conversation, mode,
+model, document IDs, image and query hashes;
+:Atomic Redis SET NX EX (TTL 900s);
+if (Request already in-flight?) then (yes)
+  :Emit ERROR DUPLICATE_IN_FLIGHT;
+  stop
+endif
+:Persist new USER message
+or reuse user_message_id for edit;
+note right
+  stream_response.finally always releases the lock.
+  Duplicate requests never create another USER bubble.
+end note
+
 partition "⓪ Empty Document Filter" #FFF3E0 {
   :requires_rag = rag_only AND NOT llm_only;
   if (document_ids == []?) then (yes)
     if (requires_rag?) then (yes)
-    :Save user msg only if not already saved;
+    :Reuse early-persisted user msg;
     :Save assistant msg to DB;
     :Emit TOKEN "Không có tài liệu nào...";
     :Emit METADATA;
@@ -177,20 +224,10 @@ partition "⓪ Empty Document Filter" #FFF3E0 {
 }
 
 partition "? Dedup Cache (Redis)" #FFF3E0 {
-  :ConversationService.get_conversation();
-  if (Not found?) then (yes)
-    :Emit ERROR "NOT_FOUND";
-    stop
-  endif
-  if (workspace_id mismatch?) then (yes)
-    :Emit ERROR "WORKSPACE_MISMATCH";
-    stop
-  endif
-  :user_id = conversation.created_by;
   :Build privacy-safe cache_query with
   [guardrails_version, policy_version, conversation_id,
    rag_only, llm_only, image_generation_mode, has_image, image_hash,
-   model, documents, tags, query_hash];
+   model, documents, query_hash];
   :Detect deterministic study artifact command
   (including common typing variants);
   if (Study artifact command?) then (yes)
@@ -210,8 +247,6 @@ partition "? Dedup Cache (Redis)" #FFF3E0 {
       :Emit METADATA (cached);
       :Emit SAVED;
       stop
-    else (no)
-      :dedup_cache.check_and_set_processing();
     endif
   endif
 }
@@ -237,6 +272,12 @@ partition "? Input Guardrails" #FFEBEE {
     :Emit SAVED;
     stop
   endif
+  if (Checker throws and fail_open=false?) then (yes)
+    :Save internal safety response;
+    :Emit METADATA (input_blocked: true);
+    :Do not call downstream provider;
+    stop
+  endif
 }
 
 partition "?b PII Redaction" #FCE4EC {
@@ -244,6 +285,64 @@ partition "?b PII Redaction" #FCE4EC {
   if (Has PII?) then (yes)
     :query = redacted_text;
   endif
+  if (PII checker throws and fail_open=false?) then (yes)
+    :Fail closed with internal safety response;
+    stop
+  endif
+}
+
+partition "Complexity Router + P0/P1" #DDEBFF {
+  :ComplexityRouter.route(question, requested mode,
+  chat mode, selected documents, image flags);
+  note right
+    Deterministic policy; no intermediate LLM call.
+    llm_only and image generation stay on existing paths.
+    Explicit RAG-only cannot be downgraded to Fast Chat.
+  end note
+  if (route == multi_agent AND not Study/image request?) then (yes)
+    :Create persistent AgentRun + versioned provenance;
+    :CoordinatorAgent creates bounded plan;
+    :MultimodalEvidenceAgent calls existing hybrid retrieval tool;
+    :Merge + deduplicate + rerank typed Evidence
+    while preserving page/bbox/sheet/cell/timestamp provenance;
+    :Draft answer from numbered evidence;
+    if (variant == P1?) then (yes)
+      :CriticVerificationAgent verifies atomic claims;
+      while (decision == retrieve_more OR revise?) is (bounded)
+        :Check global step/replan/tool/token/time budgets;
+        if (retrieve_more?) then (yes)
+          :Retrieve focused evidence and redraft;
+        else (revise)
+          :Apply bounded Critic revision;
+        endif
+        :Re-verify every final claim;
+      endwhile (accept/refuse/budget exhausted)
+    else (P0)
+      :Apply citation contract gate;
+    endif
+    :Persist AgentStep, ToolCall, Evidence,
+    Decision and ordered outbox events;
+    :Emit run_started, step_started, evidence_found,
+    verification, replanned, completed/failed;
+    :Publish only evidence explicitly cited by final answer;
+    :Keep original display_index and full evidence in run provenance;
+    :Save chunk-backed sources through Citation rows;
+    :Save complete public source list in Message.agent_citations
+    for URL/graph/multimodal reload;
+    note right
+      Failure/cancel closes active steps,
+      clears leases and records terminal error codes.
+    end note
+    stop
+  else (fast / standard_rag)
+    :Continue established ChatPipeline behavior;
+  endif
+  note right
+    No chain-of-thought is stored or returned.
+    LearningDecisionAgent remains deferred research.
+    OCR, ASR, retrieval, reranking, graph search,
+    quiz, flashcard and TTS remain Tool/Service.
+  end note
 }
 
 partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
@@ -326,7 +425,17 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
     endif
   endif
 
-  :IntentDetector.detect_with_caching(query);
+  :Deterministic document/Study tool route pre-check;
+  if (Explicit tool command matched?) then (yes)
+    :Set local DOCUMENT_QUERY intent;
+    note right
+      Guardrails and PII handling already ran.
+      Skip the LLM intent classifier so metadata
+      commands do not inherit provider latency.
+    end note
+  else (no)
+    :IntentDetector.detect_with_caching(query);
+  endif
 
   if (intent == GREETING
   OR [(RAG-only OR Hybrid) AND intent == CHITCHAT
@@ -355,7 +464,10 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
     only if not already saved;
     :Emit PROGRESS "Đang xem lại cuộc trò chuyện..." (30%);
     :Load History + Rolling Summary context;
-    :Query CloudCode / Fallback LLM directly (streaming);
+    :Recall approved Memory + Memori + Graph
+    in parallel (timeout 2.5s);
+    :Query CloudCode / Fallback LLM directly
+    (first-token + idle stream deadlines);
     while (Streaming?) is (chunk)
       :Emit TOKEN;
       :accumulator += chunk;
@@ -382,32 +494,49 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
   else (rag_only / hybrid)
     :FunctionCallingService.process_question(query)
     [route + policy + execute;
-    timeout: study 15s, document tools 5s];
+    outer timeout: Study batch 65s, document tools 8s;
+    per-call timeout: Study 15s, document tools 7s];
   note right
-    Explicit Study artifact commands are
-    deterministic side effects and never use
-    LLM confirmation. Ambiguous document-tool
-    routes still use LLM confirmation.
+    Deterministic intent guards reject definition,
+    example and negated phrases. Explicit Study
+    commands support 1..4 artifacts in mention order.
 
-    Study task timeout/failure emits a terminal
-    SSE error and never falls through to RAG.
+    Every executor call verifies user membership,
+    workspace scope and selected document ownership.
+
+    Tool errors become localized structured answers;
+    partial Study failures preserve successful runs.
+    Metadata timeout/failure never falls through to RAG.
+
+    Multiple Study outcomes are rendered once by the
+    deterministic batch presenter: one introduction,
+    one item list, one tracking link, plus a concise
+    partial-failure sentence when needed.
 
     Type A metadata tools:
     count_documents, list_documents,
     search_documents, get_document_info,
     get_recent_documents, get_document_stats
-    -> answer immediately.
+    -> answer immediately with localized natural presentation
+    + persisted workspace_database provenance.
+    Database provenance is shown in a dedicated UI popover;
+    it is never fabricated as a numbered Chunk citation.
 
     Type B context tools:
     get_document_chunks,
     search_document_content
-    -> return context + citations,
-    then continue through RAG.
+    -> accent-insensitive title/content search,
+    return context + canonical Chunk citations,
+    then continue generation while reusing this exact evidence
+    (no duplicate Memory/Graph/vector retrieval,
+    pattern planning, query rewrite or reranking).
+    Final answer still runs one bounded LLM generation,
+    output quality checks and citation persistence.
 
     Study workflow tool:
     create_study_artifact supports all 16
     Transformations actions. It inherits the
-    Chat source selection, tags, model,
+    Chat source selection, model,
     conversation_id and trace_id, then queues
     a durable Celery Study run.
 
@@ -420,8 +549,9 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
   if (used_function_calling?) then (yes)
     if (create_study_artifact?) then (yes)
       :Snapshot selected/all READY document IDs;
-      :Create idempotent Study Job + enqueue queue=study;
-      :Save tool_calls containing run_id and trace_id;
+      :Create up to four idempotent Study Jobs + enqueue queue=study;
+      :Save tool_calls containing outcome, duration,
+      run_id and trace_id;
       :Emit natural TOKEN response with Transformations deep link
       + METADATA + SAVED;
       |#E3F2FD|Frontend (Chat.tsx)|
@@ -437,6 +567,9 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
       :Emit TOKEN (fc_answer);
       :Run lightweight output safety check;
       :Emit METADATA (tool_calls);
+      :Persist tool result + DB provenance in assistant metadata;
+      |#E3F2FD|Frontend (Chat.tsx + FloatingChatBubble.tsx)|
+      :Render database-source popover from tool_calls;
       :Emit SAVED;
       stop
     else (context tool)
@@ -508,7 +641,8 @@ partition "?d LLM Only Mode (Direct AI)" #E1BEE7 {
       No RAG docs, document tools,
       Memori graph, or citations.
     end note
-    :Call CloudCode / Fallback LLM directly (streaming);
+    :Call CloudCode / Fallback LLM directly
+    (first-token + idle stream deadlines);
     while (Streaming?) is (chunk)
       :Emit TOKEN;
       :accumulator += chunk;
@@ -528,7 +662,7 @@ partition "?d LLM Only Mode (Direct AI)" #E1BEE7 {
 
 partition "⑤ Setup" #E3F2FD {
   :RAGService.get_instance(session);
-  :Save user message only if not already saved / reuse user_message_id if provided;
+  :Reuse early-persisted user message;
   :ConversationService.get_messages(limit=10);
   :Build history_dicts;
 }
@@ -548,11 +682,18 @@ partition "⑤a Memory Recall + Cache" #E0F7FA {
   end note
   :Emit PROGRESS "Phân tích ngữ cảnh..." (10%);
 
-  :MemoryCacheManager.get_memory / get_memori;
+  :MemoryCacheManager.get_context_bundle
+  (history memory + Memori + graph);
   if (Cache HIT?) then (yes)
-    :Use cached memory + memori;
+    :Restore the complete atomic context bundle;
   else (no)
-    :ParallelMemoryExecutor (with RetryHandler);
+    :ParallelMemoryExecutor (single 5s bounded attempt);
+    note right
+      Each branch owns a short-lived DB session.
+      Timeout/client cancellation cancels and drains
+      all owned tasks before the pipeline continues,
+      so checked-out connections are always returned.
+    end note
     fork
       :MemoryManager (short-term);
     fork again
@@ -560,7 +701,8 @@ partition "⑤a Memory Recall + Cache" #E0F7FA {
     fork again
       :GraphSearchService (knowledge graph);
     end fork
-    :Cache results in Redis;
+    :Cache all three results as one Redis value,
+    including intentionally empty fields;
   endif
 }
 
@@ -626,12 +768,14 @@ partition "⑥1 Retrieve — Hybrid Search" #FFF9C4 {
   :Emit PROGRESS "Tìm kiếm tài liệu..." (20%);
   :HybridRetriever.retrieve(
     query=retrieval_query,
-    workspace_id, top_k=20,
-    document_ids, tags) [timeout: 30s];
+    workspace_id,
+    candidate_k=min(60,max(20,requested_top_k*3)),
+    document_ids) [shared ladder deadline: 60s];
+  :Run synchronous query embedding via asyncio.to_thread;
   note right
     Graph + pgvector + BM25 via RRF.
     Graph aquery_data() uses a workspace-specific
-    LightRAG/Neo4j namespace and a 20s response budget.
+    LightRAG/Neo4j namespace and a 45s response budget.
     Evidence is mapped to real PostgreSQL chunk UUIDs.
     On timeout, Graph finishes cache warmup in background;
     vector/BM25 evidence still serves the current turn and
@@ -644,13 +788,14 @@ partition "⑥1 Retrieve — Hybrid Search" #FFF9C4 {
 }
 
 partition "?1b Fallback Ladder" #FFF59D {
+  :Reuse remaining time from the same 60s retrieval deadline;
   :Check: empty results OR top_score < 0.3;
   if (Needs fallback?) then (yes)
     :Step 1: Retry with original query
     (if retrieval_query was rewritten);
     if (Still empty/low?) then (yes)
       :Step 2: One on-demand Step-back LLM rewrite
-      [timeout: 5s] then retrieve [timeout: 30s];
+      [max 5s] then retrieve with remaining budget;
       if (Still empty/low?) then (yes)
         :Step 3: Flag "exhausted" — refuse;
         note right
@@ -709,10 +854,12 @@ partition "⑥1e RAG Only — No Sources Check" #FFEB3B {
   endif
 }
 
-partition "⑥2 Rerank top-20 → top-5" #FFF176 {
+partition "⑥2 Rerank candidates → requested top_k" #FFF176 {
   if (raw_citations > 3?) then (yes)
     :Emit PROGRESS "Chọn tài liệu..." (30%);
-    :RerankerService.rerank(query, candidates, top_k=5);
+    :RerankerService.rerank(
+    query, candidates,
+    top_k=requested_top_k);
     note right
       Cross-encoder scoring
       BEFORE context packing
@@ -738,6 +885,7 @@ partition "?3 Context Pack + Prompt Build" #FFEE58 {
 
 partition "?4 Stream Generate + Light QA" #FFD54F {
   :Emit PROGRESS "Đang viết câu trả lời..." (40%);
+  :Apply first-token + idle stream deadlines;
   if (raw retrieval has final answer?) then (yes)
     :Simulate stream of retrieval-owned answer;
   else (no)
@@ -877,13 +1025,34 @@ partition "Save + Auto-title" #ECEFF1 {
     the conversation title is still default.
     A deterministic first-message title is persisted
     if AI is unavailable, preventing repeated AI calls.
+    Both workers receive the authenticated sender id
+    and set user API-key + CloudCode account scope.
   end note
 }
 
 partition "? Background Post-Processing" #E0E0E0 {
+  note right
+    Enter only after a successful, non-blocked response.
+    Guardrail/PII failures queue no AI background work,
+    so the original input cannot leak through summary/title.
+  end note
   fork
-    :Queue extract_memori_facts_task
-    (recent conversation facts/triples);
+    if (User turn has a durable memory signal?) then (yes)
+      :Queue extract_memori_facts_task on memori queue
+      with trigger_message_id;
+    else (no)
+      :Skip memory extraction;
+    endif
+    note right
+      The worker stores only MemoriPendingFact rows.
+      Candidates cannot be recalled or added to the graph.
+      The user must approve each candidate on /memory;
+      approval then queues embedding/triple enrichment.
+      Extraction/enrichment workers use the same
+      authenticated user provider scope and reset it.
+      A durable extraction-window hash plus advisory lock
+      prevents duplicate LLM work on retries.
+    end note
   fork again
     :DedupCache.set (cache response);
   end fork
@@ -907,7 +1076,9 @@ legend right
   | 📚 RAG Only | POST /api/v1/chat/stream (rag_only=true) | Documents are the only factual source; history/memori only resolve context; internal document tools only; no image generation |
   | 🔄 Hybrid | POST /api/v1/chat/stream (rag_only=false,llm_only=false) | Docs + AI + memori + graph + internal document tools + corrective loop |
   | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Uploaded chat images are read by CloudCode vision; never OCR; generation requires image_generation_mode |
-  | ✏️ Edit | PUT .../messages/{id}/edit | Update target USER in-place, delete following messages, reuse user_message_id, replace FE cache from server |
+  | ✏️ Edit | PUT .../messages/{id}/edit | Stage generation against history before target; atomically replace old branch only after SAVED + DONE; preserve old branch on error/disconnect |
+  | 📚 Conversation list | GET .../workspaces/{id}/conversations | Server returns real total with limit/offset and batched message counts; FE merges every 100-item page and revalidates active/archive caches after delete |
+  | ☑ Bulk delete | POST .../conversations/bulk-delete | Select up to 100 visible conversations; validate every workspace ACL; soft-delete once and update both active/archive caches |
   | 🧹 Removed | /api/v1/chat/direct | Removed from API/FE; LLM-only also uses SSE stream endpoint |
   ----
   |= # |= Stage |= Key Detail |

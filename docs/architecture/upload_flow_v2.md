@@ -115,6 +115,8 @@ Nếu `STRICT_NEO4J=false`, enrichment lỗi giữ document ở `READY_BASIC` v�
 
 Graph enrichment dùng namespace riêng theo `workspace_id`, xóa dữ liệu của mọi version cũ trước khi re-enrich và chạy model nền cấu hình bởi `GRAPH_RAG_ENRICHMENT_MODEL`. Job lỗi được retry và giữ trạng thái `ERROR` có `error_message`; lỗi Graph không bị nuốt im lặng. Khi query, LightRAG trả structured evidence qua `aquery_data()` và `GraphEvidenceResolver` chỉ chấp nhận evidence ánh xạ được về chunk UUID thật trong PostgreSQL.
 
+Với tài liệu `READY_BASIC` có enrichment lỗi, Knowledge Base hiển thị dấu cảnh báo `!`. Người dùng có quyền ghi có thể bấm dấu này để gọi `POST /documents/{id}/retry-enrichment`. Luồng chỉ dùng lại `structured.json` của phiên bản mới nhất và xếp job Graph vào queue `enrichment`; không OCR, chunk hoặc tạo version mới. Nhiều lần bấm khi job còn `QUEUED`, `RUNNING` hoặc `RETRYING` trả về cùng job. Worker đồng bộ `processing_progress` và `processing_step` vào document tại các mốc queue, load, prepare, initialize, build và complete. UI hiển thị thanh tiến độ theo các trường này và polling cho đến khi tài liệu thành `READY_ENRICHED` hoặc enrichment lỗi trở lại, kể cả khi người dùng đổi route rồi quay lại.
+
 ## Trạng thái
 
 | Status | Ý nghĩa | Searchable |

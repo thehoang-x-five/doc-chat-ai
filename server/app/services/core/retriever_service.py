@@ -2,9 +2,10 @@
 Service tìm kiếm (Retriever) cho RAG pipeline.
 Thực hiện tìm kiếm vector (Vector Search) sử dụng pgvector và độ tương đồng Cosine.
 """
+import asyncio
 import logging
-from dataclasses import dataclass
-from typing import List, Optional
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 from sqlalchemy import select, text
@@ -14,6 +15,30 @@ from app.db.models import Chunk, Document, DocumentVersion
 from app.services.core.embedding_service import EmbeddingService, get_embedding_service
 
 logger = logging.getLogger(__name__)
+
+
+def resolve_chunk_provenance(
+    source_metadata: Optional[Dict[str, Any]],
+    page_start: Optional[int],
+    page_end: Optional[int],
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Optional[int], Optional[int]]:
+    """Resolve citation metadata and page range from every chunk occurrence."""
+    metadata = dict(source_metadata or {})
+    provenance = [
+        dict(item)
+        for item in metadata.get("provenance", [])
+        if isinstance(item, dict)
+    ]
+    pages = sorted({
+        int(item["page_idx"]) + 1
+        for item in provenance
+        if isinstance(item.get("page_idx"), int)
+        and not isinstance(item.get("page_idx"), bool)
+        and int(item["page_idx"]) >= 0
+    })
+    if pages:
+        return metadata, provenance, pages[0], pages[-1]
+    return metadata, provenance, page_start, page_end
 
 
 @dataclass
@@ -27,6 +52,8 @@ class RetrievalResult:
     page_start: Optional[int] = None
     page_end: Optional[int] = None
     section_title: Optional[str] = None
+    source_metadata: Dict[str, Any] = field(default_factory=dict)
+    provenance: List[Dict[str, Any]] = field(default_factory=list)
     rerank_score: Optional[float] = None  # MỚI: Điểm số sau khi Rerank (Cross-encoder)
 
 
@@ -58,7 +85,6 @@ class RetrieverService:
         top_k: int = 5,
         min_score: float = 0.0,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List[RetrievalResult]:
         """
         Tìm kiếm các chunks liên quan dùng vector similarity.
@@ -74,7 +100,6 @@ class RetrieverService:
             top_k: Số lượng kết quả trả về
             min_score: Ngưỡng điểm tương đồng tối thiểu
             document_ids: Lọc theo danh sách tài liệu cụ thể (nếu có)
-            tags: Lọc theo tags (nếu có)
             
         Returns:
             Danh sách RetrievalResult sắp xếp theo điểm giảm dần
@@ -82,8 +107,13 @@ class RetrieverService:
         if not query or not query.strip():
             return []
         
-        # Tạo embedding cho query - hàm embed_text trả về tuple (embedding, model_info)
-        query_embedding, _ = self.embedding_service.embed_text(query)
+        # SentenceTransformer/OpenAI embedding clients are synchronous. Keep
+        # model loading and inference off the application event loop so the
+        # outer retrieval deadline can actually interrupt a cold/slow request.
+        query_embedding, _ = await asyncio.to_thread(
+            self.embedding_service.embed_text,
+            query,
+        )
         
         # Xây dựng query với pgvector cosine similarity
         # Lưu ý: pgvector dùng toán tử <=> để tính khoảng cách (distance),
@@ -95,7 +125,6 @@ class RetrieverService:
                 top_k=top_k,
                 min_score=min_score,
                 document_ids=document_ids,
-                tags=tags,
             )
             return results
         except Exception as e:
@@ -129,11 +158,10 @@ class RetrieverService:
         top_k: int,
         min_score: float,
         document_ids: List[UUID] = None,
-        tags: List[str] = None,
     ) -> List[RetrievalResult]:
         """
         Thực hiện search vector dùng toán tử cosine similarity của pgvector.
-        Hỗ trợ filter theo document_ids và tags.
+        Hỗ trợ filter theo document_ids.
         """
         try:
             # Build chuỗi vector để đưa vào SQL (string interpolation an toàn với internal values)
@@ -151,11 +179,6 @@ class RetrieverService:
                 doc_ids_str = ",".join(f"'{str(did)}'" for did in document_ids)
                 conditions.append(f"d.id IN ({doc_ids_str})")
             
-            # Thêm filter tags (document phải có ít nhất 1 tag khớp)
-            if tags:
-                tags_str = ",".join(f"'{t}'" for t in tags)
-                conditions.append(f"d.tags && ARRAY[{tags_str}]::varchar[]")
-            
             where_clause = " AND ".join(conditions)
             
             # Dùng raw SQL để tối ưu performace với pgvector
@@ -168,6 +191,7 @@ class RetrieverService:
                     c.page_start,
                     c.page_end,
                     c.section_title,
+                    c.source_metadata,
                     1 - (c.embedding <=> '{embedding_str}'::vector) as score
                 FROM chunks c
                 JOIN document_versions dv ON c.document_version_id = dv.id
@@ -180,20 +204,27 @@ class RetrieverService:
             
             result = await self.session.execute(sql)
             rows = result.fetchall()
-            
-            return [
-                RetrievalResult(
+
+            results: List[RetrievalResult] = []
+            for row in rows:
+                metadata, provenance, page_start, page_end = resolve_chunk_provenance(
+                    row.source_metadata,
+                    row.page_start,
+                    row.page_end,
+                )
+                results.append(RetrievalResult(
                     chunk_id=row.chunk_id,
                     document_id=row.document_id,
                     document_title=row.document_title,
                     content=row.content,
                     score=float(row.score),
-                    page_start=row.page_start,
-                    page_end=row.page_end,
+                    page_start=page_start,
+                    page_end=page_end,
                     section_title=row.section_title,
-                )
-                for row in rows
-            ]
+                    source_metadata=metadata,
+                    provenance=provenance,
+                ))
+            return results
         except Exception as e:
             logger.warning(f"Lỗi query pgvector: {e}")
             raise
@@ -234,15 +265,22 @@ class RetrieverService:
                 score = overlap / max(len(query_words), 1)
                 
                 if score > 0:
+                    metadata, provenance, page_start, page_end = resolve_chunk_provenance(
+                        chunk.source_metadata,
+                        chunk.page_start,
+                        chunk.page_end,
+                    )
                     scored_results.append(RetrievalResult(
                         chunk_id=chunk.id,
                         document_id=document.id,
                         document_title=document.title,
                         content=chunk.content,
                         score=score,
-                        page_start=chunk.page_start,
-                        page_end=chunk.page_end,
+                        page_start=page_start,
+                        page_end=page_end,
                         section_title=chunk.section_title,
+                        source_metadata=metadata,
+                        provenance=provenance,
                     ))
             
             # Sắp xếp theo điểm và lấy top_k

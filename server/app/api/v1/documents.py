@@ -6,7 +6,6 @@ from uuid import UUID
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
-from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -20,7 +19,6 @@ from app.services.documents.document_service import (
 from app.services.analytics.workspace_service import PermissionDeniedError
 from app.schemas.document import (
     UploadFromUrlRequest,
-    UpdateDocumentRequest,
     DocumentResponse,
     DocumentDetailResponse,
     DocumentListResponse,
@@ -62,50 +60,15 @@ async def get_current_user_with_token(
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
-# NOTE: Static routes must be defined BEFORE dynamic routes with path parameters
-# to avoid FastAPI matching "/tags" as "/{document_id}"
-
-@router.get("/tags", response_model=List[dict])
-async def get_document_tags(
-    workspace_id: Optional[str] = Query(None),
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    """
-    Get all unique tags from documents with counts.
-    Optionally filter by workspace_id.
-    Returns: [{"name": "tag1", "count": 5}, ...]
-    """
-    service = DocumentService(db)
-    
-    try:
-        actual_workspace_id = None
-        if workspace_id:
-            actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
-        tags = await service.get_all_tags(
-            user_id=current_user.id,
-            workspace_id=actual_workspace_id,
-        )
-        return tags
-    except PermissionDeniedError as e:
-        raise HTTPException(status_code=403, detail=str(e))
-
-
 @router.post("/upload", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
 async def upload_document(
     workspace_id: str = Form(...),
     file: UploadFile = File(...),
-    tags: Optional[str] = Form(None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """
-    Upload a document file.
-    Tags should be comma-separated string.
-    """
+    """Upload a document file."""
     service = DocumentService(db)
-    
-    tag_list = [t.strip() for t in tags.split(",")] if tags else []
     
     try:
         actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
@@ -113,7 +76,6 @@ async def upload_document(
             workspace_id=actual_workspace_id,
             user_id=current_user.id,
             file=file,
-            tags=tag_list,
         )
         return DocumentResponse.model_validate(document)
     except PermissionDeniedError as e:
@@ -146,7 +108,6 @@ async def upload_from_url(
             user_id=current_user.id,
             url=str(data.url),
             title=data.title,
-            tags=data.tags,
             source_type=data.source_type,
         )
         return DocumentResponse.model_validate(document)
@@ -162,7 +123,6 @@ async def upload_from_url(
 async def list_documents(
     workspace_id: str,
     status: Optional[str] = Query(None),
-    tags: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     include_archived: bool = Query(False),
     skip: int = Query(0, ge=0),
@@ -173,15 +133,12 @@ async def list_documents(
     """List documents in workspace with filters."""
     service = DocumentService(db)
     
-    tag_list = [t.strip() for t in tags.split(",")] if tags else None
-    
     try:
         actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
         documents = await service.list(
             workspace_id=actual_workspace_id,
             user_id=current_user.id,
             status=status,
-            tags=tag_list,
             search=search,
             skip=skip,
             limit=limit,
@@ -229,7 +186,7 @@ async def confirm_presigned_upload_url(
     service = DocumentService(db)
     try:
         document = await service.confirm_presigned_upload(document_id, current_user.id)
-        versions = await service.get_versions(document_id, current_user.id)
+        versions = await service.get_versions(document.id, current_user.id)
         return DocumentDetailResponse(
             **DocumentResponse.model_validate(document).model_dump(),
             versions=[DocumentVersionResponse.model_validate(v) for v in versions],
@@ -246,29 +203,6 @@ async def confirm_presigned_upload_url(
             status_code=500,
             detail=f"Presigned confirm error: {str(e)}"
         )
-
-
-@router.put("/{document_id}", response_model=DocumentResponse)
-async def update_document(
-    document_id: UUID,
-    data: UpdateDocumentRequest,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    """Update document tags."""
-    service = DocumentService(db)
-    
-    try:
-        document = await service.update_tags(
-            document_id=document_id,
-            user_id=current_user.id,
-            tags=data.tags,
-        )
-        return DocumentResponse.model_validate(document)
-    except DocumentNotFoundError:
-        raise HTTPException(status_code=404, detail="Document not found")
-    except PermissionDeniedError as e:
-        raise HTTPException(status_code=403, detail=str(e))
 
 
 @router.delete("/{document_id}")
@@ -343,6 +277,25 @@ async def reindex_document(
         raise HTTPException(status_code=403, detail=str(e))
     except DocumentServiceError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post("/{document_id}/retry-enrichment", response_model=JobResponse)
+async def retry_document_enrichment(
+    document_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Retry only Graph RAG enrichment for a searchable READY_BASIC document."""
+    service = DocumentService(db)
+    try:
+        job = await service.retry_enrichment(document_id, current_user.id)
+        return JobResponse.model_validate(job)
+    except DocumentNotFoundError:
+        raise HTTPException(status_code=404, detail="Document not found")
+    except PermissionDeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except DocumentServiceError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/{document_id}/versions", response_model=List[DocumentVersionResponse])
@@ -431,7 +384,11 @@ async def get_document_text(
                 chunks = await service.get_chunks(document_id, current_user.id)
                 content = "\n\n".join(c.content for c in chunks if c.content)
 
-        return PlainTextResponse(content, media_type="text/plain; charset=utf-8")
+        return PlainTextResponse(
+            content,
+            media_type="text/plain; charset=utf-8",
+            headers={"Cache-Control": "no-store"},
+        )
     except DocumentNotFoundError:
         raise HTTPException(status_code=404, detail="Document not found")
     except PermissionDeniedError as e:

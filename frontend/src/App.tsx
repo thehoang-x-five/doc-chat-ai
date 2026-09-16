@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -9,24 +9,37 @@ import Toast from '@/components/common/Toast';
 import { FloatingChatBubble } from '@/components/chat/FloatingChatBubble';
 import { useToastQueue } from '@/hooks/useToastQueue';
 import { I18nProvider } from '@/lib/i18n';
-import { AuthProvider } from '@/lib/auth';
+import { AuthProvider, useAuth } from '@/lib/auth';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import type { ToastMessage } from '@/types';
 
-const Dashboard = lazy(() => import('@/routes/Dashboard'));
-const Settings = lazy(() => import('@/routes/Settings'));
-const Help = lazy(() => import('@/routes/Help'));
+const authenticatedRouteLoaders = {
+  dashboard: () => import('@/routes/Dashboard'),
+  settings: () => import('@/routes/Settings'),
+  help: () => import('@/routes/Help'),
+  chat: () => import('@/routes/Chat'),
+  knowledge: () => import('@/routes/KnowledgeBase'),
+  aiConfig: () => import('@/routes/AIConfig'),
+  account: () => import('@/routes/Account'),
+  users: () => import('@/routes/Users'),
+  analytics: () => import('@/routes/Analytics'),
+  memory: () => import('@/routes/MemoryManagement'),
+  transformations: () => import('@/routes/Transformations'),
+};
+
+const Dashboard = lazy(authenticatedRouteLoaders.dashboard);
+const Settings = lazy(authenticatedRouteLoaders.settings);
+const Help = lazy(authenticatedRouteLoaders.help);
+const Chat = lazy(authenticatedRouteLoaders.chat);
+const KnowledgeBase = lazy(authenticatedRouteLoaders.knowledge);
+const AIConfig = lazy(authenticatedRouteLoaders.aiConfig);
+const Account = lazy(authenticatedRouteLoaders.account);
+const Users = lazy(authenticatedRouteLoaders.users);
+const Analytics = lazy(authenticatedRouteLoaders.analytics);
+const MemoryManagement = lazy(authenticatedRouteLoaders.memory);
+const Transformations = lazy(authenticatedRouteLoaders.transformations);
 const Login = lazy(() => import('@/routes/Login'));
 const AuthCallback = lazy(() => import('@/routes/AuthCallback'));
-const Chat = lazy(() => import('@/routes/Chat'));
-const KnowledgeBase = lazy(() => import('@/routes/KnowledgeBase'));
-const AIConfig = lazy(() => import('@/routes/AIConfig'));
-const Account = lazy(() => import('@/routes/Account'));
-const Users = lazy(() => import('@/routes/Users'));
-const Workspaces = lazy(() => import('@/routes/Workspaces'));
-const Analytics = lazy(() => import('@/routes/Analytics'));
-const MemoryManagement = lazy(() => import('@/routes/MemoryManagement'));
-const Transformations = lazy(() => import('@/routes/Transformations'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 const RouteFallback = () => (
@@ -35,6 +48,34 @@ const RouteFallback = () => (
     <span className="sr-only">Loading</span>
   </div>
 );
+
+const AuthenticatedRouteGate = ({ children }: { children: ReactNode }) => {
+  const { isAuthenticated, user } = useAuth();
+  const [routesReady, setRoutesReady] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    const accessibleLoaders = Object.entries(authenticatedRouteLoaders)
+      .filter(([route]) => route !== 'users' || user?.role === 'admin')
+      .map(([, loadRoute]) => loadRoute);
+    void Promise.allSettled(
+      accessibleLoaders.map((loadRoute) => loadRoute())
+    ).then(() => {
+      if (active) setRoutesReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, user?.role]);
+
+  return routesReady ? children : <RouteFallback />;
+};
+
+const WorkspaceRouteRedirect = () => {
+  const { user } = useAuth();
+  return <Navigate to={user?.role === 'admin' ? '/users' : '/dashboard'} replace />;
+};
 
 export type AppOutletContext = {
   searchQuery: string;
@@ -61,7 +102,12 @@ const AppLayout = () => {
     <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((prev) => !prev)} />
       <div className="flex min-h-screen flex-1 flex-col">
-        <Header searchQuery={searchQuery} onSearchChange={setSearchQuery} onToggleTheme={toggleTheme} />
+        <Header
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onToggleTheme={toggleTheme}
+          pushToast={pushToast}
+        />
         <main className="flex-1 overflow-y-auto bg-gradient-to-b from-background via-background to-muted/40">
           <AnimatePresence mode="wait">
             <motion.div
@@ -70,7 +116,7 @@ const AppLayout = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
-              className="mx-auto w-full max-w-[1600px] px-3 py-3  sm:px-3 lg:px-4"
+              className="mx-auto w-full max-w-[1600px] px-3 py-3 sm:px-3 lg:px-4"
             >
               <Outlet context={layoutContext} />
             </motion.div>
@@ -100,7 +146,9 @@ const App = () => (
             {/* Protected routes (with sidebar, require authentication) */}
             <Route element={
               <ProtectedRoute>
-                <AppLayout />
+                <AuthenticatedRouteGate>
+                  <AppLayout />
+                </AuthenticatedRouteGate>
               </ProtectedRoute>
             }>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
@@ -115,7 +163,7 @@ const App = () => (
                   <Users />
                 </ProtectedRoute>
               } />
-              <Route path="/workspaces" element={<Workspaces />} />
+              <Route path="/workspaces" element={<WorkspaceRouteRedirect />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/memory" element={<MemoryManagement />} />
               <Route path="/settings" element={<Settings />} />

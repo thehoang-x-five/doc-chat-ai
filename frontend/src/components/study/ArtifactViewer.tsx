@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -38,6 +38,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { apiClient, type StudySourceChunk } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   analyzeSpeechLanguages,
@@ -48,6 +49,14 @@ import {
   selectSpeechPersonas,
   stripSpeechMarkdown,
 } from '@/lib/multilingualSpeech';
+
+type ArtifactLanguage = 'vi' | 'en';
+const ArtifactLanguageContext = createContext<ArtifactLanguage>('vi');
+
+function useArtifactTranslation() {
+  const language = useContext(ArtifactLanguageContext);
+  return useCallback((vi: string, en: string) => language === 'vi' ? vi : en, [language]);
+}
 
 export type ArtifactSection = {
   title: string;
@@ -172,6 +181,20 @@ export type ArtifactRenderPayload = {
   };
 };
 
+export type ArtifactProgress = {
+  completed_tasks?: Record<string, boolean>;
+  mastered_topics?: Record<string, boolean>;
+  remaining_seconds?: number;
+  submitted?: boolean;
+  answers?: Record<string, string>;
+  submitted_at?: string;
+  response?: string;
+  checked_criteria?: Record<string, boolean>;
+  visible_hints?: Record<string, boolean>;
+  revealed_answers?: Record<string, boolean>;
+  [key: string]: unknown;
+};
+
 type Props = {
   artifactId?: string;
   artifactType: string;
@@ -180,8 +203,8 @@ type Props = {
   payload?: ArtifactRenderPayload;
   sourceChunks?: StudySourceChunk[];
   showSources?: boolean;
-  initialProgress?: Record<string, any>;
-  onProgress?: (progress: Record<string, any>) => void | Promise<void>;
+  initialProgress?: ArtifactProgress;
+  onProgress?: (progress: ArtifactProgress) => void | Promise<void>;
 };
 
 function PlaybackRatePopover({
@@ -195,6 +218,7 @@ function PlaybackRatePopover({
   onChange: (value: number) => void;
   dark?: boolean;
 }) {
+  const tr = useArtifactTranslation();
   const [open, setOpen] = useState(false);
   const label = (rate: number) => `${rate === 1.08 ? '1.1' : rate}x`;
 
@@ -203,7 +227,7 @@ function PlaybackRatePopover({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label="Tốc độ phát"
+          aria-label={tr('Tốc độ phát', 'Playback speed')}
           aria-expanded={open}
           className={`flex h-9 min-w-[68px] items-center justify-between gap-2 rounded-lg border px-2.5 text-sm font-semibold transition ${
             dark
@@ -216,7 +240,7 @@ function PlaybackRatePopover({
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={6} className="w-32 p-1.5">
-        <p className="px-2 pb-1.5 pt-0.5 text-xs font-medium text-muted-foreground">Tốc độ phát</p>
+        <p className="px-2 pb-1.5 pt-0.5 text-xs font-medium text-muted-foreground">{tr('Tốc độ phát', 'Playback speed')}</p>
         <div className="space-y-0.5">
           {options.map((option) => (
             <button
@@ -279,7 +303,11 @@ type PlanTask = { kind?: string; label?: string; text: string };
 
 const PLAN_REFERENCE_HEADING = /^\(?\s*(?:Đáp án|Gợi ý)(?:\s+đối chiếu)?(?:\s+từ nguồn)?\s*:\s*(.*)$/i;
 
-const normalizePlanTasks = (tasks: PlanTask[] = []) => {
+const normalizePlanTasks = (
+  tasks: PlanTask[] = [],
+  activityLabel = 'Activity',
+  selfCheckLabel = 'Self-check',
+) => {
   const normalized: PlanTask[] = [];
   let referenceLabel = '';
   let referenceParts: string[] = [];
@@ -288,7 +316,7 @@ const normalizePlanTasks = (tasks: PlanTask[] = []) => {
     if (referenceParts.length > 0) {
       normalized.push({
         kind: 'reference',
-        label: referenceLabel || 'Tự kiểm tra',
+        label: referenceLabel || selfCheckLabel,
         text: referenceParts.join('\n'),
       });
     }
@@ -297,7 +325,7 @@ const normalizePlanTasks = (tasks: PlanTask[] = []) => {
   };
 
   tasks.forEach((task) => {
-    const label = task.label || 'Hoạt động';
+    const label = task.label || activityLabel;
     if (referenceLabel && label !== referenceLabel) flushReference();
 
     if (task.kind === 'reference') {
@@ -328,7 +356,7 @@ const normalizePlanTasks = (tasks: PlanTask[] = []) => {
   return normalized;
 };
 
-const groupPlanTasks = (tasks: PlanTask[] = []) => {
+const groupPlanTasks = (tasks: PlanTask[] = [], activityLabel = 'Activity') => {
   const groups: Array<{
     label: string;
     items: Array<{ task: PlanTask; taskIndex: number }>;
@@ -337,7 +365,7 @@ const groupPlanTasks = (tasks: PlanTask[] = []) => {
 
   tasks.forEach((task, taskIndex) => {
     if (!task.text) return;
-    const label = task.label || 'Hoạt động';
+    const label = task.label || activityLabel;
     let group = groups.find((item) => item.label === label);
     if (!group) {
       group = { label, items: [], references: [] };
@@ -353,7 +381,7 @@ const groupPlanTasks = (tasks: PlanTask[] = []) => {
   return groups;
 };
 
-const parseSections = (content: string): ArtifactSection[] => {
+const parseSections = (content: string, fallbackTitle = 'Content'): ArtifactSection[] => {
   const sections: ArtifactSection[] = [];
   let current: ArtifactSection | null = null;
   const paragraphs: string[] = [];
@@ -362,7 +390,7 @@ const parseSections = (content: string): ArtifactSection[] => {
     const body = paragraphs.join(' ').trim();
     if (body) {
       if (!current) {
-        current = { title: 'Nội dung', level: 2, body, items: [] };
+        current = { title: fallbackTitle, level: 2, body, items: [] };
         sections.push(current);
       } else {
         current.body = [current.body, body].filter(Boolean).join(' ');
@@ -395,7 +423,7 @@ const parseSections = (content: string): ArtifactSection[] => {
       if (bullet) {
         flush();
         if (!current) {
-          current = { title: 'Nội dung', level: 2, body: '', items: [] };
+          current = { title: fallbackTitle, level: 2, body: '', items: [] };
           sections.push(current);
         }
         current.items = [...(current.items || []), bullet[1].replace(/[*_`]/g, '').trim()];
@@ -404,7 +432,7 @@ const parseSections = (content: string): ArtifactSection[] => {
       if (!isMarkdownTableDivider(line)) paragraphs.push(line.replace(/[*_`]/g, ''));
     });
   flush();
-  return sections.length ? sections : [{ title: 'Nội dung', body: plainText(content), items: [] }];
+  return sections.length ? sections : [{ title: fallbackTitle, body: plainText(content), items: [] }];
 };
 
 const markdown = (content: string, className = '') => (
@@ -510,9 +538,10 @@ const inlineMarkdown = (content: string, className = '') => (
 );
 
 const artifactSections = (content: string, payload?: ArtifactRenderPayload) =>
-  payload?.sections?.length ? payload.sections : parseSections(content);
+  payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
 
 function SummaryView({ content }: Pick<Props, 'content'>) {
+  const tr = useArtifactTranslation();
   const wordCount = plainText(content).split(/\s+/).filter(Boolean).length;
   return (
     <article className="overflow-hidden rounded-xl border border-border bg-card">
@@ -522,10 +551,10 @@ function SummaryView({ content }: Pick<Props, 'content'>) {
             <FileText className="h-4 w-4" />
           </span>
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold">Bản tóm tắt</h3>
+            <h3 className="text-sm font-semibold">{tr('Bản tóm tắt', 'Summary')}</h3>
           </div>
         </div>
-        <span className="text-xs tabular-nums text-muted-foreground">{wordCount} từ</span>
+        <span className="text-xs tabular-nums text-muted-foreground">{wordCount} {tr('từ', 'words')}</span>
       </header>
       {markdown(
         content,
@@ -536,6 +565,7 @@ function SummaryView({ content }: Pick<Props, 'content'>) {
 }
 
 function StudyGuideView({ content, payload }: Pick<Props, 'content' | 'payload'>) {
+  const tr = useArtifactTranslation();
   const sections = artifactSections(content, payload);
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
   const tasks = sections.flatMap((section, sectionIndex) =>
@@ -556,8 +586,8 @@ function StudyGuideView({ content, payload }: Pick<Props, 'content' | 'payload'>
           <div className="flex items-center gap-2">
             <BookOpenCheck className="h-5 w-5 text-primary" />
             <div>
-              <p className="text-sm font-semibold">Tiến độ sổ tay</p>
-              <p className="text-xs text-muted-foreground">Đánh dấu từng ý sau khi đã học hoặc tự kiểm tra.</p>
+              <p className="text-sm font-semibold">{tr('Tiến độ sổ tay', 'Study guide progress')}</p>
+              <p className="text-xs text-muted-foreground">{tr('Đánh dấu từng ý sau khi đã học hoặc tự kiểm tra.', 'Mark each item after studying or checking your understanding.')}</p>
             </div>
           </div>
           <span className="text-sm font-semibold text-primary">{completedCount}/{tasks.length}</span>
@@ -626,6 +656,7 @@ const markdownTableRowCount = (content: string) => {
 };
 
 function KeyConceptsView({ content }: Pick<Props, 'content'>) {
+  const tr = useArtifactTranslation();
   const conceptCount = markdownTableRowCount(content);
   return (
     <div className="space-y-3">
@@ -633,13 +664,13 @@ function KeyConceptsView({ content }: Pick<Props, 'content'>) {
         <div className="flex items-center gap-2">
           <Brain className="h-5 w-5 text-primary" />
           <div>
-            <p className="text-sm font-semibold">Bảng khái niệm</p>
-            <p className="text-xs text-muted-foreground">Định nghĩa, vai trò, ví dụ và mối liên hệ trong cùng một bảng.</p>
+            <p className="text-sm font-semibold">{tr('Bảng khái niệm', 'Concept table')}</p>
+            <p className="text-xs text-muted-foreground">{tr('Định nghĩa, vai trò, ví dụ và mối liên hệ trong cùng một bảng.', 'Definitions, roles, examples, and connections in one table.')}</p>
           </div>
         </div>
         {conceptCount > 0 && (
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-            {conceptCount} khái niệm
+            {conceptCount} {tr('khái niệm', 'concepts')}
           </span>
         )}
       </section>
@@ -649,6 +680,7 @@ function KeyConceptsView({ content }: Pick<Props, 'content'>) {
 }
 
 function AudioLesson({ content, payload }: Pick<Props, 'content' | 'payload'>) {
+  const tr = useArtifactTranslation();
   const script = useMemo(() => plainText(content), [content]);
   const speechSegments = useMemo(() => buildSpeechSegments(script), [script]);
   const chapters = payload?.chapters || [];
@@ -752,7 +784,7 @@ function AudioLesson({ content, payload }: Pick<Props, 'content' | 'payload'>) {
             type="button"
             onClick={state === 'playing' ? pause : start}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90"
-            aria-label={state === 'playing' ? 'Tạm dừng' : 'Phát bài giảng'}
+            aria-label={state === 'playing' ? tr('Tạm dừng', 'Pause') : tr('Phát bài giảng', 'Play lesson')}
           >
             {state === 'playing' ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
           </button>
@@ -801,7 +833,7 @@ function AudioLesson({ content, payload }: Pick<Props, 'content' | 'payload'>) {
               style={{
                 background: `linear-gradient(to right, hsl(var(--primary)) 0%, hsl(var(--primary)) ${progress}%, hsl(var(--muted)) ${progress}%, hsl(var(--muted)) 100%)`,
               }}
-              aria-label="Tua bài giảng"
+              aria-label={tr('Tua bài giảng', 'Seek lesson')}
             />
             <div className="mt-1.5 flex justify-between text-xs text-muted-foreground">
               <span>{formatDuration(seconds)}</span>
@@ -812,7 +844,7 @@ function AudioLesson({ content, payload }: Pick<Props, 'content' | 'payload'>) {
             type="button"
             onClick={stop}
             className="rounded-lg border border-border p-2 text-muted-foreground transition hover:bg-muted"
-            aria-label="Dừng và phát lại từ đầu"
+            aria-label={tr('Dừng và phát lại từ đầu', 'Stop and restart')}
           >
             {state === 'idle' ? <RotateCcw className="h-4 w-4" /> : <Square className="h-4 w-4" />}
           </button>
@@ -821,7 +853,7 @@ function AudioLesson({ content, payload }: Pick<Props, 'content' | 'payload'>) {
               <button
                 type="button"
                 className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
-                aria-label="Tốc độ đọc"
+                aria-label={tr('Tốc độ đọc', 'Speech rate')}
                 aria-expanded={ratePopoverOpen}
               >
                 <Volume2 className="h-4 w-4 text-muted-foreground" />
@@ -854,7 +886,7 @@ function AudioLesson({ content, payload }: Pick<Props, 'content' | 'payload'>) {
           <div className="grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
             {chapters.slice(0, 6).map((chapter, index) => (
               <div key={`${chapter.title}-${index}`} className="bg-background p-3">
-                <p className="text-xs font-semibold text-primary">Chương {index + 1}</p>
+                <p className="text-xs font-semibold text-primary">{tr('Chương', 'Chapter')} {index + 1}</p>
                 <p className="mt-1 line-clamp-2 text-sm font-medium">{chapter.title}</p>
               </div>
             ))}
@@ -867,10 +899,11 @@ function AudioLesson({ content, payload }: Pick<Props, 'content' | 'payload'>) {
 }
 
 function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'>) {
+  const tr = useArtifactTranslation();
   const payloadSpeakers = payload?.podcast?.speakers;
   const speakers = Array.isArray(payloadSpeakers) && payloadSpeakers.length >= 2 ? payloadSpeakers : [
-    { slot: 0, name: 'Giảng viên', role: 'Giải thích và dẫn dắt' },
-    { slot: 1, name: 'Người học', role: 'Đặt câu hỏi và phản biện' },
+    { slot: 0, name: tr('Giảng viên', 'Instructor'), role: tr('Giải thích và dẫn dắt', 'Explains and guides') },
+    { slot: 1, name: tr('Người học', 'Learner'), role: tr('Đặt câu hỏi và phản biện', 'Asks questions and challenges ideas') },
   ];
   const payloadTurns = payload?.podcast?.turns;
   const turns = Array.isArray(payloadTurns)
@@ -900,11 +933,11 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
   const playFromTurn = async (turnIndex: number) => {
     setPlaybackError('');
     if (!turns.length) {
-      setPlaybackError('Podcast chưa có lượt thoại hợp lệ. Hãy tạo lại nội dung để sửa kịch bản.');
+      setPlaybackError(tr('Podcast chưa có lượt thoại hợp lệ. Hãy tạo lại nội dung để sửa kịch bản.', 'The podcast has no valid dialogue turns. Regenerate it to repair the script.'));
       return;
     }
     if (!('speechSynthesis' in window)) {
-      setPlaybackError('Trình duyệt này không hỗ trợ phát giọng nói. Bạn vẫn có thể đọc toàn bộ kịch bản.');
+      setPlaybackError(tr('Trình duyệt này không hỗ trợ phát giọng nói. Bạn vẫn có thể đọc toàn bộ kịch bản.', 'This browser does not support speech playback. You can still read the full transcript.'));
       return;
     }
     const token = ++playbackTokenRef.current;
@@ -935,7 +968,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
     });
 
     if (!queue.length) {
-      setPlaybackError('Podcast chưa có nội dung có thể phát.');
+      setPlaybackError(tr('Podcast chưa có nội dung có thể phát.', 'The podcast has no playable content.'));
       return;
     }
 
@@ -953,7 +986,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
       };
       utterance.onerror = (event) => {
         if (event.error === 'canceled' || event.error === 'interrupted') return;
-        setPlaybackError('Một đoạn thoại không thể phát bằng giọng hệ thống; podcast vẫn tiếp tục với đoạn kế tiếp.');
+        setPlaybackError(tr('Một đoạn thoại không thể phát bằng giọng hệ thống; podcast vẫn tiếp tục với đoạn kế tiếp.', 'A dialogue turn could not be spoken by the system voice; playback will continue with the next turn.'));
         if (queueIndex === queue.length - 1 && token === playbackTokenRef.current) setState('idle');
       };
       window.speechSynthesis.speak(utterance);
@@ -985,19 +1018,19 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
                 <span className="flex h-2.5 w-2.5 rounded-full bg-rose-500">
                   {state === 'playing' && <span className="h-2.5 w-2.5 animate-ping rounded-full bg-rose-400" />}
                 </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Đang phát podcast</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{tr('Đang phát podcast', 'Podcast player')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex rounded-lg border border-border bg-background p-0.5">
                   <button type="button" onClick={() => setViewMode('audio')} className="flex items-center gap-1.5 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                    <AudioLines className="h-3.5 w-3.5" /> Âm thanh
+                    <AudioLines className="h-3.5 w-3.5" /> {tr('Âm thanh', 'Audio')}
                   </button>
                   <button type="button" onClick={() => setViewMode('transcript')} className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground">
-                    <FileText className="h-3.5 w-3.5" /> Kịch bản
+                    <FileText className="h-3.5 w-3.5" /> {tr('Kịch bản', 'Transcript')}
                   </button>
                 </div>
                 <span className="hidden rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary sm:inline-flex">
-                  Lượt {activeTurn + 1} / {turns.length}
+                  {tr('Lượt', 'Turn')} {activeTurn + 1} / {turns.length}
                 </span>
               </div>
             </div>
@@ -1033,7 +1066,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-bold text-foreground">{speakers[0]?.name || 'Giảng viên'}</p>
+                      <p className="truncate text-sm font-bold text-foreground">{speakers[0]?.name || tr('Giảng viên', 'Instructor')}</p>
                       {isInstructorActive && state === 'playing' && (
                         <div className="flex items-end gap-0.5">
                           <span className="h-3 w-1 animate-bounce rounded-full bg-indigo-400" style={{ animationDelay: '0ms' }} />
@@ -1042,7 +1075,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
                         </div>
                       )}
                     </div>
-                    <p className="truncate text-xs text-muted-foreground">{speakers[0]?.role || 'Giải thích và dẫn dắt'}</p>
+                    <p className="truncate text-xs text-muted-foreground">{speakers[0]?.role || tr('Giải thích và dẫn dắt', 'Explains and guides')}</p>
                   </div>
                 </div>
 
@@ -1066,7 +1099,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-bold text-foreground">{speakers[1]?.name || 'Người học'}</p>
+                      <p className="truncate text-sm font-bold text-foreground">{speakers[1]?.name || tr('Người học', 'Learner')}</p>
                       {!isInstructorActive && state === 'playing' && (
                         <div className="flex items-end gap-0.5">
                           <span className="h-3 w-1 animate-bounce rounded-full bg-emerald-400" style={{ animationDelay: '0ms' }} />
@@ -1075,7 +1108,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
                         </div>
                       )}
                     </div>
-                    <p className="truncate text-xs text-muted-foreground">{speakers[1]?.role || 'Đặt câu hỏi và phản biện'}</p>
+                    <p className="truncate text-xs text-muted-foreground">{speakers[1]?.role || tr('Đặt câu hỏi và phản biện', 'Asks questions and challenges ideas')}</p>
                   </div>
                 </div>
               </div>
@@ -1110,7 +1143,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
                     }
                   }}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:scale-105"
-                  aria-label={state === 'playing' ? 'Tạm dừng podcast' : 'Phát podcast'}
+                  aria-label={state === 'playing' ? tr('Tạm dừng podcast', 'Pause podcast') : tr('Phát podcast', 'Play podcast')}
                 >
                   {state === 'playing' ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
                 </button>
@@ -1125,18 +1158,18 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
                       setActiveTurn(Number(event.target.value));
                     }}
                     className="h-2 w-full cursor-pointer accent-primary"
-                    aria-label="Chọn lượt thoại"
+                    aria-label={tr('Chọn lượt thoại', 'Select dialogue turn')}
                   />
                   <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-                    <span>{Math.round(progress)}% hoàn thành</span>
-                    <span>{payload?.estimated_seconds ? `${Math.ceil(payload.estimated_seconds / 60)} phút` : `${turns.length} lượt đối thoại`}</span>
+                    <span>{Math.round(progress)}% {tr('hoàn thành', 'complete')}</span>
+                    <span>{payload?.estimated_seconds ? `${Math.ceil(payload.estimated_seconds / 60)} ${tr('phút', 'minutes')}` : `${turns.length} ${tr('lượt đối thoại', 'dialogue turns')}`}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => stop()}
                   className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-                  aria-label="Dừng podcast"
+                  aria-label={tr('Dừng podcast', 'Stop podcast')}
                 >
                   <Square className="h-4 w-4" />
                 </button>
@@ -1155,7 +1188,7 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
           {/* Turn Transcript Navigation Sidebar */}
           <aside className="flex max-h-[580px] flex-col rounded-xl border border-border bg-card">
             <div className="border-b border-border p-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Danh sách lượt thoại ({turns.length})</h4>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{tr('Danh sách lượt thoại', 'Dialogue turns')} ({turns.length})</h4>
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-3">
               {turns.map((turn, index) => {
@@ -1194,10 +1227,10 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
         <section className="max-h-[600px] space-y-2 overflow-y-auto pr-1">
           <div className="sticky top-0 z-10 flex items-center justify-end gap-2 border-b border-border bg-background/95 pb-2 backdrop-blur-sm">
             <button type="button" onClick={() => setViewMode('audio')} className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">
-              <AudioLines className="h-3.5 w-3.5" /> Âm thanh
+              <AudioLines className="h-3.5 w-3.5" /> {tr('Âm thanh', 'Audio')}
             </button>
             <button type="button" className="flex items-center gap-1.5 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground">
-              <FileText className="h-3.5 w-3.5" /> Kịch bản
+              <FileText className="h-3.5 w-3.5" /> {tr('Kịch bản', 'Transcript')}
             </button>
           </div>
           {turns.map((turn, index) => {
@@ -1233,8 +1266,9 @@ function DialoguePodcast({ content, payload }: Pick<Props, 'content' | 'payload'
 }
 
 function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 'payload'>) {
+  const tr = useArtifactTranslation();
   const [zoom, setZoom] = useState(1);
-  const sections = payload?.sections?.length ? payload.sections : parseSections(content);
+  const sections = payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
   const rootLabel = sections[0]?.level === 1 ? sections[0].title : title;
   const branchSections = sections[0]?.level === 1 ? sections.slice(1) : sections;
   const textMapNodes = (() => {
@@ -1341,9 +1375,9 @@ function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <header className="flex items-center justify-between gap-3 border-b border-border bg-muted/25 px-3 py-2.5">
           <div className="flex items-center gap-2 text-sm">
-            <span className="font-semibold">Cây kiến thức</span>
+            <span className="font-semibold">{tr('Cây kiến thức', 'Knowledge map')}</span>
             <span className="text-xs text-muted-foreground">
-              {effectiveBranches.length} nhánh · {Math.max(0, sourceNodes.length - effectiveBranches.length - 1)} ý con
+              {effectiveBranches.length} {tr('nhánh', 'branches')} · {Math.max(0, sourceNodes.length - effectiveBranches.length - 1)} {tr('ý con', 'child ideas')}
             </span>
           </div>
           <div className="flex items-center gap-1">
@@ -1352,7 +1386,7 @@ function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 
               onClick={() => setZoom((value) => Math.max(0.75, Number((value - 0.15).toFixed(2))))}
               disabled={zoom <= 0.75}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:bg-muted disabled:opacity-40"
-              aria-label="Thu nhỏ mind map"
+              aria-label={tr('Thu nhỏ mind map', 'Zoom out mind map')}
             >
               <ZoomOut className="h-4 w-4" />
             </button>
@@ -1360,7 +1394,7 @@ function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 
               type="button"
               onClick={() => setZoom(1)}
               className="min-w-14 rounded-lg border border-border bg-background px-2 py-1.5 text-xs font-semibold tabular-nums transition hover:bg-muted"
-              aria-label="Đặt lại độ thu phóng"
+              aria-label={tr('Đặt lại độ thu phóng', 'Reset zoom')}
             >
               {Math.round(zoom * 100)}%
             </button>
@@ -1369,7 +1403,7 @@ function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 
               onClick={() => setZoom((value) => Math.min(1.45, Number((value + 0.15).toFixed(2))))}
               disabled={zoom >= 1.45}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition hover:bg-muted disabled:opacity-40"
-              aria-label="Phóng to mind map"
+              aria-label={tr('Phóng to mind map', 'Zoom in mind map')}
             >
               <ZoomIn className="h-4 w-4" />
             </button>
@@ -1441,7 +1475,7 @@ function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 
         </div>
       </section>
       <details className="rounded-xl border border-border bg-card">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Xem nội dung dạng văn bản</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">{tr('Xem nội dung dạng văn bản', 'View text version')}</summary>
         <div className="border-t border-border p-4 text-sm">{markdown(content)}</div>
       </details>
     </div>
@@ -1449,7 +1483,8 @@ function MindMap({ title, content, payload }: Pick<Props, 'title' | 'content' | 
 }
 
 function CanvasBoard({ content, payload }: Pick<Props, 'content' | 'payload'>) {
-  const sections = payload?.sections?.length ? payload.sections : parseSections(content);
+  const tr = useArtifactTranslation();
+  const sections = payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
   const columns =
     payload?.columns?.length
       ? payload.columns
@@ -1465,11 +1500,11 @@ function CanvasBoard({ content, payload }: Pick<Props, 'content' | 'payload'>) {
       <section className="overflow-hidden rounded-xl border border-border bg-card">
         <header className="flex items-center justify-between gap-3 border-b border-border bg-muted/25 px-4 py-3">
           <div>
-            <h3 className="text-sm font-semibold">Luồng kiến thức</h3>
-            <p className="text-xs text-muted-foreground">Theo dõi nội dung từ nền tảng đến vận dụng.</p>
+            <h3 className="text-sm font-semibold">{tr('Luồng kiến thức', 'Knowledge flow')}</h3>
+            <p className="text-xs text-muted-foreground">{tr('Theo dõi nội dung từ nền tảng đến vận dụng.', 'Follow the material from foundations to application.')}</p>
           </div>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-            {columns.length} bước
+            {columns.length} {tr('bước', 'steps')}
           </span>
         </header>
         <div
@@ -1492,7 +1527,7 @@ function CanvasBoard({ content, payload }: Pick<Props, 'content' | 'payload'>) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="line-clamp-2 min-h-10 text-sm font-semibold leading-5">{column.title}</h3>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{column.cards.length} thẻ kiến thức</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{column.cards.length} {tr('thẻ kiến thức', 'knowledge cards')}</p>
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -1520,7 +1555,7 @@ function CanvasBoard({ content, payload }: Pick<Props, 'content' | 'payload'>) {
       </div>
       </section>
       <details className="rounded-xl border border-border bg-card">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Xem nội dung chi tiết</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">{tr('Xem nội dung chi tiết', 'View detailed content')}</summary>
         <div className="border-t border-border p-4 text-sm">{markdown(content)}</div>
       </details>
     </div>
@@ -1528,6 +1563,7 @@ function CanvasBoard({ content, payload }: Pick<Props, 'content' | 'payload'>) {
 }
 
 function ComparisonMatrix({ content, payload }: Pick<Props, 'content' | 'payload'>) {
+  const tr = useArtifactTranslation();
   const comparison = payload?.comparison;
   const headers = comparison?.headers || [];
   const rows = comparison?.rows || [];
@@ -1546,12 +1582,12 @@ function ComparisonMatrix({ content, payload }: Pick<Props, 'content' | 'payload
               <GitCompare className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="text-sm font-semibold">Ma trận đối chiếu nguồn</h3>
-              <p className="text-xs text-muted-foreground">Cùng tiêu chí, tách rõ dữ kiện của từng nguồn.</p>
+              <h3 className="text-sm font-semibold">{tr('Ma trận đối chiếu nguồn', 'Source comparison matrix')}</h3>
+              <p className="text-xs text-muted-foreground">{tr('Cùng tiêu chí, tách rõ dữ kiện của từng nguồn.', 'Compare each source independently against the same criteria.')}</p>
             </div>
           </div>
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-            {headers.length - 1} nguồn · {rows.length} tiêu chí
+            {headers.length - 1} {tr('nguồn', 'sources')} · {rows.length} {tr('tiêu chí', 'criteria')}
           </span>
         </header>
         <div className="max-w-full overflow-x-auto">
@@ -1563,7 +1599,7 @@ function ComparisonMatrix({ content, payload }: Pick<Props, 'content' | 'payload
                     key={`${header}-${index}`}
                     className={`border-b border-r border-border px-4 py-3 text-left align-top font-semibold last:border-r-0 ${index === 0 ? 'sticky left-0 z-10 w-44 bg-muted' : 'min-w-56'}`}
                   >
-                    {header || (index === 0 ? 'Tiêu chí' : `Nguồn ${index}`)}
+                    {header || (index === 0 ? tr('Tiêu chí', 'Criterion') : `${tr('Nguồn', 'Source')} ${index}`)}
                   </th>
                 ))}
               </tr>
@@ -1572,11 +1608,11 @@ function ComparisonMatrix({ content, payload }: Pick<Props, 'content' | 'payload
               {rows.map((row, rowIndex) => (
                 <tr key={`${row.criterion}-${rowIndex}`} className="border-b border-border last:border-b-0 even:bg-muted/20 hover:bg-primary/[0.04]">
                   <th className="sticky left-0 z-[1] border-r border-border bg-card px-4 py-3 text-left align-top font-semibold text-foreground">
-                    {row.criterion || `Tiêu chí ${rowIndex + 1}`}
+                    {row.criterion || `${tr('Tiêu chí', 'Criterion')} ${rowIndex + 1}`}
                   </th>
                   {headers.slice(1).map((_, valueIndex) => (
                     <td key={valueIndex} className="border-r border-border px-4 py-3 align-top leading-relaxed text-muted-foreground last:border-r-0">
-                      {compactMarkdown(row.values[valueIndex] || 'Nguồn không nêu rõ.')}
+                      {compactMarkdown(row.values[valueIndex] || tr('Nguồn không nêu rõ.', 'The source does not specify this.'))}
                     </td>
                   ))}
                 </tr>
@@ -1618,6 +1654,7 @@ function ComparisonMatrix({ content, payload }: Pick<Props, 'content' | 'payload
 }
 
 function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload'>) {
+  const tr = useArtifactTranslation();
   const fallbackSections = artifactSections(content, payload);
   const annotations = payload?.annotations?.length
     ? payload.annotations
@@ -1625,7 +1662,7 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
         id: `annotation-${index}`,
         title: section.title,
         excerpt: section.body || '',
-        label: 'Ý quan trọng',
+        label: tr('Ý quan trọng', 'Key point'),
         annotation: (section.items || []).join('\n'),
         significance: '',
         question: '',
@@ -1646,8 +1683,8 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
             <Highlighter className="h-4 w-4" />
           </span>
           <div>
-            <h3 className="text-sm font-semibold">Bản đọc có chú thích</h3>
-            <p className="text-xs text-muted-foreground">Đọc trích đoạn và kiểm tra ghi chú bên lề.</p>
+            <h3 className="text-sm font-semibold">{tr('Bản đọc có chú thích', 'Annotated reading')}</h3>
+            <p className="text-xs text-muted-foreground">{tr('Đọc trích đoạn và kiểm tra ghi chú bên lề.', 'Read each excerpt and review its margin notes.')}</p>
           </div>
         </div>
         <span className="text-xs font-semibold tabular-nums text-muted-foreground">
@@ -1668,7 +1705,7 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
                   : 'border-transparent text-muted-foreground hover:border-border hover:bg-background'
               }`}
             >
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">Đoạn {index + 1}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">{tr('Đoạn', 'Passage')} {index + 1}</span>
               <span className="mt-0.5 line-clamp-2 block text-sm font-medium leading-snug">{annotation.title}</span>
             </button>
           ))}
@@ -1678,7 +1715,7 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <span className="inline-flex rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                {active.label || 'Ý quan trọng'}
+                {active.label || tr('Ý quan trọng', 'Key point')}
               </span>
               <h2 className="mt-3 text-base font-semibold leading-snug">{active.title}</h2>
             </div>
@@ -1692,21 +1729,21 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
 
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             <section className="rounded-xl border border-border bg-background p-4 md:col-span-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary">Chú thích</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">{tr('Chú thích', 'Annotation')}</p>
               <div className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {active.annotation ? compactMarkdown(active.annotation) : 'Chưa có chú thích.'}
+                {active.annotation ? compactMarkdown(active.annotation) : tr('Chưa có chú thích.', 'No annotation available.')}
               </div>
             </section>
             <section className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Vì sao quan trọng</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">{tr('Vì sao quan trọng', 'Why it matters')}</p>
               <div className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {active.significance ? compactMarkdown(active.significance) : 'Nguồn chưa nêu rõ vai trò của đoạn này.'}
+                {active.significance ? compactMarkdown(active.significance) : tr('Nguồn chưa nêu rõ vai trò của đoạn này.', 'The source does not explain why this passage matters.')}
               </div>
             </section>
             <section className="rounded-xl border border-violet-500/20 bg-violet-500/[0.05] p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">Liên hệ</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-violet-700 dark:text-violet-300">{tr('Liên hệ', 'Connection')}</p>
               <div className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {active.connection ? compactMarkdown(active.connection) : 'Chưa có liên hệ bổ sung.'}
+                {active.connection ? compactMarkdown(active.connection) : tr('Chưa có liên hệ bổ sung.', 'No additional connection is available.')}
               </div>
             </section>
           </div>
@@ -1715,7 +1752,7 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
             <div className="mt-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
               <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Câu hỏi bên lề</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">{tr('Câu hỏi bên lề', 'Margin question')}</p>
                 <div className="mt-1 text-sm font-medium leading-relaxed">{compactMarkdown(active.question)}</div>
               </div>
             </div>
@@ -1729,7 +1766,7 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold transition hover:bg-muted disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
-              Đoạn trước
+              {tr('Đoạn trước', 'Previous passage')}
             </button>
             <button
               type="button"
@@ -1737,7 +1774,7 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
               disabled={activeIndex >= annotations.length - 1}
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-40"
             >
-              Đoạn tiếp
+              {tr('Đoạn tiếp', 'Next passage')}
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
@@ -1748,7 +1785,8 @@ function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload
 }
 
 function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props, 'content' | 'payload' | 'initialProgress' | 'onProgress'>) {
-  const sections = payload?.sections?.length ? payload.sections : parseSections(content);
+  const tr = useArtifactTranslation();
+  const sections = payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
   const fallbackSteps = payload?.steps?.length
     ? payload.steps
     : sections.map((section) => ({ title: section.title, description: section.body, tasks: section.items || [] }));
@@ -1758,11 +1796,11 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
         title: step.title,
         objective: step.description,
         duration_minutes: 0,
-        tasks: (step.tasks || []).map((task) => ({ label: 'Hoạt động', text: task })),
+        tasks: (step.tasks || []).map((task) => ({ label: tr('Hoạt động', 'Activity'), text: task })),
       }));
   const days = rawDays.map((day) => ({
     ...day,
-    tasks: normalizePlanTasks(day.tasks || []),
+    tasks: normalizePlanTasks(day.tasks || [], tr('Hoạt động', 'Activity'), tr('Tự kiểm tra', 'Self-check')),
   }));
   const [completed, setCompleted] = useState<Record<string, boolean>>(initialProgress?.completed_tasks || {});
   const [saving, setSaving] = useState(false);
@@ -1809,8 +1847,11 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
         return;
       }
       setActiveDayIndex(index);
-      const tasksText = (day.tasks || []).map((t) => `${t.label || 'Hoạt động'}: ${t.text}`).join('. ');
-      const scriptText = `Ngày ${index + 1}: ${day.title}. ${day.objective ? `Mục tiêu: ${day.objective}. ` : ''}${tasksText}`;
+      const tasksText = (day.tasks || []).map((t) => `${t.label || tr('Hoạt động', 'Activity')}: ${t.text}`).join('. ');
+      const scriptText = tr(
+        `Ngày ${index + 1}: ${day.title}. ${day.objective ? `Mục tiêu: ${day.objective}. ` : ''}${tasksText}`,
+        `Day ${index + 1}: ${day.title}. ${day.objective ? `Objective: ${day.objective}. ` : ''}${tasksText}`,
+      );
       const segments = buildSpeechSegments(scriptText);
 
       const playSegment = (segmentIndex: number) => {
@@ -1870,10 +1911,10 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                 <span className="flex h-2.5 w-2.5 rounded-full bg-indigo-500">
                   {playbackState === 'playing' && <span className="h-2.5 w-2.5 animate-ping rounded-full bg-indigo-400" />}
                 </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Notebook Video Plan Tour</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-300">{tr('Trình bày kế hoạch học tập', 'Study plan presentation')}</span>
               </div>
               <span className="rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-xs font-bold text-sky-300">
-                NGÀY {activeDayIndex + 1} / {days.length}
+                {tr('NGÀY', 'DAY')} {activeDayIndex + 1} / {days.length}
               </span>
             </div>
 
@@ -1883,12 +1924,12 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-semibold text-indigo-300 border border-indigo-500/30">
                     <CalendarDays className="h-3.5 w-3.5" />
-                    Chặng học tập ngày {activeDayIndex + 1}
+                    {tr('Chặng học tập ngày', 'Study stage for day')} {activeDayIndex + 1}
                   </span>
                   {Boolean(currentDay?.duration_minutes) && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-slate-300">
                       <Clock3 className="h-3.5 w-3.5" />
-                      {currentDay.duration_minutes} phút học
+                      {currentDay.duration_minutes} {tr('phút học', 'study minutes')}
                     </span>
                   )}
                 </div>
@@ -1899,7 +1940,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
 
                 {currentDay?.objective && (
                   <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.05] p-4">
-                    <p className="text-xs font-bold uppercase tracking-wider text-sky-300">Mục tiêu ngày</p>
+                    <p className="text-xs font-bold uppercase tracking-wider text-sky-300">{tr('Mục tiêu ngày', 'Daily objective')}</p>
                     <p className="mt-1 text-sm leading-relaxed text-slate-200">{currentDay.objective}</p>
                   </div>
                 )}
@@ -1908,7 +1949,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     {currentDay.tasks.filter((t) => t.text).map((task, idx) => (
                       <div key={idx} className="rounded-lg border border-white/10 bg-white/[0.04] p-3">
-                        <span className="text-xs font-semibold text-indigo-300">{task.label || 'Hoạt động'}:</span>
+                        <span className="text-xs font-semibold text-indigo-300">{task.label || tr('Hoạt động', 'Activity')}:</span>
                         <p className="mt-1 text-xs leading-relaxed text-slate-300">{task.text}</p>
                       </div>
                     ))}
@@ -1924,7 +1965,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-indigo-300">Hướng dẫn bài giảng</span>
+                      <span className="text-xs font-bold text-indigo-300">{tr('Hướng dẫn bài giảng', 'Lesson narration')}</span>
                       {playbackState === 'playing' && (
                         <div className="flex items-end gap-0.5">
                           <span className="h-3 w-1 animate-bounce rounded-full bg-indigo-400" style={{ animationDelay: '0ms' }} />
@@ -1933,7 +1974,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                         </div>
                       )}
                     </div>
-                    <p className="truncate text-xs text-slate-300">Đang đọc bài giảng lộ trình từng ngày</p>
+                    <p className="truncate text-xs text-slate-300">{tr('Đang đọc lộ trình học theo từng ngày', 'Reading the day-by-day study plan')}</p>
                   </div>
                 </div>
               </div>
@@ -1956,7 +1997,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                     }
                   }}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:scale-105"
-                  aria-label={playbackState === 'playing' ? 'Tạm dừng video kế hoạch' : 'Phát video kế hoạch'}
+                  aria-label={playbackState === 'playing' ? tr('Tạm dừng kế hoạch', 'Pause plan') : tr('Phát kế hoạch', 'Play plan')}
                 >
                   {playbackState === 'playing' ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
                 </button>
@@ -1979,8 +2020,8 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                     />
                   </div>
                   <div className="mt-1 flex justify-between text-xs text-slate-400">
-                    <span>Ngày {activeDayIndex + 1} / {days.length}</span>
-                    <span>{totalMinutes} phút tổng thời lượng</span>
+                    <span>{tr('Ngày', 'Day')} {activeDayIndex + 1} / {days.length}</span>
+                    <span>{totalMinutes} {tr('phút tổng thời lượng', 'total minutes')}</span>
                   </div>
                 </div>
                 <button
@@ -2030,10 +2071,10 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                     : 'border-border bg-card hover:bg-muted/50'
                 }`}
               >
-                <span className="text-[11px] font-bold text-primary">NGÀY {idx + 1}</span>
+                <span className="text-[11px] font-bold text-primary">{tr('NGÀY', 'DAY')} {idx + 1}</span>
                 <p className="mt-1 line-clamp-2 text-sm font-semibold">{day.title}</p>
                 {day.duration_minutes && (
-                  <p className="mt-1 text-xs text-muted-foreground">{day.duration_minutes} phút học</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{day.duration_minutes} {tr('phút học', 'study minutes')}</p>
                 )}
               </button>
             ))}
@@ -2045,14 +2086,14 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
           <section className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold">Tiến độ kế hoạch</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">{days.length} ngày · {totalMinutes || 'Chưa xác định'}{totalMinutes ? ' phút' : ''}</p>
+                <p className="text-sm font-semibold">{tr('Tiến độ kế hoạch', 'Plan progress')}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{days.length} {tr('ngày', 'days')} · {totalMinutes || tr('Chưa xác định', 'Not specified')}{totalMinutes ? ` ${tr('phút', 'minutes')}` : ''}</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-primary">{progress}%</span>
                 <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
                   <Save className="h-3.5 w-3.5" />
-                  {saving ? 'Đang lưu' : 'Lưu tiến độ'}
+                  {saving ? tr('Đang lưu', 'Saving') : tr('Lưu tiến độ', 'Save progress')}
                 </button>
               </div>
             </div>
@@ -2062,7 +2103,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
           </section>
           <div className="space-y-0">
             {days.slice(0, 14).map((day, index) => {
-              const taskGroups = groupPlanTasks(day.tasks);
+              const taskGroups = groupPlanTasks(day.tasks, tr('Hoạt động', 'Activity'));
               return (
               <div key={`${day.title}-${index}`} className="relative grid grid-cols-[42px_1fr] gap-3 pb-5">
                 <div className="relative flex justify-center">
@@ -2077,7 +2118,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                       <h3 className="text-sm font-semibold">{day.title}</h3>
                       {day.objective && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{day.objective}</p>}
                     </div>
-                    {Boolean(day.duration_minutes) && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />{day.duration_minutes} phút</span>}
+                    {Boolean(day.duration_minutes) && <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"><Clock3 className="h-3.5 w-3.5" />{day.duration_minutes} {tr('phút', 'minutes')}</span>}
                   </div>
                   {taskGroups.length > 0 && (
                     <div className="mt-4 space-y-3">
@@ -2102,7 +2143,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
                             <details key={`reference-${index}-${taskIndex}`} className="mt-2 rounded-lg border border-sky-500/20 bg-sky-500/[0.06] px-3 py-2 text-sm">
                               <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-sky-700 dark:text-sky-300">
                                 <BookOpenCheck className="h-4 w-4" />
-                                Đáp án đối chiếu từ nguồn
+                                {tr('Đáp án đối chiếu từ nguồn', 'Source-based reference answer')}
                               </summary>
                               <ul className="mt-2 space-y-1.5 border-t border-sky-500/15 pt-2 text-foreground">
                                 {task.text.split('\n').filter(Boolean).map((line, lineIndex) => (
@@ -2130,6 +2171,7 @@ function StudyPlan({ content, payload, initialProgress, onProgress }: Pick<Props
 }
 
 function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick<Props, 'content' | 'payload' | 'initialProgress' | 'onProgress'>) {
+  const tr = useArtifactTranslation();
   const topics = payload?.exam_outline?.topics || [];
   const [mastered, setMastered] = useState<Record<string, boolean>>(initialProgress?.mastered_topics || {});
   const [priority, setPriority] = useState<'all' | 'high' | 'medium' | 'low'>('all');
@@ -2141,8 +2183,6 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
   const [isFullscreen, setIsFullscreen] = useState(false);
   const playbackTokenRef = useRef(0);
 
-  if (!topics.length) return <SectionCards content={content} payload={payload} variant="default" />;
-
   const priorityKey = (value?: string) => /cao|high/i.test(value || '') ? 'high' : /thấp|low/i.test(value || '') ? 'low' : 'medium';
   const visibleTopics = topics.filter((topic) => priority === 'all' || priorityKey(topic.priority) === priority);
   const masteredCount = topics.filter((_, index) => mastered[`topic-${index}`]).length;
@@ -2151,6 +2191,8 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
     playbackTokenRef.current += 1;
     window.speechSynthesis?.cancel();
   }, []);
+
+  if (!topics.length) return <SectionCards content={content} payload={payload} variant="default" />;
 
   const stopPlayback = () => {
     playbackTokenRef.current += 1;
@@ -2174,7 +2216,10 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
         return;
       }
       setActiveTopicIndex(index);
-      const scriptText = `Chủ đề ${index + 1}: ${topic.title}. Trọng số ${topic.weight_percent || 0} phần trăm, ưu tiên ${topic.priority || 'Trung bình'}. ${topic.knowledge ? `Kiến thức cần làm chủ: ${topic.knowledge}. ` : ''}${topic.common_errors ? `Lỗi cần tránh: ${topic.common_errors}. ` : ''}${topic.review_method ? `Cách ôn tập: ${topic.review_method}.` : ''}`;
+      const scriptText = tr(
+        `Chủ đề ${index + 1}: ${topic.title}. Trọng số ${topic.weight_percent || 0} phần trăm, ưu tiên ${topic.priority || 'Trung bình'}. ${topic.knowledge ? `Kiến thức cần làm chủ: ${topic.knowledge}. ` : ''}${topic.common_errors ? `Lỗi cần tránh: ${topic.common_errors}. ` : ''}${topic.review_method ? `Cách ôn tập: ${topic.review_method}.` : ''}`,
+        `Topic ${index + 1}: ${topic.title}. Weight ${topic.weight_percent || 0} percent, priority ${topic.priority || 'Medium'}. ${topic.knowledge ? `Knowledge to master: ${topic.knowledge}. ` : ''}${topic.common_errors ? `Errors to avoid: ${topic.common_errors}. ` : ''}${topic.review_method ? `Review method: ${topic.review_method}.` : ''}`,
+      );
       const segments = buildSpeechSegments(scriptText);
 
       const playSegment = (segmentIndex: number) => {
@@ -2235,10 +2280,10 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                 <span className="flex h-2.5 w-2.5 rounded-full bg-rose-500">
                   {playbackState === 'playing' && <span className="h-2.5 w-2.5 animate-ping rounded-full bg-rose-400" />}
                 </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Notebook Video Exam Review</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-300">{tr('Ôn tập đề cương thi', 'Exam outline review')}</span>
               </div>
               <span className="rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-xs font-bold text-sky-300">
-                CHỦ ĐỀ {activeTopicIndex + 1} / {topics.length}
+                {tr('CHỦ ĐỀ', 'TOPIC')} {activeTopicIndex + 1} / {topics.length}
               </span>
             </div>
 
@@ -2247,10 +2292,10 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${topicTone === 'high' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : topicTone === 'low' ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}`}>
-                    Mức ưu tiên: {currentTopic?.priority || 'Trung bình'}
+                    {tr('Mức ưu tiên', 'Priority')}: {currentTopic?.priority || tr('Trung bình', 'Medium')}
                   </span>
                   <span className="rounded-full border border-white/15 bg-white/10 px-3 py-0.5 text-xs font-bold text-primary">
-                    Trọng số {currentTopic?.weight_percent || 0}%
+                    {tr('Trọng số', 'Weight')} {currentTopic?.weight_percent || 0}%
                   </span>
                 </div>
 
@@ -2261,19 +2306,19 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {currentTopic?.knowledge && (
                     <div className="rounded-xl border border-white/10 bg-white/[0.05] p-4">
-                      <p className="text-xs font-bold uppercase tracking-wider text-sky-300">Cần làm chủ</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-sky-300">{tr('Cần làm chủ', 'Knowledge to master')}</p>
                       <p className="mt-1 text-xs leading-relaxed text-slate-200">{currentTopic.knowledge}</p>
                     </div>
                   )}
                   {currentTopic?.common_errors && (
                     <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-4">
-                      <p className="text-xs font-bold uppercase tracking-wider text-rose-300">Lỗi thường gặp</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-rose-300">{tr('Lỗi thường gặp', 'Common errors')}</p>
                       <p className="mt-1 text-xs leading-relaxed text-slate-200">{currentTopic.common_errors}</p>
                     </div>
                   )}
                   {currentTopic?.question_types && (
                     <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3 sm:col-span-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-indigo-300">Dạng câu hỏi</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-indigo-300">{tr('Dạng câu hỏi', 'Question types')}</p>
                       <p className="mt-1 text-xs leading-relaxed text-slate-300">{currentTopic.question_types}</p>
                     </div>
                   )}
@@ -2288,7 +2333,7 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-rose-300">Giảng viên ôn tập</span>
+                      <span className="text-xs font-bold text-rose-300">{tr('Giảng viên ôn tập', 'Review instructor')}</span>
                       {playbackState === 'playing' && (
                         <div className="flex items-end gap-0.5">
                           <span className="h-3 w-1 animate-bounce rounded-full bg-rose-400" style={{ animationDelay: '0ms' }} />
@@ -2297,7 +2342,7 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                         </div>
                       )}
                     </div>
-                    <p className="truncate text-xs text-slate-300">Thuyết minh trọng tâm đề cương thi</p>
+                    <p className="truncate text-xs text-slate-300">{tr('Thuyết minh trọng tâm đề cương thi', 'Narrating the key exam topics')}</p>
                   </div>
                 </div>
               </div>
@@ -2320,7 +2365,7 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                     }
                   }}
                   className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:scale-105"
-                  aria-label={playbackState === 'playing' ? 'Tạm dừng video đề cương' : 'Phát video đề cương'}
+                  aria-label={playbackState === 'playing' ? tr('Tạm dừng đề cương', 'Pause outline') : tr('Phát đề cương', 'Play outline')}
                 >
                   {playbackState === 'playing' ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
                 </button>
@@ -2343,8 +2388,8 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                     />
                   </div>
                   <div className="mt-1 flex justify-between text-xs text-slate-400">
-                    <span>Chủ đề {activeTopicIndex + 1} / {topics.length}</span>
-                    <span>Tổng trọng số {payload?.exam_outline?.total_weight || 0}%</span>
+                    <span>{tr('Chủ đề', 'Topic')} {activeTopicIndex + 1} / {topics.length}</span>
+                    <span>{tr('Tổng trọng số', 'Total weight')} {payload?.exam_outline?.total_weight || 0}%</span>
                   </div>
                 </div>
                 <button
@@ -2395,7 +2440,7 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-bold text-primary">CHỦ ĐỀ {idx + 1}</span>
+                  <span className="text-[11px] font-bold text-primary">{tr('CHỦ ĐỀ', 'TOPIC')} {idx + 1}</span>
                   <span className="text-[11px] font-semibold text-muted-foreground">{topic.weight_percent}%</span>
                 </div>
                 <p className="mt-1 line-clamp-2 text-sm font-semibold">{topic.title}</p>
@@ -2410,13 +2455,13 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
             <div className="flex flex-wrap items-center gap-2">
               {(['all', 'high', 'medium', 'low'] as const).map((value) => (
                 <button key={value} type="button" onClick={() => setPriority(value)} className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${priority === value ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted'}`}>
-                  {{ all: 'Tất cả', high: 'Ưu tiên cao', medium: 'Trung bình', low: 'Thấp' }[value]}
+                  {{ all: tr('Tất cả', 'All'), high: tr('Ưu tiên cao', 'High priority'), medium: tr('Trung bình', 'Medium'), low: tr('Thấp', 'Low') }[value]}
                 </button>
               ))}
             </div>
             <button type="button" onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
               <Save className="h-3.5 w-3.5" />
-              {saving ? 'Đang lưu' : 'Lưu tiến độ'}
+              {saving ? tr('Đang lưu', 'Saving') : tr('Lưu tiến độ', 'Save progress')}
             </button>
           </div>
           <div className="grid items-stretch gap-3 lg:grid-cols-2">
@@ -2430,15 +2475,15 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                   <header className="flex items-start justify-between gap-3 border-b border-border p-4">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone === 'high' ? 'bg-rose-500/10 text-rose-600' : tone === 'low' ? 'bg-sky-500/10 text-sky-600' : 'bg-amber-500/10 text-amber-600'}`}>{topic.priority || 'Trung bình'}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone === 'high' ? 'bg-rose-500/10 text-rose-600' : tone === 'low' ? 'bg-sky-500/10 text-sky-600' : 'bg-amber-500/10 text-amber-600'}`}>{topic.priority || tr('Trung bình', 'Medium')}</span>
                         <span className="text-xs font-semibold text-primary">{topic.weight_percent || 0}%</span>
                       </div>
                       <h3 className="mt-2 text-sm font-semibold">{topic.title}</h3>
                     </div>
-                    <button type="button" onClick={() => setMastered((current) => ({ ...current, [key]: !checked }))} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-border hover:bg-muted'}`} aria-label={checked ? 'Bỏ đánh dấu đã làm chủ' : 'Đánh dấu đã làm chủ'}>{checked && <Check className="h-4 w-4" />}</button>
+                    <button type="button" onClick={() => setMastered((current) => ({ ...current, [key]: !checked }))} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-border hover:bg-muted'}`} aria-label={checked ? tr('Bỏ đánh dấu đã làm chủ', 'Unmark as mastered') : tr('Đánh dấu đã làm chủ', 'Mark as mastered')}>{checked && <Check className="h-4 w-4" />}</button>
                   </header>
                   <div className="scrollbar-thin grid min-h-0 flex-1 content-start gap-3 overflow-y-auto p-4 text-sm">
-                    {[['Cần làm chủ', topic.knowledge], ['Dạng câu hỏi', topic.question_types], ['Lỗi thường gặp', topic.common_errors], ['Cách ôn', topic.review_method], ['Tự xác nhận', topic.mastery_check]].filter(([, value]) => value).map(([label, value]) => {
+                    {[[tr('Cần làm chủ', 'Knowledge to master'), topic.knowledge], [tr('Dạng câu hỏi', 'Question types'), topic.question_types], [tr('Lỗi thường gặp', 'Common errors'), topic.common_errors], [tr('Cách ôn', 'Review method'), topic.review_method], [tr('Tự xác nhận', 'Mastery check'), topic.mastery_check]].filter(([, value]) => value).map(([label, value]) => {
                       const items = splitOutlineItems(String(value));
                       return (
                         <section key={label}>
@@ -2466,12 +2511,15 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
 }
 
 function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifactId' | 'content' | 'payload'>) {
-  const sections = artifactSections(content, payload);
-  const slides = payload?.lesson_video?.scenes?.length
-    ? payload.lesson_video.scenes
-    : payload?.lesson_video?.slides?.length
-      ? payload.lesson_video.slides
-    : sections.map((section, index) => ({ number: index + 1, title: section.title, message: section.body, bullets: section.items || [], narration: section.body, duration_seconds: 40, visual_cue: '' }));
+  const tr = useArtifactTranslation();
+  const slides = useMemo(() => {
+    const sections = artifactSections(content, payload);
+    return payload?.lesson_video?.scenes?.length
+      ? payload.lesson_video.scenes
+      : payload?.lesson_video?.slides?.length
+        ? payload.lesson_video.slides
+        : sections.map((section, index) => ({ number: index + 1, title: section.title, message: section.body, bullets: section.items || [], narration: section.body, duration_seconds: 40, visual_cue: '' }));
+  }, [content, payload]);
   const [active, setActive] = useState(0);
   const [state, setState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [rate, setRate] = useState(1.08);
@@ -2482,6 +2530,8 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
   const playbackTokenRef = useRef(0);
   const visualUrlsRef = useRef<Record<number, string>>({});
   const loadedVisualArtifactRef = useRef<string | null>(null);
+  const activeSceneRef = useRef(active);
+  activeSceneRef.current = active;
   const current = slides[Math.min(active, Math.max(0, slides.length - 1))];
   const totalSeconds = payload?.lesson_video?.total_seconds || slides.reduce((total, slide) => total + (slide.duration_seconds || 40), 0);
   const sceneStarts = useMemo(
@@ -2517,7 +2567,7 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
         setVisualUrls((currentUrls) => ({ ...currentUrls, [sceneIndex]: existingUrl }));
       } catch (error) {
         if (!cancelled) {
-          setVisualError(error instanceof Error ? error.message : 'Không thể tải hình minh họa của bài giảng.');
+          setVisualError(error instanceof Error ? error.message : tr('Không thể tải hình minh họa của bài giảng.', 'Could not load the lesson illustration.'));
         }
       } finally {
         if (!cancelled) setVisualLoading(null);
@@ -2525,7 +2575,8 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
     };
 
     void (async () => {
-      const orderedScenes = [active, ...slides.map((_, index) => index).filter((index) => index !== active)];
+      const initialScene = Math.min(activeSceneRef.current, Math.max(0, slides.length - 1));
+      const orderedScenes = [initialScene, ...slides.map((_, index) => index).filter((index) => index !== initialScene)];
       for (const sceneIndex of orderedScenes) {
         if (cancelled) break;
         await loadVisual(sceneIndex);
@@ -2535,7 +2586,7 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
     return () => {
       cancelled = true;
     };
-  }, [artifactId, slides.length]);
+  }, [artifactId, slides, tr]);
 
   useEffect(() => {
     if (state !== 'playing') return;
@@ -2631,11 +2682,11 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
         <section className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-white shadow-2xl">
           <div className="relative aspect-video overflow-hidden bg-slate-900 p-6 sm:p-8">
             {visualUrls[active] ? (
-              <img src={visualUrls[active]} alt={`Minh họa anime cho ${current.title}`} className="absolute inset-0 h-full w-full object-cover" />
+              <img src={visualUrls[active]} alt={`${tr('Minh họa cho', 'Illustration for')} ${current.title}`} className="absolute inset-0 h-full w-full object-cover" />
             ) : visualLoading === active ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900 text-slate-300">
                 <LoaderCircle className="h-8 w-8 animate-spin text-sky-400" />
-                <p className="text-sm font-semibold">Đang tải hình minh họa của cảnh {active + 1}</p>
+                <p className="text-sm font-semibold">{tr('Đang tải hình minh họa của cảnh', 'Loading illustration for scene')} {active + 1}</p>
               </div>
             ) : (
               <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
@@ -2643,18 +2694,18 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
             <div className="absolute right-5 top-5 z-10 flex items-center gap-2">
               {visualLoading !== null && visualLoading !== active && (
                 <span className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-semibold text-slate-200 sm:inline-flex">
-                  <LoaderCircle className="h-3.5 w-3.5 animate-spin text-sky-300" /> Tải cảnh {visualLoading + 1}
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin text-sky-300" /> {tr('Tải cảnh', 'Loading scene')} {visualLoading + 1}
                 </span>
               )}
               <span className="rounded-full border border-white/15 bg-black/50 px-3 py-1 text-xs font-bold text-sky-300">
-                CẢNH {active + 1} / {slides.length}
+                {tr('CẢNH', 'SCENE')} {active + 1} / {slides.length}
               </span>
             </div>
             {!visualUrls[active] && visualLoading !== active && <div className="relative grid h-full grid-cols-[minmax(0,1fr)_150px] gap-5">
               <div className="flex min-w-0 flex-col justify-center">
                 <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-200">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Minh họa kiến thức
+                  {tr('Minh họa kiến thức', 'Learning illustration')}
                 </div>
                 <h2 className="max-w-3xl text-2xl font-bold leading-tight text-white sm:text-3xl">{current.title}</h2>
                 {current.message && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">{current.message}</p>}
@@ -2678,7 +2729,7 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
                   <User className="h-14 w-14 text-slate-200" />
                   {state === 'playing' && <span className="absolute inset-0 animate-ping rounded-full border border-primary/50" />}
                 </div>
-                <p className="mt-3 text-sm font-semibold">{payload?.lesson_video?.presenter?.name || 'Người hướng dẫn AI'}</p>
+                <p className="mt-3 text-sm font-semibold">{payload?.lesson_video?.presenter?.name || tr('Người hướng dẫn AI', 'AI instructor')}</p>
                 <div className="mt-2 flex h-5 items-end gap-1" aria-hidden="true">
                   {[12, 19, 9, 16, 11].map((height, index) => (
                     <span key={index} className={`w-1 rounded-full bg-primary ${state === 'playing' ? 'animate-pulse' : 'opacity-40'}`} style={{ height }} />
@@ -2703,11 +2754,11 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
                   }
                 }}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:scale-105"
-                aria-label={state === 'playing' ? 'Tạm dừng bài giảng' : 'Phát bài giảng'}
+                aria-label={state === 'playing' ? tr('Tạm dừng bài giảng', 'Pause lesson') : tr('Phát bài giảng', 'Play lesson')}
               >
                 {state === 'playing' ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
               </button>
-              <button type="button" onClick={() => seekTo(sceneStarts[Math.max(0, active - 1)] || 0)} disabled={active === 0} className="rounded-lg border border-white/15 p-2 hover:bg-white/10 disabled:opacity-40" aria-label="Cảnh trước">
+              <button type="button" onClick={() => seekTo(sceneStarts[Math.max(0, active - 1)] || 0)} disabled={active === 0} className="rounded-lg border border-white/15 p-2 hover:bg-white/10 disabled:opacity-40" aria-label={tr('Cảnh trước', 'Previous scene')}>
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <div className="min-w-0 flex-1">
@@ -2719,14 +2770,14 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
                   value={Math.min(positionSeconds, totalSeconds)}
                   onChange={(event) => seekTo(Number(event.target.value))}
                   className="h-2 w-full cursor-pointer accent-primary"
-                  aria-label="Tua bài giảng video"
+                  aria-label={tr('Tua bài giảng video', 'Seek video lesson')}
                 />
                 <div className="mt-1 flex justify-between text-xs text-slate-400">
                   <span>{formatVideoTime(positionSeconds)}</span>
                   <span>{formatVideoTime(totalSeconds)}</span>
                 </div>
               </div>
-              <button type="button" onClick={() => seekTo(sceneStarts[Math.min(slides.length - 1, active + 1)] || 0)} disabled={active === slides.length - 1} className="rounded-lg border border-white/15 p-2 hover:bg-white/10 disabled:opacity-40" aria-label="Cảnh tiếp theo">
+              <button type="button" onClick={() => seekTo(sceneStarts[Math.min(slides.length - 1, active + 1)] || 0)} disabled={active === slides.length - 1} className="rounded-lg border border-white/15 p-2 hover:bg-white/10 disabled:opacity-40" aria-label={tr('Cảnh tiếp theo', 'Next scene')}>
                 <ChevronRight className="h-4 w-4" />
               </button>
               <button type="button" onClick={stop} className="rounded-lg border border-white/15 p-2 text-slate-300 hover:bg-white/10">
@@ -2754,9 +2805,9 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
               }}
               className={`w-full rounded-xl border p-3 text-left transition ${index === active ? 'border-primary/40 bg-primary/[0.08] shadow-sm' : 'border-border bg-card hover:bg-muted/50'}`}
             >
-              <span className="text-[11px] font-bold text-primary">CẢNH {index + 1}</span>
+              <span className="text-[11px] font-bold text-primary">{tr('CẢNH', 'SCENE')} {index + 1}</span>
               <p className="mt-1 line-clamp-2 text-sm font-semibold">{slide.title}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{formatVideoTime(sceneStarts[index] || 0)} · {slide.duration_seconds || 40} giây</p>
+              <p className="mt-1 text-xs text-muted-foreground">{formatVideoTime(sceneStarts[index] || 0)} · {slide.duration_seconds || 40} {tr('giây', 'seconds')}</p>
             </button>
           ))}
         </aside>
@@ -2766,7 +2817,8 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
 }
 
 function SocraticTutor({ content, payload }: Pick<Props, 'content' | 'payload'>) {
-  const sections = payload?.sections?.length ? payload.sections : parseSections(content);
+  const tr = useArtifactTranslation();
+  const sections = payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
   const questions =
     payload?.questions?.length
       ? payload.questions
@@ -2789,7 +2841,7 @@ function SocraticTutor({ content, payload }: Pick<Props, 'content' | 'payload'>)
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>Bước {index + 1}/{questions.length}</span>
+        <span>{tr('Bước', 'Step')} {index + 1}/{questions.length}</span>
         <span>{current.goal}</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -2805,7 +2857,7 @@ function SocraticTutor({ content, payload }: Pick<Props, 'content' | 'payload'>)
           onChange={(event) =>
             setAnswers((currentAnswers) => ({ ...currentAnswers, [index]: event.target.value }))
           }
-          placeholder="Viết suy nghĩ của bạn trước khi xem gợi ý..."
+          placeholder={tr('Viết suy nghĩ của bạn trước khi xem gợi ý...', 'Write your reasoning before viewing the hint...')}
           className="mt-4 h-32 w-full resize-none rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary/50"
         />
         {showHint && current.hint && (
@@ -2826,7 +2878,7 @@ function SocraticTutor({ content, payload }: Pick<Props, 'content' | 'payload'>)
           className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-40"
         >
           <ChevronLeft className="h-4 w-4" />
-          Trước
+          {tr('Trước', 'Previous')}
         </button>
         <button
           type="button"
@@ -2834,7 +2886,7 @@ function SocraticTutor({ content, payload }: Pick<Props, 'content' | 'payload'>)
           className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted"
         >
           {showHint ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          {showHint ? 'Ẩn gợi ý' : 'Xem gợi ý'}
+          {showHint ? tr('Ẩn gợi ý', 'Hide hint') : tr('Xem gợi ý', 'View hint')}
         </button>
         <button
           type="button"
@@ -2845,7 +2897,7 @@ function SocraticTutor({ content, payload }: Pick<Props, 'content' | 'payload'>)
           disabled={index >= questions.length - 1}
           className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
         >
-          Tiếp
+          {tr('Tiếp', 'Next')}
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
@@ -2854,7 +2906,8 @@ function SocraticTutor({ content, payload }: Pick<Props, 'content' | 'payload'>)
 }
 
 function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props, 'content' | 'payload' | 'initialProgress' | 'onProgress'>) {
-  const sections = payload?.sections?.length ? payload.sections : parseSections(content);
+  const tr = useArtifactTranslation();
+  const sections = payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
   const answerPattern = /đáp án|lời giải|hướng dẫn chấm|answer key/i;
   const answerStart = sections.findIndex((section) => answerPattern.test(section.title));
   const examSections = payload?.exam?.instructions?.length
@@ -2876,7 +2929,7 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
       id: `question-${index + 1}`,
       number: index + 1,
       type: options.length >= 2 ? 'multiple_choice' as const : 'essay' as const,
-      section: options.length >= 2 ? 'Phần I - Trắc nghiệm' : 'Phần II - Tự luận',
+      section: options.length >= 2 ? tr('Phần I - Trắc nghiệm', 'Part I - Multiple choice') : tr('Phần II - Tự luận', 'Part II - Essay'),
       title: question.title,
       prompt: question.body || '',
       points: null,
@@ -2952,7 +3005,7 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
             disabled={remainingSeconds === 0}
             className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold hover:bg-muted disabled:opacity-50"
           >
-            {running ? 'Tạm dừng' : remainingSeconds === totalSeconds ? 'Bắt đầu làm bài' : 'Tiếp tục'}
+            {running ? tr('Tạm dừng', 'Pause') : remainingSeconds === totalSeconds ? tr('Bắt đầu làm bài', 'Start exam') : tr('Tiếp tục', 'Continue')}
           </button>
           <button
             type="button"
@@ -2963,8 +3016,8 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
               setSubmitted(false);
             }}
             className="rounded-lg border border-border p-2 text-muted-foreground hover:bg-muted"
-            aria-label="Làm lại đề thi"
-            title="Làm lại"
+            aria-label={tr('Làm lại đề thi', 'Restart exam')}
+            title={tr('Làm lại', 'Restart')}
           >
             <RotateCcw className="h-4 w-4" />
           </button>
@@ -2974,10 +3027,10 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
       {submitted && (
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4">
           <div>
-            <h3 className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Đã nộp bài</h3>
+            <h3 className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{tr('Đã nộp bài', 'Exam submitted')}</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Đã làm {answeredCount}/{questions.length} câu
-              {gradedChoiceQuestions.length > 0 ? ` · Đúng ${correctChoiceCount}/${gradedChoiceQuestions.length} câu trắc nghiệm` : ''}.
+              {tr('Đã làm', 'Answered')} {answeredCount}/{questions.length} {tr('câu', 'questions')}
+              {gradedChoiceQuestions.length > 0 ? ` · ${tr('Đúng', 'Correct')} ${correctChoiceCount}/${gradedChoiceQuestions.length} ${tr('câu trắc nghiệm', 'multiple-choice questions')}` : ''}.
             </p>
           </div>
           <button
@@ -2986,18 +3039,18 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
             className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
           >
             <Eye className="h-4 w-4" />
-            Xem đáp án và hướng dẫn chấm
+            {tr('Xem đáp án và hướng dẫn chấm', 'View answers and grading guide')}
           </button>
         </section>
       )}
 
       <section className="rounded-xl border border-border bg-card p-5">
         <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-border pb-3 text-xs text-muted-foreground">
-          <span>{durationMinutes} phút</span>
+          <span>{durationMinutes} {tr('phút', 'minutes')}</span>
           <span>•</span>
-          <span>{payload?.exam?.total_points || 10} điểm</span>
+          <span>{payload?.exam?.total_points || 10} {tr('điểm', 'points')}</span>
           <span>•</span>
-          <span>{questions.length || examSections.length} câu/mục</span>
+          <span>{questions.length || examSections.length} {tr('câu/mục', 'questions/sections')}</span>
         </div>
         {(questions.length ? examSections.filter((section) => !/\bcâu\s*\d+|\bquestion\s*\d+/i.test(section.title)) : []).map((section, index) => (
           <div key={`${section.title}-${index}`} className="border-b border-border py-4 first:pt-0 last:border-0 last:pb-0">
@@ -3036,9 +3089,9 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-semibold">{inlineMarkdown(question.title)}</h3>
                     <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                      {question.type === 'multiple_choice' ? 'Trắc nghiệm' : 'Tự luận'}
+                      {question.type === 'multiple_choice' ? tr('Trắc nghiệm', 'Multiple choice') : tr('Tự luận', 'Essay')}
                     </span>
-                    {question.points != null && <span className="text-xs text-muted-foreground">{question.points} điểm</span>}
+                    {question.points != null && <span className="text-xs text-muted-foreground">{question.points} {tr('điểm', 'points')}</span>}
                   </div>
                   {question.prompt && compactMarkdown(question.prompt, 'mt-2')}
                 </div>
@@ -3074,13 +3127,13 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
                   value={answers[key] || ''}
                   onChange={(event) => setAnswers((current) => ({ ...current, [key]: event.target.value }))}
                   disabled={submitted}
-                  placeholder="Trình bày câu trả lời, lập luận và các bước giải..."
+                  placeholder={tr('Trình bày câu trả lời, lập luận và các bước giải...', 'Write your answer, reasoning, and solution steps...')}
                   className="mt-3 h-32 w-full resize-y rounded-lg border border-border bg-background p-3 text-sm leading-relaxed outline-none focus:border-primary/50 disabled:opacity-70"
                 />
               )}
               {submitted && (question.correct_option || question.explanation) && (
                 <div className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-3 text-sm leading-relaxed">
-                  {question.correct_option && <p className="font-semibold text-emerald-700 dark:text-emerald-300">Đáp án: {question.correct_option}</p>}
+                  {question.correct_option && <p className="font-semibold text-emerald-700 dark:text-emerald-300">{tr('Đáp án', 'Answer')}: {question.correct_option}</p>}
                   {question.explanation && compactMarkdown(question.explanation, 'mt-1')}
                 </div>
               )}
@@ -3094,7 +3147,7 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
         <section ref={answerKeyRef} className="scroll-mt-20 overflow-hidden rounded-xl border border-emerald-500/25 bg-card">
           <div className="flex items-center gap-2 border-b border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3">
             <BookOpenCheck className="h-4 w-4 text-emerald-600" />
-            <h2 className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Đáp án và hướng dẫn chấm</h2>
+            <h2 className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{tr('Đáp án và hướng dẫn chấm', 'Answers and grading guide')}</h2>
           </div>
           <div className="p-4">
             {answerSections.length > 0 ? (
@@ -3111,9 +3164,9 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
                 </div>
               ))
             ) : hasAnswerKey ? (
-              <p className="text-sm text-muted-foreground">Đáp án đúng và giải thích đã được hiển thị ngay dưới từng câu hỏi.</p>
+              <p className="text-sm text-muted-foreground">{tr('Đáp án đúng và giải thích đã được hiển thị ngay dưới từng câu hỏi.', 'Correct answers and explanations are shown below each question.')}</p>
             ) : (
-              <p className="text-sm text-amber-700 dark:text-amber-300">Kết quả này chưa có đáp án từ AI. Hãy tạo lại đề để nhận đầy đủ đáp án và hướng dẫn chấm.</p>
+              <p className="text-sm text-amber-700 dark:text-amber-300">{tr('Kết quả này chưa có đáp án từ AI. Hãy tạo lại đề để nhận đầy đủ đáp án và hướng dẫn chấm.', 'This result has no AI answer key. Regenerate the exam to receive complete answers and grading guidance.')}</p>
             )}
           </div>
         </section>
@@ -3126,7 +3179,7 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
           className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
-          Lưu bài nháp
+          {tr('Lưu bài nháp', 'Save draft')}
         </button>
         <button
           type="button"
@@ -3134,7 +3187,7 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
           disabled={saving || submitted}
           className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
-          {submitted ? 'Đã nộp bài' : 'Nộp bài và xem đáp án'}
+          {submitted ? tr('Đã nộp bài', 'Submitted') : tr('Nộp bài và xem đáp án', 'Submit and view answers')}
         </button>
       </div>
     </div>
@@ -3142,6 +3195,7 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
 }
 
 function CaseStudyView({ content, payload, initialProgress, onProgress }: Pick<Props, 'content' | 'payload' | 'initialProgress' | 'onProgress'>) {
+  const tr = useArtifactTranslation();
   const sections = artifactSections(content, payload);
   const casePayload = payload?.case;
   const contextSections = casePayload?.context?.length
@@ -3162,10 +3216,10 @@ function CaseStudyView({ content, payload, initialProgress, onProgress }: Pick<P
     return pointsToSource
       ? {
           ...section,
-          body: 'Xác định dữ kiện ảnh hưởng trực tiếp đến quyết định, rồi so sánh từng phương án theo tiêu chí đánh giá.',
+          body: tr('Xác định dữ kiện ảnh hưởng trực tiếp đến quyết định, rồi so sánh từng phương án theo tiêu chí đánh giá.', 'Identify evidence that directly affects the decision, then compare each option against the assessment criteria.'),
           items: [
-            'Nêu rõ giả định bạn đang sử dụng trước khi kết luận.',
-            'Loại phương án mâu thuẫn với ít nhất một dữ kiện của tình huống.',
+            tr('Nêu rõ giả định bạn đang sử dụng trước khi kết luận.', 'State your assumptions before reaching a conclusion.'),
+            tr('Loại phương án mâu thuẫn với ít nhất một dữ kiện của tình huống.', 'Eliminate options that conflict with at least one case fact.'),
           ],
         }
       : section;
@@ -3215,8 +3269,8 @@ function CaseStudyView({ content, payload, initialProgress, onProgress }: Pick<P
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold">Bài phân tích của bạn</h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">Nêu quyết định, lập luận và dẫn chứng từ dữ kiện.</p>
+              <h3 className="text-sm font-semibold">{tr('Bài phân tích của bạn', 'Your analysis')}</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">{tr('Nêu quyết định, lập luận và dẫn chứng từ dữ kiện.', 'State your decision, reasoning, and supporting evidence.')}</p>
             </div>
             <button
               type="button"
@@ -3225,13 +3279,13 @@ function CaseStudyView({ content, payload, initialProgress, onProgress }: Pick<P
               className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               <Save className="h-4 w-4" />
-              {saving ? 'Đang lưu' : 'Lưu bài làm'}
+              {saving ? tr('Đang lưu', 'Saving') : tr('Lưu bài làm', 'Save response')}
             </button>
           </div>
           <textarea
             value={response}
             onChange={(event) => setResponse(event.target.value)}
-            placeholder="Phân tích vấn đề, lựa chọn phương án và giải thích vì sao..."
+            placeholder={tr('Phân tích vấn đề, lựa chọn phương án và giải thích vì sao...', 'Analyze the problem, choose an option, and explain why...')}
             className="mt-3 min-h-64 w-full resize-y rounded-lg border border-border bg-background p-3 text-sm leading-relaxed outline-none focus:border-primary/50"
           />
         </section>
@@ -3239,21 +3293,21 @@ function CaseStudyView({ content, payload, initialProgress, onProgress }: Pick<P
       <aside className="space-y-3">
         <section className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">Gợi ý theo tầng</h3>
+            <h3 className="text-sm font-semibold">{tr('Gợi ý theo tầng', 'Layered hints')}</h3>
             <button
               type="button"
               onClick={() => setShowHints((value) => !value)}
               className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold hover:bg-muted"
             >
-              {showHints ? 'Ẩn gợi ý' : 'Mở gợi ý'}
+              {showHints ? tr('Ẩn gợi ý', 'Hide hints') : tr('Mở gợi ý', 'Show hints')}
             </button>
           </div>
           {showHints
             ? <div className="mt-3 space-y-2">{renderSections(directHintSections)}</div>
-            : <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Chỉ mở khi bạn đã thử tự phân tích.</p>}
+            : <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{tr('Chỉ mở khi bạn đã thử tự phân tích.', 'Open these only after attempting your own analysis.')}</p>}
         </section>
         <section className="rounded-xl border border-border bg-card p-4">
-          <h3 className="text-sm font-semibold">Tự đánh giá theo rubric</h3>
+          <h3 className="text-sm font-semibold">{tr('Tự đánh giá theo rubric', 'Rubric self-assessment')}</h3>
           <div className="mt-3 space-y-2">
             {rubricSections.flatMap((section) => section.items?.length ? section.items : [section.body || section.title]).filter(Boolean).map((criterion, index) => {
               const key = `criterion-${index}`;
@@ -3280,12 +3334,13 @@ function CaseStudyView({ content, payload, initialProgress, onProgress }: Pick<P
 }
 
 function ExplanationPractice({ content, payload, initialProgress, onProgress }: Pick<Props, 'content' | 'payload' | 'initialProgress' | 'onProgress'>) {
-  const sections = payload?.sections?.length ? payload.sections : parseSections(content);
+  const tr = useArtifactTranslation();
+  const sections = payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
   const exercises = payload?.explanations?.length
     ? payload.explanations
     : sections.map((section) => ({
         question: section.title,
-        hint: 'Xác định khái niệm trung tâm và mối quan hệ được hỏi trước khi trả lời.',
+        hint: tr('Xác định khái niệm trung tâm và mối quan hệ được hỏi trước khi trả lời.', 'Identify the central concept and the relationship being asked about before answering.'),
         answer: section.body,
         explanation: (section.items || []).join('\n'),
         example: '',
@@ -3317,8 +3372,8 @@ function ExplanationPractice({ content, payload, initialProgress, onProgress }: 
     <div className="space-y-4">
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
         <div>
-          <h3 className="text-sm font-semibold">Luyện giải thích bằng lời của bạn</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">Đã trả lời {answeredCount}/{exercises.length} câu. Bạn có thể để trống và xem gợi ý trước.</p>
+          <h3 className="text-sm font-semibold">{tr('Luyện giải thích bằng lời của bạn', 'Explain it in your own words')}</h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">{tr('Đã trả lời', 'Answered')} {answeredCount}/{exercises.length} {tr('câu. Bạn có thể để trống và xem gợi ý trước.', 'questions. You may leave one blank and view a hint first.')}</p>
         </div>
         <button
           type="button"
@@ -3327,7 +3382,7 @@ function ExplanationPractice({ content, payload, initialProgress, onProgress }: 
           className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold hover:bg-muted disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
-          {saving ? 'Đang lưu' : 'Lưu tiến độ'}
+          {saving ? tr('Đang lưu', 'Saving') : tr('Lưu tiến độ', 'Save progress')}
         </button>
       </section>
       {exercises.map((exercise, index) => {
@@ -3345,7 +3400,7 @@ function ExplanationPractice({ content, payload, initialProgress, onProgress }: 
               <textarea
                 value={answers[key] || ''}
                 onChange={(event) => setAnswers((current) => ({ ...current, [key]: event.target.value }))}
-                placeholder="Nhập câu trả lời của bạn (không bắt buộc)..."
+                placeholder={tr('Nhập câu trả lời của bạn (không bắt buộc)...', 'Enter your answer (optional)...')}
                 className="h-24 w-full resize-y rounded-lg border border-border bg-background p-3 text-sm leading-relaxed outline-none focus:border-primary/50"
               />
               <div className="mt-3 flex flex-wrap gap-2">
@@ -3355,7 +3410,7 @@ function ExplanationPractice({ content, payload, initialProgress, onProgress }: 
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
                 >
                   <Lightbulb className="h-4 w-4 text-amber-500" />
-                  {showHint ? 'Ẩn gợi ý' : 'Gợi ý nhỏ'}
+                  {showHint ? tr('Ẩn gợi ý', 'Hide hint') : tr('Gợi ý nhỏ', 'Show hint')}
                 </button>
                 <button
                   type="button"
@@ -3363,30 +3418,30 @@ function ExplanationPractice({ content, payload, initialProgress, onProgress }: 
                   className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
                 >
                   {revealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  {revealed ? 'Ẩn đáp án' : 'So đáp án'}
+                  {revealed ? tr('Ẩn đáp án', 'Hide answer') : tr('So đáp án', 'Compare answer')}
                 </button>
               </div>
               {showHint && (
                 <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/[0.07] p-3 text-sm leading-relaxed text-muted-foreground">
-                  <span className="font-semibold text-amber-700 dark:text-amber-300">Gợi ý: </span>
-                  {exercise.hint || 'Hãy xác định khái niệm trung tâm, điều kiện áp dụng và mối quan hệ được hỏi.'}
+                  <span className="font-semibold text-amber-700 dark:text-amber-300">{tr('Gợi ý', 'Hint')}: </span>
+                  {exercise.hint || tr('Hãy xác định khái niệm trung tâm, điều kiện áp dụng và mối quan hệ được hỏi.', 'Identify the central concept, applicable conditions, and the relationship being asked about.')}
                 </div>
               )}
               {revealed && (
                 <div className="mt-3 space-y-3 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] p-4 text-sm leading-relaxed">
                   <div>
-                    <p className="font-semibold text-emerald-700 dark:text-emerald-300">Đáp án tham khảo</p>
-                    <p className="mt-1 whitespace-pre-line text-muted-foreground">{exercise.answer || 'Chưa có đáp án.'}</p>
+                    <p className="font-semibold text-emerald-700 dark:text-emerald-300">{tr('Đáp án tham khảo', 'Reference answer')}</p>
+                    <p className="mt-1 whitespace-pre-line text-muted-foreground">{exercise.answer || tr('Chưa có đáp án.', 'No answer available.')}</p>
                   </div>
                   {deepExplanation && (
                     <div className="border-t border-border pt-3">
-                      <p className="font-semibold">Giải thích sâu</p>
+                      <p className="font-semibold">{tr('Giải thích sâu', 'Deep explanation')}</p>
                       <p className="mt-1 whitespace-pre-line text-muted-foreground">{deepExplanation}</p>
                     </div>
                   )}
                   {exercise.example && (
                     <div className="border-t border-border pt-3">
-                      <p className="font-semibold">Ví dụ</p>
+                      <p className="font-semibold">{tr('Ví dụ', 'Example')}</p>
                       <p className="mt-1 whitespace-pre-line text-muted-foreground">{exercise.example}</p>
                     </div>
                   )}
@@ -3401,7 +3456,8 @@ function ExplanationPractice({ content, payload, initialProgress, onProgress }: 
 }
 
 function SectionCards({ content, payload, variant }: Pick<Props, 'content' | 'payload'> & { variant: 'faq' | 'annotated' | 'default' }) {
-  const sections = payload?.sections?.length ? payload.sections : parseSections(content);
+  const tr = useArtifactTranslation();
+  const sections = payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
   if (variant === 'faq') {
     const explanations = payload?.explanations?.length
       ? payload.explanations
@@ -3436,7 +3492,7 @@ function SectionCards({ content, payload, variant }: Pick<Props, 'content' | 'pa
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{section.body}</p>
             </div>
             <aside className="rounded-lg border-l-4 border-l-amber-500 bg-amber-500/10 p-3">
-              <p className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">Chú thích</p>
+              <p className="text-xs font-semibold uppercase text-amber-700 dark:text-amber-300">{tr('Chú thích', 'Annotation')}</p>
               {(section.items || []).slice(0, 4).map((item, itemIndex) => (
                 <p key={itemIndex} className="mt-2 text-xs leading-relaxed text-muted-foreground">{item}</p>
               ))}
@@ -3450,6 +3506,7 @@ function SectionCards({ content, payload, variant }: Pick<Props, 'content' | 'pa
 }
 
 export function ArtifactSources({ chunks = [] }: { chunks?: StudySourceChunk[] }) {
+  const tr = useArtifactTranslation();
   const sources = useMemo(() => {
     const seen = new Set<string>();
     return chunks.filter((chunk) => {
@@ -3462,13 +3519,15 @@ export function ArtifactSources({ chunks = [] }: { chunks?: StudySourceChunk[] }
   if (!sources.length) return null;
   return (
     <section className="mt-5 border-t border-border pt-4">
-      <h3 className="text-sm font-semibold">Nguồn học liệu</h3>
+      <h3 className="text-sm font-semibold">{tr('Nguồn học liệu', 'Learning sources')}</h3>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {sources.map((source, index) => (
           <article key={`${source.chunkId}-${index}`} className="rounded-lg border border-border bg-card p-3">
             <p className="truncate text-sm font-semibold">{source.documentTitle}</p>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {source.page ? `Trang ${source.page}` : `Đoạn ${(source.chunkIndex ?? index) + 1}`}
+              {source.page
+                ? `${tr('Trang', 'Page')} ${source.page}`
+                : `${tr('Đoạn', 'Chunk')} ${(source.chunkIndex ?? index) + 1}`}
             </p>
             <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{source.content}</p>
           </article>
@@ -3479,6 +3538,7 @@ export function ArtifactSources({ chunks = [] }: { chunks?: StudySourceChunk[] }
 }
 
 export function ArtifactViewer({ artifactId, artifactType, title, content, payload, sourceChunks, showSources = true, initialProgress, onProgress }: Props) {
+  const { language } = useI18n();
   let view;
   switch (artifactType) {
     case 'summary':
@@ -3528,9 +3588,9 @@ export function ArtifactViewer({ artifactId, artifactType, title, content, paylo
   }
 
   return (
-    <>
+    <ArtifactLanguageContext.Provider value={language === 'en' ? 'en' : 'vi'}>
       {view}
       {showSources && <ArtifactSources chunks={sourceChunks} />}
-    </>
+    </ArtifactLanguageContext.Provider>
   );
 }

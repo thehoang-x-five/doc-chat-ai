@@ -13,12 +13,10 @@ Search Types:
 
 import logging
 from enum import Enum
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional
 from uuid import UUID
 from dataclasses import dataclass, field
-from datetime import datetime
-
-from sqlalchemy import select, or_, and_
+from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -90,6 +88,7 @@ class GraphSearchService:
         workspace_id: Optional[UUID] = None,
         search_type: SearchType = SearchType.AUTO,
         limit: int = 10,
+        memory_type: Optional[str] = None,
     ) -> List[SearchResult]:
         """
         Execute search with specified strategy.
@@ -112,13 +111,13 @@ class GraphSearchService:
         results = []
         
         if search_type == SearchType.TRIPLET:
-            results = await self._triplet_search(query, entity_id, workspace_id, limit)
+            results = await self._triplet_search(query, entity_id, workspace_id, limit, memory_type)
         elif search_type == SearchType.GRAPH_TRAVERSAL:
-            results = await self._graph_traversal(query, entity_id, workspace_id, limit)
+            results = await self._graph_traversal(query, entity_id, workspace_id, limit, memory_type)
         elif search_type == SearchType.COMBINED:
-            results = await self._combined_search(query, entity_id, workspace_id, limit)
+            results = await self._combined_search(query, entity_id, workspace_id, limit, memory_type)
         else:  # VECTOR (default)
-            results = await self._vector_search(query, entity_id, workspace_id, limit)
+            results = await self._vector_search(query, entity_id, workspace_id, limit, memory_type)
         
         logger.info(f"🔍 Graph search ({search_type.value}): found {len(results)} results")
         return results
@@ -162,6 +161,7 @@ class GraphSearchService:
         entity_id: Optional[str],
         workspace_id: Optional[UUID],
         limit: int,
+        memory_type: Optional[str] = None,
     ) -> List[SearchResult]:
         """Vector similarity search using existing MemoriRecall."""
         try:
@@ -175,27 +175,31 @@ class GraphSearchService:
                     query=query,
                     entity_id=entity_id,
                     limit=limit,
+                    memory_type=memory_type,
                 )
             elif workspace_id:
                 facts = await recall.search_facts_in_workspace(
                     query=query,
                     workspace_id=workspace_id,
                     limit=limit,
+                    memory_type=memory_type,
                 )
             else:
                 facts = await recall.search_facts(
                     query=query,
                     limit=limit,
+                    memory_type=memory_type,
                 )
             
             return [
                 SearchResult(
                     content=f.content,
-                    score=f.score if hasattr(f, 'score') else 0.8,
+                    score=float(f.rank_score or f.similarity or 0.0),
                     source="vector",
                     metadata={
                         "fact_id": f.id if hasattr(f, 'id') else None,
-                        "importance": f.importance if hasattr(f, 'importance') else None,
+                        "importance": f.importance_score,
+                        "memory_type": f.memory_type,
                     }
                 )
                 for f in facts
@@ -211,6 +215,7 @@ class GraphSearchService:
         entity_id: Optional[str],
         workspace_id: Optional[UUID],
         limit: int,
+        memory_type: Optional[str] = None,
     ) -> List[SearchResult]:
         """
         Search using semantic triples (Subject-Predicate-Object).
@@ -218,10 +223,10 @@ class GraphSearchService:
         Matches query against subject, predicate, or object fields.
         """
         try:
-            from app.db.models import SemanticTriple, MemoriEntity
+            from app.db.models import MemoriKnowledgeGraph, MemoriEntity
             
             # Build query
-            stmt = select(SemanticTriple)
+            stmt = select(MemoriKnowledgeGraph)
             
             if entity_id:
                 stmt = stmt.join(MemoriEntity).where(
@@ -238,32 +243,34 @@ class GraphSearchService:
                 if len(term) > 2:
                     search_conditions.append(
                         or_(
-                            SemanticTriple.subject.ilike(f"%{term}%"),
-                            SemanticTriple.predicate.ilike(f"%{term}%"),
-                            SemanticTriple.object.ilike(f"%{term}%"),
+                            MemoriKnowledgeGraph.subject_name.ilike(f"%{term}%"),
+                            MemoriKnowledgeGraph.predicate.ilike(f"%{term}%"),
+                            MemoriKnowledgeGraph.object_name.ilike(f"%{term}%"),
                         )
                     )
             
             if search_conditions:
                 stmt = stmt.where(or_(*search_conditions))
             
-            stmt = stmt.order_by(SemanticTriple.created_at.desc()).limit(limit)
+            if memory_type:
+                stmt = stmt.where(MemoriKnowledgeGraph.memory_type == memory_type)
+            stmt = stmt.order_by(MemoriKnowledgeGraph.created_at.desc()).limit(limit)
             
             result = await self.session.execute(stmt)
             triples = result.scalars().all()
             
             return [
                 SearchResult(
-                    content=f"{t.subject} {t.predicate} {t.object}",
+                    content=f"{t.subject_name} {t.predicate} {t.object_name}",
                     score=0.9,  # Triplet matches are high confidence
                     source="triplet",
                     metadata={
-                        "subject": t.subject,
+                        "subject": t.subject_name,
                         "predicate": t.predicate,
-                        "object": t.object,
+                        "object": t.object_name,
                         "triple_id": t.id if hasattr(t, 'id') else None,
                     },
-                    related_entities=[t.subject, t.object],
+                    related_entities=[t.subject_name, t.object_name],
                 )
                 for t in triples
             ]
@@ -281,6 +288,7 @@ class GraphSearchService:
         entity_id: Optional[str],
         workspace_id: Optional[UUID],
         limit: int,
+        memory_type: Optional[str] = None,
     ) -> List[SearchResult]:
         """
         Graph traversal search - follow relationships from entities.
@@ -291,7 +299,7 @@ class GraphSearchService:
         4. Collect related facts
         """
         try:
-            from app.db.models import SemanticTriple, MemoriEntity, MemoriEntityFact
+            from app.db.models import MemoriKnowledgeGraph, MemoriEntity, MemoriEntityFact
             
             results = []
             
@@ -317,40 +325,44 @@ class GraphSearchService:
             
             if not starting_entity:
                 # Fallback to vector search if no entity found
-                return await self._vector_search(query, entity_id, workspace_id, limit)
+                return await self._vector_search(query, entity_id, workspace_id, limit, memory_type)
             
             # Step 2: Get all triples connected to this entity
-            triples_query = select(SemanticTriple).join(MemoriEntity).where(
+            triples_query = select(MemoriKnowledgeGraph).join(MemoriEntity).where(
                 MemoriEntity.external_id == starting_entity
             ).limit(limit * 2)
             if workspace_id is not None:
                 triples_query = triples_query.where(
                     MemoriEntity.workspace_id == workspace_id
                 )
+            if memory_type:
+                triples_query = triples_query.where(MemoriKnowledgeGraph.memory_type == memory_type)
             
             triples_result = await self.session.execute(triples_query)
             triples = triples_result.scalars().all()
             
             for t in triples:
                 results.append(SearchResult(
-                    content=f"{t.subject} {t.predicate} {t.object}",
+                    content=f"{t.subject_name} {t.predicate} {t.object_name}",
                     score=0.85,
                     source="graph",
                     metadata={
                         "relationship": t.predicate,
-                        "direction": "outgoing" if t.subject == starting_entity else "incoming",
+                        "direction": "outgoing" if t.subject_name == starting_entity else "incoming",
                     },
-                    related_entities=[t.subject, t.object],
+                    related_entities=[t.subject_name, t.object_name],
                 ))
             
             # Step 3: Get facts for the entity
             facts_query = select(MemoriEntityFact).join(MemoriEntity).where(
                 MemoriEntity.external_id == starting_entity
-            ).order_by(MemoriEntityFact.importance.desc()).limit(limit)
+            ).order_by(MemoriEntityFact.importance_score.desc()).limit(limit)
             if workspace_id is not None:
                 facts_query = facts_query.where(
                     MemoriEntity.workspace_id == workspace_id
                 )
+            if memory_type:
+                facts_query = facts_query.where(MemoriEntityFact.memory_type == memory_type)
             
             facts_result = await self.session.execute(facts_query)
             facts = facts_result.scalars().all()
@@ -358,11 +370,12 @@ class GraphSearchService:
             for f in facts:
                 results.append(SearchResult(
                     content=f.content,
-                    score=f.importance / 10.0 if f.importance else 0.5,
+                    score=f.importance_score / 10.0 if f.importance_score else 0.5,
                     source="graph_fact",
                     metadata={
                         "fact_id": f.id,
-                        "importance": f.importance,
+                        "importance": f.importance_score,
+                        "memory_type": f.memory_type,
                     },
                     related_entities=[starting_entity],
                 ))
@@ -384,6 +397,7 @@ class GraphSearchService:
         entity_id: Optional[str],
         workspace_id: Optional[UUID],
         limit: int,
+        memory_type: Optional[str] = None,
     ) -> List[SearchResult]:
         """
         Combined search using both vector and graph.
@@ -393,10 +407,10 @@ class GraphSearchService:
         
         # Run searches in parallel
         vector_task = asyncio.create_task(
-            self._vector_search(query, entity_id, workspace_id, limit)
+            self._vector_search(query, entity_id, workspace_id, limit, memory_type)
         )
         triplet_task = asyncio.create_task(
-            self._triplet_search(query, entity_id, workspace_id, limit)
+            self._triplet_search(query, entity_id, workspace_id, limit, memory_type)
         )
         
         vector_results, triplet_results = await asyncio.gather(

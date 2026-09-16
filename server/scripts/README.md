@@ -67,11 +67,13 @@ Scripts cho admin tasks và maintenance.
 - `check_users.py` - Kiểm tra user accounts
 - `check_docs.py` - Kiểm tra documents
 - `requeue_stuck.py` - Requeue stuck jobs
+- `backfill_document_checksums.py` - Backfill SHA-256 for existing uploads
 
 **Sử dụng:**
 ```bash
 python scripts/admin/check_users.py
 python scripts/admin/requeue_stuck.py
+python scripts/admin/backfill_document_checksums.py --apply
 ```
 
 ## 🚀 Chạy Scripts

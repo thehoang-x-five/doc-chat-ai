@@ -2,15 +2,25 @@ import type { Citation as ApiCitation } from '@/lib/api';
 
 export interface Citation {
   id?: string;
+  evidence_id?: string;
   chunk_id?: string;
   document_id?: string;
   document_title: string;
   page_number?: number;
+  page_end?: number;
+  provenance?: Array<{
+    page_idx?: number;
+    bbox?: Record<string, unknown>;
+    timestamp_start?: number;
+    timestamp_end?: number;
+  }>;
   relevance_score?: number;
   raw_score?: number;
   score_source?: string;
   quote?: string;
   display_index?: number;
+  modality?: string;
+  locator?: Record<string, unknown>;
 }
 
 export interface ParsedCitation {
@@ -62,33 +72,49 @@ export function normalizeCitation(citation: ApiCitation | Citation): Citation {
   const item = citation as unknown as Record<string, unknown>;
   return {
     id: item.id as string | undefined,
+    evidence_id: (item.evidenceId ?? item.evidence_id) as string | undefined,
     chunk_id: (item.chunkId ?? item.chunk_id) as string | undefined,
     document_id: (item.documentId ?? item.document_id) as string | undefined,
     document_title: (item.documentTitle ?? item.document_title ?? 'Tài liệu không xác định') as string,
     page_number: (item.page ?? item.pageNumber ?? item.page_number) as number | undefined,
+    page_end: (item.pageEnd ?? item.page_end) as number | undefined,
+    provenance: (item.provenance as Citation['provenance']) || [],
     relevance_score: (item.relevanceScore ?? item.relevance_score ?? item.score) as number | undefined,
     raw_score: (item.rawScore ?? item.raw_score) as number | undefined,
     score_source: (item.scoreSource ?? item.score_source) as string | undefined,
     quote: (item.quote ?? item.content) as string | undefined,
     display_index: (item.displayIndex ?? item.display_index) as number | undefined,
+    modality: item.modality as string | undefined,
+    locator: (item.locator as Record<string, unknown>) || {},
   };
 }
 
 export function normalizeCitations(citations?: (ApiCitation | Citation)[]): Citation[] {
   return (citations || [])
     .map(normalizeCitation)
-    .filter((citation) => {
-      const score = citation.relevance_score;
-      if (score === undefined || score === null) return true;
-      const numericScore = Number(score);
-      if (!Number.isFinite(numericScore)) return true;
-      return normalizeRelevanceScore(numericScore) >= 0.3;
-    })
     .sort((left, right) => {
       const leftIndex = left.display_index ?? Number.MAX_SAFE_INTEGER;
       const rightIndex = right.display_index ?? Number.MAX_SAFE_INTEGER;
       return leftIndex - rightIndex;
     });
+}
+
+export function getCitationPages(citation: Citation): number[] {
+  const provenancePages = (citation.provenance || [])
+    .map((item) => typeof item.page_idx === 'number' ? item.page_idx + 1 : null)
+    .filter((page): page is number => page !== null && page > 0);
+
+  return Array.from(new Set(provenancePages)).sort((left, right) => left - right);
+}
+
+export function formatCitationPages(citation: Citation): string | null {
+  const pages = getCitationPages(citation);
+  if (pages.length > 1) return pages.join(', ');
+  if (pages.length === 1) return String(pages[0]);
+  if (citation.page_number && citation.page_end && citation.page_end !== citation.page_number) {
+    return `${citation.page_number}-${citation.page_end}`;
+  }
+  return citation.page_number ? String(citation.page_number) : null;
 }
 
 function normalizeRelevanceScore(score: number): number {
@@ -157,6 +183,12 @@ function pickBestCitationMatch(
     .sort((a, b) => b.score - a.score);
 
   return ranked[0]?.citation || citations[fallbackIndex] || citations[0] || null;
+}
+
+function citationBySourceNumber(citations: Citation[], sourceNumber: number): Citation | null {
+  return citations.find((citation) => citation.display_index === sourceNumber)
+    || citations[sourceNumber - 1]
+    || null;
 }
 
 export function stripGeneratedReferenceSection(content: string): string {
@@ -263,12 +295,12 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
     });
 
       const validNumbers = Array.from(new Set(parsedNums)).filter(
-        (num) => citationMap.has(num) || Boolean(citations[num - 1])
+        (num) => citationMap.has(num) || Boolean(citationBySourceNumber(citations, num))
       );
 
       validNumbers.forEach((num) => {
       if (!citationMap.has(num)) {
-        const citationData = citations[num - 1] || null;
+        const citationData = citationBySourceNumber(citations, num);
         citationMap.set(num, {
           index: num,
           originalText: `[${num}]`,
@@ -368,7 +400,7 @@ function tokenizeForCitationMatch(text: string): string[] {
 }
 
 function getCitationKey(citation: Citation): string {
-  return citation.chunk_id || citation.id || [
+  return citation.chunk_id || citation.evidence_id || citation.id || [
     citation.document_id,
     citation.document_title,
     citation.page_number,

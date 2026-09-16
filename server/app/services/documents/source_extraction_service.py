@@ -573,33 +573,14 @@ class SourceExtractionService:
         return self._clean_asr_transcript(self._clean_text(str(payload.get("text") or "")))
 
     def _transcribe_file(self, file_path: str) -> tuple[str, str, float]:
+        from app.services.documents.media_transcription import faster_whisper_options
+
         model = self._get_whisper_model()
-        beam_size = int(os.getenv("WHISPER_BEAM_SIZE", "1"))
-        vad_filter = os.getenv("WHISPER_VAD_FILTER", "true").lower() == "true"
-        segments, info = model.transcribe(
-            file_path,
-            language=None,
-            beam_size=beam_size,
-            vad_filter=vad_filter,
-            vad_parameters=dict(
-                min_silence_duration_ms=500,
-                speech_pad_ms=200,
-            ),
-        )
+        segments, info = model.transcribe(file_path, **faster_whisper_options())
         lines: List[str] = []
         for segment in segments:
             segment_text = self._clean_text(segment.text or "")
             if not segment_text:
-                continue
-            no_speech_prob = float(getattr(segment, "no_speech_prob", 0.0) or 0.0)
-            avg_logprob = float(getattr(segment, "avg_logprob", 0.0) or 0.0)
-            if no_speech_prob >= 0.85 and avg_logprob <= -0.5:
-                logger.warning(
-                    "Dropping low-confidence source ASR segment: no_speech=%s avg_logprob=%s text=%s",
-                    round(no_speech_prob, 3),
-                    round(avg_logprob, 3),
-                    segment_text[:120],
-                )
                 continue
             if self._is_probably_asr_hallucination(segment_text):
                 logger.warning("Dropping likely source ASR hallucination segment: %s", segment_text[:160])

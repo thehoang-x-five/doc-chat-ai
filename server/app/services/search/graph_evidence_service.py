@@ -13,7 +13,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from app.core.config import settings
 from app.db.models import Chunk, Document, DocumentVersion, GraphChunkMapping
 from app.db.session import AsyncSessionLocal
-from app.services.core.retriever_service import RetrievalResult
+from app.services.core.retriever_service import RetrievalResult, resolve_chunk_provenance
 
 
 _UUID_RE = re.compile(
@@ -33,7 +33,6 @@ class GraphEvidenceResolver:
         graph_payload: dict[str, Any],
         workspace_id: UUID,
         document_ids: Optional[list[UUID]] = None,
-        tags: Optional[list[str]] = None,
         limit: int = 10,
     ) -> list[RetrievalResult]:
         data = graph_payload.get("data") if isinstance(graph_payload, dict) else None
@@ -86,8 +85,6 @@ class GraphEvidenceResolver:
                     Document.status.in_(_RETRIEVABLE_STATUSES),
                 )
             )
-            if tags:
-                existing_stmt = existing_stmt.where(Document.tags.overlap(tags))
             existing_rows = await session.execute(existing_stmt)
             existing = {
                 mapping.lightrag_chunk_id: (mapping, chunk, version, document)
@@ -112,8 +109,6 @@ class GraphEvidenceResolver:
                     )
                     .order_by(Document.id, DocumentVersion.version.desc(), Chunk.chunk_index)
                 )
-                if tags:
-                    candidate_stmt = candidate_stmt.where(Document.tags.overlap(tags))
                 candidate_rows = await session.execute(candidate_stmt)
 
                 latest_version_by_document: dict[UUID, UUID] = {}
@@ -187,6 +182,11 @@ class GraphEvidenceResolver:
                 if chunk.id in seen_chunk_ids:
                     continue
                 seen_chunk_ids.add(chunk.id)
+                metadata, provenance, page_start, page_end = resolve_chunk_provenance(
+                    chunk.source_metadata,
+                    chunk.page_start,
+                    chunk.page_end,
+                )
                 results.append(
                     RetrievalResult(
                         chunk_id=chunk.id,
@@ -194,9 +194,11 @@ class GraphEvidenceResolver:
                         document_title=document.title,
                         content=chunk.content or item["content"],
                         score=max(0.0, min(1.0, float(match_score))),
-                        page_start=chunk.page_start,
-                        page_end=chunk.page_end,
+                        page_start=page_start,
+                        page_end=page_end,
                         section_title=chunk.section_title,
+                        source_metadata=metadata,
+                        provenance=provenance,
                     )
                 )
                 if len(results) >= limit:

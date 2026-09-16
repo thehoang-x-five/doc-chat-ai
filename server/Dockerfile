@@ -46,6 +46,18 @@ COPY requirements-extra.txt .
 # Install extra dependencies (small layer, fast rebuild ~30s)
 RUN pip install --no-cache-dir -r requirements-extra.txt
 
+# Replace distro language packs with pinned high-accuracy Tesseract models.
+# Keep this after dependency installation so changing OCR data does not rebuild
+# the large Python dependency layers.
+RUN curl -fsSL --retry 3 \
+      -o /usr/share/tesseract-ocr/5/tessdata/vie.traineddata \
+      https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/4.1.0/vie.traineddata && \
+    curl -fsSL --retry 3 \
+      -o /usr/share/tesseract-ocr/5/tessdata/eng.traineddata \
+      https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/4.1.0/eng.traineddata && \
+    echo "b6b49293d95d0b6dbd8780174627e82c75be957b6f4ed9862155540d6b00bb45  /usr/share/tesseract-ocr/5/tessdata/vie.traineddata" | sha256sum -c - && \
+    echo "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba  /usr/share/tesseract-ocr/5/tessdata/eng.traineddata" | sha256sum -c -
+
 # Copy application code
 COPY . .
 

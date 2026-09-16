@@ -3,10 +3,9 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import {
-  BookOpen,
-  Brain,
   Clock3,
   Loader2,
+  ListChecks,
   NotebookPen,
   Pin,
   Plus,
@@ -17,6 +16,16 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { useMemori } from '@/hooks/useMemori';
 import { useI18n } from '@/lib/i18n';
 import { useOutletContext } from 'react-router-dom';
@@ -28,9 +37,7 @@ interface FactManagementPanelProps {
   entityId: string;
   onMemoryChanged?: () => void;
   onStatsChanged?: () => void;
-  memoryTypeFilter?: MemoryType | 'all';
-  memoryFacts?: number;
-  studyFacts?: number;
+  memoryTypeFilter: MemoryType;
 }
 
 export function FactManagementPanel({
@@ -39,8 +46,6 @@ export function FactManagementPanel({
   onMemoryChanged,
   onStatsChanged,
   memoryTypeFilter,
-  memoryFacts = 0,
-  studyFacts = 0,
 }: FactManagementPanelProps) {
   const { t, language } = useI18n();
   const { pushToast } = useOutletContext<AppOutletContext>();
@@ -55,27 +60,27 @@ export function FactManagementPanel({
     updateFactImportance,
     pinFact,
     deleteFact,
+    deleteFacts,
   } = useMemori(workspaceId, entityId);
   const [searchQuery, setSearchQuery] = useState('');
   const [newFactContent, setNewFactContent] = useState('');
   const [newFactImportance, setNewFactImportance] = useState(1.0);
-  const [newFactType, setNewFactType] = useState<MemoryType>('memory');
   const [isAdding, setIsAdding] = useState(false);
   const [isSearchMode, setIsSearchMode] = useState(false);
   const [deleteConfirmFactId, setDeleteConfirmFactId] = useState<number | null>(null);
+  const [factSelectionMode, setFactSelectionMode] = useState(false);
+  const [selectedFactIds, setSelectedFactIds] = useState<Set<number>>(new Set());
+  const [bulkFactDeleteOpen, setBulkFactDeleteOpen] = useState(false);
   const [editingFact, setEditingFact] = useState<MemoriFact | null>(null);
   const [editContent, setEditContent] = useState('');
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [importanceDrafts, setImportanceDrafts] = useState<Record<number, number>>({});
   const [savingImportanceIds, setSavingImportanceIds] = useState<Set<number>>(new Set());
   const savingImportanceRef = useRef<Set<number>>(new Set());
-  const lockedFactType = memoryTypeFilter && memoryTypeFilter !== 'all'
-    ? memoryTypeFilter
-    : undefined;
-  const activeFactType = lockedFactType ?? newFactType;
+  const activeFactType = memoryTypeFilter;
   const isStudyMode = activeFactType === 'study';
   const isStudyFilter = memoryTypeFilter === 'study';
-  const activeListType = memoryTypeFilter === 'all' ? undefined : activeFactType;
+  const activeListType = activeFactType;
   const panelTone = {
     shell: '',
     soft: 'bg-transparent',
@@ -89,9 +94,11 @@ export function FactManagementPanel({
     setSearchQuery('');
     setNewFactContent('');
     setNewFactImportance(1.0);
-    setNewFactType('memory');
     setIsSearchMode(false);
     setDeleteConfirmFactId(null);
+    setFactSelectionMode(false);
+    setSelectedFactIds(new Set());
+    setBulkFactDeleteOpen(false);
     setEditingFact(null);
     setEditContent('');
     setIsSavingNote(false);
@@ -99,6 +106,20 @@ export function FactManagementPanel({
     savingImportanceRef.current.clear();
     setSavingImportanceIds(new Set());
   }, [workspaceId, entityId]);
+
+  useEffect(() => {
+    setFactSelectionMode(false);
+    setSelectedFactIds(new Set());
+    setBulkFactDeleteOpen(false);
+  }, [activeListType]);
+
+  useEffect(() => {
+    const visibleIds = new Set(facts.map((fact) => fact.id));
+    setSelectedFactIds((current) => {
+      const next = new Set(Array.from(current).filter((id) => visibleIds.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [facts]);
 
   useEffect(() => {
     if (!editingFact) return;
@@ -134,12 +155,6 @@ export function FactManagementPanel({
 
     return () => window.clearTimeout(timeoutId);
   }, [activeListType, entityId, listFacts, recallFacts, searchQuery, workspaceId]);
-
-  useEffect(() => {
-    if (memoryTypeFilter && memoryTypeFilter !== 'all') {
-      setNewFactType(memoryTypeFilter);
-    }
-  }, [memoryTypeFilter]);
 
   const handleAddFact = async () => {
     if (!newFactContent.trim()) {
@@ -246,6 +261,46 @@ export function FactManagementPanel({
     setDeleteConfirmFactId(null);
   };
 
+  const toggleFactSelection = (factId: number) => {
+    setSelectedFactIds((current) => {
+      const next = new Set(current);
+      if (next.has(factId)) next.delete(factId);
+      else next.add(factId);
+      return next;
+    });
+  };
+
+  const toggleAllFacts = () => {
+    setSelectedFactIds((current) => (
+      current.size === facts.length ? new Set() : new Set(facts.map((fact) => fact.id))
+    ));
+  };
+
+  const handleBulkDeleteFacts = async () => {
+    const ids = Array.from(selectedFactIds);
+    if (ids.length === 0 || loading) return;
+    try {
+      const success = await deleteFacts(ids);
+      if (!success) return;
+      if (isSearchMode && searchQuery) {
+        await recallFacts(searchQuery, 50, activeListType).catch(() => []);
+      } else {
+        await listFacts(100, 0, activeListType);
+      }
+      onMemoryChanged?.();
+      onStatsChanged?.();
+      setSelectedFactIds(new Set());
+      setFactSelectionMode(false);
+      setBulkFactDeleteOpen(false);
+      pushToast({ type: 'success', message: t.memory?.bulkDeleteSuccess || 'Selected facts deleted.' });
+    } catch (error) {
+      pushToast({
+        type: 'error',
+        message: error instanceof Error ? error.message : (t.memory?.bulkDeleteFailed || 'Could not delete selected facts.'),
+      });
+    }
+  };
+
   const openStudyNote = (fact: MemoriFact) => {
     setEditingFact(fact);
     setEditContent(fact.content);
@@ -343,60 +398,33 @@ export function FactManagementPanel({
     <div className={`flex h-full flex-col bg-card transition-colors ${panelTone.shell}`}>
       {/* Add New Fact */}
       <div className={`border-b p-3 ${panelTone.border} ${panelTone.soft}`}>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">
-            {isStudyMode
-              ? (t.memory?.addStudyNote || t.notes?.newNote || 'Thêm ghi chú học tập')
-              : (t.memory?.addNewFact || 'Add New Fact')}
-          </h3>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
-              <Brain className="h-3 w-3" />
-              {t.memory?.shortMemoryLabel || 'Memory'}
-              <strong className="font-semibold tabular-nums">{memoryFacts}</strong>
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-xs text-sky-700 dark:text-sky-300">
-              <BookOpen className="h-3 w-3" />
-              {t.memory?.studyLabel || 'Notebook'}
-              <strong className="font-semibold tabular-nums">{studyFacts}</strong>
-            </span>
+        <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold">
+              {isStudyMode
+                ? (t.memory?.addStudyNote || t.notes?.newNote || 'Thêm ghi chú học tập')
+                : (t.memory?.addNewFact || 'Add New Fact')}
+            </h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {isStudyMode
+                ? (t.memory?.studyModeDescription || 'Lưu kiến thức, insight và ý cần ôn tập.')
+                : (t.memory?.memoryModeDescription || 'Giúp trợ lý hiểu bạn qua các phiên chat.')}
+            </p>
           </div>
-          <p className="basis-full text-xs text-muted-foreground">
-            {isStudyMode
-              ? (t.memory?.studyModeDescription || 'Lưu kiến thức, insight và ý cần ôn tập. Chat có thể gợi nhớ khi cần.')
-              : (t.memory?.memoryModeDescription || 'Lưu thông tin dài hạn để trợ lý hiểu bạn qua các phiên chat.')}
-          </p>
+          <label className="relative block w-full shrink-0 sm:w-[46%] sm:min-w-[150px] sm:max-w-[210px]">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={isStudyFilter
+                ? (t.memory?.studySearchPlaceholder || 'Tìm trong sổ tay...')
+                : (t.memory?.searchPlaceholder || 'Tìm sự kiện...')}
+              className={`h-8 w-full rounded-lg border border-border bg-background py-1.5 pl-8 pr-2.5 text-sm outline-none transition ${panelTone.focus}`}
+            />
+          </label>
         </div>
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            {([
-              {
-                value: 'memory' as MemoryType,
-                title: t.memory?.longTermMemory || 'Bộ nhớ dài hạn',
-              },
-              {
-                value: 'study' as MemoryType,
-                title: t.memory?.studyNote || 'Sổ tay học tập',
-              },
-            ]).map((option) => {
-              const disabledByFilter = Boolean(lockedFactType && lockedFactType !== option.value);
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setNewFactType(option.value)}
-                  disabled={isAdding || disabledByFilter}
-                  className={`rounded-lg border px-2.5 py-2.5 text-left transition ${
-                    activeFactType === option.value
-                      ? 'border-primary/45 bg-primary/10 text-primary shadow-sm ring-1 ring-primary/15'
-                      : 'border-border bg-background hover:bg-muted/60'
-                  } disabled:cursor-not-allowed disabled:bg-muted/30 disabled:text-muted-foreground disabled:opacity-40`}
-                >
-                  <div className="text-sm font-normal">{option.title}</div>
-                </button>
-              );
-            })}
-          </div>
           <textarea
             value={newFactContent}
             onChange={(e) => setNewFactContent(e.target.value)}
@@ -443,20 +471,61 @@ export function FactManagementPanel({
         </div>
       </div>
 
-      {/* Instant search */}
-      <div className="border-b border-border px-3 py-2">
-        <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={isStudyFilter
-              ? (t.memory?.studySearchPlaceholder || 'Tìm trong sổ tay học tập...')
-              : (t.memory?.searchPlaceholder || 'Search facts by semantic similarity...')}
-            className={`w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none transition ${panelTone.focus}`}
-          />
-        </label>
+      <div className="flex min-h-10 items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+        {factSelectionMode ? (
+          <>
+            <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+              {selectedFactIds.size} {t.common?.selectedItems || 'items selected'}
+            </span>
+            <button
+              type="button"
+              onClick={toggleAllFacts}
+              disabled={facts.length === 0 || loading}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+              title={selectedFactIds.size === facts.length ? t.common?.deselectAll : t.common?.selectAll}
+            >
+              <ListChecks className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {selectedFactIds.size === facts.length ? t.common?.deselectAll : t.common?.selectAll}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBulkFactDeleteOpen(true)}
+              disabled={selectedFactIds.size === 0 || loading}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-destructive/30 px-2 text-xs font-semibold text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+              title={t.common?.deleteSelected || 'Delete selected'}
+            >
+              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{t.common?.deleteSelected || 'Delete selected'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFactSelectionMode(false);
+                setSelectedFactIds(new Set());
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              title={t.common?.cancelSelection || 'Cancel selection'}
+              aria-label={t.common?.cancelSelection || 'Cancel selection'}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="text-xs text-muted-foreground">{facts.length} {t.memory?.facts || 'facts'}</span>
+            <button
+              type="button"
+              onClick={() => setFactSelectionMode(true)}
+              disabled={facts.length === 0 || loading}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+            >
+              <ListChecks className="h-3.5 w-3.5" />
+              {t.common?.selectItems || 'Select multiple'}
+            </button>
+          </>
+        )}
       </div>
 
       {/* Facts List */}
@@ -485,9 +554,12 @@ export function FactManagementPanel({
         )}
 
         {facts.length > 0 && (
-          <div className="space-y-2 py-2">
+          <div className="space-y-2 px-2 py-2">
             {facts.map((fact) => {
               const displayImportance = getDisplayImportance(fact.id, fact.importanceScore);
+              const localizedContent = (
+                language === 'vi' ? fact.contentVi : fact.contentEn
+              ) || fact.content;
               const isPinned = fact.isPinned ?? false;
               const isSavingImportance = savingImportanceIds.has(fact.id);
               const createdAtLabel = formatFactDateTime(fact.createdAt);
@@ -497,10 +569,19 @@ export function FactManagementPanel({
                   className={`rounded-lg border px-3 py-2.5 transition-all ${isPinned
                     ? 'border-blue-300 bg-blue-50/75 shadow-sm ring-1 ring-blue-200/70 dark:border-blue-700/65 dark:bg-blue-950/20 dark:ring-blue-950/60'
                     : 'border-border bg-background/40 hover:border-primary/20 hover:bg-primary/[0.03]'
-                    }`}
+                    } ${selectedFactIds.has(fact.id) ? 'ring-1 ring-primary/60' : ''}`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-2">
+                      {factSelectionMode && (
+                        <input
+                          type="checkbox"
+                          checked={selectedFactIds.has(fact.id)}
+                          onChange={() => toggleFactSelection(fact.id)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                          aria-label={`${t.common?.selected || 'Selected'}: ${localizedContent}`}
+                        />
+                      )}
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${getFactTypeClass(fact.memoryType, fact.sourceType)}`}>
                           {getFactTypeLabel(fact.memoryType, fact.sourceType)}
@@ -512,7 +593,7 @@ export function FactManagementPanel({
                           </span>
                         )}
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
+                      {!factSelectionMode && <div className="flex shrink-0 items-center gap-1">
                         {fact.memoryType === 'study' && (
                           <button
                             type="button"
@@ -534,11 +615,11 @@ export function FactManagementPanel({
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
-                      </div>
+                      </div>}
                     </div>
 
                     {/* Fact Content */}
-                    <p className="text-sm leading-relaxed">{fact.content}</p>
+                    <p className="text-sm leading-relaxed">{localizedContent}</p>
 
                     {/* Importance Score Display & Control */}
                     <div className="flex items-center gap-3">
@@ -555,7 +636,7 @@ export function FactManagementPanel({
                           max="10"
                           step="0.5"
                           value={displayImportance}
-                          disabled={isPinned || isSavingImportance}
+                          disabled={factSelectionMode || isPinned || isSavingImportance}
                           onChange={(e) => {
                             const nextScore = parseFloat(e.target.value);
                             setImportanceDrafts(prev => ({ ...prev, [fact.id]: nextScore }));
@@ -594,7 +675,7 @@ export function FactManagementPanel({
                             });
                           }
                         }}
-                        disabled={loading || isSavingImportance}
+                        disabled={factSelectionMode || loading || isSavingImportance}
                         className={`rounded p-2 transition-colors ${isPinned
                           ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-300/70 hover:bg-blue-700 dark:bg-blue-800/85 dark:ring-blue-950/60 dark:hover:bg-blue-800'
                           : 'bg-muted text-muted-foreground hover:bg-muted/80'
@@ -699,6 +780,30 @@ export function FactManagementPanel({
           </section>
         </div>
       )}
+
+      <AlertDialog open={bulkFactDeleteOpen} onOpenChange={setBulkFactDeleteOpen}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.common?.bulkDeleteTitle || 'Delete selected items?'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t.memory?.bulkDeleteDescription || 'The selected facts and unsupported graph relationships will be deleted.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={loading}>{t.common?.cancel || 'Cancel'}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                void handleBulkDeleteFacts();
+              }}
+              disabled={selectedFactIds.size === 0 || loading}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {loading ? (t.common?.deleting || 'Deleting...') : `${t.common?.delete || 'Delete'} ${selectedFactIds.size}`}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {deleteConfirmFactId !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">

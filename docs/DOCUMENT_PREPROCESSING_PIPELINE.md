@@ -1,0 +1,251 @@
+# Document preprocessing pipeline
+
+## Current flow
+
+```text
+Source
+  -> parser routing (direct text/media/PaddleOCR mobile/PPStructureV3/Docling)
+  -> parser-native pages and layout blocks
+  -> DocumentCleaner
+  -> canonical content schema v2
+  -> page/block quality gate
+  -> structure-aware chunking
+  -> embedding-model tokenizer
+  -> pgvector chunks with provenance
+  -> optional Graph RAG enrichment
+```
+
+The canonical representation is the source of truth for indexing. Markdown is
+only a fallback when the parser does not expose page/block structure.
+
+Docling handles digital PDF, DOCX, PPTX and XLSX structure. Raster images
+embedded in PPTX/XLSX packages are extracted from their Office media entries,
+recognized with the same Vietnamese-aware OCR path and retained as image
+caption blocks. Their bytes are persisted to shared storage and object storage;
+archive-only paths such as `xl/media/image1.png` never cross the OCR worker
+boundary. Spreadsheet table bodies also enter the textual Graph RAG
+stream while remaining typed table items for multimodal enrichment.
+
+Digital PDF image extraction uses the union of semantic Docling picture blocks
+and PDF-native raster placements reported by PyMuPDF. Docling bottom-left
+coordinates are converted to normalized top-left coordinates before cropping.
+Each image is persisted both in the shared asset cache and object storage, and
+keeps its page, bounding box, caption, OCR text and parser provenance. The
+enrichment worker rehydrates object-backed assets before vision processing, so
+images remain available when OCR and enrichment run on different workers.
+
+Standalone images use the requested Tesseract language model. In `auto` mode,
+the first pass uses Vietnamese plus English; Vietnamese text is then rerun with
+the dedicated `vie` model and that decision is reused for later PDF pages. This
+prevents the English dictionary from winning over valid Vietnamese tone marks.
+PP-OCRv5 mobile remains the
+runtime fallback when Tesseract cannot read an image; its orientation/unwarping
+and MKL-DNN features are disabled for CPU stability. Scanned PDFs are rendered
+page-by-page at 300 DPI and recognized with the same Vietnamese-aware engine by
+default, after grayscale conversion and contrast normalization for low-contrast scans.
+Every rendered page is also retained as a multimodal asset, while recurring
+CamScanner/BeamScanner watermark lines are removed from indexed text. This
+avoids downloading the full table/formula model suite before the first
+document can run. Set `SCANNED_PDF_OCR_MODE=structure` when PPStructureV3
+layout/table/formula extraction is required and its models are pre-warmed;
+the Docker image installs the matching `paddlex[ocr]` runtime extras. Uploaded
+audio/video first tries the authenticated user's Groq STT key and falls back to
+the process-cached local `faster-whisper` model when no valid key is configured.
+Local transcription persists progress from decoded segment timestamps so long
+media jobs do not remain visually stuck at the initial parsing percentage. CPU
+defaults retain the `small` model and beam size 1. Language is detected
+automatically and re-evaluated across segments for mixed-language material.
+The shared VAD policy uses a lower speech threshold, wider padding and longer
+silence boundary so quiet or short utterances are less likely to be removed.
+Duration, post-VAD speech coverage and accepted segment counts are persisted as
+diagnostics with the normalized media structure.
+Hugging Face and Paddle model assets use named Docker cache volumes so worker
+recreation does not require downloading them again.
+
+The Docker image pins Tesseract `tessdata_best` 4.1.0 for Vietnamese and
+English with verified SHA-256 checksums. Ordinary A4 scans are not downscaled,
+portrait pages use layout-aware PSM 4 by default, and mean word confidence from
+TSV output is propagated into per-page quality metrics. PaddleOCR remains a
+fallback because its Latin recognizer is less reliable for Vietnamese tone
+marks.
+
+OCR output has no character-count cap. For portrait scans, the engine checks
+the last reliable word position in Tesseract TSV output. If coverage ends
+before 78% of the page, it OCRs an overlapping lower strip (45%-90%) with
+single-block segmentation. The extra text is merged only when an overlapping
+line is found and its confidence remains acceptable. This recovers text after
+stamps, figures, or layout boundaries without blindly appending a second OCR
+result. Configure the threshold with `TESSERACT_TAIL_COVERAGE_THRESHOLD`.
+
+The OCR worker uses one prefork process because PaddleOCR and faster-whisper
+already parallelize CPU inference internally. This prevents concurrent heavy
+parsers from exhausting the worker memory or slowing each other down. A Celery
+soft-time-limit failure is terminal for that attempt rather than automatically
+retrying while the timed-out child is still shutting down.
+
+OCR dispatch persists the Celery task ID on the `Job` row. Operational cancel
+and supersede flows can therefore revoke the actual queued/running task instead
+of only changing the database status.
+
+Presigned uploads are size-verified and SHA-256 hashed during confirmation.
+Exact content already present in the same workspace reuses the existing active
+document and does not enqueue a duplicate OCR job. Failed, deleted and archived
+documents do not block a clean retry.
+
+Graph enrichment uses a dedicated background model and controlled fallback
+chain. Empty responses and provider control messages such as model-retirement
+notices are treated as failures rather than knowledge extraction output. On
+startup, the workspace LightRAG cache removes only entries containing those
+known-invalid responses; valid cached extraction results remain intact. With
+strict Neo4j enabled, a failed enrichment leaves the document at `READY_BASIC`
+and retries the graph job instead of reporting `READY_ENRICHED`. Redis task
+visibility exceeds the hard task limit, and a per-job execution lock plus
+terminal-state guard prevents long enrichment jobs from being delivered twice.
+
+For databases created before checksum persistence, run:
+
+```bash
+python scripts/admin/backfill_document_checksums.py --apply
+```
+
+## Canonical block contract
+
+Every block carries the fields relevant to its source:
+
+| Field | Purpose |
+| --- | --- |
+| `block_id` | Stable content/provenance identifier within one normalized output |
+| `type` / `block_type` | text, heading, list, table, equation, image, code or transcript |
+| `page_idx` | Zero-based parser page index |
+| `bbox` | Parser bounding box when available |
+| `section_path` | Full heading hierarchy |
+| `timestamp_start/end` | Audio/video citation range |
+| `parser` / `source_format` | Extraction provenance |
+| `quality` | Block-level text quality metrics |
+| `provenance[]` | Every page/layout/timestamp occurrence merged by exact deduplication |
+| `source_metadata` | Schema version and document/version identity |
+
+`DocumentVersion.parse_method` records the concrete engine used (`direct`,
+`pp_ocrv5_mobile`, `pp_structurev3`, `groq-whisper` or `faster-whisper`), not
+the requested `auto` routing value.
+
+## Cleaning policy
+
+`DocumentCleaner` performs Unicode NFC normalization, removes control,
+zero-width and bidi-control characters, conditionally repairs mojibake,
+removes repeated outermost headers/footers and page numbers, conditionally
+dehyphenates PDF line wraps, preserves Markdown lists/tables/code boundaries,
+rejects obvious OCR noise and serialized parser model artifacts, and
+deduplicates exact blocks. Docling page text is exported through
+`export_to_text(page_no=...)`; layout is read through `iterate_items()` and its
+page provenance. Pydantic `body`, `pages`, table or picture objects are never
+converted with `str()` into indexable text. Page-number removal is
+limited to repeated page margins or explicit page-number/header/footer blocks;
+numeric equations and numeric body data are preserved. Fenced and typed code
+retain indentation and internal whitespace.
+
+Cleaning is non-generative: it does not rewrite facts, fix spelling with an
+LLM or infer missing text. Raw files remain in object storage and normalized
+outputs are versioned with `schema_version=2.0`.
+
+When parser layout covers only part of a page, normalization reconciles the
+parser-native blocks with page text. It removes text already represented by
+layout blocks, adds only the missing fragments, and assigns explicit reading
+order so fallback text cannot move ahead of headings, tables or figures.
+
+## Quality gates
+
+Quality is evaluated at document, page and block levels:
+
+- minimum usable textual/caption content for every document, including
+  multimodal documents;
+- page coverage for every multi-page document, with no multimodal bypass;
+- Unicode replacement/mojibake and alphanumeric ratios;
+- parser confidence when supplied by OCR;
+- serialized Docling/Pydantic model leakage such as `RefItem(cref=...)`;
+- removed-noise ratio and duplicate count.
+
+Warnings are persisted in `normalize_stats`. Hard failures stop indexing
+when most content is unreadable or fewer than half of a multi-page document's
+pages contain usable text.
+
+## Chunking policy
+
+- Text-like blocks use LlamaIndex `SentenceSplitter`.
+- Token counts and limits use the tokenizer attached to the active embedding
+  model.
+- Requested chunk size is clamped to the embedding model's
+  `max_seq_length` so embeddings never silently truncate chunk tails.
+- Long Markdown tables split by row and repeat their header in every chunk.
+- Image captions are indexed as typed image chunks.
+- PDF image assets without readable text remain typed multimodal items for the
+  asynchronous vision enrichment path.
+- Vision enrichment sends each persisted image as an `image_url` data payload.
+  Attached images are classified as analysis before prompt keywords are
+  evaluated, so instructions such as "generate an image description" cannot
+  be mistaken for image generation.
+- A failed vision provider call leaves multimodal enrichment incomplete and
+  retryable. The pipeline never stores an error message or input metadata as a
+  successful image description.
+- Adjacent small OCR blocks in the same page and section are coalesced before
+  sentence splitting.
+- Exact duplicate chunks are embedded once while `provenance[]` retains every
+  page, bounding box, section and timestamp occurrence.
+- `page_start/page_end` are derived from all entries in `provenance[]`, even
+  when deduplication happened during cleaning before chunking.
+- Page, bounding box, section path, timestamp, parser, block ID and document
+  identity are copied to each `Chunk` row.
+- Vector, BM25, Graph/RRF and chat citation contracts preserve `page_end` and
+  `provenance[]`; the source viewer can show every cited occurrence.
+- Retrieval derives page ranges from persisted `provenance[]`, so schema-v2
+  chunks with stale range columns are corrected at read time without backfill.
+
+## Additional product requirements
+
+The following are the next quality controls beyond the implemented baseline:
+
+1. Maintain a golden ingestion corpus with real digital PDFs, scanned PDFs,
+   DOCX/PPTX/XLSX, images, web pages and media, including citation assertions.
+2. Version cleaner/parser configuration and support targeted reprocessing
+   rather than silently mixing old and new chunk schemas.
+3. Add language-aware sentence segmentation for Vietnamese abbreviations,
+   source code and mathematical notation.
+4. Normalize table cell spans, captions, footnotes, formulas and cross-page
+   tables without flattening their semantics.
+5. Detect near-duplicate paragraphs across document versions, not only exact
+   duplicates within one version.
+6. Add PII/malware/content-policy scanning before indexed text becomes
+   retrievable.
+7. Track per-parser quality, latency, fallback rate, chunk-size distribution
+   and citation accuracy in observability dashboards.
+8. Tune chunk size together with retrieval top-k, reranker and context budget
+   using measured answer faithfulness rather than a fixed global value.
+
+Existing documents created before schema v2 need OCR/reprocessing to recover
+page/layout provenance; a plain re-index cannot recreate metadata that was
+discarded by the older normalizer. Use `POST /api/v1/documents/{id}/reindex`;
+the service creates a new version, commits the OCR job and dispatches it only
+after the rows are visible to Celery.
+
+## Runtime verification
+
+The repaired production-format samples have been exercised through the full
+Docker pipeline:
+
+| Format | Concrete parser | Result |
+| --- | --- | --- |
+| PDF | Docling | 29 pages, 127 chunks, `READY_ENRICHED` |
+| Scanned PDF | Tesseract Best auto -> `vie` + page vision | 4 pages, 8,316 normalized characters, 25 text chunks and 4 persisted image chunks; per-page OCR confidence 91.13%-93.10% |
+| PNG | Tesseract Best language-aware | Vietnamese tone marks preserved, 2 chunks, `READY_ENRICHED` |
+| XLSX | Docling + table-aware Graph RAG | 3 sheets, 31 table blocks, 156 chunks, `READY_ENRICHED` |
+| PPTX | Docling | Synthetic Vietnamese slide extracted with correct Unicode |
+| M4A | faster-whisper | 378 chunks, 55 graph entities, 75 relations, `READY_ENRICHED` |
+| DOCX | Docling | Existing active samples contain chunks and are `READY_ENRICHED` |
+
+Direct-text contract tests exercise UTF-8/UTF-16 TXT, Markdown, CSV, JSON,
+RTF Unicode escapes, ODT XML, HTML and XHTML visible-text extraction. Every
+configured image extension is checked against the lightweight OCR route, and
+Office package tests cover embedded raster media in PPTX/XLSX. These checks
+complement PDF bottom-left coordinate, native-region fallback, object-storage
+rehydration and crop tests, but do not replace a versioned real-world golden
+ingestion corpus.

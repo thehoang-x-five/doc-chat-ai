@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import List, Optional
 
 from sqlalchemy import (
-    BigInteger, Boolean, Column, DateTime, Float, ForeignKey, 
+    BigInteger, Boolean, DateTime, Float, ForeignKey,
     Index, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, func
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -143,6 +143,9 @@ class Workspace(Base):
     plan: Mapped[str] = mapped_column(String(50), default="free")
     answer_policy: Mapped[str] = mapped_column(String(20), default="balanced")
     evidence_threshold: Mapped[float] = mapped_column(Float, default=0.7)
+    allow_function_calling: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -260,7 +263,6 @@ class Document(Base):
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     doc_type: Mapped[str] = mapped_column(String(50), nullable=False)
     source: Mapped[str] = mapped_column(String(50), nullable=False)
-    tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=[])
     status: Mapped[str] = mapped_column(String(20), default="NEW")
     # Processing progress (0-100) for background processing UI
     processing_progress: Mapped[int] = mapped_column(Integer, default=0)
@@ -349,12 +351,17 @@ class Chunk(Base):
     page_end: Mapped[Optional[int]] = mapped_column(Integer)
     bbox_json: Mapped[Optional[dict]] = mapped_column(JSONB)
     section_title: Mapped[Optional[str]] = mapped_column(String(500))
+    section_path: Mapped[Optional[list]] = mapped_column(JSONB)
+    timestamp_start: Mapped[Optional[float]] = mapped_column(Float)
+    timestamp_end: Mapped[Optional[float]] = mapped_column(Float)
+    parser: Mapped[Optional[str]] = mapped_column(String(100))
+    source_metadata: Mapped[Optional[dict]] = mapped_column(JSONB)
     hash: Mapped[Optional[str]] = mapped_column(String(64))
     
     # NEW: Structured metadata fields for better search/prompting
     chunk_type: Mapped[Optional[str]] = mapped_column(String(50), default="text")  # text, code, table, heading
     entities: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=[])  # Extracted entities
-    topics: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=[])  # Main topics/tags
+    topics: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=[])  # AI-extracted topics
     summary: Mapped[Optional[str]] = mapped_column(String(500))  # 1-sentence summary
     importance_score: Mapped[Optional[float]] = mapped_column(Float, default=0.5)  # 0-1 relevance score
     
@@ -498,10 +505,6 @@ class Conversation(Base):
         UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
     )
     title: Mapped[Optional[str]] = mapped_column(String(500))
-    # Scope tags for filtering documents in RAG retrieval
-    # Empty array = search all documents in workspace
-    # Non-empty = only search documents with matching tags
-    scope_tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=[])
     created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id")
     )
@@ -603,6 +606,417 @@ class Citation(Base):
 
 
 # =============================================================================
+# AGENTIC WORKFLOW TRACE MODELS
+# =============================================================================
+
+class AgentRun(Base):
+    """Persistent, reproducible P0/P1 workflow execution."""
+    __tablename__ = "agent_runs"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    conversation_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="SET NULL")
+    )
+    request_message_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("messages.id", ondelete="SET NULL")
+    )
+    goal: Mapped[str] = mapped_column(Text, nullable=False)
+    route: Mapped[str] = mapped_column(String(30), nullable=False)
+    variant: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="running")
+    workflow_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    state_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    event_sequence: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    state_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    plan_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    budget_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    provenance_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    trace_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
+    error_code: Mapped[Optional[str]] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index("idx_agent_runs_workspace_created", "workspace_id", "created_at"),
+        Index("idx_agent_runs_user_status", "user_id", "status"),
+        Index("idx_agent_runs_conversation", "conversation_id"),
+    )
+
+
+class AgentStep(Base):
+    """One leased, retryable Agent step without private reasoning payloads."""
+    __tablename__ = "agent_steps"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    run_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    step_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    agent: Mapped[str] = mapped_column(String(100), nullable=False)
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    input_summary: Mapped[Optional[str]] = mapped_column(Text)
+    output_summary: Mapped[Optional[str]] = mapped_column(Text)
+    confidence: Mapped[Optional[float]] = mapped_column(Float)
+    provider_used: Mapped[Optional[str]] = mapped_column(String(50))
+    model_used: Mapped[Optional[str]] = mapped_column(String(160))
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[float] = mapped_column(Numeric(12, 6), nullable=False, default=0)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    lease_owner: Mapped[Optional[str]] = mapped_column(String(160))
+    lease_token: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    lease_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    error_code: Mapped[Optional[str]] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "step_key", "attempt", name="uq_agent_step_attempt"),
+        Index("idx_agent_steps_run_sequence", "run_id", "sequence"),
+        Index("idx_agent_steps_lease", "status", "lease_expires_at"),
+    )
+
+
+class AgentToolCall(Base):
+    """Idempotent versioned tool invocation trace."""
+    __tablename__ = "agent_tool_calls"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    run_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    step_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_steps.id", ondelete="CASCADE"), nullable=False
+    )
+    tool_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    tool_version: Mapped[str] = mapped_column(String(50), nullable=False)
+    risk: Mapped[str] = mapped_column(String(30), nullable=False)
+    normalized_input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    input_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    output_summary: Mapped[Optional[str]] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)
+    latency_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[float] = mapped_column(Numeric(12, 6), nullable=False, default=0)
+    idempotency_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    error_code: Mapped[Optional[str]] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index("idx_agent_tool_calls_run", "run_id", "created_at"),
+        Index("idx_agent_tool_calls_step", "step_id"),
+    )
+
+
+class AgentEvidence(Base):
+    """Canonical multimodal evidence and locator captured for one run."""
+    __tablename__ = "agent_evidence"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    run_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    source_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    modality: Mapped[str] = mapped_column(String(20), nullable=False)
+    document_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="SET NULL")
+    )
+    chunk_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("chunks.id", ondelete="SET NULL")
+    )
+    artifact_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    title: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    excerpt: Mapped[str] = mapped_column(Text, nullable=False)
+    locator_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    retrieval_score: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    rerank_score: Mapped[Optional[float]] = mapped_column(Float)
+    provenance_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    access_scope: Mapped[str] = mapped_column(String(160), nullable=False)
+    tool_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    tool_version: Mapped[str] = mapped_column(String(50), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        Index("idx_agent_evidence_run", "run_id"),
+        Index("idx_agent_evidence_document_chunk", "document_id", "chunk_id"),
+        Index("idx_agent_evidence_content_hash", "run_id", "content_hash"),
+    )
+
+
+class AgentDecision(Base):
+    """Critic or workflow decision with safe rationale summary."""
+    __tablename__ = "agent_decisions"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    run_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    step_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_steps.id", ondelete="SET NULL")
+    )
+    decision_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    options_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    selected_option: Mapped[str] = mapped_column(String(50), nullable=False)
+    rationale_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    evidence_ids: Mapped[list] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False, default=list)
+    approval_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="resolved")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("idx_agent_decisions_run", "run_id", "created_at"),)
+
+
+class HumanApproval(Base):
+    """Approval record reserved for future write/expensive agentic tools."""
+    __tablename__ = "human_approvals"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    run_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    decision_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_decisions.id", ondelete="CASCADE"), nullable=False
+    )
+    requested_action: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
+    resolved_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    comment: Mapped[Optional[str]] = mapped_column(Text)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (Index("idx_human_approvals_run_status", "run_id", "status"),)
+
+
+class WorkflowOutbox(Base):
+    """At-least-once workflow event stored atomically with run state."""
+    __tablename__ = "workflow_outbox"
+
+    event_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    aggregate_type: Mapped[str] = mapped_column(String(50), nullable=False, default="agent_run")
+    aggregate_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    run_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    step_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_steps.id", ondelete="SET NULL")
+    )
+    event_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    schema_version: Mapped[str] = mapped_column(String(50), nullable=False)
+    sequence: Mapped[int] = mapped_column(Integer, nullable=False)
+    payload_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        UniqueConstraint("run_id", "sequence", name="uq_workflow_outbox_run_sequence"),
+        Index("idx_workflow_outbox_dispatch", "status", "available_at"),
+        Index("idx_workflow_outbox_run", "run_id", "sequence"),
+    )
+
+
+# =============================================================================
+# LEARNER MODEL & DECISION SUPPORT
+# =============================================================================
+
+class LearningConcept(Base):
+    """Workspace-scoped concept used by deterministic mastery estimation."""
+    __tablename__ = "learning_concepts"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    concept_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "concept_key", name="uq_learning_concept_workspace_key"),
+        Index("idx_learning_concepts_workspace", "workspace_id", "title"),
+    )
+
+
+class LearnerMastery(Base):
+    """Current reproducible mastery estimate for one learner and concept."""
+    __tablename__ = "learner_mastery"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    user_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    concept_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("learning_concepts.id", ondelete="CASCADE"), nullable=False
+    )
+    mastery: Mapped[float] = mapped_column(Float, nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    attempts_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    correct_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_observed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    next_review_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    algorithm_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    source_summary_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "workspace_id", "concept_id", name="uq_learner_mastery_scope_concept"
+        ),
+        Index("idx_learner_mastery_scope", "user_id", "workspace_id", "mastery"),
+    )
+
+
+class LearningObservation(Base):
+    """Append-only evidence used to derive a learner mastery estimate."""
+    __tablename__ = "learning_observations"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    user_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    concept_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("learning_concepts.id", ondelete="SET NULL")
+    )
+    source_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    source_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    score: Mapped[float] = mapped_column(Float, nullable=False)
+    weight: Mapped[float] = mapped_column(Float, nullable=False, default=1)
+    evidence_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        Index("idx_learning_observations_scope_time", "user_id", "workspace_id", "observed_at"),
+        Index("idx_learning_observations_concept", "concept_id", "observed_at"),
+    )
+
+
+class LearningGoal(Base):
+    """User-controlled learning goal and scheduling constraints."""
+    __tablename__ = "learning_goals"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    user_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    target_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    available_minutes_per_day: Mapped[Optional[int]] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="active")
+    constraints_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_learning_goals_scope_status", "user_id", "workspace_id", "status"),
+    )
+
+
+class StudyRecommendation(Base):
+    """Auditable decision output; high-impact actions remain pending approval."""
+    __tablename__ = "study_recommendations"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    run_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_runs.id", ondelete="SET NULL")
+    )
+    decision_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("agent_decisions.id", ondelete="SET NULL")
+    )
+    user_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    action_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    rationale_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    priority_score: Mapped[float] = mapped_column(Float, nullable=False)
+    expected_benefit: Mapped[float] = mapped_column(Float, nullable=False)
+    estimated_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(30), nullable=False)
+    evidence_ids: Mapped[list] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False, default=list)
+    alternatives_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    approval_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="proposed")
+    algorithm_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_study_recommendations_scope_status", "user_id", "workspace_id", "status"),
+        Index("idx_study_recommendations_run", "run_id"),
+    )
+
+
+# =============================================================================
 # STUDY PRACTICE MODELS
 # =============================================================================
 
@@ -622,7 +1036,6 @@ class StudyQuizSet(Base):
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     source_mode: Mapped[str] = mapped_column(String(50), default="manual")
     document_ids: Mapped[Optional[list]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
-    tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=list)
     questions_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     source_chunks_json: Mapped[Optional[list]] = mapped_column(JSONB, default=list)
     best_score: Mapped[Optional[int]] = mapped_column(Integer)
@@ -658,7 +1071,6 @@ class StudyFlashcardDeck(Base):
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     source_mode: Mapped[str] = mapped_column(String(50), default="manual")
     document_ids: Mapped[Optional[list]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
-    tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=list)
     cards_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     source_chunks_json: Mapped[Optional[list]] = mapped_column(JSONB, default=list)
     meta_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
@@ -693,7 +1105,6 @@ class StudyArtifact(Base):
     content_markdown: Mapped[str] = mapped_column(Text, nullable=False)
     source_mode: Mapped[str] = mapped_column(String(50), default="manual")
     document_ids: Mapped[Optional[list]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)
-    tags: Mapped[Optional[list]] = mapped_column(ARRAY(String), default=list)
     source_chunks_json: Mapped[Optional[list]] = mapped_column(JSONB, default=list)
     meta_json: Mapped[Optional[dict]] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(
@@ -1137,6 +1548,9 @@ class MemoriEntityFact(Base):
         Integer, ForeignKey("memori_entities.id", ondelete="CASCADE"), nullable=False
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_vi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    content_en: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    source_language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     # Embedding stored as binary (LargeBinary) for FAISS compatibility
     content_embedding: Mapped[Optional[bytes]] = mapped_column(LargeBinary)
     conversation_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
@@ -1160,6 +1574,38 @@ class MemoriEntityFact(Base):
         Index("idx_memori_entity_facts_memory_type", "memory_type"),
         Index("idx_memori_entity_facts_importance", "importance_score"),
         Index("idx_memori_entity_facts_pinned", "is_pinned"),
+    )
+
+
+class MemoriPendingFact(Base):
+    """Conversation-derived memory candidate awaiting explicit user approval."""
+    __tablename__ = "memori_pending_facts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    entity_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("memori_entities.id", ondelete="CASCADE"), nullable=False
+    )
+    conversation_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="CASCADE")
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_vi: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    content_en: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    source_language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    importance_score: Mapped[float] = mapped_column(Float, default=5.0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("idx_memori_pending_facts_entity", "entity_id"),
+        Index("idx_memori_pending_facts_created", "created_at"),
+        UniqueConstraint(
+            "entity_id",
+            "content_hash",
+            name="uq_memori_pending_fact_entity_content",
+        ),
     )
 
 
@@ -1284,6 +1730,29 @@ class MemoriKnowledgeGraph(Base):
         Index("idx_memori_kg_memory_type", "memory_type"),
         Index("idx_memori_kg_subject", "subject_name"),
         Index("idx_memori_kg_object", "object_name"),
+    )
+
+
+class MemoriFactGraphLink(Base):
+    """Evidence link between an approved fact and a derived graph edge."""
+    __tablename__ = "memori_fact_graph_links"
+
+    fact_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("memori_entity_facts.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    graph_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("memori_knowledge_graph.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("idx_memori_fact_graph_links_graph", "graph_id"),
     )
 
 

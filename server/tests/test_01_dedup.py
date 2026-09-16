@@ -63,6 +63,15 @@ async def test_dedup_processing_lock(redis_client):
     query = f"test dedup lock {uuid4()}"
 
     # First call — should succeed
-    result1 = await cache.check_and_set_processing(user_id, workspace_id, query)
-    # Result depends on implementation, but should not raise
-    assert result1 is not None or result1 is None  # Just check no exception
+    try:
+        assert await cache.check_and_set_processing(user_id, workspace_id, query) is True
+        assert await cache.check_and_set_processing(user_id, workspace_id, query) is False
+
+        processing_key = cache._make_key(user_id, workspace_id, query) + ":processing"
+        ttl = await redis_client.ttl(processing_key)
+        assert 0 < ttl <= cache.PROCESSING_TTL
+
+        await cache.clear_processing(user_id, workspace_id, query)
+        assert await cache.check_and_set_processing(user_id, workspace_id, query) is True
+    finally:
+        await cache.clear_processing(user_id, workspace_id, query)

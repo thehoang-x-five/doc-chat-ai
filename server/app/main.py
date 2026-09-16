@@ -12,7 +12,7 @@ from slowapi.util import get_remote_address
 
 from app.core.config import settings
 from app.core.jobs import job_store
-from app.api.v1 import rag, cloudcode, analytics, models, health
+from app.api.v1 import rag
 from app.api.v1 import api_router
 from app.middleware.logging import RequestLoggingMiddleware, setup_logging
 from app.middleware.error_handler import setup_error_handlers
@@ -184,6 +184,14 @@ async def lifespan(app: FastAPI):
         await RedisManager.close()
     except Exception as exc:
         logger.warning("Redis shutdown failed: %s", exc)
+
+    try:
+        from app.db.session import async_engine, engine
+
+        await async_engine.dispose()
+        await asyncio.to_thread(engine.dispose)
+    except Exception as exc:
+        logger.warning("Database engine shutdown failed: %s", exc)
     
     logger.info("Shutting down OCR Service...")
     # Cleanup jobs
@@ -261,10 +269,6 @@ setup_error_handlers(app, debug=settings.APP_ENV == "dev")
 
 # Include routers
 app.include_router(api_router, prefix="/api/v1")  # Include all v1 API routes
-app.include_router(cloudcode.router, prefix="/api/v1", tags=["Cloud Code"])
-app.include_router(analytics.router, prefix="/api/v1", tags=["Analytics"])
-app.include_router(models.router, prefix="/api/v1", tags=["Models"])
-app.include_router(health.router, prefix="/api/v1", tags=["Health"])
 
 # OAuth for adding Google accounts (no Antigravity needed)
 from app.api.v1 import oauth
@@ -276,52 +280,12 @@ app.include_router(rag.router, prefix="/api/rag", tags=["RAG"])
 
 @app.get("/api/health")
 async def health_check():
-    """Health check endpoint"""
-    # Check AI provider status
-    ai_providers_status = {}
-    if settings.AI_ENHANCEMENT_ENABLED:
-        try:
-            from app.services.infrastructure.ai_providers.manager import provider_manager as manager
-            provider_statuses = await manager.get_provider_status()
-            
-            for name, status in provider_statuses.items():
-                ai_providers_status[name] = {
-                    "available": status.available,
-                    "responseTimeMs": status.response_time_ms,
-                    "supportsVision": status.supports_vision,
-                    "quotaExceeded": status.quota_exceeded,
-                    "unavailableReason": status.unavailable_reason
-                }
-        except Exception as e:
-            logger.warning(f"Could not get AI provider status: {e}")
-    
-    # Get API Key Manager statistics (enhanced with quota tracking)
-    api_key_stats = None
-    try:
-        from app.services.auth.api_key_service import get_key_manager
-        km = get_key_manager()
-        api_key_stats = km.get_stats()
-    except Exception as e:
-        logger.warning(f"Could not get API Key Manager stats: {e}")
-    
-    # Get Cloud Code Manager statistics
-    cloudcode_stats = None
-    try:
-        from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
-        ccm = get_cloudcode_manager()
-        cloudcode_stats = ccm.get_statistics()
-    except Exception as e:
-        logger.warning(f"Could not get Cloud Code Manager stats: {e}")
-    
+    """Public liveness summary without provider, account or quota metadata."""
     return {
         "ok": True,
         "version": "1.0.0",
         "parserDefault": settings.DEFAULT_PARSER,
         "enableRag": True,  # RAG is always enabled
-        "aiEnhancementEnabled": settings.AI_ENHANCEMENT_ENABLED,
-        "aiProviders": ai_providers_status if ai_providers_status else None,
-        "apiKeyManager": api_key_stats,
-        "cloudCode": cloudcode_stats,
     }
 
 

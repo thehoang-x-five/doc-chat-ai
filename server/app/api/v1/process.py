@@ -2,6 +2,7 @@
 Document processing API - sync processing without Celery.
 """
 import logging
+import json
 import tempfile
 from pathlib import Path
 from uuid import UUID
@@ -94,6 +95,8 @@ async def process_document_sync(
         # Try to process with DocumentEngine
         full_text = ""
         markdown_text = ""
+        structured_json = {}
+        parser_used = "docling"
         
         try:
             from app.core.engines.ocr import DocumentEngine
@@ -115,6 +118,11 @@ async def process_document_sync(
             markdown_text = ocr_result.get("markdownText", full_text)
             page_count = ocr_result.get("meta", {}).get("pageCount", 1)
             language = ocr_result.get("meta", {}).get("language", "auto")
+            structured_json = ocr_result.get("structured", {})
+            if ocr_result.get("pages"):
+                structured_json["pages"] = ocr_result["pages"]
+            if ocr_result.get("layout", {}).get("pages"):
+                structured_json["layout_pages"] = ocr_result["layout"]["pages"]
             
         except ImportError:
             logger.warning("DocumentEngine not available, using simple text extraction")
@@ -126,6 +134,42 @@ async def process_document_sync(
             markdown_text = full_text
             page_count = 1
             language = "auto"
+            parser_used = "plaintext"
+
+        from app.queue.tasks.normalize import normalize_parser_output, quality_check
+
+        structured_json.setdefault("source_format", file_ext.lower().lstrip("."))
+        normalized = normalize_parser_output(
+            parser_used=parser_used,
+            full_text=full_text,
+            markdown_text=markdown_text,
+            structured_json=structured_json,
+            page_count=page_count,
+            language=language,
+        )
+        quality_ok, quality_reason = quality_check(normalized)
+        if not quality_ok:
+            raise ValueError(f"Document quality check failed: {quality_reason}")
+        full_text = normalized["full_text"]
+        markdown_text = normalized["markdown_text"]
+        structured_json.update(
+            {
+                "schema_version": normalized["schema_version"],
+                "content_list": normalized["content_list"],
+                "normalize_stats": normalized["stats"],
+                "detected_language": normalized["language"],
+                "parser_used": parser_used,
+            }
+        )
+        for block in structured_json["content_list"]:
+            source_metadata = block.setdefault("source_metadata", {})
+            source_metadata.update(
+                {
+                    "document_id": str(document.id),
+                    "document_version_id": str(doc_version.id),
+                    "document_title": document.title,
+                }
+            )
         
         # === CHECKPOINT 2: Before storing outputs & chunking ===
         await _check_canceled(document_id, db, "pre-chunking")
@@ -140,23 +184,49 @@ async def process_document_sync(
         
         md_key = f"outputs/{workspace_id}/{doc_id}/v{version}/content.md"
         storage.upload(md_key, markdown_text.encode("utf-8"), content_type="text/markdown")
+
+        json_key = f"outputs/{workspace_id}/{doc_id}/v{version}/structured.json"
+        storage.upload(
+            json_key,
+            json.dumps(structured_json, ensure_ascii=False, default=str).encode("utf-8"),
+            content_type="application/json",
+        )
         
         # Update document version
         doc_version.extracted_text_key = text_key
         doc_version.extracted_md_key = md_key
         doc_version.page_count = page_count
-        doc_version.language_detected = language
+        doc_version.language_detected = normalized["language"]
+        doc_version.structured_json_key = json_key
+        doc_version.parser = parser_used
         
         # Create chunks from text using proper ChunkingService (same as Celery index pipeline)
         from app.services.documents.chunking_service import ChunkingService
+        from app.services.core.embedding_service import get_embedding_service
         
-        chunking_svc = ChunkingService(chunk_size=512, chunk_overlap=50)
-        text_chunks = chunking_svc.chunk_text(markdown_text or full_text)
+        embedding_service = get_embedding_service()
+        tokenizer, detokenizer, tokenizer_name = embedding_service.get_tokenizer_functions()
+        model_max_tokens = embedding_service.get_max_input_tokens()
+        chunk_size = max(32, min(512, model_max_tokens - 2))
+        chunking_svc = ChunkingService(
+            chunk_size=chunk_size,
+            chunk_overlap=min(50, chunk_size // 4),
+            tokenizer=tokenizer,
+            detokenizer=detokenizer,
+            tokenizer_name=tokenizer_name,
+        )
+        text_chunks = chunking_svc.chunk_content_list(
+            structured_json["content_list"],
+            fallback_text=markdown_text or full_text,
+        )
+        embeddings, _ = embedding_service.embed_batch(
+            [chunk.content for chunk in text_chunks]
+        )
         
         # === CHECKPOINT 3: Before writing chunks to DB ===
         await _check_canceled(document_id, db, "pre-db-write")
 
-        for text_chunk in text_chunks:
+        for text_chunk, embedding in zip(text_chunks, embeddings):
             if text_chunk.content.strip():
                 chunk = Chunk(
                     document_version_id=doc_version.id,
@@ -166,8 +236,17 @@ async def process_document_sync(
                     page_start=text_chunk.metadata.page_start,
                     page_end=text_chunk.metadata.page_end,
                     section_title=text_chunk.metadata.section_title,
+                    section_path=text_chunk.metadata.section_path,
+                    bbox_json=text_chunk.metadata.bbox_json,
+                    timestamp_start=text_chunk.metadata.timestamp_start,
+                    timestamp_end=text_chunk.metadata.timestamp_end,
+                    parser=text_chunk.metadata.parser,
+                    source_metadata=text_chunk.metadata.source_metadata,
+                    chunk_type=text_chunk.metadata.chunk_type,
                     hash=text_chunk.hash,
                 )
+                if hasattr(Chunk, "embedding"):
+                    chunk.embedding = embedding
                 db.add(chunk)
         
         # Update document status

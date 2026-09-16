@@ -135,10 +135,6 @@ JSON:"""
             if result and result[0]:
                 response_text = result[0]
                 
-                # Lưu để debug
-                with open("triple_critic_response.txt", "w", encoding="utf-8") as f:
-                    f.write(response_text)
-                
                 # Parse JSON - tìm array cuối cùng
                 cleaned_text = re.sub(r'```(?:json)?\s*', '', response_text)
                 cleaned_text = re.sub(r'```\s*', '', cleaned_text).strip()

@@ -84,7 +84,6 @@ class StudyPracticeService:
         instruction: Optional[str] = None,
         count: int = 8,
         document_ids: Optional[list[UUID]] = None,
-        tags: Optional[list[str]] = None,
         model: Optional[str] = None,
         output_language: str = "vi",
         repair_violations: Optional[list[str]] = None,
@@ -92,11 +91,11 @@ class StudyPracticeService:
         count = max(3, min(20, count))
         context, source_chunks, source_mode = await self._build_context(
             workspace_id=workspace_id,
+            user_id=user_id,
             source_text=source_text,
             topic=topic,
             query=instruction or topic or title,
             document_ids=document_ids,
-            tags=tags,
             limit=max(10, count + 4),
         )
         if not context.strip():
@@ -118,7 +117,6 @@ class StudyPracticeService:
             title=quiz_title,
             source_mode=source_mode,
             document_ids=document_ids or [],
-            tags=tags or [],
             questions_json=questions,
             source_chunks_json=source_chunks,
             meta_json=meta,
@@ -139,7 +137,6 @@ class StudyPracticeService:
         instruction: Optional[str] = None,
         count: int = 10,
         document_ids: Optional[list[UUID]] = None,
-        tags: Optional[list[str]] = None,
         model: Optional[str] = None,
         output_language: str = "vi",
         repair_violations: Optional[list[str]] = None,
@@ -147,11 +144,11 @@ class StudyPracticeService:
         count = max(3, min(30, count))
         context, source_chunks, source_mode = await self._build_context(
             workspace_id=workspace_id,
+            user_id=user_id,
             source_text=source_text,
             topic=topic,
             query=instruction or topic or title,
             document_ids=document_ids,
-            tags=tags,
             limit=max(10, min(18, count)),
         )
         if not context.strip():
@@ -173,7 +170,6 @@ class StudyPracticeService:
             title=deck_title,
             source_mode=source_mode,
             document_ids=document_ids or [],
-            tags=tags or [],
             cards_json=cards,
             source_chunks_json=source_chunks,
             meta_json=meta,
@@ -193,7 +189,6 @@ class StudyPracticeService:
         instruction: str,
         source_text: Optional[str] = None,
         document_ids: Optional[list[UUID]] = None,
-        tags: Optional[list[str]] = None,
         model: Optional[str] = None,
         output_language: str = "vi",
         repair_violations: Optional[list[str]] = None,
@@ -202,11 +197,11 @@ class StudyPracticeService:
         """Generate and persist a source-grounded artifact with a stable render payload."""
         context, source_chunks, source_mode = await self._build_context(
             workspace_id=workspace_id,
+            user_id=user_id,
             source_text=source_text,
             topic=None,
             query=instruction or title,
             document_ids=document_ids,
-            tags=tags,
             limit=18,
         )
         if not context.strip():
@@ -258,7 +253,6 @@ class StudyPracticeService:
             content_markdown=content,
             source_mode=source_mode,
             document_ids=document_ids or [],
-            tags=tags or [],
             source_chunks_json=source_chunks,
             meta_json={
                 "prompt": instruction.strip(),
@@ -425,17 +419,17 @@ class StudyPracticeService:
         source_text: Optional[str],
         topic: Optional[str],
         document_ids: Optional[list[UUID]],
-        tags: Optional[list[str]],
         limit: int,
         query: Optional[str] = None,
+        user_id: Optional[UUID] = None,
     ) -> tuple[str, list[dict[str, Any]], str]:
         manual_context = (source_text or "").strip()[:18000]
-        if manual_context and not document_ids and not tags:
+        if manual_context and not document_ids:
             return manual_context, [], "manual"
 
         source_chunks: list[dict[str, Any]] = []
         retrieval_query = (query or topic or "").strip()
-        if retrieval_query and (document_ids or tags):
+        if retrieval_query and document_ids:
             try:
                 from app.services.search.hybrid_retriever_service import HybridRetriever
 
@@ -444,7 +438,6 @@ class StudyPracticeService:
                     workspace_id=workspace_id,
                     top_k=limit,
                     document_ids=document_ids,
-                    tags=tags,
                     strategy="rrf",
                 )
                 allowed_documents = set(document_ids or [])
@@ -477,7 +470,6 @@ class StudyPracticeService:
                 workspace_id=workspace_id,
                 topic=topic,
                 document_ids=document_ids,
-                tags=tags,
                 limit=limit,
             )
             source_chunks = [
@@ -497,13 +489,40 @@ class StudyPracticeService:
             f"[{item['document_title']} | chunk {item['chunk_index']}]\n{item['content']}"
             for item in source_chunks
         )
+        study_context = ""
+        if user_id and retrieval_query:
+            try:
+                from app.services.memori.recall_service import MemoriConfig, MemoriRecall
+
+                recall = MemoriRecall(self.db, MemoriConfig(workspace_id=workspace_id))
+                study_facts = await recall.search_facts(
+                    retrieval_query[:2000],
+                    entity_id=str(user_id),
+                    limit=min(5, max(2, limit // 3)),
+                    memory_type="study",
+                )
+                if study_facts:
+                    study_context = "\n".join(f"- {fact.content}" for fact in study_facts)
+            except Exception as exc:
+                logger.warning("Study notebook recall failed: %s", exc)
+
         context_parts = []
         if manual_context:
             context_parts.append(f"[Nội dung thủ công]\n{manual_context}")
         if document_context:
             context_parts.append(document_context)
+        if study_context:
+            context_parts.append(f"[Study notebook]\n{study_context}")
         context = "\n\n".join(context_parts)
-        source_mode = "mixed" if manual_context and document_context else "documents"
+        active_sources = sum(bool(value) for value in (manual_context, document_context, study_context))
+        if active_sources > 1:
+            source_mode = "mixed"
+        elif manual_context:
+            source_mode = "manual"
+        elif study_context:
+            source_mode = "study"
+        else:
+            source_mode = "documents"
         return context[:22000], source_chunks, source_mode
 
     async def _collect_source_chunks(
@@ -512,7 +531,6 @@ class StudyPracticeService:
         workspace_id: UUID,
         topic: Optional[str],
         document_ids: Optional[list[UUID]],
-        tags: Optional[list[str]],
         limit: int,
     ) -> list[tuple[Chunk, Document]]:
         base = (
@@ -524,8 +542,6 @@ class StudyPracticeService:
         )
         if document_ids:
             base = base.where(Document.id.in_(document_ids))
-        if tags:
-            base = base.where(Document.tags.overlap(tags))
 
         topic_text = (topic or "").strip()
         if topic_text:
@@ -764,9 +780,9 @@ class StudyPracticeService:
         max_tokens: int,
         system_prompt: Optional[str] = None,
     ) -> tuple[str, str, str]:
-        from app.services.infrastructure.ai_providers.manager import AIProviderManager
+        from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
-        return await AIProviderManager().generate_completion(
+        return await get_ai_provider_manager().generate_completion(
             messages=[
                 {
                     "role": "system",
