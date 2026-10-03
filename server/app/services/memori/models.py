@@ -82,7 +82,7 @@ PREDICATE_SYNONYMS: Dict[str, str] = {
     "familiar_with": "knows", "understands": "knows", "learned": "knows", "studied": "knows",
     "is_learning": "learning", "studying": "learning",
     "friend_with": "friend_of", "friends_with": "friend_of", "acquainted_with": "knows",
-    "dislike": "dislikes", "hate": "dislikes", "hates": "dislikes",
+    "dislike": "dislikes", "hate": "dislikes",
     "biết": "knows", "quen_biết": "knows", "bạn_bè_với": "friend_of",
     "đồng_nghiệp_với": "colleague_of", "liên_quan_đến": "related_to",
     "làm_việc_cùng": "works_with", "báo_cáo_cho": "reports_to",

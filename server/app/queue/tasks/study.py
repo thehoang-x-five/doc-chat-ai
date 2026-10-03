@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from datetime import datetime, timezone
 from uuid import UUID
 
 from celery import shared_task
 from celery.utils.log import get_task_logger
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -66,12 +67,34 @@ async def _process_study_transformation(run_id: UUID, celery_task_id: str | None
         autoflush=False,
     )
 
+    lock_connection = await task_engine.connect()
+    lock_key = int.from_bytes(
+        hashlib.sha256(f"study-run:{run_id}".encode()).digest()[:8],
+        byteorder="big",
+        signed=True,
+    )
+    try:
+        acquired = bool(await lock_connection.scalar(
+            text("SELECT pg_try_advisory_lock(:lock_key)"),
+            {"lock_key": lock_key},
+        ))
+    except Exception:
+        await lock_connection.close()
+        await task_engine.dispose()
+        raise
+    if not acquired:
+        await lock_connection.close()
+        await task_engine.dispose()
+        return {"status": "already_running", "run_id": str(run_id)}
+
     try:
         async with task_session() as db:
             service = StudyTransformationService(db)
             run = await service._get_any_run(run_id)
             if not run:
                 raise ValueError("Transformation run not found")
+            if run.status in service.TERMINAL_STATUSES:
+                return {"status": str(run.status).lower(), "run_id": str(run_id)}
             if celery_task_id and run.celery_task_id != celery_task_id:
                 run.celery_task_id = celery_task_id
                 await db.commit()
@@ -92,6 +115,13 @@ async def _process_study_transformation(run_id: UUID, celery_task_id: str | None
                 await service.mark_failed(run_id, exc)
                 raise
     finally:
+        try:
+            await lock_connection.execute(
+                text("SELECT pg_advisory_unlock(:lock_key)"),
+                {"lock_key": lock_key},
+            )
+        finally:
+            await lock_connection.close()
         await task_engine.dispose()
 
 
@@ -185,7 +215,7 @@ async def _render_study_artifact_export(
             artifact.meta_json = meta
             await db.commit()
             return {"status": "completed", "artifact_id": str(artifact_id), "extension": rendered.extension}
-    except Exception as exc:
+    except Exception:
         logger.exception("Study artifact export %s failed", artifact_id)
         async with session_factory() as db:
             result = await db.execute(select(StudyArtifact).where(StudyArtifact.id == artifact_id))

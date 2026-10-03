@@ -3,7 +3,7 @@ Hybrid RAG Service Pattern.
 Wraps RAGAnything (LightRAG) as a standard pattern service.
 """
 import logging
-from typing import Any, Callable, List, Optional
+from typing import Any, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ class HybridRAGService:
             
         # Extract RAGAnything specific params
         mode = kwargs.get("mode", "hybrid")
-        workspace_id = kwargs.get("workspace_id")
+        kwargs.get("workspace_id")
         
         logger.info(f"Running Hybrid RAG (mode={mode})...")
         

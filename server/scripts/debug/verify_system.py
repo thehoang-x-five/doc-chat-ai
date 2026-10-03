@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 async def test_all():
     """Run all tests."""
     from app.db.session import AsyncSessionLocal
-    from app.db.models import User, Workspace, WorkspaceUser, Conversation, Message, Document, DocumentCategory
+    from app.db.models import User, Workspace, WorkspaceUser, Conversation, DocumentCategory
     from app.core.security import hash_password
     from sqlalchemy import select
     
@@ -78,7 +78,7 @@ async def test_all():
             )
             session.add(workspace_user)
             await session.commit()
-            print(f"    ✓ User added to workspace")
+            print("    ✓ User added to workspace")
         else:
             print(f"    ✓ Workspace exists: {workspace.id}")
         
@@ -217,8 +217,8 @@ async def test_all():
         try:
             # Try a simple query
             result = await session.execute(select(User).limit(1))
-            user_check = result.scalar_one_or_none()
-            print(f"    ✓ Session is healthy, user query works")
+            result.scalar_one_or_none()
+            print("    ✓ Session is healthy, user query works")
         except Exception as e:
             print(f"    ✗ Session health check failed: {e}")
             await session.rollback()
@@ -229,7 +229,7 @@ async def test_all():
         print("\n" + "=" * 60)
         print("VERIFICATION COMPLETE")
         print("=" * 60)
-        print(f"\nTest User: test@example.com / test123")
+        print("\nTest User: test@example.com / test123")
         print(f"Workspace ID: {workspace.id}")
         print(f"Conversation ID: {conversation.id}")
 

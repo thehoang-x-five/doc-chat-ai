@@ -1,0 +1,146 @@
+@startuml identity_workspace_admin_full_flow
+!theme plain
+title TheDocAI - Identity, Workspace, Account and Admin Full Flow (Current, 2026-09-28)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+}
+
+|#E3F2FD|Frontend - Login / Account / Users|
+start
+:Open login, account, workspace switcher or admin users page;
+
+if (Authentication action?) then (Password / OTP)
+  :Submit register, login, OTP, forgot-password,
+  change-password, refresh or logout request;
+  |#E8F5E9|FastAPI - auth.py|
+  :Validate request, client IP and rate limits;
+  :AuthService normalizes email and checks account state;
+  if (OTP required?) then (yes)
+    :Store OTP, attempts, cooldown and verified marker
+    in Redis with bounded TTL;
+    :Send OTP through configured email channel;
+    if (OTP invalid or exhausted?) then (yes)
+      :Return generic authentication error;
+      stop
+    endif
+  endif
+  :Hash/verify password and rotate access + refresh token pair;
+  :Persist hashed refresh-token record and audit metadata;
+  if (Password reset/change?) then (yes)
+    :Revoke all previous refresh tokens for user;
+  endif
+
+elseif (Google login)
+  :Redirect to GET /auth/google/login;
+  |#E8F5E9|FastAPI - auth.py / oauth.py|
+  :Create OAuth state and backend callback URL;
+  note right
+    Current implementation stores Google OAuth state in the
+    process-local _google_auth_states map. A restart or callback
+    routed to another API replica can invalidate the login attempt.
+  end note
+  |#F3E5F5|Google OAuth|
+  :User grants identity scope;
+  :Return authorization code + state;
+  |#E8F5E9|FastAPI|
+  :Validate state, exchange code and load Google profile;
+  :AuthService.login_with_google creates or resolves user;
+  :Issue token pair and redirect to /auth/callback;
+endif
+
+|#E3F2FD|Frontend - ProtectedRoute / App|
+:Store session through auth context;
+:GET /auth/me and load accessible workspaces;
+if (Access token expired?) then (yes)
+  :POST /auth/refresh once;
+  if (Refresh revoked/expired?) then (yes)
+    :Clear local session and return to /login;
+    stop
+  endif
+endif
+
+partition "Workspace member flow" #E0F2FE {
+  :GET /workspaces and select active workspace;
+  :Persist active workspace ID and emit WORKSPACE_CHANGED_EVENT;
+  if (Create/update/delete/leave/member action?) then (yes)
+    |#E8F5E9|FastAPI - workspaces.py|
+    :Require JWT and load Workspace + WorkspaceUser;
+    :Apply owner/editor/viewer permission matrix;
+    if (Forbidden or last-owner invariant fails?) then (yes)
+      :Return 403/409 without mutation;
+    else (allowed)
+      :Create/update/delete workspace or membership;
+      :Commit PostgreSQL transaction;
+      :Return sanitized workspace/member DTO;
+    endif
+  endif
+}
+
+partition "Account dashboard" #F3E8FF {
+  |#E3F2FD|Account.tsx|
+  :Load /auth/me, workspace list, recent notifications,
+  quiz sets and flashcard decks for active workspace;
+  :Render profile, workspace membership and study metrics;
+}
+
+partition "Admin user and workspace flow" #FFF3E0 {
+  |#E3F2FD|Users.tsx|
+  :Admin lists/searches users and opens one user detail;
+  |#FCE4EC|FastAPI - admin.py|
+  :Require active ADMIN role on every endpoint;
+  if (User action?) then (yes)
+    :Create/update/deactivate user, change role,
+    reset password or revoke sessions;
+    if (Would remove final active admin?) then (yes)
+      :Reject invariant violation;
+    else (no)
+      :Persist user change and revoke tokens when required;
+    endif
+  elseif (Avatar action)
+    :AdminAvatarService validates magic bytes, MIME and size;
+    :Write/delete avatar in object storage;
+  elseif (Workspace administration)
+    :AdminWorkspaceService loads owner + memberships;
+    :Create/rename/delete workspace, change member role,
+    remove membership or transfer ownership;
+    :Use transaction and protect owner/membership invariants;
+  endif
+  :Invalidate React Query data and refresh selected user;
+}
+
+partition "Cross-cutting authorization" #DCFCE7 {
+  :All downstream Chat, Documents, Study, Memory,
+  Analytics and Agent APIs resolve current user;
+  :Core Chat, Documents, Study, Memory and Agent endpoints
+  verify membership before workspace data access;
+  :Owner-only Agent approval and admin-only user management
+  apply stricter checks than workspace membership;
+  note right
+    Known exceptions are owned by other flow diagrams:
+    standalone Search and AI usage/cost Analytics currently
+    authenticate the user but do not enforce WorkspaceUser ACL.
+  end note
+}
+
+stop
+
+legend right
+  |= Surface |= Source of truth |
+  | Authentication | api/v1/auth.py + services/auth/auth_service.py |
+  | Workspace ACL | api/v1/workspaces.py + WorkspaceUser rows |
+  | Admin operations | api/v1/admin.py + admin_workspace_service.py |
+  | Account UI | routes/Account.tsx |
+  | Admin UI | routes/Users.tsx |
+  | Session state | PostgreSQL refresh tokens + Redis OTP state |
+
+  Protected identity, workspace and admin endpoints shown here
+  resolve the authenticated principal and required role. Cross-flow
+  ACL exceptions are documented in their owning flow diagrams.
+endlegend
+
+@enduml

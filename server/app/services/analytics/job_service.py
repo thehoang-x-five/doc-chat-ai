@@ -2,12 +2,11 @@
 Job service để quản lý các background jobs.
 """
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
 
 from app.db.models import Job, JobStatus, JobType
 from app.services.analytics.workspace_service import WorkspaceService, PermissionDeniedError

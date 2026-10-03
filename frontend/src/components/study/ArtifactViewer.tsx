@@ -537,8 +537,11 @@ const inlineMarkdown = (content: string, className = '') => (
   </span>
 );
 
-const artifactSections = (content: string, payload?: ArtifactRenderPayload) =>
-  payload?.sections?.length ? payload.sections : parseSections(content, tr('Nội dung', 'Content'));
+const artifactSections = (
+  content: string,
+  payload?: ArtifactRenderPayload,
+  fallbackTitle = 'Content',
+) => payload?.sections?.length ? payload.sections : parseSections(content, fallbackTitle);
 
 function SummaryView({ content }: Pick<Props, 'content'>) {
   const tr = useArtifactTranslation();
@@ -566,7 +569,7 @@ function SummaryView({ content }: Pick<Props, 'content'>) {
 
 function StudyGuideView({ content, payload }: Pick<Props, 'content' | 'payload'>) {
   const tr = useArtifactTranslation();
-  const sections = artifactSections(content, payload);
+  const sections = artifactSections(content, payload, tr('Nội dung', 'Content'));
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
   const tasks = sections.flatMap((section, sectionIndex) =>
     (section.items || []).map((item, itemIndex) => ({
@@ -1655,7 +1658,7 @@ function ComparisonMatrix({ content, payload }: Pick<Props, 'content' | 'payload
 
 function AnnotatedReading({ content, payload }: Pick<Props, 'content' | 'payload'>) {
   const tr = useArtifactTranslation();
-  const fallbackSections = artifactSections(content, payload);
+  const fallbackSections = artifactSections(content, payload, tr('Nội dung', 'Content'));
   const annotations = payload?.annotations?.length
     ? payload.annotations
     : fallbackSections.map((section, index) => ({
@@ -2513,13 +2516,13 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
 function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifactId' | 'content' | 'payload'>) {
   const tr = useArtifactTranslation();
   const slides = useMemo(() => {
-    const sections = artifactSections(content, payload);
+    const sections = artifactSections(content, payload, tr('Nội dung', 'Content'));
     return payload?.lesson_video?.scenes?.length
       ? payload.lesson_video.scenes
       : payload?.lesson_video?.slides?.length
         ? payload.lesson_video.slides
         : sections.map((section, index) => ({ number: index + 1, title: section.title, message: section.body, bullets: section.items || [], narration: section.body, duration_seconds: 40, visual_cue: '' }));
-  }, [content, payload]);
+  }, [content, payload, tr]);
   const [active, setActive] = useState(0);
   const [state, setState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [rate, setRate] = useState(1.08);
@@ -3196,7 +3199,7 @@ function MockExam({ content, payload, initialProgress, onProgress }: Pick<Props,
 
 function CaseStudyView({ content, payload, initialProgress, onProgress }: Pick<Props, 'content' | 'payload' | 'initialProgress' | 'onProgress'>) {
   const tr = useArtifactTranslation();
-  const sections = artifactSections(content, payload);
+  const sections = artifactSections(content, payload, tr('Nội dung', 'Content'));
   const casePayload = payload?.case;
   const contextSections = casePayload?.context?.length
     ? casePayload.context

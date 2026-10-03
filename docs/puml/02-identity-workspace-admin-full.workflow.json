@@ -1,0 +1,113 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Identity | Workspace | Admin",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "views": [
+      { "id": "auth", "label": "Đăng nhập", "focus": ["credentials", "verify", "token", "session"], "note": "Mật khẩu/Google đi qua cùng contract token và session." },
+      { "id": "workspace", "label": "Workspace", "focus": ["session", "membership", "role", "resource"], "note": "Mọi resource được chặn bằng membership và role." },
+      { "id": "admin", "label": "Admin", "focus": ["session", "admin", "audit"], "note": "Admin API kiểm tra global role trước thao tác quản trị." }
+      ,{ "id": "token-life", "label": "Token lifecycle", "focus": ["login_rate", "password_hash", "account_state", "access_token", "refresh_hash", "rotate", "revoke"], "note": "Refresh token được hash trong DB, rotate khi refresh và revoke theo token hoặc toàn user." }
+      ,{ "id": "invariants", "label": "Workspace invariants", "focus": ["workspace_list", "workspace_acl", "permission", "member_mutation", "last_owner", "workspace_commit"], "note": "OWNER/EDITOR/VIEWER được kiểm tra ở service; không cho xóa owner cuối cùng." }
+    ]
+  },
+  "lanes": [
+    { "id": "ui", "label": "Account / Users UI" },
+    { "id": "api", "label": "FastAPI policy" },
+    { "id": "service", "label": "Auth / Workspace service" },
+    { "id": "data", "label": "PostgreSQL / Redis" },
+    { "id": "password_flow", "label": "Password, OTP và account state" },
+    { "id": "google_flow", "label": "Google OAuth callback" },
+    { "id": "token_flow", "label": "Access/refresh lifecycle" },
+    { "id": "workspace_flow", "label": "Workspace membership mutations" },
+    { "id": "admin_flow", "label": "Global admin operations" }
+  ],
+  "mainPath": ["credentials", "verify", "token", "session", "membership", "role", "resource"],
+  "nodes": [
+    { "id": "credentials", "lane": "ui", "col": 0, "type": "frontend", "label": "Credentials", "sublabel": "password/OTP/OAuth" },
+    { "id": "verify", "lane": "service", "col": 1, "type": "security", "label": "Verify ID", "sublabel": "hash + account state" },
+    { "id": "token", "lane": "api", "col": 2, "type": "backend", "label": "JWT pair", "sublabel": "access + refresh" },
+    { "id": "session", "lane": "data", "col": 3, "type": "database", "label": "Session state", "sublabel": "user + refresh" },
+    { "id": "membership", "lane": "service", "col": 3, "type": "security", "label": "Membership", "sublabel": "WorkspaceUser" },
+    { "id": "role", "lane": "api", "col": 4, "type": "security", "label": "Role gate", "sublabel": "workspace / global" },
+    { "id": "resource", "lane": "ui", "col": 5, "type": "frontend", "label": "Scoped data", "sublabel": "workspace data" },
+    { "id": "admin", "lane": "api", "col": 3, "type": "backend", "label": "Admin APIs", "sublabel": "workspace control" },
+    { "id": "audit", "lane": "data", "col": 5, "type": "database", "label": "Audit state", "sublabel": "durable changes" },
+    { "id": "login_rate", "lane": "password_flow", "col": 0, "width": 126, "type": "security", "label": "Rate limit", "sublabel": "IP + account" },
+    { "id": "otp_state", "lane": "password_flow", "col": 1, "width": 126, "type": "database", "label": "OTP state", "sublabel": "TTL/attempt/cooldown" },
+    { "id": "password_hash", "lane": "password_flow", "col": 2, "width": 126, "type": "security", "label": "Password hash", "sublabel": "verify/replace" },
+    { "id": "account_state", "lane": "password_flow", "col": 3, "width": 126, "type": "security", "label": "Account state", "sublabel": "active/role" },
+    { "id": "auth_audit", "lane": "password_flow", "col": 4, "width": 126, "type": "database", "label": "Auth audit", "sublabel": "generic errors" },
+
+    { "id": "google_start", "lane": "google_flow", "col": 0, "width": 126, "type": "frontend", "label": "Google login", "sublabel": "redirect" },
+    { "id": "oauth_state", "lane": "google_flow", "col": 1, "width": 126, "type": "security", "label": "OAuth state", "sublabel": "process-local gap" },
+    { "id": "google_code", "lane": "google_flow", "col": 2, "type": "cloud", "label": "Google code", "sublabel": "identity scope" },
+    { "id": "state_consume", "lane": "google_flow", "col": 3, "width": 126, "type": "security", "label": "Validate state", "sublabel": "consume once" },
+    { "id": "google_profile", "lane": "google_flow", "col": 4, "width": 126, "type": "backend", "label": "Resolve profile", "sublabel": "create/find user" },
+    { "id": "auth_callback", "lane": "google_flow", "col": 5, "width": 126, "type": "frontend", "label": "Auth callback", "sublabel": "token redirect" },
+
+    { "id": "access_token", "lane": "token_flow", "col": 0, "type": "security", "label": "Access JWT", "sublabel": "short lived" },
+    { "id": "refresh_hash", "lane": "token_flow", "col": 1, "width": 126, "type": "database", "label": "Refresh record", "sublabel": "hashed + expiry" },
+    { "id": "refresh_cookie", "lane": "token_flow", "col": 2, "width": 126, "type": "security", "label": "Refresh cookie", "sublabel": "HttpOnly policy" },
+    { "id": "rotate", "lane": "token_flow", "col": 3, "type": "backend", "label": "Rotate", "sublabel": "revoke old" },
+    { "id": "revoke", "lane": "token_flow", "col": 4, "type": "security", "label": "Revoke", "sublabel": "logout/reset" },
+    { "id": "auth_me", "lane": "token_flow", "col": 5, "type": "frontend", "label": "/auth/me", "sublabel": "current principal" },
+
+    { "id": "workspace_list", "lane": "workspace_flow", "col": 0, "width": 126, "type": "frontend", "label": "Workspace list", "sublabel": "member only" },
+    { "id": "workspace_acl", "lane": "workspace_flow", "col": 1, "width": 126, "type": "security", "label": "Membership", "sublabel": "WorkspaceUser" },
+    { "id": "permission", "lane": "workspace_flow", "col": 2, "width": 126, "type": "security", "label": "Permission map", "sublabel": "owner/editor/viewer" },
+    { "id": "member_mutation", "lane": "workspace_flow", "col": 3, "width": 126, "type": "backend", "label": "Member mutation", "sublabel": "add/role/remove" },
+    { "id": "last_owner", "lane": "workspace_flow", "col": 4, "width": 126, "type": "security", "label": "Owner invariant", "sublabel": "keep one owner" },
+    { "id": "workspace_commit", "lane": "workspace_flow", "col": 5, "width": 126, "type": "database", "label": "Commit scope", "sublabel": "atomic mutation" },
+
+    { "id": "require_admin", "lane": "admin_flow", "col": 0, "width": 126, "type": "security", "label": "require_admin", "sublabel": "global role" },
+    { "id": "user_admin", "lane": "admin_flow", "col": 1, "width": 126, "type": "backend", "label": "User admin", "sublabel": "role/status/reset" },
+    { "id": "final_admin", "lane": "admin_flow", "col": 2, "width": 126, "type": "security", "label": "Admin invariant", "sublabel": "keep active admin" },
+    { "id": "avatar_admin", "lane": "admin_flow", "col": 3, "width": 126, "type": "backend", "label": "Avatar service", "sublabel": "MIME/magic/size" },
+    { "id": "workspace_admin", "lane": "admin_flow", "col": 4, "width": 126, "type": "backend", "label": "Workspace admin", "sublabel": "owner transfer" },
+    { "id": "admin_commit", "lane": "admin_flow", "col": 5, "width": 126, "type": "database", "label": "Admin commit", "sublabel": "revoke if needed" }
+  ],
+  "edges": [
+    { "from": "credentials", "to": "verify", "variant": "emphasis" },
+    { "from": "verify", "to": "token", "variant": "emphasis" },
+    { "from": "token", "to": "session", "variant": "emphasis" },
+    { "from": "session", "to": "membership", "variant": "emphasis" },
+    { "from": "membership", "to": "role", "variant": "emphasis" },
+    { "from": "role", "to": "resource", "variant": "emphasis" },
+    { "from": "session", "to": "admin", "variant": "dashed" },
+    { "from": "admin", "to": "audit", "variant": "dashed" },
+    { "from": "login_rate", "to": "otp_state", "variant": "dashed" },
+    { "from": "otp_state", "to": "password_hash", "variant": "dashed" },
+    { "from": "password_hash", "to": "account_state", "variant": "dashed" },
+    { "from": "account_state", "to": "auth_audit", "variant": "dashed" },
+    { "from": "google_start", "to": "oauth_state", "variant": "dashed" },
+    { "from": "oauth_state", "to": "google_code", "variant": "dashed" },
+    { "from": "google_code", "to": "state_consume", "variant": "dashed" },
+    { "from": "state_consume", "to": "google_profile", "variant": "dashed" },
+    { "from": "google_profile", "to": "auth_callback", "variant": "dashed" },
+    { "from": "access_token", "to": "refresh_hash", "variant": "dashed" },
+    { "from": "refresh_hash", "to": "refresh_cookie", "variant": "dashed" },
+    { "from": "refresh_cookie", "to": "rotate", "variant": "dashed" },
+    { "from": "rotate", "to": "revoke", "variant": "dashed" },
+    { "from": "revoke", "to": "auth_me", "variant": "dashed" },
+    { "from": "workspace_list", "to": "workspace_acl", "variant": "dashed" },
+    { "from": "workspace_acl", "to": "permission", "variant": "dashed" },
+    { "from": "permission", "to": "member_mutation", "variant": "dashed" },
+    { "from": "member_mutation", "to": "last_owner", "variant": "dashed" },
+    { "from": "last_owner", "to": "workspace_commit", "variant": "dashed" },
+    { "from": "require_admin", "to": "user_admin", "variant": "dashed" },
+    { "from": "user_admin", "to": "final_admin", "variant": "dashed" },
+    { "from": "final_admin", "to": "avatar_admin", "variant": "dashed" },
+    { "from": "avatar_admin", "to": "workspace_admin", "variant": "dashed" },
+    { "from": "workspace_admin", "to": "admin_commit", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Identity", "items": ["Email/password, OTP reset và Google auth", "Access/refresh token có vòng đời riêng", "Account disabled bị từ chối trước khi cấp quyền"] },
+    { "dot": "emerald", "title": "Tenant boundary", "items": ["Membership được kiểm tra trước resource", "Role quyết định write/admin operation", "Account UI chỉ sửa dữ liệu của người đăng nhập"] },
+    { "dot": "amber", "title": "Nguồn đối chiếu", "items": ["docs/uml/02_identity_workspace_admin_full_flow.puml", "server/app/api/v1/auth.py", "server/app/api/v1/workspaces.py"] },
+    { "dot": "rose", "title": "Known runtime gap", "items": ["Google OAuth state is process-local", "Restart or a different API replica can invalidate the callback", "Cross-flow ACL exceptions are documented by their owning flows"] }
+  ]
+}

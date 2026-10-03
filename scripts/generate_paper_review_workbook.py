@@ -1,12 +1,8 @@
-"""Generate the thesis paper-review workbook used by the two-person team.
-
-The workbook is deliberately generated from source data so links, reading status,
-and experiment selections can be reviewed in Git instead of living only in a
-binary spreadsheet.
-"""
+"""Generate the thesis paper-review workbook from reviewable source data."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
@@ -17,20 +13,20 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "docs" / "research" / "THEDOCAI_PAPER_REVIEW_MATRIX.xlsx"
+OUTPUT = ROOT / "docs" / "reports" / "THEDOCAI_PAPER_REVIEW_MATRIX.xlsx"
+AUTHORS_PATH = ROOT / "scripts" / "data" / "paper_authors.json"
 
 
-# id, category, title, authors, year, venue, paper, code, code_status,
-# datasets, contribution, metrics, limitation, relevance, priority,
-# detailed, comparison
+# The compact tuples retain a few legacy fields for source compatibility. Only
+# the columns required for paper review and experiment design are exported.
 PAPERS = [
     ("P01", "Retrieval/RAG", "Reading Wikipedia to Answer Open-Domain Questions", "Chen et al.", 2017, "ACL", "https://aclanthology.org/P17-1171/", "https://github.com/facebookresearch/DrQA", "Có", "SQuAD, CuratedTREC, WebQuestions, WikiMovies", "Retriever + neural reader cho open-domain QA", "Exact Match", "Pipeline extractive, chưa sinh đáp án dài hoặc citation đa phương thức", 4, "P0", "Không", "Có"),
-    ("P02", "Retrieval/RAG", "Latent Retrieval for Weakly Supervised Open Domain Question Answering", "Lee et al.", 2019, "ACL", "https://aclanthology.org/P19-1612/", "", "Chưa xác minh", "Natural Questions, WebQuestions, CuratedTREC", "Học retriever khi không có passage supervision trực tiếp", "Exact Match", "Retrieval latent khó tái lập và không hướng đến workflow Agent", 3, "P1", "Không", "Không"),
+    ("P02", "Multimodal RAG", "MuRAG: Multimodal Retrieval-Augmented Generator for Open Question Answering over Images and Text", "Chen et al.", 2022, "EMNLP", "https://aclanthology.org/2022.emnlp-main.375/", "", "Chưa xác minh", "WebQA, MultimodalQA", "Truy xuất từ external multimodal memory gồm ảnh và văn bản để hỗ trợ generation", "Exact Match, F1", "Chưa bao phủ learner state, audio/video và evidence locator của sản phẩm", 5, "P0", "Không", "Không"),
     ("P03", "Retrieval/RAG", "Dense Passage Retrieval for Open-Domain Question Answering", "Karpukhin et al.", 2020, "EMNLP", "https://aclanthology.org/2020.emnlp-main.550/", "https://github.com/facebookresearch/DPR", "Có", "Natural Questions, TriviaQA, WebQuestions, CuratedTREC, SQuAD", "Dual-encoder dense retrieval làm baseline vector search", "Recall@k, Exact Match", "Cần corpus/index lớn; không tự kiểm chứng answer", 5, "P0", "Có", "Không"),
     ("P04", "Retrieval/RAG", "REALM: Retrieval-Augmented Language Model Pre-Training", "Guu et al.", 2020, "ICML", "https://proceedings.mlr.press/v119/guu20a.html", "https://github.com/google-research/language/tree/master/language/realm", "Có", "Natural Questions, WebQuestions, CuratedTREC", "Kết hợp retrieval vào quá trình pre-training", "Exact Match", "Chi phí pre-training cao, khó phù hợp phạm vi nhóm", 3, "P2", "Không", "Không"),
     ("P05", "Retrieval/RAG", "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", "Lewis et al.", 2020, "NeurIPS", "https://papers.neurips.cc/paper/2020/hash/6b493230205f780e1bc26945df7481e5-Abstract.html", "https://github.com/huggingface/transformers", "Có", "Natural Questions, TriviaQA, WebQuestions, CuratedTREC, FEVER", "Nền tảng RAG kết hợp parametric và non-parametric memory", "Exact Match, accuracy, generation metrics", "Chất lượng phụ thuộc retriever; chưa có Critic/citation locator", 5, "P0", "Có", "Có"),
     ("P06", "Retrieval/RAG", "Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering", "Izacard and Grave", 2021, "EACL", "https://aclanthology.org/2021.eacl-main.74/", "https://github.com/facebookresearch/FiD", "Có", "Natural Questions, TriviaQA", "Fusion-in-Decoder tổng hợp nhiều passages", "Exact Match", "Context và compute tăng theo số passage", 4, "P1", "Không", "Không"),
-    ("P07", "Retrieval/RAG", "Improving Language Models by Retrieving from Trillions of Tokens", "Borgeaud et al.", 2022, "ICML", "https://proceedings.mlr.press/v162/borgeaud22a.html", "https://github.com/lucidrains/RETRO-pytorch", "Không chính thức", "Massive Multilingual, C4, news/books/code corpora", "Retrieval-enhanced LM ở quy mô rất lớn", "Perplexity, downstream accuracy", "Hạ tầng và dữ liệu vượt phạm vi luận văn", 2, "P2", "Không", "Không"),
+    ("P07", "Multimodal RAG", "Retrieving Multimodal Information for Augmented Generation: A Survey", "Zhao et al.", 2023, "Findings of EMNLP", "https://aclanthology.org/2023.findings-emnlp.314/", "", "Không áp dụng", "146 papers về image, code, table, graph, audio và video", "Hệ thống hóa cách retrieval đa modality hỗ trợ generation", "Survey taxonomy", "Là survey, không cung cấp một baseline thực nghiệm duy nhất", 5, "P0", "Không", "Không"),
     ("P08", "Retrieval/RAG", "Atlas: Few-shot Learning with Retrieval Augmented Language Models", "Izacard et al.", 2023, "JMLR", "https://www.jmlr.org/papers/v24/23-0037.html", "https://github.com/facebookresearch/atlas", "Có", "Natural Questions, TriviaQA, FEVER, KILT", "Few-shot RAG và retrieval-aware training", "Exact Match, accuracy", "Yêu cầu training/checkpoint lớn", 3, "P1", "Không", "Không"),
     ("P09", "Retrieval/RAG", "Precise Zero-Shot Dense Retrieval without Relevance Labels", "Gao et al.", 2023, "ACL", "https://aclanthology.org/2023.acl-long.99/", "https://github.com/texttron/hyde", "Có", "BEIR", "HyDE tạo hypothetical document để cải thiện zero-shot retrieval", "nDCG@10, Recall", "Hypothetical text có thể đưa bias/hallucination vào query", 4, "P1", "Không", "Không"),
     ("P10", "Retrieval/RAG", "Active Retrieval Augmented Generation", "Jiang et al.", 2023, "EMNLP", "https://aclanthology.org/2023.emnlp-main.495/", "https://github.com/jzbjyb/FLARE", "Có", "Long-form QA and knowledge-intensive generation", "Chủ động retrieve trong lúc generation khi model thiếu tự tin", "Accuracy, MAUVE, human evaluation", "Nhiều lần retrieval làm tăng latency", 4, "P1", "Không", "Không"),
@@ -70,7 +66,7 @@ PAPERS = [
     ("P44", "Multi-Agent", "CAMEL: Communicative Agents for Mind Exploration of Large Scale Language Model Society", "Li et al.", 2023, "NeurIPS", "https://arxiv.org/abs/2303.17760", "https://github.com/camel-ai/camel", "Có", "Role-playing task datasets", "Role-playing multi-agent communication", "Task completion and qualitative evaluation", "Role-play không tự bảo đảm factuality/citation", 4, "P1", "Không", "Không"),
     ("P45", "Multi-Agent", "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation", "Wu et al.", 2024, "COLM", "https://arxiv.org/abs/2308.08155", "https://github.com/microsoft/autogen", "Có", "Coding, math, tool-use case studies", "Framework cho conversational agents và human/tool integration", "Task success, cost and case-specific metrics", "Framework rộng; cần tự thiết kế scientific protocol", 5, "P1", "Không", "Không"),
     ("P46", "Multi-Agent", "AgentVerse: Facilitating Multi-Agent Collaboration and Exploring Emergent Behaviors", "Chen et al.", 2024, "ICLR", "https://openreview.net/forum?id=EHg5GDnyq1", "https://github.com/OpenBMB/AgentVerse", "Có", "Multi-agent task-solving benchmarks", "Recruitment, collaborative decision, action và evaluation phases", "Task success and benchmark-specific scores", "Nhiều role không đồng nghĩa hiệu quả; overhead cao", 4, "P1", "Không", "Không"),
-    ("P47", "Multi-Agent", "MetaGPT: Meta Programming for Multi-Agent Collaborative Framework", "Hong et al.", 2024, "ICLR", "https://arxiv.org/abs/2308.00352", "https://github.com/FoundationAgents/MetaGPT", "Có", "Software generation benchmarks", "Encode SOP vào multi-agent software workflow", "Executable rate, human evaluation, cost", "Miền software engineering, không trực tiếp RAG/learning", 3, "P2", "Không", "Không"),
+    ("P47", "Multimodal RAG", "Ask in Any Modality: A Comprehensive Survey on Multimodal Retrieval-Augmented Generation", "Abootorabi et al.", 2025, "Findings of ACL", "https://aclanthology.org/2025.findings-acl.861/", "https://github.com/llm-lab-org/Multimodal-RAG-Survey", "Có tài nguyên", "Text, image, audio and video studies", "Taxonomy về retrieval, fusion, generation, robustness và agent-based Multimodal RAG", "Survey taxonomy", "Là survey; các kết luận cần được kiểm chứng theo dataset và miền cụ thể", 5, "P0", "Không", "Không"),
     ("P48", "Agent Evaluation", "AgentBench: Evaluating LLMs as Agents", "Liu et al.", 2024, "ICLR", "https://openreview.net/forum?id=zAdUB0aCTQ", "https://github.com/THUDM/AgentBench", "Có", "8 interactive environments", "Benchmark agent reasoning, tool use và interaction", "Task success by environment", "Không chuyên retrieval/citation hoặc giáo dục", 5, "P0", "Có", "Không"),
     ("P49", "Agent Runtime", "An LLM Compiler for Parallel Function Calling", "Kim et al.", 2024, "ICML", "https://arxiv.org/abs/2312.04511", "https://github.com/SqueezeAILab/LLMCompiler", "Có", "Tool-use and multi-step benchmarks", "DAG planning và parallel tool execution", "Latency, cost, accuracy", "Planner errors có thể lan truyền; cần dependency contract", 5, "P1", "Không", "Không"),
     ("P50", "Learning Analytics", "Knowledge Tracing: Modeling the Acquisition of Procedural Knowledge", "Corbett and Anderson", 1994, "User Modeling and User-Adapted Interaction", "https://link.springer.com/article/10.1007/BF01099821", "", "Không", "Cognitive Tutor interaction logs", "Bayesian Knowledge Tracing nền tảng", "Prediction accuracy/model fit", "Giả định đơn giản, khó biểu diễn quan hệ concept phức tạp", 5, "P0", "Không", "Không"),
@@ -78,13 +74,97 @@ PAPERS = [
     ("P52", "Learning Analytics", "Dynamic Key-Value Memory Networks for Knowledge Tracing", "Zhang et al.", 2017, "WWW", "https://arxiv.org/abs/1611.08108", "https://github.com/jennyzhang0215/DKVMN", "Có", "ASSISTments, Statics2011, synthetic data", "Key-value memory tách concept và mastery state", "AUC", "Cần question-concept mapping tốt", 4, "P1", "Không", "Không"),
     ("P53", "Learning Analytics", "A Self-Attentive Model for Knowledge Tracing", "Pandey and Karypis", 2019, "EDM", "https://arxiv.org/abs/1907.06837", "", "Chưa xác minh", "ASSISTments, Statics2011, synthetic datasets", "SAKT dùng self-attention cho interaction history", "AUC", "Không trực tiếp sinh study decision có giải thích", 4, "P1", "Không", "Không"),
     ("P54", "Learning Analytics", "Context-Aware Attentive Knowledge Tracing", "Ghosh et al.", 2020, "KDD", "https://arxiv.org/abs/2007.12324", "https://github.com/arghosh/AKT", "Có", "ASSISTments, EdNet and KT benchmarks", "AKT dùng monotonic attention và contextual representations", "AUC, accuracy", "Knowledge tracing score chưa phải next-best-action ground truth", 5, "P0", "Có", "Không"),
-    ("P55", "Learning Analytics", "SAINT: Towards an Interpretable Knowledge Tracing Model Using Transformer", "Choi et al.", 2020, "LAK", "https://arxiv.org/abs/2002.07033", "", "Chưa xác minh", "EdNet", "Encoder-decoder Transformer cho exercise/response sequence", "AUC", "Cần sequence preprocessing và concept metadata", 5, "P1", "Không", "Không"),
+    ("P55", "Learning Analytics", "Towards an Appropriate Query, Key, and Value Computation for Knowledge Tracing", "Choi et al.", 2020, "LAK", "https://arxiv.org/abs/2002.07033", "", "Chưa xác minh", "EdNet", "Đề xuất SAINT, encoder-decoder Transformer cho exercise/response sequence", "AUC", "Cần sequence preprocessing và concept metadata", 5, "P1", "Không", "Không"),
     ("P56", "Learning Analytics", "SAINT+: Integrating Temporal Features for EdNet Correctness Prediction", "Shin et al.", 2021, "LAK", "https://arxiv.org/abs/2010.12042", "", "Chưa xác minh", "EdNet", "Bổ sung elapsed time và lag time vào SAINT", "AUC", "Tập trung correctness prediction, không evidence-grounded recommendation", 5, "P1", "Không", "Không"),
     ("P57", "Education Dataset", "EdNet: A Large-Scale Hierarchical Dataset in Education", "Choi et al.", 2019, "AIED Workshop/arXiv", "https://arxiv.org/abs/1912.03072", "https://github.com/riiid/ednet", "Có", "EdNet KT1-KT4", "131M+ interactions, 784K+ learners và nhiều loại hành vi", "Dataset statistics; downstream KT metrics", "Rất lớn; license phi thương mại; không có gold best action", 5, "P0", "Có", "Không"),
     ("P58", "Learning Analytics", "Deep-IRT: Make Deep Learning Based Knowledge Tracing Explainable Using Item Response Theory", "Yeung", 2019, "EDM", "https://arxiv.org/abs/1904.11738", "", "Chưa xác minh", "ASSISTments, Statics2011", "Kết hợp deep KT với ability/difficulty theo IRT", "AUC and interpretability analysis", "Giải thích giới hạn ở learner/item parameters", 4, "P1", "Không", "Không"),
-    ("P59", "Learning Analytics", "Graph-based Knowledge Tracing: Modeling Student Proficiency Using Graph Neural Network", "Nakagawa et al.", 2019, "IEEE/WIC/ACM WI", "https://arxiv.org/abs/1905.10991", "", "Chưa xác minh", "ASSISTments and KT datasets", "GNN mô hình hóa quan hệ giữa knowledge concepts", "AUC", "Phụ thuộc graph chất lượng; không xử lý học liệu đa phương thức", 4, "P1", "Không", "Không"),
+    ("P59", "Learning Analytics", "Graph-based Knowledge Tracing: Modeling Student Proficiency Using Graph Neural Network", "Nakagawa et al.", 2019, "IEEE/WIC/ACM WI", "https://doi.org/10.1145/3350546.3352513", "", "Chưa xác minh", "ASSISTments and KT datasets", "GNN mô hình hóa quan hệ giữa knowledge concepts", "AUC", "Phụ thuộc graph chất lượng; không xử lý học liệu đa phương thức", 4, "P1", "Không", "Không"),
     ("P60", "Learning Analytics", "simpleKT: A Simple But Tough-to-Beat Baseline for Knowledge Tracing", "Liu et al.", 2023, "ICLR", "https://openreview.net/forum?id=9_hQCSBarh", "https://github.com/pykt-team/pykt-toolkit", "Có", "Multiple public KT datasets", "Baseline Transformer gọn nhưng mạnh cho KT", "AUC, accuracy", "Không sinh quyết định học tập hoặc evidence", 5, "P0", "Không", "Không"),
 ]
+
+
+PUBLICATION_NAMES = {
+    "ACL": "Annual Meeting of the Association for Computational Linguistics",
+    "ACL-IJCNLP": "Joint Conference of ACL and IJCNLP",
+    "EACL": "Conference of the European Chapter of the ACL",
+    "EMNLP": "Conference on Empirical Methods in Natural Language Processing",
+    "Findings of ACL": "Findings of the Association for Computational Linguistics: ACL",
+    "Findings of EMNLP": "Findings of the Association for Computational Linguistics: EMNLP",
+    "NAACL": "Conference of the North American Chapter of the ACL",
+    "NeurIPS": "Conference on Neural Information Processing Systems",
+    "NeurIPS Datasets and Benchmarks": "NeurIPS Datasets and Benchmarks Track",
+    "ICML": "International Conference on Machine Learning",
+    "ICLR": "International Conference on Learning Representations",
+    "JMLR": "Journal of Machine Learning Research",
+    "EACL Demo": "Conference of the European Chapter of the ACL: System Demonstrations",
+    "KDD": "ACM SIGKDD Conference on Knowledge Discovery and Data Mining",
+    "ACM Multimedia": "ACM International Conference on Multimedia",
+    "WWW": "The Web Conference",
+    "ICCV": "IEEE/CVF International Conference on Computer Vision",
+    "ECCV": "European Conference on Computer Vision",
+    "WACV": "IEEE/CVF Winter Conference on Applications of Computer Vision",
+    "CVPR": "IEEE/CVF Conference on Computer Vision and Pattern Recognition",
+    "COLM": "Conference on Language Modeling",
+    "AAAI": "AAAI Conference on Artificial Intelligence",
+    "LAK": "ACM Conference on Learning Analytics and Knowledge",
+    "EDM": "International Conference on Educational Data Mining",
+    "IEEE/WIC/ACM WI": "IEEE/WIC/ACM International Conference on Web Intelligence",
+    "AIED Workshop/arXiv": "AIED Workshop / arXiv",
+    "ViGIL Workshop": "ViGIL Workshop",
+    "Preprint/Microsoft Research": "Microsoft Research preprint",
+    "arXiv/OpenReview": "arXiv / OpenReview preprint",
+    "User Modeling and User-Adapted Interaction": "User Modeling and User-Adapted Interaction",
+}
+
+
+def publication_name(venue: str) -> str:
+    return PUBLICATION_NAMES.get(venue, venue)
+
+
+def publisher_name(venue: str) -> str:
+    if venue in {"ACL", "ACL-IJCNLP", "EACL", "EMNLP", "Findings of ACL", "Findings of EMNLP", "NAACL", "EACL Demo"}:
+        return "Association for Computational Linguistics"
+    if venue in {"NeurIPS", "NeurIPS Datasets and Benchmarks"}:
+        return "Neural Information Processing Systems Foundation"
+    if venue == "ICML":
+        return "PMLR"
+    if venue == "JMLR":
+        return "JMLR.org"
+    if venue in {"KDD", "ACM Multimedia", "WWW", "LAK"}:
+        return "Association for Computing Machinery"
+    if venue in {"ICCV", "WACV", "CVPR", "IEEE/WIC/ACM WI"}:
+        return "IEEE/CVF"
+    if venue in {"ECCV", "User Modeling and User-Adapted Interaction"}:
+        return "Springer"
+    if venue == "AAAI":
+        return "AAAI Press"
+    if venue == "EDM":
+        return "International Educational Data Mining Society"
+    if venue in {"ICLR", "COLM", "arXiv/OpenReview"}:
+        return "OpenReview.net / arXiv"
+    if venue == "AIED Workshop/arXiv":
+        return "Springer / arXiv"
+    if venue == "Preprint/Microsoft Research":
+        return "Microsoft Research / arXiv"
+    if venue == "ViGIL Workshop":
+        return "ViGIL Workshop / arXiv"
+    return venue
+
+
+def complete_authors() -> dict[str, str]:
+    if not AUTHORS_PATH.exists():
+        raise FileNotFoundError(
+            f"Missing {AUTHORS_PATH}. Run python scripts/fetch_paper_authors.py first."
+        )
+    payload = json.loads(AUTHORS_PATH.read_text(encoding="utf-8"))
+    authors = {
+        paper_id: "; ".join(item.get("authors") or [])
+        for paper_id, item in payload.items()
+    }
+    missing = [paper[0] for paper in PAPERS if not authors.get(paper[0])]
+    if missing:
+        raise ValueError(f"Missing complete author lists: {', '.join(missing)}")
+    return authors
 
 
 DETAILS = {
@@ -116,28 +196,20 @@ MODEL_COMPARISON = [
 
 
 DATASETS = [
-    ("D1", "MultiModalQA", "Multimodal QA", "Text, table, image", "29,918 questions", "Official split", "Gold answer + supporting modality/evidence", "EM, F1, retrieval metrics", "https://arxiv.org/abs/2104.06039", "Cần kiểm tra repo/license trước tải", "Cốt lõi T1", "Chưa tải"),
-    ("D2", "EdNet", "Knowledge tracing/learner state", "Temporal learner events", "131,441,538 interactions; 784,309 learners", "Temporal user split/subset có seed", "Correctness and timestamped activities", "AUC, accuracy, log loss", "https://arxiv.org/abs/1912.03072", "CC BY-NC 4.0 theo paper; xác minh lại", "Cốt lõi T3; không phải gold recommendation", "Chưa tải"),
-    ("D3", "TheDocAI Learning Evidence Benchmark", "Vietnamese multimodal evidence QA + multi-step tasks", "PDF/Office/table/image/audio-video transcript", "Pilot 100-150 questions", "Split theo document/topic; test khóa checksum", "Gold answer + page/bbox/sheet-cell/timestamp + answerability", "Faithfulness, Citation F1, Task Completion", "Nội bộ", "Chỉ phát hành dữ liệu có quyền chia sẻ", "Cốt lõi end-to-end", "Chưa annotation"),
-    ("D4", "RAGTruth", "Hallucination detection", "Text context + generated responses", "Gần 18,000 responses", "Official split", "Case-level và word-level hallucination", "Precision, Recall, F1", "https://aclanthology.org/2024.acl-long.585/", "Kiểm tra license repository", "Bổ trợ Critic", "Chưa tải"),
-    ("D5", "MMLongBench-Doc", "Long-document multimodal QA", "Long PDF pages, layout, figures, tables", "Theo official release", "Official split", "Answer/evidence type", "Accuracy and evidence breakdown", "https://arxiv.org/abs/2407.01523", "Kiểm tra license/repo", "Bổ trợ stress test", "Chưa tải"),
-    ("D6", "LongVideoBench", "Long-video QA", "Video, subtitles, frames", "Theo official release", "Official split/subset", "Multiple-choice answers and temporal context", "Accuracy", "https://arxiv.org/abs/2407.15754", "Kiểm tra license/data access", "Bổ trợ video evidence", "Chưa tải"),
+    ("D1", "MultiModalQA", "Hỏi đáp đa phương thức", "Văn bản, bảng, ảnh", "29.918 câu hỏi", "Official train/dev/test", "Đáp án, supporting context và modality", "Exact Match, F1, Recall@k", "https://github.com/allenai/multimodalqa", "Kiểm tra điều khoản phát hành trong repository", "Benchmark chính cho truy xuất và trả lời đa phương thức"),
+    ("D2", "RAGTruth", "Phát hiện ảo giác trong RAG", "Context văn bản và câu trả lời sinh", "17.790 câu trả lời; 14.289 hallucination spans", "Official train/test; tách development từ train bằng seed cố định", "Nhãn ảo giác mức câu và word span", "Precision, Recall, F1", "https://github.com/ParticleMedia/RAGTruth", "MIT cho code; xác minh điều khoản dữ liệu trước công bố", "Benchmark chính cho Critic và hallucination detection"),
 ]
 
 
 EXPERIMENTS = [
-    ("E01", "B0", "Direct LLM", "Không retrieval", "Không", "D1,D3", "RQ1", "Answer metrics, hallucination, latency", "Chưa chạy"),
-    ("E02", "B1", "BM25 + LLM", "Sparse top-k", "Không", "D1,D3", "RQ1", "Recall@k, answer/citation metrics", "Chưa chạy"),
-    ("E03", "B2", "Vector RAG", "Dense top-k", "Không", "D1,D3", "RQ1", "Recall@k, answer/citation metrics", "Chưa chạy"),
-    ("E04", "B3", "Current Hybrid RAG", "BM25 + vector + configured graph/rerank", "Current quality pipeline", "D1,D3", "RQ1", "Faithfulness, Citation F1, latency/cost", "Chưa chạy scientific baseline"),
-    ("E05", "B4", "Corrective/Self-reflective RAG", "Retrieve + correction", "Self/corrective", "D1,D3,D4", "RQ1,RQ2", "Hallucination, false refusal, citation", "Chưa chạy"),
-    ("E06", "B5", "MAIN-RAG/multi-agent filtering reproduction", "Retrieve + agent filtering", "Pre-generation filtering", "D1,D3", "RQ1,RQ2", "Answer/citation metrics, consistency, latency/cost", "Chưa xác minh khả năng tái lập"),
-    ("E07", "P0", "Coordinator + Evidence, no Critic", "Agent-selected retrieval", "Không Critic", "D1,D3", "RQ1,RQ2", "Task completion, tool accuracy, citation", "Chưa triển khai"),
-    ("E08", "P1", "Full Evidence-Critic Multi-Agent", "Evidence Agent", "Critic + bounded re-plan", "D1,D3,D4", "RQ1,RQ2", "All QA/agent/efficiency metrics", "Chưa triển khai"),
-    ("E09", "D0", "Rule-only learning decision", "Learner statistics", "Rule validation", "D2,D3 decision cases", "RQ3", "AUC/NDCG/expert agreement", "Chưa chạy"),
-    ("E10", "D1", "LLM-only decision", "History summary", "Không evidence Critic", "D2,D3 decision cases", "RQ3", "NDCG/expert agreement/calibration", "Chưa chạy"),
-    ("E11", "D2", "Hybrid RAG + learner context", "Hybrid evidence + learner context", "Không Critic", "D2,D3 decision cases", "RQ3", "NDCG/expert agreement/calibration", "Chưa chạy"),
-    ("E12", "P2", "LearningDecisionAgent", "Learner state + verified evidence", "Decision Critic", "D2,D3 decision cases", "RQ3", "NDCG/expert agreement/calibration/cost", "Chưa triển khai"),
+    ("E01", "B0", "Direct LLM", "Không retrieval", "Không", "D1", "RQ1", "Answer EM/F1, latency"),
+    ("E02", "B1", "BM25 + LLM", "Sparse top-k", "Không", "D1", "RQ1", "Recall@k, Answer F1, latency"),
+    ("E03", "B2", "Vector RAG", "Dense top-k", "Không", "D1", "RQ1", "Recall@k, Answer F1, latency"),
+    ("E04", "B3", "Current Hybrid RAG", "BM25 + vector + graph/rerank trên text đại diện", "Quality pipeline hiện tại", "D1", "RQ1", "Answer F1, Citation F1, latency/cost"),
+    ("E05", "B4", "Corrective/Self-reflective RAG", "Retrieve + correction", "Self/corrective", "D1,D2", "RQ1,RQ2", "Hallucination F1, false refusal, latency"),
+    ("E06", "B5", "MAIN-RAG reproduction", "Retrieve + agent filtering", "Pre-generation filtering", "D1", "RQ1,RQ2", "Answer/citation metrics, consistency, latency/cost"),
+    ("E07", "P0", "Coordinator + Evidence", "Agent-selected retrieval", "Citation contract", "D1", "RQ1,RQ2", "Task completion, retrieval/citation metrics"),
+    ("E08", "P1", "Evidence-Critic Multi-Agent", "Evidence Agent", "Critic + bounded re-plan", "D1,D2", "RQ1,RQ2", "Answer/citation/hallucination metrics, latency/cost"),
 ]
 
 
@@ -227,89 +299,65 @@ def build_overview(wb: Workbook) -> None:
     ws["A2"].font = Font(italic=True, color=COLORS["navy"])
 
     ws.append([])
-    ws.append(["Liên kết bắt buộc", "Giá trị nhóm điền", "Quyền chia sẻ", "Trạng thái", "Ghi chú", "Owner"])
+    ws.append(["Liên kết bắt buộc", "Giá trị nhóm điền", "Quyền chia sẻ", "Ghi chú"])
     links = [
-        ("Link báo cáo", "", "Private; edit cho email TDTU của GV", "Chưa điền", "Theo template Khoa", "Cả nhóm"),
-        ("Link Overleaf", "", "Private; edit cho tài khoản Overleaf GV", "Chưa điền", "Manuscript tiếng Anh", "Người 2"),
-        ("Link GitHub", "", "Private; edit cho GitHub GV", "Chưa điền", "README + reproducible experiments", "Người 1"),
-        ("Link Google Sheets", "", "Private; edit cho email TDTU của GV", "Chưa điền", "Có thể upload workbook này lên Drive", "Cả nhóm"),
-        ("Link report tuần", "", "Private; edit cho email TDTU của GV", "Chưa điền", "Cập nhật hàng tuần", "Cả nhóm"),
+        ("Link báo cáo", "", "Private; edit cho email TDTU của GV", "Theo template Khoa"),
+        ("Link Overleaf", "", "Private; edit cho tài khoản Overleaf GV", "Manuscript tiếng Anh"),
+        ("Link GitHub", "", "Private; edit cho GitHub GV", "README + reproducible experiments"),
+        ("Link Google Sheets", "", "Private; edit cho email TDTU của GV", "Upload workbook này lên Drive"),
+        ("Link report tuần", "", "Private; edit cho email TDTU của GV", "Cập nhật hàng tuần"),
     ]
     for item in links:
         ws.append(item)
-    style_header(ws, 4, 1, 6)
-    apply_body_style(ws, 5, 9, 1, 6)
+    style_header(ws, 4, 1, 4)
+    apply_body_style(ws, 5, 9, 1, 4)
     for row in range(5, 10):
         ws.cell(row, 2).fill = PatternFill("solid", fgColor=COLORS["yellow"])
-        ws.cell(row, 4).font = Font(color=COLORS["red"], bold=True)
 
     ws.append([])
     ws.append(["KPI theo yêu cầu giảng viên", "Kết quả hiện tại", "Mục tiêu", "Đạt?", "Cách tính", "Lưu ý"])
     kpi_rows = [
-        ("Paper đọc rộng", "=COUNTA('01_60_Papers'!A2:A200)", 60, "=IF(B12>=C12,\"Đạt\",\"Thiếu\")", "Đếm metadata paper", "Không đồng nghĩa đã đọc xong"),
-        ("Paper chọn đọc chi tiết", "=COUNTIF('01_60_Papers'!Q2:Q200,\"Có\")", 15, "=IF(B13=C13,\"Đạt\",\"Kiểm tra\")", "Cột Chọn 15", "Phải hoàn thiện sheet 02"),
-        ("Mô hình đối sánh", "=COUNTIF('01_60_Papers'!R2:R200,\"Có\")", 5, "=IF(B14=C14,\"Đạt\",\"Kiểm tra\")", "Cột Chọn 5", "1 trước 2020, 3 trong 2020-2024, 1 trong 2024-2025"),
-        ("Dataset thực nghiệm", "=COUNTA('04_Datasets'!A2:A100)", 2, "=IF(B15>=C15,\"Đạt\",\"Thiếu\")", "Đếm datasets", "Phải kiểm tra license và split"),
-        ("Paper đã đọc chi tiết", "=COUNTIF('01_60_Papers'!P2:P200,\"Đã đọc chi tiết\")+COUNTIF('01_60_Papers'!P2:P200,\"Đã tái lập\")", 15, "=IF(B16>=C16,\"Đạt\",\"Đang làm\")", "Dựa trạng thái đọc", "Ban đầu chưa đạt là đúng"),
+        ("Paper đọc rộng", "=COUNTA('01_60_Papers'!A2:A200)", 60, "=IF(B12>=C12,\"Đạt\",\"Thiếu\")", "Đếm metadata paper", "Tối thiểu 60"),
+        ("Paper chọn đọc chi tiết", "=COUNTIF('01_60_Papers'!N2:N200,\"Có\")", 15, "=IF(B13=C13,\"Đạt\",\"Kiểm tra\")", "Cột Chọn 15", "Có phân tích tại sheet 02"),
+        ("Mô hình đối sánh", "=COUNTIF('01_60_Papers'!O2:O200,\"Có\")", 5, "=IF(B14=C14,\"Đạt\",\"Kiểm tra\")", "Cột Chọn 5", "1 trước 2020, 3 trong 2020-2024, 1 trong 2024-2025"),
+        ("Dataset thực nghiệm", "=COUNTA('04_Datasets'!A2:A100)", 2, "=IF(B15=C15,\"Đạt\",\"Kiểm tra\")", "Đếm datasets", "MultiModalQA và RAGTruth"),
     ]
     for item in kpi_rows:
         ws.append(item)
     style_header(ws, 11, 1, 6)
-    apply_body_style(ws, 12, 16, 1, 6)
-    ws.conditional_formatting.add("D12:D16", FormulaRule(formula=["D12=\"Đạt\""], fill=PatternFill("solid", fgColor=COLORS["light_green"])))
-    ws.conditional_formatting.add("D12:D16", FormulaRule(formula=["D12<>\"Đạt\""], fill=PatternFill("solid", fgColor=COLORS["yellow"])))
-
-    ws.append([])
-    ws.append(["Quy ước trạng thái", "Ý nghĩa", "Không được hiểu là", "", "", ""])
-    conventions = [
-        ("Chưa đọc", "Mới thu thập metadata", "Nhóm đã hiểu paper"),
-        ("Đọc lướt", "Đã đọc abstract/introduction/conclusion", "Đã kiểm tra architecture và experiment"),
-        ("Đang đọc chi tiết", "Đang điền sheet 02", "Đã tái lập kết quả"),
-        ("Đã đọc chi tiết", "Đã kiểm tra method/dataset/baseline/result/limitation", "Đã chạy code"),
-        ("Đã tái lập", "Đã chạy code/config và lưu report", "Kết quả giống tuyệt đối mọi môi trường"),
-    ]
-    for status, meaning, not_meaning in conventions:
-        ws.append([status, meaning, not_meaning, "", "", ""])
-    style_header(ws, 18, 1, 6)
-    apply_body_style(ws, 19, 23, 1, 3)
-    style_sheet(ws, {"A": 30, "B": 38, "C": 36, "D": 18, "E": 42, "F": 16}, "A4")
+    apply_body_style(ws, 12, 15, 1, 6)
+    ws.conditional_formatting.add("D12:D15", FormulaRule(formula=["D12=\"Đạt\""], fill=PatternFill("solid", fgColor=COLORS["light_green"])))
+    ws.conditional_formatting.add("D12:D15", FormulaRule(formula=["D12<>\"Đạt\""], fill=PatternFill("solid", fgColor=COLORS["yellow"])))
+    style_sheet(ws, {"A": 30, "B": 38, "C": 40, "D": 44, "E": 24, "F": 42}, "A4")
 
 
 def build_papers(wb: Workbook) -> None:
     ws = wb.create_sheet("01_60_Papers")
+    author_lists = complete_authors()
     headers = [
-        "ID", "Nhóm", "Tên bài báo", "Tác giả", "Năm", "Tạp chí/Hội nghị", "Link paper",
-        "Link source code", "Trạng thái code", "Dataset", "Đóng góp chính", "Metrics",
-        "Hạn chế liên quan đề tài", "Liên quan (1-5)", "Ưu tiên", "Trạng thái đọc",
-        "Chọn 15", "Chọn 5", "Ghi chú của nhóm",
+        "ID", "Nhóm", "Tên bài báo", "Danh sách tác giả", "Năm", "Tên tạp chí/Hội nghị",
+        "Nhà xuất bản", "Link paper", "Link source code", "Dataset", "Đóng góp chính",
+        "Metrics", "Hạn chế liên quan đề tài", "Chọn 15 đọc chi tiết", "Chọn 5 đối sánh",
     ]
     ws.append(headers)
     for paper in PAPERS:
         (
-            pid, category, title, authors, year, venue, paper_url, code_url, code_status,
+            pid, category, title, _authors, year, venue, paper_url, code_url, _code_status,
             datasets, contribution, metrics, limitation, relevance, priority, detailed, comparison,
         ) = paper
-        status = "Đọc lướt" if detailed == "Có" else "Chưa đọc"
         ws.append([
-            pid, category, title, authors, year, venue, paper_url, code_url, code_status,
-            datasets, contribution, metrics, limitation, relevance, priority, status,
-            detailed, comparison, "Cần nhóm xác minh metadata/kết quả trước khi trích dẫn chính thức.",
+            pid, category, title, author_lists[pid], year, publication_name(venue), publisher_name(venue),
+            paper_url, code_url, datasets, contribution, metrics, limitation, detailed, comparison,
         ])
     style_header(ws, 1, 1, len(headers))
     apply_body_style(ws, 2, len(PAPERS) + 1, 1, len(headers))
-    add_hyperlinks(ws, [7, 8], 2, len(PAPERS) + 1)
-    add_table(ws, "PapersTable", f"A1:S{len(PAPERS) + 1}")
-    add_list_validation(ws, "Có,Không,Không chính thức,Có dataset,Chưa xác minh", "I2:I200")
-    add_list_validation(ws, "P0,P1,P2", "O2:O200")
-    add_list_validation(ws, "Chưa đọc,Đọc lướt,Đang đọc chi tiết,Đã đọc chi tiết,Đã tái lập", "P2:P200")
-    add_list_validation(ws, "Có,Không", "Q2:R200")
-    ws.conditional_formatting.add("N2:N200", CellIsRule(operator="greaterThanOrEqual", formula=["5"], fill=PatternFill("solid", fgColor=COLORS["light_green"])))
-    ws.conditional_formatting.add("O2:O200", FormulaRule(formula=["O2=\"P0\""], fill=PatternFill("solid", fgColor=COLORS["yellow"])))
-    ws.conditional_formatting.add("Q2:R200", FormulaRule(formula=["Q2=\"Có\""], fill=PatternFill("solid", fgColor=COLORS["light_blue"])))
+    add_hyperlinks(ws, [8, 9], 2, len(PAPERS) + 1)
+    add_table(ws, "PapersTable", f"A1:O{len(PAPERS) + 1}")
+    add_list_validation(ws, "Có,Không", "N2:O200")
+    ws.conditional_formatting.add("N2:O200", FormulaRule(formula=["N2=\"Có\""], fill=PatternFill("solid", fgColor=COLORS["light_blue"])))
     style_sheet(ws, {
-        "A": 8, "B": 20, "C": 52, "D": 23, "E": 9, "F": 22, "G": 38, "H": 38,
-        "I": 18, "J": 35, "K": 45, "L": 28, "M": 45, "N": 15, "O": 11, "P": 20,
-        "Q": 11, "R": 11, "S": 42,
+        "A": 8, "B": 20, "C": 52, "D": 28, "E": 9, "F": 42, "G": 32, "H": 38,
+        "I": 38, "J": 35, "K": 45, "L": 28, "M": 45, "N": 20, "O": 18,
     })
 
 
@@ -319,7 +367,7 @@ def build_details(wb: Workbook) -> None:
         "ID", "Tên bài báo", "Research question", "Phương pháp/kiến trúc", "Input -> Output",
         "Dataset", "Baseline trong paper", "Metrics", "Kết quả chính đã sàng lọc",
         "Hạn chế", "Kế thừa vào TheDocAI", "Việc cần tái lập/kiểm tra", "Link paper",
-        "Link code", "Trạng thái xác minh",
+        "Link code",
     ]
     ws.append(headers)
     paper_by_id = {paper[0]: paper for paper in PAPERS}
@@ -327,16 +375,14 @@ def build_details(wb: Workbook) -> None:
         paper = paper_by_id[pid]
         ws.append([
             pid, paper[2], *detail, paper[6], paper[7],
-            "Bản phân tích ban đầu - cần thành viên đọc toàn văn và xác minh bảng kết quả",
         ])
     style_header(ws, 1, 1, len(headers))
     apply_body_style(ws, 2, len(DETAILS) + 1, 1, len(headers))
     add_hyperlinks(ws, [13, 14], 2, len(DETAILS) + 1)
-    add_table(ws, "DetailedPapersTable", f"A1:O{len(DETAILS) + 1}")
-    add_list_validation(ws, "Chưa xác minh,Đang đọc toàn văn,Đã xác minh paper,Đã chạy code", "O2:O100")
+    add_table(ws, "DetailedPapersTable", f"A1:N{len(DETAILS) + 1}")
     style_sheet(ws, {
         "A": 8, "B": 48, "C": 42, "D": 50, "E": 38, "F": 34, "G": 35, "H": 26,
-        "I": 48, "J": 42, "K": 46, "L": 48, "M": 38, "N": 38, "O": 28,
+        "I": 48, "J": 42, "K": 46, "L": 48, "M": 38, "N": 38,
     })
 
 
@@ -345,22 +391,20 @@ def build_model_comparison(wb: Workbook) -> None:
     headers = [
         "Mã", "Paper ID", "Mô hình/phương pháp", "Mốc năm", "Kiến trúc", "Có correction",
         "Có Critic", "Multi-Agent", "Source code", "Vai trò thực nghiệm", "Điểm mạnh",
-        "Hạn chế", "Điều kiện triển khai công bằng", "Trạng thái reproduction",
+        "Hạn chế", "Điều kiện triển khai công bằng",
     ]
     ws.append(headers)
     for model in MODEL_COMPARISON:
         ws.append([
             *model,
             "Cùng corpus/split/generator/token budget; ghi rõ adaptation nếu không dùng checkpoint gốc.",
-            "Chưa chạy",
         ])
     style_header(ws, 1, 1, len(headers))
     apply_body_style(ws, 2, len(MODEL_COMPARISON) + 1, 1, len(headers))
-    add_table(ws, "ModelComparisonTable", f"A1:N{len(MODEL_COMPARISON) + 1}")
-    add_list_validation(ws, "Chưa chạy,Đang cài đặt,Đã chạy pilot,Đã chạy chính thức,Không tái lập được", "N2:N50")
+    add_table(ws, "ModelComparisonTable", f"A1:M{len(MODEL_COMPARISON) + 1}")
     style_sheet(ws, {
         "A": 8, "B": 10, "C": 28, "D": 18, "E": 42, "F": 16, "G": 13,
-        "H": 14, "I": 16, "J": 28, "K": 38, "L": 42, "M": 50, "N": 24,
+        "H": 14, "I": 16, "J": 28, "K": 38, "L": 42, "M": 50,
     })
 
 
@@ -368,20 +412,18 @@ def build_datasets(wb: Workbook) -> None:
     ws = wb.create_sheet("04_Datasets")
     headers = [
         "ID", "Dataset", "Bài toán", "Modalities", "Quy mô", "Split dự kiến", "Nhãn/ground truth",
-        "Metrics", "Link", "License/quyền sử dụng", "Vai trò", "Trạng thái", "Owner", "Checksum/version",
+        "Metrics", "Link", "License/quyền sử dụng", "Vai trò trong thực nghiệm",
     ]
     ws.append(headers)
     for dataset in DATASETS:
-        ws.append([*dataset, "Chưa phân công", "Chưa khóa"])
+        ws.append(dataset)
     style_header(ws, 1, 1, len(headers))
     apply_body_style(ws, 2, len(DATASETS) + 1, 1, len(headers))
     add_hyperlinks(ws, [9], 2, len(DATASETS) + 1)
-    add_table(ws, "DatasetsTable", f"A1:N{len(DATASETS) + 1}")
-    add_list_validation(ws, "Chưa tải,Đang kiểm tra license,Đã tải,Đã chuẩn hóa,Đã khóa split,Chưa annotation,Đang annotation,Đã annotation", "L2:L100")
-    add_list_validation(ws, "Người 1,Người 2,Cả nhóm,Chưa phân công", "M2:M100")
+    add_table(ws, "DatasetsTable", f"A1:K{len(DATASETS) + 1}")
     style_sheet(ws, {
         "A": 8, "B": 30, "C": 34, "D": 30, "E": 30, "F": 36, "G": 45,
-        "H": 30, "I": 40, "J": 38, "K": 32, "L": 22, "M": 18, "N": 24,
+        "H": 30, "I": 40, "J": 38, "K": 42,
     })
 
 
@@ -389,40 +431,17 @@ def build_experiments(wb: Workbook) -> None:
     ws = wb.create_sheet("05_Ma_tran_thuc_nghiem")
     headers = [
         "ID", "Cấu hình", "Tên", "Retrieval/context", "Verification", "Dataset", "RQ",
-        "Metrics chính", "Trạng thái", "Generator model", "Embedding/reranker", "Seed",
-        "Config path", "Raw output path", "Kết quả", "Ghi chú lỗi",
+        "Metrics chính", "Generator model", "Embedding/reranker", "Seed", "Cấu hình cố định",
     ]
     ws.append(headers)
     for experiment in EXPERIMENTS:
-        ws.append([*experiment, "Chưa khóa", "Chưa khóa", "Chưa khóa", "", "", "", ""])
+        ws.append([*experiment, "", "", 20260927, "Cùng split, prompt budget và top-k"])
     style_header(ws, 1, 1, len(headers))
     apply_body_style(ws, 2, len(EXPERIMENTS) + 1, 1, len(headers))
-    add_table(ws, "ExperimentsTable", f"A1:P{len(EXPERIMENTS) + 1}")
-    add_list_validation(ws, "Chưa chạy,Chưa chạy scientific baseline,Chưa xác minh khả năng tái lập,Chưa triển khai,Đang chạy,Hoàn thành,Lỗi", "I2:I100")
+    add_table(ws, "ExperimentsTable", f"A1:L{len(EXPERIMENTS) + 1}")
     style_sheet(ws, {
         "A": 8, "B": 12, "C": 38, "D": 38, "E": 34, "F": 24, "G": 18, "H": 42,
-        "I": 30, "J": 26, "K": 30, "L": 14, "M": 35, "N": 35, "O": 30, "P": 42,
-    })
-
-
-def build_progress(wb: Workbook) -> None:
-    ws = wb.create_sheet("06_Tien_do_doc_paper")
-    headers = [
-        "Tuần", "Thành viên", "Paper ID", "Mục tiêu đọc", "Ngày bắt đầu", "Ngày hoàn thành",
-        "Trạng thái", "Link ghi chú", "Kết quả/điểm rút ra", "Vấn đề cần trao đổi", "GV góp ý",
-    ]
-    ws.append(headers)
-    for week in range(4, 17):
-        ws.append([week, "Người 1", "", "", "", "", "Chưa bắt đầu", "", "", "", ""])
-        ws.append([week, "Người 2", "", "", "", "", "Chưa bắt đầu", "", "", "", ""])
-    style_header(ws, 1, 1, len(headers))
-    apply_body_style(ws, 2, 27, 1, len(headers))
-    add_table(ws, "ReadingProgressTable", "A1:K27")
-    add_list_validation(ws, "Người 1,Người 2,Cả nhóm", "B2:B200")
-    add_list_validation(ws, "Chưa bắt đầu,Đang đọc,Đã đọc lướt,Đã đọc chi tiết,Đã tái lập,Bị chặn", "G2:G200")
-    style_sheet(ws, {
-        "A": 10, "B": 15, "C": 12, "D": 38, "E": 16, "F": 18, "G": 20, "H": 36,
-        "I": 48, "J": 42, "K": 42,
+        "I": 28, "J": 30, "K": 14, "L": 42,
     })
 
 
@@ -434,7 +453,6 @@ def build_workbook() -> Workbook:
     build_model_comparison(wb)
     build_datasets(wb)
     build_experiments(wb)
-    build_progress(wb)
     wb.calculation.fullCalcOnLoad = True
     wb.calculation.forceFullCalc = True
     return wb
@@ -449,13 +467,24 @@ def validate_workbook(path: Path) -> None:
         "03_5_Mo_hinh_doi_sanh",
         "04_Datasets",
         "05_Ma_tran_thuc_nghiem",
-        "06_Tien_do_doc_paper",
     ]
     assert workbook.sheetnames == expected_sheets
     assert workbook["01_60_Papers"].max_row - 1 == 60
     assert workbook["02_15_Doc_chi_tiet"].max_row - 1 == 15
     assert workbook["03_5_Mo_hinh_doi_sanh"].max_row - 1 == 5
-    assert workbook["04_Datasets"].max_row - 1 >= 2
+    assert workbook["04_Datasets"].max_row - 1 == 2
+    paper_sheet = workbook["01_60_Papers"]
+    headers = [cell.value for cell in paper_sheet[1]]
+    assert "Trạng thái" not in headers
+    assert "Owner" not in headers
+    assert "Danh sách tác giả" in headers
+    author_column = headers.index("Danh sách tác giả") + 1
+    author_values = [
+        str(paper_sheet.cell(row=row, column=author_column).value or "")
+        for row in range(2, paper_sheet.max_row + 1)
+    ]
+    assert all(authors.strip() for authors in author_values)
+    assert all("et al." not in authors.casefold() for authors in author_values)
 
 
 def main() -> None:

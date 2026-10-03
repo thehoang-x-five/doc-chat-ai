@@ -11,7 +11,7 @@ Latency: typically ~5-10ms after the sentence-transformers model is warm.
 """
 import logging
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import List, Optional, Dict
 
 logger = logging.getLogger(__name__)

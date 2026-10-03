@@ -315,7 +315,7 @@ class GeminiProvider(BaseAIProvider):
             
             content = parts[0]["text"]
             
-            logger.debug(f"Gemini vision completion successful")
+            logger.debug("Gemini vision completion successful")
             return content
             
         except (QuotaExceededException, RateLimitException):

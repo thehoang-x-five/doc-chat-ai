@@ -56,7 +56,7 @@ async def test_intent_document_query():
 @pytest.mark.asyncio
 async def test_intent_image_generation():
     """Image generation request should be IMAGE_GENERATION."""
-    from app.services.conversation.intent_detector import IntentDetector, QueryIntent
+    from app.services.conversation.intent_detector import IntentDetector
 
     detector = IntentDetector(language="vi")
     result = await detector.detect_with_caching("Vẽ cho tôi một bức tranh phong cảnh")
@@ -89,12 +89,12 @@ async def test_intent_caching():
     # First call
     t1 = time.time()
     result1 = await detector.detect_with_caching(query)
-    d1 = time.time() - t1
+    time.time() - t1
 
     # Second call (should be cached)
     t2 = time.time()
     result2 = await detector.detect_with_caching(query)
-    d2 = time.time() - t2
+    time.time() - t2
 
     assert result1.intent == result2.intent, "Cached result should match"
     # Cached call should be faster (or at least not much slower)

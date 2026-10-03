@@ -1,0 +1,208 @@
+@startuml memory_full_flow
+!theme plain
+title Memory, Study Notebook and Personal Knowledge Graph - Full Runtime Flow
+scale max 3800*3800
+skinparam backgroundColor #FFFFFF
+skinparam linetype ortho
+skinparam activityBackgroundColor #F8FAFC
+skinparam activityBorderColor #334155
+skinparam noteBackgroundColor #FFF8D8
+skinparam noteBorderColor #B78B24
+
+start
+
+partition "A. Scope and UI bootstrap" #E3F2FD {
+  :MemoryManagement.tsx resolves current workspace and authenticated user;
+  :All /memori routes run require_memori_access;
+  :Verify WorkspaceUser membership and entity/fact ownership;
+  :Restore active filter memory or study from sessionStorage;
+  fork
+    :GET /memori/facts/:entity_id\nwith memory_type filter;
+  fork again
+    :GET /memori/knowledge-graph/:entity_id\nwith same memory_type;
+  fork again
+    :GET /memori/stats/:entity_id;
+  fork again
+    :GET /memori/pending-facts/:entity_id\nevery 10 seconds while page is active;
+  end fork
+  :Render fact list, KPI popover, activity chart,
+  graph filters and pending-review badge;
+  note right
+    Switching Memory / Study Notebook changes the
+    list, create form and graph together, preventing
+    a note from being written into the wrong type.
+  end note
+}
+
+partition "B. Chat-time four-layer context recall" #E0F7FA {
+  :ChatPipeline requests one MemoryCache context bundle;
+  if (Atomic bundle cache hit?) then (yes)
+    :Restore the cached three-field bundle:
+    short-term memory, approved facts and graph context;
+  else (no)
+    :ParallelMemoryExecutor starts isolated DB sessions;
+    fork
+      :MemoryManager loads recent conversational memory;
+    fork again
+      :MemoriRecall embeds query and searches approved facts;
+      :Apply semantic + lexical score, importance,
+      pin and recency boosts;
+      :Filter by entity, workspace and requested memory_type;
+      :Batch UPDATE last_accessed_at for facts actually recalled;
+    fork again
+      :GraphSearchService selects vector, triplet,
+      graph traversal or combined strategy;
+      :For combined strategy, execute vector then triplet
+      sequentially on the branch-owned AsyncSession;
+      :Return only graph rows supported by fact evidence;
+    end fork
+    :Cancel and drain all branches on timeout/client cancellation;
+    :Cache the complete three-field bundle,
+    including intentionally empty fields;
+  endif
+  :ContextBudgetManager trims recent memory and history;
+  :RollingSummaryService loads the latest ConversationSummary
+  and semantically selects up to two older versions;
+  :Prepend rolling summary to the trimmed short-term context;
+  :Apply mode policy, then combine the four layers
+  with document evidence inside the final prompt budget;
+  note right
+    Four distinct layers:
+    1. Short-term recent conversation memory
+    2. Versioned rolling ConversationSummary
+    3. Approved long-term Memori facts
+    4. Fact-backed personal knowledge graph
+
+    Rolling summaries are not part of the Redis
+    three-field MemoryCache bundle. They are loaded
+    separately after short-term/history trimming.
+
+    Parallelism exists between the three recall branches.
+    A single SQLAlchemy AsyncSession is never shared by
+    concurrent vector/triplet operations inside one branch.
+
+    LLM-only never recalls Memori or graph.
+    RAG-only may use personal memory to resolve references,
+    but document chunks remain its only factual source.
+    Hybrid may use approved personal memory as context.
+  end note
+}
+
+partition "C. Post-chat candidate extraction" #FEF3C7 {
+  if (Successful user turn has durable memory signal?) then (yes)
+    :Queue extract_memori_facts_task on memori queue;
+  else (no)
+    :Skip LLM extraction for greetings, cache noise and transient turns;
+  endif
+  :Worker validates conversation, workspace, author and trigger message;
+  :Exclude blocked, failed, cancelled and staged edit messages;
+  :Acquire advisory lock for extraction window;
+  :Check durable extraction hash for retry idempotency;
+  if (Already processed?) then (yes)
+    :Return without another model call;
+  else (no)
+    :Use authenticated user's provider scope to extract
+    stable facts with content_vi/content_en/source_language;
+    :Normalize content and compute candidate hash;
+    if (Active or pending duplicate?) then (yes)
+      :Skip duplicate candidate;
+    else (no)
+      :Insert MemoriPendingFact linked to conversation;
+    endif
+  endif
+  note right
+    Pending facts cannot be recalled and cannot create graph
+    relations until the user explicitly approves them.
+  end note
+}
+
+partition "D. Pending review and approval" #F3E8FF {
+  :Open review popover and optionally adjust importance 0..10;
+  if (User decision?) then (Reject)
+    :DELETE pending candidate after ownership check;
+  else (Approve)
+    :POST pending candidate approval;
+    :Create MemoriEntityFact(memory, conversation source);
+    :Delete pending candidate in the same transaction;
+    :Queue fact enrichment after commit;
+  endif
+}
+
+partition "E. Manual memory and notebook CRUD" #EDE9FE {
+  if (Create fact?) then (yes)
+    :POST /memori/facts/:entity_id;
+    :Persist selected memory_type and source_type=manual;
+    :Queue enrichment and cache invalidation;
+  elseif (Edit study note?) then (yes)
+    :Open centered notebook editor;
+    :PATCH /memori/facts/:fact_id/content;
+    :Allow only memory_type=study and owned fact;
+    :Clear stale embedding and queue re-enrichment;
+  elseif (Importance or pin?) then (yes)
+    :PATCH importance or POST pin;
+    :Pin sets importance=10; unpin restores normal weight;
+  elseif (Delete one or many?) then (yes)
+    :Show destructive confirmation;
+    :DELETE one fact or POST /facts/bulk-delete (max 100);
+    :Validate every fact before one transaction commits;
+  endif
+  :Refresh fact, graph and statistics queries once;
+}
+
+partition "F. Enrichment and graph evidence" #DCFCE7 {
+  :enrich_memori_facts_task loads committed fact IDs;
+  :Generate embedding for semantic recall;
+  :Extract semantic triples and temporal metadata;
+  :TripleValidator keeps, rejects, merges or converts attributes;
+  :Normalize predicates to canonical English keys;
+  :Detect contradictions and invalidate superseded temporal edges;
+  :Upsert MemoriKnowledgeGraph edge;
+  :Insert MemoriFactGraphLink as evidence ownership;
+  if (Fact updated or deleted?) then (yes)
+    :Detach that fact's graph links;
+    :Delete graph edge only when no evidence link remains;
+  endif
+}
+
+partition "G. Graph exploration and direct APIs" #D1FAE5 {
+  :KnowledgeGraphView loads up to 1000 linked triples;
+  :Filter by translated predicate, query and memory_type;
+  :Build interactive nodes/edges and selected-node relation list;
+  :POST /triples/:entity_id can add direct scoped triples;
+  :Legacy include_unlinked is false by default;
+  :Preferences, attributes, cleanup and analytics endpoints
+  remain authenticated and workspace/entity scoped;
+}
+
+partition "H. Cache consistency" #FFF3E0 {
+  :After approve/create/update/delete/enrich, enqueue invalidation;
+  :Invalidate fact list, stats, graph and recall bundle keys;
+  :Discover shared conversations where this user authored messages;
+  :Invalidate those user-scoped chat-memory bundles;
+  note right
+    Conversation invalidation does not rely on
+    conversation.created_by, so workspace collaborators
+    keep isolated personal memory contexts.
+  end note
+}
+
+stop
+
+legend right
+  |= Stored data |= Recallable? |= Promotion rule |
+  | Recent chat + rolling summary | Conversation continuity only | Automatic |
+  | MemoriPendingFact | No | Explicit approve |
+  | Long-term memory fact | Yes by mode policy | Manual or approved candidate |
+  | Study notebook fact | Study context | Manual / Study output |
+  | Graph relation | Yes when evidence-linked | Enrichment or direct scoped API |
+  ----
+  Source:
+  frontend/src/routes/MemoryManagement.tsx
+  frontend/src/components/memori/*
+  server/app/api/v1/memori.py
+  server/app/services/memori/*
+  server/app/queue/tasks/memori_tasks.py
+  server/app/services/conversation/parallel_executor.py
+endlegend
+
+@enduml

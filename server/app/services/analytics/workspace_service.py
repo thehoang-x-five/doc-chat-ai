@@ -331,7 +331,7 @@ class WorkspaceService:
         if ws and ws.owner_id == member_id:
             raise PermissionDeniedError("Không thể xóa owner của workspace")
         
-        result = await self.session.execute(
+        await self.session.execute(
             delete(WorkspaceUser)
             .where(WorkspaceUser.workspace_id == workspace_id)
             .where(WorkspaceUser.user_id == member_id)

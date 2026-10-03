@@ -10,7 +10,8 @@ export const QUERY_KEYS = {
     adminUsers: (query: string, role: string, includeInactive: boolean, offset: number) =>
         ['admin', 'users', query, role, includeInactive, offset] as const,
     adminUserWorkspaces: (userId: string) => ['admin', 'users', userId, 'workspaces'] as const,
-    conversations: (workspaceId: string, includeArchived: boolean = false) => ['conversations', workspaceId, includeArchived] as const,
+    conversations: (workspaceId: string, includeArchived: boolean = false) =>
+        ['conversations', workspaceId, includeArchived, 'bounded-v1'] as const,
     messages: (conversationId: string) => ['messages', conversationId] as const,
     conversation: (conversationId: string) => ['conversation', conversationId] as const,
     transformations: (workspaceId: string) => ['transformations', workspaceId] as const,

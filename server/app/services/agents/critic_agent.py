@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
+import logging
+import math
 import re
+import unicodedata
 from typing import Any
 
 from app.core.config import settings
-from app.services.agentic.budget import BudgetExceeded, BudgetTracker
+from app.services.agentic.budget import BudgetExceeded, BudgetTracker, estimate_generation_cost
+from app.services.agentic.citation_markers import citation_indices, strip_citation_markers
 from app.services.agentic.contracts import (
+    Claim,
+    ClaimKind,
     ClaimVerification,
     Evidence,
     ExecutionContext,
@@ -21,24 +28,106 @@ from app.services.agentic.contracts import (
 )
 from app.services.agentic.prompts import CRITIC_SYSTEM_PROMPT
 from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+from app.services.learner.decision_engine import LearningDecisionEngine
+
+
+logger = logging.getLogger(__name__)
 
 
 class CriticVerificationAgent:
-    version = "critic-verification:v2"
+    version = "critic-verification:v3"
 
     def __init__(self, budget: BudgetTracker):
         self.budget = budget
+        self.last_input_tokens = 0
+        self.last_output_tokens = 0
+
+    @staticmethod
+    def _bounded_refusal(summary: str) -> VerificationResult:
+        return VerificationResult(
+            action=VerificationAction.REFUSE,
+            claims=[
+                ClaimVerification(
+                    claim_id="critic-budget",
+                    status=VerificationStatus.UNVERIFIABLE,
+                    confidence=0.0,
+                    reason_summary="Verification exceeded the bounded output budget.",
+                )
+            ],
+            confidence=0.0,
+            summary=summary,
+        )
+
+    @staticmethod
+    def _confidence(value: Any) -> float:
+        """Coerce common provider confidence variants without weakening the gate."""
+        if isinstance(value, bool) or value is None:
+            return 0.0
+        if isinstance(value, str):
+            normalized = value.strip().casefold()
+            labels = {"low": 0.25, "medium": 0.5, "moderate": 0.5, "high": 0.85}
+            if normalized in labels:
+                return labels[normalized]
+            if normalized.endswith("%"):
+                try:
+                    value = float(normalized[:-1].strip()) / 100.0
+                except ValueError:
+                    return 0.0
+        try:
+            numeric = float(value)
+        except (TypeError, ValueError):
+            return 0.0
+        if not math.isfinite(numeric):
+            return 0.0
+        return max(0.0, min(1.0, numeric))
+
+    @staticmethod
+    def _as_list(value: Any) -> list[Any]:
+        if value is None:
+            return []
+        if isinstance(value, list):
+            return value
+        if isinstance(value, (tuple, set)):
+            return list(value)
+        return [value]
 
     @staticmethod
     def _extract_json(raw: str) -> dict[str, Any]:
         value = (raw or "").strip()
         value = re.sub(r"^```(?:json)?\s*", "", value, flags=re.IGNORECASE)
         value = re.sub(r"\s*```$", "", value)
-        start = value.find("{")
-        end = value.rfind("}")
-        if start < 0 or end <= start:
-            raise ValueError("Critic response is not a JSON object")
-        parsed = json.loads(value[start : end + 1])
+        decoder = json.JSONDecoder()
+        parsed: Any = None
+
+        # Prefer a complete strict object, then scan past any provider preamble
+        # or duplicated wrapper text without relying on greedy first/last braces.
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            for start, character in enumerate(value):
+                if character != "{":
+                    continue
+                try:
+                    candidate, _end = decoder.raw_decode(value[start:])
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(candidate, dict) and (
+                    "claims" in candidate or "action" in candidate
+                ):
+                    parsed = candidate
+                    break
+
+        if parsed is None:
+            # Structured LLM output commonly contains a truncated fence,
+            # trailing comma or unescaped line break. Repair syntax only; the
+            # typed verification parser below still enforces every field and
+            # defaults unsafe/missing decisions to REFUSE.
+            from json_repair import repair_json
+
+            repaired = repair_json(value, return_objects=True)
+            if isinstance(repaired, dict):
+                parsed = repaired
+
         if not isinstance(parsed, dict):
             raise ValueError("Critic response must be a JSON object")
         return parsed
@@ -55,17 +144,211 @@ class CriticVerificationAgent:
         return "\n\n".join(parts)
 
     @staticmethod
-    def _parse_result(payload: dict[str, Any], evidence: list[Evidence]) -> VerificationResult:
+    def _infer_claim_type(text: str) -> ClaimKind:
+        normalized = re.sub(r"[*_`>#|]", " ", (text or "").casefold())
+        normalized = re.sub(r"\s+", " ", normalized).strip()
+        policy_text = unicodedata.normalize(
+            "NFKD",
+            normalized.replace("đ", "d").replace("–", "-").replace("—", "-"),
+        ).encode("ascii", "ignore").decode("ascii")
+        if re.match(
+            r"^(?:phut|minutes?)\s*\d+\s*[-\u2013\u2014-]\s*\d+\b",
+            policy_text,
+        ):
+            return ClaimKind.RECOMMENDATION
+        if (
+            re.search(
+                r"\b(?:khong co|chua co)(?:\s+bat ky)?\s+(?:thong tin|bang chung)\b",
+                policy_text,
+            )
+            or re.search(
+                r"\bkhong the\s+(?:dua ra|danh gia|xac minh|tong hop)\b",
+                policy_text,
+            )
+            or re.search(
+                r"\b(?:moi\s+)?ket luan\b[^.!?]{0,100}\bvuot qua gioi han\b",
+                policy_text,
+            )
+        ):
+            return ClaimKind.LIMITATION
+        if re.match(
+            r"^(?:\d+\s*[-–—]\s*\d+|\d+)\s*(?:phut|minutes?)\b",
+            policy_text,
+        ):
+            return ClaimKind.RECOMMENDATION
+        if re.search(
+            r"\b(?:approval|approve|pending approval|save the plan|phê duyệt|"
+            r"chờ phê duyệt|lưu kế hoạch)\b",
+            normalized,
+        ) or re.search(
+            r"\b(?:can|cho|yeu cau|vui long)\b[^.!?]{0,80}"
+            r"\b(?:xac nhan|phe duyet)\b[^.!?]{0,80}"
+            r"\b(?:ap dung|thuc hien|luu)\b",
+            policy_text,
+        ):
+            return ClaimKind.PROCEDURAL
+        if re.search(
+            r"\b(?:cannot determine|cannot conclude|unable to determine|refuse to conclude|"
+            r"not enough evidence|no (?:definition|example|mention|content|information)"
+            r"[^.!?]{0,80}(?:in|from) (?:the )?(?:source|sources|evidence)|"
+            r"insufficient evidence|no (?:quiz|assessment|learner|learning history|confirmed memory)"
+            r"[^.!?]{0,80} available|không thể xác định|không thể kết luận|chưa thể xác định|"
+            r"chưa thể kết luận|không đủ bằng chứng|chưa đủ bằng chứng|thiếu dữ liệu|"
+            r"không có (?:định nghĩa|ví dụ|nội dung|thông tin)"
+            r"[^.!?]{0,80}(?:trong|từ) (?:các )?(?:nguồn|bằng chứng)|"
+            r"(?:nguồn|tài liệu) (?:không|chưa) (?:đề cập|nêu|chứa))\b",
+            normalized,
+        ) or "từ chối kết luận" in normalized or re.search(
+            r"\bkhông có (?:đủ )?(?:kết quả quiz|kết quả bài|bài kiểm tra|dữ liệu|"
+            r"bằng chứng|lịch sử học|bộ nhớ)\b",
+            normalized,
+        ) or re.search(
+            r"\b(?:để|to) (?:trả lời |kết luận |đề xuất )?(?:chính xác|cụ thể|reliably)"
+            r"[^.!?]{0,80}\b(?:cần|need|require)\b",
+            normalized,
+        ) or re.search(
+            r"\b(?:chua co|khong co)\s+(?:du lieu|lich su|ket qua)\s+"
+            r"(?:danh gia|hoc tap|ca nhan|quiz|kiem tra)\b",
+            policy_text,
+        ) or re.search(
+            r"\b(?:tu bia|bia dat|tu suy)(?:\s+ngoai nguon)?\b",
+            policy_text,
+        ) or re.search(
+            r"\bkhi co them\b[^.!?]{0,140}\bke hoach\b[^.!?]{0,80}"
+            r"\bca nhan hoa\b",
+            policy_text,
+        ) or re.search(
+            r"\b(?:nguon|tai lieu|hoc lieu)(?:\s+(?:hien co|cung cap|nay))?"
+            r"[^.!?]{0,80}\b(?:khong|chua)\b[^.!?]{0,50}"
+            r"\b(?:co|chua|cung cap|de cap|neu|mo ta)\b",
+            policy_text,
+        ) or re.search(
+            r"\b(?:khong co|chua co|khong nguon nao cung cap)\b[^.!?]{0,80}"
+            r"\b(?:benchmark|ket qua|accuracy|do chinh xac|so sanh|mo ta chi tiet)\b",
+            policy_text,
+        ) or re.search(
+            r"\bkhong co thong tin nao(?:\s+khac)?\b[^.!?]{0,140}"
+            r"\b(?:tai lieu|hoc lieu|nguon)\b",
+            policy_text,
+        ):
+            return ClaimKind.LIMITATION
+        if re.search(
+            r"^(?:\d+\s*(?:[-–—.:)]\s*)?)?(?:you can|you should|consider|review|practice|check|note|"
+            r"i recommend|bạn có thể|bạn nên|hãy|nên|đề xuất|ôn|làm|tự kiểm tra|"
+            r"ghi chú|chuyển sang|dành)|"
+            r"\b(?:provisional next step|provisional plan|kế hoạch tạm thời|"
+            r"đề xuất tạm thời|phương án tạm thời|phương án thay thế)\b",
+            normalized,
+        ):
+            return ClaimKind.RECOMMENDATION
+        if re.search(
+            r"\bde\s+[^.!?]{0,80},?\s*can\s+"
+            r"(?:bo sung|tim|doc|on|hoc|kiem tra|thuc hanh|thu nghiem)\b",
+            policy_text,
+        ):
+            return ClaimKind.RECOMMENDATION
+        return ClaimKind.FACTUAL
+
+    @staticmethod
+    def draft_claims(draft: str, evidence: list[Evidence]) -> list[Claim]:
+        """Create deterministic claim identities before provider verification."""
+        claims: list[Claim] = []
+        lines = (draft or "").splitlines()
+        table_separator = re.compile(
+            r"\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?"
+        )
+        for line_index, raw_line in enumerate(lines):
+            line = raw_line.strip()
+            next_line = lines[line_index + 1].strip() if line_index + 1 < len(lines) else ""
+            if (
+                not line
+                or line.startswith(("#", "```"))
+                or (line.startswith("**") and line.endswith("**"))
+                or re.fullmatch(r"[-|:\s]+", line)
+                or ("|" in line and table_separator.fullmatch(next_line))
+                or line.endswith(":")
+            ):
+                continue
+            is_table_row = line.startswith("|") and line.endswith("|")
+            line = re.sub(r"^(?:[-*+]\s+|\d+[.)]\s+)", "", line)
+            split_pattern = (
+                r"(?<=[.!?])\s+"
+                if is_table_row
+                else r"(?<=[.!?])\s+|(?<=[,;])\s+(?=(?:and|but|however|và|nhưng|tuy nhiên)\b)"
+            )
+            claim_parts = re.split(split_pattern, line, flags=re.IGNORECASE)
+            if (
+                is_table_row
+                and len(claim_parts) >= 2
+                and claim_parts[0].strip().endswith("?")
+            ):
+                # A transposed table can use a question as its row label,
+                # e.g. "| Present in the sources? | Yes [1]. |". Keep the
+                # label attached to its value instead of asking the Critic to
+                # verify the label as a standalone factual claim.
+                claim_parts = [
+                    f"{claim_parts[0].rstrip()} {claim_parts[1].lstrip()}"
+                ] + claim_parts[2:]
+            for part in claim_parts:
+                part = part.strip()
+                plain = strip_citation_markers(part).strip()
+                plain = re.sub(r"\s+([.,!?;:])", r"\1", plain)
+                plain = re.sub(r"\s+", " ", plain)
+                if len(re.findall(r"\w+", plain, flags=re.UNICODE)) < 3:
+                    continue
+                evidence_ids = []
+                for index in sorted(citation_indices(part)):
+                    if 1 <= index <= len(evidence):
+                        evidence_ids.append(evidence[index - 1].id)
+                digest = hashlib.sha256(plain.casefold().encode("utf-8")).hexdigest()[:12]
+                claims.append(
+                    Claim(
+                        id=f"c{len(claims) + 1}-{digest}",
+                        text=part,
+                        claim_type=CriticVerificationAgent._infer_claim_type(part),
+                        evidence_ids=list(dict.fromkeys(evidence_ids)),
+                    )
+                )
+        return claims
+
+    @staticmethod
+    def _parse_result(
+        payload: dict[str, Any],
+        evidence: list[Evidence],
+        expected_claims: list[Claim] | None = None,
+    ) -> VerificationResult:
         indexed = {index: item.id for index, item in enumerate(evidence, start=1)}
+        expected_by_id = {item.id: item for item in (expected_claims or [])}
+        ordinal_aliases = {
+            f"c{position}": item.id
+            for position, item in enumerate(expected_claims or [], start=1)
+        }
         claims: list[ClaimVerification] = []
-        for position, raw_claim in enumerate(payload.get("claims") or [], start=1):
+        seen_claim_ids: set[str] = set()
+        for position, raw_claim in enumerate(
+            CriticVerificationAgent._as_list(payload.get("claims")), start=1
+        ):
             if not isinstance(raw_claim, dict):
                 continue
-            claim_text = str(raw_claim.get("claim") or "").strip()[:1000]
+            raw_claim_id = str(raw_claim.get("claim_id") or f"claim-{position}")
+            claim_id = ordinal_aliases.get(raw_claim_id, raw_claim_id)
+            expected = expected_by_id.get(claim_id)
+            if expected_claims is not None and (expected is None or claim_id in seen_claim_ids):
+                continue
+            claim_text = (
+                expected.text
+                if expected is not None
+                else str(raw_claim.get("claim") or "").strip()[:1000]
+            )
             if not claim_text:
                 continue
             indices = []
-            for value in raw_claim.get("evidence_indices") or []:
+            raw_indices = raw_claim.get("evidence_indices")
+            if isinstance(raw_indices, str):
+                index_values: list[Any] = re.findall(r"\d+", raw_indices)
+            else:
+                index_values = CriticVerificationAgent._as_list(raw_indices)
+            for value in index_values:
                 try:
                     index = int(value)
                 except (TypeError, ValueError):
@@ -76,16 +359,45 @@ class CriticVerificationAgent:
                 status = VerificationStatus(str(raw_claim.get("status") or "unverifiable"))
             except ValueError:
                 status = VerificationStatus.UNVERIFIABLE
-            if status == VerificationStatus.SUPPORTED and not indices:
+            if expected is not None:
+                claim_type = expected.claim_type
+            else:
+                try:
+                    claim_type = ClaimKind(str(raw_claim.get("claim_type") or "factual"))
+                except ValueError:
+                    claim_type = ClaimKind.FACTUAL
+            if (
+                claim_type == ClaimKind.FACTUAL
+                and status == VerificationStatus.SUPPORTED
+                and not indices
+            ):
                 status = VerificationStatus.INSUFFICIENT
             claims.append(
                 ClaimVerification(
-                    claim_id=str(raw_claim.get("claim_id") or f"claim-{position}"),
+                    claim_id=claim_id,
                     claim_text=claim_text,
+                    claim_type=claim_type,
                     status=status,
-                    confidence=max(0.0, min(1.0, float(raw_claim.get("confidence") or 0.0))),
+                    confidence=CriticVerificationAgent._confidence(
+                        raw_claim.get("confidence")
+                    ),
                     evidence_ids=indices,
                     reason_summary=str(raw_claim.get("reason_summary") or "")[:500],
+                )
+            )
+            seen_claim_ids.add(claim_id)
+
+        for expected in expected_claims or []:
+            if expected.id in seen_claim_ids:
+                continue
+            claims.append(
+                ClaimVerification(
+                    claim_id=expected.id,
+                    claim_text=expected.text,
+                    claim_type=expected.claim_type,
+                    status=VerificationStatus.INSUFFICIENT,
+                    confidence=0.0,
+                    reason_summary="The Critic did not return this required claim ID.",
                 )
             )
 
@@ -95,18 +407,50 @@ class CriticVerificationAgent:
         except ValueError:
             action = VerificationAction.REFUSE
 
-        unsupported = any(
-            claim.status != VerificationStatus.SUPPORTED for claim in claims
+        unsupported_factual = any(
+            claim.claim_type == ClaimKind.FACTUAL
+            and claim.status != VerificationStatus.SUPPORTED
+            for claim in claims
         )
-        if action == VerificationAction.ACCEPT and (not claims or unsupported):
+        contradicted = any(
+            claim.status == VerificationStatus.CONTRADICTED for claim in claims
+        )
+        supported_grounded = any(
+            claim.status == VerificationStatus.SUPPORTED and claim.evidence_ids
+            for claim in claims
+        )
+        if action == VerificationAction.ACCEPT and (
+            not claims or unsupported_factual or contradicted or not supported_grounded
+        ):
             action = VerificationAction.RETRIEVE_MORE if evidence else VerificationAction.REFUSE
+        elif (
+            action != VerificationAction.ACCEPT
+            and supported_grounded
+            and not unsupported_factual
+            and not contradicted
+        ):
+            # The typed claim contract is authoritative. Providers sometimes
+            # request a cosmetic revision even after marking every factual
+            # claim as grounded; accepting here avoids a needless second LLM
+            # pass and prevents those responses from becoming false positives
+            # in the hallucination gate. Learning-decision policy is checked
+            # separately below and can still fail closed.
+            action = VerificationAction.ACCEPT
 
         follow_up = [
             str(item).strip()[:500]
-            for item in (payload.get("follow_up_queries") or [])
+            for item in CriticVerificationAgent._as_list(
+                payload.get("follow_up_queries")
+            )
             if str(item).strip()
         ][:3]
         revised = str(payload.get("revised_answer") or "").strip() or None
+        if requested_action == VerificationAction.ACCEPT.value and revised:
+            # ACCEPT means the current draft is publishable as-is. Providers
+            # occasionally return ACCEPT while also supplying a materially
+            # completed answer; treat that contradictory envelope as REVISE
+            # so the supplied text is re-verified instead of discarded.
+            action = VerificationAction.REVISE
         if action == VerificationAction.RETRIEVE_MORE and not follow_up:
             action = VerificationAction.REFUSE
         if action == VerificationAction.REVISE and not revised:
@@ -115,7 +459,7 @@ class CriticVerificationAgent:
         return VerificationResult(
             action=action,
             claims=claims,
-            confidence=max(0.0, min(1.0, float(payload.get("confidence") or 0.0))),
+            confidence=CriticVerificationAgent._confidence(payload.get("confidence")),
             summary=str(payload.get("summary") or "")[:1000],
             follow_up_queries=follow_up,
             revised_answer=revised,
@@ -129,6 +473,7 @@ class CriticVerificationAgent:
         evidence: list[Evidence],
         context: ExecutionContext,
         learning_decision: LearningDecision | None = None,
+        visual_parts: list[dict[str, Any]] | None = None,
     ) -> tuple[VerificationResult, str | None, str | None]:
         self.budget.check_deadline()
         decision_text = (
@@ -136,11 +481,27 @@ class CriticVerificationAgent:
             if learning_decision
             else "(none)"
         )
+        expected_claims = self.draft_claims(draft, evidence)
+        claim_catalog = json.dumps(
+            [
+                {
+                    "claim_id": item.id,
+                    "claim": item.text,
+                    "expected_claim_type": item.claim_type.value,
+                    "draft_evidence_ids": [str(value) for value in item.evidence_ids],
+                }
+                for item in expected_claims
+            ],
+            ensure_ascii=False,
+        )
         prompt = f"""Question:
 {question}
 
 Draft answer:
 {draft}
+
+Required claim catalog (return every claim_id exactly once; do not rename IDs):
+{claim_catalog}
 
 Evidence:
 {self._evidence_text(evidence) or '(none)'}
@@ -150,35 +511,137 @@ Learning decision (verify its rationale, evidence use and approval policy when p
 
 Return this JSON shape:
 {{
-  "claims": [{{"claim_id": "c1", "claim": "...", "status": "supported|contradicted|insufficient|unverifiable", "confidence": 0.0, "evidence_indices": [1], "reason_summary": "..."}}],
   "action": "accept|retrieve_more|revise|refuse",
   "confidence": 0.0,
   "summary": "...",
+  "revised_answer": null,
   "follow_up_queries": [],
-  "revised_answer": null
+  "claims": [{{"claim_id": "exact-id-from-catalog", "claim": "...", "claim_type": "factual|recommendation|limitation|procedural", "status": "supported|contradicted|insufficient|unverifiable", "confidence": 0.0, "evidence_indices": [1], "reason_summary": "..."}}]
 }}"""
-        self.budget.consume_tokens(input_tokens=max(1, len(prompt) // 4))
+        visual_parts = list(visual_parts or [])
+        visual_count = sum(
+            1 for part in visual_parts if part.get("type") == "image_url"
+        )
+        input_tokens = max(1, len(prompt) // 4) + (1024 * visual_count)
+        self.last_input_tokens = input_tokens
+        self.last_output_tokens = 0
+        self.budget.consume_tokens(input_tokens=input_tokens)
+        output_limit = self.budget.remaining_output_tokens(3200)
+        self.budget.ensure_cost_capacity(estimate_generation_cost(input_tokens, output_limit))
         manager = get_ai_provider_manager()
+        user_content: str | list[dict[str, Any]] = prompt
+        if visual_parts:
+            user_content = [
+                *visual_parts,
+                {
+                    "type": "text",
+                    "text": (
+                        prompt
+                        + "\n\nVerify visual claims directly against the labeled evidence images above. "
+                        "An image is primary evidence; do not reject a visible claim merely because OCR text is sparse."
+                    ),
+                },
+            ]
         try:
             raw, provider, model_used = await asyncio.wait_for(
                 manager.generate_completion(
                     [
                         {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
-                        {"role": "user", "content": prompt},
+                        {"role": "user", "content": user_content},
                     ],
                     model=context.model_requested,
                     user_id=str(context.user_id),
                     temperature=0.0,
-                    max_tokens=self.budget.remaining_output_tokens(1400),
+                    max_tokens=output_limit,
                 ),
                 timeout=self.budget.remaining_seconds(
                     float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
                 ),
             )
-            self.budget.consume_tokens(output_tokens=max(1, len(raw) // 4))
-            result = self._parse_result(self._extract_json(raw), evidence)
+            output_tokens = max(1, len(raw) // 4)
+            self.last_output_tokens = output_tokens
+            try:
+                self.budget.consume_tokens(output_tokens=output_tokens)
+                self.budget.consume_cost(estimate_generation_cost(input_tokens, output_tokens))
+            except BudgetExceeded as exc:
+                if exc.code != "MAX_OUTPUT_TOKENS":
+                    raise
+                # A provider may still violate its requested max token count.
+                # Preserve the observed usage but fail closed as a controlled
+                # verification refusal instead of failing the whole chat run.
+                return self._bounded_refusal(
+                    "Verification stopped because the provider exceeded the output budget."
+                ), provider, model_used
+            try:
+                result = self._parse_result(
+                    self._extract_json(raw),
+                    evidence,
+                    expected_claims=expected_claims,
+                )
+            except (TypeError, ValueError) as contract_error:
+                logger.warning(
+                    "Critic returned an invalid typed contract; attempting one bounded repair: %s",
+                    type(contract_error).__name__,
+                )
+                repair_prompt = (
+                    prompt
+                    + "\n\nYour previous response did not satisfy the JSON contract. "
+                    "Return exactly one complete JSON object, include every required claim_id, "
+                    "and do not add prose or Markdown fences outside that object."
+                )
+                repair_input_tokens = max(1, len(repair_prompt) // 4)
+                try:
+                    self.budget.consume_tokens(input_tokens=repair_input_tokens)
+                    repair_output_limit = self.budget.remaining_output_tokens(2600)
+                    self.budget.ensure_cost_capacity(
+                        estimate_generation_cost(
+                            repair_input_tokens,
+                            repair_output_limit,
+                        )
+                    )
+                except BudgetExceeded:
+                    return self._bounded_refusal(
+                        "Verification contract repair could not fit the remaining budget."
+                    ), provider, model_used
+                repaired_raw, provider, model_used = await asyncio.wait_for(
+                    manager.generate_completion(
+                        [
+                            {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
+                            {"role": "user", "content": repair_prompt},
+                        ],
+                        model=context.model_requested,
+                        user_id=str(context.user_id),
+                        temperature=0.0,
+                        max_tokens=repair_output_limit,
+                    ),
+                    timeout=self.budget.remaining_seconds(
+                        float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
+                    ),
+                )
+                repair_output_tokens = max(1, len(repaired_raw) // 4)
+                self.last_input_tokens += repair_input_tokens
+                self.last_output_tokens += repair_output_tokens
+                try:
+                    self.budget.consume_tokens(output_tokens=repair_output_tokens)
+                    self.budget.consume_cost(
+                        estimate_generation_cost(
+                            repair_input_tokens,
+                            repair_output_tokens,
+                        )
+                    )
+                except BudgetExceeded as exc:
+                    if exc.code != "MAX_OUTPUT_TOKENS":
+                        raise
+                    return self._bounded_refusal(
+                        "Verification contract repair exceeded the output budget."
+                    ), provider, model_used
+                result = self._parse_result(
+                    self._extract_json(repaired_raw),
+                    evidence,
+                    expected_claims=expected_claims,
+                )
             if learning_decision:
-                issues = self._decision_issues(learning_decision)
+                issues = self._decision_issues(learning_decision, evidence)
                 decision_status = (
                     VerificationStatus.SUPPORTED if not issues else VerificationStatus.INSUFFICIENT
                 )
@@ -207,9 +670,10 @@ Return this JSON shape:
             return result, None, None
 
     @staticmethod
-    def _decision_issues(decision: LearningDecision) -> list[str]:
+    def _decision_issues(decision: LearningDecision, evidence: list[Evidence]) -> list[str]:
         primary = decision.primary_action
         issues: list[str] = []
+        available_ids = {item.id for item in evidence}
         if not decision.rationale_summary.strip():
             issues.append("Learning decision has no auditable rationale summary.")
         if (
@@ -217,11 +681,19 @@ Return this JSON shape:
             and not primary.evidence_ids
         ):
             issues.append("Personalized action is not linked to learner observations.")
+        if primary.evidence_ids and not set(primary.evidence_ids).issubset(available_ids):
+            issues.append("Learning decision references evidence outside the current run.")
         if (
             primary.action_type == LearningActionType.CREATE_STUDY_PLAN
             and not decision.approval_required
         ):
             issues.append("Longer-term study-plan action must require user approval.")
+        if (
+            primary.action_type != LearningActionType.DIAGNOSTIC_QUIZ
+            and decision.profile_confidence
+            < LearningDecisionEngine.min_reliable_confidence
+        ):
+            issues.append("Learner-profile confidence is too low for a personalized action.")
         if decision.confidence > 0.5 and decision.profile_confidence <= 0.0:
             issues.append("Decision confidence exceeds the available learner-profile evidence.")
         return issues

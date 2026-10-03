@@ -51,7 +51,7 @@ def has_completed_workspace_graph(
 ) -> bool:
     """Check that a structured artifact has a successful workspace Graph marker."""
     data = dict(structured or {})
-    if data.get("graph_namespace_version") != 1:
+    if data.get("graph_namespace_version") not in {1, 2}:
         return False
     if data.get("graph_workspace") != workspace_id:
         return False

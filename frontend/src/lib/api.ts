@@ -128,6 +128,13 @@ export interface Document {
   categoryId?: string;
   // Processing progress (0-100) for background processing UI
   processingProgress?: number;
+  indexCapabilities?: Record<string, {
+    status: string;
+    modelName?: string;
+    itemCount: number;
+    errorCode?: string;
+    details?: Record<string, unknown>;
+  }>;
   // Current processing step description
   processingStep?: string;
   // Short document/source summary from backend
@@ -287,7 +294,7 @@ export interface ChatRuntimeMetadata {
   model_requested?: string;
   model_used?: string;
   execution_mode?: 'auto' | 'fast' | 'rag' | 'multi_agent';
-  agent_variant?: 'p0' | 'p1' | 'p2';
+  agent_variant?: 'p0' | 'p1' | 'p2' | 'p3';
   agent_run_id?: string;
   agent_status?: string;
   agent_trace?: AgentEventEnvelope[];
@@ -335,7 +342,7 @@ export interface AgentEventEnvelope {
   schema_version: string;
   run_id: string;
   sequence: number;
-  event_type: 'run_started' | 'step_started' | 'evidence_found' | 'learning_decision' | 'approval_required' | 'verification' | 'replanned' | 'completed' | 'failed';
+  event_type: 'run_started' | 'resume_queued' | 'run_resumed' | 'step_started' | 'evidence_found' | 'learning_decision' | 'approval_required' | 'approval_resolved' | 'verification' | 'replanned' | 'completed' | 'failed';
   occurred_at: string;
   payload: Record<string, unknown>;
 }
@@ -348,7 +355,7 @@ export interface AgentRun {
   request_message_id?: string;
   goal: string;
   route: string;
-  variant: 'p0' | 'p1' | 'p2';
+  variant: 'p0' | 'p1' | 'p2' | 'p3';
   status: string;
   workflow_version: string;
   state_version: number;
@@ -404,9 +411,10 @@ export interface ChatStreamOptions {
   imageMimeType?: string;
   imageGenerationMode?: boolean;
   executionMode?: 'auto' | 'fast' | 'rag' | 'multi_agent';
-  agentVariant?: 'p0' | 'p1' | 'p2';
+  agentVariant?: 'p0' | 'p1' | 'p2' | 'p3';
   maxAgentSteps?: number;
   maxReplans?: number;
+  approvalMode?: 'auto' | 'manual';
   onProgress?: (step: string, progress: number, message?: string) => void;
   onToken?: (token: string, index: number) => void;
   onMetadata?: (metadata: ChatRuntimeMetadata) => void;
@@ -687,6 +695,17 @@ export interface SaveStudyOutputToNotebookPayload {
 // API Client Class
 // ============================================================================
 
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+    public readonly code?: string,
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+  }
+}
+
 class ApiClient {
   private baseUrl: string;
   private accessToken: string | null = null;
@@ -805,7 +824,7 @@ class ApiClient {
               signal: controller.signal,
             });
             if (!retryResponse.ok) {
-              throw new Error(await this.parseError(retryResponse));
+              throw await this.parseError(retryResponse);
             }
             return retryResponse.json();
           }
@@ -818,11 +837,11 @@ class ApiClient {
         }
 
         // Always throw error for 401 to stop the request chain
-        throw new Error('Unauthorized - please login again');
+        throw new ApiRequestError('Unauthorized - please login again', 401, 'UNAUTHORIZED');
       }
 
       if (!response.ok) {
-        throw new Error(await this.parseError(response));
+        throw await this.parseError(response);
       }
 
       // Handle 204 No Content responses (e.g., DELETE operations)
@@ -842,12 +861,26 @@ class ApiClient {
 
   }
 
-  private async parseError(response: Response): Promise<string> {
+  private async parseError(response: Response): Promise<ApiRequestError> {
     try {
-      const data = await response.json();
-      return data.error?.message || data.detail || `HTTP ${response.status}`;
+      const data = await response.json() as {
+        error?: { code?: unknown; message?: unknown };
+        detail?: unknown;
+        message?: unknown;
+      };
+      const detail = data.detail;
+      const detailMessage = typeof detail === 'string'
+        ? detail
+        : detail && typeof detail === 'object' && 'message' in detail
+          ? String((detail as { message: unknown }).message)
+          : undefined;
+      const message = typeof data.error?.message === 'string'
+        ? data.error.message
+        : detailMessage || (typeof data.message === 'string' ? data.message : `HTTP ${response.status}`);
+      const code = typeof data.error?.code === 'string' ? data.error.code : undefined;
+      return new ApiRequestError(message, response.status, code);
     } catch {
-      return `HTTP ${response.status}`;
+      return new ApiRequestError(`HTTP ${response.status}`, response.status);
     }
   }
 
@@ -1369,6 +1402,19 @@ class ApiClient {
 
   // Helper to normalize document response from backend
   private normalizeDocument(data: any): Document {
+    const rawCapabilities = data.index_capabilities || data.indexCapabilities || {};
+    const indexCapabilities = Object.fromEntries(
+      Object.entries(rawCapabilities).map(([name, rawCapability]) => {
+        const capability = (rawCapability || {}) as Record<string, any>;
+        return [name, {
+          status: capability.status || 'pending',
+          modelName: capability.model_name || capability.modelName,
+          itemCount: capability.item_count ?? capability.itemCount ?? 0,
+          errorCode: capability.error_code || capability.errorCode,
+          details: capability.details || capability.details_json || {},
+        }];
+      }),
+    );
     return {
       id: data.id,
       workspaceId: data.workspace_id || data.workspaceId,
@@ -1384,6 +1430,7 @@ class ApiClient {
       chunkCount: data.chunk_count || data.chunkCount,
       categoryId: data.category_id || data.categoryId,
       processingProgress: data.processing_progress || data.processingProgress || 0,
+      indexCapabilities,
       processingStep: data.processing_step || data.processingStep,
       contentSummary: data.content_summary || data.contentSummary,
       title: data.title,
@@ -1391,50 +1438,69 @@ class ApiClient {
   }
 
   async uploadDocument(workspaceId: string, file: File): Promise<Document> {
-    // Try presigned upload (MinIO/S3), fall back to FormData upload (local storage)
-    try {
-      const presignReq = {
-        filename: file.name,
-        size: file.size,
-        mime_type: file.type || undefined,
-      };
+    const presignReq = {
+      filename: file.name,
+      size: file.size,
+      mime_type: file.type || undefined,
+    };
 
-      interface PresignedResponse { document_id: string; upload_url: string; }
-      const presigned = await this.request<PresignedResponse>(
+    interface PresignedResponse { document_id: string; upload_url: string; }
+    let presigned: PresignedResponse;
+    try {
+      presigned = await this.request<PresignedResponse>(
         `/api/v1/workspaces/${workspaceId}/documents/presigned-upload`,
         { method: 'POST', body: JSON.stringify(presignReq) },
         true
       );
-
-      // If backend returns a file:// URL (local storage), fall back to FormData upload
-      if (presigned.upload_url.startsWith('file://')) {
-        // Delete the placeholder document created by presigned flow
-        try { await this.request(`/api/v1/documents/${presigned.document_id}`, { method: 'DELETE' }, true); } catch { /* ignore */ }
-        return this._uploadViaFormData(workspaceId, file);
+    } catch (error) {
+      const fallbackStatuses = new Set([404, 405, 500, 502, 503, 504]);
+      if (error instanceof ApiRequestError && !fallbackStatuses.has(error.status)) {
+        throw error;
       }
+      console.warn('Presigned upload is unavailable; using FormData:', error);
+      return this._uploadViaFormData(workspaceId, file);
+    }
 
-      // Presigned flow: PUT directly to MinIO/S3
-      const uploadRes = await fetch(presigned.upload_url, {
+    const discardPlaceholder = async () => {
+      try {
+        await this.request(`/api/v1/documents/${presigned.document_id}`, { method: 'DELETE' }, true);
+      } catch (error) {
+        console.warn('Could not discard presigned upload placeholder:', error);
+      }
+    };
+
+    if (presigned.upload_url.startsWith('file://')) {
+      await discardPlaceholder();
+      return this._uploadViaFormData(workspaceId, file);
+    }
+
+    let uploadRes: Response;
+    try {
+      uploadRes = await fetch(presigned.upload_url, {
         method: 'PUT',
         body: file,
         headers: { 'Content-Type': file.type || 'application/octet-stream' },
       });
-
-      if (!uploadRes.ok) {
-        throw new Error(`Direct storage upload failed: ${uploadRes.status}`);
-      }
-
-      const docData = await this.request<any>(
-        `/api/v1/documents/${presigned.document_id}/presigned-confirm`,
-        { method: 'POST' },
-        true
-      );
-      return this.normalizeDocument(docData);
-    } catch (err) {
-      // If presigned flow fails entirely, fall back to FormData
-      console.warn('Presigned upload failed, falling back to FormData:', err);
+    } catch (error) {
+      await discardPlaceholder();
+      console.warn('Direct storage upload is unavailable; using FormData:', error);
       return this._uploadViaFormData(workspaceId, file);
     }
+
+    if (!uploadRes.ok) {
+      await discardPlaceholder();
+      console.warn(`Direct storage upload failed (${uploadRes.status}); using FormData.`);
+      return this._uploadViaFormData(workspaceId, file);
+    }
+
+    // Confirmation errors are authoritative business/server errors. Retrying the
+    // same bytes through FormData would create a second upload attempt.
+    const docData = await this.request<any>(
+      `/api/v1/documents/${presigned.document_id}/presigned-confirm`,
+      { method: 'POST' },
+      true
+    );
+    return this.normalizeDocument(docData);
   }
 
   private async _uploadViaFormData(workspaceId: string, file: File): Promise<Document> {
@@ -1455,8 +1521,7 @@ class ApiClient {
     });
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => 'Upload failed');
-      throw new Error(errorText);
+      throw await this.parseError(response);
     }
 
     const docData = await response.json();
@@ -1649,25 +1714,8 @@ class ApiClient {
   }
 
   async getConversations(workspaceId: string, includeArchived: boolean = false): Promise<Conversation[]> {
-    const pageSize = 100;
-    const conversations: Conversation[] = [];
-    const seenIds = new Set<string>();
-    let offset = 0;
-    let total = Number.POSITIVE_INFINITY;
-
-    while (offset < total) {
-      const page = await this.getConversationsPage(workspaceId, includeArchived, pageSize, offset);
-      total = page.total;
-      if (page.items.length === 0) break;
-      for (const conversation of page.items) {
-        if (!seenIds.has(conversation.id)) {
-          seenIds.add(conversation.id);
-          conversations.push(conversation);
-        }
-      }
-      offset += page.items.length;
-    }
-    return conversations;
+    const page = await this.getConversationsPage(workspaceId, includeArchived, 100, 0);
+    return page.items;
   }
 
   async getWorkspaceImages(workspaceId: string): Promise<WorkspaceImage[]> {
@@ -1891,9 +1939,10 @@ class ApiClient {
         image_mime_type: options.imageMimeType || 'image/jpeg',
         image_generation_mode: options.imageGenerationMode || false,
         execution_mode: options.executionMode || 'auto',
-        agent_variant: options.agentVariant || 'p2',
+        agent_variant: options.agentVariant || 'p3',
         max_agent_steps: options.maxAgentSteps,
         max_replans: options.maxReplans,
+        approval_mode: options.approvalMode || 'auto',
         idempotency_key: options.idempotencyKey,
       }),
       signal: options.signal,
@@ -1932,9 +1981,10 @@ class ApiClient {
         image_mime_type: options.imageMimeType || 'image/jpeg',
         image_generation_mode: options.imageGenerationMode || false,
         execution_mode: options.executionMode || 'auto',
-        agent_variant: options.agentVariant || 'p2',
+        agent_variant: options.agentVariant || 'p3',
         max_agent_steps: options.maxAgentSteps,
         max_replans: options.maxReplans,
+        approval_mode: options.approvalMode || 'auto',
         idempotency_key: options.idempotencyKey,
       }),
       signal: options.signal,
@@ -2062,10 +2112,13 @@ class ApiClient {
                   options.onReplaceResponse?.(data.content);
                   break;
                 case 'run_started':
+                case 'resume_queued':
+                case 'run_resumed':
                 case 'step_started':
                 case 'evidence_found':
                 case 'learning_decision':
                 case 'approval_required':
+                case 'approval_resolved':
                 case 'verification':
                 case 'replanned':
                 case 'completed':
@@ -2149,6 +2202,14 @@ class ApiClient {
     const query = new URLSearchParams({ after_sequence: String(afterSequence) });
     return this.request<{ items: AgentEventEnvelope[]; next_sequence: number }>(
       `/api/v1/agent-runs/${runId}/events?${query.toString()}`,
+      {},
+      true,
+    );
+  }
+
+  async getAgentRunApprovals(runId: string): Promise<HumanApproval[]> {
+    return this.request<HumanApproval[]>(
+      `/api/v1/agent-runs/${runId}/approvals`,
       {},
       true,
     );
@@ -2302,10 +2363,21 @@ class ApiClient {
     return this.normalizeQuizSet(data);
   }
 
-  async recordStudyQuizAttempt(quizId: string, score: number, total: number, durationSeconds?: number): Promise<StudyQuizSet> {
+  async recordStudyQuizAttempt(
+    quizId: string,
+    score: number,
+    total: number,
+    durationSeconds?: number,
+    idempotencyKey: string = crypto.randomUUID(),
+  ): Promise<StudyQuizSet> {
     const data = await this.request<any>(`/api/v1/study/quizzes/${quizId}/attempt`, {
       method: 'PATCH',
-      body: JSON.stringify({ score, total, duration_seconds: durationSeconds }),
+      body: JSON.stringify({
+        score,
+        total,
+        duration_seconds: durationSeconds,
+        idempotency_key: idempotencyKey,
+      }),
     }, true);
     return this.normalizeQuizSet(data);
   }
@@ -2327,10 +2399,15 @@ class ApiClient {
     return this.normalizeFlashcardDeck(data);
   }
 
-  async updateStudyFlashcardStatus(deckId: string, cardId: string, status: 'known' | 'review'): Promise<StudyFlashcardDeck> {
+  async updateStudyFlashcardStatus(
+    deckId: string,
+    cardId: string,
+    status: 'known' | 'review',
+    idempotencyKey: string = crypto.randomUUID(),
+  ): Promise<StudyFlashcardDeck> {
     const data = await this.request<any>(`/api/v1/study/flashcards/${deckId}/cards/${cardId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, idempotency_key: idempotencyKey }),
     }, true);
     return this.normalizeFlashcardDeck(data);
   }

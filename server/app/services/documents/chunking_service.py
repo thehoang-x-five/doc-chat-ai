@@ -12,7 +12,7 @@ Supports:
 import hashlib
 import logging
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import List, Optional, Dict, Any, Callable
 
@@ -387,6 +387,43 @@ class ChunkingService:
             unique.append(chunk)
         return unique
 
+    def _enforce_chunk_budget(self, chunks: List[TextChunk]) -> List[TextChunk]:
+        """Split any structured chunk that still exceeds the model token budget."""
+        bounded: List[TextChunk] = []
+        stride = max(1, self.chunk_size - self.chunk_overlap)
+        for chunk in chunks:
+            tokens = self._tokenize(chunk.content)
+            if len(tokens) <= self.chunk_size:
+                chunk.token_count = len(tokens)
+                chunk.metadata.chunk_index = len(bounded)
+                bounded.append(chunk)
+                continue
+
+            for start in range(0, len(tokens), stride):
+                window = tokens[start : start + self.chunk_size]
+                if not window:
+                    continue
+                content = self._detokenize(window).strip()
+                if not content:
+                    continue
+                metadata = replace(
+                    chunk.metadata,
+                    chunk_index=len(bounded),
+                    section_path=list(chunk.metadata.section_path),
+                    source_metadata=dict(chunk.metadata.source_metadata),
+                )
+                bounded.append(
+                    TextChunk(
+                        content=content,
+                        token_count=len(window),
+                        hash=self._compute_hash(content),
+                        metadata=metadata,
+                    )
+                )
+                if start + self.chunk_size >= len(tokens):
+                    break
+        return bounded
+
     def chunk_content_list(
         self,
         content_list: Optional[List[Dict[str, Any]]],
@@ -429,10 +466,22 @@ class ChunkingService:
                 "source_metadata": {
                     **(block.get("source_metadata") or {}),
                     "block_id": block.get("block_id"),
+                    "block_type": block_type,
                     "tokenizer": self.tokenizer_name,
                     "provenance": block_provenance,
                 },
             }
+            for metadata_key in (
+                "source_format",
+                "sheet_name",
+                "cell_range",
+                "row_start",
+                "row_end",
+                "columns",
+                "mime_type",
+            ):
+                if block.get(metadata_key) is not None:
+                    common_metadata["source_metadata"][metadata_key] = block[metadata_key]
             if block.get("img_path"):
                 common_metadata["source_metadata"]["img_path"] = block["img_path"]
             if block.get("image_object_key"):
@@ -472,17 +521,23 @@ class ChunkingService:
 
             if block_type == "image":
                 caption = "\n".join(
-                    part.strip()
+                    str(part).strip()
                     for part in (
                         block.get("image_caption", ""),
                         block.get("image_footnote", ""),
+                        block.get("ocr_text", ""),
                     )
-                    if str(part).strip()
+                    if part is not None and str(part).strip()
                 )
-                if caption:
+                if caption or block.get("image_object_key") or block.get("img_path"):
+                    anchor_text = caption or (
+                        f"[Image asset on page {page_number}]"
+                        if page_number is not None
+                        else "[Image asset]"
+                    )
                     chunks.append(
                         self._normalize_chunk(
-                            caption,
+                            anchor_text,
                             next_index,
                             chunk_type="image",
                             section_title=block.get("section_title") or "Image",
@@ -513,12 +568,12 @@ class ChunkingService:
 
             if block_type == "equation" and settings.CHUNK_INCLUDE_EQUATIONS:
                 equation_text = "\n".join(
-                    part.strip()
+                    str(part).strip()
                     for part in (
                         block.get("text_format", ""),
                         block.get("text", ""),
                     )
-                    if str(part).strip()
+                    if part is not None and str(part).strip()
                 )
                 if equation_text:
                     chunks.append(
@@ -538,7 +593,7 @@ class ChunkingService:
                 len(chunks),
                 len(canonical_blocks),
             )
-            return self._deduplicate_chunks(chunks)
+            return self._deduplicate_chunks(self._enforce_chunk_budget(chunks))
 
         return self.chunk_by_sentences(fallback_text)
     

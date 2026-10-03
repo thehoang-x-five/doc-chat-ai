@@ -41,6 +41,7 @@ services:
   # THEDOCAI BACKEND SERVICE (FastAPI)
   # ==============================================================================
   backend:
+    image: doc-chat-ai-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile
@@ -80,6 +81,8 @@ services:
       - ./server/.env
     volumes:
       - ./server:/app              # Dev mode: mount code for hot reload
+      - ./server:/server:ro        # Repository contract tests resolve /server
+      - ./frontend:/frontend:ro    # Repository contract tests inspect frontend source
       - ./server/storage:/app/storage
       - backend-logs:/app/logs
       - huggingface-cache:/root/.cache/huggingface
@@ -176,6 +179,7 @@ services:
   # CELERY WORKER - OCR (Heavy background jobs)
   # ==============================================================================
   celery-worker-ocr:
+    image: doc-chat-ai-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile
@@ -238,11 +242,12 @@ services:
   # CELERY WORKER - INDEX (Lightweight background jobs)
   # ==============================================================================
   celery-worker-index:
+    image: doc-chat-ai-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile
     container_name: thedocai-celery-index
-    command: ["celery", "-A", "app.queue.celery_app", "worker", "--include", "app.queue.tasks.index", "-Q", "index,default", "-l", "info", "--concurrency", "4"]
+    command: ["sh", "-c", "exec celery -A app.queue.celery_app worker --include app.queue.tasks.index -Q index,default -l info --concurrency=$${INDEX_WORKER_CONCURRENCY:-2} --prefetch-multiplier=1"]
     environment:
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/thedocai
@@ -285,10 +290,60 @@ services:
       - rag-network
 
   # ==============================================================================
+  # CELERY WORKER - AGENTIC (latency-sensitive P3 recovery)
+  # ==============================================================================
+  celery-worker-agentic:
+    image: doc-chat-ai-backend:latest
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: thedocai-celery-agentic
+    command: ["celery", "-A", "app.queue.celery_app", "worker", "--include", "app.queue.tasks.agentic", "-Q", "agentic", "-l", "info", "--concurrency", "2", "--prefetch-multiplier", "1"]
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/thedocai
+      - REDIS_URL=redis://redis:6379/0
+      - CACHE_REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis-broker:6379/0
+      - CELERY_RESULT_BACKEND_URL=redis://redis-broker:6379/1
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - MINIO_BUCKET=rag-documents
+      - MINIO_SECURE=false
+    env_file:
+      - ./server/.env
+    volumes:
+      - ./server:/app
+      - ./server/storage:/app/storage
+      - backend-logs:/app/logs
+      - huggingface-cache:/root/.cache/huggingface
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis-broker:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.queue.celery_app inspect ping -d celery@$$HOSTNAME | grep -q pong"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - rag-network
+
+  # ==============================================================================
   # CELERY WORKER - MEMORI (conversation fact extraction and graph updates)
   # ==============================================================================
   celery-worker-memori:
-    image: doc-chat-ai-backend
+    image: doc-chat-ai-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile
@@ -334,6 +389,7 @@ services:
   # CELERY WORKER - ENRICHMENT (RAG-Anything Knowledge Graph, async)
   # ==============================================================================
   celery-worker-enrichment:
+    image: doc-chat-ai-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile
@@ -389,7 +445,7 @@ services:
   # CELERY WORKER - STUDY (durable transformations and media artifacts)
   # ============================================================================
   celery-worker-study:
-    image: doc-chat-ai-backend
+    image: doc-chat-ai-backend:latest
     build:
       context: ./server
       dockerfile: Dockerfile

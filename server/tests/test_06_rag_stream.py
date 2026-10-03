@@ -17,10 +17,19 @@ async def test_rag_service_init(db_session):
 
 
 @pytest.mark.asyncio
-async def test_rag_query_stream(db_session, workspace_id):
-    """query_stream should yield chunks (tokens and/or dicts)."""
+async def test_rag_query_stream(
+    db_session,
+    workspace_id,
+    monkeypatch,
+    deterministic_ai_manager,
+):
+    """query_stream should yield chunks without depending on external quota."""
     from app.services.core.rag import RAGService
 
+    monkeypatch.setattr(
+        "app.services.infrastructure.ai_providers.manager.manager",
+        deterministic_ai_manager,
+    )
     rag = await RAGService.get_instance(db_session)
 
     chunks = []

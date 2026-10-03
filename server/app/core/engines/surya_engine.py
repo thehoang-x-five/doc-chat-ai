@@ -21,10 +21,11 @@ This engine is used as a parallel alternative to Docling when:
 3. The user explicitly requests "deep scan" / "scientific" mode
 """
 import asyncio
+from collections import defaultdict
 import logging
 import time
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 
 from app.core.jobs import job_store, JobStatus, JobStep
 
@@ -235,7 +236,7 @@ class SuryaEngine:
                 )
                 
                 # Run Layout Analysis for chunk
-                def run_chunk_layout():
+                def run_chunk_layout(chunk_images=chunk_images):
                     try:
                         return self._layout_predictor(chunk_images)
                     except Exception as e:
@@ -255,7 +256,10 @@ class SuryaEngine:
                 layout_results.extend(chunk_layout_res)
                 
                 # Run Recognition for chunk
-                def run_chunk_recognition():
+                def run_chunk_recognition(
+                    chunk_images=chunk_images,
+                    chunk_highres=chunk_highres,
+                ):
                     try:
                         # Surya automatically uses highres_images as strict ROI crops based on low-res detection
                         return self._recognition_predictor(
@@ -295,7 +299,7 @@ class SuryaEngine:
                         continue
                     
                     page_height = ocr_res.image_bbox[3]
-                    last_line_y = max([l.bbox[3] for l in ocr_res.text_lines])
+                    last_line_y = max(line.bbox[3] for line in ocr_res.text_lines)
                     
                     # If the last recognized line is suspiciously close to the page edge but not at the very end
                     # (>92% but <99%), we do a fallback OCR on the bottom 15% strip.
@@ -358,7 +362,7 @@ class SuryaEngine:
                             table_crop_imgs.append(h_img.crop(bb))
                 
                 if table_crop_imgs:
-                    def run_table_recognition():
+                    def run_table_recognition(table_crop_imgs=table_crop_imgs):
                         try:
                             return self._table_predictor(table_crop_imgs)
                         except Exception as e:
@@ -389,11 +393,8 @@ class SuryaEngine:
                 
                 # Force garbage collection to free heavily unneeded inference memory
                 import gc
-                del chunk_images
-                del chunk_highres
                 del chunk_layout_res
                 del chunk_ocr_res
-                del table_crop_imgs
                 gc.collect()
             
             logger.info(f"OCR recognition complete for {len(ocr_results)} pages")
@@ -419,9 +420,9 @@ class SuryaEngine:
             if ocr_results:
                 for r in ocr_results:
                     if hasattr(r, "text_lines"):
-                        for l in r.text_lines:
-                            if hasattr(l, "confidence"):
-                                total_conf += l.confidence
+                        for line in r.text_lines:
+                            if hasattr(line, "confidence"):
+                                total_conf += line.confidence
                                 conf_count += 1
             if conf_count > 0:
                 avg_conf = total_conf / conf_count
@@ -471,7 +472,7 @@ class SuryaEngine:
             logger.info(
                 f"Surya OCR completed for {file_path.name}: "
                 f"{len(images)} pages, {len(full_text)} chars, "
-                f"highres={'yes' if highres_images else 'no'}, "
+                f"highres={'yes' if use_highres else 'no'}, "
                 f"{parse_time}ms"
             )
             
@@ -639,7 +640,7 @@ class SuryaEngine:
             page_confidence = 0.0
             if text_lines:
                 page_confidence = sum(
-                    l.confidence for l in text_lines
+                    line.confidence for line in text_lines
                 ) / len(text_lines)
             
             pages.append({

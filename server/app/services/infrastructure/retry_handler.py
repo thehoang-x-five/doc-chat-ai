@@ -7,7 +7,7 @@ Reduces worst-case retry delay from 15s to 7s with smarter retry strategy.
 import asyncio
 import logging
 import time
-from typing import Any, Callable, List, Optional, Type
+from typing import Any, Callable, Optional
 
 logger = logging.getLogger(__name__)
 

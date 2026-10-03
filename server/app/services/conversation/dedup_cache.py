@@ -7,7 +7,6 @@ Saves resources by caching results for identical queries within 5 seconds.
 import hashlib
 import json
 import logging
-import time
 from typing import Any, Dict, Optional
 from uuid import UUID
 
@@ -76,7 +75,7 @@ class DedupCache:
             result = await self.redis.get(key)
             
             if result:
-                logger.info(f"Dedup cache HIT - returning cached response")
+                logger.info("Dedup cache HIT - returning cached response")
                 data = result.decode() if isinstance(result, bytes) else result
                 return json.loads(data)
             

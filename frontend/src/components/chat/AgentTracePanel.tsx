@@ -23,13 +23,64 @@ interface AgentTracePanelProps {
   events?: AgentEventEnvelope[];
 }
 
-const iconFor = (type: string) => {
+interface AgentStepLabels {
+  collectEvidence: string;
+  decideLearningAction: string;
+  draftAnswer: string;
+  verifyClaims: string;
+  retrieveMore: string;
+  reviseAnswer: string;
+  applyCriticRevision: string;
+  verifyAgain: string;
+  processEvidence: string;
+  coordinateResponse: string;
+  analyzeLearning: string;
+  verifyResult: string;
+  processRequest: string;
+}
+
+const labelForStep = (payload: Record<string, unknown>, labels: AgentStepLabels) => {
+  const stepKey = typeof payload.step_key === 'string' ? payload.step_key.toLowerCase() : '';
+
+  if (stepKey === 'collect_evidence') return labels.collectEvidence;
+  if (stepKey === 'decide_learning_action') return labels.decideLearningAction;
+  if (stepKey === 'draft_answer') return labels.draftAnswer;
+  if (stepKey === 'verify_claims') return labels.verifyClaims;
+  if (stepKey.startsWith('retrieve_more_')) return labels.retrieveMore;
+  if (stepKey.startsWith('revise_answer_')) return labels.reviseAnswer;
+  if (stepKey.startsWith('apply_critic_revision_')) return labels.applyCriticRevision;
+  if (stepKey.startsWith('verify_revision_') || stepKey.startsWith('verify_claims_')) {
+    return labels.verifyAgain;
+  }
+
+  const agent = typeof payload.agent === 'string' ? payload.agent : '';
+  if (agent === 'MultimodalEvidenceAgent') return labels.processEvidence;
+  if (agent === 'LearningDecisionAgent') return labels.analyzeLearning;
+  if (agent === 'CoordinatorAgent') return labels.coordinateResponse;
+  if (agent === 'CriticVerificationAgent') return labels.verifyResult;
+  return labels.processRequest;
+};
+
+const iconFor = (type: string, payload: Record<string, unknown> = {}) => {
+  if (['completed', 'failed'].includes(type) && payload.status === 'refused') return CircleAlert;
+  if (['completed', 'failed'].includes(type) && payload.status === 'cancelled') return CircleX;
   if (type === 'evidence_found') return Search;
   if (type === 'verification') return ShieldCheck;
   if (type === 'learning_decision') return Brain;
   if (type === 'approval_required') return CircleAlert;
+  if (type === 'approval_resolved') return CircleCheck;
   if (type === 'completed') return CircleCheck;
   if (type === 'failed') return CircleX;
+  if (type === 'resume_queued' || type === 'run_resumed') return RefreshCw;
+  if (type === 'step_started') {
+    const stepKey = typeof payload.step_key === 'string' ? payload.step_key.toLowerCase() : '';
+    const agent = typeof payload.agent === 'string' ? payload.agent : '';
+    if (stepKey.includes('evidence') || stepKey.startsWith('retrieve_more_') || agent === 'MultimodalEvidenceAgent') {
+      return Search;
+    }
+    if (stepKey === 'decide_learning_action' || agent === 'LearningDecisionAgent') return Brain;
+    if (stepKey.startsWith('verify_') || agent === 'CriticVerificationAgent') return ShieldCheck;
+  }
   return Workflow;
 };
 
@@ -80,7 +131,12 @@ export function AgentTracePanel({ runId, status, events = [] }: AgentTracePanelP
   if (!runId && ordered.length === 0) return null;
 
   const latest = ordered.at(-1);
-  const visibleStatus = status || latest?.event_type || 'running';
+  const terminalPayloadStatus = latest
+    && ['completed', 'failed'].includes(latest.event_type)
+    && typeof latest.payload?.status === 'string'
+    ? latest.payload.status
+    : undefined;
+  const visibleStatus = terminalPayloadStatus || status || latest?.event_type || 'running';
   const statusLabel = t.chat.agentTrace.status[visibleStatus as keyof typeof t.chat.agentTrace.status]
     || visibleStatus;
 
@@ -131,15 +187,26 @@ export function AgentTracePanel({ runId, status, events = [] }: AgentTracePanelP
             </div>
           )}
           {ordered.map((event) => {
-            const Icon = iconFor(event.event_type);
-            const label = t.chat.agentTrace.events[event.event_type as keyof typeof t.chat.agentTrace.events]
-              || event.event_type;
             const payload = event.payload || {};
-            const detail = payload.objective
-              || payload.summary
-              || (payload.count != null ? `${payload.count} ${t.chat.agentTrace.evidence}` : '')
-              || payload.answer_summary
-              || payload.error_code;
+            const Icon = iconFor(event.event_type, payload);
+            const terminalStatus = ['completed', 'failed'].includes(event.event_type)
+              && typeof payload.status === 'string'
+              ? payload.status
+              : undefined;
+            const label = terminalStatus === 'refused'
+              ? t.chat.agentTrace.events.refused
+              : terminalStatus === 'cancelled'
+                ? t.chat.agentTrace.events.cancelled
+                : event.event_type === 'step_started'
+              ? labelForStep(payload, t.chat.agentTrace.steps)
+              : t.chat.agentTrace.events[event.event_type as keyof typeof t.chat.agentTrace.events]
+                || event.event_type;
+            // Event payloads may contain generated Markdown, internal codes, or the
+            // complete answer. Keep the product trace concise and expose only
+            // structured, user-facing metadata here.
+            const detail = event.event_type === 'evidence_found' && payload.count != null
+              ? `${payload.count} ${t.chat.agentTrace.evidence}`
+              : '';
             return (
               <div key={event.event_id || event.sequence} className="flex min-w-0 items-start gap-2 text-xs">
                 <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -152,11 +219,6 @@ export function AgentTracePanel({ runId, status, events = [] }: AgentTracePanelP
               </div>
             );
           })}
-          {runId && (
-            <div className="truncate pt-1 text-[11px] text-muted-foreground">
-              {t.chat.agentTrace.runId}: {runId}
-            </div>
-          )}
         </div>
       )}
     </div>

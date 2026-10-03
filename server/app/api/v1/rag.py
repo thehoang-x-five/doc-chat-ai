@@ -2,7 +2,6 @@
 RAG functionality API routes (optional)
 """
 import logging
-from typing import Dict, Any
 from fastapi import APIRouter, HTTPException
 
 from app.core.config import settings

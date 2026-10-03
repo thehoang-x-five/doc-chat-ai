@@ -2,10 +2,8 @@
 Text processing utilities
 Enhanced with spell checking and query expansion
 """
-import json
 import re
 from typing import Dict, Any, Optional, List, Tuple
-from pathlib import Path
 from dataclasses import dataclass
 import logging
 
@@ -13,7 +11,7 @@ logger = logging.getLogger(__name__)
 
 # Try to import SymSpell for spell checking
 try:
-    from symspellpy import SymSpell, Verbosity
+    from symspellpy import SymSpell
     SYMSPELL_AVAILABLE = True
 except ImportError:
     SYMSPELL_AVAILABLE = False

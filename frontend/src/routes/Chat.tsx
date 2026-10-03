@@ -309,6 +309,10 @@ export default function Chat() {
   // Conversation management (using hook)
   const {
     conversations,
+    conversationTotal,
+    hasMore: hasMoreConversations,
+    loadMore: loadMoreConversations,
+    isLoadingMore: loadingMoreConversations,
     isLoading: loadingConversations,
     createConversation,
     deleteConversation: deleteConversationMutation,
@@ -517,9 +521,34 @@ export default function Chat() {
     if (loadingConversations) return;
 
     if (currentConversationId && !conversations.some(c => c.id === currentConversationId)) {
-      setCurrentConversationId(null);
-      setLastSentQuery('');
-      return;
+      let active = true;
+      void apiClient.getConversation(currentConversationId)
+        .then((conversation) => {
+          if (!active) return;
+          if (
+            conversation.workspaceId === selectedWorkspaceId
+            && Boolean(conversation.isArchived) === viewingArchived
+          ) {
+            queryClient.setQueryData(
+              QUERY_KEYS.conversations(selectedWorkspaceId, viewingArchived),
+              (current: Conversation[] | undefined) => [
+                conversation,
+                ...(current || []).filter((item) => item.id !== conversation.id),
+              ],
+            );
+            return;
+          }
+          setCurrentConversationId(null);
+          setLastSentQuery('');
+        })
+        .catch(() => {
+          if (!active) return;
+          setCurrentConversationId(null);
+          setLastSentQuery('');
+        });
+      return () => {
+        active = false;
+      };
     }
 
     if (conversations.length > 0 && !currentConversationId) {
@@ -528,7 +557,7 @@ export default function Chat() {
         setCurrentConversationId(lastConvId);
       }
     }
-  }, [conversations, currentConversationId, loadingConversations, selectedWorkspaceId]);
+  }, [conversations, currentConversationId, loadingConversations, selectedWorkspaceId, viewingArchived]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1094,6 +1123,7 @@ export default function Chat() {
     let confirmedMessageId: string | null = null;
     let streamErrorHandled = false;
     let terminalErrorMessage = '';
+    let editFailureNotified = false;
     const idempotencyKey = typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -1131,6 +1161,9 @@ export default function Chat() {
 
     // Cancel any outgoing refetches to prevent overwriting our optimistic data
     await queryClient.cancelQueries({ queryKey: QUERY_KEYS.messages(convId || '') });
+    const messagesBeforeRequest = [
+      ...(queryClient.getQueryData<ChatMessage[]>(QUERY_KEYS.messages(convId || '')) || messages),
+    ];
 
     // Optimistically add/update user message using direct queryClient access to avoid stale closures
     queryClient.setQueryData(
@@ -1230,7 +1263,7 @@ export default function Chat() {
             imageMimeType: currentImage?.mimeType,
             imageGenerationMode: isImageGenMode,
             executionMode: 'auto',
-            agentVariant: 'p2',
+            agentVariant: 'p3',
             onProgress: (step, progress, message) => {
               // Only show progress if we haven't received any content yet
               if (!currentStreamedContentRef.current) {
@@ -1280,6 +1313,10 @@ export default function Chat() {
             },
             onAgentEvent: (event) => {
               clearProgress(convId!);
+              const terminalStatus = ['completed', 'failed'].includes(event.event_type)
+                && typeof event.payload?.status === 'string'
+                ? event.payload.status
+                : event.event_type;
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
                 (old: ChatMessage[] | undefined) => old?.map((message) => {
@@ -1294,7 +1331,7 @@ export default function Chat() {
                       ...(message.messageMetadata || {}),
                       execution_mode: 'multi_agent',
                       agent_run_id: event.run_id,
-                      agent_status: event.event_type,
+                      agent_status: terminalStatus,
                       agent_trace: trace,
                     },
                   };
@@ -1339,6 +1376,22 @@ export default function Chat() {
             onError: (message, code) => {
               streamErrorHandled = true;
               terminalErrorMessage = `[${code || 'CHAT_FAILED'}] ${message}`;
+              if (isRegenerating) {
+                queryClient.setQueryData(
+                  QUERY_KEYS.messages(convId || ''),
+                  messagesBeforeRequest,
+                );
+                clearSending(convId!);
+                if (!editFailureNotified) {
+                  editFailureNotified = true;
+                  pushToast({
+                    type: 'error',
+                    message: t.chat?.regenerateFailedPreserved
+                      || 'Could not regenerate the response. The previous conversation was preserved.',
+                  });
+                }
+                return;
+              }
               queryClient.setQueryData(
                 QUERY_KEYS.messages(convId || ''),
                 (old: ChatMessage[] | undefined) =>
@@ -1467,28 +1520,52 @@ export default function Chat() {
       } catch (error) {
         if (streamController.signal.aborted || (error instanceof Error && (error.name === 'AbortError' || error.message.toLowerCase().includes('abort')))) {
           console.log('Stream aborted by user');
-          queryClient.setQueryData(
-            QUERY_KEYS.messages(convId || ''),
-                (old: ChatMessage[] | undefined) =>
-              old?.map(m => m.id === streamingMsgId ? {
-                ...m,
-                status: 'cancelled',
-                content: m.content || (t.chat?.stoppedGenerating || '⏹️ (Đã dừng)')
-              } : m) || []
-          );
+          if (isRegenerating) {
+            queryClient.setQueryData(
+              QUERY_KEYS.messages(convId || ''),
+              messagesBeforeRequest,
+            );
+            clearSending(convId!);
+          } else {
+            queryClient.setQueryData(
+              QUERY_KEYS.messages(convId || ''),
+                  (old: ChatMessage[] | undefined) =>
+                old?.map(m => m.id === streamingMsgId ? {
+                  ...m,
+                  status: 'cancelled',
+                  content: m.content || (t.chat?.stoppedGenerating || '⏹️ (Đã dừng)')
+                } : m) || []
+            );
+          }
         } else {
           console.error('Streaming error caught locally:', error);
-          queryClient.setQueryData(
-            QUERY_KEYS.messages(convId || ''),
-            (old: ChatMessage[] | undefined) =>
-              old?.map(m => m.id === streamingMsgId ? {
-                ...m,
-                content: streamErrorHandled
-                  ? (m.content || terminalErrorMessage)
-                  : (m.content || `${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}`),
-                status: 'error'
-              } : m) || []
-          );
+          if (isRegenerating) {
+            queryClient.setQueryData(
+              QUERY_KEYS.messages(convId || ''),
+              messagesBeforeRequest,
+            );
+            clearSending(convId!);
+            if (!editFailureNotified) {
+              editFailureNotified = true;
+              pushToast({
+                type: 'error',
+                message: t.chat?.regenerateFailedPreserved
+                  || 'Could not regenerate the response. The previous conversation was preserved.',
+              });
+            }
+          } else {
+            queryClient.setQueryData(
+              QUERY_KEYS.messages(convId || ''),
+              (old: ChatMessage[] | undefined) =>
+                old?.map(m => m.id === streamingMsgId ? {
+                  ...m,
+                  content: streamErrorHandled
+                    ? (m.content || terminalErrorMessage)
+                    : (m.content || `${t.chat?.errorPrefix || 'Lỗi'}: ${error instanceof Error ? error.message : 'Unknown error'}`),
+                  status: 'error'
+                } : m) || []
+            );
+          }
         }
       } finally {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(convId || '') });
@@ -1803,7 +1880,8 @@ export default function Chat() {
               <p>{viewingArchived ? 'Không có cuộc trò chuyện đã lưu trữ' : (t.chat?.noConversations || 'No conversations yet')}</p>
             </div>
           ) : (
-            conversations.map(conv => (
+            <>
+            {conversations.map(conv => (
               <div
                 key={conv.id}
                 onClick={() => conversationSelectionMode
@@ -1984,7 +2062,23 @@ export default function Chat() {
                   </>
                 )}
               </div>
-            ))
+            ))}
+            {hasMoreConversations && (
+              <button
+                type="button"
+                onClick={() => void loadMoreConversations()}
+                disabled={loadingMoreConversations}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:cursor-wait disabled:opacity-60"
+              >
+                {loadingMoreConversations && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                <span>
+                  {loadingMoreConversations
+                    ? (t.common?.loading || 'Loading...')
+                    : `${t.common?.loadMore || 'Load more'} (${conversations.length}/${conversationTotal})`}
+                </span>
+              </button>
+            )}
+            </>
           )}
         </div>
 

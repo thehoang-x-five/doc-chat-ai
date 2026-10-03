@@ -12,7 +12,7 @@ Lấy cảm hứng từ phương pháp của Graphiti về xác thực knowledge
 import logging
 import json
 import re
-from typing import List, Dict, Optional
+from typing import List, Optional
 from enum import Enum
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession

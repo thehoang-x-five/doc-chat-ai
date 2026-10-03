@@ -16,10 +16,11 @@ async def test_memory_cache_set_get(redis_client):
     from app.services.conversation.memory_cache import MemoryCacheManager
 
     mgr = MemoryCacheManager(redis_client)
+    user_id = uuid4()
     conv_id = uuid4()
 
-    await mgr.set_memory(conv_id, "User tên là Hoàng, đang học ML")
-    result = await mgr.get_memory(conv_id)
+    await mgr.set_memory(user_id, conv_id, "User tên là Hoàng, đang học ML")
+    result = await mgr.get_memory(user_id, conv_id)
     assert result is not None, "Should retrieve cached memory"
     assert "Hoàng" in result
 
@@ -33,11 +34,12 @@ async def test_memory_cache_memori(redis_client):
     from app.services.conversation.memory_cache import MemoryCacheManager
 
     mgr = MemoryCacheManager(redis_client)
+    user_id = uuid4()
     conv_id = uuid4()
     query = "Máy học là gì?"
 
-    await mgr.set_memori(conv_id, query, "Facts: user thích AI, đang học Python")
-    result = await mgr.get_memori(conv_id, query)
+    await mgr.set_memori(user_id, conv_id, query, "Facts: user thích AI, đang học Python")
+    result = await mgr.get_memori(user_id, conv_id, query)
     assert result is not None
 
 
@@ -50,9 +52,11 @@ async def test_memory_cache_keeps_complete_context_bundle(redis_client):
     from app.services.conversation.memory_cache import MemoryCacheManager
 
     mgr = MemoryCacheManager(redis_client)
+    user_id = uuid4()
     conv_id = uuid4()
     query = "How does this concept relate to my learning goal?"
     await mgr.set_context_bundle(
+        user_id,
         conv_id,
         query,
         memory="recent turns",
@@ -60,13 +64,38 @@ async def test_memory_cache_keeps_complete_context_bundle(redis_client):
         graph="related concepts",
     )
 
-    assert await mgr.get_context_bundle(conv_id, query) == {
+    assert await mgr.get_context_bundle(user_id, conv_id, query) == {
         "memory": "recent turns",
         "memori": "personal preference",
         "graph": "related concepts",
     }
+    await mgr.invalidate_conversation(conv_id, user_id=user_id)
+    assert await mgr.get_context_bundle(user_id, conv_id, query) is None
+
+
+@pytest.mark.asyncio
+async def test_memory_cache_isolates_users_in_shared_conversation(redis_client):
+    if not redis_client:
+        pytest.skip("Redis not available")
+
+    from app.services.conversation.memory_cache import MemoryCacheManager
+
+    mgr = MemoryCacheManager(redis_client)
+    first_user = uuid4()
+    second_user = uuid4()
+    conv_id = uuid4()
+    query = "What should I study next?"
+    await mgr.set_context_bundle(
+        first_user,
+        conv_id,
+        query,
+        memory="first user's private context",
+        memori="",
+        graph="",
+    )
+
+    assert await mgr.get_context_bundle(second_user, conv_id, query) is None
     await mgr.invalidate_conversation(conv_id)
-    assert await mgr.get_context_bundle(conv_id, query) is None
 
 
 @pytest.mark.asyncio
@@ -120,6 +149,37 @@ async def test_parallel_memory_timeout_drains_cancelled_tasks():
 
     assert result == ("", "", "")
     assert sorted(cleaned_up) == ["graph", "memori", "memory"]
+
+
+@pytest.mark.asyncio
+async def test_combined_graph_search_does_not_share_session_concurrently():
+    """Vector and triplet reads on one AsyncSession must be serialized."""
+    from app.services.memori.graph_search_service import GraphSearchService
+
+    service = GraphSearchService(None)
+    active = False
+    order = []
+
+    async def run_branch(name):
+        nonlocal active
+        assert active is False
+        active = True
+        order.append(f"{name}:start")
+        await asyncio.sleep(0)
+        order.append(f"{name}:end")
+        active = False
+        return []
+
+    service._vector_search = lambda *_args: run_branch("vector")
+    service._triplet_search = lambda *_args: run_branch("triplet")
+
+    assert await service._combined_search("query", None, None, 5) == []
+    assert order == [
+        "vector:start",
+        "vector:end",
+        "triplet:start",
+        "triplet:end",
+    ]
 
 
 @pytest.mark.asyncio

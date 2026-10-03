@@ -64,6 +64,8 @@ tmp/
 /local_neo4jWorkDir/
 /neo4jWorkDir/
 /tiktoken_cache/
+/server/evaluation/datasets/raw/
+/server/evaluation/results/
 
 # Generated AI/debug artifacts
 /server/triple_*_response*.txt

@@ -878,8 +878,13 @@ def _extract_video_subtitles(file_path: Path) -> str:
         return ""
 
 
-def _extract_video_frame_text(file_path: Path) -> tuple[str, List[Dict[str, Any]]]:
-    """OCR a bounded set of sampled video frames for slides and on-screen text."""
+def _extract_video_frame_text(
+    file_path: Path,
+    *,
+    storage=None,
+    object_prefix: str | None = None,
+) -> tuple[str, List[Dict[str, Any]]]:
+    """OCR and persist a bounded set of sampled video frames."""
     import shutil
     import subprocess
     import tempfile
@@ -919,13 +924,43 @@ def _extract_video_frame_text(file_path: Path) -> tuple[str, List[Dict[str, Any]
         for index, frame_path in enumerate(sorted(Path(temp_dir).glob("frame-*.jpg"))):
             text = (_extract_image_text_tesseract(frame_path) or "").strip()
             normalized = re.sub(r"\W+", " ", text.lower()).strip()
-            if len(normalized) < 3 or normalized in seen:
-                continue
-            seen.add(normalized)
             timestamp = index * interval
-            frames.append({"timestamp_seconds": timestamp, "text": text[:6000]})
+            object_key = None
+            if storage is not None and object_prefix:
+                object_key = f"{object_prefix}/frame-{index + 1:04d}.jpg"
+                try:
+                    storage.upload(
+                        object_key,
+                        frame_path.read_bytes(),
+                        content_type="image/jpeg",
+                    )
+                except Exception as exc:
+                    object_key = None
+                    logger.warning(
+                        "[Stage1] Could not persist video frame %s: %s",
+                        frame_path.name,
+                        exc,
+                    )
+            duplicate_text = len(normalized) < 3 or normalized in seen
+            if normalized:
+                seen.add(normalized)
+            # Keep a sampled frame when it has a durable object key even if OCR
+            # found no text. CLIP can still retrieve visual-only evidence.
+            if duplicate_text and object_key is None:
+                continue
+            frames.append(
+                {
+                    "timestamp_seconds": timestamp,
+                    "text": "" if duplicate_text else text[:6000],
+                    "image_object_key": object_key,
+                    "mime_type": "image/jpeg",
+                    "asset_role": "video_keyframe",
+                }
+            )
         rendered = "\n\n".join(
-            f"[{_format_media_time(frame['timestamp_seconds'])}] {frame['text']}" for frame in frames
+            f"[{_format_media_time(frame['timestamp_seconds'])}] {frame['text']}"
+            for frame in frames
+            if frame.get("text")
         )
         return rendered[:40000], frames
 
@@ -1139,7 +1174,7 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
         config: Optional configuration dict
     """
     from app.core.config import settings
-    from app.db.models import DocumentVersion, Job, JobStatus, JobType
+    from app.db.models import Chunk, DocumentVersion, Job, JobStatus, JobType
     from app.storage.object_store import ObjectStore
 
     logger.info(f"[SuperRAG] Starting OCR job {job_id} for version {document_version_id}")
@@ -1473,7 +1508,19 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         )
                     transcript = (transcript or "").strip()
                     subtitles = _extract_video_subtitles(tmp_path) if is_video else ""
-                    visual_text, visual_frames = _extract_video_frame_text(tmp_path) if is_video else ("", [])
+                    visual_text, visual_frames = (
+                        _extract_video_frame_text(
+                            tmp_path,
+                            storage=storage,
+                            object_prefix=(
+                                f"outputs/{doc_version.document.workspace_id}/"
+                                f"{doc_version.document_id}/v{doc_version.version}/"
+                                "assets/video-frames"
+                            ),
+                        )
+                        if is_video
+                        else ("", [])
+                    )
                     content_parts = [part for part in (transcript, subtitles, visual_text) if part]
                     if not content_parts:
                         content_parts = [
@@ -2162,7 +2209,9 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                 #  STAGE 1.5 — Normalize + Quality Gate
                 # ==========================================================
                 from app.queue.tasks.normalize import (
-                    normalize_parser_output, quality_check,
+                    ensure_standalone_image_asset,
+                    normalize_parser_output,
+                    quality_check,
                 )
 
                 structured_json.setdefault(
@@ -2178,6 +2227,18 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     page_count=page_count,
                     language=language,
                 )
+                if (
+                    tmp_path.suffix.lower() in IMAGE_EXTENSIONS
+                    and doc_version.original_file_key
+                ):
+                    ensure_standalone_image_asset(
+                        normalized,
+                        original_file_key=doc_version.original_file_key,
+                        mime_type=doc_version.mime_type or "application/octet-stream",
+                        filename=tmp_path.name,
+                        parser_used=parser_used or "unknown",
+                        source_format=structured_json.get("source_format"),
+                    )
                 full_text = normalized.get("full_text", full_text)
                 markdown_text = normalized.get("markdown_text", markdown_text)
                 logger.info(
@@ -2310,6 +2371,20 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                 )
                 session.add(index_job)
 
+                if settings.ENABLE_NATIVE_MULTIMODAL_RAG:
+                    from app.services.documents.multimodal_index_service import (
+                        ensure_index_capability,
+                    )
+
+                    ensure_index_capability(
+                        session,
+                        doc_version.id,
+                        "graph",
+                        "pending"
+                        if settings.ENABLE_RAGANYTHING_PARSING
+                        else "not_applicable",
+                    )
+
                 # Queue ENRICHMENT job (async, parallel with INDEX)
                 enrichment_job = None
                 if settings.ENABLE_RAGANYTHING_PARSING and full_text.strip():
@@ -2344,6 +2419,11 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     logger.info(f"[Stage3] Queued INDEX job {index_job.id}")
                 except Exception as e:
                     logger.error(f"[Stage3] Failed to queue INDEX job: {e}")
+                    index_job.status = JobStatus.ERROR
+                    index_job.step = "dispatch_failed"
+                    index_job.error_message = str(e)[:1000]
+                    index_job.finished_at = datetime.now(timezone.utc)
+                    session.commit()
 
                 # Dispatch the Enrichment task (async, separate worker)
                 if enrichment_job:
@@ -2362,6 +2442,11 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         logger.error(
                             f"[Stage3] Failed to queue ENRICHMENT job: {e}"
                         )
+                        enrichment_job.status = JobStatus.ERROR
+                        enrichment_job.step = "dispatch_failed"
+                        enrichment_job.error_message = str(e)[:1000]
+                        enrichment_job.finished_at = datetime.now(timezone.utc)
+                        session.commit()
                 else:
                     if not settings.ENABLE_RAGANYTHING_PARSING:
                         logger.info(
@@ -2428,11 +2513,27 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     and dv.document
                     and dv.document.status not in {"CANCELED", "DELETED"}
                 ):
+                    prior_index_exists = bool(
+                        session.execute(
+                            select(Chunk.id)
+                            .join(
+                                DocumentVersion,
+                                Chunk.document_version_id == DocumentVersion.id,
+                            )
+                            .where(
+                                DocumentVersion.document_id == dv.document_id,
+                                DocumentVersion.id != dv.id,
+                            )
+                            .limit(1)
+                        ).scalar_one_or_none()
+                    )
                     if terminal_failure:
-                        dv.document.status = "FAILED"
+                        if not prior_index_exists:
+                            dv.document.status = "FAILED"
                         dv.document.processing_step = f"Error: {str(e)[:200]}"
                     else:
-                        dv.document.status = "INDEXING"
+                        if not prior_index_exists:
+                            dv.document.status = "INDEXING"
                         dv.document.processing_step = "Retrying document extraction..."
                     session.commit()
         except Exception:

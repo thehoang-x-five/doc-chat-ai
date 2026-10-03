@@ -9,16 +9,15 @@ This module provides batch processing functionality for documents:
 Migrated from raganything/batch.py and raganything/batch_parser.py
 """
 
-import os
 import asyncio
 import logging
 import time
 from pathlib import Path
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from app.services.rag_patterns.pipeline.parsers import ParserFactory, MineruParser, DoclingParser
+from app.services.rag_patterns.pipeline.parsers import MineruParser, DoclingParser
 from app.services.rag_patterns.pipeline.config import RAGConfig
 
 logger = logging.getLogger(__name__)

@@ -19,6 +19,7 @@ from app.schemas.study import (
     CreateStudyTransformationRunRequest,
     CreateFlashcardDeckRequest,
     CreateQuizRequest,
+    FlashcardItem,
     FlashcardStatusRequest,
     GenerateStudyArtifactRequest,
     GenerateStudyArtifactVisualRequest,
@@ -143,6 +144,41 @@ def _quiz_response(quiz: StudyQuizSet) -> StudyQuizSetResponse:
     )
 
 
+def _response_flashcards(cards: object) -> list[FlashcardItem]:
+    """Validate persisted cards without letting one legacy row break the deck API."""
+    if not isinstance(cards, list):
+        return []
+
+    validated: list[FlashcardItem] = []
+    for index, raw_card in enumerate(cards):
+        if not isinstance(raw_card, dict):
+            continue
+
+        candidate = dict(raw_card)
+        candidate["id"] = str(candidate.get("id") or f"legacy-card-{index + 1}")
+        candidate["front"] = str(
+            candidate.get("front") or candidate.get("question") or candidate.get("term") or ""
+        ).strip()
+        candidate["back"] = str(
+            candidate.get("back") or candidate.get("answer") or candidate.get("definition") or ""
+        ).strip()
+        candidate["source"] = str(
+            candidate.get("source") or candidate.get("source_hint") or candidate.get("sourceHint") or ""
+        ).strip()
+        if not candidate["front"] or not candidate["back"]:
+            continue
+        if candidate.get("status") not in {"known", "review"}:
+            candidate["status"] = None
+
+        try:
+            validated.append(FlashcardItem.model_validate(candidate))
+        except (TypeError, ValueError):
+            # Historical/manual rows can be incomplete. Keep the deck usable and
+            # omit only cards that cannot satisfy the public response contract.
+            continue
+    return validated
+
+
 def _deck_response(deck: StudyFlashcardDeck) -> StudyFlashcardDeckResponse:
     return StudyFlashcardDeckResponse(
         id=deck.id,
@@ -151,7 +187,7 @@ def _deck_response(deck: StudyFlashcardDeck) -> StudyFlashcardDeckResponse:
         title=deck.title,
         source_mode=deck.source_mode,
         document_ids=deck.document_ids or [],
-        cards=deck.cards_json or [],
+        cards=_response_flashcards(deck.cards_json),
         source_chunks=deck.source_chunks_json or [],
         meta=deck.meta_json or {},
         created_at=deck.created_at,
@@ -1113,6 +1149,7 @@ async def record_quiz_attempt(
         quiz,
         payload.score,
         payload.total,
+        payload.idempotency_key,
         payload.duration_seconds,
     )
     return _quiz_response(quiz)
@@ -1201,7 +1238,15 @@ async def update_flashcard_status(
     if not deck:
         raise HTTPException(status_code=404, detail="Flashcard deck not found")
     await _ensure_workspace_access(db, current_user.id, deck.workspace_id)
-    deck = await service.update_flashcard_status(deck, card_id, payload.status)
+    try:
+        deck = await service.update_flashcard_status(
+            deck,
+            card_id,
+            payload.status,
+            payload.idempotency_key,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     return _deck_response(deck)
 
 

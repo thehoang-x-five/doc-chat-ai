@@ -20,7 +20,7 @@ from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.db.models import User, WorkspaceUser
 from app.services.memori import MemoriManager, MemoriConfig
-from app.services.memori.models import SemanticTriple, RecalledFact
+from app.services.memori.models import SemanticTriple
 
 logger = logging.getLogger(__name__)
 

@@ -38,6 +38,45 @@ async def test_workspace_list_returns_loaded_member_count(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
+async def test_workspace_detail_overrides_serialized_member_count_once(monkeypatch) -> None:
+    workspace_id = uuid4()
+    user_id = uuid4()
+    workspace = SimpleNamespace(
+        id=workspace_id,
+        name="Shared workspace",
+        owner_id=user_id,
+        plan="free",
+        answer_policy="balanced",
+        evidence_threshold=0.7,
+        allow_function_calling=True,
+        created_at=datetime.now(timezone.utc),
+        member_count=0,
+    )
+    members = [
+        SimpleNamespace(
+            user_id=user_id,
+            user=SimpleNamespace(email="owner@example.com", full_name="Owner"),
+            role="OWNER",
+            joined_at=datetime.now(timezone.utc),
+        )
+    ]
+    service = MagicMock()
+    service.get = AsyncMock(return_value=workspace)
+    service.get_members = AsyncMock(return_value=members)
+    monkeypatch.setattr(workspace_api, "WorkspaceService", lambda _session: service)
+
+    response = await workspace_api.get_workspace(
+        workspace_id=workspace_id,
+        current_user=SimpleNamespace(id=user_id),
+        db=AsyncMock(),
+    )
+
+    assert response.member_count == 1
+    assert len(response.members) == 1
+    assert response.members[0].email == "owner@example.com"
+
+
+@pytest.mark.asyncio
 async def test_workspace_overview_returns_normalized_counts() -> None:
     session = AsyncMock()
     result = MagicMock()

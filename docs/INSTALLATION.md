@@ -35,7 +35,7 @@ Worker bắt buộc:
 | Worker | Queue | Trách nhiệm |
 |---|---|---|
 | `thedocai-celery-ocr` | `ocr,convert` | Parse file, OCR và ASR/media extraction |
-| `thedocai-celery-index` | `index,default` | Chunk, embedding và pgvector index |
+| `thedocai-celery-index` | `index,default` | Chunk, text embedding, native image/table embedding và pgvector indexes |
 | `thedocai-celery-enrichment` | `enrichment` | Neo4j/knowledge graph enrichment |
 | `thedocai-celery-study` | `study` | Durable learning transformations and artifact generation |
 | `thedocai-celery-memori` | `memori` | Conversation fact extraction, approval enrichment and cache invalidation |
@@ -59,7 +59,19 @@ MINIO_ENDPOINT=...
 NEO4J_URI=...
 NEO4J_USERNAME=...
 NEO4J_PASSWORD=...
+ENABLE_NATIVE_MULTIMODAL_RAG=true
+MULTIMODAL_VISUAL_MODEL=clip-ViT-B-32
+MULTIMODAL_STORAGE_DIMENSION=768
+MULTIMODAL_MAX_IMAGE_BYTES=15728640
+MULTIMODAL_VISION_MAX_IMAGES=3
 ```
+
+Index worker tải CLIP vào Hugging Face cache trong lần index/truy vấn visual đầu
+tiên. Giữ volume model cache khi recreate container. `MULTIMODAL_STORAGE_DIMENSION`
+phải khớp migration (`768`); thay đổi giá trị này cần migration/reindex, không
+chỉ sửa `.env`. Native table/image failure được ghi thành capability degraded;
+text index hợp lệ vẫn phục vụ. Audio dùng ASR text có timestamp. Hệ thống không
+nhận upload video; nguồn YouTube chỉ khai thác transcript.
 
 API key Gemini, Groq và DeepSeek phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`; OAuth access/refresh token được mã hóa AES-GCM `enc:v3` bằng `CREDENTIAL_ENCRYPTION_KEY`, ghi atomically và đặt quyền file `0600` trên Linux. Bản ghi v3 chứa `key_id` không bí mật để chọn đúng khóa. Khi xoay khóa, đặt khóa cũ tạm thời trong `CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS`; bản ghi sẽ được mã hóa lại bằng khóa active khi được đọc/lưu. Có thể xoay `JWT_SECRET_KEY` độc lập sau khi credential v1 cũ đã migration. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, credential encryption, database, Redis, MinIO và Neo4j.
 
@@ -73,12 +85,13 @@ Invoke-RestMethod http://localhost:8000/api/v1/health/ready
 docker compose logs --tail 100 backend
 docker compose logs --tail 100 celery-worker-ocr
 docker compose logs --tail 100 celery-worker-index
+docker compose logs --tail 100 celery-worker-agentic
 docker compose logs --tail 100 celery-worker-enrichment
 docker compose logs --tail 100 celery-worker-study
 docker compose logs --tail 100 celery-worker-memori
 ```
 
-Pass khi frontend mở được, backend healthy, migration ở head và năm Celery worker đều kết nối đúng broker.
+Pass khi frontend mở được, backend healthy, migration ở head và sáu Celery worker đều kết nối đúng broker.
 
 ## Lệnh vận hành
 
@@ -87,7 +100,7 @@ Pass khi frontend mở được, backend healthy, migration ở head và năm Ce
 docker compose up -d --build backend frontend
 
 # Restart worker
-docker compose restart celery-worker-ocr celery-worker-index celery-worker-enrichment celery-worker-study celery-worker-memori
+docker compose restart celery-worker-ocr celery-worker-index celery-worker-agentic celery-worker-enrichment celery-worker-study celery-worker-memori
 
 # Theo dõi toàn bộ log
 docker compose logs -f
@@ -122,6 +135,13 @@ python -m venv .venv
 pip install -r requirements.txt
 alembic upgrade head
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Dependency kiểm thử và đánh giá khoa học được tách khỏi runtime:
+
+```powershell
+pip install -r requirements-test.txt
+pip install -r requirements-evaluation.txt
 ```
 
 Mỗi Celery queue phải có worker riêng tương tự command trong `docker-compose.yml`.

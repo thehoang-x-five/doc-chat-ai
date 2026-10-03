@@ -15,7 +15,7 @@ import logging
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 from .analyzer import QueryAnalyzer, QueryCharacteristics
 from .registry import PatternRegistry, get_registry

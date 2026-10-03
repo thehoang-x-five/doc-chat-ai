@@ -8,7 +8,7 @@ import re
 import csv
 import io
 from dataclasses import dataclass, field
-from typing import List, Optional, Dict, Any, Union, AsyncGenerator
+from typing import List, Optional, Dict, Any, AsyncGenerator
 from enum import Enum
 import asyncio
 
@@ -231,11 +231,11 @@ class ResponseFormatter:
         total_confidence = 0.0
         extracted_count = 0
         
-        for field in fields:
-            name = field.get("name", "field")
-            value = field.get("value", "")
-            confidence = field.get("confidence", 1.0)
-            status = field.get("status", "extracted")
+        for field_data in fields:
+            name = field_data.get("name", "field")
+            value = field_data.get("value", "")
+            confidence = field_data.get("confidence", 1.0)
+            status = field_data.get("status", "extracted")
             
             if status == "extracted" and value:
                 content_parts.append(f"**{name}**: {value}")
@@ -705,7 +705,7 @@ class ResponseFormatter:
                 try:
                     if len(str(cell.value)) > max_length:
                         max_length = len(str(cell.value))
-                except:
+                except Exception:
                     pass
             adjusted_width = min(max_length + 2, 50)
             ws.column_dimensions[column_letter].width = adjusted_width

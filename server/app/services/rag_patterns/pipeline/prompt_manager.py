@@ -6,7 +6,7 @@ Ported from upstream RAGAnything v1.2.10.
 """
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from .prompts import PROMPTS
 
 logger = logging.getLogger(__name__)

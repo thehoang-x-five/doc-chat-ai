@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -12,7 +12,6 @@ export const SUPPORTED_EXTENSIONS = [
   'jpg', 'jpeg', 'png', 'bmp', 'tif', 'tiff', 'webp', 'gif',
   'txt', 'md', 'csv', 'json', 'rtf', 'odt', 'html', 'xhtml',
   'mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus',
-  'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
 ] as const;
 
 /** Build the `accept` attribute string for <input type="file"> */
@@ -26,7 +25,7 @@ function extOf(name: string): string {
 }
 
 type ViewerMode = 'original' | 'ocr';
-type RendererType = 'pdf' | 'image' | 'audio' | 'video' | 'docx' | 'text' | 'html' | 'extracted' | 'placeholder';
+type RendererType = 'pdf' | 'image' | 'audio' | 'video' | 'docx' | 'spreadsheet' | 'text' | 'html' | 'extracted' | 'placeholder';
 
 interface DocumentViewerProps {
   /** Document ID for API calls */
@@ -52,7 +51,7 @@ interface DocumentViewerProps {
 }
 
 const DIRECT_RENDERERS: RendererType[] = ['pdf', 'image', 'html', 'text', 'placeholder', 'extracted'];
-const BLOB_RENDERERS: RendererType[] = ['audio', 'video', 'docx'];
+const BLOB_RENDERERS: RendererType[] = ['audio', 'video', 'docx', 'spreadsheet'];
 
 /* ─────────────────────────────────────────────────────────────
  * Component
@@ -389,9 +388,9 @@ function getRendererType(ext: string, mimeType: string): RendererType {
   if (['mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2'].includes(ext) || normalizedMime.startsWith('video/'))
     return 'video';
   if (ext === 'docx' || normalizedMime.includes('wordprocessingml.document')) return 'docx';
+  if (ext === 'xlsx' || normalizedMime.includes('spreadsheetml.sheet')) return 'spreadsheet';
   if (
-    ['pptx', 'xlsx', 'rtf', 'odt'].includes(ext) ||
-    normalizedMime.includes('spreadsheetml.sheet') ||
+    ['pptx', 'rtf', 'odt'].includes(ext) ||
     normalizedMime.includes('presentationml.presentation')
   ) return 'extracted';
   if (normalizedMime.includes('html')) return 'html';
@@ -532,6 +531,9 @@ function OriginalViewer({
         </div>
       );
 
+    case 'spreadsheet':
+      return <SpreadsheetViewer url={downloadUrl} documentName={documentName} t={t} />;
+
     case 'text':
       if (originalError) {
         return (
@@ -654,15 +656,23 @@ function MarkdownTable({ rows }: { rows: string[][] }) {
   const body = rows.slice(1);
   const columnCount = Math.max(...rows.map(row => row.length));
 
+  const columnWidths = getColumnWidths(rows, columnCount);
+
   return (
-    <div className="w-max min-w-full">
-      <table className="w-max min-w-full border-collapse text-left text-sm">
+    <div className="max-w-full overflow-x-auto">
+      <table
+        className="table-fixed border-collapse text-left text-sm"
+        style={{ width: columnWidths.reduce((total, width) => total + width, 0) }}
+      >
+        <colgroup>
+          {columnWidths.map((width, index) => <col key={index} style={{ width }} />)}
+        </colgroup>
         <thead className="sticky top-0 z-10">
           <tr>
             {Array.from({ length: columnCount }).map((_, index) => (
               <th
                 key={index}
-                className="min-w-40 border border-border bg-primary/10 px-3 py-2 text-left text-sm font-semibold text-primary align-top whitespace-pre-wrap break-words"
+                className="border border-border bg-primary/10 px-3 py-2 text-left text-sm font-semibold text-primary align-top whitespace-pre-wrap break-words"
               >
                 {header[index] || ''}
               </th>
@@ -676,7 +686,7 @@ function MarkdownTable({ rows }: { rows: string[][] }) {
               className={`hover:bg-muted/40 ${rowIndex % 2 === 1 ? 'bg-muted/20' : ''}`}
             >
               {Array.from({ length: columnCount }).map((_, cellIndex) => (
-                <td key={cellIndex} className="min-w-40 border border-border px-3 py-2 text-sm text-foreground align-top whitespace-pre-wrap break-words">
+                <td key={cellIndex} className="border border-border px-3 py-2 text-sm text-foreground align-top whitespace-pre-wrap break-words">
                   {row[cellIndex] || ''}
                 </td>
               ))}
@@ -686,6 +696,247 @@ function MarkdownTable({ rows }: { rows: string[][] }) {
       </table>
     </div>
   );
+}
+
+type SpreadsheetCell = string | number | boolean | Date | null;
+type SpreadsheetSheet = { sheet: string; data: SpreadsheetCell[][] };
+
+const MAX_SPREADSHEET_COLUMNS = 200;
+const MAX_SPREADSHEET_ROWS = 5000;
+const MAX_RENDERED_SPREADSHEET_CELLS = 50_000;
+
+function SpreadsheetViewer({
+  url,
+  documentName,
+  t,
+}: {
+  url: string;
+  documentName: string;
+  t?: Record<string, any>;
+}) {
+  const [sheets, setSheets] = useState<SpreadsheetSheet[]>([]);
+  const [activeSheet, setActiveSheet] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    setSheets([]);
+    setActiveSheet('');
+    setLoading(true);
+    setError(null);
+
+    async function loadWorkbook() {
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error(`Spreadsheet download failed: ${response.status}`);
+
+        const blob = await response.blob();
+        const { default: readXlsxFile } = await import('read-excel-file/browser');
+        const workbook = await readXlsxFile(blob, {
+          trim: false,
+          parseNumber: value => value,
+        });
+        if (cancelled) return;
+
+        const parsedSheets = workbook as SpreadsheetSheet[];
+        setSheets(parsedSheets);
+        setActiveSheet(parsedSheets[0]?.sheet || '');
+      } catch (loadError) {
+        if (controller.signal.aborted || cancelled) return;
+        console.error('XLSX preview failed:', loadError);
+        setError(t?.kb?.spreadsheetPreviewFailed || 'Could not render spreadsheet preview.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadWorkbook();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [url, documentName, t?.kb?.spreadsheetPreviewFailed]);
+
+  const selectedSheet = useMemo(
+    () => sheets.find(sheet => sheet.sheet === activeSheet) || sheets[0],
+    [activeSheet, sheets],
+  );
+
+  const table = useMemo(() => {
+    const data = selectedSheet?.data || [];
+    const totalColumns = data.reduce((largest, row) => Math.max(largest, row.length), 0);
+    const visibleColumns = Math.min(totalColumns, MAX_SPREADSHEET_COLUMNS);
+    const rowLimitByCells = visibleColumns > 0
+      ? Math.max(1, Math.floor(MAX_RENDERED_SPREADSHEET_CELLS / visibleColumns))
+      : MAX_SPREADSHEET_ROWS;
+    const visibleRows = Math.min(data.length, MAX_SPREADSHEET_ROWS, rowLimitByCells);
+    const rows = data.slice(0, visibleRows).map(row => row.slice(0, visibleColumns));
+
+    return {
+      rows,
+      totalRows: data.length,
+      totalColumns,
+      visibleRows,
+      visibleColumns,
+      columnWidths: getColumnWidths(rows, visibleColumns),
+    };
+  }, [selectedSheet]);
+
+  if (loading) {
+    return <LoadingSpinner label={t?.kb?.spreadsheetPreviewLoading || 'Loading spreadsheet...'} />;
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-full items-center justify-center p-8 text-sm text-destructive">
+        {error}
+      </div>
+    );
+  }
+
+  if (!selectedSheet || table.totalColumns === 0) {
+    return (
+      <div className="flex h-full flex-col">
+        <SpreadsheetSheetTabs sheets={sheets} activeSheet={activeSheet} onSelect={setActiveSheet} />
+        <div className="flex flex-1 items-center justify-center p-8 text-sm text-muted-foreground">
+          {t?.kb?.spreadsheetEmptySheet || 'This sheet is empty.'}
+        </div>
+      </div>
+    );
+  }
+
+  const truncated = table.visibleRows < table.totalRows || table.visibleColumns < table.totalColumns;
+  const truncatedTemplate = t?.kb?.spreadsheetTruncated
+    || 'Showing {rows} of {totalRows} rows and {columns} of {totalColumns} columns.';
+  const truncatedLabel = truncatedTemplate
+    .replace('{rows}', String(table.visibleRows))
+    .replace('{totalRows}', String(table.totalRows))
+    .replace('{columns}', String(table.visibleColumns))
+    .replace('{totalColumns}', String(table.totalColumns));
+  const tableWidth = 52 + table.columnWidths.reduce((total, width) => total + width, 0);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <SpreadsheetSheetTabs sheets={sheets} activeSheet={activeSheet} onSelect={setActiveSheet} />
+      {truncated && (
+        <div className="shrink-0 border-b border-border bg-amber-50 px-4 py-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          {truncatedLabel}
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-auto bg-white dark:bg-background">
+        <table
+          aria-label={`${documentName} - ${selectedSheet.sheet}`}
+          className="table-fixed border-separate border-spacing-0 text-left text-sm"
+          style={{ width: tableWidth }}
+        >
+          <colgroup>
+            <col style={{ width: 52 }} />
+            {table.columnWidths.map((width, index) => <col key={index} style={{ width }} />)}
+          </colgroup>
+          <thead>
+            <tr>
+              <th className="sticky left-0 top-0 z-30 border-b border-r border-border bg-muted px-2 py-2 text-center text-xs font-medium text-muted-foreground" />
+              {Array.from({ length: table.visibleColumns }).map((_, columnIndex) => (
+                <th
+                  key={columnIndex}
+                  className="sticky top-0 z-20 border-b border-r border-border bg-muted px-3 py-2 text-center text-xs font-semibold text-muted-foreground"
+                >
+                  {spreadsheetColumnLabel(columnIndex)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row, rowIndex) => (
+              <tr key={rowIndex} className="hover:bg-muted/30">
+                <th className="sticky left-0 z-10 border-b border-r border-border bg-muted px-2 py-2 text-center text-xs font-medium text-muted-foreground">
+                  {rowIndex + 1}
+                </th>
+                {Array.from({ length: table.visibleColumns }).map((_, columnIndex) => {
+                  const value = formatSpreadsheetCell(row[columnIndex]);
+                  return (
+                    <td
+                      key={columnIndex}
+                      className="border-b border-r border-border px-3 py-2 align-top text-foreground whitespace-pre-wrap break-words"
+                      title={value}
+                    >
+                      {value}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function SpreadsheetSheetTabs({
+  sheets,
+  activeSheet,
+  onSelect,
+}: {
+  sheets: SpreadsheetSheet[];
+  activeSheet: string;
+  onSelect: (sheet: string) => void;
+}) {
+  if (sheets.length === 0) return null;
+
+  return (
+    <div className="flex shrink-0 items-end gap-1 overflow-x-auto border-b border-border bg-muted/30 px-3 pt-2">
+      {sheets.map(sheet => (
+        <button
+          key={sheet.sheet}
+          type="button"
+          onClick={() => onSelect(sheet.sheet)}
+          className={`max-w-56 shrink-0 truncate border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+            sheet.sheet === activeSheet
+              ? 'border-primary bg-background text-foreground'
+              : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
+          }`}
+          title={sheet.sheet}
+        >
+          {sheet.sheet}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function formatSpreadsheetCell(value: SpreadsheetCell | undefined): string {
+  if (value === null || value === undefined) return '';
+  if (value instanceof Date) return value.toLocaleString();
+  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
+  return String(value);
+}
+
+function spreadsheetColumnLabel(columnIndex: number): string {
+  let value = columnIndex + 1;
+  let label = '';
+  while (value > 0) {
+    value--;
+    label = String.fromCharCode(65 + (value % 26)) + label;
+    value = Math.floor(value / 26);
+  }
+  return label;
+}
+
+function getColumnWidths(rows: Array<Array<unknown>>, columnCount: number): number[] {
+  const sampledRows = rows.slice(0, 200);
+  return Array.from({ length: columnCount }, (_, columnIndex) => {
+    const longest = sampledRows.reduce((length, row) => {
+      const value = row[columnIndex];
+      const text = value instanceof Date ? value.toLocaleString() : String(value ?? '');
+      const longestLine = text.split(/\r?\n/).reduce((max, line) => Math.max(max, line.length), 0);
+      return Math.max(length, longestLine);
+    }, spreadsheetColumnLabel(columnIndex).length);
+    return Math.max(96, Math.min(320, 28 + longest * 8));
+  });
 }
 
 function parseMarkdownBlocks(text: string): MarkdownBlock[] {
@@ -744,7 +995,30 @@ function splitMarkdownRow(line: string): string[] {
   let value = line.trim();
   if (value.startsWith('|')) value = value.slice(1);
   if (value.endsWith('|')) value = value.slice(0, -1);
-  return value.split('|').map(cell => cell.trim());
+
+  const cells: string[] = [];
+  let current = '';
+  let inCode = false;
+
+  for (let index = 0; index < value.length; index++) {
+    const char = value[index];
+    const next = value[index + 1];
+    if (char === '\\' && (next === '|' || next === '\\')) {
+      current += next;
+      index++;
+    } else if (char === '`') {
+      inCode = !inCode;
+      current += char;
+    } else if (char === '|' && !inCode) {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+
+  cells.push(current.trim());
+  return cells;
 }
 
 function trimBlankEdges(lines: string[]): string[] {

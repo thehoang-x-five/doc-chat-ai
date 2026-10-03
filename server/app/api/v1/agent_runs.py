@@ -17,7 +17,6 @@ from app.db.models import (
     StudyRecommendation,
     User,
     WorkflowOutbox,
-    WorkspaceUser,
 )
 from app.schemas.agentic import (
     AgentDecisionResponse,
@@ -29,6 +28,7 @@ from app.schemas.agentic import (
     ResolveApprovalRequest,
     StudyRecommendationResponse,
 )
+from app.services.agentic.persistence import AgentRunRepository
 
 
 router = APIRouter(prefix="/agent-runs", tags=["agent-runs"])
@@ -36,9 +36,7 @@ router = APIRouter(prefix="/agent-runs", tags=["agent-runs"])
 
 async def _authorized_run(db: AsyncSession, run_id: UUID, user: User) -> AgentRun:
     result = await db.execute(
-        select(AgentRun)
-        .join(WorkspaceUser, WorkspaceUser.workspace_id == AgentRun.workspace_id)
-        .where(AgentRun.id == run_id, WorkspaceUser.user_id == user.id)
+        select(AgentRun).where(AgentRun.id == run_id, AgentRun.user_id == user.id)
     )
     run = result.scalar_one_or_none()
     if run is None:
@@ -150,10 +148,10 @@ async def resolve_agent_approval(
     current_user: User = Depends(get_current_user),
 ) -> HumanApproval:
     run = await _authorized_run(db, run_id, current_user)
-    if run.user_id != current_user.id:
+    if run.status != "completed":
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the run owner can resolve this approval",
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Approval can only be resolved after the run completes",
         )
     result = await db.execute(
         select(HumanApproval)
@@ -185,6 +183,12 @@ async def resolve_agent_approval(
     recommendation = recommendation_result.scalar_one_or_none()
     if recommendation is not None:
         recommendation.status = target_status
-    await db.commit()
+    await AgentRunRepository(db).record_approval_resolution(
+        run_id,
+        approval_id=approval.id,
+        decision_id=approval.decision_id,
+        status=target_status,
+        resolved_by=current_user.id,
+    )
     await db.refresh(approval)
     return approval

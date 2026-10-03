@@ -8,7 +8,6 @@ Tính năng:
 - Điểm trùng lặp token có trọng số IDF
 """
 
-import json
 import logging
 import math
 import re

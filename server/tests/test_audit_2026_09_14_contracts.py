@@ -48,10 +48,11 @@ def test_empty_category_filter_is_rejected_before_chat_is_created() -> None:
     assert "messageCount: (c.messageCount || 0) + 2" not in source
 
 
-def test_complex_text_formats_use_extracted_document_content() -> None:
+def test_complex_formats_use_their_product_renderers() -> None:
     source = _read("frontend/src/components/common/DocumentViewer.tsx")
 
-    assert "['pptx', 'xlsx', 'rtf', 'odt'].includes(ext)" in source
+    assert "ext === 'xlsx' || normalizedMime.includes('spreadsheetml.sheet')" in source
+    assert "['pptx', 'rtf', 'odt'].includes(ext)" in source
     assert "['txt', 'md', 'csv', 'json'].includes(ext)" in source
 
 

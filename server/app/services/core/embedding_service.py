@@ -157,7 +157,11 @@ class EmbeddingService:
             tokenizer = getattr(model, "tokenizer", None)
             if tokenizer is not None:
                 return (
-                    lambda text: tokenizer.encode(text, add_special_tokens=False),
+                    lambda text: tokenizer.encode(
+                        text,
+                        add_special_tokens=False,
+                        verbose=False,
+                    ),
                     lambda tokens: tokenizer.decode(tokens, skip_special_tokens=True),
                     model_info.name,
                 )

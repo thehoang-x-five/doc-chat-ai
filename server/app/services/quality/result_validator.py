@@ -12,7 +12,7 @@ import logging
 import re
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import List, Optional, Dict, Any, Callable, Set
+from typing import List, Optional, Dict, Any, Callable
 
 logger = logging.getLogger(__name__)
 

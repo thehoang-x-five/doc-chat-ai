@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from app.services.agentic.contracts import ExecutionMode
+from app.services.learner.policy import LearningDecisionPolicy
 
 
 @dataclass(frozen=True)
@@ -13,7 +14,7 @@ class RouteDecision:
     route: ExecutionMode
     score: int
     reasons: tuple[str, ...]
-    policy_version: str = "complexity-router:v1"
+    policy_version: str = "complexity-router:v2"
 
 
 class ComplexityRouter:
@@ -30,7 +31,9 @@ class ComplexityRouter:
     )
     _MULTI_SOURCE = re.compile(
         r"\b(nhiều (?:tài liệu|nguồn)|các tài liệu|giữa .* và .*|cross[- ]?document|"
-        r"video.+(?:pdf|slide|tài liệu)|bảng.+(?:ảnh|video|tài liệu))\b",
+        r"(?:đối chiếu|so sánh) (?:hai |các )?(?:tài liệu|nguồn)|"
+        r"(?:đối chiếu|so sánh).+(?:pdf|audio|slide|ảnh|tài liệu|nguồn)|"
+        r"(?:video|audio).+(?:pdf|slide|tài liệu)|bảng.+(?:ảnh|video|tài liệu))\b",
         re.IGNORECASE,
     )
     _VERIFICATION = re.compile(
@@ -67,6 +70,9 @@ class ComplexityRouter:
 
         score = 0
         reasons: list[str] = []
+        if LearningDecisionPolicy().requires_decision(normalized):
+            score += 4
+            reasons.append("personalized_learning_decision")
         for points, label, pattern in (
             (3, "multi_step", self._MULTI_STEP),
             (2, "multi_source_or_modality", self._MULTI_SOURCE),
@@ -88,4 +94,3 @@ class ComplexityRouter:
 
         route = ExecutionMode.MULTI_AGENT if score >= 4 else ExecutionMode.RAG
         return RouteDecision(route, score, tuple(reasons or ("single_step_document_query",)))
-

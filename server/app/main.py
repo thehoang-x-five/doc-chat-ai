@@ -4,9 +4,9 @@ FastAPI OCR Service - Main application
 import asyncio
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -149,6 +149,71 @@ async def lifespan(app: FastAPI):
         logger.info("🎉 [Background] All pre-warming complete!")
     
     prewarm_task = asyncio.create_task(_background_prewarm(), name="service-prewarm")
+
+    async def _reconcile_interrupted_agent_runs():
+        from app.db.session import AsyncSessionLocal
+        from app.services.agentic.persistence import AgentRunRepository
+
+        while True:
+            try:
+                cutoff = datetime.now(timezone.utc) - timedelta(
+                    seconds=settings.AGENTIC_STALE_RUN_SECONDS
+                )
+                async with AsyncSessionLocal() as session:
+                    count = await AgentRunRepository(session).reconcile_stale_runs(
+                        cutoff=cutoff
+                    )
+                if count:
+                    logger.warning("Terminalized %d interrupted agent run(s)", count)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("Agent run reconciliation failed: %s", exc)
+            await asyncio.sleep(settings.AGENTIC_RECONCILE_INTERVAL_SECONDS)
+
+    agent_reconcile_task = asyncio.create_task(
+        _reconcile_interrupted_agent_runs(),
+        name="agent-run-reconciler",
+    )
+
+    async def _dispatch_agent_outbox():
+        from app.services.agentic.outbox_dispatcher import WorkflowOutboxDispatcher
+
+        dispatcher = WorkflowOutboxDispatcher()
+        while True:
+            try:
+                await dispatcher.dispatch_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("Agent outbox dispatch failed: %s", exc)
+            await asyncio.sleep(settings.AGENTIC_OUTBOX_DISPATCH_INTERVAL_SECONDS)
+
+    agent_outbox_task = asyncio.create_task(
+        _dispatch_agent_outbox(),
+        name="agent-outbox-dispatcher",
+    )
+
+    async def _dispatch_pending_study_runs():
+        from app.db.session import AsyncSessionLocal
+        from app.services.study.study_transformation_service import StudyTransformationService
+
+        while True:
+            try:
+                async with AsyncSessionLocal() as session:
+                    count = await StudyTransformationService(session).dispatch_pending()
+                if count:
+                    logger.info("Dispatched %d pending Study transformation(s)", count)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("Study dispatch reconciliation failed: %s", exc)
+            await asyncio.sleep(settings.STUDY_DISPATCH_INTERVAL_SECONDS)
+
+    study_dispatch_task = asyncio.create_task(
+        _dispatch_pending_study_runs(),
+        name="study-dispatch-reconciler",
+    )
     
     yield
     
@@ -162,7 +227,16 @@ async def lifespan(app: FastAPI):
 
     if not prewarm_task.done():
         prewarm_task.cancel()
-    await asyncio.gather(prewarm_task, return_exceptions=True)
+    agent_reconcile_task.cancel()
+    agent_outbox_task.cancel()
+    study_dispatch_task.cancel()
+    await asyncio.gather(
+        prewarm_task,
+        agent_reconcile_task,
+        agent_outbox_task,
+        study_dispatch_task,
+        return_exceptions=True,
+    )
 
     try:
         from app.services.search.hybrid_retriever_service import HybridRetriever
@@ -187,7 +261,12 @@ async def lifespan(app: FastAPI):
 
     try:
         from app.db.session import async_engine, engine
+        from sqlalchemy.ext.asyncio import close_all_sessions
 
+        # Services may retain a borrowed request/background session even after
+        # their tasks have stopped. Close every tracked AsyncSession before
+        # disposing the pool so checked-out connections are returned cleanly.
+        await close_all_sessions()
         await async_engine.dispose()
         await asyncio.to_thread(engine.dispose)
     except Exception as exc:
@@ -246,9 +325,9 @@ Current version: v1 (prefix: /api/v1)
 app.add_middleware(RequestLoggingMiddleware)
 
 # Rate limiting middleware
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
+from slowapi import _rate_limit_exceeded_handler  # noqa: E402
+from slowapi.errors import RateLimitExceeded  # noqa: E402
+from slowapi.middleware import SlowAPIMiddleware  # noqa: E402
 
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -271,7 +350,7 @@ setup_error_handlers(app, debug=settings.APP_ENV == "dev")
 app.include_router(api_router, prefix="/api/v1")  # Include all v1 API routes
 
 # OAuth for adding Google accounts (no Antigravity needed)
-from app.api.v1 import oauth
+from app.api.v1 import oauth  # noqa: E402
 app.include_router(oauth.router, prefix="/api/v1", tags=["OAuth"])
 
 # RAG is always enabled

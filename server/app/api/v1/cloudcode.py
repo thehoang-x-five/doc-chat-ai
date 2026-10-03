@@ -202,7 +202,6 @@ async def start_oauth(request: Request, user: User = Depends(get_current_user)):
     Start OAuth flow for adding a Cloud Code account.
     Creates a local callback server and returns auth URL.
     """
-    from app.services.auth.oauth_callback_server import start_oauth_flow
     
     session_id = secrets.token_urlsafe(32)
     
@@ -575,7 +574,6 @@ async def list_accounts(
     manager = get_cloudcode_manager()
     accounts = manager.list_accounts()
     
-    is_admin = user.role_global == "ADMIN"
     user_id = str(user.id)
     visible_accounts, _, _ = await _visible_cloudcode_accounts(accounts, user, db)
     
@@ -599,7 +597,7 @@ async def list_accounts(
         if hasattr(a, 'quotas') and a.quotas:
             for model_name, model_quota in a.quotas.items():
                 name = model_name.lower()
-                pct = model_quota.percentage if hasattr(model_quota, 'percentage') else 0
+                pct = a.get_model_quota(model_name)
                 reset_time = model_quota.reset_time if hasattr(model_quota, 'reset_time') else None
                 
                 # Add to full models list
@@ -660,7 +658,7 @@ async def add_account(
         if account.quotas:
             for model_name, model_quota in account.quotas.items():
                 name_lower = model_name.lower()
-                pct = model_quota.percentage
+                pct = account.get_model_quota(model_name)
                 if 'claude' in name_lower:
                     quotas['claude'] = max(quotas['claude'], pct)
                 elif 'image' in name_lower:
@@ -802,7 +800,7 @@ async def get_account_details(
     if hasattr(account, 'quotas') and account.quotas:
         for model_name, model_quota in account.quotas.items():
             name_lower = model_name.lower()
-            pct = model_quota.percentage if hasattr(model_quota, 'percentage') else 0
+            pct = account.get_model_quota(model_name)
             reset_time = model_quota.reset_time if hasattr(model_quota, 'reset_time') else None
             
             # Add to full models list
@@ -911,7 +909,7 @@ async def get_statistics(
             
             for model_name, model_quota in account.quotas.items():
                 name_lower = model_name.lower()
-                pct = model_quota.percentage if hasattr(model_quota, 'percentage') else 0
+                pct = account.get_model_quota(model_name)
                 
                 if 'claude' in name_lower:
                     claude_pct = max(claude_pct, pct)

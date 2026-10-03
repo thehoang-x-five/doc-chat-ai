@@ -1,7 +1,7 @@
 """
 Pydantic schemas for API requests and responses
 """
-from typing import Optional, List, Dict, Any, Union
+from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, Field
 
 

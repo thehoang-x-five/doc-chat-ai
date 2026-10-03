@@ -5,14 +5,17 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 from app.api.deps import get_current_user, get_db
 from app.api.v1.agent_runs import router
-from app.db.models import AgentRun
+from app.db.models import AgentRun, StudyRecommendation, User, WorkspaceUser
 from app.services.agentic.contracts import (
     AgentStepPlan,
     ExecutionContext,
+    LearningActionCandidate,
+    LearningActionType,
+    LearningDecision,
     RunBudget,
     RunProvenance,
 )
@@ -55,6 +58,7 @@ async def test_agent_run_trace_api_enforces_acl_and_event_cursor(
         )
     ]
     repository = AgentRunRepository(db_session)
+    other_user_id = None
     try:
         await repository.create_run(
             context=context,
@@ -96,10 +100,134 @@ async def test_agent_run_trace_api_enforces_acl_and_event_cursor(
             )
             assert [item["sequence"] for item in second_page.json()["items"]] == [2]
 
-            app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=uuid4())
+            other_user = User(
+                email=f"agent-run-member-{uuid4()}@example.test",
+                password_hash="not-used",
+            )
+            db_session.add(other_user)
+            await db_session.flush()
+            other_user_id = other_user.id
+            db_session.add(
+                WorkspaceUser(
+                    workspace_id=workspace_id,
+                    user_id=other_user.id,
+                    role="VIEWER",
+                )
+            )
+            await db_session.commit()
+            app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=other_user.id)
             denied = await client.get(f"/agent-runs/{context.run_id}")
             assert denied.status_code == 404
     finally:
         await db_session.rollback()
+        await db_session.execute(delete(AgentRun).where(AgentRun.id == context.run_id))
+        if other_user_id is not None:
+            await db_session.execute(
+                delete(WorkspaceUser).where(WorkspaceUser.user_id == other_user_id)
+            )
+            await db_session.execute(delete(User).where(User.id == other_user_id))
+        await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_run_owner_can_resolve_learning_decision_approval(
+    db_session,
+    workspace_id,
+    user_id,
+    conversation_id,
+):
+    context = ExecutionContext(
+        user_id=user_id,
+        workspace_id=workspace_id,
+        conversation_id=conversation_id,
+        chat_mode="hybrid",
+    )
+    plan = [
+        AgentStepPlan(
+            step_key="decide",
+            sequence=1,
+            agent="LearningDecisionAgent",
+            objective="Rank learning actions.",
+        )
+    ]
+    repository = AgentRunRepository(db_session)
+    try:
+        await repository.create_run(
+            context=context,
+            goal="Create my study plan",
+            plan=plan,
+            budget=RunBudget(),
+            provenance=_provenance(),
+            trace_id="approval-test",
+        )
+        step, _ = await repository.start_step(context.run_id, plan[0])
+        decision = LearningDecision(
+            primary_action=LearningActionCandidate(
+                action_type=LearningActionType.CREATE_STUDY_PLAN,
+                title="Create a five-day study plan",
+                concept_key="calculus",
+                priority_score=0.9,
+                expected_benefit=0.8,
+                estimated_minutes=30,
+                rationale_summary="Low mastery from a recent quiz.",
+                evidence_ids=[uuid4()],
+                approval_required=True,
+            ),
+            confidence=0.8,
+            rationale_summary="Low mastery from a recent quiz.",
+            profile_confidence=0.8,
+            algorithm_version="test:v1",
+            approval_required=True,
+        )
+        events = await repository.record_learning_decision(
+            context.run_id, step.id, context, decision
+        )
+        approval_id = events[-1].payload["approval_id"]
+        await repository.complete_run(
+            context.run_id,
+            status="completed",
+            answer_summary="Study plan ready.",
+            evidence_count=1,
+            usage={},
+        )
+
+        app = FastAPI()
+        app.include_router(router)
+
+        async def database():
+            yield db_session
+
+        app.dependency_overrides[get_db] = database
+        app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=user_id)
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            approvals = await client.get(f"/agent-runs/{context.run_id}/approvals")
+            assert approvals.status_code == 200
+            assert approvals.json()[0]["status"] == "pending"
+
+            resolved = await client.post(
+                f"/agent-runs/{context.run_id}/approvals/{approval_id}",
+                json={"action": "approve"},
+            )
+            assert resolved.status_code == 200
+            assert resolved.json()["status"] == "approved"
+
+            replay = await client.post(
+                f"/agent-runs/{context.run_id}/approvals/{approval_id}",
+                json={"action": "approve"},
+            )
+            assert replay.status_code == 200
+
+        recommendations = await db_session.execute(
+            select(StudyRecommendation).where(
+                StudyRecommendation.run_id == context.run_id
+            )
+        )
+        assert recommendations.scalar_one().status == "approved"
+    finally:
+        await db_session.rollback()
+        await db_session.execute(
+            delete(StudyRecommendation).where(StudyRecommendation.run_id == context.run_id)
+        )
         await db_session.execute(delete(AgentRun).where(AgentRun.id == context.run_id))
         await db_session.commit()

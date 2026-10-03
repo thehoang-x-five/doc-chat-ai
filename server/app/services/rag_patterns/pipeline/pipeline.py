@@ -25,12 +25,10 @@ from app.services.rag_patterns.pipeline.config import RAGConfig
 from app.services.rag_patterns.pipeline.types import (
     ProcessingResult,
     DocStatus,
-    ContentType,
 )
 from app.services.rag_patterns.pipeline.parsers import (
     ParserFactory,
     MineruParser,
-    DoclingParser,
     MineruExecutionError,
 )
 from app.services.rag_patterns.pipeline.processors import (
@@ -38,14 +36,12 @@ from app.services.rag_patterns.pipeline.processors import (
     ContextExtractor,
     ContextConfig,
 )
-from app.services.rag_patterns.pipeline.prompts import PROMPTS
 from app.services.rag_patterns.pipeline.utils import (
     separate_content,
     get_processor_for_type,
 )
 from app.services.rag_patterns.pipeline.callbacks import (
     CallbackManager,
-    MetricsCallback,
 )
 from app.services.core.rag.response_validation import purge_invalid_lightrag_cache
 
@@ -1114,15 +1110,13 @@ class RAGPipeline:
         doc_id: str,
     ):
         """Process multimodal content individually (fallback method)."""
-        file_name = self._get_file_reference(file_path)
-        all_chunk_results = []
+        self._get_file_reference(file_path)
         multimodal_chunk_ids = []
 
-        existing_chunks_count = 0
         if self.lightrag:
             try:
                 existing_doc_status = await self.lightrag.doc_status.get_by_id(doc_id)
-                existing_chunks_count = existing_doc_status.get("chunks_count", 0) if existing_doc_status else 0
+                existing_doc_status.get("chunks_count", 0) if existing_doc_status else 0
             except Exception:
                 pass
 

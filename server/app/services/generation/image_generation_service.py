@@ -9,12 +9,10 @@ Các nhà cung cấp được xếp hạng theo chất lượng (mạnh nhất �
 5. Stability AI (Stable Diffusion) - Có gói MIỄN PHÍ
 6. Google AI Studio (Gemini) - Gói miễn phí với giới hạn hàng ngày
 """
-import asyncio
 import base64
 import logging
 import time
 import urllib.parse
-import re
 from dataclasses import dataclass
 from typing import Optional, List
 
@@ -163,7 +161,7 @@ class ImageGenerationService:
             prompt=prompt,
             model="none",
             provider="none",
-            error=f"Tất cả nhà cung cấp đều thất bại:\n" + "\n".join(errors),
+            error="Tất cả nhà cung cấp đều thất bại:\n" + "\n".join(errors),
             processing_time_ms=int((time.time() - start_time) * 1000),
         )
     

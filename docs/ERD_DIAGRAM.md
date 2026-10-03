@@ -1,6 +1,6 @@
-# TheDocAI ERD - Current Baseline
+# TheDocAI ERD - Current Runtime
 
-Tài liệu này mô tả database hiện tại trong `server/app/db/models.py`. Các bảng Multi-Agent chưa được triển khai được liệt kê riêng ở cuối và không xuất hiện trong ERD current.
+Tài liệu này mô tả database hiện tại trong `server/app/db/models.py`, bao gồm persistence P0-P3, learner model, recommendation, approval, recovery lease và outbox.
 
 ## Core ERD
 
@@ -29,7 +29,11 @@ erDiagram
     DOCUMENT ||--o{ DOCUMENT_VERSION : versions
     DOCUMENT ||--o{ CHUNK : splits
     DOCUMENT ||--o{ JOB : processes
+    DOCUMENT_VERSION ||--o{ MULTIMODAL_ASSET : extracts
+    DOCUMENT_VERSION ||--o{ DOCUMENT_INDEX_CAPABILITY : reports
     CHUNK ||--o{ CHUNK_EMBEDDING : embeds
+    CHUNK ||--o{ MULTIMODAL_ASSET : anchors
+    MULTIMODAL_ASSET ||--o{ MULTIMODAL_ASSET_EMBEDDING : embeds
     EMBEDDING_MODEL ||--o{ CHUNK_EMBEDDING : produces
 
     CONVERSATION ||--o{ MESSAGE : contains
@@ -63,14 +67,14 @@ erDiagram
 |---|---|
 | Auth và người dùng | `User`, `RefreshToken`, `Notification` |
 | Workspace và ACL | `Workspace`, `WorkspaceUser` |
-| Học liệu | `DocumentCategory`, `Document`, `DocumentVersion`, `Chunk`, `Job` |
+| Học liệu | `DocumentCategory`, `Document`, `DocumentVersion`, `Chunk`, `MultimodalAsset`, `DocumentIndexCapability`, `Job` |
 | Chat | `Conversation`, `Message`, `Citation`, `ConversationSummary`, `Summary` |
 | Học tập | `StudyQuizSet`, `StudyFlashcardDeck`, `StudyArtifact` |
-| AI và embedding | `AIUsage`, `EmbeddingModel`, `ChunkEmbedding`, `FunctionCallLog` |
+| AI và embedding | `AIUsage`, `EmbeddingModel`, `ChunkEmbedding`, `MultimodalAssetEmbedding`, `FunctionCallLog` |
 | Extraction legacy/compatibility | `ExtractionTemplate`, `ExtractionResult` |
 | Memori | `MemoriEntity`, `MemoriPendingFact`, `MemoriEntityFact`, `MemoriFactGraphLink`, `MemoriEntityPreference`, `MemoriEntityAttribute`, `MemoriKnowledgeGraph`, `MemoriProcess`, `MemoriProcessAttribute`, `MemoriSession`, `MemoriConversation`, `MemoriConversationMessage` |
 | RAG monitoring | `PatternFeedback`, `PatternMetricsAggregate`, `RoutingAdjustmentRecord`, `MetaPatternUsage` |
-| P0/P1 Agent runtime | `AgentRun`, `AgentStep`, `AgentToolCall`, `AgentEvidence`, `AgentDecision`, `HumanApproval`, `WorkflowOutbox` |
+| P0-P3 Agent runtime | `AgentRun`, `AgentStep`, `AgentToolCall`, `AgentEvidence`, `AgentDecision`, `HumanApproval`, `WorkflowOutbox` |
 
 ## Message metadata
 
@@ -120,6 +124,14 @@ Archive/delete is controlled separately from processing status.
 
 `DocumentVersion` quản lý version file; `Chunk` và `ChunkEmbedding` là dữ liệu truy xuất. `Chunk` giữ thêm `section_path`, `bbox_json`, `timestamp_start/end`, `parser` và `source_metadata` để citation có thể truy ngược đúng trang, vùng hoặc thời điểm. `Job` theo dõi OCR/convert, index, enrichment và transformation bền vững. Transformation job lưu thêm `created_by`, `idempotency_key`, `celery_task_id`, `attempt/max_attempts`, `result_json`, `runtime_metadata_json`, `progress/step` và các mốc thời gian để phục hồi sau reload, cancel/retry và truy vết quality.
 
+`MultimodalAsset` lưu một ảnh hoặc bảng đã chuẩn hóa, object key, text hỗ trợ
+tìm kiếm, locator và `parent_chunk_id`. `MultimodalAssetEmbedding` lưu vector
+riêng theo model; vector ảnh CLIP giữ native dimension trong metadata và được
+chuẩn hóa/pad vào cột pgvector 768 chiều. `DocumentIndexCapability` là read
+model theo version cho các kênh `text`, `visual`, `table`, `temporal`, `graph`,
+gồm status, model, item count và lỗi suy giảm. Citation quan hệ vẫn neo vào
+`Chunk`; artifact ID và locator chi tiết nằm trong Agent evidence/metadata.
+
 ## Study artifact persistence
 
 - `StudyQuizSet`: cấu trúc quiz/exam, attempt và tiến độ.
@@ -127,7 +139,7 @@ Archive/delete is controlled separately from processing status.
 - `StudyArtifact`: summary, note, mind map, podcast, video lecture và các transformation khác; nội dung/meta phụ thuộc `artifact_type`.
 - Output được lưu vào sổ tay qua API study/memori, không tạo một hệ thống note độc lập thứ hai.
 
-## P0/P1 Agent workflow persistence
+## P0-P3 Agent workflow persistence
 
 Migration `agentic_workflow_v1` đã triển khai các bảng current:
 
@@ -136,7 +148,9 @@ Migration `agentic_workflow_v1` đã triển khai các bảng current:
 - `agent_tool_calls`: tool/version/risk, input hash, backend idempotency key, status, latency và error.
 - `agent_evidence`: document/chunk, modality, locator JSON, retrieval/rerank score và provenance.
 - `agent_decisions`: claim verification, bốn lựa chọn hợp lệ, confidence và evidence IDs.
-- `human_approvals`: schema sẵn cho write/destructive tool; P1 pilot hiện chỉ đăng ký retrieval read-only nên chưa tạo approval runtime.
+- `learning_concepts`, `learner_mastery`, `learning_observations`, `learning_goals`: learner model có scope user/workspace và algorithm version.
+- `study_recommendations`: output của Learning Decision Agent, gồm evidence, confidence, alternatives và trạng thái.
+- `human_approvals`: được tạo runtime cho learning action có tác động dài hạn; chỉ chủ run được approve/reject và resolution được ghi vào workflow event.
 - `workflow_outbox`: event envelope versioned với sequence duy nhất theo run để reload và khử trùng.
 
 Checkpoint hiện nằm trong `agent_runs.state_json/state_version`; không có bảng `agent_checkpoints` riêng. `agent_artifacts` và `agent_feedback` vẫn là target nếu thí nghiệm sau này chứng minh cần thiết.

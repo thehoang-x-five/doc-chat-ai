@@ -7,7 +7,6 @@ import asyncio
 import csv
 import hashlib
 import json
-import os
 import platform
 import random
 import re
@@ -448,7 +447,7 @@ async def run(args) -> Path:
             configuration=configuration,
             seed=args.seed,
             model_requested=args.model,
-            workflow_version="evidence-critic-p1:v1" if configuration in {"P0", "P1"} else "baseline:v1",
+            workflow_version="evidence-critic-p1:v2" if configuration in {"P0", "P1"} else "baseline:v1",
             tool_versions={"hybrid_retriever": "current", "search_multimodal_evidence": "v1"},
             retrieval_version="hybrid-retrieval:v1",
             prompt_hashes={

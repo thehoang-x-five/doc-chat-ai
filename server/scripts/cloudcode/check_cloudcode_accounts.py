@@ -3,7 +3,6 @@ Script to check Cloud Code accounts status and quotas.
 """
 import asyncio
 import logging
-from datetime import datetime
 
 from app.utils.time import utc_now
 
@@ -49,7 +48,7 @@ async def check_accounts():
             print(f"{i}. {acc.name or 'Unnamed'} {status}")
             print(f"   📧 Email: {acc.email}")
             print(f"   🆔 ID: {acc.id}")
-            print(f"   📊 Stats:")
+            print("   📊 Stats:")
             print(f"      • Total requests: {acc.total_requests}")
             print(f"      • Total failures: {acc.total_failures}")
             
@@ -88,7 +87,16 @@ async def check_accounts():
                     print(f"      {icon} {model_name}: {quota.percentage:.1f}%", end="")
                     
                     if quota.reset_time:
-                        time_until = (quota.reset_time - utc_now()).total_seconds()
+                        reset_time = quota.reset_time
+                        now = utc_now()
+                        # Account files may contain legacy naive UTC values
+                        # alongside timezone-aware ISO timestamps. Compare
+                        # their UTC wall-clock values consistently for this
+                        # diagnostic output.
+                        time_until = (
+                            reset_time.replace(tzinfo=None)
+                            - now.replace(tzinfo=None)
+                        ).total_seconds()
                         if time_until > 0:
                             if time_until < 3600:
                                 reset_str = f"{int(time_until/60)}m"
@@ -100,7 +108,7 @@ async def check_accounts():
                     else:
                         print()
             else:
-                print(f"   ⚠️  No quota information")
+                print("   ⚠️  No quota information")
             
             # Best available model
             best_model = acc.get_best_available_model()
@@ -111,7 +119,7 @@ async def check_accounts():
         
         # Summary
         print("="*70)
-        print(f"📊 Summary:")
+        print("📊 Summary:")
         available = sum(1 for a in accounts if a.is_available)
         print(f"   • Total accounts: {count}")
         print(f"   • Available: {available}")

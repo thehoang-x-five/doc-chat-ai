@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from dataclasses import dataclass
 
-from app.services.rag_patterns.pipeline.types import ContentType, ModalContent
+from app.services.rag_patterns.pipeline.types import ContentType
 from app.services.rag_patterns.pipeline.config import RAGConfig
 from app.services.rag_patterns.pipeline.prompts import PROMPTS
 from app.services.rag_patterns.pipeline.utils import format_table_body

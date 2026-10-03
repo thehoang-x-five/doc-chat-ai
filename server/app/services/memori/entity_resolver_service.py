@@ -6,9 +6,9 @@ Giải quyết vấn đề:
 - Tự động merge triples về cùng một entity
 """
 import logging
-from typing import List, Dict, Set, Optional
+from typing import Dict, Optional
 from uuid import UUID
-from sqlalchemy import select, and_, or_
+from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import MemoriKnowledgeGraph, MemoriEntity

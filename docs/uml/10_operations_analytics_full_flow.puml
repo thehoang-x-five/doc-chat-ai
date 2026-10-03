@@ -1,0 +1,152 @@
+@startuml operations_analytics_full_flow
+!theme plain
+title TheDocAI - Analytics, Feedback, Notification and Operations Full Flow (Current, 2026-09-28)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+}
+
+|#E3F2FD|Frontend - Analytics / Dashboard / Account|
+start
+:Resolve active workspace from authenticated workspace list;
+:React Query starts independent bounded requests;
+fork
+  :GET workspace overview + active documents;
+fork again
+  :GET paginated conversations;
+fork again
+  :GET quizzes, flashcards and artifact summaries;
+fork again
+  :GET scoped Memory statistics;
+end fork
+
+|#E8F5E9|FastAPI workspace/study/memori APIs|
+:Verify JWT and workspace membership per request;
+:Aggregate only rows scoped to current user/workspace policy;
+if (One section fails?) then (yes)
+  :Return that API error;
+  |#E3F2FD|Analytics.tsx|
+  :Keep successful sections and show localized partial-data state;
+else (all/partial success)
+  :Return typed counters, series and recent activity;
+endif
+
+|#E3F2FD|Analytics.tsx|
+:Derive learning KPIs and chart series without mutating source data;
+:Invalidate queries on workspace/data-change events;
+:Render loading, empty, partial and ready states;
+
+partition "AI usage and cost API surface" #FEE2E2 {
+  |#E8F5E9|analytics.py / AnalyticsService|
+  :GET usage, provider, model, daily, dashboard,
+  activity or cost aggregates by workspace_id;
+  note right
+    These endpoints require an authenticated user, but the current
+    router/service does not verify WorkspaceUser membership before
+    reading rows for the supplied workspace_id. Analytics.tsx does
+    not call this API group in its current bootstrap flow.
+  end note
+}
+
+partition "Pattern and system monitoring" #E0F2FE {
+  :Open monitoring dashboard or export action;
+  |#E8F5E9|dashboard.py|
+  :Load PatternMonitor and latency/quality aggregates;
+  :Build pattern dashboard, system dashboard or comparison;
+  if (Export requested?) then (JSON / HTML)
+    :Serialize current filtered snapshot;
+  else (UI data)
+    :Return chart data, alerts and health summary;
+  endif
+  note right
+    Current dashboard endpoints have no authentication dependency.
+    They expose process-level monitoring snapshots to any caller
+    that can reach the API.
+  end note
+}
+
+partition "User feedback" #FFF3E0 {
+  |#E3F2FD|Chat FeedbackButtons|
+  :Like, dislike or report one assistant response;
+  |#FCE4EC|feedback.py / FeedbackCollector|
+  :Validate payload shape only;
+  :Use message_id as trace_id and conversation_id as query label;
+  :Record category, optional comment and caller metadata;
+  :Expose aggregate feedback summary;
+  note right
+    Current endpoints have no authenticated user dependency and do
+    not verify message/conversation ownership. The default singleton
+    uses InMemoryFeedbackStorage, so feedback is process-local and is
+    lost on restart.
+  end note
+}
+
+partition "Direct metadata tools" #DBEAFE {
+  |#E8F5E9|tools.py / ToolsServiceV2|
+  :GET document counts/lists/stats/recent/largest/type/date,
+  chat stats, most-cited documents and storage usage;
+  :require_tool_workspace checks current-user membership;
+  :Run deterministic workspace-scoped queries without an LLM;
+}
+
+partition "Notifications" #F3E8FF {
+  |#E8F5E9|notifications.py|
+  :Producer creates one or more user-targeted notifications;
+  :Persist Notification rows;
+  |#E3F2FD|Header / Account|
+  :GET /notifications/inbox with unread count;
+  :Mark one or all as read;
+  |#E8F5E9|notifications.py|
+  :Verify notification ownership before update;
+}
+
+partition "Health and background operations" #DCFCE7 {
+  |#E8F5E9|main.py / health.py|
+  :Startup initializes DB, Redis, provider manager and reconcilers;
+  fork
+    :Check PostgreSQL and migration-compatible health;
+  fork again
+    :Check cache Redis and broker Redis;
+  fork again
+    :Check MinIO and provider readiness;
+  end fork
+  :Expose sanitized health status;
+  :Background loops dispatch Agent outbox, reconcile stale Agent runs
+  and retry pending Study dispatch rows;
+  :Shutdown cancels loops, drains resources and closes clients;
+}
+
+partition "Voice and generated-image utility surfaces" #EDE9FE {
+  :POST /voice/transcribe validates media and size;
+  :Run cached faster-whisper model and return transcript/language;
+  note right
+    Voice transcribe/status currently have no authentication
+    dependency and should be treated as an exposed utility surface.
+  end note
+  :POST /images/generate resolves allowed image model and user scope;
+  :Return generated images as base64 with model/provider metadata;
+  note right
+    The standalone images endpoint does not currently persist
+    generated files or metadata into a Chat/library collection.
+  end note
+}
+
+stop
+
+legend right
+  |= Surface |= Main source |
+  | Learning analytics | routes/Analytics.tsx + workspace/study/memori APIs |
+  | AI usage/cost | api/v1/analytics.py |
+  | Pattern monitoring | api/v1/dashboard.py |
+  | Feedback | api/v1/feedback.py |
+  | Direct metadata | api/v1/tools.py + tools_service_v2.py |
+  | Notifications | api/v1/notifications.py |
+  | Health/reconcilers | main.py + api/v1/health.py |
+  | Voice/images | api/v1/voice.py + api/v1/images.py |
+endlegend
+
+@enduml

@@ -10,6 +10,8 @@ from app.services.infrastructure.ai_providers.cloudcode_provider_service import 
     CloudCodeProviderManager,
     GoogleToken,
     ModelQuota,
+    _is_auto_model,
+    _prefer_cloudcode_error,
 )
 from app.utils.time import utc_now
 
@@ -23,6 +25,192 @@ def _token() -> GoogleToken:
         email="usage@example.com",
         project_id="test-project",
     )
+
+
+def test_model_quota_becomes_available_after_recorded_reset() -> None:
+    expired = ModelQuota(
+        name="model-a",
+        percentage=0,
+        reset_time=utc_now() - timedelta(seconds=1),
+    )
+    active = ModelQuota(
+        name="model-b",
+        percentage=0,
+        reset_time=utc_now() + timedelta(minutes=5),
+    )
+
+    assert expired.is_available
+    assert expired.effective_percentage == 100
+    assert not active.is_available
+    assert active.effective_percentage == 0
+
+
+def test_endpoint_fallback_keeps_specific_quota_reset_error() -> None:
+    specific = "HTTP 429: Individual quota reached. Resets in 80h11m52s."
+    generic = "HTTP 429: RESOURCE_EXHAUSTED"
+
+    assert _prefer_cloudcode_error(specific, generic) == specific
+    assert _prefer_cloudcode_error(generic, specific) == specific
+
+
+@pytest.mark.parametrize("model", [None, "", "auto", "AUTO", " auto "])
+def test_public_auto_model_uses_cloudcode_priority_routing(model) -> None:
+    assert _is_auto_model(model)
+
+
+def test_explicit_model_does_not_use_cloudcode_priority_routing() -> None:
+    assert not _is_auto_model("gemini-3-flash-agent")
+
+
+def test_cloudcode_auto_attempt_limit_covers_visible_accounts(tmp_path) -> None:
+    manager = CloudCodeProviderManager(tmp_path)
+    manager._accounts = {
+        str(index): CloudCodeAccount(
+            id=str(index),
+            email=f"usage-{index}@example.com",
+            name="Usage",
+            token=_token(),
+        )
+        for index in range(5)
+    }
+
+    assert manager._generation_attempt_limit(3, auto_fallback=True) == 5
+    assert manager._generation_attempt_limit(3, auto_fallback=False) == 3
+
+    manager._accounts.update({
+        f"extra-{index}": CloudCodeAccount(
+            id=f"extra-{index}",
+            email=f"extra-{index}@example.com",
+            name="Extra",
+            token=_token(),
+        )
+        for index in range(20)
+    })
+    assert manager._generation_attempt_limit(3, auto_fallback=True) == 12
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Claude Opus 4.6 is no longer available. Please switch to Claude Opus 5.5.",
+        "This model has been retired; switch to a supported model.",
+    ],
+)
+def test_cloudcode_detects_model_retirement_soft_errors(content) -> None:
+    assert CloudCodeProviderManager._model_unavailable_response(content) == (
+        "MODEL_UNAVAILABLE: upstream retired the selected model"
+    )
+
+
+def test_cloudcode_does_not_treat_normal_model_discussion_as_soft_error() -> None:
+    content = "This report compares model availability across the selected documents."
+    assert CloudCodeProviderManager._model_unavailable_response(content) is None
+
+
+def test_cloudcode_stream_holds_and_rejects_retirement_notice_before_emitting() -> None:
+    partial_error, partial_hold = CloudCodeProviderManager._inspect_stream_prefix(
+        "Claude Opus 4.6 is no longer"
+    )
+    final_error, final_hold = CloudCodeProviderManager._inspect_stream_prefix(
+        "Claude Opus 4.6 is no longer available. Please switch to Claude Opus 5.5."
+    )
+    normal_error, normal_hold = CloudCodeProviderManager._inspect_stream_prefix(
+        "Dựa trên học liệu, bộ Iris có 150 mẫu."
+    )
+
+    assert partial_error is None and partial_hold
+    assert final_error == "MODEL_UNAVAILABLE: upstream retired the selected model"
+    assert not final_hold
+    assert normal_error is None and not normal_hold
+
+
+@pytest.mark.asyncio
+async def test_retired_model_is_cooled_down_for_every_visible_account(tmp_path) -> None:
+    manager = CloudCodeProviderManager(tmp_path)
+    accounts = [
+        CloudCodeAccount(
+            id=f"retired-{index}",
+            email=f"retired-{index}@example.com",
+            name="Retired",
+            token=_token(),
+            quotas={
+                "retired-model": ModelQuota(name="retired-model", percentage=90),
+                "fallback-model": ModelQuota(name="fallback-model", percentage=80),
+            },
+        )
+        for index in range(2)
+    ]
+    for account in accounts:
+        account.token.email = account.email
+        manager._accounts[account.id] = account
+        await manager._save_account(account, allow_create=True)
+
+    handled = await manager._mark_generation_failure(
+        accounts[0],
+        "retired-model",
+        "MODEL_UNAVAILABLE: upstream retired the selected model",
+    )
+
+    assert handled
+    stored_accounts = manager.list_accounts()
+    assert len(stored_accounts) == 2
+    assert all(not account.has_quota_for_model("retired-model") for account in stored_accounts)
+    assert all(account.has_quota_for_model("fallback-model") for account in stored_accounts)
+
+
+def test_runtime_circuit_breaker_skips_retired_model(tmp_path) -> None:
+    manager = CloudCodeProviderManager(tmp_path)
+    account = CloudCodeAccount(
+        id="runtime-retired",
+        email="runtime-retired@example.com",
+        name="Runtime retired",
+        token=_token(),
+        quotas={
+            "claude-opus-4-6-thinking": ModelQuota(
+                name="claude-opus-4-6-thinking", percentage=100
+            ),
+            "claude-sonnet-4-6": ModelQuota(
+                name="claude-sonnet-4-6", percentage=80
+            ),
+        },
+    )
+    manager._accounts[account.id] = account
+    manager._retired_models.add("claude-opus-4-6-thinking")
+
+    selected = manager._get_best_account_any_model()
+
+    assert selected is not None
+    assert selected[1] == "claude-sonnet-4-6"
+
+
+@pytest.mark.asyncio
+async def test_individual_quota_error_persists_account_cooldown(tmp_path) -> None:
+    manager = CloudCodeProviderManager(tmp_path)
+    account = CloudCodeAccount(
+        id="quota-account",
+        email="quota@example.com",
+        name="Quota",
+        token=_token(),
+        quotas={"model-a": ModelQuota(name="model-a", percentage=80)},
+    )
+    manager._accounts[account.id] = account
+    await manager._save_account(account, allow_create=True)
+
+    handled = await manager._mark_generation_failure(
+        account,
+        "model-a",
+        "RESOURCE_EXHAUSTED: Individual quota reached. Resets in 80h11m52s.",
+    )
+
+    assert handled
+    assert not account.is_available
+    assert account.disabled_until is not None
+    assert account.disabled_until > utc_now() + timedelta(hours=80)
+    reloaded = CloudCodeProviderManager(tmp_path)
+    assert await reloaded.load_accounts() == 1
+    stored = reloaded.list_accounts()[0]
+    assert not stored.is_available
+    assert not stored.has_quota_for_model("model-a")
 
 
 def test_cloudcode_account_tracks_daily_weekly_and_failure_counts() -> None:

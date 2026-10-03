@@ -7,8 +7,7 @@ Consolidated from: base.py, splitter.py, scorer.py, selector.py, compressor.py
 import logging
 import re
 import time
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass
 
 try:
     import numpy as np

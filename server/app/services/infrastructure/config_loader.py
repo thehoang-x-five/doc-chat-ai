@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from datetime import datetime
 import threading
 import time
-from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -115,7 +114,6 @@ class PipelineConfigLoader:
                     self._notify_listeners(changes)
             
             # Cập nhật cấu hình
-            old_config = self.config.copy()
             self.config = new_config
             self.last_modified = os.path.getmtime(self.config_path)
             

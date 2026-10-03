@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -50,26 +50,7 @@ const RouteFallback = () => (
 );
 
 const AuthenticatedRouteGate = ({ children }: { children: ReactNode }) => {
-  const { isAuthenticated, user } = useAuth();
-  const [routesReady, setRoutesReady] = useState(false);
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    let active = true;
-    const accessibleLoaders = Object.entries(authenticatedRouteLoaders)
-      .filter(([route]) => route !== 'users' || user?.role === 'admin')
-      .map(([, loadRoute]) => loadRoute);
-    void Promise.allSettled(
-      accessibleLoaders.map((loadRoute) => loadRoute())
-    ).then(() => {
-      if (active) setRoutesReady(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, user?.role]);
-
-  return routesReady ? children : <RouteFallback />;
+  return children;
 };
 
 const WorkspaceRouteRedirect = () => {

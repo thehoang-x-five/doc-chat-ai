@@ -318,3 +318,46 @@ def test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only
     assert '"allow_general_knowledge": not rag_only' in pipeline
     assert 'not policy_result.approved' in pipeline
     assert '"allow_general_knowledge", False' in pipeline
+
+
+def test_main_sse_stream_owns_database_session_for_generator_lifetime():
+    chat_api = read("server/app/api/v1/chat.py")
+    stream_block = between(
+        chat_api,
+        "async def stream_query(",
+        '@router.get(\n    "/workspace/{workspace_id}/images"',
+    )
+
+    assert "async with AsyncSessionLocal() as stream_db:" in stream_block
+    assert "pipeline = ChatPipeline(stream_db)" in stream_block
+    assert "pipeline = ChatPipeline(db)" not in stream_block
+
+
+def test_edit_sse_stream_owns_database_session_for_generator_lifetime():
+    chat_api = read("server/app/api/v1/chat.py")
+    edit_block = between(
+        chat_api,
+        "async def edit_message_and_reprocess(",
+        '@router.post(\n    "/conversations/{conversation_id}/messages"',
+    )
+
+    assert "edit_db = AsyncSessionLocal()" in edit_block
+    assert "pipeline = ChatPipeline(edit_db)" in edit_block
+    assert "await edit_db.close()" in edit_block
+    assert "with anyio.CancelScope(shield=True):" in edit_block
+    assert "persistence_started = bool(" in edit_block
+    assert "pipeline = ChatPipeline(db)" not in edit_block
+
+
+def test_database_dependency_shields_connection_close_on_stream_disconnect():
+    session_source = read("server/app/db/session.py")
+
+    assert "with anyio.CancelScope(shield=True):" in session_source
+    assert "await session.close()" in session_source
+
+
+def test_agent_workflow_terminalizes_async_generator_close():
+    workflow_source = read("server/app/services/agentic/workflow_engine.py")
+
+    assert "except (asyncio.CancelledError, GeneratorExit):" in workflow_source
+    assert 'error_code="CLIENT_CANCELLED"' in workflow_source

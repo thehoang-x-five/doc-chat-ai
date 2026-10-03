@@ -7,27 +7,28 @@ from typing import List, Optional
 from uuid import UUID
 from datetime import datetime, timedelta, timezone
 import hashlib
+import json
 import re
 from pathlib import Path
 from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
 
-from fastapi import UploadFile
-from sqlalchemy import select, delete, func
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from fastapi import UploadFile  # noqa: E402
+from sqlalchemy import select, delete, func  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
+from sqlalchemy.orm import selectinload  # noqa: E402
 
-from app.db.models import (
+from app.db.models import (  # noqa: E402
     Document, DocumentVersion, Chunk, Job, 
     DocumentStatus, JobType, JobStatus
 )
-from app.storage.object_store import ObjectStore
-from app.core.config import settings
-from app.utils.validation import (
+from app.storage.object_store import ObjectStore  # noqa: E402
+from app.core.config import settings  # noqa: E402
+from app.utils.validation import (  # noqa: E402
     validate_file, detect_mime_type, get_document_type
 )
-from app.services.analytics.workspace_service import WorkspaceService, PermissionDeniedError
+from app.services.analytics.workspace_service import WorkspaceService, PermissionDeniedError  # noqa: E402
 
 
 class DocumentServiceError(Exception):
@@ -43,6 +44,17 @@ class DocumentNotFoundError(DocumentServiceError):
 class InvalidFileError(DocumentServiceError):
     """Loại tệp hoặc kích thước không hợp lệ."""
     pass
+
+
+class DuplicateDocumentError(DocumentServiceError):
+    """The same file content already exists in the workspace."""
+
+    def __init__(self, document_id: UUID, title: str):
+        self.document_id = document_id
+        self.title = title
+        super().__init__(
+            f'Tài liệu có cùng nội dung với "{title}" đã tồn tại trong workspace.'
+        )
 
 
 class DocumentService:
@@ -92,6 +104,7 @@ class DocumentService:
             file.filename,
             file_size,
             max_size=settings.MAX_FILE_SIZE,
+            mime_type=file.content_type,
         )
         if not is_valid:
             raise InvalidFileError(error)
@@ -153,9 +166,9 @@ class DocumentService:
             # Xóa document placeholder vừa tạo
             await self.session.delete(document)
             await self.session.flush()
-            raise InvalidFileError(
-                f"File trùng lặp — nội dung giống với tài liệu \"{dup_title}\" đã có trong workspace."
-            )
+            if dup_doc is None:
+                raise DocumentServiceError("Duplicate document no longer exists")
+            raise DuplicateDocumentError(dup_doc.id, dup_title)
 
         # Tạo phiên bản tài liệu
         version = DocumentVersion(
@@ -207,6 +220,7 @@ class DocumentService:
             filename,
             size,
             max_size=settings.MAX_FILE_SIZE,
+            mime_type=mime_type,
         )
         if not is_valid:
             raise InvalidFileError(error)
@@ -266,6 +280,28 @@ class DocumentService:
             latest_version.original_file_key,
         )
         actual_size = len(uploaded_bytes)
+        is_valid, error = validate_file(
+            document.title,
+            actual_size,
+            max_size=settings.MAX_FILE_SIZE,
+            mime_type=latest_version.mime_type,
+        )
+        if not is_valid:
+            document.status = DocumentStatus.FAILED
+            document.processing_step = error
+            try:
+                await asyncio.to_thread(
+                    self.storage.delete,
+                    latest_version.original_file_key,
+                )
+            except Exception as cleanup_error:
+                logger.warning(
+                    "Could not remove rejected presigned object %s: %s",
+                    latest_version.original_file_key,
+                    cleanup_error,
+                )
+            await self.session.commit()
+            raise InvalidFileError(error)
         if latest_version.size_bytes is not None and actual_size != latest_version.size_bytes:
             document.status = DocumentStatus.FAILED
             document.processing_step = "Uploaded file size does not match the request"
@@ -308,7 +344,10 @@ class DocumentService:
                 document_id,
                 duplicate_document.id,
             )
-            return duplicate_document
+            raise DuplicateDocumentError(
+                duplicate_document.id,
+                duplicate_document.title,
+            )
 
         job = Job(
             workspace_id=document.workspace_id,
@@ -349,8 +388,8 @@ class DocumentService:
         }
         if Path(parsed_url.path).suffix.lower() in direct_media_exts:
             raise InvalidFileError(
-                "Không hỗ trợ dán link trực tiếp tới file audio/video. "
-                "Hãy tải audio/video lên bằng khu vực upload file."
+                "Không hỗ trợ link media trực tiếp. "
+                "Hãy upload file audio hoặc thêm liên kết YouTube để lấy transcript."
             )
 
         is_youtube = (parsed_url.hostname or "").lower().endswith(("youtube.com", "youtu.be"))
@@ -446,8 +485,28 @@ class DocumentService:
                 await self.session.commit()
             logger.info(f"Document {document_id} queued for Celery OCR processing (3s delay)")
         except Exception as e:
-            logger.warning(f"Celery not available ({e}), will use sync fallback")
-            # Sync fallback happens in the API layer if needed
+            logger.error("Failed to dispatch OCR job %s: %s", job_id, e)
+            job = await self.session.get(Job, job_id)
+            document = await self.session.get(Document, document_id)
+            prior_index_exists = bool(
+                await self.session.scalar(
+                    select(Chunk.id)
+                    .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
+                    .where(DocumentVersion.document_id == document_id)
+                    .limit(1)
+                )
+            )
+            if job:
+                job.status = JobStatus.ERROR
+                job.step = "dispatch_failed"
+                job.error_message = str(e)[:1000]
+                job.finished_at = datetime.now(timezone.utc)
+            if document:
+                if not prior_index_exists:
+                    document.status = DocumentStatus.FAILED
+                document.processing_step = "OCR queue dispatch failed"
+            await self.session.commit()
+            raise DocumentServiceError("Could not queue document processing") from e
 
     # =========================================================================
     # CRUD OPERATIONS
@@ -510,7 +569,11 @@ class DocumentService:
         
         query = query.order_by(Document.created_at.desc())
         query = query.offset(skip).limit(limit)
-        query = query.options(selectinload(Document.versions))
+        query = query.options(
+            selectinload(Document.versions).selectinload(
+                DocumentVersion.index_capabilities
+            )
+        )
         
         result = await self.session.execute(query)
         documents = list(result.scalars().all())
@@ -544,6 +607,16 @@ class DocumentService:
                 doc_dict["size"] = latest.size_bytes or 0
                 doc_dict["mime_type"] = latest.mime_type
                 doc_dict["version"] = latest.version
+                doc_dict["index_capabilities"] = {
+                    capability.capability: {
+                        "status": capability.status,
+                        "model_name": capability.model_name,
+                        "item_count": capability.item_count,
+                        "error_code": capability.error_code,
+                        "details": capability.details_json or {},
+                    }
+                    for capability in latest.index_capabilities
+                }
                 
                 # Đếm số chunks
                 chunk_count_result = await self.session.execute(
@@ -572,6 +645,33 @@ class DocumentService:
 
         workspace_id = document.workspace_id
         document_version_ids = [str(version.id) for version in document.versions]
+        graph_document_ids: list[str] = []
+        for version in document.versions:
+            if not version.structured_json_key:
+                continue
+            try:
+                payload = json.loads(
+                    (
+                        await asyncio.to_thread(
+                            self.storage.download,
+                            version.structured_json_key,
+                        )
+                    ).decode("utf-8")
+                )
+                graph_doc_id = str(payload.get("raganything_doc_id") or "").strip()
+                if graph_doc_id:
+                    graph_document_ids.append(graph_doc_id)
+                graph_document_ids.extend(
+                    str(value).strip()
+                    for value in (payload.get("raganything_retired_doc_ids") or [])
+                    if str(value).strip()
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Could not read Graph RAG document ID for version %s: %s",
+                    version.id,
+                    exc,
+                )
         
         # Xóa vectors khỏi vector store
         try:
@@ -606,7 +706,7 @@ class DocumentService:
                 from app.queue.tasks.enrichment import delete_document_graph
 
                 delete_document_graph.apply_async(
-                    args=[str(workspace_id), document_version_ids],
+                    args=[str(workspace_id), document_version_ids, graph_document_ids],
                     countdown=2,
                 )
             except Exception as exc:
@@ -690,6 +790,7 @@ class DocumentService:
         result = await self.session.execute(
             select(DocumentVersion)
             .where(DocumentVersion.document_id == document_id)
+            .options(selectinload(DocumentVersion.index_capabilities))
             .order_by(DocumentVersion.version.desc())
             .limit(1)
         )
@@ -699,6 +800,11 @@ class DocumentService:
             raise DocumentServiceError("Không tìm thấy version nào")
 
         # Tạo phiên bản mới
+        if document.doc_type == "video" or (latest.mime_type or "").lower().startswith("video/"):
+            raise DocumentServiceError(
+                "Video uploads are no longer supported; existing video sources are read-only."
+            )
+
         new_version = DocumentVersion(
             document_id=document_id,
             version=latest.version + 1,
@@ -720,8 +826,15 @@ class DocumentService:
         self.session.add(job)
         await self.session.flush()
         
-        # Cập nhật trạng thái tài liệu
-        document.status = DocumentStatus.INDEXING
+        # Keep the last published version searchable during reindex.
+        if document.status not in {
+            DocumentStatus.READY,
+            DocumentStatus.READY_BASIC,
+            DocumentStatus.READY_ENRICHED,
+        }:
+            document.status = DocumentStatus.INDEXING
+        document.processing_progress = 0
+        document.processing_step = "Reindex queued; current index remains available"
 
         # The worker must only see committed rows. Reindex previously returned
         # a queued Job without committing or dispatching it, leaving documents
@@ -831,11 +944,12 @@ class DocumentService:
         user_id: UUID,
     ) -> List[DocumentVersion]:
         """Lấy tất cả các phiên bản của tài liệu."""
-        document = await self.get(document_id, user_id)
+        await self.get(document_id, user_id)
         
         result = await self.session.execute(
             select(DocumentVersion)
             .where(DocumentVersion.document_id == document_id)
+            .options(selectinload(DocumentVersion.index_capabilities))
             .order_by(DocumentVersion.version.desc())
         )
         return list(result.scalars().all())
@@ -846,7 +960,7 @@ class DocumentService:
         version: int = None,
     ) -> List[Chunk]:
         """Lấy các chunks của tài liệu (mặc định là phiên bản mới nhất)."""
-        document = await self.get(document_id, user_id)
+        await self.get(document_id, user_id)
         
         # Lấy version
         query = select(DocumentVersion).where(

@@ -155,7 +155,7 @@ async def _invalidate_user_memory_caches(
     import redis.asyncio as redis
 
     from app.core.config import settings
-    from app.db.models import Conversation
+    from app.db.models import Conversation, Message
     from app.services.conversation.memory_cache import MemoryCacheManager
 
     conversation_ids: set[UUID] = set()
@@ -169,10 +169,16 @@ async def _invalidate_user_memory_caches(
 
     if user_id:
         result = await session.execute(
-            select(Conversation.id).where(
+            select(Conversation.id)
+            .outerjoin(Message, Message.conversation_id == Conversation.id)
+            .where(
                 Conversation.workspace_id == UUID(workspace_id),
-                Conversation.created_by == user_id,
+                (
+                    (Conversation.created_by == user_id)
+                    | (Message.created_by == user_id)
+                ),
             )
+            .distinct()
         )
         conversation_ids.update(result.scalars().all())
 
@@ -183,7 +189,10 @@ async def _invalidate_user_memory_caches(
     try:
         cache = MemoryCacheManager(redis_client)
         await asyncio.gather(
-            *(cache.invalidate_conversation(item) for item in conversation_ids)
+            *(
+                cache.invalidate_conversation(item, user_id=user_id)
+                for item in conversation_ids
+            )
         )
     finally:
         await redis_client.aclose()
@@ -483,10 +492,15 @@ async def _extract_memori_async(
                     logger.warning("Skipping memory extraction for invalid trigger message")
                     return
 
-            # Read a wider window, then remove blocked or unpublished turns.
+            # A shared conversation may contain turns authored on behalf of
+            # several members. Personal memory extraction is strictly scoped
+            # to the authenticated sender that triggered this task.
             query = (
                 select(Message)
-                .where(Message.conversation_id == conversation_uuid)
+                .where(
+                    Message.conversation_id == conversation_uuid,
+                    Message.created_by == user_uuid,
+                )
                 .order_by(Message.created_at.desc())
                 .limit(30)
             )
@@ -508,15 +522,30 @@ async def _extract_memori_async(
                 logger.debug(f"Not enough messages ({len(messages)}) for extraction")
                 return
             
-            # Build message list for extraction (last 6 messages max)
-            recent_messages = [
-                {"role": m.role, "content": m.content}
-                for m in messages[-6:]
-            ]
+            # Redact direct identifiers before any provider sees the window.
+            # Fail closed if the safety service cannot process the content.
+            from app.services.quality.safety_checker import SafetyChecker
+
+            checker = SafetyChecker()
+            recent_messages = []
+            try:
+                for message in messages[-6:]:
+                    content = message.content or ""
+                    pii_result = checker.check_pii(content, redact=True)
+                    if pii_result.has_pii:
+                        if not pii_result.redacted_text:
+                            logger.warning("Skipping memory extraction after incomplete PII redaction")
+                            return
+                        content = pii_result.redacted_text
+                    recent_messages.append({"role": message.role, "content": content})
+            except Exception:
+                logger.exception("Skipping memory extraction because PII redaction failed")
+                return
+
             extraction_hash = hashlib.sha256(
                 "\n".join(
-                    f"{message.role}:{message.id}:{message.content}"
-                    for message in messages[-6:]
+                    f"{message.id}:{payload['role']}:{payload['content']}"
+                    for message, payload in zip(messages[-6:], recent_messages)
                 ).encode("utf-8")
             ).hexdigest()
 
@@ -535,6 +564,7 @@ async def _extract_memori_async(
                 select(Message.id)
                 .where(
                     Message.conversation_id == conversation_uuid,
+                    Message.created_by == user_uuid,
                     Message.message_metadata["memory_extraction_hash"].astext == extraction_hash,
                 )
                 .limit(1)

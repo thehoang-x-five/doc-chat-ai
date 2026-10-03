@@ -1,7 +1,7 @@
 """Administrative workspace operations scoped to a selected user."""
 from uuid import UUID
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (

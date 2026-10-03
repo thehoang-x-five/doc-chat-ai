@@ -2,10 +2,9 @@
 Pydantic schemas for analytics endpoints.
 """
 from datetime import datetime
-from typing import List, Optional, Dict, Any
-from uuid import UUID
+from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 # =============================================================================

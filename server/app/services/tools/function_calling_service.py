@@ -86,11 +86,43 @@ class FunctionCallingService:
         if not re.search(r"\b(tai lieu|hoc lieu|files?|documents?|kho|workspace|library)\b", text):
             return []
         limit_match = re.search(r"\b(\d{1,3})\b", text)
-        limit = max(1, min(50, int(limit_match.group(1)))) if limit_match else 10
+        full_list_requested = bool(
+            re.search(r"\b(?:day du|tat ca|toan bo|all|full|complete)\b", text)
+        )
+        limit = (
+            max(1, min(50, int(limit_match.group(1))))
+            if limit_match
+            else 50
+            if full_list_requested
+            else 10
+        )
         quoted = re.search(r"""["“'\x60](.+?)["”'\x60]""", question)
         name = quoted.group(1).strip() if quoted else ""
         args: Dict[str, Any] = {}
-        if re.search(r"\b(?:bao nhieu|how many|count|dem|so luong|tong so|total)\s+(?:(?:my|the|all|cac|nhung|so)\s+)*(?:tai lieu|hoc lieu|files?|documents?)\b", text):
+        count_requested = bool(re.search(
+            r"\b(?:bao nhieu|how many|count|dem|so luong|tong so|total)\s+"
+            r"(?:(?:my|the|all|cac|nhung|so)\s+)*(?:tai lieu|hoc lieu|files?|documents?)\b",
+            text,
+        ))
+        list_requested = bool(re.search(
+            r"\b(?:liet ke|danh sach|list|show|co nhung)\s+"
+            r"(?:(?:my|the|all|cac|nhung|toi|tat ca|top|day du|full)\s+|\d{1,3}\s+)*"
+            r"(?:ten\s+(?:cua\s+)?)?(?:tai lieu|hoc lieu|files?|documents?)\b",
+            text,
+        )) or bool(re.search(
+            r"\b(?:liet ke|danh sach|list|show)\s+(?:day du\s+|full\s+)?"
+            r"(?:ten|names?)\s+(?:cua\s+)?(?:chung|them|those|them)\b",
+            text,
+        ))
+        if count_requested and list_requested:
+            count_args: Dict[str, Any] = {}
+            if re.search(r"\b(san sang|ready)\b", text):
+                count_args["status"] = "READY"
+            return [
+                self._validated_call("count_documents", count_args),
+                self._validated_call("list_documents", {"limit": limit}),
+            ]
+        if count_requested:
             tool = "count_documents"
             if re.search(r"\b(san sang|ready)\b", text):
                 args["status"] = "READY"
@@ -123,12 +155,7 @@ class FunctionCallingService:
             if not name:
                 return []
             tool, args = "search_documents", {"query": name, "limit": limit}
-        elif re.search(
-            r"\b(?:liet ke|danh sach|list|show|co nhung)\s+"
-            r"(?:(?:my|the|all|cac|nhung|toi|tat ca|top)\s+|\d{1,3}\s+)*"
-            r"(?:tai lieu|hoc lieu|files?|documents?)\b",
-            text,
-        ):
+        elif list_requested:
             tool, args = "list_documents", {"limit": limit}
         else:
             return []
@@ -147,6 +174,7 @@ class FunctionCallingService:
         model: Optional[str] = None, output_language: Optional[str] = None,
         conversation_id: Optional[UUID] = None, trace_id: Optional[str] = None,
         request_id: Optional[UUID] = None, idempotency_key: Optional[str] = None,
+        defer_side_effects: bool = False,
     ) -> Dict[str, Any]:
         language = output_language if output_language in {"vi", "en"} else tool_request_language(question)
         calls = self._select_tool_calls(question)
@@ -192,7 +220,8 @@ class FunctionCallingService:
             try:
                 result = await asyncio.wait_for(
                     execute_tool(tool_name=name, arguments=arguments, session=self.session, workspace_id=self.workspace_id,
-                                 user_id=user_id, parent_trace_id=trace_id, conversation_id=conversation_id),
+                                 user_id=user_id, parent_trace_id=trace_id, conversation_id=conversation_id,
+                                 defer_side_effects=defer_side_effects),
                     timeout=15.0 if name == "create_study_artifact" else 7.0,
                 )
             except Exception as error:

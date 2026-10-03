@@ -2,7 +2,7 @@
 Service Registry Pattern
 Quản lý dịch vụ tập trung và dependency injection.
 """
-from typing import Dict, Type, Optional, Any, Callable
+from typing import Dict, Type, Optional, Callable
 from app.services.core.base_service import BaseService
 import logging
 

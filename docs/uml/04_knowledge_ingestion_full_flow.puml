@@ -1,0 +1,449 @@
+@startuml knowledge_ingestion_full_flow
+title Knowledge Base and Ingestion Full Flow\n(Source Acquisition -> Extract -> Clean -> Normalize -> Structure -> Chunk -> Publish)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 11
+skinparam ArrowThickness 1.2
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #999999
+}
+skinparam activity {
+  BorderColor #666666
+  BackgroundColor #F7F7F7
+  DiamondBackgroundColor #FFF8DC
+  DiamondBorderColor #666666
+  StartColor #5C9EAD
+  EndColor #D1495B
+  BarColor #666666
+}
+
+start
+note right
+  Legacy /api/v1/process router is removed.
+  All document processing uses the ACL-scoped,
+  job-backed Celery pipeline shown below.
+end note
+
+partition "KnowledgeBase.tsx - source acquisition" #F0F8FF {
+  :Load workspace documents, categories and processing state;
+  :Select source type;
+  if (Source type?) then (Local files)
+    :Validate extension and size in UI;
+    :Upload at most 3 files concurrently;
+    :POST /documents/upload multipart;
+  elseif (URL / YouTube)
+    :Normalize URL and infer source_type web/youtube;
+    :POST /documents/upload-url;
+  else (Pasted text)
+    :Require at least 40 characters;
+    :Wrap title + text as UTF-8 Markdown File;
+    :POST /documents/upload with source:pasted_text tag;
+  endif
+  :Optionally assign selected category and queue auto-categorization;
+}
+
+partition "FastAPI + DocumentService" #FFF5EE {
+  :Authenticate user and resolve workspace membership;
+  if (URL source?) then (yes)
+    :Validate URL and source type;
+    :Download/extract remote web or YouTube source;
+    :Materialize a versioned source object;
+  elseif (Presigned upload?) then (yes)
+    :Create upload reservation;
+    :Client uploads directly to ObjectStore;
+    :POST /documents/{id}/presigned-confirm;
+  else (multipart file)
+    :Read uploaded file;
+  endif
+  :Validate extension, MIME, size and non-empty content;
+  if (Valid?) then (Yes)
+    :Upload original → MinIO;
+    :Create **Document** (status=NEW);
+    :Create **DocumentVersion** (v=1, checksum);
+    :Dedup check (checksum_sha256);
+    if (Duplicate?) then (Yes)
+      :Delete placeholder + MinIO file;
+      :Return 400 "duplicate";
+      stop
+    else (No)
+    endif
+    :Create **Job** (type=OCR, status=QUEUED);
+    :Set Document.status = **INDEXING**;
+    :session.commit() **TRƯỚC** enqueue;
+    :process_ocr.apply_async(countdown=3);
+    if (Broker dispatch failed?) then (Yes)
+      :Mark Job ERROR / dispatch_failed;
+      :Mark new Document FAILED when no prior
+published chunks exist; preserve old publication on reindex;
+      :Return service error;
+      stop
+    else (No)
+    endif
+    :Return {document_id, status};
+  else (No)
+    :Return 400 "invalid file";
+    stop
+  endif
+}
+
+partition "Celery OCR Worker" #F5FFF5 {
+  note right
+    Uploaded video extensions are rejected with HTTP 415
+    before DocumentVersion/Job creation. Existing video
+    sources remain viewable but cannot be reindexed.
+    YouTube is a transcript-only URL source.
+  end note
+  :Receive OCR task (job_id, version_id);
+  :Load DocumentVersion + Document;
+  if (CANCELED / DELETED?) then (Yes)
+    :Job.status = DONE (canceled);
+    stop
+  else (No)
+  endif
+  :Document.status = INDEXING (progress=5%);
+  :Download file from MinIO → temp;
+  :Detect file extension;
+  
+  partition "Stage 1 — Parser Router" #FFFFF0 {
+    if (Extension ∈ {.txt, .md, .csv, .html}) then (Route 0)
+      :Direct text read\n(UTF-8 decode);
+      :parser_used = "direct";
+      note right
+        Không cần OCR/AI.
+        Đọc trực tiếp nội dung text.
+      end note
+    else (Không phải text thuần)
+    endif
+
+    if (Extension is uploaded audio) then (Route 0b)
+      :Normalize audio with ffmpeg\nmono 16 kHz PCM;
+      :Try authenticated user Groq Whisper key;
+      if (Groq STT available?) then (Yes)
+        :Transcribe with whisper-large-v3-turbo;
+      else (No)
+        :Use process-cached faster-whisper small\nauto/multilingual detection + balanced VAD;
+      endif
+      :Preserve timestamped segments and persist\nduration, speech coverage and segment diagnostics;
+      :parser_used = Groq or faster-whisper;
+    else (Not media)
+    endif
+    
+    if (parser_used == null\nAND should_use_paddleocr()\n== True) then (Route 1)
+      if (Standalone image?) then (Yes)
+        :**PaddleOCR PP-OCRv5 mobile**\nbounded resize + text extraction;
+      else (Scanned PDF)
+        :**PPStructureV3**\nlayout → Markdown;
+      endif
+      :parser_used = "paddleocr";
+      note right
+        Kích hoạt cho:
+        ✅ .jpg .png .webp .tiff .bmp
+        ✅ config.parser == "paddleocr"
+        ✅ PDF + USE_PADDLEOCR_FOR_PDF=true
+        
+        Ảnh đơn dùng PP-OCRv5 mobile.
+        Scanned PDF dùng PPStructureV3.
+
+        Nếu PaddleOCR ảnh lỗi, Tesseract là
+        fallback cuối và vẫn phải qua quality gate.
+      end note
+    else (PaddleOCR không match)
+    endif
+    
+    if (parser_used == null) then (Route 2)
+      :**DocumentEngine** (Docling)\nStructural → Markdown + JSON;
+      :parser_used = "docling";
+      
+      :Detect embedded images;
+      if (Embedded images?) then (Yes)
+        if (PaddleOCR available?) then (Yes)
+          :**PaddleOCR Sub-OCR**\n(process_crops per embedded image);
+          :Append text → fullText + markdown;
+          :parser_used = "docling+paddleocr";
+        else (No engine)
+          :Skip sub-OCR\n(log warning, Docling text only);
+        endif
+      else (No)
+      endif
+      
+      if (DOCX with images?) then (Yes)
+        :DOCX inline image OCR\n(parse OOXML → extract media\n→ **PaddleOCR** per image);
+        :Rebuild text with inline\n[Image Text: ...] at correct positions;
+      else (No)
+      endif
+      
+      note right
+        Hỗ trợ: .pdf .docx .xlsx .pptx
+        Docling → DoclingDocument
+        → Markdown + structured layout
+        Runtime note:
+        .xlsx requires InputFormat.XLSX
+        in DocumentEngine.allowed_formats.
+        
+        **Sub-OCR = PaddleOCR only**
+        (Surya đã bị loại hoàn toàn)
+      end note
+    else (Không)
+    endif
+  }
+  
+  partition "Stage 1.5 — Normalize + Quality Gate" #FFF0F5 {
+    :Prefer parser-native pages/layout blocks;\nMarkdown is final fallback only;
+    :**DocumentCleaner**\nUnicode NFC + control/zero-width removal\nconditional mojibake/dehyphenation\nrepeated margin/page-number removal\nnoise + exact-block dedup;
+    :Reconcile partial layout with only missing page text\nremove represented fragments + preserve reading order;
+    :Build canonical schema v2 blocks\npage_idx + bbox + section_path\ntimestamp + parser/source metadata;
+    :quality_check(min_chars=50)\ndocument + page + block coverage/quality\nreject serialized parser-model leakage\n(no multimodal bypass);
+    
+    if (Quality OK?) then (Pass ✅)
+    else (Fail ❌)
+      :Document.status = **FAILED**;
+      :Job.status = ERROR;
+      :Return {status: "failed"};
+      stop
+    endif
+  }
+  
+  partition "Stage 3 — Store & Fork" #F0FFF0 {
+    :Upload **text.txt** → MinIO;
+    :Upload **content.md** → MinIO;
+    :Upload **structured.json** → MinIO\n(gồm content_list + parser_used + stats);
+    :For a standalone image, append a canonical image block\npointing to the original MinIO object;
+    :Initialize graph capability once\nbefore parallel worker dispatch;
+    
+    :Tạo **Job(INDEX)** → queue "index";
+    if (ENABLE_RAGANYTHING_PARSING?) then (Yes)
+      :Tạo **Job(ENRICHMENT)** → queue "enrichment";
+    else (No)
+    endif
+    :session.commit();
+    :process_index.delay();
+    if (enrichment_job?) then (Yes)
+      :process_enrichment.delay();
+    else (No)
+    endif
+    :Job(OCR).status = **DONE**;
+  }
+}
+
+fork
+
+partition "Celery INDEX Worker" #E6F3FF {
+  :Acquire PostgreSQL session advisory lock on\nDocumentVersion using a dedicated connection;
+  :SELECT DocumentVersion FOR UPDATE;
+  if (This version already has chunks?) then (Yes)
+    :Keep existing Chunk IDs and Citation FKs stable;
+    :Idempotently backfill native image/table assets,
+    embeddings and capability rows;
+    :Reconcile completed structured Graph marker;
+    :Repair Document status monotonically;\nnever downgrade graph=ready or READY_ENRICHED;
+    :Release advisory lock;
+    stop
+  else (No)
+  endif
+  :Load content.md + canonical content_list\nfrom MinIO;
+  :Load tokenizer from active\n**EmbeddingService** model;
+  :Treat nullable captions, OCR and formula fields
+  as empty text during structure-aware chunking;
+  :**ChunkingService.chunk_content_list()**\ncoalesce small OCR blocks by page/section\ntext → LlamaIndex SentenceSplitter\nimage caption → typed image chunk\ntable → row-aware split + repeated header\ndedup + merged provenance[]\npage range from all provenance entries\nrequested size=512, clamped to model max;
+  :Final tokenizer-aligned budget gate re-splits
+  oversized chunks while preserving provenance;
+  if (No chunks produced?) then (Yes)
+    :Fail INDEX job; do not publish READY_BASIC;
+    stop
+  else (No)
+  endif
+  :**EmbeddingService.embed_batch()**\n↳ SentenceTransformer\n  model=paraphrase-multilingual-mpnet-base-v2\n  dim=768 native (không pad zero);
+  if (embedding count != chunk count?) then (Yes)
+    :Fail INDEX job; do not zip/drop chunks silently;
+    stop
+  else (No)
+  endif
+  :INSERT new-version Chunk rows + embeddings atomically\n+ page/bbox/section/timestamp/parser/source metadata\n→ pgvector (Vector(768));
+  :Build deterministic MultimodalAsset specs
+  for typed image and table blocks;
+  :Skip caption-only image blocks without readable bytes;
+  :Delete stale native assets absent from
+  the canonical spec set for this version;
+  :Ensure every asset has a canonical parent Chunk
+  for citation FK and preserve artifact locator;
+  fork
+    :Embed original image pixels with CLIP
+    into separate Vector(768) asset rows;
+  fork again
+    :Embed typed table text into separate
+    Vector(768) asset rows;
+  end fork
+  :Upsert text/visual/table/temporal capability status;
+  note right
+    Stable asset UUID = UUID5(version + asset key).
+    Native CLIP vectors are L2-normalized and padded;
+    they never share the text ChunkEmbedding table.
+    A visual/table failure marks only that capability
+    degraded/failed; valid text publication continues.
+    Temporal currently means timestamped ASR text.
+  end note
+  note right
+    Reindex creates a new DocumentVersion and never deletes
+    chunks from a previously published version. Retrieval
+    selects the newest version that has chunks, so old
+    citations stay valid while publication is in progress.
+  end note
+  if (Graph marker/capability already ready?) then (Yes)
+    :Document.status = **READY_ENRICHED**;
+  elseif (STRICT_NEO4J?) then (Yes)
+    :Document.status = **INDEXING**\nprogress=95\nwaiting for Neo4j enrichment;
+  else (No)
+    :Document.status = **READY_BASIC**;
+  endif
+  :Job(INDEX).status = DONE;
+  :Commit Chunk rows + Document state + terminal Job together;
+  note right
+    Conditional UPDATE excludes READY_ENRICHED,
+    CANCELED and DELETED. If ENRICHMENT commits first,
+    INDEX cannot overwrite its terminal state.
+  end note
+  :Release advisory lock in finally;
+  note right
+    Người dùng có thể
+    Chat/Search ngay!
+    (Vector + PostgreSQL FTS)
+  end note
+}
+
+fork again
+
+partition "Celery ENRICHMENT Worker" #FFF0E6 {
+  :Load structured.json from MinIO;
+  :Extract content_list;
+  :initialize_raganything(workspace_id)\n↳ isolated LightRAG/Neo4j namespace\n  + fast background LLM + embedding;
+  :Build in a separate job-scoped staging workspace\nand working directory;\ndoc_id = document_version_id:job_id;
+  :staging_pipeline.insert_content_list(staging_doc_id)\n→ Entity + Relation extraction\n→ isolated staging Knowledge Graph;
+  if (Enrichment OK?) then (Yes)
+    :Acquire exclusive workspace graph advisory lock;\nreaders use the matching shared lock;
+    :Set WorkspaceGraphPublication status=publishing;
+    :Insert verified content into active graph\nunder the same job-scoped document ID;
+    :Verify active status; namespace version may be v1 or v2;
+    :Persist new raganything_doc_id and status;
+    :Retire previous graph document IDs and mappings\nonly after active verification;
+    :Persist any cleanup failures in
+    raganything_retired_doc_ids for retry/delete recovery;
+    :Set WorkspaceGraphPublication status=stable;
+    :Set document graph capability = ready;
+    :Document.status = **READY_ENRICHED**;
+  else (No)
+    :Delete any partial job-scoped active graph\nbefore releasing the workspace lock;
+    :Keep previous live graph namespace unchanged;
+    :Set WorkspaceGraphPublication status=failed;
+    :Set document graph capability = failed;
+    if (STRICT_NEO4J?) then (Yes)
+      :Document.status = **FAILED** after retries\nonly when no prior published version exists;
+    else (No)
+      :Stay at READY_BASIC\n+ Job.status=ERROR + retry;
+    endif
+  endif
+  :Job(ENRICHMENT).status = DONE only on success;
+  note right
+    Bo sung Graph RAG
+    **Text vector + PostgreSQL FTS + native visual/table + Graph**
+    
+    Non-strict fail: doc van search duoc,
+    Job hien loi thay vi silent failure
+    Strict fail: doc FAILED de bao loi Neo4j
+  end note
+}
+
+end fork
+
+partition "Knowledge Base - Manual Graph Retry" #FFF7D6 {
+  if (READY_BASIC + enrichment warning?) then (Yes)
+    :User clicks **!**;
+    :POST /documents/{id}/retry-enrichment;
+    :Check workspace write permission
+and lock Document row;
+    if (Active ENRICHMENT job?) then (Yes)
+      :Return existing QUEUED/RUNNING/RETRYING job;
+    else (No)
+      :Load latest version structured.json;
+      :Create Job(ENRICHMENT)
+strict_neo4j=true, manual_retry=true;
+      :Commit before dispatch;
+      :process_enrichment.delay();
+    endif
+    :Show progress bar from Document.processing_progress
+and localized processing_step;
+    :Poll until READY_ENRICHED or enrichment failure;
+    note right
+      Khong OCR, khong chunk lai,
+      khong tao document version moi.
+    end note
+  else (No)
+  endif
+}
+
+partition "Knowledge Base - document lifecycle" #F0F0FF {
+  :Poll GET /documents while processing and render
+  status, progress, localized stage and warnings;
+  if (User opens a document?) then (yes)
+    :GET document detail + latest version;
+    :DocumentViewer selects native preview when supported;
+    :GET /documents/{id}/text?format=text|markdown
+    for extracted-text tab;
+    :GET /documents/{id}/download for original source;
+  elseif (Archive / restore?) then (yes)
+    :POST /documents/{id}/archive or /restore;
+    :Archived sources are hidden from normal Chat selection;
+  elseif (Reindex?) then (yes)
+    :POST /documents/{id}/reindex;
+    :Create a new DocumentVersion and preserve the
+    previous published version until success;
+  elseif (Permanent delete?) then (yes)
+    :Confirm destructive action;
+    :DELETE /documents/{id};
+    :Remove DB/vector/object data and queue graph cleanup;
+  endif
+
+  :Category CRUD and document assignment use /categories;
+  :Category summary refresh and auto-categorization are explicit actions;
+}
+
+partition "Publication boundary" #E8F5E9 {
+  :Only READY_BASIC / READY_ENRICHED published versions
+  are eligible for Chat, Search, Agent and Study retrieval;
+  :Detailed retrieval and ranking continue in
+  05_retrieval_rag_full_flow.puml;
+}
+
+stop
+
+' ==============================================================================
+' ARCHITECTURE SUMMARY (source-current)
+' ==============================================================================
+' Engines:
+'   OCR     = PaddleOCR PPStructureV3 (ONLY — no Surya)
+'   Parser  = Docling (digital docs) + PaddleOCR (images)
+'   Sub-OCR = PaddleOCR process_crops (embedded images in Docling results)
+'
+' Index Pipeline:
+'   Normalize = canonical schema v2 + DocumentCleaner + page/block quality gates
+'   Chunking  = structure-aware LlamaIndex/table splitter (embedding tokenizer)
+'   Text embedding = SentenceTransformers paraphrase-multilingual-mpnet-base-v2 (768d)
+'   Visual embedding = CLIP native vector normalized/padded in separate 768d index
+'   Table embedding = text model vector in separate asset index
+'   Storage   = pgvector Vector(768) in PostgreSQL
+'
+' Enrichment Pipeline:
+'   Framework = LightRAG (lightrag-hku)
+'   Graph DB  = Neo4j 5 (bolt://neo4j:7687)
+'   Storage   = Neo4JStorage (via lightrag.kg.neo4j_impl)
+'   Isolation = one namespace per application workspace
+'   Evidence  = graph chunk -> graph_chunk_mappings -> PostgreSQL chunk UUID
+'
+' Dependencies (requirements-extra.txt):
+'   paddleocr>=3.0.0, paddlepaddle>=3.0.0
+'   llama-index-core>=0.10.0
+'   neo4j>=5.14.0
+' ==============================================================================
+
+@enduml

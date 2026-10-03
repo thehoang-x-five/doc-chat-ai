@@ -10,8 +10,9 @@ Source
   -> canonical content schema v2
   -> page/block quality gate
   -> structure-aware chunking
-  -> embedding-model tokenizer
-  -> pgvector chunks with provenance
+  -> canonical text embedding + pgvector chunks with provenance
+  -> native image/table asset extraction and independent pgvector indexes
+  -> per-version text/visual/table/temporal/graph capability state
   -> optional Graph RAG enrichment
 ```
 
@@ -23,8 +24,10 @@ embedded in PPTX/XLSX packages are extracted from their Office media entries,
 recognized with the same Vietnamese-aware OCR path and retained as image
 caption blocks. Their bytes are persisted to shared storage and object storage;
 archive-only paths such as `xl/media/image1.png` never cross the OCR worker
-boundary. Spreadsheet table bodies also enter the textual Graph RAG
-stream while remaining typed table items for multimodal enrichment.
+boundary. Spreadsheet table bodies also enter the textual Graph RAG stream
+while their typed table assets receive an independent table embedding. Image
+assets receive a native CLIP embedding from the original pixels; they are no
+longer retrieved only through OCR or captions.
 
 Digital PDF image extraction uses the union of semantic Docling picture blocks
 and PDF-native raster placements reported by PyMuPDF. Docling bottom-left
@@ -47,9 +50,9 @@ Every rendered page is also retained as a multimodal asset, while recurring
 CamScanner/BeamScanner watermark lines are removed from indexed text. This
 avoids downloading the full table/formula model suite before the first
 document can run. Set `SCANNED_PDF_OCR_MODE=structure` when PPStructureV3
-layout/table/formula extraction is required and its models are pre-warmed;
-the Docker image installs the matching `paddlex[ocr]` runtime extras. Uploaded
-audio/video first tries the authenticated user's Groq STT key and falls back to
+  layout/table/formula extraction is required and its models are pre-warmed;
+  the Docker image installs the matching `paddlex[ocr]` runtime extras. Uploaded
+audio first tries the authenticated user's Groq STT key and falls back to
 the process-cached local `faster-whisper` model when no valid key is configured.
 Local transcription persists progress from decoded segment timestamps so long
 media jobs do not remain visually stuck at the initial parsing percentage. CPU
@@ -88,9 +91,43 @@ and supersede flows can therefore revoke the actual queued/running task instead
 of only changing the database status.
 
 Presigned uploads are size-verified and SHA-256 hashed during confirmation.
-Exact content already present in the same workspace reuses the existing active
-document and does not enqueue a duplicate OCR job. Failed, deleted and archived
-documents do not block a clean retry.
+Exact content already present in the same workspace returns `409 Conflict`,
+removes the new placeholder/object and does not enqueue a duplicate OCR job.
+The frontend presents this as an already-existing study material instead of
+displaying the raw JSON error body. Failed, deleted and archived documents do
+not block a clean retry.
+
+The upload-control-plane regression matrix covers all 28 configured extensions
+through create, confirm, checksum, queue dispatch and response serialization on
+real PostgreSQL. Version capability relationships are eager-loaded before
+Pydantic serialization, preventing async lazy I/O (`MissingGreenlet`) after the
+confirmation commit. Extraction tests then cover direct-text formats, every
+image extension, PDF/Office behavior, audio routing and the read-only policy for
+legacy video records.
+This is distinct from a live codec/provider benchmark: claiming end-to-end
+quality for every media codec still requires representative files and enabled
+ASR/OCR providers in the evaluation environment.
+
+Standalone image uploads keep two canonical representations: Vietnamese-aware
+OCR text for lexical/semantic retrieval and an image block that points to the
+original MinIO object for CLIP retrieval and bounded vision hydration. Parser
+figure captions that have no image bytes remain text evidence and do not create
+permanently failed native visual rows.
+
+Native asset reconciliation removes rows that no longer occur in canonical
+structured output, including failed rows left by an older retry or parser shape.
+Canonical image/equation consumers also treat nullable parser caption, footnote,
+OCR and formula fields as empty text; a valid binary image still receives a
+citation anchor instead of failing XLSX/PPTX indexing on `None.strip()`.
+After structure-aware splitting, a final model-tokenizer gate re-splits every
+remaining oversized text, image, table or equation chunk while preserving its
+locator and provenance. No chunk is published above the embedding input budget.
+
+INDEX and ENRICHMENT may execute in parallel. OCR initializes the Graph
+capability before dispatch, ENRICHMENT can advance it to `ready`, and INDEX uses
+an insert-only pending initialization plus a conditional document update. INDEX
+therefore cannot downgrade `graph=ready` or `READY_ENRICHED`; it also reconciles
+the durable `structured.json` Graph marker when ENRICHMENT finishes first.
 
 Graph enrichment uses a dedicated background model and controlled fallback
 chain. Empty responses and provider control messages such as model-retirement
@@ -101,6 +138,27 @@ strict Neo4j enabled, a failed enrichment leaves the document at `READY_BASIC`
 and retries the graph job instead of reporting `READY_ENRICHED`. Redis task
 visibility exceeds the hard task limit, and a per-job execution lock plus
 terminal-state guard prevents long enrichment jobs from being delivered twice.
+
+Index publication is fail-closed. A version cannot become searchable when
+chunking produces zero chunks or when the embedding service returns a vector
+count different from the chunk count. Chunk rows, the active document version,
+the document readiness state and the terminal index-job state are committed in
+one transaction.
+
+Native modality publication is independently degradable. Text publication
+remains fail-closed, while an unavailable image/table asset records that
+capability as `degraded` or `failed` without discarding valid text evidence.
+`document_index_capabilities` exposes `text`, `visual`, `table`, `temporal` and
+`graph` readiness for each document version. Reindex is idempotent: stable asset
+keys and IDs prevent duplicate visual/table rows, and an existing text index can
+be backfilled without replacing its chunk IDs.
+
+Graph enrichment first builds and validates a job-scoped document inside an
+isolated staging workspace. Only a verified result is inserted into the active
+workspace while holding the workspace graph publish lock also used by readers.
+The prior active graph remains available until replacement succeeds; a partial
+active insert is deleted before the lock is released, and the prior graph is
+retired only after the new graph metadata is durable.
 
 For databases created before checksum persistence, run:
 
@@ -178,15 +236,25 @@ pages contain usable text.
   `max_seq_length` so embeddings never silently truncate chunk tails.
 - Long Markdown tables split by row and repeat their header in every chunk.
 - Image captions are indexed as typed image chunks.
-- PDF image assets without readable text remain typed multimodal items for the
-  asynchronous vision enrichment path.
+- Every object-backed image receives a canonical parent chunk, including images
+  without readable text. This keeps `Citation.chunk_id` valid while the image
+  itself has a separate stable `MultimodalAsset.id`.
+- Original image pixels are embedded with `clip-ViT-B-32`; its normalized native
+  vector is zero-padded to the separate 768-dimensional multimodal storage
+  column, preserving cosine similarity without mixing it with text rows.
+- Typed tables are embedded into the separate multimodal asset table and retain
+  sheet/cell/page locators. Their text representation remains available to the
+  canonical text and Graph RAG paths.
 - Vision enrichment sends each persisted image as an `image_url` data payload.
   Attached images are classified as analysis before prompt keywords are
   evaluated, so instructions such as "generate an image description" cannot
   be mistaken for image generation.
-- A failed vision provider call leaves multimodal enrichment incomplete and
-  retryable. The pipeline never stores an error message or input metadata as a
-  successful image description.
+- Image/table parser blocks that only contain a caption or extracted text stay
+  searchable in the Graph RAG text pass and are not sent to the vision
+  processor. Visual enrichment only receives blocks with a local image path.
+- A failed vision provider call for a real image leaves multimodal enrichment
+  incomplete and retryable. The pipeline never stores an error message or
+  input metadata as a successful image description.
 - Adjacent small OCR blocks in the same page and section are coalesced before
   sentence splitting.
 - Exact duplicate chunks are embedded once while `provenance[]` retains every
@@ -195,10 +263,31 @@ pages contain usable text.
   when deduplication happened during cleaning before chunking.
 - Page, bounding box, section path, timestamp, parser, block ID and document
   identity are copied to each `Chunk` row.
-- Vector, BM25, Graph/RRF and chat citation contracts preserve `page_end` and
+- Vector, PostgreSQL full-text, Graph/RRF and chat citation contracts preserve `page_end` and
   `provenance[]`; the source viewer can show every cited occurrence.
 - Retrieval derives page ranges from persisted `provenance[]`, so schema-v2
   chunks with stale range columns are corrected at read time without backfill.
+
+Native retrieval merges vector, GIN-backed PostgreSQL full-text, graph, visual
+and table channels with weighted RRF. The legacy `bm25` channel name remains in
+the internal score contract, but production retrieval no longer loads and
+tokenizes every workspace chunk in Python. The pure-Python BM25 implementation
+is only a fail-soft fallback for isolated tests or a database that has not yet
+applied `chunk_fts_index_v1`. Results deduplicate by artifact identity before falling back to
+the parent chunk identity, preserving distinct figures on the same page. Each
+native artifact inherits the vector, BM25 and graph RRF signals of its parent
+chunk, and the duplicate parent-only result is removed when native evidence
+replaces it. This lets relevant figures and tables enter the final `top_k`
+without duplicating the same textual anchor. For a complex Agent request,
+selected visual assets are rehydrated from object storage and passed to the
+vision-capable drafting call under image-count and byte budgets; raw bytes and
+base64 are never stored in AgentRun provenance. P3's neutral discovery route
+queries text, visual and table indexes even when the prompt does not explicitly
+say “image”, “table”, “hình” or “bảng”; explicit modality signals still select a
+more focused tool alias.
+Uploaded audio and YouTube sources remain transcript evidence with timestamp
+locators. Legacy video records remain viewable but cannot be reprocessed. Native
+waveform or continuous-video embedding is not implemented.
 
 ## Additional product requirements
 

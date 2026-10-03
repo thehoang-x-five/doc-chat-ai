@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 from uuid import UUID, uuid4
 
@@ -63,6 +63,7 @@ class StudyTransformationService:
         user_id: UUID,
         config: dict[str, Any],
         idempotency_key: str,
+        commit: bool = True,
     ) -> tuple[Job, bool]:
         config = dict(config)
         artifact_type = str(config.get("artifact_type") or "").strip()
@@ -110,32 +111,113 @@ class StudyTransformationService:
                 "parent_trace_id": config.get("parent_trace_id"),
                 "conversation_id": config.get("conversation_id"),
                 "quality": {},
+                "dispatch": {
+                    "status": "pending",
+                    "attempts": 0,
+                    "available_at": datetime.now(timezone.utc).isoformat(),
+                },
                 "events": [{"stage": "queued", "at": datetime.now(timezone.utc).isoformat()}],
             },
             idempotency_key=idempotency_key,
             attempt=0,
             max_attempts=2,
         )
-        self.db.add(job)
         try:
-            await self.db.commit()
+            async with self.db.begin_nested():
+                self.db.add(job)
+                await self.db.flush()
         except IntegrityError:
-            await self.db.rollback()
             existing = await self._find_idempotent(workspace_id, user_id, idempotency_key)
             if existing:
                 return existing, False
             raise
-        await self.db.refresh(job)
+        if commit:
+            await self.db.commit()
+            await self.db.refresh(job)
         return job, True
 
     async def enqueue(self, job: Job) -> Job:
+        # Broker delivery is retried from the durable pending row. A temporary
+        # broker outage must not turn an accepted transformation into ERROR.
+        await self.dispatch_pending(run_ids=[job.id])
+        refreshed = await self._get_any_run(job.id)
+        return refreshed or job
+
+    async def dispatch_pending(
+        self,
+        *,
+        run_ids: list[UUID] | None = None,
+        limit: int = 20,
+        raise_on_error: bool = False,
+    ) -> int:
+        """Publish committed transformation jobs to Celery with DB-backed retry state."""
         from app.queue.tasks.study import process_study_transformation
 
-        task = process_study_transformation.apply_async(args=[str(job.id)], queue="study")
-        job.celery_task_id = task.id
-        await self.db.commit()
-        await self.db.refresh(job)
-        return job
+        now = datetime.now(timezone.utc)
+        query = (
+            select(Job)
+            .where(
+                Job.type == JobType.TRANSFORMATION,
+                Job.status == JobStatus.QUEUED,
+                Job.celery_task_id.is_(None),
+            )
+            .order_by(Job.created_at.asc())
+            .limit(max(1, min(limit, 100)))
+            .with_for_update(skip_locked=True)
+        )
+        if run_ids is not None:
+            if not run_ids:
+                return 0
+            query = query.where(Job.id.in_(run_ids))
+        jobs = list((await self.db.execute(query)).scalars().all())
+        published = 0
+        first_error: Exception | None = None
+        for queued in jobs:
+            metadata = dict(queued.runtime_metadata_json or {})
+            dispatch = dict(metadata.get("dispatch") or {})
+            available_at = dispatch.get("available_at")
+            if available_at:
+                try:
+                    if datetime.fromisoformat(str(available_at)) > now:
+                        continue
+                except ValueError:
+                    pass
+            try:
+                task = process_study_transformation.apply_async(
+                    args=[str(queued.id)],
+                    queue="study",
+                )
+            except Exception as exc:
+                attempts = int(dispatch.get("attempts") or 0) + 1
+                dispatch.update({
+                    "status": "pending",
+                    "attempts": attempts,
+                    "last_error": str(exc)[:1000],
+                    "available_at": (
+                        now + timedelta(seconds=min(300, 2 ** min(attempts, 8)))
+                    ).isoformat(),
+                })
+                metadata["dispatch"] = dispatch
+                queued.runtime_metadata_json = metadata
+                first_error = first_error or exc
+                continue
+
+            queued.celery_task_id = task.id
+            dispatch.update({
+                "status": "published",
+                "attempts": int(dispatch.get("attempts") or 0) + 1,
+                "published_at": now.isoformat(),
+                "available_at": None,
+                "last_error": None,
+            })
+            metadata["dispatch"] = dispatch
+            queued.runtime_metadata_json = metadata
+            published += 1
+        if jobs:
+            await self.db.commit()
+        if first_error is not None and raise_on_error:
+            raise first_error
+        return published
 
     async def get_run(self, run_id: UUID, user_id: UUID) -> Job | None:
         result = await self.db.execute(

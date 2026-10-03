@@ -7,7 +7,7 @@ Consolidated from: base.py, code_parser.py, symbol_resolver.py, doc_extractor.py
 import ast
 import logging
 from pathlib import Path
-from typing import Any, Callable
+from typing import Callable
 
 from .models import (
     Symbol, SymbolType, CodeContext, CodeAnalysis, CodeRAGResult

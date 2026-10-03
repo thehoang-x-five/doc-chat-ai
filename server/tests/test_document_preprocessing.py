@@ -8,7 +8,11 @@ from uuid import uuid4
 
 import pytest
 
-from app.queue.tasks.normalize import normalize_parser_output, quality_check
+from app.queue.tasks.normalize import (
+    ensure_standalone_image_asset,
+    normalize_parser_output,
+    quality_check,
+)
 from app.queue.tasks.ocr import (
     DIRECT_TEXT_EXTENSIONS,
     DOCLING_EXTENSIONS,
@@ -349,7 +353,8 @@ def test_canonical_text_blocks_do_not_enter_multimodal_enrichment():
     assert "Overview" in text
     assert "Spoken content" in text
     assert "print('ok')" in text
-    assert [item["type"] for item in multimodal] == ["image"]
+    assert "Architecture diagram" in text
+    assert multimodal == []
 
 
 def test_multimodal_blocks_also_expose_searchable_text_to_graph_rag():
@@ -367,6 +372,11 @@ def test_multimodal_blocks_also_expose_searchable_text_to_graph_rag():
         },
         {"type": "equation", "latex": "E = mc^2"},
         {"type": "image", "image_caption": "Sơ đồ huấn luyện mô hình"},
+        {
+            "type": "image",
+            "image_caption": "Rendered architecture",
+            "image_path": "/tmp/architecture.png",
+        },
     ]
 
     text, multimodal = separate_content(content_list)
@@ -378,6 +388,7 @@ def test_multimodal_blocks_also_expose_searchable_text_to_graph_rag():
     assert "Sơ đồ huấn luyện mô hình" in text
     assert [item["type"] for item in multimodal] == ["table", "equation", "image"]
     assert multimodal[0]["img_path"] == "/tmp/score-table.png"
+    assert multimodal[2]["img_path"] == "/tmp/architecture.png"
 
 
 def test_parse_method_records_the_actual_extraction_engine():
@@ -544,6 +555,126 @@ def test_ocr_dispatch_persists_celery_task_id(monkeypatch):
 
     assert job.celery_task_id == "celery-task-123"
     assert service.session.committed is True
+
+
+def test_ocr_dispatch_failure_terminalizes_job(monkeypatch):
+    from app.db.models import Document, DocumentStatus, Job, JobStatus
+    from app.queue.tasks import ocr as ocr_tasks
+    from app.services.documents.document_service import DocumentServiceError
+
+    job = SimpleNamespace(
+        status=JobStatus.QUEUED,
+        step=None,
+        error_message=None,
+        finished_at=None,
+    )
+    document = SimpleNamespace(
+        status=DocumentStatus.INDEXING,
+        processing_step=None,
+    )
+
+    class FakeSession:
+        committed = False
+
+        async def get(self, model, _identifier):
+            return job if model is Job else document if model is Document else None
+
+        async def scalar(self, _statement):
+            return None
+
+        async def commit(self):
+            self.committed = True
+
+    class FailingTask:
+        @staticmethod
+        def apply_async(**_kwargs):
+            raise RuntimeError("broker unavailable")
+
+    monkeypatch.setattr(ocr_tasks, "process_ocr", FailingTask())
+    service = DocumentService.__new__(DocumentService)
+    service.session = FakeSession()
+
+    with pytest.raises(DocumentServiceError, match="Could not queue"):
+        asyncio.run(service._dispatch_ocr(uuid4(), uuid4(), uuid4()))
+
+    assert job.status == JobStatus.ERROR
+    assert job.step == "dispatch_failed"
+    assert document.status == DocumentStatus.FAILED
+    assert service.session.committed is True
+
+
+def test_index_worker_keeps_published_chunk_ids_immutable():
+    import inspect
+    from app.queue.tasks.index import process_index
+
+    source = inspect.getsource(process_index.run)
+
+    assert "already_published" in source
+    assert "Chunk.__table__.delete" not in source
+
+
+def test_index_worker_holds_cross_transaction_lock_and_publishes_atomically():
+    import inspect
+    from app.queue.tasks.index import process_index
+
+    source = inspect.getsource(process_index.run)
+
+    assert "pg_advisory_lock" in source
+    assert "pg_advisory_unlock" in source
+    publish_start = source.index("for i, (text_chunk, embedding)")
+    publish_end = source.index("session.commit()", publish_start)
+    publish_block = source[publish_start:publish_end]
+    assert "session.add(chunk)" in publish_block
+    assert 'status="DONE"' in publish_block
+    assert "refusing to publish an empty index" in source
+    assert "Embedding cardinality mismatch" in source
+    assert source.index("Embedding cardinality mismatch") < publish_start
+
+
+def test_enrichment_builds_graph_in_staging_namespace_before_retiring_old_graph():
+    import inspect
+    from app.queue.tasks.enrichment import _process_enrichment_impl
+
+    source = inspect.getsource(_process_enrichment_impl)
+
+    staging = source.index('staging_doc_id = f"{doc_version.id}:{job_id}"')
+    isolated_insert = source.index("staging_pipeline.insert_content_list", staging)
+    insert = source.index("rag_pipeline.insert_content_list", staging)
+    retire = source.index("retired_graph_ids =", insert)
+    assert staging < isolated_insert < insert < retire
+    assert "thedocai:graph-staging" in source
+    assert "_acquire_graph_publish_lock" in source[isolated_insert:insert]
+    assert "published_doc_id = staging_doc_id" in source[isolated_insert:retire]
+    assert "active_publish_started = True" in source[isolated_insert:retire]
+    assert "and active_publish_started" in source[retire:]
+    assert "previous_rag_doc_id" in source[retire:]
+    assert "raganything_retired_doc_ids" in source
+
+
+def test_enrichment_waits_for_text_index_before_publishing_ready():
+    from app.queue.tasks.enrichment import _successful_enrichment_document_state
+
+    assert _successful_enrichment_document_state(False) == (
+        "INDEXING",
+        95,
+        "Graph enrichment complete; waiting for text index",
+    )
+    assert _successful_enrichment_document_state(True) == (
+        "READY_ENRICHED",
+        100,
+        "Enrichment complete",
+    )
+
+
+def test_graph_cleanup_accepts_published_staging_document_ids():
+    import inspect
+    from app.queue.tasks.enrichment import delete_document_graph
+
+    source = inspect.getsource(delete_document_graph.run)
+
+    assert "graph_document_ids" in source
+    assert "graph_ids.update" in source
+    assert "adelete_by_doc_id(graph_id)" in source
 
 
 def test_standalone_image_uses_vietnamese_aware_ocr_without_structure_mode(monkeypatch, tmp_path):
@@ -995,6 +1126,53 @@ def test_empty_image_placeholder_does_not_bypass_quality_gate():
     assert quality_check(path_only)[0] is False
 
 
+def test_durable_standalone_image_can_use_native_visual_index_without_ocr_text():
+    normalized = normalize_parser_output(
+        parser_used="paddleocr",
+        full_text="",
+        markdown_text="",
+        structured_json={"source_format": "png"},
+        page_count=1,
+        language="auto",
+    )
+
+    assert ensure_standalone_image_asset(
+        normalized,
+        original_file_key="uploads/workspace/map.png",
+        mime_type="image/png",
+        filename="map.png",
+        parser_used="paddleocr",
+        source_format="png",
+    ) is True
+
+    ok, reason = quality_check(normalized)
+
+    assert ok is True
+    assert "limited OCR text" in reason
+    assert normalized["stats"]["quality_status"] == "warning"
+
+
+def test_standalone_image_metadata_without_durable_object_does_not_bypass_gate():
+    normalized = normalize_parser_output(
+        parser_used="paddleocr",
+        full_text="",
+        markdown_text="",
+        structured_json={"source_format": "png"},
+        page_count=1,
+        language="auto",
+    )
+    normalized["content_list"].append(
+        {
+            "type": "image",
+            "asset_role": "original_upload",
+            "mime_type": "image/png",
+            "source_metadata": {"asset_role": "original_upload"},
+        }
+    )
+
+    assert quality_check(normalized)[0] is False
+
+
 def test_multimodal_caption_does_not_bypass_multi_page_coverage_gate():
     normalized = normalize_parser_output(
         parser_used="docling",
@@ -1312,6 +1490,83 @@ def test_image_caption_is_indexed_with_asset_metadata():
     assert image_chunks[0].metadata.source_metadata["img_path"] == "images/architecture.png"
 
 
+def test_image_asset_with_null_caption_fields_gets_a_safe_anchor_chunk():
+    service = ChunkingService(
+        chunk_size=128,
+        chunk_overlap=8,
+        min_chunk_size=8,
+        tokenizer=lambda text: text.split(),
+    )
+
+    chunks = service.chunk_content_list(
+        [
+            {
+                "type": "image",
+                "image_caption": None,
+                "image_footnote": None,
+                "ocr_text": None,
+                "image_object_key": "workbooks/version/media/image1.png",
+                "page_idx": 0,
+            }
+        ]
+    )
+
+    assert len(chunks) == 1
+    assert chunks[0].content == "[Image asset on page 1]"
+    assert "None" not in chunks[0].content
+
+
+def test_equation_with_null_text_fields_is_ignored_without_crashing():
+    service = ChunkingService(
+        chunk_size=128,
+        chunk_overlap=8,
+        min_chunk_size=8,
+        tokenizer=lambda text: text.split(),
+    )
+
+    chunks = service.chunk_content_list(
+        [{"type": "equation", "text_format": None, "text": None}]
+    )
+
+    assert chunks == []
+
+
+def test_structure_aware_chunks_never_exceed_embedding_token_budget():
+    service = ChunkingService(
+        chunk_size=16,
+        chunk_overlap=4,
+        min_chunk_size=4,
+        tokenizer=lambda text: text.split(),
+        detokenizer=lambda tokens: " ".join(tokens),
+        tokenizer_name="test-whitespace",
+    )
+    long_text = " ".join(f"token-{index}" for index in range(70))
+
+    chunks = service.chunk_content_list(
+        [
+            {
+                "type": "image",
+                "ocr_text": long_text,
+                "image_object_key": "workbooks/version/media/image1.png",
+                "page_idx": 0,
+                "block_id": "image-1",
+            },
+            {
+                "type": "table",
+                "table_caption": long_text,
+                "table_body": "| A | B |\n|---|---|\n| 1 | 2 |",
+                "page_idx": 1,
+                "block_id": "table-1",
+            },
+        ]
+    )
+
+    assert chunks
+    assert all(chunk.token_count <= 16 for chunk in chunks)
+    assert {chunk.metadata.chunk_type for chunk in chunks} == {"image", "table"}
+    assert all(chunk.metadata.source_metadata["block_id"] for chunk in chunks)
+
+
 def test_duplicate_content_merges_all_provenance_locations():
     service = ChunkingService(
         chunk_size=128,
@@ -1453,6 +1708,40 @@ def test_query_embedding_does_not_block_async_retrieval_loop():
 
     assert loop_delay < 0.1
     assert results == []
+
+
+def test_retriever_preserves_document_scope_when_pgvector_falls_back():
+    selected_document_id = uuid4()
+    observed = {}
+
+    class EmbeddingService:
+        def embed_text(self, _query):
+            return [0.1, 0.2], object()
+
+    class Session:
+        async def rollback(self):
+            return None
+
+    async def run_search():
+        retriever = RetrieverService(Session(), embedding_service=EmbeddingService())
+
+        async def fail_vector(**_kwargs):
+            raise RuntimeError("pgvector unavailable")
+
+        async def scoped_fallback(**kwargs):
+            observed.update(kwargs)
+            return []
+
+        retriever._search_with_pgvector = fail_vector
+        retriever._search_basic = scoped_fallback
+        return await retriever.search(
+            "selected material",
+            uuid4(),
+            document_ids=[selected_document_id],
+        )
+
+    assert asyncio.run(run_search()) == []
+    assert observed["document_ids"] == [selected_document_id]
 
 
 def test_cleaner_dedup_keeps_page_coverage_for_quality_gate():

@@ -87,17 +87,19 @@ def separate_content(
             if searchable_text:
                 text_parts.append(searchable_text)
 
-            # A parser-native text table is already represented faithfully in
-            # the Graph RAG text pass. Run the slower multimodal processor only
-            # when a rendered table image is actually available.
-            is_text_only_table = content_type == "table" and not str(
-                item.get("img_path")
-                or item.get("image_path")
-                or item.get("image_object_key")
-                or ""
-            ).strip()
-            if not is_text_only_table:
-                multimodal_items.append(item)
+            # Caption-only image/table blocks are already represented in the
+            # Graph RAG text pass. The image processor requires a local file,
+            # so parser placeholders without one must not enter vision work.
+            if content_type in {"image", "table"}:
+                image_path = str(
+                    item.get("img_path") or item.get("image_path") or ""
+                ).strip()
+                if not image_path:
+                    continue
+                if not item.get("img_path"):
+                    item = {**item, "img_path": image_path}
+
+            multimodal_items.append(item)
 
     # Merge all text content
     text_content = "\n\n".join(text_parts)

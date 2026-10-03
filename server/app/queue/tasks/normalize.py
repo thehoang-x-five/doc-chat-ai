@@ -74,6 +74,7 @@ def _block_content(block: Dict[str, Any]) -> str:
         block.get("text")
         or block.get("table_body")
         or block.get("image_caption")
+        or block.get("ocr_text")
         or ""
     ).strip()
 
@@ -378,6 +379,30 @@ def _append_structured_assets(
     parser_used: str,
     source_format: Optional[str],
 ) -> None:
+    media = structured_json.get("media") or {}
+    for frame in media.get("visual_frames") or []:
+        if not isinstance(frame, dict) or not frame.get("image_object_key"):
+            continue
+        timestamp = frame.get("timestamp_seconds")
+        block = _base_block(
+            block_type="image",
+            page_idx=0,
+            parser_used=parser_used,
+            source_format=source_format,
+        )
+        block.update(
+            {
+                "image_object_key": frame.get("image_object_key"),
+                "image_caption": frame.get("text") or "",
+                "ocr_text": frame.get("text") or "",
+                "mime_type": frame.get("mime_type") or "image/jpeg",
+                "timestamp_start": timestamp,
+                "timestamp_end": timestamp,
+                "asset_role": frame.get("asset_role") or "video_keyframe",
+            }
+        )
+        output.append(block)
+
     for image in structured_json.get("images") or []:
         if not isinstance(image, dict):
             continue
@@ -656,6 +681,57 @@ def normalize_parser_output(
     }
 
 
+def ensure_standalone_image_asset(
+    normalized: Dict[str, Any],
+    *,
+    original_file_key: str,
+    mime_type: str,
+    filename: str,
+    parser_used: str,
+    source_format: Optional[str],
+) -> bool:
+    """Anchor an uploaded image itself in the canonical multimodal stream."""
+    content_list = normalized.setdefault("content_list", [])
+    if any(
+        isinstance(block, dict)
+        and block.get("type") == "image"
+        and block.get("image_object_key") == original_file_key
+        for block in content_list
+    ):
+        return False
+
+    block: Dict[str, Any] = {
+        "type": "image",
+        "block_type": "image",
+        "page_idx": 0,
+        "parser": parser_used,
+        "source_format": source_format,
+        "image_object_key": original_file_key,
+        "image_caption": filename,
+        "ocr_text": str(normalized.get("full_text") or "").strip(),
+        "mime_type": mime_type,
+        "asset_role": "original_upload",
+        "section_path": [],
+        "source_metadata": {
+            "schema_version": CANONICAL_SCHEMA_VERSION,
+            "parser": parser_used,
+            "source_format": source_format,
+            "asset_role": "original_upload",
+        },
+    }
+    block["block_id"] = _stable_block_id(block, len(content_list))
+    content_list.append(block)
+
+    stats = normalized.setdefault("stats", {})
+    stats["block_count"] = len(content_list)
+    stats["image_count"] = sum(
+        1
+        for item in content_list
+        if isinstance(item, dict) and item.get("type") == "image"
+    )
+    return True
+
+
 def quality_check(normalized: dict, min_chars: int = 50) -> Tuple[bool, str]:
     """Apply document, page, and block-level quality gates."""
     stats = normalized.get("stats") or {}
@@ -665,6 +741,18 @@ def quality_check(normalized: dict, min_chars: int = 50) -> Tuple[bool, str]:
     page_count = max(1, int(stats.get("page_count") or 1))
     blocks = normalized.get("content_list") or []
     warnings: List[str] = []
+
+    durable_standalone_images = [
+        block
+        for block in blocks
+        if isinstance(block, dict)
+        and block.get("type") == "image"
+        and block.get("asset_role") == "original_upload"
+        and (block.get("source_metadata") or {}).get("asset_role")
+        == "original_upload"
+        and str(block.get("image_object_key") or "").strip()
+        and str(block.get("mime_type") or "").lower().startswith("image/")
+    ]
 
     parser_artifacts = int(cleanup.get("parser_artifact_blocks_removed") or 0)
     if parser_artifacts:
@@ -681,7 +769,13 @@ def quality_check(normalized: dict, min_chars: int = 50) -> Tuple[bool, str]:
         )
 
     if char_count < min_chars:
-        return False, f"Extracted content is too short ({char_count} chars; minimum {min_chars})."
+        if not durable_standalone_images:
+            return False, (
+                f"Extracted content is too short ({char_count} chars; minimum {min_chars})."
+            )
+        warnings.append(
+            "standalone image has limited OCR text; native visual retrieval remains available"
+        )
 
     low_quality_pages = [
         page for page in pages if float(page.get("quality_score", 1.0)) < 0.35

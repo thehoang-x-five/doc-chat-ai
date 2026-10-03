@@ -1,7 +1,8 @@
 """
 End-to-End Pipeline Test — Full ChatPipeline flow.
 Tests the ENTIRE pipeline from stream_response to DONE event.
-Uses real DB, Redis, and services.
+Uses real DB, Redis, retrieval and persistence with a deterministic provider
+boundary so the quality gate does not consume or depend on external quota.
 """
 import pytest
 import asyncio
@@ -10,7 +11,6 @@ from uuid import uuid4
 
 from app.services.conversation.chat_pipeline import (
     ChatPipeline,
-    StreamEvent,
     StreamEventType,
 )
 
@@ -97,12 +97,23 @@ async def test_rag_only_greeting_short_circuits_without_retrieval(
 
 
 @pytest.mark.asyncio
-async def test_e2e_document_query_flow(db_session, conversation_id, workspace_id, user_id):
+async def test_e2e_document_query_flow(
+    db_session,
+    conversation_id,
+    workspace_id,
+    user_id,
+    monkeypatch,
+    deterministic_ai_manager,
+):
     """
     Full RAG flow: ① → ② → ③ (DOCUMENT_QUERY) → ④ → ⑤ → ⑥ → ⑦ → ⑧ → ⑨.
     Should stream tokens, include citations/metadata + quality scores.
     """
     pipeline = ChatPipeline(db_session)
+    monkeypatch.setattr(
+        "app.services.infrastructure.ai_providers.manager.get_ai_provider_manager",
+        lambda: deterministic_ai_manager,
+    )
 
     # The HTTP entrypoints establish this scope before invoking ChatPipeline.
     # Keep the direct integration test faithful to production routing so it

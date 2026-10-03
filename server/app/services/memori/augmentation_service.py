@@ -16,11 +16,10 @@ import queue as queue_module
 import threading
 import time
 from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import Future
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.memori.models import MemoriConfig, AugmentationInput, Memories
 
@@ -177,7 +176,6 @@ class DbWriterRuntime:
         try:
             # Tạo async session
             import asyncio
-            from sqlalchemy.ext.asyncio import AsyncSession
             
             # Chạy trong event loop mới (do đang ở background thread)
             loop = asyncio.new_event_loop()

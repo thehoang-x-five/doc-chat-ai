@@ -697,6 +697,7 @@ class ToolsServiceV2:
         user_id: UUID,
         parent_trace_id: Optional[str] = None,
         conversation_id: Optional[UUID] = None,
+        defer_dispatch: bool = False,
     ) -> Dict[str, Any]:
         """Create and enqueue the same durable run used by Transformations."""
         from app.services.study.study_transformation_service import StudyTransformationService
@@ -723,8 +724,10 @@ class ToolsServiceV2:
             user_id=user_id,
             config=config,
             idempotency_key=input_data.idempotency_key,
+            commit=not defer_dispatch,
         )
-        if created or (str(run.status) == "QUEUED" and not run.celery_task_id):
+        needs_dispatch = created or (str(run.status) == "QUEUED" and not run.celery_task_id)
+        if needs_dispatch and not defer_dispatch:
             run = await service.enqueue(run)
         trace_id = str((run.runtime_metadata_json or {}).get("trace_id") or "")
         return {
@@ -737,6 +740,7 @@ class ToolsServiceV2:
             "progress": int(run.progress or 0),
             "trace_id": trace_id,
             "created": created,
+            "dispatch_deferred": bool(defer_dispatch and needs_dispatch),
             "result": dict(run.result_json or {}),
             "url": f"/transformations?tab={input_data.artifact_type}&run={run.id}",
         }
@@ -858,6 +862,7 @@ async def execute_tool(
     user_id: Optional[UUID] = None,
     parent_trace_id: Optional[str] = None,
     conversation_id: Optional[UUID] = None,
+    defer_side_effects: bool = False,
 ) -> Dict[str, Any]:
     """
     Thực thi một tool theo tên.
@@ -964,6 +969,7 @@ async def execute_tool(
             user_id=user_id,
             parent_trace_id=parent_trace_id,
             conversation_id=conversation_id,
+            defer_dispatch=defer_side_effects,
         )
     
     else:

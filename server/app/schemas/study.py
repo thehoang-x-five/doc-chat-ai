@@ -165,6 +165,7 @@ class QuizAttemptRequest(BaseModel):
     score: int = Field(ge=0)
     total: int = Field(gt=0)
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=86400)
+    idempotency_key: str = Field(min_length=8, max_length=100)
 
 
 class StudyArtifactProgressRequest(BaseModel):
@@ -184,6 +185,7 @@ class StudyArtifactVisualResponse(BaseModel):
 
 class FlashcardStatusRequest(BaseModel):
     status: Literal["known", "review"]
+    idempotency_key: str = Field(min_length=8, max_length=100)
 
 
 class StudyQuizSetResponse(BaseModel):

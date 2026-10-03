@@ -5,7 +5,6 @@ Run this to retroactively generate triples for facts added before the auto-extra
 import asyncio
 import logging
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
 from app.db.models import MemoriEntity, MemoriEntityFact, MemoriKnowledgeGraph

@@ -538,9 +538,9 @@ async def list_all_models(
             if not account.is_available:
                 continue
             for model_name, model_quota in (account.quotas or {}).items():
-                percentage = float(getattr(model_quota, "percentage", 0) or 0)
+                percentage = float(account.get_model_quota(model_name) or 0)
                 quota_lookup[model_name] = max(quota_lookup.get(model_name, 0), percentage)
-                if percentage > 0:
+                if account.has_quota_for_model(model_name):
                     accounts_lookup[model_name] = accounts_lookup.get(model_name, 0) + 1
 
         for model_def in CLOUDCODE_MODELS:

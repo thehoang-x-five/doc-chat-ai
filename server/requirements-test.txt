@@ -1,0 +1,4 @@
+# Test-only dependencies. These are intentionally excluded from runtime images.
+pytest==8.3.4
+pytest-asyncio==0.24.0
+hypothesis==6.122.3

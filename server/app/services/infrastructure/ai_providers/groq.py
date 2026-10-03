@@ -249,7 +249,7 @@ class GroqProvider(BaseAIProvider):
             
             content = data["choices"][0]["message"]["content"]
             
-            logger.debug(f"Groq vision completion successful")
+            logger.debug("Groq vision completion successful")
             return content
             
         except (QuotaExceededException, RateLimitException):

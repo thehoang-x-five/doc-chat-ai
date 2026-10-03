@@ -118,6 +118,12 @@ class Settings(BaseSettings):
         le=300.0,
         description="Maximum duration for a non-streaming chat provider completion",
     )
+    CHAT_MAX_IMAGE_BYTES: int = Field(
+        default=10 * 1024 * 1024,
+        ge=1024,
+        le=25 * 1024 * 1024,
+        description="Maximum decoded size of one base64 chat image",
+    )
     AGENTIC_MAX_STEPS: int = Field(
         default=8,
         ge=3,
@@ -130,20 +136,70 @@ class Settings(BaseSettings):
         le=2,
         description="Default bounded re-plan limit for P1",
     )
+    STUDY_DISPATCH_INTERVAL_SECONDS: float = Field(
+        default=5.0,
+        ge=1.0,
+        le=300.0,
+        description="Retry interval for committed Study jobs not yet published to Celery",
+    )
     AGENTIC_MAX_TOOL_CALLS: int = Field(
         default=4,
         ge=1,
         le=12,
         description="Default tool-call limit for one agentic run",
     )
+    AGENTIC_MAX_INPUT_TOKENS: int = Field(
+        default=32000,
+        ge=1000,
+        le=200000,
+        description="Cumulative input-token budget across draft, Critic and bounded replans",
+    )
+    AGENTIC_MAX_OUTPUT_TOKENS: int = Field(
+        default=10000,
+        ge=128,
+        le=16000,
+        description="Cumulative output-token budget across one agentic run",
+    )
     AGENTIC_TIMEOUT_SECONDS: float = Field(
         default=240.0,
         ge=30.0,
         le=600.0,
-        description="End-to-end deadline for one synchronous P0/P1 run",
+        description="End-to-end deadline for one synchronous P0-P3 run",
+    )
+    AGENTIC_STALE_RUN_SECONDS: int = Field(
+        default=900,
+        ge=120,
+        le=86400,
+        description="Age after which an interrupted running agent workflow is terminalized",
+    )
+    AGENTIC_RECONCILE_INTERVAL_SECONDS: int = Field(
+        default=60,
+        ge=15,
+        le=3600,
+        description="Interval for reconciling interrupted agent workflows",
+    )
+    AGENTIC_MAX_RESUME_ATTEMPTS: int = Field(default=3, ge=1, le=10)
+    AGENTIC_OUTBOX_DISPATCH_INTERVAL_SECONDS: float = Field(
+        default=1.0,
+        ge=0.2,
+        le=60.0,
+        description="Polling interval for durable agent workflow event publication",
+    )
+    AGENTIC_OUTBOX_BATCH_SIZE: int = Field(default=100, ge=1, le=1000)
+    AGENTIC_OUTBOX_MAX_ATTEMPTS: int = Field(default=8, ge=1, le=100)
+    AGENTIC_OUTBOX_STREAM_MAXLEN: int = Field(default=100000, ge=1000, le=1000000)
+    AGENTIC_INPUT_COST_PER_1K_USD: float = Field(
+        default=0.003,
+        ge=0.0,
+        description="Conservative provider-neutral input-token cost used for agent budgets",
+    )
+    AGENTIC_OUTPUT_COST_PER_1K_USD: float = Field(
+        default=0.015,
+        ge=0.0,
+        description="Conservative provider-neutral output-token cost used for agent budgets",
     )
     HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS: float = Field(
-        default=45.0,
+        default=12.0,
         ge=1.0,
         le=90.0,
         description="Text-only Graph RAG context budget before vector and BM25 evidence continue in degraded mode",
@@ -226,6 +282,42 @@ class Settings(BaseSettings):
     HYBRID_RAG_GRAPH_WEIGHT: float = Field(default=0.4, description="Weight for Graph RAG results in RRF fusion")
     HYBRID_RAG_VECTOR_WEIGHT: float = Field(default=0.4, description="Weight for Vector RAG results in RRF fusion")
     HYBRID_RAG_BM25_WEIGHT: float = Field(default=0.2, description="Weight for BM25 keyword results in RRF fusion")
+    HYBRID_RAG_VISUAL_WEIGHT: float = Field(default=0.3, description="Weight for native visual retrieval in RRF fusion")
+    HYBRID_RAG_TABLE_WEIGHT: float = Field(default=0.3, description="Weight for native table retrieval in RRF fusion")
+    MULTIMODAL_VISUAL_MIN_SCORE: float = Field(
+        default=0.18,
+        ge=0.0,
+        le=1.0,
+        description="Minimum CLIP cosine similarity for visual evidence",
+    )
+    MULTIMODAL_TABLE_MIN_SCORE: float = Field(
+        default=0.20,
+        ge=0.0,
+        le=1.0,
+        description="Minimum multilingual embedding similarity for table evidence",
+    )
+    ENABLE_NATIVE_MULTIMODAL_RAG: bool = Field(
+        default=True,
+        description="Build and query native visual/table indexes in addition to text indexes",
+    )
+    MULTIMODAL_VISUAL_MODEL: str = Field(
+        default="clip-ViT-B-32",
+        description="SentenceTransformers CLIP model shared by image and text queries",
+    )
+    MULTIMODAL_STORAGE_DIMENSION: int = Field(
+        default=768,
+        ge=768,
+        le=768,
+        description="Fixed pgvector dimension for native multimodal embeddings",
+    )
+    MULTIMODAL_MAX_IMAGE_BYTES: int = Field(
+        default=15 * 1024 * 1024,
+        description="Maximum decoded source image size accepted by native visual indexing",
+    )
+    MULTIMODAL_VISION_MAX_IMAGES: int = Field(
+        default=3,
+        description="Maximum retrieved images attached to one Agent drafting request",
+    )
     
     # ==========================================================================
     # VECTOR DATABASE CONFIGURATION
@@ -456,7 +548,6 @@ class Settings(BaseSettings):
             "jpg", "jpeg", "png", "bmp", "tif", "tiff", "webp", "gif",
             "txt", "md", "csv", "json", "rtf", "odt", "html", "xhtml",
             "mp3", "wav", "ogg", "oga", "flac", "m4a", "aac", "opus",
-            "mp4", "webm", "mov", "mkv", "avi", "mpeg", "mpg", "3gp", "3g2",
         ],
         description="Allowed file extensions"
     )

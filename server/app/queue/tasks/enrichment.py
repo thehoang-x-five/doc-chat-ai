@@ -11,13 +11,13 @@ Flow:
   3. Call rag_pipeline.insert_content_list(content_list)
   4. Update document status → READY_ENRICHED
 """
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
 from celery import shared_task
 from celery.utils.log import get_task_logger
-from sqlalchemy import create_engine, delete, select
+from sqlalchemy import create_engine, delete, select, text
 from sqlalchemy.orm import sessionmaker, joinedload
 
 logger = get_task_logger(__name__)
@@ -26,6 +26,13 @@ logger = get_task_logger(__name__)
 _sync_engine = None
 _SyncSession = None
 _worker_event_loop = None
+
+
+def _successful_enrichment_document_state(text_index_ready: bool) -> tuple[str, int, str]:
+    """Publish graph readiness only after the searchable text index exists."""
+    if text_index_ready:
+        return "READY_ENRICHED", 100, "Enrichment complete"
+    return "INDEXING", 95, "Graph enrichment complete; waiting for text index"
 
 
 def _acquire_enrichment_lock(job_id: str):
@@ -72,6 +79,34 @@ def _get_sync_session():
         _sync_engine = create_engine(db_url, echo=False, pool_pre_ping=True)
         _SyncSession = sessionmaker(bind=_sync_engine, autocommit=False, autoflush=False)
     return _SyncSession()
+
+
+def _acquire_graph_publish_lock(workspace_id: str):
+    """Exclude workspace graph readers while active graph data is replaced."""
+    from app.services.core.rag.factory import graph_workspace_lock_key
+
+    if _sync_engine is None or _sync_engine.dialect.name != "postgresql":
+        return None
+    connection = _sync_engine.connect()
+    connection.execute(
+        text("SELECT pg_advisory_lock(:lock_key)"),
+        {"lock_key": graph_workspace_lock_key(workspace_id)},
+    )
+    return connection
+
+
+def _release_graph_publish_lock(connection, workspace_id: str) -> None:
+    if connection is None:
+        return
+    from app.services.core.rag.factory import graph_workspace_lock_key
+
+    try:
+        connection.execute(
+            text("SELECT pg_advisory_unlock(:lock_key)"),
+            {"lock_key": graph_workspace_lock_key(workspace_id)},
+        )
+    finally:
+        connection.close()
 
 
 def _get_worker_event_loop():
@@ -127,11 +162,13 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
     """
     from app.core.config import settings
     from app.db.models import (
+        Chunk,
         DocumentVersion,
         GraphChunkMapping,
         Job,
         JobStatus,
         DocumentStatus,
+        WorkspaceGraphPublication,
     )
     from app.storage.object_store import ObjectStore
     import json
@@ -183,6 +220,24 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                 if doc_version.document:
                     doc_version.document.processing_progress = progress
                     doc_version.document.processing_step = document_step
+                session.commit()
+
+            def set_graph_publication_fence(
+                status: str,
+                *,
+                error: str | None = None,
+            ) -> None:
+                workspace_id = doc_version.document.workspace_id
+                fence = session.get(WorkspaceGraphPublication, workspace_id)
+                if fence is None:
+                    fence = WorkspaceGraphPublication(workspace_id=workspace_id)
+                    session.add(fence)
+                fence.status = status
+                fence.publishing_job_id = UUID(job_id) if status == "publishing" else None
+                fence.last_error = error[:2000] if error else None
+                fence.started_at = (
+                    datetime.now(timezone.utc) if status == "publishing" else None
+                )
                 session.commit()
 
             # Check if document was canceled/deleted
@@ -288,9 +343,16 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
             enrichment_success = False
             enrichment_error = None
             rag_pipeline = None
+            staging_pipeline = None
             rag_doc_id = None
             rag_status = {}
             graph_backend = "disabled"
+            graph_publish_lock = None
+            workspace_id_str = None
+            previous_rag_doc_id = structured_json.get("raganything_doc_id")
+            graph_published = False
+            active_publish_started = False
+            publication_fenced = False
             update_progress(30, "enriching", "Graph enrichment: initializing graph pipeline")
 
             try:
@@ -332,8 +394,31 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                     )
                 )
 
-                if rag_pipeline and hasattr(rag_pipeline, "insert_content_list"):
+                staging_workspace_id = str(
+                    uuid5(
+                        NAMESPACE_URL,
+                        f"thedocai:graph-staging:{workspace_id_str}:{job_id}",
+                    )
+                )
+                staging_pipeline = loop.run_until_complete(
+                    initialize_raganything(
+                        working_dir=working_dir / "staging" / job_id,
+                        parser="auto",
+                        parse_method="auto",
+                        ai_manager=ai_manager,
+                        embedding_service=embedding_service,
+                        workspace_id=staging_workspace_id,
+                    )
+                )
+
+                if (
+                    rag_pipeline
+                    and staging_pipeline
+                    and hasattr(rag_pipeline, "insert_content_list")
+                    and hasattr(staging_pipeline, "insert_content_list")
+                ):
                     file_ref = f"{workspace_id_str}/{doc_version.document_id}"
+                    staging_doc_id = f"{doc_version.id}:{job_id}"
 
                     update_progress(
                         50,
@@ -346,62 +431,109 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                         "_graph_backend",
                         "disabled" if getattr(rag_pipeline, "lightrag", None) is None else "unknown",
                     )
-                    if strict_neo4j and graph_backend != "neo4j":
+                    staging_backend = getattr(
+                        staging_pipeline,
+                        "_graph_backend",
+                        "disabled"
+                        if getattr(staging_pipeline, "lightrag", None) is None
+                        else "unknown",
+                    )
+                    if strict_neo4j and {graph_backend, staging_backend} != {"neo4j"}:
                         raise RuntimeError(
-                            f"STRICT_NEO4J requires Neo4j but graph backend resolved to {graph_backend}"
+                            "STRICT_NEO4J requires Neo4j for active and staging namespaces "
+                            f"(active={graph_backend}, staging={staging_backend})"
                         )
 
-                    # Reprocessing a version must replace, not duplicate, its KG data.
-                    # Clear canonical mappings as they will be rebuilt lazily from
-                    # structured LightRAG evidence after the index job is available.
-                    session.execute(
-                        delete(GraphChunkMapping).where(
-                            GraphChunkMapping.workspace_id == doc_version.document.workspace_id,
-                            GraphChunkMapping.document_id == doc_version.document_id,
-                        )
-                    )
-                    session.commit()
                     loop.run_until_complete(
-                        rag_pipeline._ensure_lightrag_initialized(validate_parser=False)
+                        staging_pipeline._ensure_lightrag_initialized(validate_parser=False)
                     )
                     version_ids = session.execute(
                         select(DocumentVersion.id).where(
                             DocumentVersion.document_id == doc_version.document_id
                         )
                     ).scalars().all()
-                    for version_id in version_ids:
-                        try:
-                            loop.run_until_complete(
-                                rag_pipeline.lightrag.adelete_by_doc_id(str(version_id))
-                            )
-                        except Exception as delete_exc:
-                            logger.info(
-                                "[Enrichment] No scoped KG data to replace for version %s (%s)",
-                                version_id,
-                                delete_exc,
-                            )
+                    # Rebuild in a job-scoped namespace. The currently published
+                    # namespace remains queryable until this build passes validation.
+                    try:
+                        loop.run_until_complete(
+                            staging_pipeline.lightrag.adelete_by_doc_id(staging_doc_id)
+                        )
+                    except Exception as delete_exc:
+                        logger.info(
+                            "[Enrichment] No target KG data to replace for version %s (%s)",
+                            staging_doc_id,
+                            delete_exc,
+                        )
 
-                    enrichment_result = loop.run_until_complete(
-                        rag_pipeline.insert_content_list(
+                    staging_result = loop.run_until_complete(
+                        staging_pipeline.insert_content_list(
                             content_list=content_list,
                             file_path=file_ref,
-                            doc_id=str(doc_version.id),
+                            doc_id=staging_doc_id,
                         )
                     )
 
-                    rag_doc_id = (
-                        enrichment_result.document_id
-                        if enrichment_result
+                    staging_rag_doc_id = (
+                        staging_result.document_id
+                        if staging_result
                         else None
                     )
-                    if rag_doc_id and hasattr(rag_pipeline, "get_document_processing_status"):
-                        rag_status = loop.run_until_complete(
-                            rag_pipeline.get_document_processing_status(rag_doc_id)
+                    staging_status = {}
+                    if staging_rag_doc_id and hasattr(
+                        staging_pipeline, "get_document_processing_status"
+                    ):
+                        staging_status = loop.run_until_complete(
+                            staging_pipeline.get_document_processing_status(staging_rag_doc_id)
                         )
 
                     if require_graph_success:
                         from app.services.core.rag.status import graph_processing_error
 
+                        processing_error = graph_processing_error(
+                            staging_status,
+                            document_id=staging_rag_doc_id,
+                        )
+                        if processing_error:
+                            raise RuntimeError(processing_error)
+
+                    # Only the verified staging result may enter the active
+                    # workspace. Readers hold the matching shared lock.
+                    graph_publish_lock = _acquire_graph_publish_lock(workspace_id_str)
+                    set_graph_publication_fence("publishing")
+                    publication_fenced = True
+                    loop.run_until_complete(
+                        rag_pipeline._ensure_lightrag_initialized(validate_parser=False)
+                    )
+                    # Publish under the job-scoped ID as well. This keeps the
+                    # currently active graph intact until the replacement has
+                    # been inserted and verified successfully.
+                    published_doc_id = staging_doc_id
+                    if str(previous_rag_doc_id or "") != published_doc_id:
+                        try:
+                            loop.run_until_complete(
+                                rag_pipeline.lightrag.adelete_by_doc_id(published_doc_id)
+                            )
+                        except Exception:
+                            pass
+                    active_publish_started = True
+                    rag_doc_id = published_doc_id
+                    enrichment_result = loop.run_until_complete(
+                        rag_pipeline.insert_content_list(
+                            content_list=content_list,
+                            file_path=file_ref,
+                            doc_id=published_doc_id,
+                        )
+                    )
+                    rag_doc_id = (
+                        enrichment_result.document_id
+                        if enrichment_result
+                        else published_doc_id
+                    )
+                    if rag_doc_id and hasattr(rag_pipeline, "get_document_processing_status"):
+                        rag_status = loop.run_until_complete(
+                            rag_pipeline.get_document_processing_status(rag_doc_id)
+                        )
+                    if require_graph_success:
                         processing_error = graph_processing_error(
                             rag_status,
                             document_id=rag_doc_id,
@@ -409,17 +541,82 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                         if processing_error:
                             raise RuntimeError(processing_error)
 
-                    # Store the RAGAnything doc_id back into structured.json
+                    retired_graph_ids = {
+                        str(version_id) for version_id in version_ids
+                    }
+                    retired_graph_ids.update(
+                        str(value).strip()
+                        for value in (
+                            structured_json.get("raganything_retired_doc_ids") or []
+                        )
+                        if str(value).strip()
+                    )
+                    if previous_rag_doc_id:
+                        retired_graph_ids.add(str(previous_rag_doc_id))
+                    retired_graph_ids.discard(str(rag_doc_id or staging_doc_id))
+
+                    # Publish the verified namespace and retain the cleanup set
+                    # durably so a crash before retirement remains recoverable.
                     structured_json["raganything_doc_id"] = rag_doc_id
                     structured_json["graph_backend"] = graph_backend
                     structured_json["graph_workspace"] = workspace_id_str
-                    structured_json["graph_namespace_version"] = 1
+                    structured_json["graph_namespace_version"] = 2
                     structured_json["raganything_status"] = rag_status
+                    structured_json["raganything_retired_doc_ids"] = sorted(
+                        retired_graph_ids
+                    )
+                    structured_json.pop("raganything_last_failed_doc_id", None)
+                    structured_json.pop("raganything_last_failure_status", None)
                     storage.upload(
                         json_key,
                         json.dumps(structured_json).encode("utf-8"),
                         content_type="application/json",
                     )
+                    set_graph_publication_fence("stable")
+                    graph_published = True
+
+                    # The new version is durable and verified. Retire prior graph
+                    # namespaces and their lazy canonical mappings only now.
+                    cleanup_failures: list[str] = []
+                    for retired_graph_id in retired_graph_ids:
+                        try:
+                            loop.run_until_complete(
+                                rag_pipeline.lightrag.adelete_by_doc_id(retired_graph_id)
+                            )
+                        except Exception as delete_exc:
+                            cleanup_failures.append(retired_graph_id)
+                            logger.warning(
+                                "[Enrichment] New graph is live but old version %s cleanup failed: %s",
+                                retired_graph_id,
+                                delete_exc,
+                            )
+                    structured_json["raganything_retired_doc_ids"] = cleanup_failures
+                    try:
+                        storage.upload(
+                            json_key,
+                            json.dumps(structured_json).encode("utf-8"),
+                            content_type="application/json",
+                        )
+                    except Exception as cleanup_metadata_exc:
+                        logger.warning(
+                            "[Enrichment] Graph is live but cleanup metadata update failed: %s",
+                            cleanup_metadata_exc,
+                        )
+                    try:
+                        session.execute(
+                            delete(GraphChunkMapping).where(
+                                GraphChunkMapping.workspace_id
+                                == doc_version.document.workspace_id,
+                                GraphChunkMapping.document_id == doc_version.document_id,
+                            )
+                        )
+                        session.commit()
+                    except Exception as mapping_cleanup_exc:
+                        session.rollback()
+                        logger.warning(
+                            "[Enrichment] Graph is live but canonical mapping cleanup failed: %s",
+                            mapping_cleanup_exc,
+                        )
 
                     logger.info(
                         f"[Enrichment] RAGAnything OK (doc_id={rag_doc_id}, graph_backend={graph_backend})"
@@ -451,11 +648,18 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                     f"[Enrichment] RAGAnything enrichment failed: {e}",
                     exc_info=True,
                 )
-                if require_graph_success and rag_pipeline is not None and rag_doc_id:
+                partial_cleanup_succeeded = not active_publish_started
+                if (
+                    not graph_published
+                    and active_publish_started
+                    and rag_pipeline is not None
+                    and rag_doc_id
+                ):
                     try:
                         loop.run_until_complete(
                             rag_pipeline.lightrag.adelete_by_doc_id(str(rag_doc_id))
                         )
+                        partial_cleanup_succeeded = True
                     except Exception as cleanup_exc:
                         logger.warning(
                             "[Enrichment] Failed to clean partial Graph data for %s: %s",
@@ -463,24 +667,65 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                             cleanup_exc,
                         )
 
+                if publication_fenced and not graph_published:
+                    set_graph_publication_fence(
+                        "stable" if partial_cleanup_succeeded else "failed",
+                        error=None if partial_cleanup_succeeded else enrichment_error,
+                    )
+
                     failed_status = dict(rag_status or {})
                     failed_status.setdefault("exists", False)
                     failed_status.setdefault("fully_processed", False)
                     failed_status.setdefault("status", "failed")
                     failed_status.setdefault("error", enrichment_error)
-                    structured_json["raganything_doc_id"] = rag_doc_id
-                    structured_json["graph_backend"] = graph_backend
-                    structured_json["graph_workspace"] = workspace_id_str
-                    structured_json["graph_namespace_version"] = 1
-                    structured_json["raganything_status"] = failed_status
+                    if previous_rag_doc_id:
+                        structured_json["raganything_doc_id"] = previous_rag_doc_id
+                    else:
+                        structured_json.pop("raganything_doc_id", None)
+                        structured_json["raganything_status"] = failed_status
+                    structured_json["raganything_last_failed_doc_id"] = rag_doc_id
+                    structured_json["raganything_last_failure_status"] = failed_status
                     storage.upload(
                         json_key,
                         json.dumps(structured_json).encode("utf-8"),
                         content_type="application/json",
                     )
-                # The document remains searchable through Vector and BM25;
-                # the Graph job itself is retried and never reported as successful.
+                if graph_published:
+                    logger.warning(
+                        "[Enrichment] Verified graph %s remains published despite post-swap cleanup error",
+                        rag_doc_id,
+                    )
+                    enrichment_success = True
+                    enrichment_error = None
+                # Before publication, the document remains searchable through
+                # Vector/BM25 and the Graph job is retried.
             finally:
+                if graph_publish_lock is not None and workspace_id_str:
+                    try:
+                        _release_graph_publish_lock(
+                            graph_publish_lock, workspace_id_str
+                        )
+                    except Exception as unlock_exc:
+                        logger.warning(
+                            "[Enrichment] Graph publish lock release failed: %s",
+                            unlock_exc,
+                        )
+                if staging_pipeline is not None:
+                    try:
+                        if "staging_rag_doc_id" in locals() and staging_rag_doc_id:
+                            _get_worker_event_loop().run_until_complete(
+                                staging_pipeline.lightrag.adelete_by_doc_id(
+                                    str(staging_rag_doc_id)
+                                )
+                            )
+                        _get_worker_event_loop().run_until_complete(
+                            staging_pipeline.finalize_storages()
+                        )
+                    except Exception as staging_finalize_exc:
+                        logger.warning(
+                            "[Enrichment] Staging storage finalization failed: %s",
+                            staging_finalize_exc,
+                        )
                 if rag_pipeline is not None:
                     try:
                         _get_worker_event_loop().run_until_complete(
@@ -493,10 +738,36 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                         )
 
             # Only upgrade to READY_ENRICHED if enrichment actually succeeded
+            if settings.ENABLE_NATIVE_MULTIMODAL_RAG:
+                from app.services.documents.multimodal_index_service import (
+                    set_index_capability,
+                )
+
+                set_index_capability(
+                    session,
+                    doc_version.id,
+                    "graph",
+                    "ready" if enrichment_success else "failed",
+                    error_code="GRAPH_ENRICHMENT_FAILED" if not enrichment_success else None,
+                    details={"error": enrichment_error[:500]} if enrichment_error else {},
+                )
+            text_index_ready = bool(
+                session.execute(
+                    select(Chunk.id)
+                    .where(Chunk.document_version_id == doc_version.id)
+                    .limit(1)
+                ).scalar_one_or_none()
+            )
             if enrichment_success and doc_version.document:
-                doc_version.document.status = DocumentStatus.READY_ENRICHED
-                doc_version.document.processing_progress = 100
-                doc_version.document.processing_step = "Enrichment complete"
+                # OCR dispatches Index and Enrichment in parallel. Publishing
+                # READY_ENRICHED before the text/chunk transaction commits would
+                # expose a document that retrieval cannot use yet.
+                next_status, next_progress, next_step = (
+                    _successful_enrichment_document_state(text_index_ready)
+                )
+                doc_version.document.status = next_status
+                doc_version.document.processing_progress = next_progress
+                doc_version.document.processing_step = next_step
             elif doc_version.document:
                 if strict_neo4j:
                     enrichment_error = enrichment_error or "STRICT_NEO4J enrichment failed"
@@ -563,6 +834,19 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                         if will_retry
                         else f"Basic index ready; graph enrichment failed: {str(e)[:120]}"
                     )
+                if dv and settings.ENABLE_NATIVE_MULTIMODAL_RAG:
+                    from app.services.documents.multimodal_index_service import (
+                        set_index_capability,
+                    )
+
+                    set_index_capability(
+                        session,
+                        dv.id,
+                        "graph",
+                        "pending" if will_retry else "failed",
+                        error_code=None if will_retry else "GRAPH_ENRICHMENT_FAILED",
+                        details={"error": str(e)[:500]},
+                    )
                 session.commit()
         except Exception:
             pass
@@ -606,7 +890,12 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
     max_retries=2,
     default_retry_delay=60,
 )
-def delete_document_graph(self, workspace_id: str, document_version_ids: list[str]):
+def delete_document_graph(
+    self,
+    workspace_id: str,
+    document_version_ids: list[str],
+    graph_document_ids: list[str] | None = None,
+):
     """Delete every document version from its isolated Graph RAG index."""
     from app.core.config import settings
     from app.services.core.embedding_service import get_embedding_service
@@ -635,17 +924,23 @@ def delete_document_graph(self, workspace_id: str, document_version_ids: list[st
         loop.run_until_complete(
             pipeline._ensure_lightrag_initialized(validate_parser=False)
         )
+        graph_ids = {str(UUID(version_id)) for version_id in document_version_ids}
+        graph_ids.update(
+            str(graph_id).strip()
+            for graph_id in (graph_document_ids or [])
+            if str(graph_id).strip()
+        )
         deleted = 0
-        for version_id in document_version_ids:
+        for graph_id in graph_ids:
             try:
                 loop.run_until_complete(
-                    pipeline.lightrag.adelete_by_doc_id(str(UUID(version_id)))
+                    pipeline.lightrag.adelete_by_doc_id(graph_id)
                 )
                 deleted += 1
             except Exception as exc:
                 logger.info(
-                    "[Graph cleanup] Version %s had no graph data (%s)",
-                    version_id,
+                    "[Graph cleanup] Document ID %s had no graph data (%s)",
+                    graph_id,
                     exc,
                 )
         return {"status": "success", "deleted_versions": deleted}

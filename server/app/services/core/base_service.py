@@ -2,7 +2,7 @@
 Base classes cho tất cả các services.
 Cung cấp chức năng chung và các contracts cơ sở.
 """
-from abc import ABC, abstractmethod
+from abc import ABC
 from typing import Optional, Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging

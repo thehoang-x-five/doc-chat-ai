@@ -5,7 +5,6 @@ import logging
 import secrets
 from typing import Optional
 from urllib.parse import urlencode
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, Query
 from fastapi.responses import RedirectResponse

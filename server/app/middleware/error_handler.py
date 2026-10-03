@@ -6,10 +6,9 @@ import logging
 import traceback
 from typing import Any, Dict, Optional
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.middleware.logging import get_correlation_id
@@ -169,6 +168,7 @@ def setup_error_handlers(app: FastAPI, debug: bool = False):
             404: "NOT_FOUND",
             405: "METHOD_NOT_ALLOWED",
             409: "CONFLICT",
+            415: "UNSUPPORTED_MEDIA_TYPE",
             422: "UNPROCESSABLE_ENTITY",
             429: "TOO_MANY_REQUESTS",
             500: "INTERNAL_ERROR",
@@ -179,10 +179,23 @@ def setup_error_handlers(app: FastAPI, debug: bool = False):
         
         error_code = error_codes.get(exc.status_code, "HTTP_ERROR")
         
+        detail = exc.detail
+        if isinstance(detail, dict):
+            raw_message = detail.get("message")
+            message = raw_message if isinstance(raw_message, str) else f"HTTP {exc.status_code} error"
+            details = {key: value for key, value in detail.items() if key != "message"}
+        elif isinstance(detail, str):
+            message = detail
+            details = None
+        else:
+            message = f"HTTP {exc.status_code} error"
+            details = {"detail": detail}
+
         return create_error_response(
             status_code=exc.status_code,
             error_code=error_code,
-            message=str(exc.detail),
+            message=message,
+            details=details,
         )
     
     @app.exception_handler(RequestValidationError)

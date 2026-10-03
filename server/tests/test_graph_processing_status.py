@@ -1,5 +1,6 @@
-import pytest
 from types import SimpleNamespace
+
+import pytest
 
 from app.services.core.rag.wrappers import create_llm_wrapper, create_vision_wrapper
 from app.services.core.rag.response_validation import purge_invalid_lightrag_cache
@@ -13,6 +14,42 @@ from app.services.infrastructure.ai_providers.cloudcode_provider_service import 
 from app.services.rag_patterns.pipeline.pipeline import RAGPipeline
 
 
+@pytest.mark.asyncio
+async def test_graph_reader_fails_closed_while_publication_is_unresolved(
+    db_session,
+    workspace_id,
+) -> None:
+    from sqlalchemy import delete
+
+    from app.db.models import WorkspaceGraphPublication
+    from app.services.core.rag.service import (
+        GraphPublicationUnavailable,
+        _workspace_graph_read_lock,
+    )
+
+    await db_session.execute(
+        delete(WorkspaceGraphPublication).where(
+            WorkspaceGraphPublication.workspace_id == workspace_id
+        )
+    )
+    db_session.add(WorkspaceGraphPublication(
+        workspace_id=workspace_id,
+        status="publishing",
+    ))
+    await db_session.commit()
+
+    with pytest.raises(GraphPublicationUnavailable, match="not stable"):
+        async with _workspace_graph_read_lock(workspace_id):
+            pytest.fail("fenced graph must not become readable")
+
+    await db_session.execute(
+        delete(WorkspaceGraphPublication).where(
+            WorkspaceGraphPublication.workspace_id == workspace_id
+        )
+    )
+    await db_session.commit()
+
+
 def test_completed_workspace_graph_requires_processed_status() -> None:
     structured = {
         "graph_namespace_version": 1,
@@ -24,6 +61,18 @@ def test_completed_workspace_graph_requires_processed_status() -> None:
             "status": "processed",
             "fully_processed": True,
         },
+    }
+
+    assert has_completed_workspace_graph(structured, "workspace-1") is True
+
+
+def test_version_two_workspace_graph_marker_is_supported() -> None:
+    structured = {
+        "graph_namespace_version": 2,
+        "graph_workspace": "workspace-1",
+        "graph_backend": "neo4j",
+        "raganything_doc_id": "document-1",
+        "raganything_status": {"exists": True, "status": "processed"},
     }
 
     assert has_completed_workspace_graph(structured, "workspace-1") is True

@@ -98,7 +98,7 @@ class AIProviderConfigLoader:
         """
         # Check required fields
         if not config.name:
-            logger.warning(f"Provider config missing name")
+            logger.warning("Provider config missing name")
             return False
         
         # Cloud Code doesn't need base_url or api_key

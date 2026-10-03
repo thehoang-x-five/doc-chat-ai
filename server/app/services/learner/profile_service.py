@@ -16,6 +16,7 @@ from app.db.models import (
     LearningConcept,
     LearningGoal,
     LearningObservation,
+    StudyFlashcardDeck,
     StudyQuizSet,
 )
 from app.services.agentic.contracts import (
@@ -81,6 +82,22 @@ class LearnerProfileService:
                 )
             ).all()
         )
+        # The profile only materializes the latest observations, but legacy
+        # quiz/deck fallback must consider every canonicalized source. Otherwise
+        # a source older than the display window is counted a second time.
+        canonical_source_ids = set(
+            (
+                await self.session.execute(
+                    select(LearningObservation.source_id)
+                    .where(
+                        LearningObservation.user_id == user_id,
+                        LearningObservation.workspace_id == workspace_id,
+                        LearningObservation.source_id.is_not(None),
+                    )
+                    .distinct()
+                )
+            ).scalars().all()
+        )
         goals = list(
             (
                 await self.session.execute(
@@ -102,6 +119,16 @@ class LearnerProfileService:
                 )
             ).scalars().all()
         )
+        flashcard_decks = list(
+            (
+                await self.session.execute(
+                    select(StudyFlashcardDeck).where(
+                        StudyFlashcardDeck.created_by == user_id,
+                        StudyFlashcardDeck.workspace_id == workspace_id,
+                    )
+                )
+            ).scalars().all()
+        )
 
         signals: list[LearningSignal] = []
         for observation, concept in observations:
@@ -119,6 +146,8 @@ class LearnerProfileService:
             )
 
         for quiz in quizzes:
+            if quiz.id in canonical_source_ids:
+                continue
             attempts = list((quiz.meta_json or {}).get("attempts") or [])
             fallback = _aware(quiz.updated_at or quiz.created_at) or datetime.now(timezone.utc)
             for attempt in attempts[-20:]:
@@ -132,6 +161,26 @@ class LearnerProfileService:
                         title=quiz.title,
                         score=score / total,
                         observed_at=_attempt_time(attempt.get("completed_at"), fallback),
+                    )
+                )
+
+        for deck in flashcard_decks:
+            if deck.id in canonical_source_ids:
+                continue
+            fallback = _aware(deck.updated_at or deck.created_at) or datetime.now(timezone.utc)
+            for card in deck.cards_json or []:
+                reviewed_at = card.get("last_reviewed_at")
+                if not reviewed_at:
+                    continue
+                title = str(card.get("front") or card.get("question") or deck.title)
+                signals.append(
+                    LearningSignal(
+                        source_type="flashcard",
+                        source_id=deck.id,
+                        concept_key=concept_key(title),
+                        title=title,
+                        score=1.0 if card.get("status") == "known" else 0.25,
+                        observed_at=_attempt_time(reviewed_at, fallback),
                     )
                 )
 
@@ -155,6 +204,29 @@ class LearnerProfileService:
         for key, items in grouped.items():
             if key in concepts:
                 concepts[key].source_ids = list(dict.fromkeys(item.source_id for item in items))
+                legacy_items = [item for item in items if item.source_type != "observation"]
+                if legacy_items:
+                    prior_weight = max(1, concepts[key].attempts)
+                    signal_weight = sum(item.weight for item in legacy_items)
+                    concepts[key].mastery = round(
+                        (
+                            concepts[key].mastery * prior_weight
+                            + sum(item.score * item.weight for item in legacy_items)
+                        )
+                        / (prior_weight + signal_weight),
+                        4,
+                    )
+                    concepts[key].attempts += len(legacy_items)
+                    concepts[key].confidence = round(
+                        min(1.0, (prior_weight + signal_weight) / 5.0),
+                        4,
+                    )
+                    concepts[key].last_observed_at = max(
+                        filter(
+                            None,
+                            [concepts[key].last_observed_at, *[item.observed_at for item in legacy_items]],
+                        )
+                    )
                 continue
             weighted_total = sum(item.score * item.weight for item in items)
             total_weight = sum(item.weight for item in items)
@@ -190,4 +262,3 @@ class LearnerProfileService:
             signals=sorted(signals, key=lambda item: item.observed_at, reverse=True),
             profile_confidence=round(confidence, 4),
         )
-

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 from typing import Any
 from uuid import UUID
 
@@ -15,7 +16,7 @@ from app.services.search.hybrid_retriever_service import HybridRetriever
 
 
 TOOL_NAME = "search_multimodal_evidence"
-TOOL_VERSION = "v1"
+TOOL_VERSION = "v2"
 
 
 def _uuid(value: Any) -> UUID | None:
@@ -86,11 +87,64 @@ def _source_type(metadata: dict[str, Any], provenance: list[dict[str, Any]]) -> 
     return "document", "text"
 
 
-def _result_to_evidence(result: Any, context: ExecutionContext) -> Evidence:
+def _calibrated_retrieval_score(result: Any) -> float:
+    """Return channel relevance, not the small rank-fusion accumulator.
+
+    Weighted RRF values are intentionally around 0.01 and are meaningful only
+    for ordering. Agent coverage uses a 0..1 threshold, so feeding it the RRF
+    accumulator made strong evidence look weak and triggered unnecessary
+    retrieve-more rounds.
+    """
+    candidates = [
+        getattr(result, name, None)
+        for name in (
+            "rerank_score",
+            "visual_score",
+            "table_score",
+            "vector_score",
+            "graph_score",
+        )
+    ]
+    channel_scores = []
+    for value in candidates:
+        try:
+            if value is not None:
+                channel_scores.append(max(0.0, min(1.0, float(value))))
+        except (TypeError, ValueError):
+            continue
+    # BM25 is not a probability: it grows with term frequency, corpus rarity
+    # and query length. Saturate it before comparing it with cosine/reranker
+    # scores, otherwise every raw BM25 value above one looks perfectly certain.
+    bm25_score = getattr(result, "bm25_score", None)
+    try:
+        if bm25_score is not None:
+            channel_scores.append(1.0 - math.exp(-max(0.0, float(bm25_score))))
+    except (TypeError, ValueError):
+        pass
+    if channel_scores:
+        return max(channel_scores)
+    try:
+        return max(0.0, min(1.0, float(getattr(result, "score", 0.0) or 0.0)))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _result_to_evidence(
+    result: Any,
+    context: ExecutionContext,
+    *,
+    tool_name: str = TOOL_NAME,
+) -> Evidence:
     metadata = dict(getattr(result, "source_metadata", None) or {})
     provenance = [dict(item) for item in (getattr(result, "provenance", None) or []) if isinstance(item, dict)]
-    first = provenance[0] if provenance else {}
+    locator_metadata = metadata.get("locator") if isinstance(metadata.get("locator"), dict) else {}
+    first = {**locator_metadata, **(provenance[0] if provenance else {})}
     source_type, modality = _source_type(metadata, provenance)
+    modality = str(getattr(result, "modality", None) or metadata.get("modality") or modality)
+    if modality == "image":
+        source_type = "image"
+    elif modality == "table":
+        source_type = "table"
     excerpt = str(getattr(result, "content", "") or "").strip()
     content_hash = hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
     page_start = getattr(result, "page_start", None)
@@ -135,10 +189,13 @@ def _result_to_evidence(result: Any, context: ExecutionContext) -> Evidence:
         modality=modality,
         document_id=_uuid(getattr(result, "document_id", None)),
         chunk_id=_uuid(getattr(result, "chunk_id", None)),
+        artifact_id=_uuid(
+            getattr(result, "artifact_id", None) or metadata.get("artifact_id")
+        ),
         title=str(getattr(result, "document_title", "") or ""),
         excerpt=excerpt,
         locator=locator,
-        retrieval_score=max(0.0, float(getattr(result, "score", 0.0) or 0.0)),
+        retrieval_score=_calibrated_retrieval_score(result),
         rerank_score=(
             max(0.0, float(getattr(result, "rerank_score", 0.0)))
             if getattr(result, "rerank_score", None) is not None
@@ -147,21 +204,27 @@ def _result_to_evidence(result: Any, context: ExecutionContext) -> Evidence:
         provenance=provenance,
         content_hash=content_hash,
         access_scope=f"workspace:{context.workspace_id}",
-        tool_name=TOOL_NAME,
+        tool_name=tool_name,
         tool_version=TOOL_VERSION,
     )
 
 
 def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> None:
-    async def search_multimodal_evidence(
+    async def search(
         context: ExecutionContext,
         tool_input: dict[str, Any],
+        *,
+        registered_name: str,
+        forced_channels: set[str] | None = None,
     ) -> ToolResult:
         query = str(tool_input.get("query") or "").strip()
         if not query:
             return ToolResult(success=False, error_code="INVALID_QUERY", error_message="Query is empty")
         requested_top_k = max(1, min(20, int(tool_input.get("top_k") or 8)))
-        channels = set(tool_input.get("channels") or ("vector", "bm25", "graph"))
+        channels = forced_channels or set(
+            tool_input.get("channels")
+            or ("vector", "bm25", "graph", "visual", "table")
+        )
         retriever = HybridRetriever(session=session, enable_hyde=False)
         results = await retriever.retrieve(
             query=query,
@@ -171,9 +234,15 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> N
             use_graph="graph" in channels,
             use_vector="vector" in channels,
             use_bm25="bm25" in channels,
+            use_visual="visual" in channels,
+            use_table="table" in channels,
             use_hyde=False,
         )
-        evidence = [_result_to_evidence(item, context) for item in results if getattr(item, "content", None)]
+        evidence = [
+            _result_to_evidence(item, context, tool_name=registered_name)
+            for item in results
+            if getattr(item, "content", None)
+        ]
         return ToolResult(
             success=True,
             data={
@@ -184,9 +253,29 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> N
             evidence=evidence,
         )
 
-    registry.register(
-        ToolDefinition(
-            name=TOOL_NAME,
+    definitions = (
+        (TOOL_NAME, None),
+        ("search_semantic_evidence", {"vector", "bm25"}),
+        ("search_lexical_evidence", {"bm25", "vector"}),
+        (
+            "search_relational_evidence",
+            {"vector", "bm25", "graph"},
+        ),
+        ("search_visual_evidence", {"visual", "vector"}),
+        ("search_table_evidence", {"table", "bm25", "vector"}),
+        ("search_temporal_evidence", {"vector", "bm25"}),
+    )
+    for name, forced_channels in definitions:
+        async def handler(context, tool_input, *, _name=name, _channels=forced_channels):
+            return await search(
+                context,
+                tool_input,
+                registered_name=_name,
+                forced_channels=_channels,
+            )
+
+        registry.register(ToolDefinition(
+            name=name,
             version=TOOL_VERSION,
             risk="read_only",
             timeout_seconds=float(settings.CHAT_RAG_RETRIEVAL_TIMEOUT_SECONDS),
@@ -198,11 +287,12 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> N
                     "top_k": {"type": "integer", "minimum": 1, "maximum": 20},
                     "channels": {
                         "type": "array",
-                        "items": {"enum": ["vector", "bm25", "graph"]},
+                        "items": {
+                            "enum": ["vector", "bm25", "graph", "visual", "table"]
+                        },
                     },
                 },
             },
             output_schema={"type": "object", "properties": {"evidence": {"type": "array"}}},
-            handler=search_multimodal_evidence,
-        )
-    )
+            handler=handler,
+        ))

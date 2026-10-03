@@ -1,6 +1,6 @@
 # Memory Systems Theory - Comprehensive Guide
 
-> Tài liệu lý thuyết phục vụ nghiên cứu. Flow runtime hiện hành được mô tả tại `docs/MEMORI-FRONTEND-GUIDE.md` và `docs/uml/memori_workflow.puml`.
+> Tài liệu lý thuyết phục vụ nghiên cứu. Flow runtime hiện hành được mô tả tại `docs/MEMORI-FRONTEND-GUIDE.md` và `docs/uml/08_memory_full_flow.puml`.
 
 ## Table of Contents
 1. [Introduction to Memory in AI Systems](#introduction)

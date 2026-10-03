@@ -5,7 +5,6 @@ Tổng hợp mức sử dụng AI, chi phí, và cung cấp dữ liệu dashboar
 import logging
 from datetime import datetime, timedelta
 from app.utils.time import utc_now
-from decimal import Decimal
 from typing import List, Optional, Dict, Any
 from uuid import UUID
 
@@ -13,8 +12,7 @@ from sqlalchemy import select, func, and_, desc, Integer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
-    AIUsage, Job, Message, Document, Conversation, Workspace,
-    JobStatus, DocumentStatus
+    AIUsage, Job, Message, Document, Conversation, DocumentStatus
 )
 
 logger = logging.getLogger(__name__)
@@ -251,7 +249,7 @@ class AnalyticsService:
             Dict thống kê dashboard
         """
         # Đếm Document
-        doc_query = select(
+        select(
             func.count(Document.id).label("total"),
             func.sum(
                 func.cast(Document.status.in_([DocumentStatus.READY, DocumentStatus.READY_BASIC, DocumentStatus.READY_ENRICHED]), Integer)

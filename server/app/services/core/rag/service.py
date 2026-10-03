@@ -4,17 +4,20 @@ Main entry point for all RAG operations.
 """
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 from collections import OrderedDict
-from typing import Any, Callable, Optional, AsyncGenerator
+from typing import Any, Optional, AsyncGenerator
 from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import text
 
 from app.core.config import settings
 from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 from app.services.core.rag.types import RAGResponse
 from app.services.core.rag.factory import (
+    graph_workspace_lock_key,
     initialize_raganything,
     initialize_patterns,
     initialize_orchestration
@@ -23,6 +26,44 @@ from app.services.core.rag.utils import convert_to_response
 from app.services.core.rag.wrappers import create_llm_wrapper, create_retriever_wrapper
 
 logger = logging.getLogger(__name__)
+
+
+class GraphPublicationUnavailable(RuntimeError):
+    """The active graph is fenced while a non-transactional publish is unresolved."""
+
+
+@asynccontextmanager
+async def _workspace_graph_read_lock(workspace_id: Any):
+    """Block graph reads while a worker atomically publishes one document."""
+    from app.db.session import async_engine
+
+    if async_engine.dialect.name != "postgresql":
+        yield
+        return
+    key = graph_workspace_lock_key(str(workspace_id))
+    async with async_engine.connect() as connection:
+        await connection.execute(
+            text("SELECT pg_advisory_lock_shared(:lock_key)"), {"lock_key": key}
+        )
+        try:
+            result = await connection.execute(
+                text(
+                    "SELECT status, publishing_job_id FROM workspace_graph_publications "
+                    "WHERE workspace_id = :workspace_id"
+                ),
+                {"workspace_id": UUID(str(workspace_id))},
+            )
+            fence = result.first()
+            if fence is not None and fence.status != "stable":
+                raise GraphPublicationUnavailable(
+                    "Workspace graph publication is not stable "
+                    f"(status={fence.status}, job={fence.publishing_job_id})"
+                )
+            yield
+        finally:
+            await connection.execute(
+                text("SELECT pg_advisory_unlock_shared(:lock_key)"), {"lock_key": key}
+            )
 
 class RAGService:
     """
@@ -190,7 +231,8 @@ class RAGService:
                 # Map old names to service keys
                 # corrective -> corrective_rag
                 key = f"{pattern}_rag" if not pattern.endswith("rag") and pattern != "coral" and pattern != "reveal" else pattern
-                if pattern == "semantic": key = "semantic_highlight"
+                if pattern == "semantic":
+                    key = "semantic_highlight"
                 
                 # Check if key exists in services
                 if key not in self._patterns and pattern in self._patterns:
@@ -271,7 +313,8 @@ class RAGService:
         if pattern != "auto":
              # Normalize pattern name logic (copied from query)
              key = f"{pattern}_rag" if not pattern.endswith("rag") and pattern not in ["coral", "reveal"] else pattern
-             if pattern == "semantic": key = "semantic_highlight"
+             if pattern == "semantic":
+                 key = "semantic_highlight"
              
              if key in self._patterns:
                  target_pattern_key = key
@@ -336,18 +379,18 @@ class RAGService:
         Direct access to Graph RAG query (RAGAnything).
         Used by HybridRetriever and other components requiring direct graph access.
         """
-        pipeline = await self._get_workspace_graph_pipeline(workspace_id)
-
-        try:
-            response = await pipeline.aquery(
-                query=question,
-                mode=mode,
-                **kwargs
-            )
-            return response
-        except Exception as e:
-            logger.error(f"Graph query failed: {e}")
-            return ""
+        async with _workspace_graph_read_lock(workspace_id):
+            pipeline = await self._get_workspace_graph_pipeline(workspace_id)
+            try:
+                response = await pipeline.aquery(
+                    query=question,
+                    mode=mode,
+                    **kwargs
+                )
+                return response
+            except Exception as e:
+                logger.error(f"Graph query failed: {e}")
+                return ""
 
     async def graph_query_data(
         self,
@@ -357,16 +400,17 @@ class RAGService:
         **kwargs,
     ) -> dict[str, Any]:
         """Return workspace-scoped structured graph evidence without final generation."""
-        pipeline = await self._get_workspace_graph_pipeline(workspace_id)
-        try:
-            return await pipeline.aquery_data(query=question, mode=mode, **kwargs)
-        except Exception as exc:
-            logger.error(
-                "Workspace Graph RAG data query failed (workspace=%s): %s",
-                workspace_id,
-                exc,
-            )
-            raise
+        async with _workspace_graph_read_lock(workspace_id):
+            pipeline = await self._get_workspace_graph_pipeline(workspace_id)
+            try:
+                return await pipeline.aquery_data(query=question, mode=mode, **kwargs)
+            except Exception as exc:
+                logger.error(
+                    "Workspace Graph RAG data query failed (workspace=%s): %s",
+                    workspace_id,
+                    exc,
+                )
+                raise
 
     async def warm_workspace_graph(self, workspace_id: Any) -> None:
         """Initialize one workspace Graph RAG pipeline before user traffic.

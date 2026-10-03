@@ -62,8 +62,8 @@ class SourceExtractionService:
         self._validate_public_http_url(url)
         if self._is_direct_media_url(url):
             raise SourceExtractionError(
-                "Không hỗ trợ dán link trực tiếp tới file audio/video. "
-                "Hãy tải audio/video lên bằng khu vực upload file."
+                "Không hỗ trợ link media trực tiếp. "
+                "Hãy upload file audio hoặc thêm liên kết YouTube để lấy transcript."
             )
 
         errors: List[str] = []
@@ -90,15 +90,15 @@ class SourceExtractionService:
 
             raise SourceExtractionError(
                 "Không thể trích xuất transcript từ YouTube này. "
-                "Nếu video không có phụ đề, hãy tải file video lên để xử lý qua upload."
+                "Hãy kiểm tra quyền truy cập, phụ đề hoặc thử một liên kết YouTube khác."
             )
 
         if normalized_type == "web":
             return await self._extract_web_basic(url, title=title, previous_errors=errors)
 
         raise SourceExtractionError(
-            "Không thể trích xuất nội dung từ nguồn Video/Audio này. "
-            "Vui lòng sử dụng liên kết YouTube có phụ đề hoặc tải lên tệp trực tiếp."
+            "Không thể trích xuất nội dung từ nguồn này. "
+            "Hãy dùng trang Web, liên kết YouTube hoặc upload file audio."
         )
 
     def build_markdown(

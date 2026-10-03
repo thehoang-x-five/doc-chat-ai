@@ -50,7 +50,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         query = str(request.query_params) if request.query_params else ""
         client_ip = request.client.host if request.client else "unknown"
-        user_agent = request.headers.get("User-Agent", "")[:50]
+        request.headers.get("User-Agent", "")[:50]
         
         # Log request start
         logger.info(

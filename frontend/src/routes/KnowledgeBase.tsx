@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useRef, useMemo, type DragEvent } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
-import { apiClient, type Document, type Category } from '@/lib/api';
+import { apiClient, ApiRequestError, type Document, type Category } from '@/lib/api';
 import { QUERY_KEYS, queryClient, WORKSPACE_DATA_CHANGED_EVENT } from '@/lib/queryClient';
 import type { AppOutletContext } from '@/App';
 import DocumentViewer, { FILE_INPUT_ACCEPT } from '@/components/common/DocumentViewer';
-import { validateFile } from '@/utils/file';
+import { getFileExtension, validateFile, type FileValidationErrorCode } from '@/utils/file';
 
 // Upload progress state
 interface UploadState {
@@ -26,6 +26,9 @@ const notifyWorkspaceDataChanged = (workspaceId: string) => {
 };
 const DIRECT_MEDIA_URL_EXTENSIONS = new Set([
   'mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus',
+  'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
+]);
+const VIDEO_EXTENSIONS = new Set([
   'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
 ]);
 
@@ -491,7 +494,7 @@ export default function KnowledgeBase() {
     if (directMediaUrl) {
       pushToast({
         type: 'error',
-        message: t.kb?.directMediaUrlBlocked || 'Audio/video links are not supported here. Upload the media file instead.',
+        message: t.kb?.directMediaUrlBlocked || 'Direct media links are not supported. Upload audio or add a YouTube transcript source.',
       });
       return;
     }
@@ -545,7 +548,7 @@ export default function KnowledgeBase() {
       const title = sourceTitle.trim() || t.kb?.pastedTextDefaultTitle || 'Pasted study note';
       const markdown = `# ${title}\n\n${text}\n`;
       const file = new File([markdown], makeSafeTextFilename(title), { type: 'text/markdown' });
-      const doc = await apiClient.uploadDocument(workspaceId, file, ['source:pasted_text']);
+      const doc = await apiClient.uploadDocument(workspaceId, file);
       setProcessingDocs(prev => new Set(prev).add(doc.id));
       setProcessingDocsInfo(prev => {
         const next = new Map(prev);
@@ -592,7 +595,13 @@ export default function KnowledgeBase() {
       const validation = validateFile(file);
       if (!validation.valid) {
         skippedCount++;
-        pushToast({ type: 'error', message: `${file.name}: ${validation.error}` });
+        const validationMessages: Record<FileValidationErrorCode, string> = {
+          video_not_supported: t.kb?.videoUploadUnsupported
+            || 'Không hỗ trợ tải lên video. Hãy tải tệp âm thanh hoặc thêm liên kết YouTube.',
+          type_not_supported: `${t.kb?.unsupportedFileType || 'Loại tệp không được hỗ trợ'}${validation.extension ? ` (.${validation.extension})` : ''}.`,
+          file_too_large: `${t.kb?.fileTooLarge || 'Tệp vượt quá dung lượng tối đa'}${validation.maxSize ? ` (${validation.maxSize})` : ''}.`,
+        };
+        pushToast({ type: 'error', message: `${file.name}: ${validationMessages[validation.code]}` });
         continue;
       }
 
@@ -655,8 +664,16 @@ export default function KnowledgeBase() {
         const rawMsg = error instanceof Error ? error.message : 'Upload failed';
         // Translate common backend errors to i18n
         let msg = rawMsg;
-        if (/not allowed|executable|forbidden/i.test(rawMsg)) {
-          msg = t.kb?.unsupportedFileType || `File type not supported`;
+        if ((error instanceof ApiRequestError && error.status === 409)
+          || /trùng lặp|cùng nội dung|duplicate|already exists|đã tồn tại/i.test(rawMsg)) {
+          msg = t.kb?.duplicateDocument || 'This study material already exists in the workspace.';
+        } else if ((error instanceof ApiRequestError && error.status === 415)
+          || /not allowed|not supported|unsupported|executable|forbidden/i.test(rawMsg)) {
+          const extension = getFileExtension(file.name);
+          msg = VIDEO_EXTENSIONS.has(extension) || file.type.toLowerCase().startsWith('video/')
+            ? t.kb?.videoUploadUnsupported
+              || 'Không hỗ trợ tải lên video. Hãy tải tệp âm thanh hoặc thêm liên kết YouTube.'
+            : `${t.kb?.unsupportedFileType || 'Loại tệp không được hỗ trợ'}${extension ? ` (.${extension})` : ''}.`;
         }
         pushToast({ type: 'error', message: `${file.name}: ${msg}` });
         console.warn(`Skipped file ${file.name}:`, rawMsg);
@@ -1472,7 +1489,7 @@ export default function KnowledgeBase() {
                           {t.kb?.dragDropFiles || 'Kéo thả file học liệu vào đây'}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {t.kb?.supportedMaterials || 'PDF, ảnh, Office, văn bản, audio và video'}{' '}
+                          {t.kb?.supportedMaterials || 'PDF, ảnh, Office, văn bản và audio'}{' '}
                           <span
                             className="cursor-help underline decoration-dotted"
                             title={FILE_INPUT_ACCEPT.replace(/\./g, '').replace(/,/g, ', ')}
@@ -1892,6 +1909,9 @@ export default function KnowledgeBase() {
                     0,
                     Math.min(100, Number(doc.processingProgress ?? 0)),
                   );
+                  const indexCapabilities = Object.entries(doc.indexCapabilities || {})
+                    .filter(([, capability]) => capability.status !== 'not_applicable')
+                    .sort(([left], [right]) => left.localeCompare(right));
 
                   // Helper for smart filename truncation
                   const docNameStr = doc.name || doc.originalName || 'document';
@@ -2018,6 +2038,32 @@ export default function KnowledgeBase() {
                         <span>{doc.chunkCount || 0} {t.kb?.chunks || 'chunks'}</span>
                         <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
                       </div>
+
+                      {indexCapabilities.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                          {indexCapabilities.map(([name, capability]) => {
+                            const healthy = capability.status === 'ready';
+                            const pending = capability.status === 'pending';
+                            return (
+                              <span
+                                key={name}
+                                className="inline-flex items-center gap-1"
+                                title={`${name}: ${capability.status}${capability.itemCount ? ` (${capability.itemCount})` : ''}`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${healthy
+                                    ? 'bg-emerald-500'
+                                    : pending
+                                      ? 'bg-amber-500'
+                                      : 'bg-destructive'}`}
+                                  aria-hidden="true"
+                                />
+                                {name}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
 
                       <div className="mt-3 flex items-center gap-1.5">
                         {/* Custom Category Combobox */}

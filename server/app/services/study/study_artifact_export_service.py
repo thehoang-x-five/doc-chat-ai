@@ -6,7 +6,6 @@ import re
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from app.db.models import StudyArtifact
 from app.storage.object_store import ObjectStore

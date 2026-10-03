@@ -14,7 +14,6 @@ from .models import router as models_router
 from .apikeys import router as apikeys_router
 from .categories import router as categories_router
 from .images import router as images_router
-from .process import router as process_router
 from .memori import router as memori_router
 from .search import router as search_router  # NEW: Progressive disclosure
 from .tools import router as tools_router  # NEW: Direct tools access
@@ -41,7 +40,6 @@ api_router.include_router(models_router)
 api_router.include_router(apikeys_router)
 api_router.include_router(categories_router)
 api_router.include_router(images_router)
-api_router.include_router(process_router)
 api_router.include_router(memori_router)
 api_router.include_router(search_router)  # NEW: Progressive disclosure
 api_router.include_router(tools_router)  # NEW: Direct tools access

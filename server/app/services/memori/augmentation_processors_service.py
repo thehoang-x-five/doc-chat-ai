@@ -13,7 +13,7 @@ import logging
 from typing import List, Dict, Any, Optional
 from uuid import UUID
 
-from app.services.memori.models import Memories, SemanticTriple
+from app.services.memori.models import Memories
 from app.services.memori.extraction import FactExtractor
 
 logger = logging.getLogger(__name__)

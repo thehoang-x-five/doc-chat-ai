@@ -53,6 +53,7 @@ celery_app.conf.update(
         "app.queue.tasks.enrichment.*": {"queue": "enrichment"},
         "app.queue.tasks.study.*": {"queue": "study"},
         "app.queue.tasks.memori_tasks.*": {"queue": "memori"},
+        "app.queue.tasks.agentic.*": {"queue": "agentic"},
     },
     
     # Queue definitions
@@ -63,6 +64,7 @@ celery_app.conf.update(
         Queue("enrichment", routing_key="enrichment"),
         Queue("study", routing_key="study"),
         Queue("memori", routing_key="memori"),
+        Queue("agentic", routing_key="agentic"),
     ),
     
     # Default queue

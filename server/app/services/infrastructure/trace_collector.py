@@ -14,7 +14,6 @@ Traces are organized hierarchically:
 
 """
 import logging
-import time
 import uuid
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
@@ -510,6 +509,8 @@ class OpenTelemetryExporter:
             return
         
         try:
+            from opentelemetry import trace
+
             # Export each span
             for span_data in trace_data.spans:
                 with self._tracer.start_as_current_span(

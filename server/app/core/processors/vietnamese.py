@@ -4,7 +4,6 @@ Provides tone restoration and text normalization for Vietnamese
 """
 import logging
 import re
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +41,6 @@ COMMON_VIETNAMESE_WORDS = {
     'giao': 'giáo',
     'vien': 'viên',
     'khoa': 'khoa',
-    'hoc': 'học',
     'dai': 'đại',
     'cao': 'cao',
     'dang': 'đẳng',
@@ -65,17 +63,13 @@ COMMON_VIETNAMESE_WORDS = {
     'dia': 'địa',
     'ly': 'lý',
     'toan': 'toán',
-    'sinh': 'sinh',
     'vat': 'vật',
-    'hoa': 'hóa',
     'anh': 'anh',
-    'van': 'văn',
     'the': 'thể',
     'duc': 'dục',
     'am': 'âm',
     'nhac': 'nhạc',
     'my': 'mỹ',
-    'thuat': 'thuật',
 }
 
 

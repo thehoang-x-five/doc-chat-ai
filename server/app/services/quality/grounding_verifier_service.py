@@ -14,7 +14,6 @@ Nâng cao với:
 """
 import logging
 import re
-from typing import Tuple
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -263,7 +262,6 @@ class GroundingVerifier:
             
             # Tính cosine similarity
             from sklearn.metrics.pairwise import cosine_similarity
-            import numpy as np
             
             similarity = cosine_similarity(
                 answer_embedding.cpu().numpy().reshape(1, -1),

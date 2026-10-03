@@ -1,9 +1,9 @@
 # Repository Guidelines for TheDocAI
 
 ## Project Overview
-TheDocAI (formerly doc-chat-ai/RAG-Anything) is a full-stack AI knowledge assistant system leveraging RAG (Retrieval-Augmented Generation), advanced OCR (**PaddleOCR PP-OCRv5 mobile** for standalone images and sub-OCR, **PPStructureV3** for scanned PDFs and layout extraction, **Docling** for digital docs, Surya legacy retained, PDF routing via `server/app/core/engines/pdf_routing.py`), structure-aware chunking built on LlamaIndex SentenceSplitter, configurable local embeddings, and a specialized Memory Graph (Memori) with optional strict Neo4j enforcement.
+TheDocAI (formerly doc-chat-ai/RAG-Anything) is a full-stack AI knowledge assistant system leveraging RAG (Retrieval-Augmented Generation), advanced OCR (**PaddleOCR PP-OCRv5 mobile** for standalone images and sub-OCR, **PPStructureV3** for scanned PDFs and layout extraction, **Docling** for digital docs, Surya legacy retained, PDF routing via `server/app/core/engines/pdf_routing.py`), structure-aware chunking built on LlamaIndex SentenceSplitter, configurable local text embeddings, GIN-backed PostgreSQL full-text lexical retrieval, native CLIP image/table asset indexes merged through weighted RRF, and a specialized Memory Graph (Memori) with optional strict Neo4j enforcement. P3 neutral queries discover text, image and table evidence even without explicit modality words. Native audio/waveform and continuous-video embeddings are not implemented; media retrieval uses timestamped ASR text and sampled video keyframes.
 
-The current runtime is still centered on the conversation-aware `ChatPipeline`. The thesis target is a stateful multi-agent learning workflow with explicit Agent/Tool contracts, evidence, verification and traceability. Treat `docs/MULTI_AGENT_THESIS_UPGRADE_PLAN.md` and `docs/uml/multi_agent_target.puml` as target-state documentation; never describe those Agent capabilities as implemented until the corresponding runtime code and tests exist.
+The runtime is centered on the conversation-aware `ChatPipeline` and includes the bounded P0-P3 four-Agent path with typed plans, persistent evidence/trace, Critic verification, atomic finalization and non-edit recovery. Product state is documented in `docs/AGENTIC_RUNTIME_AUDIT.md` and `docs/uml/07_agent_full_flow.puml`; scientific claims still require the locked experiments defined in `docs/RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md`.
 
 ## Target Audience for this Document
 **AI Coding Agents**: When performing tasks in this repository, you MUST follow these directory structures, dependency rules, and architectural guidelines to maintain consistency.
@@ -20,20 +20,14 @@ TheDocAI/
 │   ├── README.md             # Project & Setup documentation
 │   ├── ERD_DIAGRAM.md        # Database schema diagrams
 │   ├── MANUAL_CHAT_TEST_PLAN.md # Current manual chat regression plan
-│   ├── MULTI_AGENT_THESIS_UPGRADE_PLAN.md # Multi-agent thesis implementation roadmap
-│   ├── MULTI_AGENT_TWO_PERSON_WORK_BREAKDOWN.md # Two-person implementation ownership and task breakdown
+│   ├── AGENTIC_RUNTIME_AUDIT.md # Current P0-P3 implementation and remaining gates
+│   ├── FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md # Agent product architecture
 │   ├── RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md # Thesis problem, datasets, baselines, metrics and experiment protocol
-│   ├── WEEK_04_RESEARCH_PROGRESS_REPORT.md # Week 4 response to advisor feedback and research progress
-│   ├── WEEK_05_RESEARCH_PROGRESS_REPORT.md # Week 5 transition from research claims to reproducible experiments
 │   ├── SYSTEM_ARCHITECTURE_DIAGRAM.md
-│   ├── archive/              # Historical audits retained for traceability
-│   ├── research/             # Research notes and engineering references
-│   │   └── THEDOCAI_PAPER_REVIEW_MATRIX.xlsx # Generated 60/15/5 paper, dataset and experiment tracker
-│   └── uml/                  # Current and target PlantUML diagrams
-│       ├── transformations_workflow.puml # Current Transformations overview
-│       ├── transformations_workflow_v1_detailed.puml # Current end-to-end study flow
-│       ├── transformations_artifact_viewer_workflow.puml # Current Hoc ngay renderer flow
-│       └── multi_agent_target.puml # Target architecture, not current runtime
+│   ├── reports/              # Weekly reports, DOCX report and paper matrix
+│   ├── research/             # General research notes and engineering references
+│   ├── puml/                 # Ten Archify JSON + HTML flow pairs
+│   └── uml/                  # Ten source-current detailed PlantUML flows
 ├── scripts/                  # Repository maintenance scripts
 │   ├── generate_codebase_inventory.py
 │   └── generate_paper_review_workbook.py # Regenerates the thesis paper-review workbook
@@ -62,7 +56,7 @@ TheDocAI/
     ├── config/               # YAML configurations (Guardrails, Orchestration)
     ├── scripts/              # Admin scripts (DB reset, memory debug)
     ├── tests/                # Unit, integration and product contract tests
-    ├── evaluation/           # Locked B0-B3/P0/P1 benchmark schema, runner and metrics
+    ├── evaluation/           # Locked B0-B3/P0/P1 benchmark schema, runner and metrics; P2 evaluation remains separate
     └── app/                  # Application Code
         ├── main.py           # Application entrypoint
         ├── api/              # 🔌 API Route Controllers
@@ -89,8 +83,8 @@ TheDocAI/
         ├── storage/          # 🗄️ MinIO/S3 integrations
         ├── utils/            # Helper functions
         └── services/         # 🏢 Core Business Logic Domains
-            ├── agentic/              # P0/P1 contracts, router, budgets, tools, persistence and workflow runtime
-            ├── agents/               # Coordinator, Multimodal Evidence and Critic Verification agents
+            ├── agentic/              # P0-P3 contracts, typed DAG validation, budgets, persistence, finalization and recovery
+            ├── agents/               # Coordinator, Multimodal Evidence, Learning Decision and Critic agents
             ├── analytics/            # System metrics and dashboard data
             ├── auth/                 # API Key, JWT, admin workspace and avatar management logic
             ├── conversation/         # Chat pipelines, Intent detectors, Semantic Routers
@@ -101,6 +95,7 @@ TheDocAI/
             ├── infrastructure/       # Telemetry, Cache
             │   └── ai_providers/     # DeepSeek, Gemini, OpenAI wrappers
             ├── memori/               # Graph memory, entity extraction and approval-gated conversation facts
+            ├── learner/              # Learner profile aggregation, decision policy and deterministic action ranking
             ├── quality/              # NeMo Guardrails, Verification
             ├── rag_patterns/         # Advanced Orchestration
              │   ├── contracts.py       # Typed execution plan, evidence bundle, pattern result

@@ -1,7 +1,9 @@
 """Security, tenancy and streaming regression contracts for product-critical flows."""
 
 import asyncio
+import base64
 import contextvars
+import inspect
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -25,6 +27,111 @@ def test_memory_extraction_signal_only_accepts_durable_user_facts() -> None:
     assert not has_memory_signal("Tóm tắt chương này giúp tôi")
     assert not has_memory_signal("Tạo kế hoạch học trong 5 ngày")
     assert not has_memory_signal("Xin chào")
+
+
+def test_legacy_process_router_is_not_mounted() -> None:
+    from app.api.v1 import api_router
+
+    assert not any(route.path.startswith("/process") for route in api_router.routes)
+
+
+@pytest.mark.asyncio
+async def test_memori_cache_invalidation_covers_shared_conversation_authors(
+    db_session,
+    workspace_id,
+    user_id,
+    conversation_id,
+    monkeypatch,
+) -> None:
+    import redis.asyncio as redis
+    from sqlalchemy import update
+
+    from app.db.models import Conversation, Message
+    from app.queue.tasks.memori_tasks import _invalidate_user_memory_caches
+    from app.services.conversation.memory_cache import MemoryCacheManager
+
+    await db_session.execute(
+        update(Conversation)
+        .where(Conversation.id == conversation_id)
+        .values(created_by=None)
+    )
+    shared_message = Message(
+        conversation_id=conversation_id,
+        role="USER",
+        content="shared workspace turn",
+        created_by=user_id,
+    )
+    db_session.add(shared_message)
+    await db_session.commit()
+
+    invalidated = []
+
+    class FakeRedis:
+        async def aclose(self):
+            return None
+
+    async def fake_invalidate(self, item, *, user_id=None):
+        invalidated.append((item, user_id))
+
+    monkeypatch.setattr(redis, "from_url", lambda *_args, **_kwargs: FakeRedis())
+    monkeypatch.setattr(MemoryCacheManager, "invalidate_conversation", fake_invalidate)
+
+    count = await _invalidate_user_memory_caches(
+        db_session,
+        workspace_id=str(workspace_id),
+        entity_id=str(user_id),
+    )
+
+    assert count == len(invalidated)
+    assert (conversation_id, user_id) in invalidated
+
+    await db_session.delete(shared_message)
+    await db_session.commit()
+
+
+def test_p2_request_requires_room_for_all_four_agents() -> None:
+    with pytest.raises(ValidationError, match="P2 requires at least 4 agent steps"):
+        ChatStreamRequest(
+            question="Create my personalized study plan",
+            workspace_id=uuid4(),
+            conversation_id=uuid4(),
+            agent_variant="p2",
+            max_agent_steps=3,
+        )
+
+
+def test_chat_image_validation_rejects_invalid_mime_signature_and_size(monkeypatch) -> None:
+    png = base64.b64encode(b"\x89PNG\r\n\x1a\nsmall").decode("ascii")
+    request = ChatStreamRequest(
+        question="Describe this image",
+        workspace_id=uuid4(),
+        conversation_id=uuid4(),
+        has_image=True,
+        image_data=png,
+        image_mime_type="image/png",
+    )
+    assert request.image_data == png
+
+    with pytest.raises(ValidationError, match="signature does not match"):
+        ChatStreamRequest(
+            question="Describe this image",
+            workspace_id=uuid4(),
+            conversation_id=uuid4(),
+            has_image=True,
+            image_data=png,
+            image_mime_type="image/jpeg",
+        )
+
+    monkeypatch.setattr("app.schemas.chat.settings.CHAT_MAX_IMAGE_BYTES", 8)
+    with pytest.raises(ValidationError, match="exceeds"):
+        ChatStreamRequest(
+            question="Describe this image",
+            workspace_id=uuid4(),
+            conversation_id=uuid4(),
+            has_image=True,
+            image_data=png,
+            image_mime_type="image/png",
+        )
 
 
 def test_runtime_model_prefers_provider_selected_model() -> None:
@@ -210,18 +317,35 @@ async def test_conversation_list_reports_total_beyond_the_first_page(
     assert response.total == initial_total + 55
     assert response.total > 50
 
+    # Offset pagination must use a total order. All fixtures intentionally have
+    # updated_at=NULL, which previously produced overlapping/missing pages.
+    paged_ids = []
+    for offset in range(0, response.total, 20):
+        page = await service.list_conversations(
+            workspace_id=workspace_id,
+            limit=20,
+            offset=offset,
+            include_archived=False,
+        )
+        paged_ids.extend(item.id for item in page)
 
+    assert len(paged_ids) == response.total
+    assert len(set(paged_ids)) == response.total
+
+
+@pytest.mark.parametrize("failure_event_name", ["ERROR", "FAILED"])
 @pytest.mark.asyncio
 async def test_failed_staged_edit_preserves_the_existing_branch(
     db_session,
     conversation_id,
     user_id,
     monkeypatch,
+    failure_event_name,
 ) -> None:
     from starlette.requests import Request
 
     from app.api.v1 import chat
-    from app.db.models import Message, User
+    from app.db.models import Message, MessageRole, User
     from app.services.conversation.chat_pipeline import (
         ChatPipeline,
         StreamEvent,
@@ -235,6 +359,8 @@ async def test_failed_staged_edit_preserves_the_existing_branch(
         "original question",
         created_by=user_id,
     )
+    target.message_metadata = {"request_version": "original"}
+    await db_session.commit()
     old_answer = await service.add_assistant_message(
         conversation_id=conversation_id,
         content="original answer",
@@ -243,6 +369,7 @@ async def test_failed_staged_edit_preserves_the_existing_branch(
     )
     target_id = target.id
     old_answer_id = old_answer.id
+    generated_id = uuid4()
     user = await db_session.get(User, user_id)
     assert user is not None
 
@@ -256,10 +383,30 @@ async def test_failed_staged_edit_preserves_the_existing_branch(
         return None
 
     async def failed_stream(self, **_kwargs):
+        if failure_event_name == "FAILED":
+            self.session.add(Message(
+                id=generated_id,
+                conversation_id=conversation_id,
+                role=MessageRole.ASSISTANT,
+                content="failed replacement",
+                provider="agentic",
+                model="test",
+                created_by=user_id,
+                message_metadata={
+                    "edit_staged": True,
+                    "edit_target_message_id": str(target_id),
+                },
+            ))
+            await self.session.commit()
         yield StreamEvent(
-            type=StreamEventType.ERROR,
+            type=getattr(StreamEventType, failure_event_name),
             data={"code": "TEST_FAILURE", "message": "failed"},
         )
+        if failure_event_name == "FAILED":
+            yield StreamEvent(
+                type=StreamEventType.SAVED,
+                data={"message_id": str(generated_id)},
+            )
         yield StreamEvent(type=StreamEventType.DONE, data={})
 
     monkeypatch.setattr(chat, "check_workspace_access", allow)
@@ -282,10 +429,304 @@ async def test_failed_staged_edit_preserves_the_existing_branch(
     db_session.expire_all()
     preserved_target = await db_session.get(Message, target_id)
     preserved_answer = await db_session.get(Message, old_answer_id)
+    failed_replacement = await db_session.get(Message, generated_id)
     assert preserved_target is not None
     assert preserved_target.content == "original question"
+    assert preserved_target.message_metadata == {"request_version": "original"}
     assert preserved_answer is not None
     assert preserved_answer.content == "original answer"
+    assert failed_replacement is None
+
+
+@pytest.mark.asyncio
+async def test_edit_pipeline_uses_flush_only_until_branch_publication() -> None:
+    from app.services.conversation.chat_pipeline import ChatPipeline
+
+    session = SimpleNamespace(commit=AsyncMock(), flush=AsyncMock())
+    pipeline = ChatPipeline(session)
+    pipeline._defer_transaction_commit = True
+
+    await pipeline._commit_or_flush()
+
+    session.flush.assert_awaited_once()
+    session.commit.assert_not_awaited()
+    source = inspect.getsource(ChatPipeline)
+    assert "await self.session.commit()" not in source
+
+
+@pytest.mark.asyncio
+async def test_failed_agent_result_stops_before_edit_finalization(
+    db_session,
+    conversation_id,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from app.services.agentic import finalizer as finalizer_module
+    from app.services.agentic import workflow_engine as workflow_module
+    from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
+
+    finalize = AsyncMock()
+
+    class FailedExecution:
+        def __init__(self, *_args, **_kwargs) -> None:
+            self.result = SimpleNamespace(
+                status="failed",
+                deferred_events=[],
+                error_code="TEST_AGENT_FAILED",
+            )
+
+        async def stream(self):
+            if False:
+                yield None
+
+    monkeypatch.setattr(workflow_module, "AgenticWorkflowExecution", FailedExecution)
+    monkeypatch.setattr(
+        finalizer_module,
+        "AgenticResultFinalizer",
+        lambda _session: SimpleNamespace(finalize=finalize),
+    )
+
+    pipeline = ChatPipeline(db_session)
+    pipeline._current_request_metadata = {
+        "request_source": "edit_reprocess",
+        "edit_target_message_id": str(uuid4()),
+    }
+    events = [
+        event
+        async for event in pipeline._stream_agentic_response(
+            query="failed P3 edit",
+            conversation_id=conversation_id,
+            workspace_id=workspace_id,
+            user_id=user_id,
+            document_ids=None,
+            top_k=5,
+            model=None,
+            rag_only=False,
+            agent_variant="p3",
+            max_agent_steps=None,
+            max_replans=None,
+            approval_mode="auto",
+        )
+    ]
+
+    finalize.assert_not_awaited()
+    assert [event.type for event in events] == [StreamEventType.ERROR]
+    assert events[0].data["code"] == "TEST_AGENT_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_second_edit_on_same_conversation_is_rejected(
+    db_session,
+    conversation_id,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from fastapi import HTTPException
+    from starlette.requests import Request
+
+    from app.api.v1 import chat
+    from app.db.models import User
+    from app.db.session import AsyncSessionLocal
+    from app.services.conversation.chat_pipeline import (
+        ChatPipeline,
+        StreamEvent,
+        StreamEventType,
+    )
+    from app.services.conversation.conversation_service import ConversationService
+
+    target = await ConversationService(db_session).add_user_message(
+        conversation_id,
+        "serialize this edit",
+        created_by=user_id,
+    )
+    user = await db_session.get(User, user_id)
+    assert user is not None
+
+    async def allow(*_args, **_kwargs):
+        return True, "ok"
+
+    async def provider_scope(*_args, **_kwargs):
+        return frozenset()
+
+    async def failed_stream(self, **_kwargs):
+        yield StreamEvent(
+            type=StreamEventType.ERROR,
+            data={"code": "TEST_END", "message": "stop"},
+        )
+        yield StreamEvent(type=StreamEventType.DONE, data={})
+
+    monkeypatch.setattr(chat, "check_workspace_access", allow)
+    monkeypatch.setattr(chat, "_check_rate_limit", allow)
+    monkeypatch.setattr(chat, "_get_cloudcode_account_scope", provider_scope)
+    monkeypatch.setattr(chat, "_release_stream", AsyncMock())
+    monkeypatch.setattr(ChatPipeline, "stream_response", failed_stream)
+
+    request = Request({"type": "http", "client": ("127.0.0.1", 1234)})
+    first_response = await chat.edit_message_and_reprocess(
+        conversation_id=conversation_id,
+        message_id=target.id,
+        data=MessageCreate(content="first edit"),
+        request=request,
+        db=db_session,
+        current_user=user,
+    )
+    try:
+        async with AsyncSessionLocal() as second_db:
+            second_user = await second_db.get(User, user_id)
+            with pytest.raises(HTTPException) as conflict:
+                await chat.edit_message_and_reprocess(
+                    conversation_id=conversation_id,
+                    message_id=target.id,
+                    data=MessageCreate(content="second edit"),
+                    request=request,
+                    db=second_db,
+                    current_user=second_user,
+                )
+            assert conflict.value.status_code == 409
+
+            with pytest.raises(HTTPException) as send_conflict:
+                await chat.stream_query(
+                    data=ChatStreamRequest(
+                        question="new message during edit",
+                        workspace_id=workspace_id,
+                        conversation_id=conversation_id,
+                    ),
+                    request=request,
+                    db=second_db,
+                    current_user=SimpleNamespace(id=user_id),
+                )
+            assert send_conflict.value.status_code == 409
+
+            with pytest.raises(HTTPException) as buffered_send_conflict:
+                await chat.send_message(
+                    conversation_id=conversation_id,
+                    data=MessageCreate(content="buffered message during edit"),
+                    request=request,
+                    db=second_db,
+                    current_user=SimpleNamespace(id=user_id),
+                )
+            assert buffered_send_conflict.value.status_code == 409
+    finally:
+        async for _chunk in first_response.body_iterator:
+            pass
+
+
+@pytest.mark.asyncio
+async def test_staged_study_run_rolls_back_without_dispatch(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from app.db.models import Job
+    from app.queue.tasks import study as study_tasks
+    from app.services.study.study_transformation_service import StudyTransformationService
+
+    dispatch = MagicMock()
+    monkeypatch.setattr(study_tasks.process_study_transformation, "apply_async", dispatch)
+    service = StudyTransformationService(db_session)
+    run, created = await service.create_run(
+        workspace_id=workspace_id,
+        user_id=user_id,
+        config={
+            "artifact_type": "summary",
+            "title": "Staged edit summary",
+            "instruction": "Summarize",
+            "source_text": "transactional source",
+            "origin": "chat",
+        },
+        idempotency_key=f"test-staged-{uuid4()}",
+        commit=False,
+    )
+
+    assert created
+    assert run.celery_task_id is None
+    assert (run.runtime_metadata_json or {})["dispatch"]["status"] == "pending"
+    dispatch.assert_not_called()
+
+    run_id = run.id
+    await db_session.rollback()
+    assert await db_session.get(Job, run_id) is None
+
+
+@pytest.mark.asyncio
+async def test_committed_study_outbox_dispatches_and_records_task(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from app.db.models import Job
+    from app.queue.tasks import study as study_tasks
+    from app.services.study.study_transformation_service import StudyTransformationService
+
+    dispatch = MagicMock(return_value=SimpleNamespace(id="study-task-test"))
+    monkeypatch.setattr(study_tasks.process_study_transformation, "apply_async", dispatch)
+    service = StudyTransformationService(db_session)
+    run, _created = await service.create_run(
+        workspace_id=workspace_id,
+        user_id=user_id,
+        config={
+            "artifact_type": "summary",
+            "title": "Committed summary",
+            "instruction": "Summarize",
+            "source_text": "durable source",
+            "origin": "chat",
+        },
+        idempotency_key=f"test-dispatch-{uuid4()}",
+    )
+
+    assert await service.dispatch_pending(run_ids=[run.id]) == 1
+    await db_session.refresh(run)
+    assert run.celery_task_id == "study-task-test"
+    assert (run.runtime_metadata_json or {})["dispatch"]["status"] == "published"
+    dispatch.assert_called_once_with(args=[str(run.id)], queue="study")
+
+    await db_session.delete(await db_session.get(Job, run.id))
+    await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_study_outbox_broker_failure_remains_pending_for_retry(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from app.db.models import Job, JobStatus
+    from app.queue.tasks import study as study_tasks
+    from app.services.study.study_transformation_service import StudyTransformationService
+
+    dispatch = MagicMock(side_effect=RuntimeError("broker unavailable"))
+    monkeypatch.setattr(study_tasks.process_study_transformation, "apply_async", dispatch)
+    service = StudyTransformationService(db_session)
+    run, _created = await service.create_run(
+        workspace_id=workspace_id,
+        user_id=user_id,
+        config={
+            "artifact_type": "summary",
+            "title": "Pending summary",
+            "instruction": "Summarize",
+            "source_text": "durable source",
+            "origin": "chat",
+        },
+        idempotency_key=f"test-dispatch-failure-{uuid4()}",
+    )
+
+    assert await service.dispatch_pending(run_ids=[run.id]) == 0
+    await db_session.refresh(run)
+    dispatch_state = (run.runtime_metadata_json or {})["dispatch"]
+    assert run.status == JobStatus.QUEUED
+    assert run.celery_task_id is None
+    assert dispatch_state["status"] == "pending"
+    assert dispatch_state["attempts"] == 1
+    assert dispatch_state["last_error"] == "broker unavailable"
+    assert dispatch_state["available_at"]
+
+    await db_session.delete(await db_session.get(Job, run.id))
+    await db_session.commit()
 
 
 @pytest.mark.asyncio
@@ -335,6 +776,11 @@ async def test_successful_staged_edit_replaces_branch_only_at_done(
         return None
 
     async def successful_stream(self, **_kwargs):
+        self._current_request_metadata = {
+            "request_source": "edit_reprocess",
+            "mode": "hybrid",
+            "edit_target_message_id": str(target_id),
+        }
         self.session.add(Message(
             id=generated_id,
             conversation_id=conversation_id,
@@ -377,6 +823,8 @@ async def test_successful_staged_edit_replaces_branch_only_at_done(
     new_answer = await db_session.get(Message, generated_id)
     assert edited_target is not None
     assert edited_target.content == "edited question"
+    assert edited_target.message_metadata["request_source"] == "edit_reprocess"
+    assert edited_target.message_metadata["mode"] == "hybrid"
     assert removed_answer is None
     assert new_answer is not None
     assert new_answer.content == "new answer"

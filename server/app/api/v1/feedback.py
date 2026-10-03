@@ -8,7 +8,6 @@ Endpoints:
 - GET /api/v1/feedback/summary - Get feedback summary
 """
 import logging
-from datetime import datetime
 from typing import Optional
 from uuid import UUID
 

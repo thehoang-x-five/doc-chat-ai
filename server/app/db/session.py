@@ -3,6 +3,7 @@ Database session management with async support.
 """
 from typing import AsyncGenerator
 
+import anyio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import create_engine
@@ -78,5 +79,9 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
                 pass
             raise
         finally:
-            await session.close()
+            # Streaming responses are cancelled when the client disconnects.
+            # Shield pool cleanup so the connection is returned even while the
+            # surrounding ASGI cancellation scope remains active.
+            with anyio.CancelScope(shield=True):
+                await session.close()
 

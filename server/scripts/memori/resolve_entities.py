@@ -36,7 +36,7 @@ async def resolve_entity(entity_external_id: str, canonical_name: str = None):
             return
         
         logger.info(f"\n{'='*60}")
-        logger.info(f"✅ Resolution Complete!")
+        logger.info("✅ Resolution Complete!")
         logger.info(f"{'='*60}")
         logger.info(f"Canonical Name: {result['canonical_name']}")
         logger.info(f"Aliases Found: {', '.join(result['aliases_found']) if result['aliases_found'] else 'None'}")

@@ -57,7 +57,7 @@ async def test_augmentation_pipeline():
     pipeline = AugmentationPipeline(fact_extractor=FactExtractor(DummyLLMService()))
 
     try:
-        result = await pipeline.process_all(
+        await pipeline.process_all(
             messages=[
                 {"role": "user", "content": "Tôi tên là Hoàng, tôi 25 tuổi"},
                 {"role": "assistant", "content": "Chào Hoàng! Bạn 25 tuổi rồi."},

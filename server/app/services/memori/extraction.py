@@ -11,7 +11,7 @@ Module này xử lý việc trích xuất thông tin có cấu trúc từ văn b
 import logging
 import struct
 import asyncio
-from typing import Any, List, Optional, Union, Dict
+from typing import Any, List, Optional, Union
 
 from app.services.infrastructure.ai_providers.manager import manager as ai_manager
 
@@ -102,7 +102,7 @@ def parse_embedding_from_db(raw: Any) -> List[float]:
         return list(raw) if raw else []
 
 
-from app.services.core.embedding_service import get_embedding_service
+from app.services.core.embedding_service import get_embedding_service  # noqa: E402
 
 def embed_texts_sync(texts: Union[str, List[str]]) -> List[List[float]]:
     """Generate embeddings sử dụng EmbeddingService hiện có (sync)."""

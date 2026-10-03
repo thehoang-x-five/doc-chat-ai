@@ -1,0 +1,137 @@
+@startuml ai_model_management_full_flow
+!theme plain
+title TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-09-28)
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+}
+
+|#E3F2FD|Frontend - AIConfig.tsx|
+start
+:Open /ai-config;
+fork
+  :GET /models;
+fork again
+  :GET /apikeys;
+fork again
+  :GET /cloudcode/accounts;
+end fork
+
+|#E8F5E9|FastAPI model/config APIs|
+:Resolve authenticated user and request-scoped credentials;
+:Build model catalog from static definitions + provider availability
++ user API key metadata + CloudCode account quotas;
+:Return text, vision and image models with provider,
+capabilities, availability and quota metadata;
+
+|#E3F2FD|AIConfig.tsx|
+:Render one configuration page with provider keys,
+CloudCode accounts and available model catalog;
+
+if (Manage API keys?) then (Save many)
+  :Enter one or multiple provider keys;
+  :POST /apikeys {provider, api_key};
+  |#FCE4EC|user_api_key_store.py|
+  :Normalize provider and split comma/newline keys;
+  :Merge new keys first and deduplicate;
+  :Encrypt with versioned CREDENTIAL_ENCRYPTION_KEY;
+  :Acquire interprocess store lock and atomically replace file;
+  :POST /apikeys/{provider}/test;
+  |#F3E5F5|Provider API|
+  :Run bounded provider-specific validation request;
+  |#FCE4EC|API key store|
+  :Persist validity metadata without exposing plaintext;
+  |#E3F2FD|AIConfig.tsx|
+  :Refresh key metadata and model availability;
+elseif (Test key)
+  :POST /apikeys/{provider}/test;
+  :Show valid/invalid result and refresh models;
+elseif (Delete key)
+  :Open destructive confirmation popover;
+  :DELETE /apikeys/{provider};
+  :Remove encrypted user credential under process lock;
+  :Invalidate model/key queries;
+endif
+
+if (Connect CloudCode account?) then (OAuth)
+  :POST /cloudcode/oauth/start;
+  |#E8F5E9|cloudcode.py|
+  :Create random session/state in Redis with TTL;
+  :Return Google authorization URL and session ID;
+  |#F3E5F5|Google OAuth / CloudCode|
+  :User authorizes; callback returns code + state;
+  |#E8F5E9|cloudcode.py|
+  :Atomically claim OAuth state once;
+  :Exchange code, fetch profile/project and initial quotas;
+  |#FFF3E0|CloudCodeProviderManager|
+  :Encrypt refresh token; merge duplicate identity/account;
+  :Acquire interprocess account-file lock;
+  :Write unique temp file then atomic replace;
+  :Mark default account when appropriate;
+  |#E3F2FD|AIConfig.tsx|
+  :Poll OAuth status until success/error/timeout;
+  :Reload accounts and model catalog;
+elseif (Account action)
+  :Refresh quota, set default, inspect details or delete account;
+  |#FFF3E0|CloudCodeProviderManager|
+  :Verify account belongs to current user scope;
+  :Refresh access token when near expiry;
+  :Fetch per-model quota and update usage atomically;
+  :Return account details without raw token;
+endif
+
+partition "Runtime model selection" #E0F2FE {
+  |#DDEBFF|Chat / Study / Agent / Image services|
+  :Request model=auto or an explicit model ID;
+  |#FFF3E0|AIProviderManager singleton|
+  :Resolve user-scoped credentials for this request;
+  if (Explicit model available?) then (yes)
+    :Route to matching provider/model;
+  else (Auto or unavailable)
+    :Order compatible providers/models from strongest to fallback;
+    :Exclude disabled, cooling-down, unhealthy or quota-empty accounts;
+  endif
+  :For CloudCode choose best account for requested model,
+  then best available account/model fallback;
+  :Apply max output tokens, temperature and vision/text capability;
+  :Call completion or streaming provider;
+  if (Success?) then (yes)
+    :Record latency, tokens, request counters and account quota;
+    :Clear transient health penalty;
+  else (quota/rate/provider error)
+    :Classify error and set account/provider cooldown;
+    if (Another compatible route remains?) then (yes)
+      :Rotate to next account/model/provider under same request budget;
+    else (no)
+      :Return sanitized terminal provider error;
+    endif
+  endif
+  :Reset request credential/account scope in finally;
+}
+
+partition "Operational refresh" #DCFCE7 {
+  :Periodic health checks update process-shared provider state;
+  :Refresh-all endpoint updates CloudCode quotas;
+  :GET /providers/stats and /cloudcode/statistics expose
+  aggregate health/usage without secrets;
+}
+
+stop
+
+legend right
+  |= Concern |= Current owner |
+  | Catalog | api/v1/models.py |
+  | User keys | api/v1/apikeys.py + user_api_key_store.py |
+  | Cloud accounts/OAuth | api/v1/cloudcode.py + cloudcode_provider_service.py |
+  | Auto routing/rotation | AIProviderManager + APIKeyManager |
+  | UI | routes/AIConfig.tsx |
+
+  Environment keys are bootstrap inputs only. User-managed keys
+  are encrypted at rest and never returned to the browser.
+endlegend
+
+@enduml

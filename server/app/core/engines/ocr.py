@@ -97,8 +97,6 @@ class DocumentEngine:
         settings_dict: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Process document with Docling or simulation"""
-        start_time = time.time()
-        
         try:
             # Update job status
             job_store.update_job(job_id, status=JobStatus.RUNNING, step=JobStep.PREPROCESS, 
@@ -197,7 +195,7 @@ class DocumentEngine:
                         # Add enhanced text to result
                         logger.info(f"Result structure: {result.keys()}")
                         if "result" in result:
-                            logger.info(f"Adding enhancedText to result...")
+                            logger.info("Adding enhancedText to result...")
                             result["result"]["enhancedText"] = enhancement_result.enhanced_text
                             result["result"]["aiMetadata"] = {
                                 "provider": enhancement_result.provider_used,
@@ -253,7 +251,7 @@ class DocumentEngine:
             lambda: self.converter.convert(str(file_path))
         )
         
-        logger.info(f"Docling conversion completed, extracting content...")
+        logger.info("Docling conversion completed, extracting content...")
         
         # Update progress
         job_store.update_job(job_id, step=JobStep.POSTPROCESS, percent=80, 
@@ -326,8 +324,6 @@ class DocumentEngine:
         # Build page text through the document exporter. In current Docling,
         # ``doc.pages`` is a dict; iterating it yields integer keys, not pages.
         pages = self._extract_pages_from_docling(doc, full_text)
-        page_count = len(pages)
-        
         logger.info(f"Extracted {len(pages)} pages")
         
         # Build structured data

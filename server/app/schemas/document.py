@@ -44,6 +44,19 @@ class PresignedUploadResponse(BaseModel):
     upload_url: str
 
 
+class IndexCapabilityResponse(BaseModel):
+    """Readiness of one independently degradable retrieval channel."""
+
+    capability: str
+    status: str
+    model_name: Optional[str] = None
+    item_count: int = 0
+    error_code: Optional[str] = None
+    details_json: dict = Field(default_factory=dict)
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class DocumentVersionResponse(BaseModel):
     """Document version response."""
     id: UUID
@@ -53,6 +66,7 @@ class DocumentVersionResponse(BaseModel):
     page_count: Optional[int]
     language_detected: Optional[str]
     created_at: datetime
+    index_capabilities: List[IndexCapabilityResponse] = Field(default_factory=list)
     
     model_config = ConfigDict(from_attributes=True)
 
@@ -99,6 +113,7 @@ class DocumentResponse(BaseModel):
     mime_type: Optional[str] = None
     chunk_count: int = 0
     version: int = 1
+    index_capabilities: dict[str, dict] = Field(default_factory=dict)
     
     model_config = ConfigDict(from_attributes=True)
 

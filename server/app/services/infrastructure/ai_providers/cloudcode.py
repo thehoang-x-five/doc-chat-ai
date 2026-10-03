@@ -10,8 +10,7 @@ from pathlib import Path
 from app.services.infrastructure.ai_providers.base_provider import (
     BaseAIProvider,
     ProviderException,
-    QuotaExceededException,
-    RateLimitException
+    QuotaExceededException
 )
 
 logger = logging.getLogger(__name__)

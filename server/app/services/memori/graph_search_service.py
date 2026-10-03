@@ -403,18 +403,15 @@ class GraphSearchService:
         Combined search using both vector and graph.
         Fuses results with score normalization.
         """
-        import asyncio
-        
-        # Run searches in parallel
-        vector_task = asyncio.create_task(
-            self._vector_search(query, entity_id, workspace_id, limit, memory_type)
+        # Both strategies use this service's AsyncSession. SQLAlchemy sessions
+        # are not safe for concurrent operations, so keep these reads ordered.
+        # ParallelMemoryExecutor already runs this whole graph branch alongside
+        # short-term and long-term recall on independent sessions.
+        vector_results = await self._vector_search(
+            query, entity_id, workspace_id, limit, memory_type
         )
-        triplet_task = asyncio.create_task(
-            self._triplet_search(query, entity_id, workspace_id, limit, memory_type)
-        )
-        
-        vector_results, triplet_results = await asyncio.gather(
-            vector_task, triplet_task
+        triplet_results = await self._triplet_search(
+            query, entity_id, workspace_id, limit, memory_type
         )
         
         # Merge and deduplicate

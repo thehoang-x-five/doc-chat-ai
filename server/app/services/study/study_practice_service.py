@@ -2,16 +2,28 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import logging
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from uuid import UUID, uuid4
 
-from sqlalchemy import desc, or_, select
+from sqlalchemy import desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import Chunk, Document, DocumentVersion, StudyArtifact, StudyFlashcardDeck, StudyQuizSet
+from app.db.models import (
+    Chunk,
+    Document,
+    DocumentVersion,
+    LearnerMastery,
+    LearningConcept,
+    LearningObservation,
+    StudyArtifact,
+    StudyFlashcardDeck,
+    StudyQuizSet,
+)
+from app.services.learner.profile_service import concept_key
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +84,110 @@ class StudyPracticeService:
 
     def __init__(self, db: AsyncSession):
         self.db = db
+
+    async def _record_learning_observation(
+        self,
+        *,
+        user_id: UUID,
+        workspace_id: UUID,
+        concept_title: str,
+        source_type: str,
+        source_id: UUID,
+        score: float,
+        metadata: dict[str, Any] | None = None,
+        idempotency_key: str | None = None,
+        next_review_at: datetime | None = None,
+    ) -> None:
+        """Append a scoped signal and update the deterministic mastery snapshot."""
+        key = concept_key(concept_title)
+        lock_material = f"{user_id}:{workspace_id}:{key}".encode("utf-8")
+        lock_key = int.from_bytes(
+            hashlib.sha256(lock_material).digest()[:8], "big"
+        ) & 0x7FFFFFFFFFFFFFFF
+        await self.db.scalar(select(func.pg_advisory_xact_lock(lock_key)))
+        if idempotency_key:
+            existing = await self.db.scalar(
+                select(LearningObservation.id).where(
+                    LearningObservation.idempotency_key == idempotency_key
+                )
+            )
+            if existing is not None:
+                return
+        concept = await self.db.scalar(
+            select(LearningConcept).where(
+                LearningConcept.workspace_id == workspace_id,
+                LearningConcept.concept_key == key,
+            )
+        )
+        if concept is None:
+            concept = LearningConcept(
+                workspace_id=workspace_id,
+                concept_key=key,
+                title=concept_title[:500],
+            )
+            self.db.add(concept)
+            await self.db.flush()
+
+        observed_at = datetime.now(timezone.utc)
+        bounded_score = max(0.0, min(1.0, score))
+        observation = LearningObservation(
+            user_id=user_id,
+            workspace_id=workspace_id,
+            concept_id=concept.id,
+            source_type=source_type,
+            source_id=source_id,
+            idempotency_key=idempotency_key,
+            score=bounded_score,
+            weight=1.0,
+            evidence_json={"source_id": str(source_id)},
+            metadata_json={"title": concept_title, **(metadata or {})},
+            observed_at=observed_at,
+        )
+        self.db.add(observation)
+
+        mastery = await self.db.scalar(
+            select(LearnerMastery).where(
+                LearnerMastery.user_id == user_id,
+                LearnerMastery.workspace_id == workspace_id,
+                LearnerMastery.concept_id == concept.id,
+            )
+        )
+        if mastery is None:
+            mastery = LearnerMastery(
+                user_id=user_id,
+                workspace_id=workspace_id,
+                concept_id=concept.id,
+                mastery=bounded_score,
+                confidence=0.2,
+                attempts_count=1,
+                correct_count=int(bounded_score >= 0.7),
+                last_observed_at=observed_at,
+                next_review_at=next_review_at,
+                algorithm_version="weighted-observation:v1",
+                source_summary_json={"source_types": [source_type]},
+            )
+            self.db.add(mastery)
+            await self.db.flush()
+            return
+
+        previous_attempts = max(0, mastery.attempts_count)
+        mastery.mastery = round(
+            ((mastery.mastery * previous_attempts) + bounded_score)
+            / (previous_attempts + 1),
+            4,
+        )
+        mastery.attempts_count = previous_attempts + 1
+        mastery.correct_count = max(0, mastery.correct_count) + int(bounded_score >= 0.7)
+        mastery.confidence = round(min(1.0, mastery.attempts_count / 5.0), 4)
+        mastery.last_observed_at = observed_at
+        if next_review_at is not None:
+            mastery.next_review_at = next_review_at
+        mastery.algorithm_version = "weighted-observation:v1"
+        summary = dict(mastery.source_summary_json or {})
+        summary["source_types"] = list(
+            dict.fromkeys([*(summary.get("source_types") or []), source_type])
+        )
+        mastery.source_summary_json = summary
 
     async def create_quiz(
         self,
@@ -304,8 +420,23 @@ class StudyPracticeService:
         quiz: StudyQuizSet,
         score: int,
         total: int,
+        idempotency_key: str,
         duration_seconds: Optional[int] = None,
     ) -> StudyQuizSet:
+        quiz = await self.db.scalar(
+            select(StudyQuizSet)
+            .where(StudyQuizSet.id == quiz.id, StudyQuizSet.created_by == quiz.created_by)
+            .with_for_update()
+        )
+        if quiz is None:
+            raise LookupError("Quiz no longer exists")
+        observation_key = f"quiz:{quiz.id}:{idempotency_key}"
+        if await self.db.scalar(
+            select(LearningObservation.id).where(
+                LearningObservation.idempotency_key == observation_key
+            )
+        ):
+            return quiz
         quiz.last_score = score
         quiz.last_total = total
         quiz.best_score = max(quiz.best_score or 0, score)
@@ -317,9 +448,21 @@ class StudyPracticeService:
             "percentage": round((score / max(1, total)) * 100, 1),
             "duration_seconds": duration_seconds,
             "completed_at": datetime.now(timezone.utc).isoformat(),
+            "idempotency_key": idempotency_key,
         })
         meta["attempts"] = attempts[-20:]
         quiz.meta_json = meta
+        if quiz.created_by:
+            await self._record_learning_observation(
+                user_id=quiz.created_by,
+                workspace_id=quiz.workspace_id,
+                concept_title=quiz.title,
+                source_type="quiz",
+                source_id=quiz.id,
+                score=max(0, min(total, score)) / max(1, total),
+                metadata={"score": score, "total": total},
+                idempotency_key=observation_key,
+            )
         await self.db.commit()
         await self.db.refresh(quiz)
         return quiz
@@ -329,11 +472,28 @@ class StudyPracticeService:
         deck: StudyFlashcardDeck,
         card_id: str,
         status: Optional[str],
+        idempotency_key: str,
     ) -> StudyFlashcardDeck:
+        deck = await self.db.scalar(
+            select(StudyFlashcardDeck)
+            .where(StudyFlashcardDeck.id == deck.id, StudyFlashcardDeck.created_by == deck.created_by)
+            .with_for_update()
+        )
+        if deck is None:
+            raise LookupError("Flashcard deck no longer exists")
+        observation_key = f"flashcard:{deck.id}:{card_id}:{idempotency_key}"
+        if await self.db.scalar(
+            select(LearningObservation.id).where(
+                LearningObservation.idempotency_key == observation_key
+            )
+        ):
+            return deck
         cards = [dict(card) for card in (deck.cards_json or [])]
         now = datetime.now(timezone.utc)
+        card_found = False
         for card in cards:
             if str(card.get("id")) == str(card_id):
+                card_found = True
                 if status:
                     card["status"] = status
                     review_count = int(card.get("review_count") or 0) + 1
@@ -346,24 +506,76 @@ class StudyPracticeService:
                     card["review_count"] = review_count
                     card["interval_days"] = interval_days
                     card["last_reviewed_at"] = now.isoformat()
-                    card["next_review_at"] = (now + timedelta(days=interval_days)).isoformat()
+                    next_review_at = now + timedelta(days=interval_days)
+                    card["next_review_at"] = next_review_at.isoformat()
+                    if deck.created_by:
+                        concept_title = str(
+                            card.get("front") or card.get("question") or deck.title
+                        )
+                        await self._record_learning_observation(
+                            user_id=deck.created_by,
+                            workspace_id=deck.workspace_id,
+                            concept_title=concept_title,
+                            source_type="flashcard",
+                            source_id=deck.id,
+                            score=1.0 if status == "known" else 0.25,
+                            metadata={"deck_title": deck.title, "card_id": str(card_id)},
+                            idempotency_key=observation_key,
+                            next_review_at=next_review_at,
+                        )
                 else:
                     card.pop("status", None)
                 break
+        if not card_found:
+            raise LookupError(f"Flashcard {card_id} does not exist in deck {deck.id}")
         deck.cards_json = cards
         await self.db.commit()
         await self.db.refresh(deck)
         return deck
 
     async def reset_flashcards(self, deck: StudyFlashcardDeck) -> StudyFlashcardDeck:
+        deck = await self.db.scalar(
+            select(StudyFlashcardDeck)
+            .where(
+                StudyFlashcardDeck.id == deck.id,
+                StudyFlashcardDeck.created_by == deck.created_by,
+            )
+            .with_for_update()
+        )
+        if deck is None:
+            raise LookupError("Flashcard deck no longer exists")
         cards = [dict(card) for card in (deck.cards_json or [])]
+        concept_keys: set[str] = set()
         for card in cards:
+            title = str(card.get("front") or card.get("question") or deck.title)
+            concept_keys.add(concept_key(title))
             card.pop("status", None)
             card["review_count"] = 0
             card["interval_days"] = 0
             card["last_reviewed_at"] = None
             card["next_review_at"] = None
         deck.cards_json = cards
+        if deck.created_by and concept_keys:
+            concept_ids = list(
+                (
+                    await self.db.execute(
+                        select(LearningConcept.id).where(
+                            LearningConcept.workspace_id == deck.workspace_id,
+                            LearningConcept.concept_key.in_(concept_keys),
+                        )
+                    )
+                ).scalars().all()
+            )
+            if concept_ids:
+                await self.db.execute(
+                    update(LearnerMastery)
+                    .where(
+                        LearnerMastery.user_id == deck.created_by,
+                        LearnerMastery.workspace_id == deck.workspace_id,
+                        LearnerMastery.concept_id.in_(concept_ids),
+                    )
+                    .values(next_review_at=None)
+                )
         await self.db.commit()
         await self.db.refresh(deck)
         return deck

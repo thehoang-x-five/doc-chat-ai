@@ -15,7 +15,6 @@ from datetime import datetime, timedelta
 from app.utils.time import utc_now
 from typing import List, Optional, Dict, Any, Tuple
 from enum import Enum
-import random
 import uuid
 
 logger = logging.getLogger(__name__)

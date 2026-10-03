@@ -8,11 +8,10 @@ Enhanced with Graph Search for richer knowledge retrieval.
 """
 
 import asyncio
-import hashlib
 import importlib
 import logging
 import time
-from typing import Optional, Tuple
+from typing import Tuple
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -10,6 +10,8 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, Field, model_validator
 
 
+P0_P1_WORKFLOW_VERSION = "evidence-critic-p1:v2"
+P3_WORKFLOW_VERSION = "supervisor-dag-p3:v9"
 WORKFLOW_VERSION = "autonomous-learning-p2:v1"
 EVENT_SCHEMA_VERSION = "agent-event:v1"
 
@@ -25,6 +27,7 @@ class WorkflowVariant(str, Enum):
     P0 = "p0"
     P1 = "p1"
     P2 = "p2"
+    P3 = "p3"
 
 
 class VerificationStatus(str, Enum):
@@ -39,6 +42,13 @@ class VerificationAction(str, Enum):
     RETRIEVE_MORE = "retrieve_more"
     REVISE = "revise"
     REFUSE = "refuse"
+
+
+class ClaimKind(str, Enum):
+    FACTUAL = "factual"
+    RECOMMENDATION = "recommendation"
+    LIMITATION = "limitation"
+    PROCEDURAL = "procedural"
 
 
 class LearningActionType(str, Enum):
@@ -163,12 +173,14 @@ class LearningDecision(BaseModel):
 class Claim(BaseModel):
     id: str
     text: str
+    claim_type: ClaimKind = ClaimKind.FACTUAL
     evidence_ids: list[UUID] = Field(default_factory=list)
 
 
 class ClaimVerification(BaseModel):
     claim_id: str
     claim_text: str = ""
+    claim_type: ClaimKind = ClaimKind.FACTUAL
     status: VerificationStatus
     confidence: float = Field(ge=0.0, le=1.0)
     evidence_ids: list[UUID] = Field(default_factory=list)
@@ -219,6 +231,18 @@ class AgentStepPlan(BaseModel):
     agent: str
     objective: str
     depends_on: list[str] = Field(default_factory=list)
+    task_type: str = "generic"
+    requested_tools: list[str] = Field(default_factory=list)
+    risk: Literal["read_only", "write", "destructive", "expensive", "external"] = "read_only"
+    parallel_group: str | None = None
+    timeout_seconds: float | None = Field(default=None, gt=0.0, le=600.0)
+
+
+class TypedExecutionPlan(BaseModel):
+    goal: str
+    workflow_version: str
+    tasks: list[AgentStepPlan]
+    max_parallel_tasks: int = Field(default=1, ge=1, le=8)
 
 
 class RunBudget(BaseModel):
@@ -227,7 +251,7 @@ class RunBudget(BaseModel):
     max_tool_calls: int = Field(default=4, ge=1, le=12)
     timeout_seconds: float = Field(default=180.0, ge=15.0, le=600.0)
     max_input_tokens: int = Field(default=16000, ge=1000, le=200000)
-    max_output_tokens: int = Field(default=2400, ge=128, le=16000)
+    max_output_tokens: int = Field(default=5000, ge=128, le=16000)
     max_cost_usd: float = Field(default=1.0, ge=0.0, le=100.0)
 
 
@@ -239,10 +263,18 @@ class ExecutionContext(BaseModel):
     request_message_id: UUID | None = None
     chat_mode: Literal["rag_only", "hybrid", "llm_only"]
     model_requested: str | None = None
-    document_ids: list[UUID] = Field(default_factory=list)
+    # None means every accessible workspace document; an empty list is reserved
+    # for an explicit learner-only run. Do not collapse these states.
+    document_ids: list[UUID] | None = None
+    evidence_scope: Literal[
+        "auto", "all_documents", "selected_documents", "learner_only"
+    ] = "auto"
     policy_version: str = "agentic-policy:v1"
     workflow_variant: WorkflowVariant = WorkflowVariant.P1
     approval_mode: Literal["auto", "manual"] = "manual"
+    has_image: bool = False
+    request_source: Literal["new_message", "edit_reprocess", "recovery"] = "new_message"
+    edit_target_message_id: UUID | None = None
 
 
 class RunProvenance(BaseModel):
@@ -269,10 +301,13 @@ class AgentEventEnvelope(BaseModel):
     sequence: int = Field(ge=1)
     event_type: Literal[
         "run_started",
+        "resume_queued",
+        "run_resumed",
         "step_started",
         "evidence_found",
         "learning_decision",
         "approval_required",
+        "approval_resolved",
         "verification",
         "replanned",
         "completed",
@@ -296,4 +331,8 @@ class WorkflowResult(BaseModel):
     model: str | None = None
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    usage: dict[str, int | float] = Field(default_factory=dict)
+    models_used: dict[str, str] = Field(default_factory=dict)
+    deferred_events: list[AgentEventEnvelope] = Field(default_factory=list)
+    error_code: str | None = None
     latency_ms: int = 0

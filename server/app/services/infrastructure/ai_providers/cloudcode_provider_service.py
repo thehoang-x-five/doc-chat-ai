@@ -19,6 +19,7 @@ import hashlib
 import json
 import os
 import logging
+import re
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -32,10 +33,32 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
-from app.core.config import settings
+from app.services.infrastructure.ai_providers.base_provider import ProviderException
 from app.services.auth.credential_crypto import decrypt_secret, encrypt_secret, needs_rotation
 
 logger = logging.getLogger(__name__)
+
+
+def _is_auto_model(model: Optional[str]) -> bool:
+    """Treat the public Auto sentinel like an omitted model selection."""
+    return not model or model.strip().lower() == "auto"
+
+
+def _prefer_cloudcode_error(current: Optional[str], candidate: Optional[str]) -> Optional[str]:
+    """Keep reset/account quota details when endpoint fallbacks return vaguer errors."""
+    def score(value: Optional[str]) -> int:
+        normalized = (value or "").lower()
+        if "individual quota reached" in normalized:
+            return 5
+        if "resets in" in normalized:
+            return 4
+        if "resource_exhausted" in normalized or "quota" in normalized:
+            return 3
+        if "429" in normalized or "rate limit" in normalized:
+            return 2
+        return 1 if normalized else 0
+
+    return candidate if score(candidate) > score(current) else current
 
 
 @contextmanager
@@ -211,6 +234,7 @@ MODEL_RUNTIME_SPECS: Dict[str, Dict[str, int | bool]] = {
 }
 
 MIN_QUOTA_THRESHOLD = 10.0
+MAX_AUTO_ACCOUNT_ATTEMPTS = 12
 
 
 # =============================================================================
@@ -347,7 +371,17 @@ class ModelQuota:
     @property
     def is_available(self) -> bool:
         """Kiểm tra xem model còn đủ quota không."""
-        return self.percentage >= MIN_QUOTA_THRESHOLD
+        return self.effective_percentage >= MIN_QUOTA_THRESHOLD
+
+    @property
+    def effective_percentage(self) -> float:
+        """Treat an observed quota cooldown as expired after its reset time."""
+        if self.percentage >= MIN_QUOTA_THRESHOLD or self.reset_time is None:
+            return self.percentage
+        reset_time = self.reset_time
+        if reset_time.tzinfo is not None:
+            reset_time = reset_time.replace(tzinfo=None)
+        return 100.0 if utc_now() >= reset_time else self.percentage
     
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ModelQuota":
@@ -444,12 +478,12 @@ class CloudCodeAccount:
     def get_model_quota(self, model: str) -> float:
         """Lấy % quota còn lại cho model."""
         if model in self.quotas:
-            return self.quotas[model].percentage
+            return self.quotas[model].effective_percentage
         return 100.0  # Giả sử full quota nếu chưa track
     
     def has_quota_for_model(self, model: str) -> bool:
         """Check xem account còn đủ quota cho model không."""
-        return model in self.quotas and self.get_model_quota(model) >= MIN_QUOTA_THRESHOLD
+        return model in self.quotas and self.quotas[model].is_available
     
     def get_best_available_model(self) -> Optional[str]:
         """Lấy model tốt nhất còn quota."""
@@ -658,22 +692,39 @@ def _build_generation_config(model: str, max_tokens: int, temperature: float) ->
 
     budget = int(spec["thinking_budget"])
     output_limit = int(spec["max_output_tokens"])
-    output_tokens = min(max_tokens, output_limit)
-    if model == "claude-opus-4-6-thinking":
-        output_tokens = output_limit
-    elif budget > 0 and output_tokens <= budget:
-        output_tokens = min(output_limit, budget + 8192)
+    # ``max_tokens`` is a caller-owned product budget.  Expanding a small
+    # request to the model's full output window makes bounded workflows
+    # ineffective (and previously let the Critic emit tens of thousands of
+    # tokens).  Keep the upstream hard limit within the requested allowance.
+    output_tokens = max(1, min(max_tokens, output_limit))
 
     config: Dict[str, Any] = {
         "temperature": temperature,
         "maxOutputTokens": output_tokens,
     }
-    if budget > 0:
+    # Never shrink a model's calibrated thinking budget: Claude rejects values
+    # below its minimum and a large thought budget can starve structured JSON.
+    # If the caller cannot fit the configured budget plus a useful answer,
+    # disable thinking for this bounded request.
+    answer_reserve = 1024
+    if budget > 0 and output_tokens >= budget + answer_reserve:
         config["thinkingConfig"] = {
             "includeThoughts": bool(spec["include_thoughts"]),
             "thinkingBudget": budget,
         }
-    else:
+    elif model.startswith("gemini-") and budget > 0:
+        # Gemini agent models require thinking, while omitting this field can
+        # activate a large dynamic budget. Keep a small valid budget so most
+        # of the caller-owned allowance remains available for the final text.
+        bounded_thinking_budget = min(
+            budget,
+            max(1, min(1024, output_tokens // 3)),
+        )
+        config["thinkingConfig"] = {
+            "includeThoughts": False,
+            "thinkingBudget": bounded_thinking_budget,
+        }
+    if budget <= 0 or output_tokens < budget + answer_reserve:
         config["stopSequences"] = [
             "<|user|>", "<|endoftext|>", "<|end_of_turn|>",
             "[DONE]", "\n\nHuman:",
@@ -931,7 +982,10 @@ class CloudCodeClient:
                         f"Endpoint {base_url} trả {status_code}, chuyển sang endpoint kế tiếp. "
                         f"Error: {error_text[:200]}"
                     )
-                    last_error_text = f"HTTP {status_code}: {error_text}"
+                    last_error_text = _prefer_cloudcode_error(
+                        last_error_text,
+                        f"HTTP {status_code}: {error_text}",
+                    )
                     continue
                 
                 response.raise_for_status()
@@ -956,7 +1010,10 @@ class CloudCodeClient:
                 
             except httpx.HTTPStatusError as e:
                 error_text = e.response.text if e.response else str(e)
-                last_error_text = f"HTTP {e.response.status_code}: {error_text}"
+                last_error_text = _prefer_cloudcode_error(
+                    last_error_text,
+                    f"HTTP {e.response.status_code}: {error_text}",
+                )
                 
                 # Nếu là 400 (bad request) → không retry endpoint khác, lỗi tham số
                 if e.response.status_code == 400:
@@ -1142,6 +1199,7 @@ class CloudCodeProviderManager:
         self._lock = asyncio.Lock()
         self._account_save_locks: Dict[str, asyncio.Lock] = {}
         self._local_account_ids: set[str] = set()
+        self._retired_models: set[str] = set()
         self._client = CloudCodeClient()
         self._model_mapping = MODEL_ROUTES.copy()
     
@@ -1921,6 +1979,123 @@ class CloudCodeProviderManager:
             account,
             update_fields={"is_disabled", "disabled_until", "is_forbidden"},
         )
+
+    @staticmethod
+    def _quota_reset_from_error(error: Optional[str]) -> Optional[datetime]:
+        """Parse upstream messages such as ``Resets in 80h11m52s``."""
+        match = re.search(
+            r"resets?\s+in\s+(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?",
+            error or "",
+            flags=re.IGNORECASE,
+        )
+        if not match or not any(match.groups()):
+            return None
+        days, hours, minutes, seconds = (int(value or 0) for value in match.groups())
+        return utc_now() + timedelta(
+            days=days,
+            hours=hours,
+            minutes=minutes,
+            seconds=seconds,
+        )
+
+    @staticmethod
+    def _is_account_quota_error(error: Optional[str]) -> bool:
+        normalized = (error or "").lower()
+        return "individual quota reached" in normalized
+
+    @staticmethod
+    def _is_quota_or_route_error(error: Optional[str]) -> bool:
+        normalized = (error or "").lower()
+        return any(
+            marker in normalized
+            for marker in ("429", "quota", "rate limit", "resource_exhausted", "http 404")
+        )
+
+    @staticmethod
+    def _model_unavailable_response(content: Optional[str]) -> Optional[str]:
+        """Recognize short upstream notices returned with an HTTP-success envelope."""
+        value = (content or "").strip()
+        if not value or len(value) > 500:
+            return None
+        normalized = value.casefold()
+        unavailable = any(
+            marker in normalized
+            for marker in (
+                "is no longer available",
+                "model is no longer available",
+                "model has been retired",
+                "model is deprecated",
+            )
+        )
+        if unavailable and ("switch to" in normalized or "model" in normalized):
+            return "MODEL_UNAVAILABLE: upstream retired the selected model"
+        return None
+
+    @classmethod
+    def _inspect_stream_prefix(cls, content: str) -> tuple[Optional[str], bool]:
+        """Return a soft error and whether a short provider-looking prefix must wait."""
+        soft_error = cls._model_unavailable_response(content)
+        normalized = (content or "").casefold().lstrip()
+        may_be_model_notice = normalized.startswith(
+            ("claude", "gemini", "gpt", "this model", "model ")
+        )
+        return soft_error, bool(
+            not soft_error and may_be_model_notice and len(content) < 120
+        )
+
+    async def _mark_generation_failure(
+        self,
+        account: CloudCodeAccount,
+        model: str,
+        error: Optional[str],
+    ) -> bool:
+        """Persist quota/route cooldowns and return whether rotation is useful."""
+        normalized = (error or "").lower()
+        if "model_unavailable" in normalized:
+            self._retired_models.add(model)
+            reset_time = utc_now() + timedelta(days=30)
+            for candidate in self._accounts_for_request():
+                quota = ModelQuota(name=model, percentage=0, reset_time=reset_time)
+                candidate.quotas[model] = quota
+                await self._save_account(candidate, quota_updates={model: quota})
+            return True
+        if not self._is_quota_or_route_error(error) and not any(
+            marker in normalized for marker in ("http 500", "http 503", "http 529")
+        ):
+            return False
+
+        reset_time = self._quota_reset_from_error(error)
+        if reset_time is None:
+            if "quota" in normalized or "resource_exhausted" in normalized:
+                reset_time = utc_now() + timedelta(hours=24)
+            elif "429" in normalized or "rate limit" in normalized:
+                reset_time = utc_now() + timedelta(minutes=2)
+            else:
+                reset_time = utc_now() + timedelta(minutes=5)
+
+        quota = ModelQuota(name=model, percentage=0, reset_time=reset_time)
+        account.quotas[model] = quota
+        update_fields: set[str] = set()
+        if self._is_account_quota_error(error):
+            account.disabled_until = reset_time
+            update_fields.add("disabled_until")
+
+        await self._save_account(
+            account,
+            update_fields=update_fields,
+            quota_updates={model: quota},
+        )
+        return True
+
+    def _generation_attempt_limit(self, max_retries: int, auto_fallback: bool) -> int:
+        """Allow Auto to rotate through every currently authorized account once."""
+        requested = max(1, int(max_retries))
+        if not auto_fallback:
+            return requested
+        available_accounts = sum(
+            1 for account in self._accounts_for_request() if account.is_available
+        )
+        return max(requested, min(available_accounts, MAX_AUTO_ACCOUNT_ATTEMPTS))
     
     # =========================================================================
     # QUẢN LÝ TOKEN
@@ -1967,6 +2142,8 @@ class CloudCodeProviderManager:
 
     def _get_best_account_for_model(self, model: str) -> Optional[CloudCodeAccount]:
         """Lấy account tốt nhất còn quota cho model chỉ định."""
+        if model in self._retired_models:
+            return None
         available = [
             a for a in self._accounts_for_request()
             if a.is_available and a.has_quota_for_model(model)
@@ -1978,6 +2155,20 @@ class CloudCodeProviderManager:
         # Sort theo quota cho model này (giảm dần), rồi theo total requests (tăng dần)
         available.sort(key=lambda a: (a.get_model_quota(model), -a.total_requests), reverse=True)
         return available[0]
+
+    def _best_available_model_for_account(
+        self, account: CloudCodeAccount
+    ) -> Optional[str]:
+        available = [
+            (model_name, priority, account.get_model_quota(model_name))
+            for model_name, priority in MODEL_PRIORITY.items()
+            if model_name not in self._retired_models
+            and account.has_quota_for_model(model_name)
+        ]
+        if not available:
+            return None
+        available.sort(key=lambda item: (item[1], item[2]), reverse=True)
+        return available[0][0]
     
     def _get_best_account_any_model(self) -> Optional[Tuple[CloudCodeAccount, str]]:
         """Lấy account tốt nhất với bất kỳ model nào còn quota."""
@@ -1990,7 +2181,7 @@ class CloudCodeProviderManager:
             if not account.is_available:
                 continue
             
-            model = account.get_best_available_model()
+            model = self._best_available_model_for_account(account)
             if model:
                 priority = MODEL_PRIORITY.get(model, 0)
                 quota = account.get_model_quota(model)
@@ -2050,7 +2241,9 @@ class CloudCodeProviderManager:
                         request_account_ids = {item.id for item in self._accounts_for_request()}
                         if account_id in request_account_ids and self._accounts[account_id].is_available:
                             locked_account = self._accounts[account_id]
-                            locked_model = locked_account.get_best_available_model()
+                            locked_model = self._best_available_model_for_account(
+                                locked_account
+                            )
                             if locked_model:
                                 return (locked_account, locked_model)
                 
@@ -2203,7 +2396,7 @@ class CloudCodeProviderManager:
         # Resolve model với context của request type
         # Auto text/code uses MODEL_PRIORITY across every visible account. Vision
         # keeps its dedicated model route because it requires multimodal support.
-        use_priority_auto = not model and request_type in {"text", "code"}
+        use_priority_auto = _is_auto_model(model) and request_type in {"text", "code"}
         cc_model = None if use_priority_auto else self.resolve_model(model, request_type)
         logger.info(f"Model đã resolve: {cc_model} (yêu cầu: {model})")
         
@@ -2215,7 +2408,8 @@ class CloudCodeProviderManager:
         from app.services.infrastructure.retry_handler import RetryHandler
         retry_handler = RetryHandler(max_retries=max_retries, base_delay=1.0)
         
-        for attempt in range(max_retries):
+        attempt_limit = self._generation_attempt_limit(max_retries, auto_fallback)
+        for attempt in range(attempt_limit):
             account: Optional[CloudCodeAccount] = None
             request_started_at: Optional[float] = None
             request_recorded = False
@@ -2254,6 +2448,12 @@ class CloudCodeProviderManager:
                     project_id=project_id,
                 )
 
+                soft_error = self._model_unavailable_response(response.content)
+                if response.success and soft_error:
+                    response.success = False
+                    response.error = soft_error
+                    response.content = None
+
                 if response.success:
                     account.update_quota_after_use(actual_model, decrease=2.0)
 
@@ -2273,21 +2473,13 @@ class CloudCodeProviderManager:
                 # Xử lý lỗi
                 last_error = response.error
                 
-                # Check xem hết quota chưa (bao gồm 429, 404 project_id lỗi, 500)
-                if response.error and ("429" in response.error or "quota" in response.error.lower() or "rate" in response.error.lower() or "404" in response.error or "50" in response.error):
+                if await self._mark_generation_failure(
+                    account,
+                    actual_model,
+                    response.error,
+                ):
                     logger.warning(f"Lỗi {response.error} trên {account.email} cho {actual_model}, tự động xoay vòng sang tài khoản khác...")
-                    
-                    # Đánh dấu model hết quota cho account này
-                    if actual_model in account.quotas:
-                        account.quotas[actual_model].percentage = 0
-                    else:
-                        account.quotas[actual_model] = ModelQuota(name=actual_model, percentage=0)
-                    await self._save_account(
-                        account,
-                        update_fields=set(),
-                        quota_updates={actual_model: account.quotas[actual_model]},
-                    )
-                    
+
                     if auto_fallback:
                         async with self._lock:
                             self._last_used_account = None  # Xóa lock để ép lấy tài khoản khác
@@ -2352,7 +2544,7 @@ class CloudCodeProviderManager:
         
         # Resolve model
         # Keep streaming Auto consistent with regular generation.
-        use_priority_auto = not model and request_type in {"text", "code"}
+        use_priority_auto = _is_auto_model(model) and request_type in {"text", "code"}
         cc_model = None if use_priority_auto else self.resolve_model(model, request_type)
         
         # Use exponential backoff
@@ -2361,7 +2553,8 @@ class CloudCodeProviderManager:
         
         tried_accounts = set()
         
-        for attempt in range(max_retries):
+        attempt_limit = self._generation_attempt_limit(max_retries, auto_fallback)
+        for attempt in range(attempt_limit):
             account: Optional[CloudCodeAccount] = None
             request_started_at: Optional[float] = None
             request_recorded = False
@@ -2444,6 +2637,7 @@ class CloudCodeProviderManager:
                 }
                 
                 stream_success = False
+                best_endpoint_error: Optional[str] = None
                 request_started_at = time.perf_counter()
                 for ep_idx, base_url in enumerate(CLOUDCODE_FALLBACK_URLS):
                     url = f"{base_url}:streamGenerateContent?alt=sse"
@@ -2460,6 +2654,10 @@ class CloudCodeProviderManager:
                             if response.status_code != 200:
                                 error_text = await response.aread()
                                 error_str = error_text.decode('utf-8')
+                                best_endpoint_error = _prefer_cloudcode_error(
+                                    best_endpoint_error,
+                                    f"HTTP {response.status_code}: {error_str}",
+                                )
                                 
                                 # Nếu lỗi có thể retry và còn endpoint khác → thử tiếp
                                 if has_next_ep and response.status_code in (429, 404, 500, 503, 529):
@@ -2470,7 +2668,7 @@ class CloudCodeProviderManager:
                                     continue
                                 
                                 raise httpx.HTTPStatusError(
-                                    f"HTTP {response.status_code}: {error_str}", 
+                                    best_endpoint_error or f"HTTP {response.status_code}: {error_str}",
                                     request=response.request, 
                                     response=response
                                 )
@@ -2478,7 +2676,9 @@ class CloudCodeProviderManager:
                             if ep_idx > 0:
                                 logger.info(f"✓ Stream fallback endpoint thành công: {base_url}")
                             
-                            # Stream processing
+                            # Hold only a short provider/model-looking prefix so
+                            # HTTP-success retirement notices never reach users.
+                            pending_prefix = ""
                             async for line in response.aiter_lines():
                                 if line.startswith("data: "):
                                     data_str = line[6:]
@@ -2488,10 +2688,31 @@ class CloudCodeProviderManager:
                                         data = json.loads(data_str)
                                         text = self._client._extract_content(data)
                                         if text:
-                                            emitted_output = True
-                                            yield text
+                                            if not emitted_output:
+                                                pending_prefix += text
+                                                soft_error, should_hold = self._inspect_stream_prefix(
+                                                    pending_prefix
+                                                )
+                                                if soft_error:
+                                                    raise ProviderException(soft_error)
+                                                if should_hold:
+                                                    continue
+                                                emitted_output = True
+                                                yield pending_prefix
+                                                pending_prefix = ""
+                                            else:
+                                                yield text
                                     except json.JSONDecodeError:
                                         continue
+
+                            if pending_prefix:
+                                soft_error = self._model_unavailable_response(
+                                    pending_prefix
+                                )
+                                if soft_error:
+                                    raise ProviderException(soft_error)
+                                emitted_output = True
+                                yield pending_prefix
                         
                         stream_success = True
                         break  # Stream completed successfully
@@ -2500,7 +2721,11 @@ class CloudCodeProviderManager:
                             continue
                         raise
                     except Exception as ep_err:
-                        if has_next_ep and not emitted_output:
+                        if (
+                            has_next_ep
+                            and not emitted_output
+                            and "MODEL_UNAVAILABLE" not in str(ep_err)
+                        ):
                             logger.warning(f"Stream endpoint {base_url} lỗi mạng: {ep_err}, thử tiếp...")
                             continue
                         raise
@@ -2532,31 +2757,45 @@ class CloudCodeProviderManager:
                 
                 # Handle quota/auth errors similar to generate
                 if isinstance(e, httpx.HTTPStatusError):
-                     if "429" in str(e) or "404" in str(e) or "50" in str(e):
+                     error_detail = str(e)
+                     try:
+                         if e.response.text:
+                             error_detail = f"{error_detail}\n{e.response.text}"
+                     except Exception:
+                         pass
+                     if await self._mark_generation_failure(
+                         account,
+                         actual_model,
+                         error_detail,
+                     ):
                          logger.warning(f"Lỗi {e.response.status_code} trên tài khoản {account.email}, tự xoay vòng...")
-                         if actual_model in account.quotas:
-                             account.quotas[actual_model].percentage = 0
-                         else:
-                             account.quotas[actual_model] = ModelQuota(name=actual_model, percentage=0)
-                         await self._save_account(
-                             account,
-                             update_fields=set(),
-                             quota_updates={actual_model: account.quotas[actual_model]},
-                         )
                          async with self._lock:
                              self._last_used_account = None
-                         await asyncio.sleep(0.3)
-                         continue
+                         if auto_fallback:
+                             await asyncio.sleep(0.3)
+                             continue
+                         raise
                      elif "401" in str(e) or "403" in str(e):
-                         error_detail = str(e)
-                         try:
-                             error_detail = e.response.text or error_detail
-                         except Exception:
-                             pass
                          await self._mark_account_unavailable(account, error_detail)
                          async with self._lock:
                              self._last_used_account = None
                          continue
+                elif account and await self._mark_generation_failure(
+                    account,
+                    actual_model,
+                    str(e),
+                ):
+                    logger.warning(
+                        "Stream model %s failed on %s; rotating before any output",
+                        actual_model,
+                        account.email,
+                    )
+                    async with self._lock:
+                        self._last_used_account = None
+                    if auto_fallback:
+                        await asyncio.sleep(0.3)
+                        continue
+                    raise
                 
                 delay = retry_handler.get_delay(attempt)
                 await asyncio.sleep(delay)

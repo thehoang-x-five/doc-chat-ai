@@ -84,6 +84,7 @@ class ConversationService:
             workspace_id=workspace_id,
             created_by=user_id,
             title=title or "Cuộc hội thoại mới",
+            updated_at=utc_now(),
         )
         self.session.add(conversation)
         await self.session.commit()
@@ -122,7 +123,15 @@ class ConversationService:
             
         query = query.where(Conversation.is_archived == include_archived)
         
-        query = query.order_by(desc(Conversation.is_pinned), desc(Conversation.updated_at)).offset(offset).limit(limit)
+        # Historical rows may have updated_at=NULL. A nullable, non-unique sort
+        # made offset pages overlap and caused active conversations to vanish
+        # from the frontend cache after a refetch.
+        activity_at = func.coalesce(Conversation.updated_at, Conversation.created_at)
+        query = query.order_by(
+            desc(Conversation.is_pinned),
+            desc(activity_at),
+            desc(Conversation.id),
+        ).offset(offset).limit(limit)
         
         result = await self.session.execute(query)
         return list(result.scalars().all())

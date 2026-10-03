@@ -133,6 +133,9 @@ async def test_document_tools_group_current_ready_states(
     )
 
     marker = f"tool-status-{uuid4()}"
+    service = ToolsServiceV2(db_session, workspace_id)
+    active_before = await service.count_documents(CountDocumentsInput())
+    ready_before = await service.count_documents(CountDocumentsInput(status="READY"))
     statuses = ["READY", "READY_BASIC", "READY_ENRICHED", "ARCHIVED", "DELETED"]
     for status in statuses:
         db_session.add(Document(
@@ -145,15 +148,18 @@ async def test_document_tools_group_current_ready_states(
         ))
     await db_session.flush()
 
-    service = ToolsServiceV2(db_session, workspace_id)
     active_count = await service.count_documents(CountDocumentsInput())
     ready_count = await service.count_documents(CountDocumentsInput(status="READY"))
     active_list = await service.list_documents(ListDocumentsInput())
 
-    assert active_count.total == 3
+    assert active_count.total == active_before.total + 3
     assert active_count.status_filter == "ACTIVE"
-    assert ready_count.total == 3
-    assert {document.status for document in active_list.documents} == {
+    assert ready_count.total == ready_before.total + 3
+    inserted_documents = [
+        document for document in active_list.documents
+        if document.title.startswith(marker)
+    ]
+    assert {document.status for document in inserted_documents} == {
         "READY",
         "READY_BASIC",
         "READY_ENRICHED",
@@ -161,7 +167,7 @@ async def test_document_tools_group_current_ready_states(
 
 
 def test_document_count_answer_hides_internal_workspace_id():
-    from app.services.tools.tools_service_v2 import format_tool_answer
+    from app.services.tools.tool_presentation import format_tool_answer
 
     workspace_id = str(uuid4())
     answer = format_tool_answer("count_documents", {
@@ -223,7 +229,7 @@ async def test_study_tool_inherits_chat_sources_model_and_trace():
 
 
 def test_study_tool_answer_is_natural_and_links_to_shared_viewer():
-    from app.services.tools.tools_service_v2 import format_tool_answer
+    from app.services.tools.tool_presentation import format_tool_answer
 
     answer = format_tool_answer(
         "create_study_artifact",

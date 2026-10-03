@@ -7,7 +7,7 @@ import time
 from contextvars import ContextVar
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Dict, List, Optional, Any, AsyncGenerator
+from typing import Dict, List, Optional, AsyncGenerator
 from app.services.infrastructure.ai_providers.base_provider import (
     BaseAIProvider,
     ProviderException,
@@ -42,6 +42,14 @@ USER_PROVIDER_PRIORITY = (
     ProviderName.GROQ,
     ProviderName.DEEPSEEK,
 )
+
+
+def normalize_requested_model(model: Optional[str]) -> Optional[str]:
+    """Treat the public Auto sentinel as provider rotation, not a model ID."""
+    if model is None:
+        return None
+    normalized = model.strip()
+    return None if normalized.casefold() == "auto" else normalized or None
 
 
 class AIProviderManager:
@@ -494,6 +502,7 @@ class AIProviderManager:
         Returns:
             Tuple of (generated_text, provider_name, model_name)
         """
+        model = normalize_requested_model(model)
         # Check provider health periodically
         await self._periodic_health_check()
         
@@ -541,7 +550,11 @@ class AIProviderManager:
                 )
                 
                 logger.debug(f"Attempting completion with {provider_name} (model: {target_model})")
-                
+
+                # Providers such as CloudCode choose the concrete model inside
+                # the request. Clear any model left by an earlier call so their
+                # reported runtime selection can be captured without staleness.
+                current_model_used.set(None)
                 response = await provider.chat_completion(messages, model=target_model, **kwargs)
                 
                 if not response:
@@ -551,9 +564,15 @@ class AIProviderManager:
                 if not strict_mode:
                     self.cached_provider = provider_name
                 current_provider_used.set(str(provider_name))
-                current_model_used.set(target_model or getattr(provider, "model", None) or "auto")
+                resolved_model = (
+                    current_model_used.get()
+                    or target_model
+                    or getattr(provider, "model", None)
+                    or "auto"
+                )
+                current_model_used.set(resolved_model)
                     
-                return response, provider_name, target_model or "auto"
+                return response, provider_name, resolved_model
                 
             except QuotaExceededException as e:
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
@@ -600,6 +619,7 @@ class AIProviderManager:
         Yields:
             Generated text chunks
         """
+        model = normalize_requested_model(model)
         # Check provider health periodically
         await self._periodic_health_check()
         

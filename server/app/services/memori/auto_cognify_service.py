@@ -4,12 +4,10 @@ This compatibility service never activates long-term memory directly. Approved
 candidates are persisted and graph-enriched by the Memori API workflow.
 """
 
-import asyncio
 import logging
 import re
 from typing import List, Dict, Any, Optional
 from uuid import UUID
-from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 

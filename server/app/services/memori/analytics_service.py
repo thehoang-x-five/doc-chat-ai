@@ -58,10 +58,6 @@ class MemoriAnalytics:
         """
         from app.db.models import (
             MemoriEntity,
-            MemoriEntityFact,
-            MemoriEntityPreference,
-            MemoriEntityAttribute,
-            MemoriKnowledgeGraph,
         )
         
         try:

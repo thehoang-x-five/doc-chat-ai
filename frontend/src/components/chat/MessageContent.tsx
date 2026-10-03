@@ -46,6 +46,41 @@ interface MessageContentProps {
   onCitationClick?: (citation: ParsedCitation) => void;
 }
 
+interface CitationGroupProps {
+  citations: ParsedCitation[];
+  onCitationClick?: (citation: ParsedCitation) => void;
+}
+
+function CitationGroup({ citations, onCitationClick }: CitationGroupProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [firstCitation, ...remainingCitations] = citations;
+
+  return (
+    <span className="inline-flex items-center whitespace-nowrap align-baseline">
+      <InlineCitation citation={firstCitation} onClick={onCitationClick} />
+      {expanded ? (
+        remainingCitations.map((citation, index) => (
+          <InlineCitation
+            key={`${citation.index}-${index}`}
+            citation={citation}
+            onClick={onCitationClick}
+          />
+        ))
+      ) : (
+        <button
+          type="button"
+          className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-xs font-semibold leading-none text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`Hiện ${remainingCitations.length} nguồn còn lại`}
+          title={`Hiện ${remainingCitations.length} nguồn còn lại`}
+          onClick={() => setExpanded(true)}
+        >
+          ...
+        </button>
+      )}
+    </span>
+  );
+}
+
 function normalizeLatex(text: string): string {
   return text
     .replace(/\n?\s*💡\s*\*?Một số thông tin có thể cần kiểm chứng thêm\.\*?/g, '')
@@ -183,7 +218,7 @@ function addParagraphCitationMarkers(
         .filter((index) => citationMap.has(index));
       if (citationNumbers.length === 0) return part;
 
-      const uniqueNumbers = Array.from(new Set(citationNumbers)).slice(0, 1);
+      const uniqueNumbers = Array.from(new Set(citationNumbers));
       return `${part.trimEnd()} ${uniqueNumbers.map((index) => `[${index}]`).join(' ')}`;
     })
     .join('');
@@ -198,45 +233,59 @@ function processTextWithCitations(
 
   if (Array.isArray(children)) {
     return children.map((child, index) => (
-      <span key={index}>
+      <React.Fragment key={index}>
         {processTextWithCitations(child, citationMap, onCitationClick)}
-      </span>
+      </React.Fragment>
     ));
   }
 
   if (React.isValidElement(children)) {
-    const element = children as React.ReactElement<any>;
-    if (element.props && element.props.children) {
-      return React.cloneElement(element, {
-        ...element.props,
-        children: processTextWithCitations(element.props.children, citationMap, onCitationClick),
-      });
-    }
+    // KaTeX relies on its exact nested span structure to position superscripts,
+    // subscripts and limits, so rendered elements must remain untouched here.
     return children;
   }
 
   if (typeof children !== 'string') return children;
 
   const parts: any[] = [];
-  const citationPattern = /\[\s*(\d+)\s*\]/g;
+  const citationPattern = /\[\s*\d+\s*\](?:[ \t]*\[\s*\d+\s*\])*/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
   while ((match = citationPattern.exec(children)) !== null) {
-    const citationNum = parseInt(match[1], 10);
-    const citation = citationMap.get(citationNum);
-
     if (match.index > lastIndex) parts.push(children.substring(lastIndex, match.index));
-    if (citation) {
+
+    const citationNumbers = Array.from(
+      match[0].matchAll(/\[\s*(\d+)\s*\]/g),
+      (item) => parseInt(item[1], 10)
+    );
+    const groupedCitations = citationNumbers
+      .map((citationNumber) => citationMap.get(citationNumber))
+      .filter((citation): citation is ParsedCitation => Boolean(citation));
+
+    if (groupedCitations.length >= 3) {
       parts.push(
-        <InlineCitation
-          key={`citation-${citationNum}-${match.index}`}
-          citation={citation}
-          onClick={() => onCitationClick?.(citation)}
+        <CitationGroup
+          key={`citation-group-${match.index}`}
+          citations={groupedCitations}
+          onCitationClick={onCitationClick}
         />
       );
     } else {
-      parts.push(match[0]);
+      citationNumbers.forEach((citationNumber, index) => {
+        const citation = citationMap.get(citationNumber);
+        if (citation) {
+          parts.push(
+            <InlineCitation
+              key={`citation-${citationNumber}-${match.index}-${index}`}
+              citation={citation}
+              onClick={() => onCitationClick?.(citation)}
+            />
+          );
+        } else {
+          parts.push(`[${citationNumber}]`);
+        }
+      });
     }
     lastIndex = match.index + match[0].length;
   }

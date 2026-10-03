@@ -12,11 +12,23 @@ Mode được lưu theo request/message, không khóa ở conversation-level. Ng
 | Input | RAG-only | Hybrid | LLM-only |
 |---|---|---|---|
 | Text thường | Greeting và social/system chitchat có phản hồi xác định (ví dụ: “bạn là ai”, cảm ơn, tạm biệt) trả trực tiếp; câu hỏi factual bắt buộc tìm tài liệu và cần citation | Có thể direct cho greeting/chitchat; document query ưu tiên RAG, sau đó được bổ sung kiến thức AI khi evidence thiếu và phải tách rõ phần không có citation | Greeting trả trực tiếp; nội dung khác dùng LLM với history + latest rolling summary |
-| Text + ảnh | Vision đọc ảnh; nếu hỏi factual về tài liệu thì phải có docs/citation | Vision + tài liệu khi cần | Vision trực tiếp, không docs/tool/citation |
-| Chỉ ảnh | Vision mô tả ảnh do user cung cấp | Vision mô tả ảnh | Vision mô tả ảnh |
+| Text + ảnh | Vision flow hiện có đọc ảnh; factual answer vẫn chỉ được dùng tài liệu canonical có citation | Câu hỏi đơn giản dùng vision flow hiện có; yêu cầu phức tạp có thể vào Multi-Agent, nơi ảnh được phân tích thành Evidence scope theo user/workspace và hợp nhất với evidence tài liệu | Vision trực tiếp, không docs/tool/citation |
+| Chỉ ảnh | Vision mô tả ảnh do user cung cấp | Vision mô tả ảnh; không tự ép vào Multi-Agent nếu không có mục tiêu nhiều bước | Vision mô tả ảnh |
 | Prompt yêu cầu tạo ảnh | Từ chối vì RAG-only không tạo ảnh | Nhắc bật Image Generation mode | Nhắc bật Image Generation mode |
 | `document_ids=[]` | Trả thông báo không có tài liệu được chọn | Chuẩn hóa thành không filter cụ thể và tiếp tục | Bỏ qua documents và tiếp tục |
 | Metadata tài liệu | Chỉ internal document tools | Internal document tools | Không document tools |
+
+### Học liệu đa phương thức đã lưu
+
+| Evidence trong kho | RAG-only | Hybrid | LLM-only |
+|---|---|---|---|
+| Ảnh/biểu đồ gốc | Native CLIP retrieval; câu factual chỉ phát hành khi có parent chunk/citation canonical | Native CLIP tham gia weighted RRF; route Agent phức tạp có thể nạp pixel của evidence đã chọn vào vision draft | Không truy cập kho tài liệu |
+| Bảng/worksheet | Table embedding riêng, giữ page/sheet/cell locator và citation chunk cha | Table channel tham gia RRF cùng text/graph/visual | Không truy cập kho tài liệu |
+| Audio/video | Truy xuất transcript ASR có timestamp | Transcript ASR có timestamp tham gia text retrieval | Không truy cập kho tài liệu |
+
+`visual` và `table` có trạng thái capability độc lập theo document version. Một
+kênh lỗi chỉ làm kênh đó `degraded/failed`; text hợp lệ vẫn phục vụ được. Hệ
+thống chưa có native waveform hoặc continuous-video embedding.
 
 ## Khi bật Image Generation mode
 
@@ -39,10 +51,10 @@ Image generation chỉ chạy khi `image_generation_mode=true`. Intent tạo ả
 | Greeting/conversational bypass | Greeting và social/system chitchat có `direct_response` được trả trực tiếp vì không chứa factual claim; conversational knowledge không bypass policy tài liệu | Có thể direct | Greeting direct; conversational dùng Direct LLM branch |
 | Document tools | Có, internal only; ACL workspace + source scope bắt buộc | Có, internal only; ACL workspace + source scope bắt buộc | Bỏ qua toàn bộ tool layer |
 | Utility/external tools | Không trong chat policy hiện tại | Không trong chat policy hiện tại | Không |
-| Recent history | Có, chỉ giải ngữ cảnh | Có | Có |
-| Rolling summary | Có, không phải nguồn factual | Có | Có, chỉ giữ continuity |
-| Memori/graph | Chỉ giải tham chiếu, không làm factual source độc lập | Có thể tham gia context; conversational recall chỉ dùng fact/graph đã duyệt và có timeout ngắn | Không làm nguồn factual |
-| Document retrieval | Bắt buộc cho document factual answer | Khi intent/query cần; evidence thiếu không biến Hybrid thành RAG-only | Không |
+| Recent history | Chỉ dùng để viết lại truy vấn/giải tham chiếu; không đưa vào prompt trả lời cuối | Có | Có |
+| Rolling summary | Chỉ dùng để viết lại truy vấn/giải tham chiếu; không đưa vào prompt trả lời cuối | Có | Có, chỉ giữ continuity |
+| Memori/graph | Không đưa vào factual answer hoặc prompt sinh câu trả lời cuối | Có thể tham gia context; conversational recall chỉ dùng fact/graph đã duyệt và có timeout ngắn | Không làm nguồn factual |
+| Document retrieval | Bắt buộc cho document factual answer; có text/visual/table và temporal-text theo intent | Khi intent/query cần; weighted RRF hợp nhất text vector, PostgreSQL FTS (`bm25` compatibility channel), graph, visual và table; prompt trung tính vẫn khám phá ảnh/bảng | Không |
 | Citation | Bắt buộc khi answer dựa trên docs | Có khi dùng docs | Không |
 | Corrective RAG | Không fallback ra ngoài docs | Chỉ sửa các claim gắn với tài liệu; không được xóa phần kiến thức AI hợp lệ chỉ vì phần đó không nằm trong docs | Không |
 | Output safety | Có cho mọi early return và full path | Có | Có |
@@ -53,17 +65,19 @@ Image generation chỉ chạy khi `image_generation_mode=true`. Intent tạo ả
 2. Mỗi assistant message lưu runtime metadata: provider/model used, tool calls, quality, cache, trace và latency.
 3. Cache key phải có `conversation_id` và mode để không trả nhầm answer giữa hai context.
 4. Citation gắn với assistant message, không gắn chung conversation.
-5. Edit/reprocess dùng mode hiện tại được frontend gửi và tái sử dụng user message ID cũ. Đây là staged edit: pipeline chỉ thấy history trước message mục tiêu; nhánh cũ chỉ bị thay thế nguyên tử sau `saved + done` không lỗi, còn lỗi/ngắt stream giữ nguyên lịch sử.
+5. Edit/reprocess dùng mode hiện tại được frontend gửi và tái sử dụng user message ID cũ. Một PostgreSQL session advisory lock theo conversation được dùng chung bởi streaming Send, buffered Send và Edit; writer thứ hai nhận `409`. Đây là staged edit: mọi nhánh persistence trong `ChatPipeline` chỉ `flush`, pipeline chỉ thấy history trước message mục tiêu, và nhánh cũ chỉ bị thay thế sau `SAVED + DONE` không có `ERROR/FAILED`. Lỗi, cancellation hoặc ngắt stream khôi phục target cũ và xóa mọi assistant có tag staging.
 6. Summary/history giúp nối mạch, nhưng không biến dữ kiện cũ thành citation mới.
 7. Tool router chỉ tạo Study artifact khi có động từ yêu cầu rõ ràng; câu hỏi định nghĩa, ví dụ và câu phủ định phải đi tiếp chat/RAG.
-8. Một lượt hỗ trợ tối đa bốn Study artifact; mỗi tool call có outcome và thời gian riêng để partial failure vẫn hiển thị đúng.
+8. Một lượt hỗ trợ tối đa bốn Study artifact; mỗi tool call có outcome và thời gian riêng để partial failure vẫn hiển thị đúng. Với Edit, `Job` được flush trong cùng branch transaction và chỉ dispatch sau commit; rollback không để lại artifact. Metadata dispatch trên `Job` là durable outbox, backend reconciler retry khi broker/process gián đoạn và worker giữ run-level advisory lock để delivery trùng không chạy song song.
 9. `rag_only` và `llm_only` loại trừ nhau; backend trả `422` nếu cùng bật.
-10. Memory/Memori được scope theo user gửi request. Cache recall là một bundle nguyên tử gồm history memory, semantic Memori và graph context để không mất từng phần khi cache hit.
+10. Memory/Memori và cache recall đều được scope bằng `user_id + workspace_id`; thành viên dùng chung workspace không thể đọc bundle cache của nhau. Cache recall là một bundle nguyên tử gồm history memory, semantic Memori và graph context để không mất từng phần khi cache hit.
 11. `top_k` (`1..20`) giới hạn evidence sau rerank; retrieval có thể lấy tập ứng viên lớn hơn nhưng không được trả vượt giới hạn đã yêu cầu.
 12. Processing lock có TTL 900 giây để phủ lượt RAG dài và luôn được xóa trong `finally`; request trùng đang chạy trả `DUPLICATE_IN_FLIGHT` trước khi tạo message.
 13. Sau mọi phản hồi thành công không bị safety chặn, rolling summary, auto-title và trích xuất memory candidate được đưa vào queue. Safety-blocked input không được gửi tiếp qua background task. Worker đặt cả user API-key scope và CloudCode account scope; fact hội thoại chỉ trở thành candidate chờ duyệt.
 14. Retrieval chính và fallback ladder dùng chung một ngân sách thời gian; query embedding chạy ngoài event loop. Memory recall timeout chỉ suy giảm một lần, không lặp toàn bộ bundle làm cộng dồn latency.
 15. Mọi stream AI có deadline token đầu và idle giữa các token; completion không stream có deadline riêng. Lỗi provider chỉ trả mã/thông báo ổn định cho client, chi tiết kỹ thuật chỉ ghi server log.
+16. Memory extraction chỉ đọc message của đúng tác giả, redaction PII trước provider và fail closed khi checker lỗi; candidate vẫn phải được user duyệt trước khi recall/graph enrichment.
+17. Quiz answer và flashcard review ghi `LearningObservation` append-only và cập nhật `LearnerMastery` trong cùng transaction, có khóa theo user/workspace/concept để tránh lost update.
 
 ## Execution mode hiện tại
 
@@ -73,6 +87,92 @@ Image generation chỉ chạy khi `image_generation_mode=true`. Intent tạo ả
 | `rag` | Một lượt retrieval/generation có citation | RAG-only hoặc Hybrid |
 | `multi_agent` | Mục tiêu nhiều bước cần plan, evidence, claim verification và bounded re-plan | Coordinator vẫn áp chat mode và scope tài liệu cho từng step |
 
-P0 chạy `CoordinatorAgent + MultimodalEvidenceAgent` và citation gate. P1 thêm `CriticVerificationAgent` kiểm chứng từng claim với bốn quyết định `accept`, `retrieve_more`, `revise`, `refuse`; re-plan bị giới hạn bởi step/tool/token và deadline tổng. Cost có trong contract/provenance nhưng chưa được enforce vì provider usage chưa chuẩn hóa. OCR, ASR, retrieval, reranking, graph search, quiz, flashcard và TTS vẫn là Tool/Service.
+P0 chạy `CoordinatorAgent + MultimodalEvidenceAgent` và citation gate. P1 thêm `CriticVerificationAgent` kiểm chứng từng claim với bốn quyết định `accept`, `retrieve_more`, `revise`, `refuse`. Critic phân biệt factual claim với recommendation, limitation và procedural text: citation là bắt buộc cho factual claim, nhưng phần trả lời có căn cứ không bị xóa chỉ vì một sub-request thiếu dữ liệu. P2 thêm `LearningDecisionAgent` có điều kiện cho câu hỏi về điểm yếu, tiến độ, nội dung nên học và kế hoạch; quyết định dùng learner evidence, confidence, alternatives và approval gate. P3 giữ bốn vai trò đó nhưng đưa plan qua `AgentCapabilityRegistry + PlanValidator`, sau đó `DagScheduler` thực thi từng level có dependency sẵn sàng. Hai nhánh độc lập Evidence/Learner có thể chạy song song khi policy cho phép; Draft -> Critic -> Gate vẫn tuần tự bắt buộc. Nếu learner profile timeout nhưng nhánh tài liệu đã có evidence hợp lệ, P3 ghi step cá nhân hóa ở trạng thái degraded, trả phần tài liệu có citation, nêu rõ không thể kết luận điểm yếu cá nhân và chỉ đưa kế hoạch tạm thời; timeout tùy chọn này không được kéo toàn run sang `failed`. P3 là mặc định mới của nhánh Agentic; P0-P2 được giữ để regression và benchmark.
 
-Không tự động gửi mọi câu hỏi qua Multi-Agent vì làm tăng latency và chi phí. Fast Chat và Standard RAG giữ nguyên pipeline cũ; nhánh Multi-Agent chỉ được chọn sau guardrail/PII và không xử lý image generation hay Study tool commands trong vertical slice hiện tại.
+Learner profile chỉ được dùng để xếp hạng hành động cá nhân hóa khi concept có ít nhất 2 quan sát, confidence tối thiểu `0.40` và provenance tới nguồn assessment. Hồ sơ rỗng hoặc chỉ có một tín hiệu confidence thấp được chuyển sang `diagnose_learning_gaps:v1`; hệ thống không tạo study-plan approval từ tín hiệu yếu. UI hiển thị riêng confidence của đề xuất và confidence của hồ sơ. Nếu hành động cuối của Critic là `refuse`, factual partial đã kiểm chứng vẫn có thể được phát hành nhưng LearningDecision, StudyRecommendation và HumanApproval luôn bị loại bỏ.
+
+Không tự động gửi mọi câu hỏi qua Multi-Agent vì làm tăng latency và chi phí. Fast Chat và Standard RAG giữ nguyên pipeline cũ; nhánh Multi-Agent chỉ được chọn sau guardrail/PII. Yêu cầu cá nhân hóa ở P3 vẫn dùng Learning Decision có điều kiện; image generation và Study tool command rõ ràng vẫn dùng flow chuyên biệt hiện có. Ảnh đính kèm của một yêu cầu Hybrid phức tạp có thể trở thành visual Evidence. Ảnh đã lưu trong kho được native visual retrieval chọn theo artifact trước khi Agent nạp lại pixel từ object storage. Raw bytes/base64 không được ghi vào AgentRun, ToolCall hay provenance; chỉ hash/MIME, artifact ID và locator đã giới hạn được lưu.
+
+## Ma trận Agentic P0-P3
+
+| Thuộc tính | P0 | P1 | P2 | P3 mặc định |
+|---|---|---|---|---|
+| Coordinator plan | Có | Có | Có | Có; plan được normalize và validate trước khi chạy |
+| Evidence Agent | Có | Có | Có | Có; tool phải có capability/version trong registry |
+| Learning Decision | Không | Không | Có điều kiện | Có điều kiện; có thể chạy song song với Evidence |
+| Critic | Không; citation gate deterministic | Bắt buộc | Bắt buộc | Bắt buộc sau Draft |
+| Typed dependency DAG | Không | Không | Không | Có; reject cycle/dependency/tool sai, rồi scheduler claim task theo level đã validate |
+| Step lease/heartbeat | Persistence hỗ trợ | Persistence hỗ trợ | Persistence hỗ trợ | Runtime acquire, heartbeat và release cho từng attempt |
+| Run recovery lease | Không | Không | Không | CAS `resume_queued -> running`, token + expiry + heartbeat; delivery trùng thoát mà không chạy workflow |
+| Durable recovery | Không; stale run fail | Không; stale run fail | Không; stale run fail | Có giới hạn cho non-edit: `result_ready` restore trực tiếp, phase sớm hơn replay với ID/key ổn định |
+| Workflow version | `evidence-critic-p1:v2` | `evidence-critic-p1:v2` | `autonomous-learning-p2:v1` | `supervisor-dag-p3:v9` |
+| Mục đích | Baseline evidence | Verification baseline | Learning baseline | Product runtime |
+
+Re-plan bị giới hạn bởi step/tool/token, deadline tổng và chi phí ước tính theo rate cấu hình. Đây là budget guard, không phải billing chính xác từ provider. OCR, ASR, retrieval, reranking, graph search, quiz, flashcard và TTS vẫn là Tool/Service.
+
+## Transaction, recovery và tính nhất quán
+
+| Tình huống | Hành vi bắt buộc |
+|---|---|
+| Agent trả kết quả thành công/từ chối | `Message`, `Citation`, recommendation/approval, `AgentRun.response_message_id`, terminal state và terminal outbox event commit trong một transaction qua `AgenticResultFinalizer`. |
+| Một prompt có cả phần đủ và thiếu bằng chứng | Phát hành partial answer với trạng thái `completed` khi mọi factual claim còn lại đều được kiểm chứng; nêu giới hạn đúng sub-request và không tạo learning decision/approval nếu learner profile không khả dụng. Chỉ `refused` toàn bộ khi không còn factual claim hữu ích, còn claim mâu thuẫn hoặc verification/policy fail closed. |
+| Critic accept nhưng draft thiếu inline citation | Release gate vá citation trực tiếp trên prose/bảng Markdown từ Evidence ID đã được Critic xác nhận. Marker được chèn trước dấu câu kết thúc câu/mệnh đề để không làm thay đổi ranh giới và ID của các claim phía sau; sau đó gate kiểm tra lại claim contract rồi mới phát hành. Chỉ dùng verified partial reconstruction khi không thể vá an toàn. |
+| Terminal outbox `completed` mang `status=refused` | Frontend lấy terminal status từ payload cho cả header và timeline, vì vậy không hiển thị thành công tạm thời trước khi chuyển sang `Không đủ bằng chứng`. |
+| Finalizer được gọi lại | Trả message đã liên kết; không tạo assistant message hoặc terminal event thứ hai. |
+| Hai recovery delivery cùng một run | Chỉ một delivery claim được token lease bằng CAS; delivery còn lại trả `already_claimed`/`already_finalized`, không gọi LLM/tool và không đóng step của owner. |
+| Process chết trước `result_ready` ở P3 | Reconciler đóng attempt cũ, xóa lease, tăng `resume_attempts`, đặt `resume_queued`; worker replay trong cùng run. Evidence UUID5, Decision/event operation key và tool idempotency giữ cardinality ổn định. |
+| Process chết sau `result_ready` ở P3 | Worker phục hồi typed `WorkflowResult` từ checkpoint và chỉ chạy deferred persistence/finalizer; không gọi lại provider/tool. |
+| Edit/reprocess P3 thành công | Shared conversation-write lock serialize cả Send và Edit; finalizer chỉ flush; API CAS-check snapshot nhánh rồi commit USER mới + xóa nhánh cũ + assistant/citations mới + terminal AgentRun/outbox + staged Study Job trong cùng transaction. Study chỉ được dispatch sau commit. |
+| Edit/reprocess ở cache/guardrail/sanitizer hoặc P3 lỗi | Commit gate buộc mọi đường sớm chỉ flush. `FAILED`, `ERROR`, cancellation hoặc disconnect đều không publish `SAVED`; cleanup khôi phục target/nhánh cũ và xóa assistant `edit_staged`. |
+| Edit/reprocess lỗi trên frontend | Xóa local streaming placeholder/trace, phục hồi snapshot nhánh cũ và hiển thị toast; không ghép assistant lỗi vào danh sách message lấy lại từ server. |
+| Process chết trong Edit | Stale assistant có tag staging không được đưa vào history và bị dọn ở request kế tiếp; stale edit run fail closed, không được recovery worker công bố. |
+| Quá số lần recovery | Delivery cũ chỉ chuyển run sang `failed/AGENT_RESUME_EXHAUSTED_*` khi khóa được đúng trạng thái `resume_queued` chưa có lease. Nếu delivery khác đã claim, CAS thất bại và run đang chạy không bị thay đổi. |
+| Client chủ động ngắt SSE | Run bị cancel có kiểm soát; không được mô tả là tự động tiếp tục nền. |
+| Outbox event hết retry | Event đó và các successor còn pending của cùng run cùng chuyển `dead_letter`; không để hàng sau kẹt vĩnh viễn. |
+| Graph đang publish hoặc publish thất bại | Reader fail closed, không đọc active graph; chỉ trạng thái fence `stable` được phục vụ. |
+| Memori user thay đổi trong conversation dùng chung | Invalidate cache của mọi conversation mà user đã tham gia bằng message, không phụ thuộc `conversation.created_by`. |
+| Broker Study tạm lỗi hoặc process chết sau commit | `Job` vẫn `QUEUED` với dispatch metadata `pending`; reconciler phát lại có backoff. Worker khóa theo run và bỏ qua terminal/duplicate delivery. |
+
+## Phạm vi regression bắt buộc
+
+| Flow | Kỳ vọng sau nâng cấp P3 |
+|---|---|
+| Fast Chat / greeting | Không tạo `AgentRun`; hành vi cũ giữ nguyên. |
+| Standard RAG | Retrieval, citation, quality và persistence cũ giữ nguyên. |
+| LLM-only | Không khởi tạo RAG, document tool, Memori graph hay Agentic workflow. |
+| Vision/Image Generation | Đi flow chuyên biệt; không bị Supervisor chiếm route. |
+| Document/Study command | Đi Function Calling/Study durable outbox; không tạo P3 run. New message dispatch sau Job commit; Edit dispatch sau branch commit. |
+| Edit/reprocess | Staged và atomic trên cache/guardrail/sanitizer lẫn P3; mọi concurrent Send/Edit writer thứ hai nhận `409`; `FAILED/ERROR/disconnect` giữ nhánh cũ và không để lại Study Job; chỉ `SAVED + DONE` sau branch CAS mới publish replacement. |
+| Agent P0/P1/P2 | Contract/version cũ vẫn chạy để benchmark và regression. |
+| Agent P3 | Plan validation, parallel branch, mandatory Critic, atomic finalizer và bounded recovery đều phải được test. |
+| Upload/index | Chỉ pipeline Celery đã harden; router legacy `/process` không còn được mount và file router đã bị xóa. |
+| Native multimodal upload/reindex | Stable asset key/UUID làm reindex idempotent; text fail-closed, visual/table independently degradable; captionless image vẫn có parent citation anchor. |
+| Native multimodal retrieval | Workspace/document ACL áp trước query; RRF giữ artifact identity, cộng tín hiệu text/graph/FTS của chunk cha vào từng artifact và bỏ bản chunk cha trùng; neutral P3 search vẫn bật visual/table; Agent chỉ hydrate tối đa số ảnh cấu hình và không persist raw pixel/base64. |
+
+## Ma trận kiểm chứng sau nâng cấp
+
+| Gate | Phạm vi | Kết quả |
+|---|---|---|
+| Focused Edit/recovery hardening | `ERROR/FAILED`, failed-result finalizer gate, flush-only early paths, concurrent Edit, successful publish, exhausted-recovery race | 9 regression cases; tất cả pass trong full suite |
+| Full backend runtime | Toàn bộ suite, gồm static cross-repo, chạy trong backend container cô lập với PostgreSQL/Redis thật | `541/541` passed trong `468,60s` bằng `docker compose run --rm --no-deps backend pytest -q` ngày 2026-09-28; hai RAG integration test fake duy nhất external provider boundary để không phụ thuộc quota, còn DB/Redis/retrieval/persistence vẫn thật |
+| Static cross-repo | Container mount read-only `/server` và `/frontend` | 8 contract tests chạy và pass trong cùng collection |
+| Recovery concurrency | Hai DB session claim cùng `AgentRun` | Đúng một lease token; delivery còn lại không thực thi |
+| Replay idempotency | Replay Evidence + verification cùng operation | Một Evidence, một Decision và một outbox event |
+| DAG scheduler | Dependency levels, claim/complete | Không claim task khi dependency chưa hoàn tất; independent task cùng level được phép chạy |
+| Edit/P3 atomicity | Flush-only toàn pipeline + shared Send/Edit advisory lock + branch CAS + staged cleanup | Send/Edit writer thứ hai nhận 409; `FAILED/ERROR/disconnect` không công bố replacement; success chỉ publish tại `SAVED + DONE` |
+| Study/Edit atomicity | Staged Job + post-commit dispatch + pending reconciler + worker run lock | Edit rollback không còn Job/task; success dispatch sau commit; broker outage giữ Job pending với backoff; duplicate delivery không chạy generation song song |
+| Mixed learner/document evidence | P2/P3 `top_k=5` với learner profile dày và document evidence | Giữ primary learner evidence, tối đa một learner phụ, dành ba vị trí cho document evidence và xếp document trước khi dựng câu trả lời |
+| Cross-source routing | Prompt đối chiếu/mâu thuẫn có cả yêu cầu trích dẫn chính xác | Chọn relational tool (vector + FTS + graph + visual + table), không bị từ khóa “trích dẫn” hạ xuống lexical-only |
+| Neutral multimodal routing | Prompt không chứa từ “ảnh/bảng” | Vẫn chạy vector + FTS + native visual + native table; test tool alias xác nhận flags đến `HybridRetriever` |
+| Agentic collection | `server/tests/agentic` | 104 tests collected và pass trong full suite, gồm P3 degraded partial-answer, implicit multimodal discovery, Markdown citation repair, recovery lease và no-side-effect release gate |
+| Frontend lint | Toàn bộ frontend | Passed |
+| Frontend build | Vite production bundle | Passed; 3,981 modules transformed |
+| Python quality | Ruff + `compileall` | Passed |
+| Database schema | downgrade/upgrade + `alembic current` + `alembic check` | `chunk_fts_index_v1 (head)`; GIN index tồn tại; no drift |
+| PlantUML | 10 flow chuẩn trong `docs/uml` | Mỗi miền có một flow chi tiết; kiểm tra bằng PlantUML trước khi phát hành |
+| Archify docs | 10 JSON -> 10 HTML trong `docs/puml` | Render `showcase` + `archify check` cho toàn bộ bộ sơ đồ |
+| Runtime services | Backend, frontend, PostgreSQL, Redis, broker, Neo4j, MinIO và Celery workers | Healthy |
+| Legacy process exposure | OpenAPI route scan | Không có path chứa `/process` |
+| Recovery worker wiring | Compose command + Celery registration | Queue `agentic` và task `resume_agent_run` đã đăng ký |
+
+Giới hạn còn lại không được đánh dấu là lỗi đã giải quyết: chưa có live-provider soak dài hạn, chưa resume giữa token, client disconnect vẫn cancel, approval chưa tự chạy write tool, và chưa có benchmark khoa học đủ để kết luận P3 tốt hơn các baseline.

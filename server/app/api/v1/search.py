@@ -30,7 +30,7 @@ from slowapi.util import get_remote_address
 from app.api.deps import get_current_user, get_db
 from app.core.config import settings
 from app.db.models import User, Chunk, Document, DocumentVersion
-from app.services.search.timeline_service import TimelineService, TimelineItem
+from app.services.search.timeline_service import TimelineService
 from app.services.search.search_cache_service import get_search_cache
 
 logger = logging.getLogger(__name__)

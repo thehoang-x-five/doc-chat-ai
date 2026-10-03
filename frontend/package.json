@@ -61,6 +61,7 @@
     "react-resizable-panels": "^2.1.9",
     "react-router-dom": "^7.18.3",
     "react-syntax-highlighter": "^16.1.1",
+    "read-excel-file": "^9.3.10",
     "recharts": "^2.15.4",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",

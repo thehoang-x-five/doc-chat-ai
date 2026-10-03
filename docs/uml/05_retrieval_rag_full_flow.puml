@@ -1,0 +1,228 @@
+@startuml retrieval_rag_full_flow
+!theme plain
+title Retrieval, Progressive Search and Evidence-first RAG Full Flow
+skinparam backgroundColor #FFFFFF
+skinparam linetype ortho
+
+|#E3F2FD|Caller / Search API|
+start
+:Receive query, caller type, workspace/document filters
++ history/rolling summary/memory context when applicable;
+
+if (Public entry point?) then (GET /search/index)
+  :Authenticate JWT;
+  note right
+    Source-current security gap:
+    /search/index, /search/timeline and /search/details
+    do not call the shared workspace membership helper.
+    SQL is workspace/document scoped, but membership is
+    not proven consistently for the authenticated user.
+  end note
+  :Validate query (2..200 chars) and limit (1..50);
+  :SearchCache.get(query, workspace, limit);
+  if (Cache hit?) then (yes)
+    :Return compact ChunkIndex[];
+    stop
+  endif
+  :RetrieverService.search vector-only through pgvector;
+  :Filter requested workspace and published document versions;
+  :Return snippet, score, document and page; cache result;
+  stop
+elseif (GET /search/timeline)
+  :Authenticate JWT and check ENABLE_TIMELINE_SERVICE;
+  :TimelineService loads before/after chunks in same document;
+  :Return compact chronological context around anchor;
+  stop
+elseif (POST /search/details)
+  :Authenticate JWT and accept at most 10 chunk IDs;
+  :Join Chunk -> DocumentVersion -> Document;
+  :Return full selected chunk content and provenance fields;
+  stop
+else (Chat / Agent / Study)
+  :Enter scoped hybrid retrieval contract;
+endif
+
+|#E3F2FD|RAG planner / caller adapter|
+
+partition "1. Plan (no retrieval, no LLM)" #E8EAF6 {
+  :QueryAnalyzer.analyze_with_routing(query, context);
+  note right
+    Detect complexity, domain, intent,
+    accuracy/speed/cost/multimodal needs.
+    History only enables CoRAL for an
+    explicit follow-up/reference.
+  end note
+  :SmartRouter.route(analysis);
+  :Limit selection to maximum 2 patterns;
+  if (No usable pattern or low confidence?) then (yes)
+    :Use adaptive_rag fallback;
+  endif
+  :Build immutable RAGExecutionPlan;
+}
+
+partition "2. Shared retrieval" #E8F5E9 {
+  :Use original query on normal evidence-first path;
+  :HybridRetriever.retrieve(top_k=20,
+  workspace_id, document_ids) [shared 60s ladder budget];
+  fork
+    :Workspace-scoped LightRAG/Neo4j search
+    via aquery_data() [45s response budget];
+  fork again
+    :pgvector semantic search;
+  fork again
+    :PostgreSQL FTS lexical search through
+    idx_chunks_fts_simple GIN index;
+  fork again
+    :Native CLIP visual search over original image assets
+    when visual intent and capability ready/degraded;
+  fork again
+    :Native table search over typed table assets
+    when table intent and capability ready/degraded;
+  end fork
+  :Resolve Graph evidence to canonical PostgreSQL chunks
+  through GraphChunkMapping;
+  :Weighted RRF merge under workspace/document ACL;
+  :Deduplicate native results by artifact_id,
+  then canonical text/graph results by chunk_id;
+  :Normalize one EvidenceBundle;
+  note right
+    Every native asset points to a real parent Chunk.
+    Evidence keeps artifact_id, modality, page/bbox,
+    sheet/cell and object key. Temporal evidence is
+    timestamped ASR text, not native waveform/video.
+  end note
+}
+
+partition "3. Weak-evidence fallback only" #FFF9C4 {
+  if (Empty or top score < 0.30?) then (yes)
+    :Retry original query if needed;
+    :One on-demand STEP_BACK LLM rewrite [5s];
+    :Retrieve broadened query with remaining
+    time from the shared 60s budget;
+    if (Still weak?) then (yes)
+      :Mark fallback exhausted;
+    endif
+  endif
+}
+
+|#FCE4EC|Evidence-first PatternOrchestrator|
+partition "4. Process shared evidence" #FCE4EC {
+  note right
+    Pattern contract:
+    EvidenceBundle -> PatternResult
+
+    Forbidden inside a pattern:
+    - independent retrieval
+    - user-facing generation
+    - hidden LLM call
+  end note
+
+  switch (Selected primary/verification pattern?)
+  case (adaptive_rag)
+    :Record retrieval depth/strategy;
+  case (corrective_rag)
+    :Detect weak evidence and verification need;
+  case (self_rag)
+    :Defer self-verification to post-generation QA;
+  case (corag)
+    :Select chunks within context token budget;
+  case (semantic_highlight)
+    :Compress chunks to relevant sentences;
+  case (speculative_rag)
+    :Attach latency-optimized generation hint;
+  case (code_rag)
+    :Prioritize code-bearing chunks;
+  case (coral)
+    :Resolve explicit multi-turn references;
+  case (reveal)
+    :Preserve multimodal evidence metadata;
+  endswitch
+
+  :Return transformed EvidenceBundle
+  + trace metadata;
+  note right
+    metadata includes patterns, strategy,
+    router confidence, latency,
+    retrieval_count and internal_llm_calls=0.
+  end note
+}
+
+|#FFF3E0|ChatPipeline|
+partition "5. Final answer path" #FFF3E0 {
+  :Keep score >= 0.30 citations backed by
+  real PostgreSQL Chunk rows;
+  note right
+    Synthetic/missing Graph chunk IDs are unnumbered
+    context only. They never enter the citation FK contract.
+  end note
+  :RAG-only refuses if no canonical citation remains;
+  :Cross-encoder rerank top-20 -> top-5;
+  :Revalidate final chunks and assign
+  backend display_index 1..N;
+  :Preserve provenance-derived page range and
+  every page/layout/timestamp occurrence;
+  :ContextBudgetManager packs evidence
+  + allowed conversational context;
+  :PromptBuilder creates exact [Source 1..N] contract;
+  :AIProviderManager.stream_chat_completion();
+  note right
+    Exactly one user-facing generation.
+    SSE metadata and Citation.position use
+    the same dense backend display order.
+    Standard RAG uses retrieved asset text/locator.
+    The Agent route may additionally hydrate selected
+    image pixels for a vision-capable draft.
+  end note
+}
+
+partition "6. Quality and finalization" #FFEBEE {
+  fork
+    :HallucinationChecker;
+  fork again
+    :GroundingVerifier;
+  fork again
+    :FactChecker;
+  end fork
+  :Corrective quality loop only when required;
+  :Persist answer + citations + orchestration trace;
+  :Emit METADATA, SAVED, DONE;
+  :Frontend displays cited sources in first-appearance
+  order 1..M without changing chunk identity;
+}
+
+stop
+
+legend right
+  |= Contract |= Production rule |
+  | Normal retrieval | One shared retrieval result |
+  | Fallback retrieval | Only when evidence is empty/weak |
+  | Pattern LLM calls | 0 |
+  | Final generation | Exactly 1 |
+  | Pattern timeout | 30s hard ceiling; preserve unmodified evidence |
+  | Graph deadline | 45s; continue warmup in background, never cancel shared storage finalization |
+  | Retrieval timeout | 60s shared by primary retrieval and every fallback attempt |
+  | Graph isolation | One LightRAG/Neo4j namespace per workspace |
+  | Graph citations | Structured evidence must map to real PostgreSQL chunk UUIDs |
+  | Lexical retrieval | PostgreSQL simple-dictionary FTS + GIN; Python BM25 is degraded/test fallback only |
+  | Native visual/table | Separate asset embeddings; parent chunk remains citation anchor |
+  | Native dedup | artifact_id first, then chunk_id; distinct figures remain distinct |
+  | Backend numbering | Dense 1..N shared by prompt, SSE metadata and Citation.position |
+  | Frontend numbering | Dense 1..M for cited sources by first appearance; identity preserved |
+  | Rollback | RAG_ORCHESTRATION_MODE=legacy |
+  | Progressive Search | Vector index -> timeline -> selected details |
+  ----
+  **Nine supported patterns**
+  adaptive_rag, corrective_rag, self_rag,
+  corag, semantic_highlight, speculative_rag,
+  code_rag, coral, reveal
+  ----
+  Current source:
+  api/v1/search.py
+  services/core/retriever_service.py
+  services/search/hybrid_retriever_service.py
+  services/rag_patterns/*
+  services/conversation/chat_pipeline.py
+  services/agentic/adapters/retrieval_tools.py
+endlegend
+
+@enduml

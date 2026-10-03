@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 from typing import Any, Optional
 from uuid import UUID
+import hashlib
 
 from app.core.config import settings
 from app.services.core.rag.wrappers import (
@@ -22,6 +23,12 @@ def graph_workspace_namespace(workspace_id: Optional[str]) -> str:
     if workspace_id is None:
         return "system_global"
     return f"ws_{UUID(str(workspace_id)).hex}"
+
+
+def graph_workspace_lock_key(workspace_id: str) -> int:
+    """Return the signed-bigint-safe advisory lock key for graph publication."""
+    digest = hashlib.sha256(f"graph-workspace:{workspace_id}".encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big") & 0x7FFFFFFFFFFFFFFF
 
 async def initialize_raganything(
     working_dir: Path,
@@ -76,7 +83,7 @@ async def initialize_raganything(
 
             # Try to use Neo4j as graph storage backend
             try:
-                from lightrag.kg.neo4j_impl import Neo4JStorage
+                from lightrag.kg.neo4j_impl import Neo4JStorage  # noqa: F401
 
                 neo4j_uri = settings.NEO4J_URI
                 neo4j_user = settings.NEO4J_USERNAME
@@ -282,7 +289,6 @@ def initialize_orchestration(pattern_services: dict) -> tuple[Any, Any, Any]:
     """Initialize Orchestration components."""
     try:
         from app.services.rag_patterns.orchestration import (
-            PatternRegistry,
             QueryAnalyzer,
             PatternOrchestrator,
             get_registry,

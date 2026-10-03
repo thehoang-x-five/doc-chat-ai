@@ -121,6 +121,12 @@ def test_follow_up_retrieval_query_contains_prior_grounded_context():
 
     assert "machine-learning data workflow" in rewritten
     assert "Does it belong to machine learning?" in rewritten
+    assert rewritten.startswith(
+        "Câu hỏi hiện tại cần tra cứu: Does it belong to machine learning?"
+    )
+    assert rewritten.index("Does it belong") < rewritten.index(
+        "machine-learning data workflow"
+    )
 
 
 @pytest.mark.asyncio

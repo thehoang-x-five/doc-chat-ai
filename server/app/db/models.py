@@ -9,7 +9,7 @@ from typing import List, Optional
 
 from sqlalchemy import (
     BigInteger, Boolean, DateTime, Float, ForeignKey,
-    Index, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, func
+    Index, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, func, text as sa_text
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -327,6 +327,12 @@ class DocumentVersion(Base):
     chunks: Mapped[List["Chunk"]] = relationship(
         back_populates="document_version", cascade="all, delete-orphan"
     )
+    multimodal_assets: Mapped[List["MultimodalAsset"]] = relationship(
+        back_populates="document_version", cascade="all, delete-orphan"
+    )
+    index_capabilities: Mapped[List["DocumentIndexCapability"]] = relationship(
+        back_populates="document_version", cascade="all, delete-orphan"
+    )
     jobs: Mapped[List["Job"]] = relationship(back_populates="document_version")
     
     __table_args__ = (
@@ -377,10 +383,18 @@ class Chunk(Base):
     embeddings: Mapped[List["ChunkEmbedding"]] = relationship(
         back_populates="chunk", cascade="all, delete-orphan"
     )
+    multimodal_assets: Mapped[List["MultimodalAsset"]] = relationship(
+        back_populates="parent_chunk", cascade="all, delete-orphan"
+    )
     
     __table_args__ = (
         UniqueConstraint("document_version_id", "chunk_index", name="uq_chunk_index"),
         Index("idx_chunks_doc_version", "document_version_id"),
+        Index(
+            "idx_chunks_fts_simple",
+            sa_text("to_tsvector('simple'::regconfig, COALESCE(content, ''::text))"),
+            postgresql_using="gin",
+        ),
     )
 
 
@@ -425,9 +439,168 @@ class GraphChunkMapping(Base):
 
 
 
+class WorkspaceGraphPublication(Base):
+    """Durable reader fence around non-transactional graph publication."""
+
+    __tablename__ = "workspace_graph_publications"
+
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("workspaces.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="stable", server_default="stable"
+    )
+    publishing_job_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="SET NULL")
+    )
+    last_error: Mapped[Optional[str]] = mapped_column(Text)
+    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    __table_args__ = (
+        Index("idx_workspace_graph_publications_status", "status", "updated_at"),
+    )
+
+
 # Add embedding column conditionally (pgvector may not be available)
 if PGVECTOR_AVAILABLE and Vector is not None:
     Chunk.embedding = mapped_column(Vector(768), nullable=True)
+
+
+class MultimodalAsset(Base):
+    """Canonical image or table asset anchored to a citation-safe text chunk."""
+
+    __tablename__ = "multimodal_assets"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    document_version_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("document_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    parent_chunk_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("chunks.id", ondelete="CASCADE"), nullable=False
+    )
+    asset_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    modality: Mapped[str] = mapped_column(String(20), nullable=False)
+    object_key: Mapped[Optional[str]] = mapped_column(String(500))
+    mime_type: Mapped[Optional[str]] = mapped_column(String(100))
+    search_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    locator_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    source_metadata: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="ready")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    document_version: Mapped["DocumentVersion"] = relationship(
+        back_populates="multimodal_assets"
+    )
+    parent_chunk: Mapped["Chunk"] = relationship(back_populates="multimodal_assets")
+    embeddings: Mapped[List["MultimodalAssetEmbedding"]] = relationship(
+        back_populates="asset", cascade="all, delete-orphan"
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "document_version_id", "asset_key", name="uq_multimodal_asset_version_key"
+        ),
+        Index("idx_multimodal_assets_version_modality", "document_version_id", "modality"),
+        Index("idx_multimodal_assets_parent_chunk", "parent_chunk_id"),
+    )
+
+
+class MultimodalAssetEmbedding(Base):
+    """Model-versioned native embedding for one multimodal asset."""
+
+    __tablename__ = "multimodal_asset_embeddings"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    asset_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("multimodal_assets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    model_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    native_dimension: Mapped[int] = mapped_column(Integer, nullable=False)
+    storage_dimension: Mapped[int] = mapped_column(Integer, nullable=False, default=768)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    asset: Mapped["MultimodalAsset"] = relationship(back_populates="embeddings")
+
+    __table_args__ = (
+        UniqueConstraint("asset_id", "model_name", name="uq_multimodal_asset_embedding_model"),
+        Index("idx_multimodal_asset_embeddings_model", "model_name"),
+    )
+
+
+if PGVECTOR_AVAILABLE and Vector is not None:
+    MultimodalAssetEmbedding.embedding = mapped_column(Vector(768), nullable=False)
+    Index(
+        "idx_multimodal_asset_embeddings_cosine",
+        MultimodalAssetEmbedding.embedding,
+        postgresql_using="hnsw",
+        postgresql_ops={"embedding": "vector_cosine_ops"},
+    )
+
+
+class DocumentIndexCapability(Base):
+    """Per-version readiness of each independently degradable retrieval channel."""
+
+    __tablename__ = "document_index_capabilities"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    document_version_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("document_versions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    capability: Mapped[str] = mapped_column(String(30), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False)
+    model_name: Mapped[Optional[str]] = mapped_column(String(255))
+    item_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_code: Mapped[Optional[str]] = mapped_column(String(100))
+    details_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    document_version: Mapped["DocumentVersion"] = relationship(
+        back_populates="index_capabilities"
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "document_version_id", "capability", name="uq_document_index_capability"
+        ),
+        Index("idx_document_index_capabilities_status", "capability", "status"),
+    )
+    Index(
+        "idx_chunks_embedding",
+        Chunk.__table__.c.embedding,
+        postgresql_using="ivfflat",
+        postgresql_ops={"embedding": "vector_cosine_ops"},
+        postgresql_with={"lists": 100},
+    )
 
 
 # =============================================================================
@@ -626,6 +799,10 @@ class AgentRun(Base):
     request_message_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("messages.id", ondelete="SET NULL")
     )
+    response_message_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("messages.id", ondelete="SET NULL"),
+    )
     goal: Mapped[str] = mapped_column(Text, nullable=False)
     route: Mapped[str] = mapped_column(String(30), nullable=False)
     variant: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -639,6 +816,10 @@ class AgentRun(Base):
     provenance_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
     trace_id: Mapped[Optional[str]] = mapped_column(String(100), index=True)
     error_code: Mapped[Optional[str]] = mapped_column(String(100))
+    recovery_lease_owner: Mapped[Optional[str]] = mapped_column(String(160))
+    recovery_lease_token: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    recovery_lease_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    recovery_heartbeat_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
@@ -649,6 +830,8 @@ class AgentRun(Base):
         Index("idx_agent_runs_workspace_created", "workspace_id", "created_at"),
         Index("idx_agent_runs_user_status", "user_id", "status"),
         Index("idx_agent_runs_conversation", "conversation_id"),
+        Index("idx_agent_runs_response_message", "response_message_id", unique=True),
+        Index("idx_agent_runs_recovery_lease", "status", "recovery_lease_expires_at"),
     )
 
 
@@ -785,6 +968,7 @@ class AgentDecision(Base):
     evidence_ids: Mapped[list] = mapped_column(ARRAY(UUID(as_uuid=True)), nullable=False, default=list)
     approval_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="resolved")
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (Index("idx_agent_decisions_run", "run_id", "created_at"),)
@@ -932,6 +1116,7 @@ class LearningObservation(Base):
     )
     source_type: Mapped[str] = mapped_column(String(50), nullable=False)
     source_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(180))
     score: Mapped[float] = mapped_column(Float, nullable=False)
     weight: Mapped[float] = mapped_column(Float, nullable=False, default=1)
     evidence_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
@@ -941,7 +1126,20 @@ class LearningObservation(Base):
 
     __table_args__ = (
         Index("idx_learning_observations_scope_time", "user_id", "workspace_id", "observed_at"),
+        Index(
+            "idx_learning_observations_scope_source",
+            "user_id",
+            "workspace_id",
+            "source_id",
+            postgresql_where=sa_text("source_id IS NOT NULL"),
+        ),
         Index("idx_learning_observations_concept", "concept_id", "observed_at"),
+        Index(
+            "uq_learning_observations_idempotency",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=sa_text("idempotency_key IS NOT NULL"),
+        ),
     )
 
 

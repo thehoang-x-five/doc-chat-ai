@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "TheDocAI | Kiến trúc product theo bounded flow",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "chat_agent",
+        "label": "Chat và Agent",
+        "focus": ["chat_ui", "chat_api", "chat_pipeline", "rag_agent_runtime", "provider_runtime", "chat_evidence"],
+        "note": "Ba mode Chat đi qua cùng SSE pipeline; request phức tạp mới vào P0-P3, còn citation luôn quy về evidence có provenance."
+      },
+      {
+        "id": "ingestion_rag",
+        "label": "Ingestion và RAG",
+        "focus": ["kb_ui", "document_api", "ingestion_control", "document_pipeline", "document_workers", "knowledge_stores"],
+        "note": "Upload được chuẩn hóa; text và native image/table được index riêng với capability state trước weighted-RRF retrieval."
+      },
+      {
+        "id": "study",
+        "label": "Study artifacts",
+        "focus": ["study_ui", "study_api", "study_control", "study_domain", "study_workers", "study_store"],
+        "note": "Mười sáu tác vụ là durable Study Job; worker sinh artifact typed để Chat và Học ngay dùng chung."
+      },
+      {
+        "id": "memory",
+        "label": "Bốn lớp Memory",
+        "focus": ["memory_ui", "memory_api", "memory_control", "memory_layers", "memory_workers", "memory_store"],
+        "note": "Short-term, rolling summary, approved long-term facts và personal graph có lifecycle, scope và cache invalidation riêng."
+      },
+      {
+        "id": "model_ops",
+        "label": "Model và vận hành",
+        "focus": ["model_ui", "model_api", "credential_control", "model_router", "ai_providers", "credential_store", "ops_ui", "identity_api", "policy_ops", "runtime_ops", "redis_celery", "ops_store"],
+        "note": "Credential theo request scope; Auto route theo capability, health và quota. ACL, outbox và recovery là concern xuyên suốt."
+      }
+    ]
+  },
+  "components": [
+    { "id": "chat_ui", "type": "frontend", "label": "Chat UI", "sublabel": "3 mode + image + SSE", "pos": [30, 60], "size": [154, 68] },
+    { "id": "chat_api", "type": "backend", "label": "Chat / Agent API", "sublabel": "auth + rate + edit CAS", "pos": [220, 60], "size": [154, 68] },
+    { "id": "chat_pipeline", "type": "backend", "label": "ChatPipeline", "sublabel": "intent + tools + quality", "pos": [410, 60], "size": [154, 68] },
+    { "id": "rag_agent_runtime", "type": "backend", "label": "RAG + P0-P3", "sublabel": "text/visual/table + critic", "pos": [600, 60], "size": [154, 68] },
+    { "id": "provider_runtime", "type": "cloud", "label": "Provider runtime", "sublabel": "Auto rotate + fallback", "pos": [790, 60], "size": [154, 68] },
+    { "id": "chat_evidence", "type": "database", "label": "Conversation evidence", "sublabel": "messages + citations + runs", "pos": [980, 60], "size": [166, 68] },
+
+    { "id": "kb_ui", "type": "frontend", "label": "Knowledge Base", "sublabel": "file + URL + media", "pos": [30, 170], "size": [154, 68] },
+    { "id": "document_api", "type": "backend", "label": "Document API", "sublabel": "ACL + source validation", "pos": [220, 170], "size": [154, 68] },
+    { "id": "ingestion_control", "type": "backend", "label": "Ingestion control", "sublabel": "version + jobs + locks", "pos": [410, 170], "size": [154, 68] },
+    { "id": "document_pipeline", "type": "backend", "label": "Document pipeline", "sublabel": "chunk + native asset index", "pos": [600, 170], "size": [154, 68] },
+    { "id": "document_workers", "type": "messagebus", "label": "Document workers", "sublabel": "OCR + ASR + CLIP + graph", "pos": [790, 170], "size": [154, 68] },
+    { "id": "knowledge_stores", "type": "database", "label": "Knowledge stores", "sublabel": "text/asset vectors + graph", "pos": [980, 170], "size": [166, 68] },
+
+    { "id": "study_ui", "type": "frontend", "label": "Transformations", "sublabel": "task config + Học ngay", "pos": [30, 280], "size": [154, 68] },
+    { "id": "study_api", "type": "backend", "label": "Study API", "sublabel": "snapshot + idempotency", "pos": [220, 280], "size": [154, 68] },
+    { "id": "study_control", "type": "backend", "label": "Study Job control", "sublabel": "dispatch + reconcile", "pos": [410, 280], "size": [154, 68] },
+    { "id": "study_domain", "type": "backend", "label": "16 study tools", "sublabel": "typed prompt + parser", "pos": [600, 280], "size": [154, 68] },
+    { "id": "study_workers", "type": "messagebus", "label": "Study workers", "sublabel": "LLM + TTS + media", "pos": [790, 280], "size": [154, 68] },
+    { "id": "study_store", "type": "database", "label": "Study artifacts", "sublabel": "jobs + results + files", "pos": [980, 280], "size": [166, 68] },
+
+    { "id": "memory_ui", "type": "frontend", "label": "Memory Management", "sublabel": "facts + notebook + graph", "pos": [30, 390], "size": [154, 68] },
+    { "id": "memory_api", "type": "backend", "label": "Memori API", "sublabel": "user/workspace scope", "pos": [220, 390], "size": [154, 68] },
+    { "id": "memory_control", "type": "backend", "label": "Context bundle", "sublabel": "parallel recall + budget", "pos": [410, 390], "size": [154, 68] },
+    { "id": "memory_layers", "type": "backend", "label": "Four memory layers", "sublabel": "short + rolling + long + graph", "pos": [600, 390], "size": [154, 68] },
+    { "id": "memory_workers", "type": "messagebus", "label": "Memori workers", "sublabel": "extract + approve + enrich", "pos": [790, 390], "size": [154, 68] },
+    { "id": "memory_store", "type": "database", "label": "Personal memory", "sublabel": "facts + summaries + graph", "pos": [980, 390], "size": [166, 68] },
+
+    { "id": "model_ui", "type": "frontend", "label": "AI Config", "sublabel": "keys + accounts + quota", "pos": [30, 500], "size": [154, 68] },
+    { "id": "model_api", "type": "backend", "label": "Model / Key API", "sublabel": "owner-scoped CRUD", "pos": [220, 500], "size": [154, 68] },
+    { "id": "credential_control", "type": "security", "label": "Credential service", "sublabel": "v3 encryption + migration", "pos": [410, 500], "size": [154, 68] },
+    { "id": "model_router", "type": "backend", "label": "AIProviderManager", "sublabel": "capability + health + quota", "pos": [600, 500], "size": [154, 68] },
+    { "id": "ai_providers", "type": "cloud", "label": "AI providers", "sublabel": "CloudCode + direct APIs", "pos": [790, 500], "size": [154, 68] },
+    { "id": "credential_store", "type": "database", "label": "Credential state", "sublabel": "encrypted keys + accounts", "pos": [980, 500], "size": [166, 68] },
+
+    { "id": "ops_ui", "type": "frontend", "label": "Admin / Analytics", "sublabel": "users + KPI + inbox", "pos": [30, 610], "size": [154, 68] },
+    { "id": "identity_api", "type": "backend", "label": "Identity / Ops API", "sublabel": "JWT + workspace roles", "pos": [220, 610], "size": [154, 68] },
+    { "id": "policy_ops", "type": "security", "label": "Policy boundary", "sublabel": "ACL + rate + ownership", "pos": [410, 610], "size": [154, 68] },
+    { "id": "runtime_ops", "type": "backend", "label": "Runtime operations", "sublabel": "health + outbox + recovery", "pos": [600, 610], "size": [154, 68] },
+    { "id": "redis_celery", "type": "messagebus", "label": "Redis + Celery", "sublabel": "durable broker + agentic worker", "pos": [790, 610], "size": [154, 68] },
+    { "id": "ops_store", "type": "database", "label": "Operational state", "sublabel": "users + audit + metrics", "pos": [980, 610], "size": [166, 68] }
+  ],
+  "connections": [
+    { "id": "chat-request", "from": "chat_ui", "to": "chat_api", "variant": "emphasis" },
+    { "id": "chat-stream", "from": "chat_api", "to": "chat_pipeline", "variant": "emphasis" },
+    { "id": "chat-route", "from": "chat_pipeline", "to": "rag_agent_runtime", "variant": "emphasis" },
+    { "id": "chat-model", "from": "rag_agent_runtime", "to": "provider_runtime", "variant": "emphasis" },
+    { "id": "chat-persist", "from": "provider_runtime", "to": "chat_evidence", "variant": "emphasis" },
+
+    { "id": "upload-request", "from": "kb_ui", "to": "document_api", "variant": "emphasis" },
+    { "id": "upload-version", "from": "document_api", "to": "ingestion_control", "variant": "emphasis" },
+    { "id": "upload-process", "from": "ingestion_control", "to": "document_pipeline", "variant": "emphasis" },
+    { "id": "upload-dispatch", "from": "document_pipeline", "to": "document_workers", "variant": "emphasis" },
+    { "id": "upload-publish", "from": "document_workers", "to": "knowledge_stores", "variant": "emphasis" },
+
+    { "id": "study-request", "from": "study_ui", "to": "study_api", "variant": "emphasis" },
+    { "id": "study-create", "from": "study_api", "to": "study_control", "variant": "emphasis" },
+    { "id": "study-execute", "from": "study_control", "to": "study_domain", "variant": "emphasis" },
+    { "id": "study-render", "from": "study_domain", "to": "study_workers", "variant": "emphasis" },
+    { "id": "study-persist", "from": "study_workers", "to": "study_store", "variant": "emphasis" },
+
+    { "id": "memory-request", "from": "memory_ui", "to": "memory_api", "variant": "emphasis" },
+    { "id": "memory-bundle", "from": "memory_api", "to": "memory_control", "variant": "emphasis" },
+    { "id": "memory-recall", "from": "memory_control", "to": "memory_layers", "variant": "emphasis" },
+    { "id": "memory-enrich", "from": "memory_layers", "to": "memory_workers", "variant": "emphasis" },
+    { "id": "memory-persist", "from": "memory_workers", "to": "memory_store", "variant": "emphasis" },
+
+    { "id": "model-config", "from": "model_ui", "to": "model_api", "variant": "security" },
+    { "id": "model-encrypt", "from": "model_api", "to": "credential_control", "variant": "security" },
+    { "id": "model-scope", "from": "credential_control", "to": "model_router", "variant": "security" },
+    { "id": "model-call", "from": "model_router", "to": "ai_providers", "variant": "emphasis" },
+    { "id": "model-state", "from": "ai_providers", "to": "credential_store", "variant": "dashed" },
+
+    { "id": "ops-request", "from": "ops_ui", "to": "identity_api", "variant": "security" },
+    { "id": "ops-policy", "from": "identity_api", "to": "policy_ops", "variant": "security" },
+    { "id": "ops-runtime", "from": "policy_ops", "to": "runtime_ops", "variant": "security" },
+    { "id": "ops-queue", "from": "runtime_ops", "to": "redis_celery", "variant": "dashed" },
+    { "id": "ops-persist", "from": "redis_celery", "to": "ops_store", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Một kiến trúc, sáu bounded flow",
+      "items": [
+        "Frontend và API được tách theo trải nghiệm, nhưng dùng chung workspace ACL và request-scoped identity",
+        "Chat gọi Retrieval, Memory, Model và Study qua contract; không sao chép business logic của các hệ thống này",
+        "P3 là nhánh orchestration có budget, checkpoint, critic và atomic finalization; không thay thế fast/RAG path"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Kho dữ liệu vật lý dùng chung",
+      "items": [
+        "Các node database là bounded table/schema view: PostgreSQL + pgvector vẫn là một cụm vật lý chính",
+        "MinIO giữ file nguồn/media; pgvector tách text khỏi native image/table; Neo4j không thay thế citation chunk canonical",
+        "Redis cache là evictable; Redis broker/Celery transport cần durability và chính sách tài nguyên riêng"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Cách đọc",
+      "items": [
+        "Sơ đồ này trả lời component nào sở hữu trách nhiệm nào; 02-10 mô tả từng bước thực thi và nhánh lỗi",
+        "Các gap bảo mật/vận hành đang tồn tại được đánh dấu chi tiết trong flow 02 và 10",
+        "Source code, migrations và test là chuẩn cuối cùng; JSON, HTML và PlantUML phải được cập nhật cùng thay đổi runtime"
+      ]
+    }
+  ]
+}

@@ -2,7 +2,6 @@
 Image Generation API endpoints.
 """
 from typing import List, Optional
-from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -12,7 +11,6 @@ from app.api.deps import get_db, get_current_user
 from app.db.models import User
 from app.services.generation.image_generation_service import (
     get_image_generation_service,
-    ImageGenerationResult,
 )
 
 router = APIRouter(prefix="/images", tags=["images"])

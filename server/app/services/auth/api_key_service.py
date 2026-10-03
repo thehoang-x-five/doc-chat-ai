@@ -150,7 +150,7 @@ class KeyStatus:
         # Khôi phục trạng thái nếu đang ở trạng thái lỗi
         if self.status in (AccountStatus.ERROR, AccountStatus.RATE_LIMITED):
             self.status = AccountStatus.HEALTHY
-            logger.info(f"API key đã khôi phục về trạng thái HEALTHY")
+            logger.info("API key đã khôi phục về trạng thái HEALTHY")
 
 
 class APIKeyManager:

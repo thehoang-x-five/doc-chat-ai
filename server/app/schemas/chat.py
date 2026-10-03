@@ -1,11 +1,55 @@
 """
 Pydantic schemas for chat/conversation endpoints.
 """
+import base64
+import binascii
 from datetime import datetime
 from typing import Any, List, Optional, Dict, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
+
+from app.core.config import settings
+
+
+_CHAT_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+def _validate_chat_image(image_data: str | None, image_mime_type: str | None) -> None:
+    if not image_data:
+        return
+    encoded = image_data.strip()
+    mime_type = (image_mime_type or "image/jpeg").lower()
+    if encoded.startswith("data:"):
+        header, separator, encoded = encoded.partition(",")
+        if not separator or ";base64" not in header.lower():
+            raise ValueError("image_data must be a base64 data URL")
+        declared_mime = header[5:].split(";", 1)[0].lower()
+        if declared_mime != mime_type:
+            raise ValueError("image_mime_type does not match the data URL")
+    if mime_type not in _CHAT_IMAGE_MIME_TYPES:
+        raise ValueError("Unsupported chat image MIME type")
+
+    max_bytes = int(settings.CHAT_MAX_IMAGE_BYTES)
+    if len(encoded) > ((max_bytes + 2) // 3) * 4 + 4:
+        raise ValueError(f"Chat image exceeds the {max_bytes}-byte limit")
+    try:
+        decoded = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("image_data is not valid base64") from exc
+    if len(decoded) > max_bytes:
+        raise ValueError(f"Chat image exceeds the {max_bytes}-byte limit")
+
+    signatures = {
+        "image/jpeg": decoded.startswith(b"\xff\xd8\xff"),
+        "image/png": decoded.startswith(b"\x89PNG\r\n\x1a\n"),
+        "image/gif": decoded.startswith((b"GIF87a", b"GIF89a")),
+        "image/webp": len(decoded) >= 12
+        and decoded.startswith(b"RIFF")
+        and decoded[8:12] == b"WEBP",
+    }
+    if not signatures[mime_type]:
+        raise ValueError("image_data signature does not match image_mime_type")
 
 
 # =============================================================================
@@ -104,7 +148,7 @@ class MessageCreate(BaseModel):
     image_generation_mode: bool = Field(False, description="If true, image-generation requests may create images")
     idempotency_key: Optional[str] = Field(None, min_length=8, max_length=100)
     execution_mode: Literal["auto", "fast", "rag", "multi_agent"] = "auto"
-    agent_variant: Literal["p0", "p1", "p2"] = "p2"
+    agent_variant: Literal["p0", "p1", "p2", "p3"] = "p3"
     max_agent_steps: Optional[int] = Field(None, ge=3, le=20)
     max_replans: Optional[int] = Field(None, ge=0, le=2)
     approval_mode: Literal["auto", "manual"] = "auto"
@@ -113,6 +157,9 @@ class MessageCreate(BaseModel):
     def validate_chat_mode(self):
         if self.rag_only and self.llm_only:
             raise ValueError("rag_only and llm_only cannot both be true")
+        if self.agent_variant in {"p2", "p3"} and self.max_agent_steps is not None and self.max_agent_steps < 4:
+            raise ValueError(f"{self.agent_variant.upper()} requires at least 4 agent steps")
+        _validate_chat_image(self.image_data, self.image_mime_type)
         return self
 
 
@@ -176,7 +223,7 @@ class ChatStreamRequest(BaseModel):
     conversation_id: UUID = Field(..., description="Conversation ID for contextual streaming")
     idempotency_key: Optional[str] = Field(None, min_length=8, max_length=100)
     execution_mode: Literal["auto", "fast", "rag", "multi_agent"] = "auto"
-    agent_variant: Literal["p0", "p1", "p2"] = "p2"
+    agent_variant: Literal["p0", "p1", "p2", "p3"] = "p3"
     max_agent_steps: Optional[int] = Field(None, ge=3, le=20)
     max_replans: Optional[int] = Field(None, ge=0, le=2)
     approval_mode: Literal["auto", "manual"] = "auto"
@@ -185,6 +232,9 @@ class ChatStreamRequest(BaseModel):
     def validate_chat_mode(self):
         if self.rag_only and self.llm_only:
             raise ValueError("rag_only and llm_only cannot both be true")
+        if self.agent_variant in {"p2", "p3"} and self.max_agent_steps is not None and self.max_agent_steps < 4:
+            raise ValueError(f"{self.agent_variant.upper()} requires at least 4 agent steps")
+        _validate_chat_image(self.image_data, self.image_mime_type)
         return self
 
 

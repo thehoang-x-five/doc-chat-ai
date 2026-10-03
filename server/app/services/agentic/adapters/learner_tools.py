@@ -26,6 +26,11 @@ def register_learner_tools(registry: ToolRegistry, session: AsyncSession) -> Non
         decision = engine.rank(profile, goal=str(tool_input.get("goal") or ""))
         return ToolResult(success=True, data=decision.model_dump(mode="json"))
 
+    async def diagnose_gaps(_context, tool_input):
+        profile = LearnerProfile.model_validate(tool_input.get("profile") or {})
+        decision = engine.diagnose(profile, goal=str(tool_input.get("goal") or ""))
+        return ToolResult(success=True, data=decision.model_dump(mode="json"))
+
     registry.register(
         ToolDefinition(
             name="get_learner_profile",
@@ -39,6 +44,17 @@ def register_learner_tools(registry: ToolRegistry, session: AsyncSession) -> Non
     )
     registry.register(
         ToolDefinition(
+            name="diagnose_learning_gaps",
+            version="v1",
+            risk="read_only",
+            timeout_seconds=5,
+            input_schema={"type": "object", "required": ["profile", "goal"]},
+            output_schema={"type": "object"},
+            handler=diagnose_gaps,
+        )
+    )
+    registry.register(
+        ToolDefinition(
             name="rank_learning_actions",
             version="v1",
             risk="read_only",
@@ -48,4 +64,3 @@ def register_learner_tools(registry: ToolRegistry, session: AsyncSession) -> Non
             handler=rank_actions,
         )
     )
-

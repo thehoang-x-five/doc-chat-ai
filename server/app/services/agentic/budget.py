@@ -6,6 +6,15 @@ import time
 from dataclasses import dataclass
 
 from app.services.agentic.contracts import RunBudget
+from app.core.config import settings
+
+
+def estimate_generation_cost(input_tokens: int, output_tokens: int) -> float:
+    """Return a configurable conservative cost estimate without model hardcoding."""
+    return (
+        max(0, input_tokens) / 1000 * settings.AGENTIC_INPUT_COST_PER_1K_USD
+        + max(0, output_tokens) / 1000 * settings.AGENTIC_OUTPUT_COST_PER_1K_USD
+    )
 
 
 class BudgetExceeded(RuntimeError):
@@ -63,10 +72,15 @@ class BudgetTracker:
             raise BudgetExceeded("MAX_TOOL_CALLS")
 
     def consume_tokens(self, input_tokens: int = 0, output_tokens: int = 0) -> None:
-        self.usage.input_tokens += max(0, input_tokens)
-        self.usage.output_tokens += max(0, output_tokens)
-        if self.usage.input_tokens > self.budget.max_input_tokens:
+        input_increment = max(0, input_tokens)
+        projected_input = self.usage.input_tokens + input_increment
+        if projected_input > self.budget.max_input_tokens:
+            # Input size is known before the provider call. Rejecting it must not
+            # report tokens that were never sent as consumed runtime usage.
             raise BudgetExceeded("MAX_INPUT_TOKENS")
+
+        self.usage.input_tokens = projected_input
+        self.usage.output_tokens += max(0, output_tokens)
         if self.usage.output_tokens > self.budget.max_output_tokens:
             raise BudgetExceeded("MAX_OUTPUT_TOKENS")
 
@@ -83,4 +97,8 @@ class BudgetTracker:
     def consume_cost(self, cost_usd: float) -> None:
         self.usage.cost_usd += max(0.0, cost_usd)
         if self.usage.cost_usd > self.budget.max_cost_usd:
+            raise BudgetExceeded("MAX_COST")
+
+    def ensure_cost_capacity(self, projected_cost_usd: float) -> None:
+        if self.usage.cost_usd + max(0.0, projected_cost_usd) > self.budget.max_cost_usd:
             raise BudgetExceeded("MAX_COST")

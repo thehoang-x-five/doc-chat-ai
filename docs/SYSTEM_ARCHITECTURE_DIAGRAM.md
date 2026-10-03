@@ -2,8 +2,8 @@
 
 ## Trạng thái tài liệu
 
-- **Current:** kiến trúc đang chạy trong source hiện tại.
-- **Target:** kiến trúc Multi-Agent dự kiến, chưa được mô tả như tính năng đã hoàn thành.
+- **Current:** kiến trúc đang chạy trong source hiện tại, gồm ChatPipeline và nhánh bốn Agent P0-P3.
+- **Target:** chỉ các khoảng trống được ghi rõ như mid-token resume, tự thực thi write action sau approval và benchmark khoa học đã khóa; chúng không được mô tả như tính năng đã hoàn thành.
 
 ## Current architecture
 
@@ -36,12 +36,15 @@ flowchart LR
     CHAT --> INTENT[Intent + Mode Policy]
     CHAT --> ROUTER[Complexity Router]
     ROUTER -->|fast / rag| CHAT
-    ROUTER -->|multi_agent| AGENT[P0/P1 Workflow Engine]
+    ROUTER -->|multi_agent| AGENT[P0/P1/P2/P3 Workflow Engine]
     AGENT --> COORD[CoordinatorAgent]
     AGENT --> EVIDENCE[MultimodalEvidenceAgent]
+    AGENT --> DECISION[LearningDecisionAgent]
     AGENT --> CRITIC[CriticVerificationAgent]
     AGENT --> TRACE[(Agent Run/Step/Evidence/Decision/Outbox)]
     EVIDENCE --> SEARCH
+    DECISION --> LEARNER[(Learner Model + Recommendations)]
+    LEARNER --> PG
     COORD --> MODEL
     CRITIC --> MODEL
     CHAT --> TOOLS[Document Tools\nIntent guard + ACL + source scope]
@@ -102,9 +105,9 @@ Entry point chính là `POST /api/v1/chat/stream`. `ChatPipeline` xử lý:
 8. Streaming generation, citation, quality checks và corrective response.
 9. Persist message/citation/metadata, background memory jobs và monitoring.
 
-Sau safety/PII và mode policy, `ComplexityRouter` quyết định `fast`, `rag` hoặc `multi_agent`. Hai route đầu tiếp tục dùng pipeline hiện hữu. Route Multi-Agent chạy vertical slice P0/P1 đồng bộ trong request: Coordinator lập plan có giới hạn, Evidence Agent gọi Hybrid Retrieval như tool, Coordinator tạo draft, P1 Critic kiểm chứng claim và chỉ được chọn `accept|retrieve_more|revise|refuse`. Mọi re-plan bị chặn bởi ngân sách step, tool call, token và một deadline tổng. Contract có trường cost nhưng chưa thực thi giới hạn tiền cho đến khi mọi provider trả usage chuẩn hóa.
+Sau safety/PII và mode policy, `ComplexityRouter` quyết định `fast`, `rag` hoặc `multi_agent`. Hai route đầu tiếp tục dùng pipeline hiện hữu. Route Multi-Agent mặc định P3: Coordinator tạo typed dependency DAG, capability registry/validator kiểm tra, rồi `DagScheduler` chỉ claim task theo dependency level sẵn sàng. Evidence và Learner chỉ chạy song song khi độc lập; Draft -> Critic -> Gate giữ thứ tự bắt buộc. P0-P2 vẫn là baseline versioned. Mọi re-plan bị chặn bởi ngân sách step, tool call, token, deadline tổng và chi phí ước tính; đây là guardrail estimate, không phải billing chính xác.
 
-Run P0/P1 lưu state/provenance và event outbox trong PostgreSQL. Frontend nhận event versioned qua SSE, khử trùng bằng `event_id/sequence`, và tải lại trace từ `/api/v1/agent-runs/{run_id}/events`. Trace không chứa chain-of-thought.
+Run P0-P3 lưu state/provenance và event outbox trong PostgreSQL. P3 còn lưu checkpoint không chứa credential/raw image, lease theo step attempt và có bounded recovery worker cho non-edit run. Worker phải CAS-claim tokenized `AgentRun` lease; Evidence/Decision/event replay dùng ID hoặc operation key ổn định. Edit/reprocess terminal state được commit cùng transaction thay nhánh và stale edit fail closed. Frontend nhận event versioned qua SSE, khử trùng bằng `event_id/sequence`, và tải lại trace từ `/api/v1/agent-runs/{run_id}/events`. Trace không chứa chain-of-thought. Quyết định dài hạn tạo recommendation/approval chờ chủ run xác nhận; approve/reject được ghi lại thành event.
 
 `/api/v1/chat/direct` và stateless chat không còn là flow sản phẩm.
 
@@ -121,14 +124,16 @@ Upload file or accepted URL
   -> canonical content schema v2 (page/bbox/section/timestamp/parser metadata)
   -> document/page/block quality gate
   -> structure-aware chunking with the embedding-model tokenizer
-  -> pgvector chunks with citation provenance
+  -> canonical text pgvector chunks with citation provenance
+  -> native image/table asset indexes + capability states
   -> READY_BASIC
   -> optional/strict graph enrichment
   -> READY_ENRICHED
 ```
 
 - PDF/Office/image/text được route theo parser phù hợp.
-- Audio/video file đi qua media extraction và ASR, không qua OCR ảnh thông thường.
+- Audio upload đi qua media extraction và ASR, không qua OCR ảnh thông thường.
+- Video upload mới bị từ chối; video cũ chỉ xem và không reprocess.
 - Parser-native page/layout blocks are preferred; rebuilding a whole document
   from Markdown is only the final fallback.
 - Partial layout is reconciled with only missing page-text fragments and an
@@ -137,21 +142,36 @@ Upload file or accepted URL
   are embedded once with all occurrences retained in `provenance[]`; image
   captions are typed chunks and adjacent small OCR blocks are coalesced by
   page/section.
+- Original image pixels are indexed with CLIP and typed tables use a separate
+  multimodal embedding table. Both retain a canonical parent chunk, artifact ID
+  and page/bbox/sheet/cell locator. Capability states expose partial degradation
+  without presenting an incomplete modality as ready.
 - Multimodal captions do not bypass minimum-content or page-coverage gates.
   Retrieval and citations preserve provenance-derived page ranges end to end.
-- Web/YouTube URL đi qua source extraction; direct local media URL không thay thế file upload.
+- Web/YouTube URL đi qua source extraction; direct media URL bị từ chối.
 - Worker không chạy CPU/GPU-bound ASR trên FastAPI event loop.
 
 ## Data stores
 
 | Store | Dữ liệu |
 |---|---|
-| PostgreSQL | User, ACL, document metadata, chunks, chat, citations, study, Memori metadata |
-| pgvector | Embedding của chunk |
+| PostgreSQL | User, ACL, document metadata, chunks, multimodal assets/capabilities, chat, citations, study, Memori metadata |
+| pgvector | Text chunk embeddings plus separate native image/table asset embeddings |
 | Neo4j | Knowledge graph và graph retrieval |
 | Redis cache | Bounded cache, rate limit, dedup lock and transient search/memory values |
 | Redis broker | Durable Celery broker/result data; isolated from cache eviction |
 | MinIO | File gốc, output parse và media/artifact |
+
+Hybrid retrieval runs text vector, PostgreSQL full-text search (the compatibility
+channel is still named `bm25`), graph, native visual and native table channels
+under workspace/document ACL, then combines them with weighted RRF. The lexical
+path uses an expression GIN index in production; pure-Python BM25 is only an
+isolated-test/unmigrated-database fallback.
+Complex Agent requests can hydrate only selected visual evidence from MinIO for
+the vision drafting call. Public citations remain anchored to real chunk rows;
+`artifact_id`, modality and fine-grained locator remain in Agent evidence.
+Temporal retrieval currently means timestamped ASR text, not native audio/video
+embeddings.
 
 ## AI provider boundary
 
@@ -170,26 +190,29 @@ Các nhãn runtime như `guardrails`, `intent_direct`, `internal-docs` hoặc `a
 - Citation phải trỏ document/chunk hợp lệ; graph context không được tạo foreign key giả.
 - Optional stage phải báo degraded/error rõ, không silent-fail.
 
-## P1 hiện tại và nhánh target tiếp theo
+## Bốn Agent P0-P3 hiện tại và phần target còn mở
 
-P1 hiện tại dùng đúng ba Agent: Coordinator, Multimodal Evidence và Critic Verification. Coordinator kiêm lập kế hoạch; không có SupervisorAgent hoặc PlannerAgent độc lập. Module cố định như OCR, retrieval, reranking, graph search, quiz, flashcard hay TTS vẫn là tool/service.
+Runtime dùng bốn Agent: Coordinator, Multimodal Evidence, Learning Decision và Critic Verification. Coordinator kiêm lập kế hoạch; không có SupervisorAgent hoặc PlannerAgent độc lập. Learning Decision chỉ chạy khi policy xác định yêu cầu cần learner state, vì vậy câu hỏi tài liệu thông thường không chịu thêm latency. Module cố định như OCR, retrieval, reranking, graph search, quiz, flashcard hay TTS vẫn là tool/service.
 
 ```mermaid
 flowchart LR
     REQ[Question] --> ROUTE[Complexity Router]
     ROUTE --> COORD[CoordinatorAgent]
     COORD --> EVID[MultimodalEvidenceAgent]
+    COORD -->|P2 có điều kiện| LEARN[LearningDecisionAgent]
     EVID --> DRAFT[Draft Answer]
+    LEARN --> DRAFT
     DRAFT --> CRITIC[CriticVerificationAgent]
     CRITIC -->|accept / revise| RESULT[Answer + Citation]
     CRITIC -->|retrieve_more, bounded| EVID
     CRITIC -->|refuse| REFUSE[Controlled Refusal]
     COORD --> TRACE[(Structured Trace + Provenance)]
     EVID --> TRACE
+    LEARN --> TRACE
     CRITIC --> TRACE
 ```
 
-`LearningDecisionAgent` là nhánh nghiên cứu tiếp theo và chưa tham gia P1, vì vậy không làm tăng latency của P1. Chưa có kết quả benchmark để kết luận P1 tốt hơn B3.
+`LearningDecisionAgent` tham gia P2/P3 với learner profile, deterministic action ranking, recommendation và approval gate. Initial runtime vẫn ở request, nhưng non-edit P3 stale run có bounded worker recovery với một run lease owner. Mid-token resume, tự thực thi write action sau approval và benchmark D0-D2/P2-P3 vẫn là giới hạn/target. Chưa có kết quả benchmark để kết luận P1 tốt hơn B3 hoặc P2/P3 tốt hơn các baseline quyết định.
 
-Chi tiết triển khai nằm tại [MULTI_AGENT_THESIS_UPGRADE_PLAN.md](./MULTI_AGENT_THESIS_UPGRADE_PLAN.md).
-Sơ đồ PlantUML mục tiêu nằm tại [multi_agent_target.puml](./uml/multi_agent_target.puml).
+Chi tiết triển khai nằm tại [báo cáo kiến trúc bốn Agent](./FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md) và [audit runtime](./AGENTIC_RUNTIME_AUDIT.md).
+Sơ đồ thành phần nằm tại [01_system_architecture_full.puml](./uml/01_system_architecture_full.puml); flow Chat và Agent chi tiết lần lượt nằm tại [06_chat_full_flow.puml](./uml/06_chat_full_flow.puml) và [07_agent_full_flow.puml](./uml/07_agent_full_flow.puml). Các giới hạn nghiên cứu được duy trì trong [protocol thực nghiệm](./RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md), không tách thành sơ đồ target trùng runtime.

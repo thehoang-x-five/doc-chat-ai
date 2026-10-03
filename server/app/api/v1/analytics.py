@@ -2,7 +2,7 @@
 Analytics API endpoints.
 Provides usage statistics, cost breakdown, and dashboard data.
 """
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Optional
 from uuid import UUID
 

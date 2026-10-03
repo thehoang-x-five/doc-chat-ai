@@ -619,7 +619,7 @@ class IntentDetector:
         Args:
             patterns: Danh sách mẫu câu cần thêm
         """
-        logger.info(f"add_vietnamese_patterns called but patterns should be added to semantic_router.py ROUTE_DEFINITIONS")
+        logger.info("add_vietnamese_patterns called but patterns should be added to semantic_router.py ROUTE_DEFINITIONS")
     
     # =========================================================================
     # LAYER 1: SEMANTIC ROUTER CLASSIFICATION

@@ -70,7 +70,7 @@ async def validate_entity_triples(entity_external_id: str):
         )
         
         logger.info(f"\n{'='*60}")
-        logger.info(f"Validation Results:")
+        logger.info("Validation Results:")
         logger.info(f"{'='*60}")
         logger.info(f"Original: {len(triples)} triples")
         logger.info(f"Validated: {len(validated_triples)} triples")

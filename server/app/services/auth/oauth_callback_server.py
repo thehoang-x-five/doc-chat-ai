@@ -6,9 +6,8 @@ Tạo một local TCP server để nhận OAuth callbacks từ Google.
 """
 import asyncio
 import logging
-import secrets
-from typing import Optional, Callable, Awaitable
-from urllib.parse import urlparse, parse_qs
+from typing import Optional
+from urllib.parse import parse_qs
 
 logger = logging.getLogger(__name__)
 
@@ -119,9 +118,9 @@ class OAuthCallbackServer:
                     
                     if self.code_future and not self.code_future.done():
                         self.code_future.set_result(code)
-                        logger.info(f"OAuth server: code_future result set successfully")
+                        logger.info("OAuth server: code_future result set successfully")
                     else:
-                        logger.warning(f"OAuth server: code_future đã done hoặc None")
+                        logger.warning("OAuth server: code_future đã done hoặc None")
                     
                     logger.info(f"Nhận được OAuth callback thành công, code: {code[:20]}...")
                     
@@ -156,7 +155,7 @@ class OAuthCallbackServer:
             writer.close()
             try:
                 await writer.wait_closed()
-            except:
+            except Exception:
                 pass
     
     def _success_html(self) -> str:
@@ -321,7 +320,7 @@ Connection: close\r
             self.server.close()
             try:
                 await self.server.wait_closed()
-            except:
+            except Exception:
                 pass
             self.server = None
         

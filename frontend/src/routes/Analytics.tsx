@@ -14,7 +14,6 @@ import {
 } from 'recharts';
 import {
   Activity,
-  AlertCircle,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
@@ -464,12 +463,6 @@ const Analytics = () => {
           </button>
         </div>
       </header>
-
-      {Boolean(data?.failedSections.length) && (
-        <div className="flex shrink-0 items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">
-          <AlertCircle className="h-4 w-4 shrink-0 text-amber-500" />{a.partialData}
-        </div>
-      )}
 
       <section className="grid min-w-0 shrink-0 gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label={a.keyMetrics}>
         {kpis.map((kpi) => {

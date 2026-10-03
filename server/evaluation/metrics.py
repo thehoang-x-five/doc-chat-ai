@@ -9,7 +9,12 @@ from collections import Counter
 from statistics import mean
 from typing import Iterable
 
-from evaluation.schema import BenchmarkCase, BenchmarkPrediction, EvaluationMetrics
+from evaluation.schema import (
+    BenchmarkCase,
+    BenchmarkPrediction,
+    EvaluationMetrics,
+    PredictionCitation,
+)
 
 
 def _tokens(value: str) -> list[str]:

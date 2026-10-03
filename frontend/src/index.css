@@ -390,6 +390,25 @@ pre code {
   color: hsl(var(--foreground));
 }
 
+/* Preserve KaTeX positioning and contain long display equations in chat answers. */
+.chat-markdown .katex {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.chat-markdown .katex-display {
+  max-width: 100%;
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.2rem 0;
+}
+
+.chat-markdown .katex-display > .katex {
+  display: inline-block;
+  min-width: max-content;
+}
+
 pre::-webkit-scrollbar, .pre-scrollbar::-webkit-scrollbar {
   display: block !important;
   height: 6px !important;
@@ -421,4 +440,3 @@ input:-webkit-autofill:active {
   -webkit-text-fill-color: hsl(var(--foreground)) !important;
   transition: background-color 5000000s ease-in-out 0s;
 }
-

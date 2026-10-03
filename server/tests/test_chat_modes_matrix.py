@@ -2,14 +2,13 @@
 Unit and Integration Tests for Chat Modes Matrix and Policies.
 Verifies RAG-only, Hybrid, and LLM-only modes, as well as tool, image, cache, and metadata policies.
 """
-import pytest
-import asyncio
+import inspect
+from unittest.mock import MagicMock
 from uuid import uuid4
-from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
-from app.db.models import Message, MessageRole, Citation
-from app.services.tools.function_calling_service import FunctionCallingService
 
 
 @pytest.mark.asyncio
@@ -92,6 +91,18 @@ async def test_cache_hit_runs_safety_check():
     assert len(warnings) >= 0  # Heuristics may flag or not based on configuration
 
 
+def test_output_phone_safety_does_not_redact_thousand_separated_amounts():
+    pipeline = ChatPipeline(MagicMock())
+    content = "Thu nhập từ 0 đến 1.000.000.000 đồng; gọi 090.123.4567 để hỗ trợ."
+
+    sanitized, warnings = pipeline._sanitize_output_content(content)
+
+    assert "1.000.000.000" in sanitized
+    assert "090.123.4567" not in sanitized
+    assert "[REDACTED_PHONE]" in sanitized
+    assert any(item["type"] == "pii_leak" for item in warnings)
+
+
 def test_rag_only_rejects_synthetic_graph_source():
     """A generated Graph-RAG answer is not a persisted document citation."""
     pipeline = ChatPipeline(MagicMock())
@@ -106,3 +117,286 @@ def test_rag_only_rejects_synthetic_graph_source():
     ])
 
     assert relevant == []
+
+
+def test_cross_encoder_scores_are_relative_only_above_absolute_floor():
+    pipeline = ChatPipeline(MagicMock())
+    chunk_ids = [str(uuid4()), str(uuid4())]
+
+    relevant = pipeline._relevant_citations(
+        [
+            {
+                "chunk_id": chunk_ids[0],
+                "score": 0.22,
+                "rerank_score": 0.22,
+                "score_source": "cross_encoder",
+            },
+            {
+                "chunk_id": chunk_ids[1],
+                "score": 0.10,
+                "rerank_score": 0.10,
+                "score_source": "cross_encoder",
+            },
+        ]
+    )
+
+    assert [item["chunk_id"] for item in relevant] == chunk_ids
+    assert relevant[0]["score"] == pytest.approx(1.0)
+    assert relevant[0]["score_source"] == "cross_encoder_relative"
+
+    unrelated = pipeline._relevant_citations(
+        [
+            {
+                "chunk_id": str(uuid4()),
+                "score": 0.05,
+                "rerank_score": 0.05,
+                "score_source": "cross_encoder",
+            }
+        ]
+    )
+    assert unrelated == []
+
+
+def test_cross_encoder_multilingual_table_query_calibrates_at_product_floor():
+    pipeline = ChatPipeline(MagicMock())
+    chunk_ids = [str(uuid4()), str(uuid4())]
+
+    relevant = pipeline._relevant_citations(
+        [
+            {
+                "chunk_id": chunk_ids[0],
+                "score": 0.149,
+                "rerank_score": 0.149,
+                "score_source": "cross_encoder",
+            },
+            {
+                "chunk_id": chunk_ids[1],
+                "score": 0.08,
+                "rerank_score": 0.08,
+                "score_source": "cross_encoder",
+            },
+        ]
+    )
+
+    assert [item["chunk_id"] for item in relevant] == chunk_ids
+    assert relevant[0]["score"] == pytest.approx(1.0)
+    assert relevant[1]["score"] == pytest.approx(0.08 / 0.149)
+
+    unrelated = pipeline._relevant_citations(
+        [{
+            "chunk_id": str(uuid4()),
+            "score": 0.01,
+            "rerank_score": 0.01,
+            "score_source": "cross_encoder",
+        }]
+    )
+    assert unrelated == []
+
+
+def test_cross_encoder_keeps_fused_recall_for_compound_questions():
+    pipeline = ChatPipeline(MagicMock())
+    chunk_ids = [str(uuid4()), str(uuid4())]
+
+    relevant = pipeline._relevant_citations([
+        {
+            "chunk_id": chunk_ids[0],
+            "score": 0.265,
+            "rerank_score": 0.265,
+            "retrieval_score": 1.0,
+            "score_source": "cross_encoder",
+        },
+        {
+            "chunk_id": chunk_ids[1],
+            "score": 0.004,
+            "rerank_score": 0.004,
+            "retrieval_score": 0.8,
+            "score_source": "cross_encoder",
+        },
+    ])
+
+    assert [item["chunk_id"] for item in relevant] == chunk_ids
+    assert relevant[1]["score"] == pytest.approx(0.4)
+
+
+def test_low_cross_encoder_batch_requires_lexical_query_evidence():
+    pipeline = ChatPipeline(MagicMock())
+    relevant_chunk = str(uuid4())
+
+    normalized = pipeline._normalize_citation_scores(
+        [{
+            "chunk_id": relevant_chunk,
+            "document_title": "scaling_strategies.docx",
+            "content": "Out-of-core learning needs a way to stream instances.",
+            "score": 0.02,
+            "rerank_score": 0.02,
+            "retrieval_score": 0.9,
+            "score_source": "cross_encoder",
+        }],
+        query="Out-of-core learning cần những thành phần nào?",
+    )
+    assert pipeline._relevant_citations(normalized)[0]["chunk_id"] == relevant_chunk
+
+    unrelated = pipeline._normalize_citation_scores(
+        [{
+            "chunk_id": str(uuid4()),
+            "content": "Out-of-core learning and stream processing.",
+            "score": 0.01,
+            "rerank_score": 0.01,
+            "retrieval_score": 1.0,
+            "score_source": "cross_encoder",
+        }],
+        query="Kiến trúc GPT-9 và ngày phát hành chính thức là gì?",
+    )
+    assert pipeline._relevant_citations(unrelated) == []
+
+    anchored = pipeline._normalize_citation_scores(
+        [{
+            "chunk_id": str(uuid4()),
+            "content": "CS229 explains supervised learning and gradient descent.",
+            "score": 0.02,
+            "rerank_score": 0.02,
+            "retrieval_score": 0.9,
+            "score_source": "cross_encoder",
+        }],
+        query="CS229 explains supervised learning in what way?",
+    )
+    assert pipeline._relevant_citations(anchored)
+
+
+def test_reranker_candidate_pool_expands_but_remains_bounded():
+    pipeline = ChatPipeline(MagicMock())
+
+    assert pipeline._rerank_candidate_limit(16, 12) == 16
+    assert pipeline._rerank_candidate_limit(60, 12) == 20
+    assert pipeline._rerank_candidate_limit(7, 5) == 7
+
+
+def test_native_table_lookup_preserves_modality_aware_retrieval_order():
+    pipeline = ChatPipeline(MagicMock())
+
+    assert pipeline._requires_native_retrieval_order("Đọc file CSV/XLSX Iris") is True
+    assert pipeline._requires_native_retrieval_order("Tạo bảng tóm tắt năm ý") is False
+
+
+def test_fallback_retrieval_merges_without_replacing_original_evidence():
+    original = [
+        {"chunk_id": "exact", "content": "Three exact components"},
+        {"chunk_id": "shared", "content": "Original shared value"},
+    ]
+    supplemental = [
+        {"chunk_id": "shared", "content": "Broader duplicate"},
+        {"chunk_id": "broad", "content": "Broad background"},
+    ]
+
+    merged = ChatPipeline._merge_retrieval_citations(original, supplemental)
+
+    assert [item["chunk_id"] for item in merged] == ["exact", "shared", "broad"]
+    assert merged[1]["content"] == "Original shared value"
+
+
+@pytest.mark.asyncio
+async def test_standard_rag_routes_only_query_relevant_retrieval_channels(monkeypatch):
+    captured = []
+
+    class FakeRetriever:
+        def __init__(self, session):
+            self.diagnostics = {}
+
+        async def retrieve(self, **kwargs):
+            captured.append(kwargs)
+            return []
+
+    monkeypatch.setattr(
+        "app.services.search.hybrid_retriever_service.HybridRetriever",
+        FakeRetriever,
+    )
+    pipeline = ChatPipeline(MagicMock())
+    pipeline._hybrid_retrieval_diagnostics = []
+
+    await pipeline._retrieve_hybrid_chunks(
+        "Tóm tắt pipeline upload và ba chế độ chat",
+        uuid4(),
+    )
+    await pipeline._retrieve_hybrid_chunks(
+        "So sánh sơ đồ trong hai ảnh",
+        uuid4(),
+    )
+
+    assert captured[0]["use_vector"] is True
+    assert captured[0]["use_bm25"] is True
+    assert captured[0]["use_graph"] is False
+    assert captured[0]["use_visual"] is False
+    assert captured[0]["use_table"] is False
+    assert captured[0]["use_rerank"] is False
+    assert captured[1]["use_graph"] is True
+    assert captured[1]["use_visual"] is True
+
+
+def test_rag_citations_are_published_before_post_stream_quality_checks():
+    """The UI must receive source data before slow post-generation checks."""
+    source = inspect.getsource(ChatPipeline._stream_with_context)
+
+    citation_format = source.index(
+        "formatted_citations = self._format_stream_citations(citations)"
+    )
+    citation_event = source.index(
+        "type=StreamEventType.CITATIONS",
+        citation_format,
+    )
+    quality_wait = source.index("results = await asyncio.gather", citation_event)
+
+    assert citation_format < citation_event < quality_wait
+
+
+def test_rag_only_refuses_after_final_citation_filter_before_prompt_build():
+    source = inspect.getsource(ChatPipeline._stream_with_context)
+
+    final_filter = source.index(
+        "citations = self._normalize_citation_scores(citations, query=retrieval_query)"
+    )
+    refusal_gate = source.index(
+        "if rag_only and not citations:",
+        final_filter,
+    )
+    prompt_build = source.index(
+        "rag_system_prompt, _user_prompt = pb.build_rag_prompt(",
+        refusal_gate,
+    )
+
+    assert final_filter < refusal_gate < prompt_build
+
+
+def test_followup_reranking_uses_contextual_retrieval_query():
+    source = inspect.getsource(ChatPipeline._stream_with_context)
+
+    assert "reranker.rerank(\n                                retrieval_query," in source
+    assert "_normalize_citation_scores(citations, query=retrieval_query)" in source
+
+
+def test_stream_citation_payload_keeps_numbering_and_provenance():
+    chunk_id = str(uuid4())
+    document_id = str(uuid4())
+    citations = ChatPipeline._format_stream_citations([
+        {
+            "chunk_id": chunk_id,
+            "document_id": document_id,
+            "document_title": "Guide.pdf",
+            "content": "Grounded content",
+            "page": 2,
+            "page_end": 3,
+            "provenance": [{"page": 2}, "invalid"],
+            "score": 0.91,
+        }
+    ])
+
+    assert citations == [{
+        "display_index": 1,
+        "chunk_id": chunk_id,
+        "document_id": document_id,
+        "document_title": "Guide.pdf",
+        "content": "Grounded content",
+        "page": 2,
+        "page_end": 3,
+        "provenance": [{"page": 2}],
+        "score": 0.91,
+    }]

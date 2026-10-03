@@ -114,7 +114,7 @@ class EmailService:
         }
         
         config = intent_messages.get(intent, {
-            "subject": f"Mã OTP - RAG Platform",
+            "subject": "Mã OTP - RAG Platform",
             "title": "Xác thực",
             "message": "Mã OTP của bạn:",
         })

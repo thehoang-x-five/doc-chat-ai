@@ -14,9 +14,9 @@ from pathlib import Path
 # Add server directory to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from sqlalchemy import select, func, update
+from sqlalchemy import select, func
 from app.db.session import AsyncSessionLocal
-from app.db.models import Chunk, Document, DocumentVersion
+from app.db.models import Chunk
 from app.services.embedding_service import get_embedding_service
 import logging
 
@@ -80,7 +80,7 @@ async def regenerate_embeddings():
             chunk_texts = [chunk.content for chunk in chunks if chunk.content]
             
             if not chunk_texts:
-                logger.warning(f"⚠️  Skipping batch - no content")
+                logger.warning("⚠️  Skipping batch - no content")
                 offset += batch_size
                 continue
             
@@ -105,8 +105,8 @@ async def regenerate_embeddings():
             
             offset += batch_size
         
-        logger.info(f"\n✅ Embedding regeneration complete!")
-        logger.info(f"📊 Statistics:")
+        logger.info("\n✅ Embedding regeneration complete!")
+        logger.info("📊 Statistics:")
         logger.info(f"   - Total chunks: {total_chunks}")
         logger.info(f"   - Processed: {processed}")
         logger.info(f"   - Remaining: {chunks_without_embeddings - processed}")
@@ -134,7 +134,7 @@ async def show_stats():
             )
             chunks_without_embeddings = result.scalar()
             
-            logger.info(f"\n📊 Embedding Statistics:")
+            logger.info("\n📊 Embedding Statistics:")
             logger.info(f"   - Total chunks: {total_chunks}")
             logger.info(f"   - With embeddings: {chunks_with_embeddings} ({chunks_with_embeddings / total_chunks * 100:.1f}%)")
             logger.info(f"   - Without embeddings: {chunks_without_embeddings} ({chunks_without_embeddings / total_chunks * 100:.1f}%)")

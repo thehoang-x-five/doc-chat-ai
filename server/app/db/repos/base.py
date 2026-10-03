@@ -1,7 +1,7 @@
 """
 Base repository with generic CRUD operations.
 """
-from typing import Generic, TypeVar, Type, Optional, List, Any
+from typing import Generic, TypeVar, Type, Optional, List
 from uuid import UUID
 
 from sqlalchemy import select, update, delete, func

@@ -12,13 +12,12 @@ orchestration decisions and performance metrics.
 
 """
 import logging
-import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from app.utils.time import utc_now
 from enum import Enum
 from typing import Any, Dict, List, Optional, Callable
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 logger = logging.getLogger(__name__)
 

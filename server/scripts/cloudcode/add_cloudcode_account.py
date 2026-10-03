@@ -4,7 +4,6 @@ Run this to add multiple accounts for automatic rotation.
 """
 import asyncio
 import logging
-from pathlib import Path
 
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
 
@@ -88,7 +87,7 @@ async def list_accounts():
             print(f"   Requests: {acc.total_requests} (Failures: {acc.total_failures})")
             
             if acc.quotas:
-                print(f"   Quotas:")
+                print("   Quotas:")
                 for model_name, quota in list(acc.quotas.items())[:3]:  # Show first 3
                     print(f"     • {model_name}: {quota.percentage:.1f}%")
                 if len(acc.quotas) > 3:
@@ -141,7 +140,7 @@ async def remove_account():
                 if success:
                     print(f"✅ Removed account: {account.email}")
                 else:
-                    print(f"❌ Failed to remove account")
+                    print("❌ Failed to remove account")
             else:
                 print("Cancelled.")
                 

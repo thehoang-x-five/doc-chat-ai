@@ -19,6 +19,7 @@ from app.services.analytics.workspace_service import (
 from app.services.documents.document_service import (
     DocumentService,
     InvalidFileError,
+    DuplicateDocumentError,
 )
 from app.schemas.workspace import (
     CreateWorkspaceRequest,
@@ -98,9 +99,10 @@ async def get_workspace(
     try:
         workspace = await service.get(workspace_id, current_user.id)
         members = await service.get_members(workspace_id, current_user.id)
-        
-        return WorkspaceDetailResponse(
-            **WorkspaceResponse.model_validate(workspace).model_dump(),
+
+        payload = WorkspaceResponse.model_validate(workspace).model_dump()
+        payload.update(
+            member_count=len(members),
             members=[
                 MemberResponse(
                     user_id=m.user_id,
@@ -111,8 +113,8 @@ async def get_workspace(
                 )
                 for m in members
             ],
-            member_count=len(members),
         )
+        return WorkspaceDetailResponse(**payload)
     except WorkspaceNotFoundError:
         raise HTTPException(status_code=404, detail="Workspace not found")
     except PermissionDeniedError as e:
@@ -324,7 +326,7 @@ async def list_members(
 # DOCUMENT MANAGEMENT (nested under workspace)
 # =============================================================================
 
-from app.schemas.document import PresignedUploadRequest, PresignedUploadResponse
+from app.schemas.document import PresignedUploadRequest, PresignedUploadResponse  # noqa: E402
 
 @router.post("/{workspace_id}/documents/presigned-upload", response_model=PresignedUploadResponse, status_code=status.HTTP_201_CREATED)
 async def create_presigned_upload_url(
@@ -382,7 +384,7 @@ async def upload_document_to_workspace(
     Document will be automatically dispatched to Celery worker for OCR processing.
     """
     import logging
-    logger = logging.getLogger(__name__)
+    logging.getLogger(__name__)
     
     service = DocumentService(db)
     
@@ -443,9 +445,17 @@ async def upload_document_to_workspace(
         )
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
+    except DuplicateDocumentError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except InvalidFileError as e:
-
-        raise HTTPException(status_code=400, detail=str(e))
+        from app.core.config import settings as app_settings
+        raise HTTPException(
+            status_code=415,
+            detail={
+                "message": str(e),
+                "supported_formats": sorted(app_settings.ALLOWED_EXTENSIONS),
+            },
+        )
 
 
 @router.get("/{workspace_id}/documents", response_model=DocumentListResponse)

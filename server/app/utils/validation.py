@@ -16,9 +16,9 @@ ALLOWED_EXTENSIONS: Set[str] = {
     "jpg", "jpeg", "png", "bmp", "tif", "tiff", "webp", "gif",
     # Text / Markup
     "txt", "md", "csv", "json", "rtf", "odt", "html", "xhtml",
-    # Audio / Video
+    # Audio. Uploaded video is intentionally unsupported; YouTube remains a
+    # transcript-only URL source and generated lesson videos remain outputs.
     "mp3", "wav", "ogg", "oga", "flac", "m4a", "aac", "opus",
-    "mp4", "webm", "mov", "mkv", "avi", "mpeg", "mpg", "3gp", "3g2",
 }
 
 # Blocked extensions (executables, scripts)
@@ -196,6 +196,7 @@ def validate_file(
     filename: str,
     size: int,
     max_size: int = None,
+    mime_type: Optional[str] = None,
 ) -> Tuple[bool, Optional[str]]:
     """
     Validate file type and size.
@@ -204,6 +205,7 @@ def validate_file(
         filename: Original filename
         size: File size in bytes
         max_size: Maximum allowed size
+        mime_type: Client-declared MIME type when available
         
     Returns:
         Tuple of (is_valid, error_message or None)
@@ -212,6 +214,11 @@ def validate_file(
     type_valid, type_error = validate_file_type(filename)
     if not type_valid:
         return False, type_error
+
+    # Keep legacy video MIME mappings for old-file viewing while rejecting all
+    # new upload paths, including video renamed to an audio extension.
+    if (mime_type or "").strip().lower().startswith("video/"):
+        return False, "Video uploads are not supported"
     
     # Validate size
     size_valid, size_error = validate_file_size(size, max_size)
@@ -225,11 +232,11 @@ def validate_file(
 # TEXT VALIDATION - SQL INJECTION, PROMPT INJECTION, PII DETECTION
 # =============================================================================
 
-import re
-import logging
-from dataclasses import dataclass
-from typing import List, Tuple
-from datetime import datetime
+import re  # noqa: E402
+import logging  # noqa: E402
+from dataclasses import dataclass  # noqa: E402
+from typing import List, Tuple  # noqa: E402
+from datetime import datetime  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -434,7 +441,7 @@ def validate_text_input(text: str, check_pii: bool = True) -> ValidationResult:
         
         # Log security violation
         logger.warning(
-            f"Security violation detected",
+            "Security violation detected",
             extra={
                 "violation_types": list(violation_types),
                 "violation_count": len(violations),

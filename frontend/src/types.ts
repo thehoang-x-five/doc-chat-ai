@@ -213,7 +213,6 @@ export const ALLOWED_EXTENSIONS = [
   'jpg', 'jpeg', 'png', 'bmp', 'tif', 'tiff', 'webp', 'gif',
   'txt', 'md', 'csv', 'json', 'rtf', 'odt', 'html', 'xhtml',
   'mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus',
-  'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
 ];
 
 export const ALLOWED_TYPES = [
@@ -247,14 +246,6 @@ export const ALLOWED_TYPES = [
   'audio/x-m4a',
   'audio/aac',
   'audio/opus',
-  'video/mp4',
-  'video/webm',
-  'video/quicktime',
-  'video/x-matroska',
-  'video/x-msvideo',
-  'video/mpeg',
-  'video/3gpp',
-  'video/3gpp2',
 ];
 
 export const MAX_FILE_SIZE = 50 * 1024 * 1024;

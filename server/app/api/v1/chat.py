@@ -2,6 +2,8 @@
 Chat API endpoints for conversations and RAG queries.
 """
 import asyncio
+import anyio
+import hashlib
 import json
 import logging
 import time
@@ -14,7 +16,15 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db, get_current_user
-from app.db.models import User, WorkspaceUser, Message, MessageRole, ConversationSummary, Conversation
+from app.db.models import (
+    AgentRun,
+    Conversation,
+    ConversationSummary,
+    Message,
+    MessageRole,
+    User,
+    WorkspaceUser,
+)
 from app.services.conversation.conversation_service import ConversationService as ChatService
 from app.services.infrastructure.ai_providers.manager import current_user_id
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
@@ -37,10 +47,54 @@ from app.schemas.chat import (
     ConversationStatsResponse,
     CitationResponse,
 )
-from sqlalchemy import select, func, delete, update
+from sqlalchemy import select, func, delete, update, text, or_
+
+from app.db.session import AsyncSessionLocal, async_engine
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 logger = logging.getLogger(__name__)
+
+
+def _conversation_write_lock_key(conversation_id: UUID) -> int:
+    """Return the shared PostgreSQL lock key for every chat branch writer."""
+    digest = hashlib.sha256(f"chat-write:{conversation_id}".encode()).digest()
+    return int.from_bytes(digest[:8], byteorder="big", signed=True)
+
+
+async def _acquire_conversation_write_lock(conversation_id: UUID):
+    """Acquire a session lock held by a dedicated connection for the full request."""
+    lock_key = _conversation_write_lock_key(conversation_id)
+    connection = await async_engine.connect()
+    try:
+        acquired = bool(await connection.scalar(
+            text("SELECT pg_try_advisory_lock(:lock_key)"),
+            {"lock_key": lock_key},
+        ))
+    except Exception:
+        await connection.close()
+        raise
+    if not acquired:
+        await connection.close()
+        return None
+    return connection
+
+
+async def _release_conversation_write_lock(connection, conversation_id: UUID) -> None:
+    if connection is None:
+        return
+    try:
+        await connection.execute(
+            text("SELECT pg_advisory_unlock(:lock_key)"),
+            {"lock_key": _conversation_write_lock_key(conversation_id)},
+        )
+    except Exception:
+        logger.warning(
+            "Could not explicitly release chat write lock for conversation %s",
+            conversation_id,
+            exc_info=True,
+        )
+    finally:
+        await connection.close()
 
 
 async def _get_cloudcode_account_scope(db: AsyncSession, user: User) -> frozenset[str]:
@@ -124,8 +178,8 @@ def _metadata_agent_citations(
 # =============================================================================
 # RATE LIMITER — in-memory, no external deps
 # =============================================================================
-import collections
-import threading
+import collections  # noqa: E402
+import threading  # noqa: E402
 
 _rate_lock = threading.Lock()
 _active_streams: dict = {}      # user_id -> count of active SSE streams
@@ -504,6 +558,85 @@ async def update_conversation(
     )
 
 
+def _build_send_message_response(user_msg: Message, assistant_msg: Message) -> SendMessageResponse:
+    """Materialize a buffered response while the conversation writer lock is held."""
+    assistant_citations = [
+        CitationResponse(
+            id=c.id,
+            chunk_id=c.chunk_id,
+            document_id=c.chunk.document_version.document_id if c.chunk and c.chunk.document_version else None,
+            document_title=(
+                c.chunk.document_version.document.title
+                if c.chunk and c.chunk.document_version and c.chunk.document_version.document
+                else "Tài liệu không xác định"
+            ),
+            score=c.score,
+            quote=c.quote,
+            page=c.page,
+            display_index=c.position or position,
+        )
+        for position, c in enumerate((assistant_msg.citations or []), start=1)
+    ]
+    user_role = user_msg.role.value if hasattr(user_msg.role, "value") else user_msg.role
+    assistant_role = (
+        assistant_msg.role.value if hasattr(assistant_msg.role, "value") else assistant_msg.role
+    )
+    assistant_images = None
+    assistant_is_image_response = False
+    if assistant_role == "assistant" and assistant_msg.attached_image:
+        assistant_is_image_response = True
+        if assistant_msg.attached_image.startswith("["):
+            try:
+                assistant_images = json.loads(assistant_msg.attached_image)
+            except Exception:
+                assistant_images = [assistant_msg.attached_image]
+        else:
+            assistant_images = [assistant_msg.attached_image]
+
+    return SendMessageResponse(
+        user_message=MessageResponse(
+            id=user_msg.id,
+            conversation_id=user_msg.conversation_id,
+            role=user_role,
+            content=user_msg.content,
+            provider=user_msg.provider,
+            model=user_msg.model,
+            prompt_tokens=user_msg.prompt_tokens,
+            completion_tokens=user_msg.completion_tokens,
+            latency_ms=user_msg.latency_ms,
+            policy_mode=user_msg.policy_mode,
+            best_retrieval_score=user_msg.best_retrieval_score,
+            fallback_used=user_msg.fallback_used,
+            citations=[],
+            created_at=user_msg.created_at,
+            attached_image=user_msg.attached_image if user_role == "user" else None,
+            message_metadata=user_msg.message_metadata or {},
+            created_by=user_msg.created_by,
+        ),
+        assistant_message=MessageResponse(
+            id=assistant_msg.id,
+            conversation_id=assistant_msg.conversation_id,
+            role=assistant_role,
+            content=assistant_msg.content,
+            provider=assistant_msg.provider,
+            model=assistant_msg.model,
+            prompt_tokens=assistant_msg.prompt_tokens,
+            completion_tokens=assistant_msg.completion_tokens,
+            latency_ms=assistant_msg.latency_ms,
+            policy_mode=assistant_msg.policy_mode,
+            best_retrieval_score=assistant_msg.best_retrieval_score,
+            fallback_used=assistant_msg.fallback_used,
+            citations=assistant_citations,
+            context_stats=getattr(assistant_msg, "context_stats", None),
+            created_at=assistant_msg.created_at,
+            images=assistant_images,
+            is_image_response=assistant_is_image_response,
+            message_metadata=assistant_msg.message_metadata or {},
+            created_by=assistant_msg.created_by,
+        ),
+    )
+
+
 @router.post(
     "/conversations/bulk-delete",
     response_model=BulkDeleteResponse,
@@ -750,8 +883,6 @@ async def get_messages(
     db_time = (time.time() - start_time) * 1000
     logger.info(f"DB Fetch Time for messages: {db_time:.2f}ms (include_citations={include_citations})")
     
-    process_start = time.time()
-    
     items = []
     if include_citations:
         from app.services.core.retriever_service import resolve_chunk_provenance
@@ -798,7 +929,7 @@ async def get_messages(
             if msg.attached_image.startswith("["):
                 try:
                     images = json.loads(msg.attached_image)
-                except:
+                except Exception:
                     images = [msg.attached_image]
             else:
                 images = [msg.attached_image]
@@ -914,41 +1045,20 @@ async def edit_message_and_reprocess(
     current_user: User = Depends(get_current_user),
 ):
     """Rollback from a user message and stream a fresh response."""
+    authenticated_user_id = current_user.id
     chat_service = ChatService(db)
     conversation = await chat_service.get_conversation(conversation_id, include_messages=False)
     if not conversation:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found")
+    workspace_id = conversation.workspace_id
 
-    if not await check_workspace_access(db, current_user.id, conversation.workspace_id):
+    if not await check_workspace_access(db, authenticated_user_id, workspace_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No access to this conversation")
-
-    target_result = await db.execute(
-        select(Message).where(
-            Message.id == message_id,
-            Message.conversation_id == conversation_id,
-        )
-    )
-    target_message = target_result.scalar_one_or_none()
-    if not target_message:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
-    if target_message.role != MessageRole.USER:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only user messages can be edited")
-
-    ordered_messages_result = await db.execute(
-        select(Message.id)
-        .where(Message.conversation_id == conversation_id)
-        .order_by(Message.created_at.asc(), Message.id.asc())
-    )
-    ordered_ids = list(ordered_messages_result.scalars().all())
-    try:
-        target_index = ordered_ids.index(target_message.id)
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
 
     client_ip = request.client.host if request.client else ""
     allowed, reason = await _check_rate_limit(
-        current_user.id,
-        conversation.workspace_id,
+        authenticated_user_id,
+        workspace_id,
         client_ip,
     )
     if not allowed:
@@ -958,51 +1068,142 @@ async def edit_message_and_reprocess(
             headers={"Retry-After": "10"},
         )
 
+    write_lock_connection = None
+
+    async def release_write_lock() -> None:
+        nonlocal write_lock_connection
+        if write_lock_connection is None:
+            return
+        connection = write_lock_connection
+        write_lock_connection = None
+        await _release_conversation_write_lock(connection, conversation_id)
+
     try:
+        write_lock_connection = await _acquire_conversation_write_lock(conversation_id)
+    except Exception:
+        await release_write_lock()
+        await db.rollback()
+        await _release_stream(authenticated_user_id)
+        raise
+
+    if write_lock_connection is None:
+        await db.rollback()
+        await _release_stream(authenticated_user_id)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another message operation is already running for this conversation",
+        )
+
+    try:
+        target_result = await db.execute(
+            select(Message)
+            .where(
+                Message.id == message_id,
+                Message.conversation_id == conversation_id,
+            )
+            .execution_options(populate_existing=True)
+        )
+        target_message = target_result.scalar_one_or_none()
+        if not target_message:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Message not found",
+            )
+        if target_message.role != MessageRole.USER:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only user messages can be edited",
+            )
+        ordered_messages_result = await db.execute(
+            select(Message.id)
+            .where(Message.conversation_id == conversation_id)
+            .order_by(Message.created_at.asc(), Message.id.asc())
+        )
+        ordered_ids = list(ordered_messages_result.scalars().all())
+        target_index = ordered_ids.index(target_message.id)
         cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
+    except ValueError:
+        await release_write_lock()
+        await db.rollback()
+        await _release_stream(authenticated_user_id)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
     except Exception:
         await db.rollback()
-        await _release_stream(current_user.id)
+        await release_write_lock()
+        await _release_stream(authenticated_user_id)
         raise
 
     ids_to_delete = ordered_ids[target_index + 1:]
+    original_target_content = target_message.content
+    original_target_model = target_message.model
+    original_target_metadata = dict(target_message.message_metadata or {})
 
-    async def finalize_edit(staged_message_id: UUID) -> None:
+    async def finalize_edit(
+        edit_db: AsyncSession,
+        staged_message_id: UUID,
+        request_metadata: dict,
+    ) -> None:
         """Atomically publish the staged edit after generation succeeds."""
-        staged_target = await db.get(Message, message_id)
+        current_ids_result = await edit_db.execute(
+            select(Message.id)
+            .where(
+                Message.conversation_id == conversation_id,
+                Message.id != staged_message_id,
+            )
+            .order_by(Message.created_at.asc(), Message.id.asc())
+        )
+        current_ids = list(current_ids_result.scalars().all())
+        try:
+            current_target_index = current_ids.index(message_id)
+        except ValueError as exc:
+            raise RuntimeError("Edited message disappeared before commit") from exc
+        if current_ids[current_target_index + 1:] != ids_to_delete:
+            raise RuntimeError("Conversation branch changed while edit was running")
+
+        staged_target_result = await edit_db.execute(
+            select(Message)
+            .where(
+                Message.id == message_id,
+                Message.conversation_id == conversation_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        staged_target = staged_target_result.scalar_one_or_none()
         if not staged_target or staged_target.conversation_id != conversation_id:
             raise RuntimeError("Edited message disappeared before commit")
 
         staged_target.content = data.content
+        staged_target.message_metadata = request_metadata
         if not staged_target.created_by:
-            staged_target.created_by = current_user.id
+            staged_target.created_by = authenticated_user_id
         if data.model:
             staged_target.model = data.model
         if ids_to_delete:
-            await db.execute(delete(Message).where(Message.id.in_(ids_to_delete)))
-        staged_assistant = await db.get(Message, staged_message_id)
+            await edit_db.execute(delete(Message).where(Message.id.in_(ids_to_delete)))
+        staged_assistant = await edit_db.get(Message, staged_message_id)
         if not staged_assistant or staged_assistant.conversation_id != conversation_id:
             raise RuntimeError("Staged assistant message disappeared before commit")
         staged_metadata = dict(staged_assistant.message_metadata or {})
         staged_metadata["edit_staged"] = False
         staged_assistant.message_metadata = staged_metadata
 
-        remaining_count = await db.scalar(
+        remaining_count = await edit_db.scalar(
             select(func.count(Message.id)).where(Message.conversation_id == conversation_id)
         )
         remaining_count = remaining_count or 0
-        await db.execute(
+        await edit_db.execute(
             delete(ConversationSummary).where(
                 ConversationSummary.conversation_id == conversation_id,
                 ConversationSummary.messages_summarized > remaining_count,
             )
         )
-        await db.execute(
+        await edit_db.execute(
             update(ConversationSummary)
             .where(ConversationSummary.conversation_id == conversation_id)
             .values(is_latest=False)
         )
-        latest_summary_result = await db.execute(
+        latest_summary_result = await edit_db.execute(
             select(ConversationSummary)
             .where(ConversationSummary.conversation_id == conversation_id)
             .order_by(ConversationSummary.version.desc(), ConversationSummary.created_at.desc())
@@ -1011,7 +1212,7 @@ async def edit_message_and_reprocess(
         latest_summary = latest_summary_result.scalar_one_or_none()
         if latest_summary:
             latest_summary.is_latest = True
-        await db.commit()
+        await edit_db.commit()
 
     def queue_edit_background_tasks() -> None:
         """Queue memory work only after the edited branch is committed."""
@@ -1032,14 +1233,14 @@ async def edit_message_and_reprocess(
                 "rolling summary",
                 lambda: create_rolling_summary_task.delay(
                     str(conversation_id),
-                    str(current_user.id),
+                    str(authenticated_user_id),
                 ),
             ),
             (
                 "auto title",
                 lambda: auto_title_conversation_task.delay(
                     str(conversation_id),
-                    str(current_user.id),
+                    str(authenticated_user_id),
                 ),
             ),
         ]
@@ -1049,8 +1250,8 @@ async def edit_message_and_reprocess(
                     "memory extraction",
                     lambda: extract_memori_facts_task.delay(
                         conversation_id=str(conversation_id),
-                        workspace_id=str(conversation.workspace_id),
-                        user_id=str(current_user.id),
+                        workspace_id=str(workspace_id),
+                        user_id=str(authenticated_user_id),
                         trigger_message_id=str(message_id),
                     ),
                 )
@@ -1061,20 +1262,46 @@ async def edit_message_and_reprocess(
             except Exception as exc:
                 logger.warning("Edited conversation %s could not be queued: %s", label, exc)
 
-    async def event_generator():
-        from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
-        user_context_token = current_user_id.set(str(current_user.id))
-        cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
-        pending_saved_event = None
-        generated_message_id = None
-        saw_error = False
-        edit_finalized = False
+    async def dispatch_staged_study_runs(run_ids: set[UUID]) -> None:
+        """Publish Study jobs only after the edited branch transaction commits."""
+        if not run_ids:
+            return
+        from app.db.session import AsyncSessionLocal
+        from app.services.study.study_transformation_service import StudyTransformationService
 
         try:
-            pipeline = ChatPipeline(db)
+            async with AsyncSessionLocal() as dispatch_db:
+                await StudyTransformationService(dispatch_db).dispatch_pending(
+                    run_ids=list(run_ids),
+                    limit=len(run_ids),
+                )
+        except Exception:
+            # The database row is the durable outbox. The application reconciler
+            # retries pending dispatches after broker or process failures.
+            logger.warning(
+                "Staged Study jobs for edited conversation %s remain pending",
+                conversation_id,
+                exc_info=True,
+            )
+
+    async def event_generator():
+        from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
+        user_context_token = current_user_id.set(str(authenticated_user_id))
+        cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
+        pending_saved_event = None
+        pending_terminal_event = None
+        generated_message_id = None
+        agent_run_id = None
+        saw_error = False
+        edit_finalized = False
+        edit_db = AsyncSessionLocal()
+        pipeline = None
+
+        try:
+            pipeline = ChatPipeline(edit_db)
             async for event in pipeline.stream_response(
                 query=data.content,
-                workspace_id=conversation.workspace_id,
+                workspace_id=workspace_id,
                 document_ids=data.document_ids,
                 top_k=data.top_k,
                 model=data.model,
@@ -1086,7 +1313,7 @@ async def edit_message_and_reprocess(
                 image_mime_type=data.image_mime_type,
                 image_generation_mode=data.image_generation_mode,
                 user_message_id=message_id,
-                request_user_id=current_user.id,
+                request_user_id=authenticated_user_id,
                 idempotency_key=data.idempotency_key,
                 execution_mode=data.execution_mode,
                 agent_variant=data.agent_variant,
@@ -1094,8 +1321,14 @@ async def edit_message_and_reprocess(
                 max_replans=data.max_replans,
                 approval_mode=data.approval_mode,
             ):
-                if event.type == StreamEventType.ERROR:
+                if event.type in {StreamEventType.ERROR, StreamEventType.FAILED}:
                     saw_error = True
+                if event.type == StreamEventType.RUN_STARTED:
+                    raw_run_id = (event.data or {}).get("run_id")
+                    agent_run_id = UUID(raw_run_id) if raw_run_id else None
+                if event.type == StreamEventType.COMPLETED:
+                    pending_terminal_event = event
+                    continue
                 if event.type == StreamEventType.SAVED:
                     pending_saved_event = event
                     saved_id = (event.data or {}).get("message_id")
@@ -1104,9 +1337,16 @@ async def edit_message_and_reprocess(
                 if event.type == StreamEventType.DONE and pending_saved_event and not saw_error:
                     if not generated_message_id:
                         raise RuntimeError("Edit completed without a staged assistant message")
-                    await finalize_edit(generated_message_id)
+                    await finalize_edit(
+                        edit_db,
+                        generated_message_id,
+                        dict(getattr(pipeline, "_current_request_metadata", {}) or {}),
+                    )
                     edit_finalized = True
+                    await dispatch_staged_study_runs(pipeline._staged_study_run_ids)
                     queue_edit_background_tasks()
+                    if pending_terminal_event:
+                        yield pending_terminal_event.to_sse()
                     yield pending_saved_event.to_sse()
                 yield event.to_sse()
         except Exception as exc:
@@ -1114,27 +1354,63 @@ async def edit_message_and_reprocess(
             logger.error("Edit/reprocess stream failed: %s", exc, exc_info=True)
             yield f"event: error\ndata: {json.dumps({'message': 'Không thể xử lý lại tin nhắn. Vui lòng thử lại.', 'code': 'EDIT_ERROR'}, ensure_ascii=False)}\n\n"
         finally:
-            if not edit_finalized and generated_message_id:
-                try:
-                    await db.rollback()
-                    await db.execute(
-                        delete(Message).where(
-                            Message.id == generated_message_id,
-                            Message.conversation_id == conversation_id,
+            with anyio.CancelScope(shield=True):
+                persistence_started = bool(
+                    pipeline is not None
+                    and (
+                        pipeline._current_user_message_id
+                        or generated_message_id
+                        or agent_run_id
+                    )
+                )
+                if not edit_finalized and persistence_started:
+                    try:
+                        await edit_db.rollback()
+                        restored_target = await edit_db.get(Message, message_id)
+                        if restored_target:
+                            restored_target.content = original_target_content
+                            restored_target.model = original_target_model
+                            restored_target.message_metadata = original_target_metadata
+                        staged_filters = [
+                            Message.message_metadata.contains({
+                                "edit_staged": True,
+                                "edit_target_message_id": str(message_id),
+                            })
+                        ]
+                        if generated_message_id:
+                            staged_filters.append(Message.id == generated_message_id)
+                        await edit_db.execute(
+                            delete(Message).where(
+                                Message.conversation_id == conversation_id,
+                                Message.role == MessageRole.ASSISTANT,
+                                or_(*staged_filters),
+                            )
                         )
-                    )
-                    await db.commit()
-                except Exception as cleanup_exc:
-                    await db.rollback()
-                    logger.error(
-                        "Could not discard failed staged edit response %s: %s",
-                        generated_message_id,
-                        cleanup_exc,
-                        exc_info=True,
-                    )
-            _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
-            _reset_context_token(current_user_id, user_context_token)
-            await _release_stream(current_user.id)
+                        await edit_db.commit()
+                        if agent_run_id:
+                            from app.services.agentic.persistence import AgentRunRepository
+
+                            run = await edit_db.get(AgentRun, agent_run_id)
+                            if run and run.status not in {
+                                "completed", "refused", "failed", "cancelled"
+                            }:
+                                await AgentRunRepository(edit_db).cancel_run(
+                                    agent_run_id,
+                                    "EDIT_REPROCESS_ABORTED",
+                                )
+                    except Exception as cleanup_exc:
+                        await edit_db.rollback()
+                        logger.error(
+                            "Could not discard failed staged edit response %s: %s",
+                            generated_message_id,
+                            cleanup_exc,
+                            exc_info=True,
+                        )
+                await edit_db.close()
+                _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+                _reset_context_token(current_user_id, user_context_token)
+                await release_write_lock()
+                await _release_stream(authenticated_user_id)
 
     return StreamingResponse(
         event_generator(),
@@ -1190,6 +1466,17 @@ async def send_message(
             headers={"Retry-After": "10"},
         )
     rate_slot_reserved = True
+    try:
+        write_lock_connection = await _acquire_conversation_write_lock(conversation_id)
+    except Exception:
+        await _release_stream(current_user.id)
+        raise
+    if write_lock_connection is None:
+        await _release_stream(current_user.id)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another message operation is already running for this conversation",
+        )
 
     try:
         # Use ChatPipeline (buffered mode) instead of removed ChatService.send_message()
@@ -1282,6 +1569,7 @@ async def send_message(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Failed to save messages",
             )
+        return _build_send_message_response(user_msg, assistant_msg)
     except HTTPException:
         if rate_slot_reserved:
             await _release_stream(current_user.id)
@@ -1294,85 +1582,8 @@ async def send_message(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to process message",
         )
-    
-    # Build response
-    user_citations = []
-    assistant_citations = [
-        CitationResponse(
-            id=c.id,
-            chunk_id=c.chunk_id,
-            document_id=c.chunk.document_version.document_id if c.chunk and c.chunk.document_version else None,
-            document_title=(
-                c.chunk.document_version.document.title 
-                if c.chunk and c.chunk.document_version and c.chunk.document_version.document 
-                else "Tài liệu không xác định"
-            ),
-            score=c.score,
-            quote=c.quote,
-            page=c.page,
-            display_index=c.position or position,
-        )
-        for position, c in enumerate((assistant_msg.citations or []), start=1)
-    ]
-    
-    user_role_str = user_msg.role.value if hasattr(user_msg.role, 'value') else user_msg.role
-    assistant_role_str = assistant_msg.role.value if hasattr(assistant_msg.role, 'value') else assistant_msg.role
-
-    # Determine if this is an AI image response
-    assistant_images = None
-    assistant_is_image_response = False
-    if assistant_role_str == "assistant" and assistant_msg.attached_image:
-        assistant_is_image_response = True
-        if assistant_msg.attached_image.startswith("["):
-            try:
-                assistant_images = json.loads(assistant_msg.attached_image)
-            except:
-                assistant_images = [assistant_msg.attached_image]
-        else:
-            assistant_images = [assistant_msg.attached_image]
-
-    return SendMessageResponse(
-        user_message=MessageResponse(
-            id=user_msg.id,
-            conversation_id=user_msg.conversation_id,
-            role=user_role_str,
-            content=user_msg.content,
-            provider=user_msg.provider,
-            model=user_msg.model,
-            prompt_tokens=user_msg.prompt_tokens,
-            completion_tokens=user_msg.completion_tokens,
-            latency_ms=user_msg.latency_ms,
-            policy_mode=user_msg.policy_mode,
-            best_retrieval_score=user_msg.best_retrieval_score,
-            fallback_used=user_msg.fallback_used,
-            citations=user_citations,
-            created_at=user_msg.created_at,
-            attached_image=user_msg.attached_image if user_role_str == "user" else None,
-            message_metadata=user_msg.message_metadata or {},
-            created_by=user_msg.created_by,
-        ),
-        assistant_message=MessageResponse(
-            id=assistant_msg.id,
-            conversation_id=assistant_msg.conversation_id,
-            role=assistant_role_str,
-            content=assistant_msg.content,
-            provider=assistant_msg.provider,
-            model=assistant_msg.model,
-            prompt_tokens=assistant_msg.prompt_tokens,
-            completion_tokens=assistant_msg.completion_tokens,
-            latency_ms=assistant_msg.latency_ms,
-            policy_mode=assistant_msg.policy_mode,
-            best_retrieval_score=assistant_msg.best_retrieval_score,
-            fallback_used=assistant_msg.fallback_used,
-            citations=assistant_citations,
-            context_stats=getattr(assistant_msg, 'context_stats', None),
-            created_at=assistant_msg.created_at,
-            images=assistant_images,
-            is_image_response=assistant_is_image_response,
-            message_metadata=assistant_msg.message_metadata or {},
-            created_by=assistant_msg.created_by,
-        ),
-    )
+    finally:
+        await _release_conversation_write_lock(write_lock_connection, conversation_id)
 
 
 # =============================================================================
@@ -1420,12 +1631,26 @@ async def stream_query(
             headers={"Retry-After": "10"},
         )
 
-    from app.services.conversation.chat_pipeline import ChatPipeline
+    try:
+        write_lock_connection = await _acquire_conversation_write_lock(data.conversation_id)
+    except Exception:
+        await _release_stream(current_user.id)
+        raise
+    if write_lock_connection is None:
+        await _release_stream(current_user.id)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another message operation is already running for this conversation",
+        )
 
-    pipeline = ChatPipeline(db)
+    from app.services.conversation.chat_pipeline import ChatPipeline
     try:
         cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
     except Exception as exc:
+        await _release_conversation_write_lock(
+            write_lock_connection,
+            data.conversation_id,
+        )
         await _release_stream(current_user.id)
         logger.error("Could not initialize provider scope: %s", exc, exc_info=True)
         raise HTTPException(
@@ -1436,55 +1661,74 @@ async def stream_query(
     async def event_generator():
         user_context_token = current_user_id.set(str(current_user.id))
         cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
+        pipeline = None
         try:
-            async for event in pipeline.stream_response(
-                query=data.question,
-                workspace_id=data.workspace_id,
-                document_ids=data.document_ids,
-                top_k=data.top_k,
-                model=data.model,
-                conversation_id=data.conversation_id,
-                rag_only=data.rag_only,
-                llm_only=data.llm_only,
-                has_image=data.has_image,
-                image_data=data.image_data,
-                image_mime_type=data.image_mime_type,
-                image_generation_mode=data.image_generation_mode,
-                request_user_id=current_user.id,
-                idempotency_key=data.idempotency_key,
-                execution_mode=data.execution_mode,
-                agent_variant=data.agent_variant,
-                max_agent_steps=data.max_agent_steps,
-                max_replans=data.max_replans,
-                approval_mode=data.approval_mode,
-            ):
-                yield event.to_sse()
+            # A streaming response can outlive the request dependency context.
+            # Own the database session inside the generator so every terminal
+            # path returns its checked-out connection to the pool.
+            async with AsyncSessionLocal() as stream_db:
+                pipeline = ChatPipeline(stream_db)
+                try:
+                    async for event in pipeline.stream_response(
+                        query=data.question,
+                        workspace_id=data.workspace_id,
+                        document_ids=data.document_ids,
+                        top_k=data.top_k,
+                        model=data.model,
+                        conversation_id=data.conversation_id,
+                        rag_only=data.rag_only,
+                        llm_only=data.llm_only,
+                        has_image=data.has_image,
+                        image_data=data.image_data,
+                        image_mime_type=data.image_mime_type,
+                        image_generation_mode=data.image_generation_mode,
+                        request_user_id=current_user.id,
+                        idempotency_key=data.idempotency_key,
+                        execution_mode=data.execution_mode,
+                        agent_variant=data.agent_variant,
+                        max_agent_steps=data.max_agent_steps,
+                        max_replans=data.max_replans,
+                        approval_mode=data.approval_mode,
+                    ):
+                        yield event.to_sse()
+                except asyncio.CancelledError:
+                    await stream_db.rollback()
+                    if (
+                        pipeline._current_user_message_id
+                        and not pipeline._assistant_saved
+                    ):
+                        cancelled_message = Message(
+                            conversation_id=data.conversation_id,
+                            role=MessageRole.ASSISTANT,
+                            content="Đã dừng tạo phản hồi.",
+                            model="cancelled",
+                            provider="system",
+                            created_by=current_user.id,
+                            message_metadata={
+                                "status": "cancelled",
+                                "trace_id": pipeline._current_trace_id,
+                                "user_message_id": str(
+                                    pipeline._current_user_message_id
+                                ),
+                            },
+                        )
+                        stream_db.add(cancelled_message)
+                        await stream_db.commit()
+                    raise
         except asyncio.CancelledError:
-            await db.rollback()
-            if pipeline._current_user_message_id and not pipeline._assistant_saved:
-                cancelled_message = Message(
-                    conversation_id=data.conversation_id,
-                    role=MessageRole.ASSISTANT,
-                    content="Đã dừng tạo phản hồi.",
-                    model="cancelled",
-                    provider="system",
-                    created_by=current_user.id,
-                    message_metadata={
-                        "status": "cancelled",
-                        "trace_id": pipeline._current_trace_id,
-                        "user_message_id": str(pipeline._current_user_message_id),
-                    },
-                )
-                db.add(cancelled_message)
-                await db.commit()
             raise
         except Exception as e:
             logger.error("Stream error: %s", e, exc_info=True)
             yield f"event: error\ndata: {json.dumps({'message': 'Không thể xử lý tin nhắn. Vui lòng thử lại.', 'code': 'STREAM_ERROR'}, ensure_ascii=False)}\n\n"
         finally:
-            _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
-            _reset_context_token(current_user_id, user_context_token)
-            await _release_stream(current_user.id)
+            with anyio.CancelScope(shield=True):
+                _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+                _reset_context_token(current_user_id, user_context_token)
+                await _release_conversation_write_lock(
+                    write_lock_connection,
+                    data.conversation_id,
+                )
+                await _release_stream(current_user.id)
 
     return StreamingResponse(
         event_generator(),
@@ -1541,7 +1785,7 @@ async def get_workspace_images(
             if msg.attached_image.startswith("[") and msg.attached_image.endswith("]"):
                 try:
                     img_list = json.loads(msg.attached_image)
-                except:
+                except Exception:
                     img_list = [msg.attached_image]
             else:
                 img_list = [msg.attached_image]

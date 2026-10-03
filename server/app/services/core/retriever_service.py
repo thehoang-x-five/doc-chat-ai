@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import Chunk, Document, DocumentVersion
@@ -140,6 +140,7 @@ class RetrieverService:
                     query=query,
                     workspace_id=workspace_id,
                     top_k=top_k,
+                    document_ids=document_ids,
                 )
                 return results
             except Exception as e2:
@@ -172,6 +173,9 @@ class RetrieverService:
                 f"d.workspace_id = '{str(workspace_id)}'",
                 "d.status IN ('READY', 'READY_BASIC', 'READY_ENRICHED')",
                 "c.embedding IS NOT NULL",
+                "dv.version = (SELECT MAX(dv2.version) FROM document_versions dv2 "
+                "JOIN chunks c2 ON c2.document_version_id = dv2.id "
+                "WHERE dv2.document_id = d.id)",
             ]
             
             # Thêm filter document_ids nếu có
@@ -234,6 +238,7 @@ class RetrieverService:
         query: str,
         workspace_id: UUID,
         top_k: int,
+        document_ids: List[UUID] = None,
     ) -> List[RetrievalResult]:
         """
         Tìm kiếm text cơ bản (Fallback) khi pgvector không khả dụng.
@@ -241,11 +246,26 @@ class RetrieverService:
         """
         try:
             # Lấy tất cả chunks trong workspace (giới hạn số lượng để tránh OOM)
+            latest_indexed_versions = (
+                select(
+                    DocumentVersion.document_id.label("document_id"),
+                    func.max(DocumentVersion.version).label("version"),
+                )
+                .join(Chunk, Chunk.document_version_id == DocumentVersion.id)
+                .group_by(DocumentVersion.document_id)
+                .subquery()
+            )
             result = await self.session.execute(
                 select(Chunk, Document)
                 .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
                 .join(Document, DocumentVersion.document_id == Document.id)
+                .join(
+                    latest_indexed_versions,
+                    (latest_indexed_versions.c.document_id == Document.id)
+                    & (latest_indexed_versions.c.version == DocumentVersion.version),
+                )
                 .where(Document.workspace_id == workspace_id)
+                .where(Document.id.in_(document_ids) if document_ids else True)
                 .where(Document.status.in_(["READY", "READY_BASIC", "READY_ENRICHED"]))
                 .limit(top_k * 10)  # Lấy dư ra 1 chút để lọc
             )

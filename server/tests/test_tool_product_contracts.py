@@ -69,6 +69,17 @@ def test_numbered_document_list_commands_route_to_list_tool(question):
     assert call == {"tool_name": "list_documents", "arguments": {"limit": 10}}
 
 
+def test_compound_document_count_and_list_request_routes_both_tools():
+    calls = FunctionCallingService(None, uuid4())._select_tool_calls(
+        "Workspace này có bao nhiêu tài liệu? Liệt kê đầy đủ tên của chúng."
+    )
+
+    assert calls == [
+        {"tool_name": "count_documents", "arguments": {}},
+        {"tool_name": "list_documents", "arguments": {"limit": 50}},
+    ]
+
+
 @pytest.mark.parametrize(("question", "tool_name"), [
     ("Trong kho có bao nhiêu tài liệu?", "count_documents"),
     ("Liệt kê tài liệu trong kho.", "list_documents"),

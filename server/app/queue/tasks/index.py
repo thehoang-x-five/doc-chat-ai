@@ -1,6 +1,7 @@
 """
 Indexing task for RAG pipeline.
 """
+import hashlib
 from uuid import UUID
 from celery import shared_task
 from celery.utils.log import get_task_logger
@@ -10,6 +11,26 @@ logger = get_task_logger(__name__)
 
 # Module-level engine cache to avoid creating a new engine per task call
 _sync_engine = None
+
+
+def _index_lock_key(document_version_id: str) -> int:
+    digest = hashlib.sha256(document_version_id.encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big") & 0x7FFFFFFFFFFFFFFF
+
+
+def _document_version_for_update_stmt(document_version_id: UUID):
+    """Lock only the version row while eagerly loading its optional parent."""
+    from sqlalchemy import select
+    from sqlalchemy.orm import joinedload
+
+    from app.db.models import DocumentVersion
+
+    return (
+        select(DocumentVersion)
+        .options(joinedload(DocumentVersion.document))
+        .where(DocumentVersion.id == document_version_id)
+        .with_for_update(of=DocumentVersion)
+    )
 
 
 def _make_sync_session():
@@ -49,18 +70,27 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
     from app.services.analytics.job_service import JobService
     from app.services.documents.chunking_service import ChunkingService
     from app.services.core.embedding_service import get_embedding_service
-    from app.db.models import DocumentVersion, Chunk, JobStatus
+    from app.db.models import Chunk, Document, DocumentVersion
     from app.storage.object_store import ObjectStore
-    from sqlalchemy import select
+    from sqlalchemy import func, select, update
     from sqlalchemy.orm import joinedload
     import json
     
     SyncSession = _make_sync_session()
+    lock_connection = None
     
     logger.info(f"Starting INDEX job {job_id} for document version {document_version_id}")
     config = config or {}
     
     try:
+        if _sync_engine.dialect.name == "postgresql":
+            from sqlalchemy import text
+
+            lock_connection = _sync_engine.connect()
+            lock_connection.execute(
+                text("SELECT pg_advisory_lock(:lock_key)"),
+                {"lock_key": _index_lock_key(document_version_id)},
+            )
         with SyncSession() as session:
             job_service = JobService(session)
             
@@ -75,14 +105,167 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
             
             # Get document version WITH its parent document (needed to set READY)
             result = session.execute(
-                select(DocumentVersion)
-                .options(joinedload(DocumentVersion.document))
-                .where(DocumentVersion.id == UUID(document_version_id))
+                _document_version_for_update_stmt(UUID(document_version_id))
             )
             doc_version = result.unique().scalar_one_or_none()
             
             if not doc_version:
                 raise ValueError(f"Document version {document_version_id} not found")
+
+            # A published version is immutable. Celery redelivery after a worker
+            # crash must not delete/recreate chunks because Citation rows point
+            # at their stable IDs with ON DELETE CASCADE.
+            existing_chunk_count = session.scalar(
+                select(func.count(Chunk.id)).where(
+                    Chunk.document_version_id == doc_version.id
+                )
+            ) or 0
+            if existing_chunk_count:
+                multimodal_stats = {}
+                graph_completed = False
+                if settings.ENABLE_NATIVE_MULTIMODAL_RAG:
+                    from app.services.documents.multimodal_index_service import (
+                        ensure_index_capability,
+                        index_multimodal_assets,
+                        set_index_capability,
+                    )
+                    from app.services.core.rag.status import (
+                        has_completed_workspace_graph,
+                    )
+
+                    storage = ObjectStore()
+                    structured_json = {}
+                    if doc_version.structured_json_key:
+                        try:
+                            structured_json = json.loads(
+                                storage.download(doc_version.structured_json_key).decode("utf-8")
+                            )
+                        except Exception as exc:
+                            logger.warning(
+                                "Could not load canonical blocks for multimodal backfill %s: %s",
+                                document_version_id,
+                                exc,
+                            )
+                    published_chunks = list(
+                        session.execute(
+                            select(Chunk)
+                            .where(Chunk.document_version_id == doc_version.id)
+                            .order_by(Chunk.chunk_index)
+                        ).scalars()
+                    )
+                    multimodal_stats = index_multimodal_assets(
+                        session,
+                        document_version_id=doc_version.id,
+                        content_list=structured_json.get("content_list") or [],
+                        chunks=published_chunks,
+                        storage=storage,
+                    )
+                    if has_completed_workspace_graph(
+                        structured_json,
+                        str(doc_version.document.workspace_id),
+                    ):
+                        graph_completed = True
+                        set_index_capability(
+                            session,
+                            doc_version.id,
+                            "graph",
+                            "ready",
+                            details={"reconciled_from": "structured_graph_marker"},
+                        )
+                    else:
+                        ensure_index_capability(
+                            session,
+                            doc_version.id,
+                            "graph",
+                            "pending"
+                            if settings.ENABLE_RAGANYTHING_PARSING
+                            else "not_applicable",
+                        )
+                if (
+                    config.get("multimodal_backfill")
+                    and doc_version.document
+                ):
+                    # This maintenance job never dispatches Graph enrichment.
+                    # Existing chunks are already a complete searchable basic index,
+                    # so do not leave the document waiting in INDEXING forever.
+                    next_status = "READY_ENRICHED" if graph_completed else "READY_BASIC"
+                    next_progress = 100
+                    next_step = (
+                        f"Reused {existing_chunk_count} chunks; multimodal backfill complete"
+                    )
+                elif doc_version.document:
+                    prior_index_exists = bool(
+                        session.execute(
+                            select(Chunk.id)
+                            .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
+                            .where(
+                                DocumentVersion.document_id == doc_version.document_id,
+                                DocumentVersion.id != doc_version.id,
+                            )
+                            .limit(1)
+                        ).scalar_one_or_none()
+                    )
+                    strict_enrichment_pending = (
+                        settings.STRICT_NEO4J
+                        and settings.ENABLE_RAGANYTHING_PARSING
+                        and not graph_completed
+                        and bool(
+                            doc_version.extracted_md_key
+                            or doc_version.extracted_text_key
+                        )
+                    )
+                    if graph_completed:
+                        next_status = "READY_ENRICHED"
+                        next_progress = 100
+                        next_step = (
+                            f"Reused {existing_chunk_count} chunks; graph enrichment already complete"
+                        )
+                    elif strict_enrichment_pending and not prior_index_exists:
+                        next_status = "INDEXING"
+                        next_progress = 95
+                        next_step = (
+                            f"Reused {existing_chunk_count} chunks; waiting for strict Neo4j enrichment"
+                        )
+                    else:
+                        next_status = "READY_BASIC"
+                        next_progress = 100
+                        next_step = f"Reused {existing_chunk_count} immutable chunks"
+                if doc_version.document:
+                    status_guard = ["CANCELED", "DELETED"]
+                    if not graph_completed:
+                        status_guard.append("READY_ENRICHED")
+                    session.execute(
+                        update(Document)
+                        .where(
+                            Document.id == doc_version.document_id,
+                            Document.status.notin_(status_guard),
+                        )
+                        .values(
+                            status=next_status,
+                            processing_progress=next_progress,
+                            processing_step=next_step,
+                        )
+                    )
+                job_service.update_status_sync(
+                    UUID(job_id),
+                    status="DONE",
+                    step="already_published",
+                    progress=100,
+                )
+                session.commit()
+                logger.info(
+                    "INDEX job %s reused immutable version %s with %s chunks",
+                    job_id,
+                    document_version_id,
+                    existing_chunk_count,
+                )
+                return {
+                    "status": "success",
+                    "job_id": job_id,
+                    "chunks": existing_chunk_count,
+                    "idempotent": True,
+                    "multimodal": multimodal_stats,
+                }
             
             # Load extracted text
             job_service.update_status_sync(
@@ -141,7 +324,7 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                     effective_chunk_size,
                     model_max_tokens,
                 )
-            
+
             chunking_service = ChunkingService(
                 chunk_size=effective_chunk_size,
                 chunk_overlap=effective_overlap,
@@ -190,7 +373,9 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                 )
             
             if not text_chunks:
-                logger.warning(f"No chunks generated for {document_version_id}. Document may be empty or unreadable.")
+                raise ValueError(
+                    f"No chunks generated for {document_version_id}; refusing to publish an empty index"
+                )
             
             # Generate embeddings
             job_service.update_status_sync(
@@ -203,6 +388,11 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
             chunk_texts = [c.content for c in text_chunks]
             # embed_batch returns (List[List[float]], EmbeddingModelInfo)
             embeddings, model_info = embedding_service.embed_batch(chunk_texts)
+            if len(embeddings) != len(text_chunks):
+                raise ValueError(
+                    "Embedding cardinality mismatch: "
+                    f"expected {len(text_chunks)}, received {len(embeddings)}"
+                )
             logger.info(
                 "Embedding %s chunks with %s/%s (dim=%s)",
                 len(chunk_texts),
@@ -211,14 +401,6 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                 model_info.dimension,
             )
             
-            # Delete existing chunks for this version
-            session.execute(
-                Chunk.__table__.delete().where(
-                    Chunk.document_version_id == UUID(document_version_id)
-                )
-            )
-            session.commit()
-            
             # Store chunks with embeddings
             job_service.update_status_sync(
                 UUID(job_id),
@@ -226,7 +408,10 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                 progress=75
             )
             session.commit()
-            
+
+            # Publish this new version atomically. The version row lock and the
+            # immutable-version check above make Celery redelivery idempotent.
+            persisted_chunks = []
             for i, (text_chunk, embedding) in enumerate(zip(text_chunks, embeddings)):
                 chunk = Chunk(
                     document_version_id=UUID(document_version_id),
@@ -251,35 +436,119 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                     chunk.embedding = embedding
                 
                 session.add(chunk)
+                persisted_chunks.append(chunk)
+
+            session.flush()
+            multimodal_stats = {}
+            graph_completed = False
+            if settings.ENABLE_NATIVE_MULTIMODAL_RAG:
+                from app.services.documents.multimodal_index_service import (
+                    ensure_index_capability,
+                    index_multimodal_assets,
+                    set_index_capability,
+                )
+                from app.services.core.rag.status import (
+                    has_completed_workspace_graph,
+                )
+
+                multimodal_stats = index_multimodal_assets(
+                    session,
+                    document_version_id=doc_version.id,
+                    content_list=content_list,
+                    chunks=persisted_chunks,
+                    storage=storage,
+                )
+                try:
+                    latest_structured_json = json.loads(
+                        storage.download(doc_version.structured_json_key).decode("utf-8")
+                    )
+                except Exception:
+                    latest_structured_json = structured_json
+                graph_completed = has_completed_workspace_graph(
+                    latest_structured_json,
+                    str(doc_version.document.workspace_id),
+                )
+                if graph_completed:
+                    graph_capability = set_index_capability(
+                        session,
+                        doc_version.id,
+                        "graph",
+                        "ready",
+                        details={"reconciled_from": "structured_graph_marker"},
+                    )
+                else:
+                    graph_capability = ensure_index_capability(
+                        session,
+                        doc_version.id,
+                        "graph",
+                        "pending"
+                        if settings.ENABLE_RAGANYTHING_PARSING
+                        else "not_applicable",
+                    )
+                    graph_completed = graph_capability.status == "ready"
             
-            session.commit()
-            
+            prior_index_exists = bool(
+                session.execute(
+                    select(Chunk.id)
+                    .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
+                    .where(
+                        DocumentVersion.document_id == doc_version.document_id,
+                        DocumentVersion.id != doc_version.id,
+                    )
+                    .limit(1)
+                ).scalar_one_or_none()
+            )
+
             strict_enrichment_pending = (
                 settings.STRICT_NEO4J
                 and settings.ENABLE_RAGANYTHING_PARSING
+                and not graph_completed
                 and bool(text_content.strip())
             )
 
-            # Update document status after indexing.
+            # Update document status after indexing. A newly published version
+            # is only READY_ENRICHED after its own enrichment task succeeds.
             if doc_version.document:
-                if doc_version.document.status == "READY_ENRICHED":
-                    logger.info(
-                        "[Index] Document %s is already READY_ENRICHED; keeping enriched status",
-                        doc_version.document.id,
+                if graph_completed:
+                    next_status = "READY_ENRICHED"
+                    next_progress = 100
+                    next_step = (
+                        f"Indexed {len(text_chunks)} chunks; graph enrichment complete"
                     )
                 elif strict_enrichment_pending:
-                    doc_version.document.status = "INDEXING"
-                    doc_version.document.processing_progress = 95
-                    doc_version.document.processing_step = (
-                        f"Indexed {len(text_chunks)} chunks, waiting for strict Neo4j enrichment"
-                    )
+                    if prior_index_exists:
+                        next_status = "READY_BASIC"
+                        next_progress = 100
+                        next_step = (
+                            f"Indexed {len(text_chunks)} chunks; current version is searchable "
+                            "while graph enrichment is pending"
+                        )
+                    else:
+                        next_status = "INDEXING"
+                        next_progress = 95
+                        next_step = (
+                            f"Indexed {len(text_chunks)} chunks, waiting for strict Neo4j enrichment"
+                        )
                 else:
-                    doc_version.document.status = "READY_BASIC"
-                    doc_version.document.processing_progress = 100
-                    doc_version.document.processing_step = f"Indexed {len(text_chunks)} chunks"
-            session.commit()
-            
-            # Mark job as done
+                    next_status = "READY_BASIC"
+                    next_progress = 100
+                    next_step = f"Indexed {len(text_chunks)} chunks"
+                status_guard = ["CANCELED", "DELETED"]
+                if not graph_completed:
+                    status_guard.append("READY_ENRICHED")
+                session.execute(
+                    update(Document)
+                    .where(
+                        Document.id == doc_version.document_id,
+                        Document.status.notin_(status_guard),
+                    )
+                    .values(
+                        status=next_status,
+                        processing_progress=next_progress,
+                        processing_step=next_step,
+                    )
+                )
+            # Publish chunks, document state and terminal job state in one commit.
             job_service.update_status_sync(
                 UUID(job_id),
                 status="DONE",
@@ -289,14 +558,19 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
             session.commit()
             
             logger.info(f"INDEX job {job_id} completed: {len(text_chunks)} chunks indexed")
-            return {"status": "success", "job_id": job_id, "chunks": len(text_chunks)}
+            return {
+                "status": "success",
+                "job_id": job_id,
+                "chunks": len(text_chunks),
+                "multimodal": multimodal_stats,
+            }
             
     except Exception as e:
         logger.error(f"INDEX job {job_id} failed: {e}", exc_info=True)
         
         try:
             from app.services.analytics.job_service import JobService
-            from app.db.models import Document, DocumentVersion
+            from app.db.models import DocumentVersion
             from sqlalchemy import select
             from sqlalchemy.orm import joinedload
             
@@ -310,7 +584,7 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                     error_message=str(e)
                 )
                 
-                # Also set document status to FAILED so UI shows the error
+                # Preserve the previously published version on reindex failure.
                 result = session.execute(
                     select(DocumentVersion)
                     .options(joinedload(DocumentVersion.document))
@@ -318,7 +592,19 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                 )
                 dv = result.unique().scalar_one_or_none()
                 if dv and dv.document:
-                    dv.document.status = "FAILED"
+                    prior_index_exists = bool(
+                        session.execute(
+                            select(Chunk.id)
+                            .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
+                            .where(
+                                DocumentVersion.document_id == dv.document_id,
+                                DocumentVersion.id != dv.id,
+                            )
+                            .limit(1)
+                        ).scalar_one_or_none()
+                    )
+                    if not prior_index_exists:
+                        dv.document.status = "FAILED"
                     dv.document.processing_step = f"Index error: {str(e)[:80]}"
                 
                 session.commit()
@@ -326,3 +612,14 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
             pass
         
         raise self.retry(exc=e)
+    finally:
+        if lock_connection is not None:
+            try:
+                from sqlalchemy import text
+
+                lock_connection.execute(
+                    text("SELECT pg_advisory_unlock(:lock_key)"),
+                    {"lock_key": _index_lock_key(document_version_id)},
+                )
+            finally:
+                lock_connection.close()

@@ -16,11 +16,16 @@ venv
 ENV
 env
 .pytest_cache
+.ruff_cache
+.deepeval
 .coverage
 htmlcov
 *.log
+logs
 .DS_Store
 .vscode
 .idea
 storage/*
 !storage/.gitkeep
+evaluation/datasets
+evaluation/results

@@ -6,7 +6,6 @@ import secrets
 import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
-from uuid import UUID
 
 from jose import jwt, JWTError
 from passlib.context import CryptContext

@@ -10,7 +10,6 @@ Phase 2 of Memori Enhancement:
 """
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision = 'add_memori_prefs_attrs'

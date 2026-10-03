@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import time
+import unicodedata
 from decimal import Decimal
 from enum import Enum
 from types import SimpleNamespace
@@ -43,12 +44,17 @@ from app.services.infrastructure.ai_providers.manager import (
     current_provider_used,
     current_user_id,
 )
+from app.utils.time import utc_now
 
 from pydantic import BaseModel
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 logger = logging.getLogger(__name__)
+
+_OUTPUT_PHONE_PATTERN = (
+    r"(?<![\d.])(?:\+?84|0)(?:[\s.\-]?\d){8,10}\b"
+)
 
 
 def resolve_runtime_model(*fallbacks: Optional[str]) -> str:
@@ -87,10 +93,13 @@ class StreamEventType(str, Enum):
     QUALITY_WARNING = "quality_warning"      # Mid-stream quality issue
     REPLACE_RESPONSE = "replace_response"    # Corrective loop: replace entire streamed answer
     RUN_STARTED = "run_started"
+    RESUME_QUEUED = "resume_queued"
+    RUN_RESUMED = "run_resumed"
     STEP_STARTED = "step_started"
     EVIDENCE_FOUND = "evidence_found"
     LEARNING_DECISION = "learning_decision"
     APPROVAL_REQUIRED = "approval_required"
+    APPROVAL_RESOLVED = "approval_resolved"
     VERIFICATION = "verification"
     REPLANNED = "replanned"
     COMPLETED = "completed"
@@ -155,10 +164,24 @@ class ChatPipeline:
         self._current_user_content = ""
         self._assistant_saved = False
         self._current_workspace_id = None
+        self._defer_transaction_commit = False
+        self._staged_study_run_ids: set[UUID] = set()
     
     def cancel(self):
         """Cancel the streaming."""
         self._cancelled = True
+
+    async def _commit_or_flush(self) -> None:
+        """Keep edit/reprocess writes staged until the API publishes the branch."""
+        request_metadata = getattr(self, "_current_request_metadata", {}) or {}
+        if (
+            self._defer_transaction_commit
+            or request_metadata.get("request_source") == "edit_reprocess"
+        ):
+            await self.session.flush()
+            return
+        commit = self.session.commit
+        await commit()
 
     @staticmethod
     def _has_memory_signal(content: str) -> bool:
@@ -244,7 +267,10 @@ class ChatPipeline:
                     "request_source": request_metadata.get("request_source"),
                 },
             })
-            await self.session.commit()
+            if request_metadata.get("request_source") == "edit_reprocess":
+                await self.session.flush()
+            else:
+                await self._commit_or_flush()
         except Exception as e:
             logger.debug(f"Persisting assistant message metadata failed: {e}")
 
@@ -339,7 +365,7 @@ class ChatPipeline:
         model: Optional[str],
         document_ids: Optional[List[UUID]],
         execution_mode: str = "auto",
-        agent_variant: str = "p2",
+        agent_variant: str = "p3",
     ) -> str:
         """Build a privacy-safe dedup key without storing raw user text."""
         import hashlib
@@ -392,7 +418,7 @@ class ChatPipeline:
                 "source": "output_safety",
             })
 
-        if re.search(r"(?:\+?84|0)(?:[\s.\-]?\d){8,10}\b", content):
+        if re.search(_OUTPUT_PHONE_PATTERN, content):
             warnings.append({
                 "type": "pii_leak",
                 "severity": "warning",
@@ -424,7 +450,7 @@ class ChatPipeline:
             value,
         )
         value = re.sub(
-            r"(?:\+?84|0)(?:[\s.\-]?\d){8,10}\b",
+            _OUTPUT_PHONE_PATTERN,
             "[REDACTED_PHONE]",
             value,
         )
@@ -449,6 +475,7 @@ class ChatPipeline:
     def _normalize_citation_scores(
         self,
         citations: Optional[List[Dict[str, Any]]],
+        query: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """
         Normalize citation relevance for UI and downstream filtering.
@@ -489,12 +516,44 @@ class ChatPipeline:
         min_score = min(raw_scores) if raw_scores else 0.0
         # RRF scores are tiny absolute values but meaningful relative ranks.
         looks_like_rrf = 0.0 < max_score < 0.1 and min_score >= 0.0
+        has_cross_encoder_scores = any(
+            str(item.get("score_source") or "").casefold() == "cross_encoder"
+            for item in normalized
+        )
+        # Cross-encoder probabilities are query-dependent. Compound questions
+        # can lower every absolute score even when the top candidates are
+        # clearly separated. Calibrate relatively only after an absolute
+        # relevance floor; fully unrelated result sets remain below the gate.
+        # Multilingual cross-encoders can assign low absolute probabilities to
+        # compound/table questions even when the relative ordering is strong.
+        # Scores around 0.01 still fail closed as unrelated evidence.
+        lexical_overlap = self._citation_query_overlap(query, normalized)
+        calibrate_cross_encoder = has_cross_encoder_scores and (
+            max_score >= 0.10 or lexical_overlap >= 3
+        )
 
         for item in normalized:
             raw_score = float(item.pop("_raw_relevance_input", 0.0))
             item.setdefault("raw_score", raw_score)
 
-            if looks_like_rrf:
+            if (
+                calibrate_cross_encoder
+                and str(item.get("score_source") or "").casefold() == "cross_encoder"
+            ):
+                relative_score = raw_score / max_score if max_score > 0 else 0.0
+                try:
+                    retrieval_score = float(item.get("retrieval_score") or 0.0)
+                except (TypeError, ValueError):
+                    retrieval_score = 0.0
+                # Cross-encoders can collapse one aspect of a compound query
+                # while RRF correctly retrieves complementary evidence. Keep
+                # a bounded fused-score prior to preserve multi-aspect recall.
+                relevance = max(relative_score, min(1.0, retrieval_score * 0.5))
+                item["score_source"] = "cross_encoder_relative"
+            elif (
+                looks_like_rrf
+                and str(item.get("score_source") or "").casefold() != "cross_encoder"
+            ):
                 relevance = raw_score / max_score if max_score > 0 else 0.0
                 item["score_source"] = item.get("score_source") or "rrf_normalized"
             elif raw_score > 1.0 or raw_score < 0.0:
@@ -514,6 +573,105 @@ class ChatPipeline:
 
         return normalized
 
+    @staticmethod
+    def _citation_query_overlap(
+        query: Optional[str],
+        citations: List[Dict[str, Any]],
+    ) -> int:
+        """Return bounded lexical evidence for low-score multilingual batches."""
+        if not query or not citations:
+            return 0
+
+        def tokens(value: str) -> set[str]:
+            folded = unicodedata.normalize(
+                "NFKD", (value or "").casefold().replace("đ", "d")
+            ).encode("ascii", "ignore").decode("ascii")
+            ignored = {
+                "cho", "cua", "cac", "theo", "trong", "tu", "mot", "nhung",
+                "hay", "neu", "nao", "voi", "this", "that", "from", "what",
+                "which", "the", "and", "file", "docx", "nguon", "dan",
+            }
+            return {
+                token
+                for token in re.findall(r"[a-z0-9]+", folded)
+                if len(token) >= 3 and token not in ignored
+            }
+
+        evidence_text = " ".join(
+            f"{citation.get('document_title') or ''} "
+            f"{citation.get('content') or ''}"
+            for citation in citations
+        )
+        folded_evidence = unicodedata.normalize(
+            "NFKD", evidence_text.casefold().replace("đ", "d")
+        ).encode("ascii", "ignore").decode("ascii")
+        entity_anchors = {
+            unicodedata.normalize("NFKD", match.casefold())
+            .encode("ascii", "ignore")
+            .decode("ascii")
+            for match in re.findall(
+                r"\b(?=[a-z0-9-]*[a-z])(?=[a-z0-9-]*\d)[a-z][a-z0-9-]*\b",
+                query.casefold(),
+            )
+        }
+        if entity_anchors and not entity_anchors.issubset(
+            set(re.findall(r"[a-z0-9-]+", folded_evidence))
+        ):
+            return 0
+
+        query_tokens = tokens(query)
+        if not query_tokens:
+            return 0
+        return max(
+            (
+                len(
+                    query_tokens.intersection(
+                        tokens(
+                            f"{citation.get('document_title') or ''} "
+                            f"{citation.get('content') or ''}"
+                        )
+                    )
+                )
+                for citation in citations
+            ),
+            default=0,
+        )
+
+    @staticmethod
+    def _rerank_candidate_limit(raw_count: int, requested_top_k: int) -> int:
+        """Keep enough fused evidence for reranking without unbounded CPU cost."""
+        configured = int(settings.RERANKER_CANDIDATE_LIMIT)
+        expanded = min(20, max(1, int(requested_top_k)) * 2)
+        return min(max(0, int(raw_count)), max(configured, expanded))
+
+    @staticmethod
+    def _requires_native_retrieval_order(query: str) -> bool:
+        """Keep modality-aware ranking when the request targets a source table."""
+        from app.services.agents.evidence_agent import MultimodalEvidenceAgent
+
+        return MultimodalEvidenceAgent._wants_source_table(query)
+
+    @staticmethod
+    def _merge_retrieval_citations(
+        primary: Optional[List[Dict[str, Any]]],
+        supplemental: Optional[List[Dict[str, Any]]],
+    ) -> List[Dict[str, Any]]:
+        """Merge fallback evidence without replacing stronger original chunks."""
+        merged: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        for citation in [*(primary or []), *(supplemental or [])]:
+            if not isinstance(citation, dict):
+                continue
+            chunk_id = str(citation.get("chunk_id") or "")
+            key = chunk_id or (
+                f"{citation.get('document_id')}:{str(citation.get('content') or '')[:160]}"
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            merged.append(citation)
+        return merged
+
     def _relevant_citations(
         self,
         citations: Optional[List[Dict[str, Any]]],
@@ -526,6 +684,32 @@ class ChatPipeline:
             if float(citation.get("relevance_score", citation.get("score", 0.0)) or 0.0) >= min_score
             and str(citation.get("chunk_id") or citation.get("chunkId") or "") != zero_uuid
         ]
+
+    @staticmethod
+    def _format_stream_citations(
+        citations: Optional[List[Dict[str, Any]]],
+    ) -> List[Dict[str, Any]]:
+        """Build the canonical SSE/metadata citation payload once."""
+        formatted: List[Dict[str, Any]] = []
+        for display_index, citation in enumerate(citations or [], start=1):
+            if not isinstance(citation, dict):
+                continue
+            formatted.append({
+                "display_index": display_index,
+                "chunk_id": citation.get("chunk_id", ""),
+                "document_id": citation.get("document_id", ""),
+                "document_title": citation.get("document_title", "Unknown"),
+                "content": citation.get("content", ""),
+                "page": citation.get("page"),
+                "page_end": citation.get("page_end"),
+                "provenance": [
+                    dict(item)
+                    for item in (citation.get("provenance") or [])
+                    if isinstance(item, dict)
+                ],
+                "score": citation.get("score", 0.0),
+            })
+        return formatted
 
     @staticmethod
     def _build_contextual_retrieval_query(
@@ -550,12 +734,18 @@ class ChatPipeline:
         if not previous_user and not previous_assistant:
             return query
 
-        context_parts = []
+        # Keep the current request first. Cross-encoders have finite input
+        # windows; a long prior answer must not truncate current search terms.
+        context_parts = [f"Câu hỏi hiện tại cần tra cứu: {query}"]
         if previous_user:
-            context_parts.append(f"Câu hỏi trước: {previous_user}")
+            context_parts.append(
+                f"Câu hỏi trước để giải tham chiếu: {previous_user[:300]}"
+            )
         if previous_assistant:
-            context_parts.append(f"Nội dung đã trả lời từ tài liệu: {previous_assistant}")
-        context_parts.append(f"Câu hỏi tiếp nối cần tra cứu: {query}")
+            context_parts.append(
+                "Nội dung đã xác minh để giải tham chiếu: "
+                f"{previous_assistant[:500]}"
+            )
         return "\n".join(context_parts)
 
     async def _filter_persistable_citations(
@@ -668,6 +858,18 @@ class ChatPipeline:
         role = getattr(kwargs.get("role"), "value", kwargs.get("role"))
         if role == "assistant":
             kwargs["content"] = self._sanitize_output_content(kwargs.get("content"))[0]
+            request_metadata = dict(
+                getattr(self, "_current_request_metadata", {}) or {}
+            )
+            if request_metadata.get("request_source") == "edit_reprocess":
+                message_metadata = dict(kwargs.get("message_metadata") or {})
+                message_metadata.update({
+                    "edit_staged": True,
+                    "edit_target_message_id": request_metadata.get(
+                        "edit_target_message_id"
+                    ),
+                })
+                kwargs["message_metadata"] = message_metadata
         return Message(**kwargs)
 
     @staticmethod
@@ -707,7 +909,7 @@ class ChatPipeline:
         image_mime_type: Optional[str],
         request_source: str,
         execution_mode: str = "auto",
-        agent_variant: str = "p2",
+        agent_variant: str = "p3",
     ) -> Dict[str, Any]:
         mode = self._chat_mode(rag_only, llm_only)
         image_hash = self._short_hash(image_data)
@@ -748,7 +950,7 @@ class ChatPipeline:
         safe_metadata.setdefault("image_generation_mode", request_metadata.get("image_generation_mode"))
         safe_metadata.setdefault("model_requested", request_metadata.get("model_requested"))
         safe_metadata.setdefault("execution_mode", request_metadata.get("execution_mode", "auto"))
-        safe_metadata.setdefault("agent_variant", request_metadata.get("agent_variant", "p2"))
+        safe_metadata.setdefault("agent_variant", request_metadata.get("agent_variant", "p3"))
         safe_metadata.setdefault("pii_redacted", request_metadata.get("pii_redacted", False))
         safe_metadata.setdefault("pii_types", request_metadata.get("pii_types", []))
         safe_metadata.setdefault("trace_id", getattr(self, "_current_trace_id", None))
@@ -780,7 +982,7 @@ class ChatPipeline:
         request_user_id: Optional[UUID] = None,
         idempotency_key: Optional[str] = None,
         execution_mode: str = "auto",
-        agent_variant: str = "p2",
+        agent_variant: str = "p3",
         max_agent_steps: Optional[int] = None,
         max_replans: Optional[int] = None,
         approval_mode: str = "auto",
@@ -804,6 +1006,8 @@ class ChatPipeline:
         self._current_trace_id = trace_id
         self._current_workspace_id = workspace_id
         self._current_user_content = query
+        self._defer_transaction_commit = bool(kwargs.get("user_message_id"))
+        self._staged_study_run_ids.clear()
         self._memory_extraction_context = None
         self._memory_extraction_queued = False
         self._evaluation_mode = evaluation_mode
@@ -865,7 +1069,7 @@ class ChatPipeline:
                                 persisted_quality["output_safety"] = safety_warnings
                                 persisted_metadata["quality"] = persisted_quality
                                 persisted.message_metadata = persisted_metadata
-                                await self.session.commit()
+                                await self._commit_or_flush()
                         if safe_content:
                             yield StreamEvent(
                                 type=StreamEventType.TOKEN,
@@ -950,16 +1154,21 @@ class ChatPipeline:
         max_agent_steps: Optional[int],
         max_replans: Optional[int],
         approval_mode: str,
+        image_data: Optional[str] = None,
+        image_mime_type: Optional[str] = None,
     ) -> AsyncGenerator[StreamEvent, None]:
-        """Run a P0/P1/P2 workflow and adapt its result to the Chat contract."""
+        """Run a P0/P1/P2/P3 workflow and adapt its result to the Chat contract."""
         from app.services.agentic.contracts import (
             ExecutionContext,
             RunBudget,
             WorkflowVariant,
         )
-        from app.services.agentic.workflow_engine import AgenticWorkflowExecution, select_cited_evidence
+        from app.services.agentic.finalizer import AgenticResultFinalizer
+        from app.services.agentic.workflow_engine import AgenticWorkflowExecution
+        from app.services.learner.policy import LearningDecisionPolicy
 
         variant = WorkflowVariant(agent_variant)
+        evidence_scope = LearningDecisionPolicy().evidence_scope(query, document_ids)
         context = ExecutionContext(
             user_id=user_id,
             workspace_id=workspace_id,
@@ -967,15 +1176,47 @@ class ChatPipeline:
             request_message_id=self._current_user_message_id,
             chat_mode=self._chat_mode(rag_only, False),
             model_requested=model,
-            document_ids=list(document_ids or []),
+            document_ids=list(document_ids) if document_ids is not None else None,
+            evidence_scope=evidence_scope,
             workflow_variant=variant,
             approval_mode=approval_mode,
+            has_image=bool(image_data),
+            request_source=(
+                "edit_reprocess"
+                if (self._current_request_metadata or {}).get("request_source")
+                == "edit_reprocess"
+                else "new_message"
+            ),
+            edit_target_message_id=(
+                UUID(self._current_request_metadata["edit_target_message_id"])
+                if (self._current_request_metadata or {}).get("edit_target_message_id")
+                else None
+            ),
         )
         budget = RunBudget(
             max_steps=max_agent_steps or settings.AGENTIC_MAX_STEPS,
             max_replans=max_replans if max_replans is not None else settings.AGENTIC_MAX_REPLANS,
             max_tool_calls=settings.AGENTIC_MAX_TOOL_CALLS,
+            max_input_tokens=settings.AGENTIC_MAX_INPUT_TOKENS,
+            max_output_tokens=settings.AGENTIC_MAX_OUTPUT_TOKENS,
             timeout_seconds=settings.AGENTIC_TIMEOUT_SECONDS,
+        )
+        context_messages_result = await self.session.execute(
+            select(Message)
+            .where(
+                Message.conversation_id == conversation_id,
+                Message.created_by == user_id,
+                Message.id != self._current_user_message_id,
+            )
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .limit(6)
+        )
+        context_messages = list(reversed(context_messages_result.scalars().all()))
+        conversation_context = "\n".join(
+            f"{message.role}: {(message.content or '')[:1000]}"
+            for message in context_messages
+            if not self._is_blocked_history_message(message)
+            and message.role in {MessageRole.USER, MessageRole.ASSISTANT, "user", "assistant"}
         )
         execution = AgenticWorkflowExecution(
             self.session,
@@ -984,6 +1225,10 @@ class ChatPipeline:
             budget=budget,
             top_k=top_k,
             trace_id=getattr(self, "_current_trace_id", None),
+            conversation_context=conversation_context,
+            attached_image_data=image_data,
+            attached_image_mime_type=image_mime_type,
+            defer_finalization=True,
         )
         event_summaries: List[Dict[str, Any]] = []
         async for envelope in execution.stream():
@@ -1005,102 +1250,56 @@ class ChatPipeline:
             )
             return
 
-        citations = []
-        for display_index, evidence in select_cited_evidence(result.answer, result.evidence):
-            citations.append({
-                "chunk_id": str(evidence.chunk_id) if evidence.chunk_id else "",
-                "document_id": str(evidence.document_id) if evidence.document_id else "",
-                "document_title": evidence.title,
-                "content": evidence.excerpt,
-                "quote": evidence.excerpt[:500],
-                "score": evidence.rerank_score or evidence.retrieval_score,
-                "page": evidence.locator.page_start,
-                "page_end": evidence.locator.page_end,
-                "provenance": evidence.provenance,
-                "display_index": display_index,
-                "modality": evidence.modality,
-                "locator": evidence.locator.model_dump(mode="json", exclude_none=True),
-                "evidence_id": str(evidence.id),
-            })
-        # Keep the evidence numbering used by the draft prompt stable for the
-        # response and UI. Only the relational Citation rows require a real
-        # chunk; filtering/re-numbering the public list would make [n] point to
-        # a different evidence item.
-        persistable_citations = await self._filter_persistable_citations(citations)
-
-        verification = result.verification
-        supported_claims = 0
-        total_claims = 0
-        if verification:
-            total_claims = len(verification.claims)
-            supported_claims = sum(
-                1 for claim in verification.claims if claim.status.value == "supported"
+        if result.status in {"failed", "cancelled"}:
+            for deferred in result.deferred_events:
+                deferred_data = deferred.model_dump(mode="json")
+                yield StreamEvent(
+                    type=StreamEventType(deferred.event_type),
+                    data=deferred_data,
+                )
+            yield StreamEvent(
+                type=StreamEventType.ERROR,
+                data={
+                    "message": "Agent workflow could not complete the response.",
+                    "code": result.error_code or "AGENT_WORKFLOW_FAILED",
+                },
             )
-        metadata = {
-            "model": result.model or model or "auto",
-            "provider": result.provider or "agentic",
-            "citations": citations,
-            "latency_ms": result.latency_ms,
-            "prompt_tokens": result.prompt_tokens,
-            "completion_tokens": result.completion_tokens,
-            "execution_mode": "multi_agent",
-            "agent_variant": result.variant.value,
-            "agent_run_id": str(result.run_id),
-            "agent_status": result.status,
-            "agent_trace": event_summaries,
-            "learning_decision": (
-                result.learning_decision.model_dump(mode="json")
-                if result.learning_decision
-                else None
-            ),
-            "quality": {
-                "agentic": {
-                    "verification_action": verification.action.value if verification else None,
-                    "verification_confidence": verification.confidence if verification else None,
-                    "supported_claims": supported_claims,
-                    "total_claims": total_claims,
-                    "bounded_replan": True,
-                }
-            },
-        }
-        self._current_runtime_metadata = metadata
-        assistant_msg = self._new_message(
+            return
+
+        for deferred in result.deferred_events:
+            event_summaries.append({
+                "event_id": str(deferred.event_id),
+                "sequence": deferred.sequence,
+                "event_type": deferred.event_type,
+                "occurred_at": deferred.occurred_at.isoformat(),
+                "payload": deferred.payload,
+            })
+
+        finalized = await AgenticResultFinalizer(self.session).finalize(
+            result=result,
+            context=context,
             conversation_id=conversation_id,
-            role=MessageRole.ASSISTANT,
-            content=result.answer,
-            provider=result.provider or "agentic",
-            model=result.model or model or "auto",
-            prompt_tokens=result.prompt_tokens,
-            completion_tokens=result.completion_tokens,
-            latency_ms=result.latency_ms,
-            policy_mode="rag_only" if rag_only else "hybrid",
-            best_retrieval_score=max((item.get("score", 0.0) for item in citations), default=0.0),
-            message_metadata={
-                "agent_run_id": str(result.run_id),
-                "execution_mode": "multi_agent",
-                "agent_variant": result.variant.value,
-                "agent_status": result.status,
-                "agent_trace": event_summaries,
-                "agent_citations": citations,
-                "learning_decision": (
-                    result.learning_decision.model_dump(mode="json")
-                    if result.learning_decision
-                    else None
-                ),
-            },
+            requested_model=model,
+            rag_only=rag_only,
+            event_summaries=event_summaries,
+            commit=context.request_source != "edit_reprocess",
         )
-        self.session.add(assistant_msg)
-        await self.session.flush()
-        for citation in persistable_citations:
-            self.session.add(Citation(
-                message_id=assistant_msg.id,
-                chunk_id=UUID(citation["chunk_id"]),
-                position=int(citation["display_index"]),
-                score=float(citation.get("score") or 0.0),
-                quote=(citation.get("quote") or citation.get("content") or "")[:500],
-                page=citation.get("page"),
-            ))
-        await self.session.commit()
+        assistant_msg = finalized.message
+        citations = finalized.citations
+        metadata = finalized.metadata
+        completion = finalized.completion
+        self._current_runtime_metadata = metadata
+        completion_data = completion.model_dump(mode="json")
+
+        for deferred in result.deferred_events:
+            deferred_data = deferred.model_dump(mode="json")
+            yield StreamEvent(
+                type=StreamEventType(deferred.event_type), data=deferred_data
+            )
+
+        yield StreamEvent(
+            type=StreamEventType(completion.event_type), data=completion_data
+        )
 
         yield StreamEvent(
             type=StreamEventType.TOKEN,
@@ -1133,7 +1332,7 @@ class ChatPipeline:
         request_user_id: Optional[UUID] = None,
         idempotency_key: Optional[str] = None,
         execution_mode: str = "auto",
-        agent_variant: str = "p2",
+        agent_variant: str = "p3",
         max_agent_steps: Optional[int] = None,
         max_replans: Optional[int] = None,
         approval_mode: str = "auto",
@@ -1240,7 +1439,7 @@ class ChatPipeline:
                 latency_ms=latency_ms,
             )
             self.session.add(assistant)
-            await self.session.commit()
+            await self._commit_or_flush()
             metadata, warnings = self._with_output_safety(
                 {
                     "model": "guardrails",
@@ -1261,7 +1460,6 @@ class ChatPipeline:
             if user_msg:
                 user_msg_saved = True
                 self._current_user_message_id = user_msg.id
-                user_msg.message_metadata = dict(getattr(self, "_current_request_metadata", {}) or {})
                 logger.info(f"🔄 Reusing existing user message ID {user_message_id} for edit reprocess.")
 
         conv_service = ConversationService(self.session)
@@ -1372,7 +1570,8 @@ class ChatPipeline:
                 model=model,
             )
             self.session.add(user_msg)
-            await self.session.commit()
+            conversation.updated_at = utc_now()
+            await self._commit_or_flush()
             await self.session.refresh(user_msg)
             user_msg_saved = True
             self._current_user_message_id = user_msg.id
@@ -1413,7 +1612,7 @@ class ChatPipeline:
                 latency_ms=empty_filter_latency,
             )
             self.session.add(assistant_msg)
-            await self.session.commit()
+            await self._commit_or_flush()
 
             yield StreamEvent(
                 type=StreamEventType.TOKEN,
@@ -1522,7 +1721,7 @@ class ChatPipeline:
                                 if db_citations:
                                     self.session.add_all(db_citations)
                                     await self.session.flush()
-                            except Exception as e:
+                            except Exception:
                                 await self.session.rollback()
                                 logger.exception("Failed to persist cached answer and citations")
                                 yield StreamEvent(
@@ -1532,7 +1731,7 @@ class ChatPipeline:
                                 return
 
                         try:
-                            await self.session.commit()
+                            await self._commit_or_flush()
                             await self.session.refresh(assistant_msg)
                         except Exception:
                             await self.session.rollback()
@@ -1598,7 +1797,7 @@ class ChatPipeline:
                         model=model
                     )
                     self.session.add(user_msg)
-                    await self.session.commit()
+                    await self._commit_or_flush()
                     user_msg_saved = True
 
                 user_metadata = dict(user_msg.message_metadata or {})
@@ -1610,7 +1809,7 @@ class ChatPipeline:
                 user_metadata["input_blocked"] = True
                 user_metadata["quality"] = user_quality
                 user_msg.message_metadata = user_metadata
-                await self.session.commit()
+                await self._commit_or_flush()
                 
                 # Return safe response
                 block_msg = input_check.user_message or "⚠️ Câu hỏi không phù hợp. Vui lòng thử lại với nội dung khác."
@@ -1630,7 +1829,7 @@ class ChatPipeline:
                     latency_ms=guardrails_latency,
                 )
                 self.session.add(assistant_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 
                 metadata, output_warnings = self._with_output_safety(
                     {"model": "guardrails", "provider": "safety", "citations": [],
@@ -1718,7 +1917,7 @@ class ChatPipeline:
                     model=model,
                 )
                 self.session.add(user_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 user_msg_saved = True
 
             warning_text = (
@@ -1739,7 +1938,7 @@ class ChatPipeline:
                 latency_ms=warning_latency,
             )
             self.session.add(assistant_msg)
-            await self.session.commit()
+            await self._commit_or_flush()
             metadata, output_warnings = self._with_output_safety(
                 {
                     "model": "mode_policy",
@@ -1783,8 +1982,8 @@ class ChatPipeline:
         if (
             route_decision.route == ExecutionMode.MULTI_AGENT
             and not study_action_requested
-            and not has_image
             and not image_generation_mode
+            and not (rag_only and has_image)
         ):
             async for event in self._stream_agentic_response(
                 query=query,
@@ -1799,6 +1998,8 @@ class ChatPipeline:
                 max_agent_steps=max_agent_steps,
                 max_replans=max_replans,
                 approval_mode=approval_mode,
+                image_data=image_data if has_image else None,
+                image_mime_type=image_mime_type,
             ):
                 yield event
             return
@@ -1819,7 +2020,7 @@ class ChatPipeline:
                     model=model,
                 )
                 self.session.add(user_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 await self.session.refresh(user_msg)
                 user_msg_saved = True
 
@@ -1889,7 +2090,7 @@ class ChatPipeline:
                     latency_ms=warning_latency,
                 )
                 self.session.add(assistant_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 metadata, output_warnings = self._with_output_safety(
                     {"model": "system", "provider": "system", "citations": [], 
                      "latency_ms": warning_latency,
@@ -1918,7 +2119,7 @@ class ChatPipeline:
                     latency_ms=warning_latency2,
                 )
                 self.session.add(assistant_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 metadata, output_warnings = self._with_output_safety(
                     {"model": "system", "provider": "system", "citations": [], 
                      "latency_ms": warning_latency2,
@@ -1957,7 +2158,7 @@ class ChatPipeline:
                     latency_ms=warning_latency3,
                 )
                 self.session.add(assistant_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 metadata, output_warnings = self._with_output_safety(
                     {"model": "system", "provider": "system", "citations": [], 
                      "latency_ms": warning_latency3,
@@ -1990,6 +2191,16 @@ class ChatPipeline:
                             "chunk_id": str(r.chunk_id),
                             "content": r.content,
                             "score": float(r.score or 0.0),
+                            "rerank_score": (
+                                float(r.rerank_score)
+                                if getattr(r, "rerank_score", None) is not None
+                                else None
+                            ),
+                            "score_source": (
+                                "cross_encoder"
+                                if getattr(r, "rerank_score", None) is not None
+                                else "rrf"
+                            ),
                             "document_id": str(r.document_id),
                             "document_title": r.document_title,
                             "page": r.page_start,
@@ -2039,7 +2250,7 @@ class ChatPipeline:
                                 latency_ms=warning_latency,
                             )
                             self.session.add(assistant_msg)
-                            await self.session.commit()
+                            await self._commit_or_flush()
                             yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
                             return
 
@@ -2094,9 +2305,6 @@ class ChatPipeline:
             llm_answer = ""
             llm_model_used = vision_analysis_model or model or "auto"
             llm_provider_used = "unknown"
-            llm_latency_ms = 0
-            _llm_start = _time.time()
-
             try:
                 from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
                 manager = get_cloudcode_manager()
@@ -2188,7 +2396,6 @@ class ChatPipeline:
                             data={"content": llm_answer, "index": 0}
                         )
 
-            llm_latency_ms = int((_time.time() - _llm_start) * 1000)
             answer_to_save = llm_answer
             generated_images = None
             formatted_images = []
@@ -2301,7 +2508,7 @@ class ChatPipeline:
                     await self.session.flush()
 
             try:
-                await self.session.commit()
+                await self._commit_or_flush()
                 await self.session.refresh(assistant_msg)
             except Exception:
                 await self.session.rollback()
@@ -2430,7 +2637,7 @@ class ChatPipeline:
                         model=model
                     )
                     self.session.add(user_msg)
-                    await self.session.commit()
+                    await self._commit_or_flush()
                     await self.session.refresh(user_msg)
                     user_msg_saved = True
                 
@@ -2460,7 +2667,7 @@ class ChatPipeline:
                     latency_ms=total_intent_latency,
                 )
                 self.session.add(assistant_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 
                 metadata, output_warnings = self._with_output_safety(
                     {"model": "intent_direct", "provider": "pattern", "citations": [], "latency_ms": total_intent_latency},
@@ -2487,7 +2694,7 @@ class ChatPipeline:
                         model=model
                     )
                     self.session.add(user_msg)
-                    await self.session.commit()
+                    await self._commit_or_flush()
                     await self.session.refresh(user_msg)
                     user_msg_saved = True
                 
@@ -2653,7 +2860,7 @@ class ChatPipeline:
                     policy_mode="conversational",
                 )
                 self.session.add(assistant_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 
                 # 5. Emit metadata
                 metadata, output_warnings = self._with_output_safety(
@@ -2727,11 +2934,17 @@ class ChatPipeline:
                         trace_id=getattr(self, "_current_trace_id", None),
                         request_id=user_msg.id,
                         idempotency_key=idempotency_key,
+                        defer_side_effects=self._defer_transaction_commit,
                     ),
                     timeout=tool_timeout_seconds,
                 )
                 
                 if result.get("used_function_calling"):
+                    for tool_call in result.get("tool_calls") or []:
+                        tool_result = tool_call.get("result") or {}
+                        raw_run_id = tool_result.get("run_id")
+                        if tool_result.get("dispatch_deferred") and raw_run_id:
+                            self._staged_study_run_ids.add(UUID(str(raw_run_id)))
                     logger.info(f"🔧 Function calling for: '{query[:50]}...'")
                     if not result.get("short_circuit", True):
                         tool_context_result = result
@@ -2758,7 +2971,7 @@ class ChatPipeline:
                                 content=query, model=model
                             )
                             self.session.add(user_msg)
-                            await self.session.commit()
+                            await self._commit_or_flush()
                             await self.session.refresh(user_msg)
                             user_msg_saved = True
                         
@@ -2783,7 +2996,7 @@ class ChatPipeline:
                             latency_ms=total_fc_latency,
                         )
                         self.session.add(assistant_msg)
-                        await self.session.commit()
+                        await self._commit_or_flush()
                         
                         metadata, output_warnings = self._with_output_safety(
                             {"model": "function-calling", "provider": "direct-execution",
@@ -2794,7 +3007,7 @@ class ChatPipeline:
                             yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
                         yield self._metadata_event(metadata)
                         yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
-                        logger.info(f"🔧 Function calling response delivered")
+                        logger.info("🔧 Function calling response delivered")
                         return
                     
             except asyncio.TimeoutError:
@@ -2861,7 +3074,7 @@ class ChatPipeline:
                                 content=query, model=model
                             )
                             self.session.add(user_msg)
-                            await self.session.commit()
+                            await self._commit_or_flush()
                             user_msg_saved = True
 
                         warning_text = (
@@ -2883,7 +3096,7 @@ class ChatPipeline:
                             latency_ms=warning_latency,
                         )
                         self.session.add(assistant_msg)
-                        await self.session.commit()
+                        await self._commit_or_flush()
 
                         metadata, output_warnings = self._with_output_safety(
                             {"model": "system", "provider": "system", "citations": [],
@@ -2907,7 +3120,7 @@ class ChatPipeline:
                                 content=query, model=model
                             )
                             self.session.add(user_msg)
-                            await self.session.commit()
+                            await self._commit_or_flush()
                             user_msg_saved = True
                         
                         warning_text = "⚠️ Chế độ **Chỉ tài liệu nội bộ (RAG-only)** không hỗ trợ tạo ảnh trực tiếp.\n\n💡 Gợi ý: Vui lòng chuyển sang chế độ **Tài liệu + AI (Hybrid)** hoặc **Chỉ AI (LLM-only)** để sử dụng tính năng tạo ảnh."
@@ -2926,7 +3139,7 @@ class ChatPipeline:
                             latency_ms=warning_latency2,
                         )
                         self.session.add(assistant_msg)
-                        await self.session.commit()
+                        await self._commit_or_flush()
                         
                         metadata, output_warnings = self._with_output_safety(
                             {"model": "system", "provider": "system", "citations": [], "latency_ms": warning_latency2},
@@ -2949,7 +3162,7 @@ class ChatPipeline:
                             content=query, model=model
                         )
                         self.session.add(user_msg)
-                        await self.session.commit()
+                        await self._commit_or_flush()
                         await self.session.refresh(user_msg)
                         user_msg_saved = True
                     
@@ -3055,7 +3268,7 @@ class ChatPipeline:
                             attached_image=json.dumps(formatted_images) if formatted_images else None,
                         )
                         self.session.add(assistant_msg)
-                        await self.session.commit()
+                        await self._commit_or_flush()
                         
                         metadata, output_warnings = self._with_output_safety(
                             {"model": result.model, "provider": result.provider,
@@ -3082,7 +3295,7 @@ class ChatPipeline:
                             latency_ms=image_latency2,
                         )
                         self.session.add(assistant_msg)
-                        await self.session.commit()
+                        await self._commit_or_flush()
                         
                         metadata, output_warnings = self._with_output_safety(
                             {"model": "image-gen", "citations": [], "latency_ms": image_latency2},
@@ -3115,7 +3328,7 @@ class ChatPipeline:
                     model=model,
                 )
                 self.session.add(user_msg)
-                await self.session.commit()
+                await self._commit_or_flush()
                 await self.session.refresh(user_msg)
                 user_msg_saved = True
 
@@ -3274,7 +3487,7 @@ class ChatPipeline:
                 policy_mode="llm_only",
             )
             self.session.add(assistant_msg)
-            await self.session.commit()
+            await self._commit_or_flush()
 
             # Emit metadata
             metadata, output_warnings = self._with_output_safety(
@@ -3333,7 +3546,7 @@ class ChatPipeline:
                 model=model
             )
             self.session.add(user_msg)
-            await self.session.commit()
+            await self._commit_or_flush()
             await self.session.refresh(user_msg)
             user_msg_saved = True
         
@@ -3376,7 +3589,11 @@ class ChatPipeline:
                 redis_client = await get_redis()
                 if redis_client:
                     memory_cache_mgr = MemoryCacheManager(redis_client)
-                    cached_bundle = await memory_cache_mgr.get_context_bundle(conversation_id, query)
+                    cached_bundle = await memory_cache_mgr.get_context_bundle(
+                        user_id,
+                        conversation_id,
+                        query,
+                    )
                     if cached_bundle is not None:
                         memory_bundle_cache_hit = True
                         memory_context = cached_bundle["memory"]
@@ -3433,6 +3650,7 @@ class ChatPipeline:
                 if memory_cache_mgr:
                     try:
                         await memory_cache_mgr.set_context_bundle(
+                            user_id,
                             conversation_id,
                             query,
                             memory=memory_context or "",
@@ -3785,11 +4003,11 @@ class ChatPipeline:
         quality_warnings = []
 
         # Build combined memory context
-        if memory_context:
+        if memory_context and not rag_only:
             combined_context += f"Memory: {memory_context}\n"
-        if memori_context:
+        if memori_context and not rag_only:
             combined_context += f"Facts: {memori_context}\n"
-        if graph_context:
+        if graph_context and not rag_only:
             combined_context += f"Graph: {graph_context}\n"
         if orchestration_context:
             combined_context += f"Pattern Analysis: {orchestration_context}\n"
@@ -3829,6 +4047,16 @@ class ChatPipeline:
                             "chunk_id": str(r.chunk_id),
                             "content": r.content,
                             "score": float(r.score or 0.0),
+                            "rerank_score": (
+                                float(r.rerank_score)
+                                if getattr(r, "rerank_score", None) is not None
+                                else None
+                            ),
+                            "score_source": (
+                                "cross_encoder"
+                                if getattr(r, "rerank_score", None) is not None
+                                else "rrf"
+                            ),
                             "document_id": str(r.document_id),
                             "document_title": r.document_title,
                             "page": r.page_start,
@@ -3907,9 +4135,16 @@ class ChatPipeline:
                 if retrieval_query != query:
                     try:
                         logger.info("🪜 Fallback step 1: retry with original query")
-                        raw_retrieval = await _retrieve_within_budget(
+                        supplemental_retrieval = await _retrieve_within_budget(
                             query,
                             top_k=retrieval_candidate_k,
+                        )
+                        raw_retrieval = SimpleNamespace(
+                            answer=None,
+                            citations=self._merge_retrieval_citations(
+                                _raw_cits,
+                                getattr(supplemental_retrieval, "citations", None),
+                            ),
                         )
                         _fallback_tried = True
                     except Exception:
@@ -3976,9 +4211,16 @@ class ChatPipeline:
                             "rewritten": _broad_q[:80],
                         }
                         logger.info(f"🪜 Fallback step 2: step-back '{_broad_q[:40]}'")
-                        raw_retrieval = await _retrieve_within_budget(
+                        supplemental_retrieval = await _retrieve_within_budget(
                             _broad_q,
                             top_k=max(10, requested_top_k),
+                        )
+                        raw_retrieval = SimpleNamespace(
+                            answer=None,
+                            citations=self._merge_retrieval_citations(
+                                _raw_cits2,
+                                getattr(supplemental_retrieval, "citations", None),
+                            ),
                         )
                         _fallback_tried = True
                     except Exception:
@@ -4149,55 +4391,21 @@ class ChatPipeline:
                 self._relevant_citations(raw_citations, min_score=0.3)
             )
 
-            if rag_only:
-                good_citations = raw_citations
-                if not good_citations:
-                    answer_accumulator = (
-                        "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
-                        "Hãy đặt câu hỏi cụ thể hơn, chọn đúng nhóm tài liệu, hoặc chuyển sang chế độ Docs + AI."
-                    )
-                    quality_scores["rag_only"] = {
-                        "enforced": True,
-                        "reason": "no_relevant_internal_sources",
-                    }
-                    yield StreamEvent(
-                        type=StreamEventType.TOKEN,
-                        data={"content": answer_accumulator, "index": len(answer_accumulator)}
-                    )
-                    total_rag_latency = int((_time.time() - _pipeline_start) * 1000)
-                    metadata, output_warnings = self._with_output_safety(
-                        {
-                            "model": "internal-docs",
-                            "provider": "hybrid-rag",
-                            "citations": [],
-                            "latency_ms": total_rag_latency,
-                            "quality": quality_scores,
-                        },
-                        answer_accumulator,
-                    )
-                    for warning in output_warnings:
-                        yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-                    yield self._metadata_event(metadata)
-
-                    assistant_msg = self._new_message(
-                        conversation_id=conversation_id,
-                        role=MessageRole.ASSISTANT,
-                        content=answer_accumulator,
-                        model="internal-docs",
-                        provider="hybrid-rag",
-                        latency_ms=total_rag_latency,
-                    )
-                    self.session.add(assistant_msg)
-                    await self.session.commit()
-                    yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
-                    return
-                raw_citations = good_citations
-
             if exact_tool_context and raw_citations:
                 citations = raw_citations[:requested_top_k]
                 quality_scores["reranker"] = {
                     "bypassed": True,
                     "reason": "tool_preserved_order",
+                    "selected_count": len(citations),
+                }
+            elif raw_citations and self._requires_native_retrieval_order(retrieval_query):
+                # Native table search already ranks whole-table artifacts against
+                # the query. A generic text cross-encoder can collapse those
+                # multilingual scores after the table has been flattened to text.
+                citations = raw_citations[:requested_top_k]
+                quality_scores["reranker"] = {
+                    "bypassed": True,
+                    "reason": "native_table_preserved_order",
                     "selected_count": len(citations),
                 }
             elif raw_citations:
@@ -4210,8 +4418,8 @@ class ChatPipeline:
                     from app.services.core.retriever_service import RetrievalResult
                     reranker = get_reranker_service()
                     if reranker and len(raw_citations) > 3:
-                        rerank_candidate_limit = max(
-                            settings.RERANKER_CANDIDATE_LIMIT,
+                        rerank_candidate_limit = self._rerank_candidate_limit(
+                            len(raw_citations),
                             requested_top_k,
                         )
                         rerank_candidates = raw_citations[:rerank_candidate_limit]
@@ -4234,7 +4442,7 @@ class ChatPipeline:
                         ]
                         reranked = await asyncio.wait_for(
                             reranker.rerank(
-                                query,
+                                retrieval_query,
                                 retrieval_results,
                                 top_k=requested_top_k,
                             ),
@@ -4244,6 +4452,11 @@ class ChatPipeline:
                             {
                                 "chunk_id": r.chunk_id, "content": r.content,
                                 "score": r.rerank_score or r.score,
+                                "rerank_score": r.rerank_score,
+                                "retrieval_score": r.score,
+                                "score_source": (
+                                    "cross_encoder" if r.rerank_score is not None else "retrieval"
+                                ),
                                 "document_id": r.document_id,
                                 "document_title": r.document_title,
                                 "page": r.page_start,
@@ -4281,9 +4494,59 @@ class ChatPipeline:
             )
 
             # ◀◀◀ PHASE C: BUILD CONTEXT + CITATION MAP (before generate) ◀◀◀
+            citations = self._normalize_citation_scores(citations, query=retrieval_query)
             citations = await self._filter_persistable_citations(
                 self._relevant_citations(citations, min_score=0.3)
             )
+
+            # RAG-only must be decided from the exact canonical evidence that
+            # will be sent to the model. Candidate retrieval can look relevant
+            # before the cross-encoder and persistence filters remove every
+            # source; calling a provider after that point would permit an
+            # uncited answer in document-only mode.
+            if rag_only and not citations:
+                answer_accumulator = (
+                    "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
+                    "Hãy đặt câu hỏi cụ thể hơn, chọn đúng nhóm tài liệu, hoặc chuyển sang chế độ Docs + AI."
+                )
+                quality_scores["rag_only"] = {
+                    "enforced": True,
+                    "reason": "no_relevant_internal_sources_after_rerank",
+                }
+                yield StreamEvent(
+                    type=StreamEventType.TOKEN,
+                    data={"content": answer_accumulator, "index": len(answer_accumulator)},
+                )
+                total_rag_latency = int((_time.time() - _pipeline_start) * 1000)
+                metadata, output_warnings = self._with_output_safety(
+                    {
+                        "model": "internal-docs",
+                        "provider": "hybrid-rag",
+                        "citations": [],
+                        "latency_ms": total_rag_latency,
+                        "quality": quality_scores,
+                    },
+                    answer_accumulator,
+                )
+                for warning in output_warnings:
+                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
+                yield self._metadata_event(metadata)
+
+                assistant_msg = self._new_message(
+                    conversation_id=conversation_id,
+                    role=MessageRole.ASSISTANT,
+                    content=answer_accumulator,
+                    model="internal-docs",
+                    provider="hybrid-rag",
+                    latency_ms=total_rag_latency,
+                )
+                self.session.add(assistant_msg)
+                await self._commit_or_flush()
+                yield await self._emit_saved_and_schedule_summary(
+                    assistant_msg,
+                    conversation_id,
+                )
+                return
 
             citation_context_parts = []
             for display_index, citation in enumerate(citations, start=1):
@@ -4312,6 +4575,8 @@ class ChatPipeline:
                     f"Facts: {memori_context}\n" if memori_context else "",
                     f"Graph: {graph_context}\n" if graph_context else "",
                 ]))
+                if rag_only:
+                    combined_memory = ""
                 rag_system_prompt, _user_prompt = pb.build_rag_prompt(
                     question=query,
                     context=combined_context,
@@ -4404,7 +4669,7 @@ class ChatPipeline:
                         "content": rag_system_prompt
                         or "Answer only from the supplied document evidence.",
                     },
-                    *history_dicts[-8:],
+                    *([] if rag_only else history_dicts[-8:]),
                     {"role": "user", "content": query},
                 ]
                 ai_manager = get_ai_provider_manager()
@@ -4456,6 +4721,17 @@ class ChatPipeline:
             rag_latency_ms = int((_time.time() - rag_start) * 1000)
             _perf(f"⑥ RAG COMPLETE — rag_latency={rag_latency_ms}ms, answer_len={len(answer_accumulator)}")
 
+            # Retrieval, ACL filtering, reranking, and citation numbering are
+            # already complete. Publish source data before the slower quality
+            # pass so inline markers and the source footer render with the
+            # completed answer instead of appearing several seconds later.
+            formatted_citations = self._format_stream_citations(citations)
+            if formatted_citations:
+                yield StreamEvent(
+                    type=StreamEventType.CITATIONS,
+                    data={"citations": formatted_citations},
+                )
+
             # Emit any light-QA warnings collected
             emitted_warning_signatures = set()
             for _w in quality_warnings:
@@ -4495,7 +4771,7 @@ class ChatPipeline:
                 },
             )
             self.session.add(assistant_msg)
-            await self.session.commit()
+            await self._commit_or_flush()
             yield StreamEvent(
                 type=StreamEventType.TOKEN,
                 data={"content": error_msg, "index": len(error_msg)},
@@ -4808,25 +5084,6 @@ class ChatPipeline:
         else:
             stats["latency_ms"] = total_rag_latency
         
-        # Format citations
-        formatted_citations = []
-        for display_index, c in enumerate(citations, start=1):
-            formatted_citations.append({
-                "display_index": display_index,
-                "chunk_id": c.get("chunk_id", ""),
-                "document_id": c.get("document_id", ""),
-                "document_title": c.get("document_title", "Unknown"),
-                "content": c.get("content", ""),
-                "page": c.get("page"),
-                "page_end": c.get("page_end"),
-                "provenance": [
-                    dict(item)
-                    for item in (c.get("provenance") or [])
-                    if isinstance(item, dict)
-                ],
-                "score": c.get("score", 0.0),
-            })
-
         # ── Inline citation mapping (citations per paragraph) ─────────────
         # Mechanism: span-match between response paragraphs and supporting chunks.
         # For each paragraph, check if any 4+ word phrase from a citation chunk
@@ -4919,7 +5176,7 @@ class ChatPipeline:
             ]
             if db_citations:
                 self.session.add_all(db_citations)
-            await self.session.commit()
+            await self._commit_or_flush()
             await self.session.refresh(assistant_msg)
         except Exception:
             await self.session.rollback()
@@ -4930,11 +5187,6 @@ class ChatPipeline:
             )
             return
 
-        if formatted_citations:
-            yield StreamEvent(
-                type=StreamEventType.CITATIONS,
-                data={"citations": formatted_citations},
-            )
         yield self._metadata_event(metadata)
 
         yield await self._emit_saved_and_schedule_summary(
@@ -4993,20 +5245,30 @@ class ChatPipeline:
     ) -> List[Any]:
         """Retrieve chunks through HybridRetriever, with vector fallback only on failure."""
         try:
+            from app.services.agents.evidence_agent import MultimodalEvidenceAgent
             from app.services.search.hybrid_retriever_service import HybridRetriever
 
+            channels = set(MultimodalEvidenceAgent._channels(query))
             retriever = HybridRetriever(session=self.session)
             results = await retriever.retrieve(
                 query=query,
                 workspace_id=workspace_id,
                 top_k=top_k,
                 document_ids=document_ids,
-                use_graph=True,
+                use_graph="graph" in channels,
                 use_vector=True,
                 use_bm25=True,
+                use_visual="visual" in channels,
+                use_table="table" in channels,
+                use_rerank=False,
                 strategy="rrf",
             )
-            self._hybrid_retrieval_diagnostics.append(dict(retriever.diagnostics))
+            diagnostics = dict(retriever.diagnostics)
+            diagnostics["routing"] = {
+                "channels": sorted(channels),
+                "reason": "deterministic_query_modality",
+            }
+            self._hybrid_retrieval_diagnostics.append(diagnostics)
             return results
         except Exception as exc:
             logger.warning(f"HybridRetriever failed, falling back to vector retrieval: {exc}")

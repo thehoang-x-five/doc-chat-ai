@@ -336,7 +336,7 @@ async def get_provider_health_info(
                 total_failures=0,
                 avg_latency_ms=data.response_time_ms or 0,
             ))
-    except Exception as e:
+    except Exception:
         # logger.error(f"Failed to get provider health: {e}")
         pass
     

@@ -3,7 +3,6 @@
 Verifies: cache set/get, processing lock, TTL expiry.
 """
 import pytest
-import asyncio
 from uuid import uuid4
 
 

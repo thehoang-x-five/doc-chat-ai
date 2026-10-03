@@ -18,14 +18,14 @@ class MemoryCacheManager:
     Redis-based cache for Memory and Memori contexts.
     
     Cache Keys:
-    - memory:{conversation_id} - TTL 10 min
-    - memori:{conversation_id}:{query_hash} - TTL 15 min
+    - memory:{user_id}:{conversation_id} - TTL 10 min
+    - memori:{user_id}:{conversation_id}:{query_hash} - TTL 15 min
     """
     
     MEMORY_TTL = 600  # 10 minutes
     MEMORI_TTL = 900  # 15 minutes
     CONTEXT_BUNDLE_TTL = 600
-    CONTEXT_BUNDLE_VERSION = 1
+    CONTEXT_BUNDLE_VERSION = 2
     
     def __init__(self, redis_client=None):
         """
@@ -45,7 +45,7 @@ class MemoryCacheManager:
         """Create hash of query for cache key."""
         return hashlib.md5(query.encode()).hexdigest()[:16]
     
-    async def get_memory(self, conversation_id: UUID) -> Optional[str]:
+    async def get_memory(self, user_id: UUID, conversation_id: UUID) -> Optional[str]:
         """
         Get cached memory context.
         
@@ -59,7 +59,7 @@ class MemoryCacheManager:
             return None
         
         try:
-            key = f"memory:{conversation_id}"
+            key = f"memory:{user_id}:{conversation_id}"
             result = await self.redis.get(key)
             
             if result:
@@ -73,7 +73,7 @@ class MemoryCacheManager:
             logger.warning(f"Memory cache get error: {e}")
             return None
     
-    async def set_memory(self, conversation_id: UUID, context: str) -> None:
+    async def set_memory(self, user_id: UUID, conversation_id: UUID, context: str) -> None:
         """
         Cache memory context.
         
@@ -85,14 +85,14 @@ class MemoryCacheManager:
             return
         
         try:
-            key = f"memory:{conversation_id}"
+            key = f"memory:{user_id}:{conversation_id}"
             await self.redis.setex(key, self.MEMORY_TTL, context)
             logger.debug(f"Memory cache SET: {conversation_id}, TTL: {self.MEMORY_TTL}s")
             
         except Exception as e:
             logger.warning(f"Memory cache set error: {e}")
     
-    async def get_memori(self, conversation_id: UUID, query: str) -> Optional[str]:
+    async def get_memori(self, user_id: UUID, conversation_id: UUID, query: str) -> Optional[str]:
         """
         Get cached memori context for query.
         
@@ -108,7 +108,7 @@ class MemoryCacheManager:
         
         try:
             query_hash = self._hash_query(query)
-            key = f"memori:{conversation_id}:{query_hash}"
+            key = f"memori:{user_id}:{conversation_id}:{query_hash}"
             result = await self.redis.get(key)
             
             if result:
@@ -122,7 +122,13 @@ class MemoryCacheManager:
             logger.warning(f"Memori cache get error: {e}")
             return None
     
-    async def set_memori(self, conversation_id: UUID, query: str, context: str) -> None:
+    async def set_memori(
+        self,
+        user_id: UUID,
+        conversation_id: UUID,
+        query: str,
+        context: str,
+    ) -> None:
         """
         Cache memori context.
         
@@ -136,19 +142,27 @@ class MemoryCacheManager:
         
         try:
             query_hash = self._hash_query(query)
-            key = f"memori:{conversation_id}:{query_hash}"
+            key = f"memori:{user_id}:{conversation_id}:{query_hash}"
             await self.redis.setex(key, self.MEMORI_TTL, context)
             logger.debug(f"Memori cache SET: {conversation_id}, TTL: {self.MEMORI_TTL}s")
             
         except Exception as e:
             logger.warning(f"Memori cache set error: {e}")
 
-    async def get_context_bundle(self, conversation_id: UUID, query: str) -> Optional[dict]:
+    async def get_context_bundle(
+        self,
+        user_id: UUID,
+        conversation_id: UUID,
+        query: str,
+    ) -> Optional[dict]:
         """Return memory, semantic-memory and graph context as one atomic cache value."""
         if not self._enabled:
             return None
         try:
-            key = f"memory-context:v{self.CONTEXT_BUNDLE_VERSION}:{conversation_id}:{self._hash_query(query)}"
+            key = (
+                f"memory-context:v{self.CONTEXT_BUNDLE_VERSION}:"
+                f"{user_id}:{conversation_id}:{self._hash_query(query)}"
+            )
             raw = await self.redis.get(key)
             if not raw:
                 return None
@@ -168,6 +182,7 @@ class MemoryCacheManager:
 
     async def set_context_bundle(
         self,
+        user_id: UUID,
         conversation_id: UUID,
         query: str,
         *,
@@ -179,7 +194,10 @@ class MemoryCacheManager:
         if not self._enabled:
             return
         try:
-            key = f"memory-context:v{self.CONTEXT_BUNDLE_VERSION}:{conversation_id}:{self._hash_query(query)}"
+            key = (
+                f"memory-context:v{self.CONTEXT_BUNDLE_VERSION}:"
+                f"{user_id}:{conversation_id}:{self._hash_query(query)}"
+            )
             payload = json.dumps({
                 "version": self.CONTEXT_BUNDLE_VERSION,
                 "memory": memory or "",
@@ -190,7 +208,11 @@ class MemoryCacheManager:
         except Exception as e:
             logger.warning(f"Memory context bundle set error: {e}")
     
-    async def invalidate_conversation(self, conversation_id: UUID) -> None:
+    async def invalidate_conversation(
+        self,
+        conversation_id: UUID,
+        user_id: UUID | None = None,
+    ) -> None:
         """
         Invalidate all cache entries for a conversation.
         Called when new messages are added.
@@ -202,25 +224,22 @@ class MemoryCacheManager:
             return
         
         try:
-            # Delete memory cache
-            memory_key = f"memory:{conversation_id}"
-            await self.redis.delete(memory_key)
-            
-            # Delete all memori caches for this conversation
-            pattern = f"memori:{conversation_id}:*"
+            user_part = str(user_id) if user_id else "*"
+            patterns = [
+                f"memory:{user_part}:{conversation_id}",
+                f"memori:{user_part}:{conversation_id}:*",
+                f"memory-context:v*:{user_part}:{conversation_id}:*",
+                # Remove legacy unscoped entries during the transition.
+                f"memory:{conversation_id}",
+                f"memori:{conversation_id}:*",
+                f"memory-context:v*:{conversation_id}:*",
+            ]
             keys = []
-            async for key in self.redis.scan_iter(match=pattern):
-                keys.append(key)
-            
+            for pattern in patterns:
+                async for key in self.redis.scan_iter(match=pattern):
+                    keys.append(key)
             if keys:
-                await self.redis.delete(*keys)
-
-            bundle_pattern = f"memory-context:v*:{conversation_id}:*"
-            bundle_keys = []
-            async for key in self.redis.scan_iter(match=bundle_pattern):
-                bundle_keys.append(key)
-            if bundle_keys:
-                await self.redis.delete(*bundle_keys)
+                await self.redis.delete(*set(keys))
             
             logger.debug(f"Cache invalidated for conversation: {conversation_id}")
             

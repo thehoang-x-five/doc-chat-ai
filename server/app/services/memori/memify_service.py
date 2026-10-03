@@ -11,14 +11,12 @@ Tính năng:
 - Generate synthetic facts từ patterns
 """
 
-import asyncio
 import logging
 from typing import List, Dict, Any, Optional, Tuple
 from uuid import UUID
-from datetime import datetime
 from dataclasses import dataclass, field
 
-from sqlalchemy import select, func
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -189,8 +187,8 @@ class MemifyService:
                 
                 pairs = predicate_map[pred]
                 # If A->B and B->C then A->C
-                objects = {p[1] for p in pairs}
-                subjects = {p[0] for p in pairs}
+                {p[1] for p in pairs}
+                {p[0] for p in pairs}
                 
                 for s, o in pairs:
                     for s2, o2 in pairs:

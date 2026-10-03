@@ -1,9 +1,12 @@
 # Đặc tả bài toán nghiên cứu và protocol thực nghiệm
 
-**Đề tài:** Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân  
-**Phiên bản:** Draft 0.1 - 29/08/2026  
-**Mục đích:** Tài liệu xin ý kiến giảng viên trước khi triển khai rộng phần Multi-Agent và chạy thực nghiệm chính thức.  
-**Lưu ý:** Những Agent, dataset nội bộ và kết quả đối sánh được mô tả bên dưới là kế hoạch nghiên cứu, không được xem là đã triển khai hoặc đã đạt kết quả.
+**Đề tài:** Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân
+
+**Phiên bản:** 0.2 - 28/09/2026
+
+**Mục đích:** Khóa bài toán, baseline, dataset, metric và quy trình thực nghiệm sau khi runtime P0-P3 đã có vertical slice kỹ thuật.
+
+**Lưu ý:** Việc runtime Agent đã được triển khai và qua regression test không chứng minh mô hình tốt hơn baseline. Các giả thuyết, ablation và kết quả đối sánh chưa có artifact hợp lệ vẫn là kế hoạch nghiên cứu, không được trình bày như kết quả đã đạt.
 
 ---
 
@@ -69,7 +72,7 @@ T1 và T2 là đóng góp nghiên cứu chính. T3 sử dụng output đã xác 
 | Critic + bounded re-plan | Cơ chế giảm unsupported claim cần đo hallucination/faithfulness |
 | Learner-aware decision | Cơ chế xếp hạng hành động học tập cần expert label và ranking metrics |
 
-Nhóm không huấn luyện foundation model mới. Nghiên cứu nằm ở kiến trúc điều phối, biểu diễn bằng chứng, policy kiểm chứng, learner-aware decision và kết quả thực nghiệm có kiểm soát.
+Nhóm không huấn luyện foundation model mới. Nghiên cứu hiện tập trung vào kiến trúc điều phối, biểu diễn bằng chứng, policy kiểm chứng và kết quả thực nghiệm có kiểm soát. Learner-aware decision được giữ trong sản phẩm nhưng tạm hoãn khỏi claim khoa học chính.
 
 ---
 
@@ -77,7 +80,8 @@ Nhóm không huấn luyện foundation model mới. Nghiên cứu nằm ở ki�
 
 ### 4.1. Năng lực có thể tái sử dụng
 
-- Upload và xử lý PDF, Office, ảnh, text, web, YouTube, audio/video.
+- Upload và xử lý PDF, Office, ảnh, text và audio; web/YouTube đi qua
+  source extraction, trong đó YouTube chỉ cung cấp transcript.
 - OCR/ASR, chunking, embedding, pgvector, BM25, graph retrieval và rerank.
 - Chat SSE với RAG-only, Hybrid và LLM-only.
 - Citation, paragraph mapping, quality check và corrective flow.
@@ -85,7 +89,7 @@ Nhóm không huấn luyện foundation model mới. Nghiên cứu nằm ở ki�
 - Transformations tạo summary, quiz, flashcard, exam, audio/video artifact.
 - Auth, workspace ACL, provider routing, API key và background worker.
 
-### 4.2. Giới hạn hiện tại liên quan trực tiếp đến nghiên cứu
+### 4.2. Baseline trước nâng cấp Agentic (mốc lịch sử)
 
 - `chat_pipeline.py` là pipeline imperative lớn, chưa có workflow state bền vững và Agent/Tool contract rõ ràng.
 - `trace_id` mới hỗ trợ request trace; chưa có persistent Agent Run/Step/Tool Call/Evidence/Decision.
@@ -94,11 +98,11 @@ Nhóm không huấn luyện foundation model mới. Nghiên cứu nằm ở ki�
 - Chat và Transformations chưa dùng một workflow Agent thống nhất.
 - Chưa có evaluation harness khóa cấu hình để chạy các baseline trên cùng dataset.
 
-### 4.3. Trạng thái triển khai pilot kỹ thuật ngày 16/09/2026
+### 4.3. Trạng thái runtime hiện hành
 
-Các giới hạn ở mục 4.2 mô tả baseline trước nâng cấp. Code hiện đã có vertical slice đồng bộ cho Complexity Router, P0, P1, typed Evidence locator, persistent run/step/evidence/decision/outbox, SSE trace và evaluation runner B0-B3/P0-P1. `CriticVerificationAgent` kiểm tra claim và mọi nội dung do nhánh `revise` tạo ra phải được kiểm chứng lại trước khi phát hành. Citation cuối chỉ xuất evidence được câu trả lời tham chiếu; evidence retrieval đầy đủ vẫn nằm trong run provenance. Citation URL/graph/multimodal không có chunk được lưu trong message metadata để không mất locator sau reload. Failure/cancel đóng step đang chạy để trace không còn trạng thái treo.
+Các giới hạn ở mục 4.2 mô tả baseline trước nâng cấp, không phải trạng thái hiện tại. Runtime đã có Complexity Router và P0-P3 bốn Agent; P3 dùng capability registry, PlanValidator, DagScheduler, conditional parallel Evidence/Learner, bắt buộc Draft -> Critic -> Gate, persistent run/step/tool/evidence/decision/recommendation/approval/outbox và atomic finalizer. Non-edit stale run có checkpoint, CAS recovery lease và bounded Celery recovery; Edit được staging và fail closed.
 
-Phần này mới xác nhận khả năng chạy phần mềm. Research Gate, benchmark được duyệt, khóa cấu hình, pilot B0-B3/P0-P1, ablation và kết luận thống kê vẫn chưa hoàn tất. Runtime hiện chạy đồng bộ trong request; distributed Agent worker, outbox dispatcher, cost metering chuẩn hóa và `LearningDecisionAgent` chưa được triển khai.
+Phần này chỉ xác nhận implementation và regression test. Research Gate, đối sánh đầy đủ trên MultiModalQA/RAGTruth, ablation và kết luận thống kê vẫn chưa hoàn tất. Initial execution vẫn chạy trong request; recovery worker không phải distributed initial scheduler, không resume giữa token và approval chưa tự thực thi write tool. Cost metering chính xác theo provider vẫn là giới hạn. `LearningDecisionAgent` đã chạy có điều kiện nhưng hiện chỉ là năng lực sản phẩm, chưa thuộc claim khoa học của protocol hai dataset.
 
 ---
 
@@ -110,18 +114,19 @@ Phần này mới xác nhận khả năng chạy phần mềm. Research Gate, be
 |---|---|---|
 | Direct LLM | Sinh câu trả lời linh hoạt | Thiếu provenance, dễ unsupported claim |
 | Standard RAG | Kết hợp parametric và non-parametric memory | Phụ thuộc retrieval; citation đúng chưa đồng nghĩa claim được hỗ trợ |
-| Self-RAG | Mô hình tự quyết định retrieve và tự critique | Không trực tiếp giải quyết learner state và evidence locator đa modality trong sản phẩm hiện tại |
+| Self-RAG | Mô hình tự quyết định retrieve và tự critique | Không trực tiếp giải quyết evidence locator đa modality và workflow sản phẩm hiện tại |
 | Corrective RAG | Đánh giá retrieval và kích hoạt hành động sửa | Tập trung sửa retrieval; chưa phải workflow học tập nhiều bước hoàn chỉnh |
 | GraphRAG | Hỗ trợ global question/sensemaking trên corpus lớn | Cost/indexing và provenance chi tiết cần đánh giá theo bài toán học liệu |
 | Multimodal QA | Reasoning qua text, table và image | Chưa bao phủ đầy đủ workflow cá nhân hóa, audio/video và decision trace |
+| Multimodal RAG | MuRAG và các nghiên cứu sau đã truy xuất ảnh, text, bảng, audio/video để hỗ trợ generation | Cross-modal alignment, fine-grained locator, hiệu quả và kiểm chứng claim vẫn là các vấn đề cần đánh giá theo từng miền |
 | Multi-Agent RAG | Phân vai lọc/retrieve/verify và giải quyết nhiệm vụ phức tạp | Dễ tăng overhead; cần so với Hybrid RAG mạnh trong cùng ngân sách |
 | Knowledge tracing | Mô hình hóa trạng thái kiến thức theo tương tác | Thường tách rời retrieval/citation và reasoning trên học liệu người dùng |
 
 ### 5.2. Khoảng trống nghiên cứu nhóm nhắm tới
 
-Khoảng trống chính không phải là “chưa ai từng dùng Agent/RAG trong giáo dục”. Phát biểu thận trọng của nhóm là:
+Khoảng trống chính không phải là “chưa ai từng dùng Agent/RAG trong giáo dục” hoặc “Hybrid RAG chưa sử dụng dữ liệu đa phương thức”. MuRAG (EMNLP 2022) và các survey Multimodal RAG tại Findings of EMNLP 2023, Findings of ACL 2025 đã bác bỏ cách phát biểu quá rộng này. Phát biểu thận trọng của nhóm là:
 
-> Chưa có đủ bằng chứng thực nghiệm trong phạm vi nhóm khảo sát cho thấy một workflow kết hợp evidence đa phương thức có định vị, Critic kiểm chứng, bounded re-plan và learner-aware decision luôn vượt một Hybrid RAG mạnh trong cùng model và budget, đặc biệt trên học liệu tiếng Việt có page/timestamp citation.
+> Chưa có đủ bằng chứng thực nghiệm trong phạm vi nhóm khảo sát cho thấy một workflow kết hợp evidence đa phương thức có định vị, Critic kiểm chứng và bounded re-plan luôn vượt một Hybrid RAG mạnh khi dùng cùng model, dữ liệu và budget.
 
 Bốn câu hỏi còn mở cần thực nghiệm:
 
@@ -213,14 +218,14 @@ Nếu ablation cho thấy module không cải thiện đáng kể hoặc cost qu
 
 RQ2 đồng thời đo Task Completion trên các trường hợp cần retrieve lại. Tool Selection Accuracy và Plan Success được giữ làm chỉ số chẩn đoán, không tách thành một RQ riêng.
 
-### RQ3 - Quyết định học tập cá nhân
+### RQ3 - Quyết định học tập cá nhân (tạm hoãn khỏi thực nghiệm chính)
 
 **Câu hỏi:** Learner-aware Decision Agent có xếp hạng hành động phù hợp hơn rule-only và LLM-only không?
 
-- H1: Decision Agent tăng expert agreement/NDCG@k trên decision cases.
-- H0: Learner state không tạo khác biệt có ý nghĩa.
+- RQ3 chỉ được mở lại khi có learner dataset và expert-labelled decision cases được giảng viên duyệt.
+- Với protocol hai dataset hiện tại, nhóm không đưa ra kết luận khoa học về chất lượng quyết định học tập cá nhân.
 
-Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ3. Kết quả phải báo Pareto frontier thay vì tạo thêm RQ chỉ để chọn hệ thống có điểm chất lượng cao nhất.
+Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ2. Kết quả phải báo Pareto frontier thay vì tạo thêm RQ chỉ để chọn hệ thống có điểm chất lượng cao nhất.
 
 ---
 
@@ -236,49 +241,28 @@ Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ3. K�
 - Chỉ chuyển đổi format, không thay đổi gold answer.
 - Nguồn: [MultiModalQA](https://arxiv.org/abs/2104.06039).
 
-#### D2 - EdNet
-
-- Mục đích: xây learner state theo chuỗi thời gian và kiểm tra weak-concept prediction.
-- Quy mô công bố: hơn 131 triệu interactions từ hơn 784 nghìn learners.
-- Giai đoạn pilot dùng subset có seed cố định để kiểm soát tài nguyên.
-- Split theo thời gian trong từng user; tuyệt đối không để future interaction vào input.
-- EdNet không trực tiếp cung cấp gold “hành động học tốt nhất”; recommendation quality phải đánh giá thêm bằng decision cases có expert label.
-- Nguồn: [EdNet](https://arxiv.org/abs/1912.03072).
-
-#### D3 - TheDocAI Learning Evidence Benchmark
-
-- Mục đích: kiểm tra end-to-end trên tiếng Việt và modality thực tế của sản phẩm.
-- Nguồn: giáo trình/slide/tables/images/audio-video transcript có quyền sử dụng.
-- Mỗi mẫu gồm `question`, `task_type`, `answerability`, `gold_answer`, `required_evidence`, `locator`, `difficulty` và `notes`.
-- Locator bắt buộc: page/paragraph, bbox, sheet-cell hoặc timestamp.
-- Mục tiêu pilot: 100-150 câu; sau pilot mới chốt quy mô chính thức.
-- Ít nhất hai người annotation độc lập; giải quyết bất đồng và báo Cohen's kappa.
-- Tài liệu test không dùng để chỉnh prompt/retrieval rule.
-
-### 8.2. Dataset bổ trợ
-
-#### D4 - RAGTruth
+#### D2 - RAGTruth
 
 - Mục đích: kiểm tra Critic/hallucination detector trên claim-level/word-level annotation.
-- Không dùng thay thế benchmark end-to-end citation của nhóm.
+- Quy mô công bố: 17.790 câu trả lời từ 2.965 nguồn ở QA, summarization và data-to-text.
+- Dùng official train/test; lấy development sample từ train bằng seed cố định.
+- Không dùng RAGTruth thay thế benchmark end-to-end citation trên MultiModalQA.
 - Nguồn: [RAGTruth, ACL 2024](https://aclanthology.org/2024.acl-long.585/).
 
-### 8.3. Chia dữ liệu
+### 8.2. Chia dữ liệu
 
 - Public dataset: ưu tiên official train/dev/test.
-- Internal benchmark: chia theo document/topic, không chia ngẫu nhiên các chunk cùng tài liệu sang cả dev và test.
 - Prompt/retrieval tuning chỉ dùng train/dev.
 - Test set khóa checksum trước lần chạy chính thức.
 - Mọi sampling lưu seed, script và manifest.
 - Báo rõ mẫu bị loại và lý do; không loại mẫu chỉ vì hệ thống trả lời sai.
 
-### 8.4. Kiểm tra license và dữ liệu cá nhân
+### 8.3. Kiểm tra license và dữ liệu cá nhân
 
 - Lưu license/source URL/version/date download của mỗi dataset.
 - Không đưa tài liệu cá nhân hoặc dữ liệu người học thật vào benchmark công khai khi chưa ẩn danh/được phép.
-- EdNet được công bố cho mục đích nghiên cứu phi thương mại; nhóm phải kiểm tra lại điều khoản tại thời điểm tải.
-- Internal benchmark chỉ phát hành phần có quyền chia sẻ; nếu không, phát hành schema/script và hash manifest.
-- Learner data dùng cho nghiên cứu phải có consent/purpose, retention và deletion policy; export/reset dữ liệu sản phẩm không được làm rò dữ liệu benchmark hoặc user/workspace khác.
+- Repository MultiModalQA không có LICENSE ở thư mục gốc; không phân phối lại ảnh/dữ liệu trước khi xác minh điều khoản với tác giả.
+- RAGTruth có MIT License cho repository; vẫn phải giữ attribution và kiểm tra điều khoản của các source corpora trước khi phân phối lại dữ liệu.
 
 ---
 
@@ -291,13 +275,23 @@ Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ3. K�
 | B0 | Direct LLM | Không | Output safety cơ bản | Không |
 | B1 | BM25 + LLM | Sparse | Không | Không |
 | B2 | Vector RAG | Dense | Không | Không |
-| B3 | Current Hybrid RAG | BM25 + vector + graph/rerank theo cấu hình | Quality pipeline hiện tại | Không |
+| B3 | Current Hybrid RAG | BM25 + text vector + graph + native image/table indexes qua weighted RRF; audio/video dùng timestamped transcript | Quality pipeline hiện tại | Không |
 | B4 | Self-RAG hoặc CRAG adaptation | Retrieve + correction | Self/corrective check | Không |
 | B5 | MAIN-RAG reproduction nếu khả thi | Theo cấu hình paper/source code được xác minh | Theo cấu hình paper | Có |
 | P0 | Coordinator + Evidence | Agent chọn retrieval | Không có Critic | Có |
 | P1 | Full Evidence-Critic Multi-Agent | Evidence Agent | Critic + bounded re-plan | Có |
 
-### 9.2. Nhóm quyết định học tập
+`B3` hiện có chỉ mục ảnh native CLIP và chỉ mục bảng riêng bên cạnh sparse,
+dense và graph; weighted RRF giữ artifact identity và locator trước khi ánh xạ
+về citation chunk cha. Ở route Agent, ảnh được truy xuất có thể được nạp trực
+tiếp vào vision draft. Audio/video vẫn là ASR transcript có timestamp, chưa có
+native waveform hoặc continuous-video embedding. Pilot Week 07 đã chạy lại
+adapter native trên 70 mẫu development candidate-scoped và lưu provenance trong
+`server/evaluation/manifests/week07_public_dataset_pilot.json`; kết quả đó chưa
+phải benchmark end-to-end trên toàn corpus và không chạy production graph,
+cross-encoder reranker hoặc intent router.
+
+### 9.2. Nhóm quyết định học tập (ngoài protocol hiện tại)
 
 | Mã | Cấu hình | Learner state | Decision method |
 |---|---|---|---|
@@ -306,13 +300,14 @@ Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ3. K�
 | D2 | Hybrid RAG + learner context | Learner state | Prompt một bước |
 | P2 | LearningDecisionAgent | Learner state + verified evidence | Candidate generation + ranking + Critic |
 
+Các cấu hình này chỉ ghi lại hướng mở rộng. Chúng không được chạy hoặc đưa vào kết luận của protocol MultiModalQA/RAGTruth hiện tại.
+
 ### 9.3. Ablation bắt buộc
 
 - `P1 - Critic`.
 - `P1 - graph retrieval`.
 - `P1 - bounded re-plan`.
 - `P1 - modality-aware locator`.
-- `P2 - learner state`.
 - `P1 with always-agent routing` so với complexity router.
 
 Không chạy mọi tổ hợp chéo. Chỉ chọn ablation trả lời trực tiếp từng research question.
@@ -356,7 +351,7 @@ Không chạy mọi tổ hợp chéo. Chỉ chọn ablation trả lời trực t
 - Average Agent steps/tool calls.
 - Budget violation/cancel recovery rate.
 
-### 10.5. Learning decision
+### 10.5. Learning decision (dành cho protocol mở rộng)
 
 - Weak-concept prediction AUC/F1 hoặc log loss trên learner sequence task phù hợp.
 - NDCG@k/Hit@k của ranked learning actions.
@@ -459,54 +454,51 @@ Danh sách trên là seed list, chưa thay thế systematic literature review.
 
 ---
 
-## 13. Dự kiến sửa dự án TheDocAI
+## 13. Trạng thái cải tiến dự án TheDocAI
 
-### 13.1. Nguyên tắc triển khai
+### 13.1. Nguyên tắc đã áp dụng
 
-- Không viết lại toàn bộ `ChatPipeline` ngay.
-- Thêm Request Router phía trước; fast/standard route vẫn tái sử dụng pipeline hiện tại.
-- Chỉ multi-step route gọi workflow mới.
-- Chốt contract/state/evidence trước khi code Agent.
-- Mọi tính năng mới phải có persistent trace và test; không chỉ có UI demo.
+- Không viết lại toàn bộ `ChatPipeline`; fast/standard route vẫn tái sử dụng pipeline hiện tại.
+- Complexity Router deterministic được đặt sau safety checks; chỉ multi-step route gọi workflow Agentic.
+- Contract/state/evidence được version hóa trước khi mở rộng Agent.
+- Tính năng Agentic có persistent trace, finalizer, recovery và regression test; không chỉ có UI demo.
 
-### 13.2. Backend foundation
+### 13.2. Backend foundation hiện hành và phần còn mở
 
-Các phần dự kiến thêm/sửa:
-
-| Miền code | Thay đổi dự kiến |
+| Miền code | Trạng thái hiện hành |
 |---|---|
 | `server/app/services/conversation/chat_pipeline.py` | Tách route decision khỏi pipeline; giữ compatibility SSE và mode policy |
-| `server/app/services/agents/` | Đã có Coordinator, Evidence và Critic cho P0/P1; Learning Decision Agent được hoãn |
-| `server/app/services/agentic/` | Đã có typed contract, global budget, lifecycle, tool registry, request router và persistence đồng bộ |
+| `server/app/services/agents/` | Coordinator, Evidence, Learning Decision và Critic; Learning Decision chỉ chạy có điều kiện |
+| `server/app/services/agentic/` | Typed contract, registry, validator, DAG scheduler, budget, persistence, finalizer, checkpoint và recovery lease |
 | `server/app/services/tools/` | Tool Registry typed contract; adapter cho retrieval/graph/media/table/study/quality |
 | `server/app/services/search/` | Trả evidence có modality locator và retrieval score |
 | `server/app/services/quality/` | Claim-evidence verification, citation validation và decision validation |
 | `server/app/services/learner/` | Learner state, concept mastery, observation và action ranking |
 | `server/app/db/models.py` + Alembic | Agent runs, steps, tool calls, evidence, decisions và approvals |
 | `server/app/api/v1/chat.py` | SSE events cho plan/step/evidence/verification/artifact |
-| `server/app/api/v1/agent_runs.py` | Hiện có API đọc run/step/event theo workspace ACL; cancel/retry/approval endpoint chưa triển khai |
+| `server/app/api/v1/agent_runs.py` | API đọc run/step/event/decision/recommendation/approval theo ACL và approve/reject idempotent cho chủ run |
 | `server/evaluation/` | Đã có schema, validation-only Research Gate, B0-B3/P0-P1 runner, metric, run manifest và JSONL/CSV export; run có prediction lỗi mặc định không được xem là thành công; chưa có benchmark đã duyệt |
 
 Các đường dẫn trên phản ánh code pilot hiện tại; phần chưa triển khai được ghi rõ và inventory/UML phải tiếp tục đồng bộ sau mỗi thay đổi.
 
 ### 13.3. Frontend
 
-| Miền code | Thay đổi dự kiến |
+| Miền code | Trạng thái/phạm vi |
 |---|---|
-| `Chat.tsx` | Hiển thị trạng thái multi-step gọn, evidence và artifact; không lộ chain-of-thought |
-| `components/agentic/` | Run panel, step timeline, evidence list, verification badge và approval card |
-| `Transformations.tsx` | Nhận artifact từ Chat/Agent và gửi kết quả ngược lại Chat để phân tích |
-| `Dashboard.tsx` | Hiển thị learner state, weak concepts và recommended actions |
+| `Chat.tsx` | Hiển thị multi-step trace, evidence, approval và Study run mà không lộ chain-of-thought |
+| `components/chat/` | AgentTracePanel, LearningDecisionCard và trạng thái durable run |
+| `Transformations.tsx` | Nhận Study artifact từ Chat qua run/deep link và mở cùng Học ngay viewer |
+| `Analytics.tsx` | Hiển thị usage/cost/activity; learner benchmark vẫn thuộc protocol nghiên cứu |
 | `lib/api.ts` | Typed contracts cho Agent events/run/evidence/decision |
-| i18n | Đầy đủ loading, retry, cancel, error, approval và verification state |
+| i18n | Loading, retry, error, approval và verification state |
 
-### 13.4. Vertical slice đầu tiên
+### 13.4. Vertical slice kỹ thuật hiện hành
 
 Một yêu cầu đa nguồn chạy theo luồng:
 
 `Chat request -> Request Router -> Coordinator -> Evidence Agent -> retrieval tools -> EvidenceBundle -> Critic -> answer có citation -> SSE -> persistent trace -> reload vẫn xem được run`.
 
-Vertical slice chỉ được xem là hoàn thành khi:
+Vertical slice kỹ thuật đã đáp ứng các gate sau; benchmark so sánh vẫn là công việc nghiên cứu riêng:
 
 - Cùng câu hỏi chạy được B3 và P1.
 - Có evidence locator đúng.
@@ -515,39 +507,33 @@ Vertical slice chỉ được xem là hoàn thành khi:
 - Trace xem lại được sau reload.
 - Có integration test và không regression fast/standard chat.
 
-LearningDecisionAgent chỉ triển khai sau khi vertical slice trên ổn định.
+LearningDecisionAgent đã được triển khai sau khi vertical slice Evidence-Critic ổn định về kỹ thuật. Trong protocol hai dataset hiện tại, module này chỉ được kiểm thử hồi quy và không được diễn giải thành kết quả nghiên cứu.
 
 ---
 
 ## 14. Lộ trình thực nghiệm và phát triển
 
-### Giai đoạn A - Chốt nghiên cứu
+### Giai đoạn A - Chốt nghiên cứu (đang thực hiện)
 
 - Duyệt problem statement, RQ và hypothesis với giảng viên.
 - Hoàn thành 60/15/5 paper matrix.
 - Kiểm tra dataset/license và khóa split.
 - Khóa baseline/config/metric protocol.
 
-### Giai đoạn B - Baseline tái lập
+### Giai đoạn B - Baseline tái lập (pilot development đã chạy; full locked run còn mở)
 
 - Tạo common JSONL schema và evaluation runner.
 - Chạy B0, B1, B2, B3 trên pilot set.
 - Lưu raw outputs/config/trace.
 - Sửa protocol nếu có lỗi nhưng chưa được xem test set chính thức.
 
-### Giai đoạn C - Proposed vertical slice
+### Giai đoạn C - Proposed vertical slice (runtime hoàn thành; comparative experiment còn mở)
 
 - Persistent workflow và typed tools.
 - Evidence Agent, Coordinator và Critic.
 - Chạy P0/P1 và ablation chính.
 
-### Giai đoạn D - Learner decision
-
-- EdNet temporal preprocessing và learner state.
-- Internal decision cases có expert label.
-- Chạy D0/D1/D2/P2.
-
-### Giai đoạn E - Full experiment và paper
+### Giai đoạn D - Full experiment và paper (chưa bắt đầu)
 
 - Khóa code/config.
 - Chạy test chính thức.
@@ -566,8 +552,8 @@ LearningDecisionAgent chỉ triển khai sau khi vertical slice trên ổn đị
 | Data leakage | Metric tăng giả | Split theo document/time; checksum test; không tune trên test |
 | LLM judge bias | Kết luận sai | Blind order, human subset và deterministic citation checks |
 | Cost/latency cao | Không dùng được thực tế | Complexity router, budget, parallel tools và Pareto analysis |
-| Internal dataset nhỏ | Khó khái quát | Kết hợp public benchmark, báo giới hạn và phát hành schema/script |
-| Recommendation thiếu gold label | Không đánh giá được | Expert annotation; EdNet chỉ dùng đúng cho learner sequence task |
+| Hai public dataset chưa bao phủ tiếng Việt/audio-video | Khó khái quát sang toàn bộ sản phẩm | Giới hạn claim và ghi phần mở rộng thành future work |
+| Recommendation thiếu gold label | Không đánh giá được | Không đưa chất lượng quyết định học tập vào claim hiện tại |
 | Paper không kịp deadline | Không có submission | Viết manuscript song song từ protocol/method; chỉ chọn venue phù hợp sau kết quả |
 
 ---
@@ -594,10 +580,10 @@ Nếu không đạt:
 
 1. Problem statement và việc chọn T1/T2 làm đóng góp chính đã đủ hẹp chưa?
 2. Có giữ T3 personalized decision trong cùng paper hay tách thành experiment/phần mở rộng?
-3. MultiModalQA + EdNet + internal benchmark có phù hợp, hay cần thay một dataset theo hướng bộ môn?
+3. MultiModalQA và RAGTruth có đủ cho RQ1-RQ2, hay giảng viên yêu cầu thêm dataset thứ ba?
 4. Bộ baseline B0-B5/P0-P1 đã đủ đại diện từ cũ đến mới chưa?
 5. Metrics chính nên khóa là Faithfulness, Citation F1 và Task Completion hay bổ sung metric bắt buộc khác?
-6. Quy mô annotation nội bộ tối thiểu và yêu cầu chuyên gia đánh giá decision cases là bao nhiêu?
+6. Có cần mở lại RQ3 bằng một protocol riêng sau khi hoàn thành RQ1-RQ2 không?
 7. Giảng viên đề xuất venue/workshop nào phù hợp sau khi có pilot result?
 
 ---
@@ -605,9 +591,9 @@ Nếu không đạt:
 ## 18. Kết quả mong đợi cuối đề tài
 
 - Một kiến trúc và implementation có thể tái lập, không chỉ là giao diện demo.
-- Một benchmark/protocol rõ cho học liệu đa phương thức tiếng Việt và citation locator.
+- Một protocol có version, seed và manifest rõ trên MultiModalQA và RAGTruth.
 - Bảng đối sánh Direct LLM, sparse/dense/hybrid/corrective RAG và Multi-Agent RAG.
-- Ablation chứng minh hoặc bác bỏ vai trò của Critic, graph, re-plan và learner state.
+- Ablation chứng minh hoặc bác bỏ vai trò của Critic, graph và re-plan.
 - Phân tích trade-off quality-latency-cost và failure taxonomy.
 - Web prototype minh họa Chat, evidence, trace, artifact và quyết định học tập.
 - Manuscript tiếng Anh và repository thực nghiệm có config, seed, manifest và hướng dẫn tái lập.

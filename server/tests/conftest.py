@@ -4,7 +4,7 @@ Uses REAL DB (PostgreSQL) and REAL Redis — no mocks.
 """
 import sys
 import os
-import pytest
+from types import SimpleNamespace
 import pytest_asyncio
 from uuid import uuid4
 
@@ -41,7 +41,37 @@ os.environ["STORAGE_DIR"] = (
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.db.session import AsyncSessionLocal, async_engine
-from app.core.config import settings
+
+
+class DeterministicTestAIManager:
+    """Provider boundary used by pipeline tests that must not consume live quota."""
+
+    cached_provider = "deterministic-test"
+    response = (
+        "Machine learning là phương pháp giúp hệ thống học mẫu từ dữ liệu để "
+        "đưa ra dự đoán hoặc quyết định. Câu trả lời kiểm thử này xác nhận luồng "
+        "retrieval, prompt, streaming và persistence hoạt động ổn định."
+    )
+
+    def __init__(self):
+        self.providers = {
+            self.cached_provider: SimpleNamespace(model="fixture-model"),
+        }
+
+    def _get_available_providers(self, *_args, **_kwargs):
+        return [self.cached_provider]
+
+    async def stream_chat_completion(self, *_args, **_kwargs):
+        for start in range(0, len(self.response), 24):
+            yield self.response[start:start + 24]
+
+    async def generate_completion(self, *_args, **_kwargs):
+        return self.response, "deterministic-test", "fixture-model"
+
+
+@pytest_asyncio.fixture
+async def deterministic_ai_manager():
+    return DeterministicTestAIManager()
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -108,7 +138,9 @@ async def user_id(db_session):
 
 @pytest_asyncio.fixture
 async def conversation_id(db_session, workspace_id, user_id):
-    """Create a real test conversation, return its ID."""
+    """Create a real test conversation and remove it after the test."""
+    from sqlalchemy import delete
+    from app.db.models import Conversation
     from app.services.conversation.conversation_service import ConversationService
     svc = ConversationService(db_session)
     conv = await svc.create_conversation(
@@ -116,7 +148,15 @@ async def conversation_id(db_session, workspace_id, user_id):
         user_id=user_id,
         title="Test Conversation (auto-created)",
     )
-    return conv.id
+    conversation_id = conv.id
+    try:
+        yield conversation_id
+    finally:
+        await db_session.rollback()
+        await db_session.execute(
+            delete(Conversation).where(Conversation.id == conversation_id)
+        )
+        await db_session.commit()
 
 
 @pytest_asyncio.fixture

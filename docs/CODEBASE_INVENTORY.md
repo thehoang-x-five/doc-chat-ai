@@ -8,63 +8,46 @@
 ### AGENTS.md
 - Repository structure, dependency rules and mandatory coding-agent workflow.
 
+### docs/README.md
+- Canonical documentation index and maintenance rules.
+
 ### docs/MANUAL_CHAT_TEST_PLAN.md
 - Current manual regression plan for chat modes, citations, tools, media and edit flows.
 
 ### docs/DOCUMENT_PREPROCESSING_PIPELINE.md
-- Current Clean, Normalize, Structure and Chunk contract, quality gates, provenance fields and remaining product controls.
+- Current Extract, Clean, Normalize, Structure, Chunk and publication contract.
 
-### docs/MULTI_AGENT_THESIS_UPGRADE_PLAN.md
-- Target architecture and phased implementation plan for the multi-agent thesis upgrade.
-- This is a roadmap, not a list of already implemented runtime features.
+### docs/AGENTIC_RUNTIME_AUDIT.md
+- Current P0-P3 implementation status, recovery guarantees, test evidence and open research gates.
 
-### docs/AGENTIC_P1_IMPLEMENTATION_AUDIT.md
-- Current implementation status, verification evidence, limitations and remaining research gates for the P0/P1 pilot.
-
-### docs/MULTI_AGENT_TWO_PERSON_WORK_BREAKDOWN.md
-- Two-person implementation ownership, code touchpoints, dependencies, tests and milestone acceptance criteria for the multi-agent upgrade.
-- This is an execution checklist, not a list of already implemented runtime features.
+### docs/FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md
+- Current four-Agent architecture, learner model, approval flow, migration, verification and limitations.
 
 ### docs/RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md
-- Draft thesis problem statement, research gaps, hypotheses, datasets, baselines, metrics, controlled experiment protocol and planned code changes.
-- Proposed Agent capabilities and scientific results in this document are target-state work until implemented and measured.
+- Thesis problem, hypotheses, datasets, baselines, metrics and controlled experiment protocol.
 
-### docs/WEEK_04_RESEARCH_PROGRESS_REPORT.md
-- Week 4 advisor-feedback response, clarified research direction, current progress, limitations and next-week plan.
-- Separates existing software regression evidence from scientific baseline experiments that are still pending.
+### docs/uml/
+- Ten source-current PlantUML flows, one detailed flow per runtime domain.
 
-### docs/uml/multi_agent_target.puml
-- Target-state multi-agent architecture diagram; it does not describe the current runtime.
+### docs/puml/
+- Ten Archify JSON/HTML pairs matching the PlantUML flow numbers.
 
-### docs/uml/transformations_workflow.puml
-- Current durable Transformations overview: DB runs, Study worker, retrieval, quality and output lifecycle.
+### docs/reports/
+- Dated weekly/runtime reports, generated paper matrix and explicitly archived report template.
 
-### docs/uml/transformations_workflow_v1_detailed.puml
-- Detailed current-state flow across FE, Study API, Job/Celery, hybrid retrieval, AI routing, quality/evidence, persistence and media.
-
-### docs/uml/transformations_artifact_viewer_workflow.puml
-- Current Hoc ngay renderer, interaction, progress and export flow.
-
-### docs/uml/upload_workflow_new.puml
-- Current parser routing, canonical normalization, quality, indexing and Graph RAG enrichment flow.
-
-### docs/archive/
-- Historical implementation audits retained for traceability, not current source of truth.
+### docs/diagram/
+- Generated current-state PNG exports for the canonical Agent and Memory PlantUML flows.
 
 ### docs/research/
-- Research notes supporting the thesis and architecture decisions.
-
-### docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx
-- Generated thesis tracker containing broad-read papers, detailed-review selections, comparison methods, datasets, experiments and weekly reading progress.
-- Run `python scripts/generate_paper_review_workbook.py` after changing the source metadata.
+- General research notes; not a runtime source of truth.
 
 ### scripts/generate_codebase_inventory.py
 - Regenerates this source inventory from the current backend and frontend trees.
 
 ### scripts/generate_paper_review_workbook.py
-- Generates and validates `docs/research/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx` from reviewable source metadata.
+- Generates and validates `docs/reports/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx` from reviewable source metadata.
 
-## Backend (Python) - 351 files
+## Backend (Python) - 568 files
 
 ### server/alembic/__init__.py
 - No top-level classes or functions.
@@ -88,11 +71,25 @@
 ### server/alembic/versions/__init__.py
 - No top-level classes or functions.
 
+### server/alembic/versions/add_agent_recovery_lease_and_idempotency.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_agent_run_response_message.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
 ### server/alembic/versions/add_agentic_workflow_tables.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 - **Purpose:**
   - Adds persistent P0/P1 runs, steps, idempotent tool calls, evidence, decisions, approvals and versioned workflow events.
+
+### server/alembic/versions/add_chunk_fts_index.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+- **Purpose:**
+  - Adds the GIN expression index used by workspace/document-scoped PostgreSQL full-text lexical retrieval.
 
 ### server/alembic/versions/add_chunk_provenance_metadata.py
 - **Top-level functions:**
@@ -117,6 +114,18 @@
   - `upgrade`, `downgrade`
 - **Purpose:**
   - Persists workspace-scoped LightRAG chunk references to canonical PostgreSQL chunks for citation-safe Graph RAG retrieval.
+
+### server/alembic/versions/add_graph_publication_fence.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_learner_decision_models.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_learning_observation_source_index.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
 
 ### server/alembic/versions/add_memori_fact_localization_and_graph_links.py
 - **Top-level functions:**
@@ -149,6 +158,12 @@
 ### server/alembic/versions/add_message_updated_at.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_native_multimodal_index.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+- **Purpose:**
+  - Adds stable image/table assets, separate pgvector embeddings and per-version text/visual/table/temporal/graph capability state.
 
 ### server/alembic/versions/add_notifications.py
 - **Top-level functions:**
@@ -186,6 +201,10 @@
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
+### server/alembic/versions/align_model_schema_quality_gate.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
 ### server/alembic/versions/cdaba46904f0_add_chunk_metadata_fields.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
@@ -217,7 +236,7 @@
 
 ### server/app/api/v1/agent_runs.py
 - **Top-level functions:**
-  - `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`
+  - `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`, `get_agent_run_decisions`, `get_agent_run_recommendations`, `get_agent_run_approvals`, `resolve_agent_approval`
 
 ### server/app/api/v1/analytics.py
 - **Top-level functions:**
@@ -249,7 +268,7 @@
 - **Classes:**
   - `MessageSearchResult`
 - **Top-level functions:**
-  - `_get_cloudcode_account_scope`, `_optional_uuid`, `_metadata_agent_citations`, `_check_rate_limit_local`, `_release_stream_local`, `_check_rate_limit`, `_release_stream`, `_reset_context_token`, `check_workspace_access`, `get_conversation_message_count`, `create_conversation`, `list_conversations`, `get_conversation`, `update_conversation`, `bulk_delete_conversations`, `delete_conversation`, `toggle_pin_conversation`, `toggle_archive_conversation`, `update_conversation_note`, `get_messages`, `get_message_citations`, `edit_message_and_reprocess`, `send_message`, `stream_query`, `get_workspace_images`, `get_conversation_stats`, `search_workspace_messages`
+  - `_conversation_write_lock_key`, `_acquire_conversation_write_lock`, `_release_conversation_write_lock`, `_get_cloudcode_account_scope`, `_optional_uuid`, `_metadata_agent_citations`, `_check_rate_limit_local`, `_release_stream_local`, `_check_rate_limit`, `_release_stream`, `_reset_context_token`, `check_workspace_access`, `get_conversation_message_count`, `create_conversation`, `list_conversations`, `get_conversation`, `update_conversation`, `_build_send_message_response`, `bulk_delete_conversations`, `delete_conversation`, `toggle_pin_conversation`, `toggle_archive_conversation`, `update_conversation_note`, `get_messages`, `get_message_citations`, `edit_message_and_reprocess`, `send_message`, `stream_query`, `get_workspace_images`, `get_conversation_stats`, `search_workspace_messages`
 
 ### server/app/api/v1/cloudcode.py
 - **Classes:**
@@ -350,12 +369,6 @@
   - `OAuthCallbackResponse`
 - **Top-level functions:**
   - `google_login`, `google_callback`, `list_accounts`
-
-### server/app/api/v1/process.py
-- **Classes:**
-  - `DocumentCanceledError`
-- **Top-level functions:**
-  - `_check_canceled`, `process_document_sync`, `process_all_pending`, `process_document`
 
 ### server/app/api/v1/providers.py
 - **Classes:**
@@ -477,6 +490,10 @@
   - `DocumentVersion`
   - `Chunk`
   - `GraphChunkMapping`
+  - `WorkspaceGraphPublication`
+  - `MultimodalAsset`
+  - `MultimodalAssetEmbedding`
+  - `DocumentIndexCapability`
   - `Job`
   - `Conversation`
   - `Message`
@@ -488,6 +505,11 @@
   - `AgentDecision`
   - `HumanApproval`
   - `WorkflowOutbox`
+  - `LearningConcept`
+  - `LearnerMastery`
+  - `LearningObservation`
+  - `LearningGoal`
+  - `StudyRecommendation`
   - `StudyQuizSet`
   - `StudyFlashcardDeck`
   - `StudyArtifact`
@@ -617,13 +639,18 @@
 - **Top-level functions:**
   - `__getattr__`, `__dir__`
 
+### server/app/queue/tasks/agentic.py
+- **Top-level functions:**
+  - `_session_factory`, `resume_agent_run`, `_resume_agent_run`, `_fail_exhausted_run`
+- **Runtime contract:** restores stale P3 runs under authenticated user provider scope from result checkpoints or idempotent phase replay.
+
 ### server/app/queue/tasks/enrichment.py
 - **Top-level functions:**
-  - `_acquire_enrichment_lock`, `_release_enrichment_lock`, `_get_sync_session`, `_get_worker_event_loop`, `_materialize_image_assets`, `_process_enrichment_impl`, `process_enrichment`, `delete_document_graph`
+  - `_successful_enrichment_document_state`, `_acquire_enrichment_lock`, `_release_enrichment_lock`, `_get_sync_session`, `_acquire_graph_publish_lock`, `_release_graph_publish_lock`, `_get_worker_event_loop`, `_materialize_image_assets`, `_process_enrichment_impl`, `process_enrichment`, `delete_document_graph`
 
 ### server/app/queue/tasks/index.py
 - **Top-level functions:**
-  - `_make_sync_session`, `process_index`
+  - `_index_lock_key`, `_document_version_for_update_stmt`, `_make_sync_session`, `process_index`
 
 ### server/app/queue/tasks/memori_tasks.py
 - **Top-level functions:**
@@ -631,7 +658,7 @@
 
 ### server/app/queue/tasks/normalize.py
 - **Top-level functions:**
-  - `_detect_language`, `_page_idx`, `_page_idx_from`, `_block_type`, `_block_content`, `_normalize_bbox`, `_base_block`, `_split_markdown_sections`, `_remove_represented_content`, `_reconcile_page_blocks`, `_blocks_from_pages`, `_append_structured_assets`, `_add_section_paths`, `_stable_block_id`, `_render_markdown`, `normalize_parser_output`, `quality_check`
+  - `_detect_language`, `_page_idx`, `_page_idx_from`, `_block_type`, `_block_content`, `_normalize_bbox`, `_base_block`, `_split_markdown_sections`, `_remove_represented_content`, `_reconcile_page_blocks`, `_blocks_from_pages`, `_append_structured_assets`, `_add_section_paths`, `_stable_block_id`, `_render_markdown`, `normalize_parser_output`, `ensure_standalone_image_asset`, `quality_check`
 
 ### server/app/queue/tasks/ocr.py
 - **Classes:**
@@ -667,6 +694,10 @@
   - `AgentStepResponse`
   - `AgentEventResponse`
   - `AgentEventListResponse`
+  - `AgentDecisionResponse`
+  - `HumanApprovalResponse`
+  - `ResolveApprovalRequest`
+  - `StudyRecommendationResponse`
 
 ### server/app/schemas/analytics.py
 - **Classes:**
@@ -720,6 +751,8 @@
   - `SendMessageResponse`
   - `ChatStreamRequest` (methods: validate_chat_mode)
   - `ConversationStatsResponse`
+- **Top-level functions:**
+  - `_validate_chat_image`
 
 ### server/app/schemas/common.py
 - **Classes:**
@@ -732,6 +765,7 @@
   - `PresignedUploadRequest`
   - `DocumentFilters`
   - `PresignedUploadResponse`
+  - `IndexCapabilityResponse`
   - `DocumentVersionResponse`
   - `ChunkResponse`
   - `DocumentResponse`
@@ -806,15 +840,29 @@
 ### server/app/services/agentic/adapters/__init__.py
 - No top-level classes or functions.
 
+### server/app/services/agentic/adapters/learner_tools.py
+- **Top-level functions:**
+  - `register_learner_tools`
+
 ### server/app/services/agentic/adapters/retrieval_tools.py
 - **Top-level functions:**
-  - `_uuid`, `_milliseconds`, `_first_value`, `_section_label`, `_columns`, `_source_type`, `_result_to_evidence`, `register_retrieval_tools`
+  - `_uuid`, `_milliseconds`, `_first_value`, `_section_label`, `_columns`, `_source_type`, `_calibrated_retrieval_score`, `_result_to_evidence`, `register_retrieval_tools`
+
+### server/app/services/agentic/agent_registry.py
+- **Classes:**
+  - `AgentCapability`
+  - `AgentCapabilityRegistry` (methods: __init__, register, get, list)
+- **Top-level functions:**
+  - `build_product_agent_registry`
+- **Purpose:** versioned capability registry used by the P3 Supervisor before execution.
 
 ### server/app/services/agentic/budget.py
 - **Classes:**
   - `BudgetExceeded` (methods: __init__)
   - `BudgetUsage`
-  - `BudgetTracker` (methods: __init__, check_deadline, remaining_seconds, consume_step, consume_replan, consume_tool_call, consume_tokens, remaining_output_tokens, consume_cost)
+  - `BudgetTracker` (methods: __init__, check_deadline, remaining_seconds, consume_step, consume_replan, consume_tool_call, consume_tokens, remaining_output_tokens, consume_cost, ensure_cost_capacity)
+- **Top-level functions:**
+  - `estimate_generation_cost`
 
 ### server/app/services/agentic/contracts.py
 - **Classes:**
@@ -822,28 +870,56 @@
   - `WorkflowVariant`
   - `VerificationStatus`
   - `VerificationAction`
+  - `ClaimKind`
+  - `LearningActionType`
   - `EvidenceLocator`
   - `Evidence`
   - `EvidenceBundle`
+  - `LearningSignal`
+  - `LearnerConceptState`
+  - `LearnerGoalState`
+  - `LearnerProfile`
+  - `LearningActionCandidate`
+  - `LearningDecision`
   - `Claim`
   - `ClaimVerification`
   - `VerificationResult` (methods: validate_action_payload)
   - `AgentAction`
   - `ToolResult`
   - `AgentStepPlan`
+  - `TypedExecutionPlan`
   - `RunBudget`
   - `ExecutionContext`
   - `RunProvenance`
   - `AgentEventEnvelope`
   - `WorkflowResult`
 
+### server/app/services/agentic/finalizer.py
+- **Classes:**
+  - `FinalizedAgentResponse`
+  - `AgenticResultFinalizer` (methods: __init__, _public_citations, _event_summaries, finalize)
+- **Runtime contract:** atomically and idempotently commits the assistant message, citations, deferred learning rows, terminal AgentRun and terminal outbox event.
+
+### server/app/services/agentic/outbox_dispatcher.py
+- **Classes:**
+  - `WorkflowOutboxDispatcher` (methods: dispatch_once)
+
 ### server/app/services/agentic/persistence.py
 - **Classes:**
   - `StateConflict`
   - `LeaseConflict`
-  - `AgentRunRepository` (methods: __init__, _locked_run, _new_event, create_run, start_step, complete_step, record_tool_call, persist_evidence, record_verification, record_replan, complete_run, _close_running_steps, fail_run, cancel_run, checkpoint, acquire_step_lease, heartbeat_step_lease)
+  - `AgentRunRepository` (methods: __init__, _locked_run, _event_by_idempotency_key, _new_event, create_run, start_step, merge_checkpoint, claim_recovery_run, resume_run, heartbeat_recovery_lease, release_recovery_lease, fail_queued_recovery, latest_step, complete_step, record_tool_call, persist_evidence, record_verification, record_learning_decision, record_replan, record_approval_resolution, complete_run, _close_running_steps, fail_run, reconcile_stale_runs, cancel_run, checkpoint, acquire_step_lease, heartbeat_step_lease)
 - **Top-level functions:**
   - `_now`
+- **Runtime contract:** persists owner-scoped runs, versioned step attempts, evidence, decisions and outbox events; stale P3 runs are queued for bounded recovery while legacy variants fail closed.
+
+### server/app/services/agentic/plan_validator.py
+- **Classes:**
+  - `PlanValidationError`
+  - `ValidatedPlan`
+  - `DagScheduler` (methods: __init__, claim_ready, complete, completed)
+  - `PlanValidator` (methods: __init__, validate, _topological_levels)
+- **Purpose:** validates P3 typed DAG dependencies, cycles, capabilities and budget fit before any step runs.
 
 ### server/app/services/agentic/prompts.py
 - No top-level classes or functions.
@@ -856,29 +932,35 @@
 ### server/app/services/agentic/tool_registry.py
 - **Classes:**
   - `ToolDefinition` (methods: versioned_name)
-  - `ToolRegistry` (methods: __init__, register, definition, idempotency_key, execute)
+  - `ToolRegistry` (methods: __init__, register, definition, has_tool, idempotency_key, execute)
 
 ### server/app/services/agentic/workflow_engine.py
 - **Classes:**
-  - `AgenticWorkflowExecution` (methods: __init__, _hash, _provenance, _evidence_context, _draft, _citation_indices, _citation_contract_ok, _claim_citation_contract_ok, _refusal, _start, stream)
+  - `AgenticWorkflowExecution` (methods: __init__, _canonicalize_evidence, _remap_learning_decision, _analyze_attached_image, _contextual_question, _document_evidence_only, _hash, _terminalize_run, _provenance, _evidence_context, _retrieved_visual_parts, _draft, _citation_indices, _deduplicate_adjacent_citation_markers, _substantive_segments, _normalized_tokens, _retain_primary_learning_evidence, _citation_contract_ok, _claim_citation_contract_ok, _clean_partial_item, _repair_verified_citations, _build_verified_partial_answer, _build_verified_table_partial, _verified_partial_contract_ok, _mixed_verification_needs_revision, _refusal, _start, _complete_step, stream)
 - **Top-level functions:**
   - `select_cited_evidence`
-- **Runtime contract:** executes the opt-in P0/P1 evidence-critic vertical slice with hard budgets, claim citation gates, bounded re-plan and structured trace only.
+- **Runtime contract:** executes P0/P1/P2/P3 with hard step/tool/token/time/estimated-cost budgets, sentence-level claim citation gates, bounded re-plan, user-scoped conversation context and structured trace only.
+- P3 validates a typed capability DAG, leases each step attempt, checkpoints the typed result and supports bounded worker recovery without storing provider credentials.
+- Hybrid multi-Agent requests may convert an attached image into request-scoped typed Evidence through a bounded vision tool; raw image data is not persisted in workflow trace/provenance.
 
 ### server/app/services/agents/__init__.py
 - No top-level classes or functions.
 
 ### server/app/services/agents/coordinator_agent.py
 - **Classes:**
-  - `CoordinatorAgent` (methods: create_plan, replan_for_retrieval, replan_for_revision)
+  - `CoordinatorAgent` (methods: _goal_strategy, create_plan, create_typed_plan, replan_for_retrieval, replan_for_revision)
 
 ### server/app/services/agents/critic_agent.py
 - **Classes:**
-  - `CriticVerificationAgent` (methods: __init__, _extract_json, _evidence_text, _parse_result, verify)
+  - `CriticVerificationAgent` (methods: __init__, _bounded_refusal, _extract_json, _evidence_text, _infer_claim_type, draft_claims, _parse_result, verify, _decision_issues)
 
 ### server/app/services/agents/evidence_agent.py
 - **Classes:**
-  - `MultimodalEvidenceAgent` (methods: __init__, _channels, _merge, collect)
+  - `MultimodalEvidenceAgent` (methods: __init__, _wants_source_table, _focused_retrieval_query, _channels, _select_tool, _merge, collect)
+
+### server/app/services/agents/learning_decision_agent.py
+- **Classes:**
+  - `LearningDecisionAgent` (methods: __init__, decide, _profile_evidence)
 
 ### server/app/services/analytics/__init__.py
 - No top-level classes or functions.
@@ -978,7 +1060,7 @@
   - `ProgressData`
   - `TokenData`
   - `MetadataData`
-  - `ChatPipeline` (methods: __init__, cancel, _has_memory_signal, _should_run_tools, _bounded_provider_stream, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _sanitize_output_content, _with_output_safety, _normalize_citation_scores, _relevant_citations, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _chat_mode, _current_user_uuid, _new_message, _is_blocked_history_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_agentic_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
+  - `ChatPipeline` (methods: __init__, cancel, _commit_or_flush, _has_memory_signal, _should_run_tools, _bounded_provider_stream, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _sanitize_output_content, _with_output_safety, _normalize_citation_scores, _relevant_citations, _format_stream_citations, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _chat_mode, _current_user_uuid, _new_message, _is_blocked_history_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_agentic_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
 - **Top-level functions:**
   - `resolve_runtime_model`, `has_memory_signal`
 - **Runtime contract:** evidence-first orchestration selects RAG behavior without an
@@ -1082,7 +1164,7 @@
 
 ### server/app/services/core/rag/factory.py
 - **Top-level functions:**
-  - `graph_workspace_namespace`, `initialize_raganything`, `initialize_patterns`, `initialize_orchestration`
+  - `graph_workspace_namespace`, `graph_workspace_lock_key`, `initialize_raganything`, `initialize_patterns`, `initialize_orchestration`
 
 ### server/app/services/core/rag/response_validation.py
 - **Top-level functions:**
@@ -1090,7 +1172,10 @@
 
 ### server/app/services/core/rag/service.py
 - **Classes:**
+  - `GraphPublicationUnavailable`
   - `RAGService` (methods: __new__, __init__, get_instance, _ensure_valid_session, _initialize, _ensure_legacy_initialized, query, query_stream, graph_query, graph_query_data, warm_workspace_graph, _finalize_pipeline, _get_workspace_graph_pipeline, shutdown, _generate_answer_with_fallback, query_with_corrective_rag, query_with_self_rag, query_with_adaptive_rag, query_with_corag, query_with_coral)
+- **Top-level functions:**
+  - `_workspace_graph_read_lock`
 - **Runtime contract:** core embedding/Graph dependencies initialize eagerly; the
   legacy RAGAnything/pattern facade initializes only when an explicit legacy API
   calls it. Chat evidence-first generation does not pay this initialization cost.
@@ -1149,7 +1234,7 @@
   - `ChunkingStrategy`
   - `ChunkMetadata`
   - `TextChunk`
-  - `ChunkingService` (methods: __init__, _estimate_tokens, _tokenize, _detokenize, _compute_hash, _extract_section_title, _normalize_chunk, _split_table, _split_code, _merge_provenance_lists, _block_provenance, _page_range_from_provenance, _coalesce_content_blocks, _deduplicate_chunks, chunk_content_list, chunk_text, chunk_by_paragraphs, _clean_text, _find_page_range, chunk_semantic, _split_sentences, _find_semantic_boundaries, _cosine_similarity, _create_chunks_from_boundaries, chunk_by_sentences, chunk_adaptive)
+  - `ChunkingService` (methods: __init__, _estimate_tokens, _tokenize, _detokenize, _compute_hash, _extract_section_title, _normalize_chunk, _split_table, _split_code, _merge_provenance_lists, _block_provenance, _page_range_from_provenance, _coalesce_content_blocks, _deduplicate_chunks, _enforce_chunk_budget, chunk_content_list, chunk_text, chunk_by_paragraphs, _clean_text, _find_page_range, chunk_semantic, _split_sentences, _find_semantic_boundaries, _cosine_similarity, _create_chunks_from_boundaries, chunk_by_sentences, chunk_adaptive)
 
 ### server/app/services/documents/document_cleaner.py
 - **Classes:**
@@ -1163,11 +1248,21 @@
   - `DocumentServiceError`
   - `DocumentNotFoundError`
   - `InvalidFileError`
+  - `DuplicateDocumentError` (methods: __init__)
   - `DocumentService` (methods: __init__, upload, create_presigned_upload, confirm_presigned_upload, upload_from_url, _dispatch_ocr, get, list, delete, archive, restore, reindex, retry_enrichment, get_versions, get_chunks)
 
 ### server/app/services/documents/media_transcription.py
 - **Top-level functions:**
   - `_env_int`, `_env_float`, `faster_whisper_options`, `transcription_metrics`
+
+### server/app/services/documents/multimodal_index_service.py
+- **Classes:**
+  - `AssetSpec`
+  - `NativeVisualEmbeddingService` (methods: __init__, _model, encode_image, encode_query)
+- **Top-level functions:**
+  - `_text`, `build_asset_specs`, `normalize_storage_vector`, `_upsert_capability`, `set_index_capability`, `ensure_index_capability`, `_asset_bytes`, `_prune_stale_assets`, `index_multimodal_assets`
+- **Runtime contract:** creates deterministic image/table assets with canonical parent chunks; text publication remains fail-closed while native modality failures degrade independently.
+- CLIP image vectors and table vectors use a separate storage table; audio/video remain timestamped ASR text.
 
 ### server/app/services/documents/source_extraction_service.py
 - **Classes:**
@@ -1221,15 +1316,15 @@
 ### server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py
 - **Classes:**
   - `CloudCodeModel`
-  - `ModelQuota` (methods: is_available, from_dict)
+  - `ModelQuota` (methods: is_available, effective_percentage, from_dict)
   - `GoogleToken` (methods: is_expired, to_dict, from_dict)
   - `CloudCodeAccount` (methods: is_available, get_model_quota, has_quota_for_model, get_best_available_model, update_quota_after_use, daily_requests, weekly_requests, avg_latency_ms, record_request)
   - `CloudCodeResponse`
   - `GoogleOAuth` (methods: get_auth_url, exchange_code, refresh_token, get_user_info)
   - `CloudCodeClient` (methods: __init__, _get_client, close, fetch_project_id, fetch_quota, generate_content, _convert_messages_to_gemini, _extract_content, _handle_stream_response)
-  - `CloudCodeProviderManager` (methods: __init__, add_account_from_oauth, add_account_from_google_token, add_account_from_refresh_token, remove_account, list_accounts, _refresh_local_accounts_from_disk, _delete_account_files, _merge_duplicate_account, load_accounts, load_antigravity_accounts_from_dir, _load_accounts_from_dir, _load_antigravity_accounts, _parse_antigravity_account, _parse_local_account, _parse_optional_datetime, _save_account, _serialize_account, _merge_and_write_account_json, _sync_account_usage, _record_account_json, _record_account_request, _is_subscription_error, _mark_account_unavailable, _ensure_fresh_token, _accounts_for_request, _get_best_account_for_model, _get_best_account_any_model, _get_best_account, _detect_request_type, resolve_model, generate, stream_generate, close, refresh_account_quota, refresh_all_quotas, get_statistics, get_available_models, generate_image)
+  - `CloudCodeProviderManager` (methods: __init__, add_account_from_oauth, add_account_from_google_token, add_account_from_refresh_token, remove_account, list_accounts, _refresh_local_accounts_from_disk, _delete_account_files, _merge_duplicate_account, load_accounts, load_antigravity_accounts_from_dir, _load_accounts_from_dir, _load_antigravity_accounts, _parse_antigravity_account, _parse_local_account, _parse_optional_datetime, _save_account, _serialize_account, _merge_and_write_account_json, _sync_account_usage, _record_account_json, _record_account_request, _is_subscription_error, _mark_account_unavailable, _quota_reset_from_error, _is_account_quota_error, _is_quota_or_route_error, _mark_generation_failure, _generation_attempt_limit, _ensure_fresh_token, _accounts_for_request, _get_best_account_for_model, _get_best_account_any_model, _get_best_account, _detect_request_type, resolve_model, generate, stream_generate, close, refresh_account_quota, refresh_all_quotas, get_statistics, get_available_models, generate_image)
 - **Top-level functions:**
-  - `_account_file_lock`, `_encrypt_credential`, `_decrypt_credential`, `_build_generation_config`, `get_cloudcode_manager`, `init_cloudcode_manager`
+  - `_prefer_cloudcode_error`, `_account_file_lock`, `_encrypt_credential`, `_decrypt_credential`, `_build_generation_config`, `get_cloudcode_manager`, `init_cloudcode_manager`
 
 ### server/app/services/infrastructure/ai_providers/config_loader.py
 - **Classes:**
@@ -1251,7 +1346,7 @@
 - **Classes:**
   - `AIProviderManager` (methods: __init__, _load_providers, _create_provider, _get_default_base_url, _get_default_model, _get_default_vision_model, _get_provider_for_request, enhance_text, get_specific_provider, generate_completion, stream_chat_completion, _create_enhancement_prompt, _create_vision_prompt, _detect_improvements, _get_available_providers, _mark_provider_quota_exceeded, _mark_provider_rate_limited, _mark_provider_error, _periodic_health_check, get_provider_status, get_active_provider, close)
 - **Top-level functions:**
-  - `get_ai_provider_manager`
+  - `normalize_requested_model`, `get_ai_provider_manager`
 
 ### server/app/services/infrastructure/ai_providers/user_scope.py
 - **Top-level functions:**
@@ -1309,6 +1404,23 @@
   - `TraceCollector` (methods: __init__, _generate_id, start_trace, start_span, add_event, set_attribute, set_status, _add_completed_trace, get_trace, get_recent_traces, get_traces_summary, clear_traces)
   - `OpenTelemetryExporter` (methods: __init__, _init_tracer, export, _map_span_kind)
   - `LangSmithExporter` (methods: __init__, _init_client, export)
+
+### server/app/services/learner/__init__.py
+- No top-level classes or functions.
+
+### server/app/services/learner/decision_engine.py
+- **Classes:**
+  - `LearningDecisionEngine` (methods: _minutes, _difficulty, rank, diagnose)
+
+### server/app/services/learner/policy.py
+- **Classes:**
+  - `LearningDecisionPolicy` (methods: requires_decision, _normalize, evidence_scope)
+
+### server/app/services/learner/profile_service.py
+- **Classes:**
+  - `LearnerProfileService` (methods: __init__, load)
+- **Top-level functions:**
+  - `concept_key`, `_aware`, `_attempt_time`
 
 ### server/app/services/memori/__init__.py
 - **Top-level functions:**
@@ -1822,9 +1934,16 @@
   - `ExpandedQuery`
   - `QueryExpander` (methods: __init__, _detect_language, expand_with_hyde)
   - `BM25Result`
-  - `BM25Index` (methods: __init__, _get_tokenizer, tokenize, search, _get_chunks)
+  - `BM25Index` (methods: __init__, _get_tokenizer, tokenize, search, _fts_websearch_query, _search_postgres_fts, _search_python, _get_chunks)
   - `HybridResult`
   - `HybridRetriever` (methods: __init__, _init_query_expander, retrieve, _consume_background_graph_result, _track_background_graph_task, drain_background_graph_tasks, retrieve_intersection, _rerank_results, _graph_search, _vector_search, _bm25_search, _reciprocal_rank_fusion, to_retrieval_results)
+- **Runtime contract:** PostgreSQL GIN full-text search is the production lexical path; pure-Python BM25 remains a fail-soft isolated-test/degraded fallback. Weighted RRF still preserves the existing `bm25` channel contract.
+
+### server/app/services/search/multimodal_retriever_service.py
+- **Classes:**
+  - `NativeMultimodalResult`
+  - `MultimodalRetriever` (methods: __init__, _query_vector, search, search_visual, search_tables)
+- **Runtime contract:** applies workspace/document scope before native visual/table cosine search and returns artifact identity, locator and a real parent chunk citation anchor.
 
 ### server/app/services/search/query_rewriter_service.py
 - **Classes:**
@@ -1862,7 +1981,8 @@
 
 ### server/app/services/study/study_practice_service.py
 - **Classes:**
-  - `StudyPracticeService` (methods: __init__, create_quiz, create_flashcards, generate_artifact, list_quizzes, list_flashcards, get_quiz, get_flashcards, record_quiz_attempt, update_flashcard_status, reset_flashcards, delete_quiz, delete_flashcards, ai_edit_text, _build_context, _collect_source_chunks, _generate_quiz_questions, _generate_flashcards, _normalize_output_language, _build_system_prompt, _build_user_message, _call_llm, _clean_generated_markdown, _content_sections, _labeled_fields, _split_checklist_items, _split_plan_check_items, _build_render_payload, _parse_json_object, _normalize_questions, _normalize_cards, _sentences, _fallback_questions, _fallback_cards, _concept)
+  - `StudyPracticeService` (methods: __init__, _record_learning_observation, create_quiz, create_flashcards, generate_artifact, list_quizzes, list_flashcards, get_quiz, get_flashcards, record_quiz_attempt, update_flashcard_status, reset_flashcards, delete_quiz, delete_flashcards, ai_edit_text, _build_context, _collect_source_chunks, _generate_quiz_questions, _generate_flashcards, _normalize_output_language, _build_system_prompt, _build_user_message, _call_llm, _clean_generated_markdown, _content_sections, _labeled_fields, _split_checklist_items, _split_plan_check_items, _build_render_payload, _parse_json_object, _normalize_questions, _normalize_cards, _sentences, _fallback_questions, _fallback_cards, _concept)
+- **Runtime contract:** quiz attempts and flashcard reviews append scoped LearningObservation rows and update a transaction-locked LearnerMastery snapshot.
 
 ### server/app/services/study/study_quality_service.py
 - **Classes:**
@@ -1872,7 +1992,7 @@
 ### server/app/services/study/study_transformation_service.py
 - **Classes:**
   - `StudyRunCapacityError`
-  - `StudyTransformationService` (methods: __init__, create_run, enqueue, get_run, list_runs, cancel, retry, delete_run, execute, mark_failed, _generate, _attach_runtime_metadata, _record_event, _check_not_canceled, _delete_generated, _store_checkpoint, _clear_checkpoint, _load_checkpoint, _generated_text, _run_semantic_quality, _semantic_failures, _citation_map, _validate_documents, _find_idempotent, _enforce_capacity, _get_any_run, _result_reference, _safe_error)
+  - `StudyTransformationService` (methods: __init__, create_run, enqueue, dispatch_pending, get_run, list_runs, cancel, retry, delete_run, execute, mark_failed, _generate, _attach_runtime_metadata, _record_event, _check_not_canceled, _delete_generated, _store_checkpoint, _clear_checkpoint, _load_checkpoint, _generated_text, _run_semantic_quality, _semantic_failures, _citation_map, _validate_documents, _find_idempotent, _enforce_capacity, _get_any_run, _result_reference, _safe_error)
 - **Top-level functions:**
   - `transformation_run_payload`
 
@@ -1973,9 +2093,928 @@
 ### server/evaluation/__init__.py
 - No top-level classes or functions.
 
+### server/evaluation/complex_prompt_smoke.py
+- **Top-level functions:**
+  - `_resolve_scope`, `_resolve_documents`, `_parse_sse`, `_answer_from`, `_audit`, `_run_case`, `run`, `parse_args`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/common_utils.py
+- **Top-level functions:**
+  - `process_question_for_implicit_decomp`, `extract_numbers_from_str`, `read_jsonl`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/evaluate.py
+- **Top-level functions:**
+  - `_remove_articles`, `_white_space_fix`, `_remove_punc`, `_lower`, `_tokenize`, `_normalize_answer`, `_is_number`, `_is_word_number`, `_normalize_number`, `_answer_to_bags`, `_align_bags`, `_compute_f1`, `_match_numbers_if_present`, `list_em`, `list_f1`, `metric_max_over_ground_truths`, `evaluate_predictions`, `evaluate_prediction_file`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/image_qa/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/image_qa/dataset.py
+- **Classes:**
+  - `VQADataset` (methods: __init__, __getitem__, __len__, collate)
+- **Top-level functions:**
+  - `get_img_features`, `process_raw_question`, `process_question`, `get_raw_dataset`, `process_raw_inputs`, `collate`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/image_qa/image_features.py
+- **Classes:**
+  - `FeatureExtractor` (methods: __init__, get_parser, _build_detection_model, _image_transform, _process_feature_extraction, get_detectron_features, _chunks, _save_feature, extract_features)
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/image_qa/inference.py
+- **Classes:**
+  - `InferenceModel` (methods: __init__, predict)
+- **Top-level functions:**
+  - `levenshtein_distance`, `get_closest`, `get_answers`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/image_qa/main.py
+- **Top-level functions:**
+  - `f1_score`, `exact_match`, `analyse`, `parse_args`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/image_qa/model.py
+- **Classes:**
+  - `VilbertForMQA` (methods: __init__, forward, freeze, unfreeze)
+- **Top-level functions:**
+  - `get_config`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/image_qa/train_and_eval.py
+- **Top-level functions:**
+  - `train`, `validate`, `train_and_eval`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/pipeline.py
+- **Top-level functions:**
+  - `add_qtype_clf_args`, `add_text_qa_args`, `add_table_qa_args`, `add_image_qa_args`, `add_inference_args`, `predict`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/qtype_clf/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/qtype_clf/convert_to_qtype_data.py
+- **Top-level functions:**
+  - `read_jsonlines`, `convert_qa_data_into_qtype_data`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/qtype_clf/inference.py
+- **Classes:**
+  - `QuestionClassificationInferenceModel` (methods: __init__, predict)
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/qtype_clf/preprocess.py
+- **Classes:**
+  - `QtypeClassifier` (methods: get_example_from_tensor_dict, get_train_examples, get_dev_examples, get_test_examples, get_labels, _create_examples)
+- **Top-level functions:**
+  - `glue_convert_examples_to_features`, `glue_compute_metrics`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/qtype_clf/run_qtype_classifier.py
+- **Top-level functions:**
+  - `set_seed`, `train`, `evaluate`, `load_and_cache_examples`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/qtype_clf/utils.py
+- **Classes:**
+  - `InputExample` (methods: __init__, __repr__, to_dict, to_json_string)
+  - `InputFeatures` (methods: __init__, __repr__, to_dict, to_json_string)
+  - `DataProcessor` (methods: get_example_from_tensor_dict, get_train_examples, get_dev_examples, get_labels, tfds_map, _read_tsv)
+  - `SingleSentenceClassificationProcessor` (methods: __init__, __len__, __getitem__, create_from_csv, create_from_examples, add_examples_from_csv, add_examples, get_features)
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/table_qa/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/table_qa/data_reader.py
+- **Classes:**
+  - `TableQaExample` (methods: __init__)
+  - `TableQaProcessor` (methods: __init__, get_train_examples, get_dev_examples, create_examples)
+  - `TableQaFeatures` (methods: __init__)
+- **Top-level functions:**
+  - `load_and_cache_table_examples`, `extract_answer`, `extract_first_hop_table_answer`, `convert_examples_to_features`, `linearize_table_row_with_tokenization`, `convert_example_to_features_init`, `convert_tableqa_example_to_features`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/table_qa/inference.py
+- **Classes:**
+  - `TableInferenceModel` (methods: __init__, predict)
+- **Top-level functions:**
+  - `parse_args`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/table_qa/models.py
+- **Classes:**
+  - `BertQaWithYesNoHead` (methods: __init__, forward)
+  - `BertQaForTable` (methods: __init__, forward)
+  - `RobertaQaForTable` (methods: __init__, forward)
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/table_qa/run_table_qa.py
+- **Top-level functions:**
+  - `set_seed`, `to_list`, `train`, `evaluate`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/table_qa/table_qa_utils.py
+- **Classes:**
+  - `PredictionResultForCells` (methods: __init__)
+- **Top-level functions:**
+  - `compute_predictions_with_cell_logits`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/convert_data_into_squad_format.py
+- **Top-level functions:**
+  - `read_jsonlines`, `convert_qa_data_into_squad_format_implicit_decomp_final`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/inferece.py
+- **Classes:**
+  - `TextInferenceModel` (methods: __init__, convert_question_paragraph_input, predict)
+- **Top-level functions:**
+  - `read_jsonlines`, `to_list`, `load_input_examples`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/modeling_bert.py
+- **Classes:**
+  - `BertForQuestionAnsweringYesNo` (methods: __init__, forward)
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/modeling_roberta.py
+- **Classes:**
+  - `RobertaForQuestionAnsweringYesNo` (methods: __init__, forward)
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/run_text_qa.py
+- **Top-level functions:**
+  - `set_seed`, `to_list`, `train`, `evaluate`, `load_and_cache_examples`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/squad_metrics.py
+- **Top-level functions:**
+  - `normalize_answer`, `get_tokens`, `compute_exact`, `compute_f1`, `get_raw_scores`, `apply_no_ans_threshold`, `make_eval_dict`, `merge_eval`, `find_best_thresh_v2`, `find_all_best_thresh_v2`, `find_best_thresh`, `find_all_best_thresh`, `squad_evaluate`, `get_final_text`, `_get_best_indexes`, `_compute_softmax`, `compute_predictions_logits`, `compute_predictions_logits_inference`, `switch_answers`, `compute_predictions_log_probs`
+
+### server/evaluation/datasets/raw/multimodalqa/baselines/text_qa/squad_preprocess.py
+- **Classes:**
+  - `SquadProcessor` (methods: __init__, get_train_examples, get_dev_examples, _create_examples)
+  - `SquadV1Processor`
+  - `SquadV2Processor`
+  - `SquadExample` (methods: __init__)
+  - `SquadFeatures` (methods: __init__)
+  - `SquadResult` (methods: __init__)
+- **Top-level functions:**
+  - `_improve_answer_span`, `_check_is_max_context`, `_new_check_is_max_context`, `_is_whitespace`, `squad_convert_example_to_features`, `squad_convert_example_to_features_init`, `squad_convert_examples_to_features`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/eval_retrieval.py
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/eval_tasks.py
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/evaluation/eval_coco_retrieval.py
+- **Top-level functions:**
+  - `main`, `evaluate`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/evaluation/eval_concap_retrieval.py
+- **Top-level functions:**
+  - `main`, `evaluate`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/evaluation/eval_refer_expression.py
+- **Top-level functions:**
+  - `main`, `evaluate`, `instance_bce_with_logits`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/evaluation/eval_vqa.py
+- **Classes:**
+  - `TBlogger` (methods: __init__, linePlot)
+- **Top-level functions:**
+  - `main`, `evaluate`, `instance_bce_with_logits`, `compute_score_with_logits`, `lr_lambda_update`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/VCR_Q_AR_evaluation.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/VCR_submission.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/convert_h5_refcoco.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/convert_to_lmdb.py
+- **Top-level functions:**
+  - `get_parser`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/extract_features.py
+- **Classes:**
+  - `FeatureExtractor` (methods: __init__, get_parser, _build_detection_model, _image_transform, _process_feature_extraction, get_detectron_features, _chunks, _save_feature, extract_features)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/extract_features_from_gt.py
+- **Classes:**
+  - `FeatureExtractor` (methods: __init__, get_parser, _build_detection_model, get_batch_proposals, _image_transform, _process_feature_extraction, get_detectron_features, _chunks, _save_feature, extract_features)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/generate_demo.py
+- Unable to parse: SyntaxError
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/generate_pool.py
+- **Top-level functions:**
+  - `get_neighbors`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/script/preprocess_sequential_train_segment.py
+- **Classes:**
+  - `ConceptCapLoaderTrain` (methods: __init__, __iter__, __len__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/setup.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/coco/PythonAPI/pycocotools/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/coco/PythonAPI/pycocotools/coco.py
+- **Classes:**
+  - `COCO` (methods: __init__, createIndex, info, getAnnIds, getCatIds, getImgIds, loadAnns, loadCats, loadImgs, showAnns, loadRes, download, loadNumpyAnnotations, annToRLE, annToMask)
+- **Top-level functions:**
+  - `_isArrayLike`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/coco/PythonAPI/pycocotools/cocoeval.py
+- **Classes:**
+  - `COCOeval` (methods: __init__, _prepare, evaluate, computeIoU, computeOks, evaluateImg, accumulate, summarize, __str__)
+  - `Params` (methods: setDetParams, setKpParams, __init__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/coco/PythonAPI/pycocotools/mask.py
+- **Top-level functions:**
+  - `encode`, `decode`, `area`, `toBbox`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/coco/PythonAPI/setup.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/bleu/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/bleu/bleu.py
+- **Classes:**
+  - `Bleu` (methods: __init__, compute_score, method)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/bleu/bleu_scorer.py
+- Unable to parse: SyntaxError
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/cider/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/cider/cider.py
+- **Classes:**
+  - `Cider` (methods: __init__, compute_score, method)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/cider/cider_scorer.py
+- **Classes:**
+  - `CiderScorer` (methods: copy, __init__, cook_append, size, __iadd__, compute_doc_freq, compute_cider, compute_score)
+- **Top-level functions:**
+  - `precook`, `cook_refs`, `cook_test`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/meteor/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/meteor/meteor.py
+- **Classes:**
+  - `Meteor` (methods: __init__, compute_score, method, _stat, _score, __exit__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/refEvaluation.py
+- Unable to parse: SyntaxError
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/rouge/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/rouge/rouge.py
+- **Classes:**
+  - `Rouge` (methods: __init__, calc_score, compute_score, method)
+- **Top-level functions:**
+  - `my_lcs`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/tokenizer/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/evaluation/tokenizer/ptbtokenizer.py
+- **Classes:**
+  - `PTBTokenizer` (methods: tokenize)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/external/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/external/mask.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/refer.py
+- **Classes:**
+  - `REFER` (methods: __init__, createIndex, getRefIds, getAnnIds, getImgIds, getCatIds, loadRefs, loadAnns, loadImgs, loadCats, getRefBox, showRef, getMask, showMask)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/tools/refer/setup.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/train_concap.py
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/train_tasks.py
+- **Top-level functions:**
+  - `main`, `evaluate`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/basebert.py
+- **Classes:**
+  - `BertPreTrainedModel` (methods: __init__, init_bert_weights, from_pretrained)
+  - `BertEmbeddings` (methods: __init__, forward)
+  - `BertImageEmbeddings` (methods: __init__, forward)
+  - `BertSelfAttention` (methods: __init__, transpose_for_scores, forward)
+  - `BertSelfOutput` (methods: __init__, forward)
+  - `BertAttention` (methods: __init__, forward)
+  - `BertIntermediate` (methods: __init__, forward)
+  - `BertOutput` (methods: __init__, forward)
+  - `BertLayer` (methods: __init__, forward)
+  - `BertEncoder` (methods: __init__, forward)
+  - `BertPooler` (methods: __init__, forward)
+  - `BertPredictionHeadTransform` (methods: __init__, forward)
+  - `BertLMPredictionHead` (methods: __init__, forward)
+  - `BertOnlyMLMHead` (methods: __init__, forward)
+  - `BertOnlyNSPHead` (methods: __init__, forward)
+  - `BertPredictionHeadTransform` (methods: __init__, forward)
+  - `BertLMPredictionHead` (methods: __init__, forward)
+  - `BertImagePredictionHead` (methods: __init__, forward)
+  - `BertPreTrainingHeads` (methods: __init__, forward)
+  - `BertModel` (methods: __init__, forward)
+  - `BertForMultiModalPreTraining` (methods: __init__, forward)
+  - `BaseBertForVLTasks` (methods: __init__, forward)
+  - `SimpleClassifier` (methods: __init__, forward)
+- **Top-level functions:**
+  - `gelu`, `swish`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/_image_features_reader.py
+- **Classes:**
+  - `ImageFeaturesH5Reader` (methods: __init__, __len__, __getitem__, keys)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/concept_cap_dataset.py
+- **Classes:**
+  - `InputExample` (methods: __init__)
+  - `InputFeatures` (methods: __init__)
+  - `ConceptCapLoaderTrain` (methods: __init__, __iter__, __len__)
+  - `ConceptCapLoaderVal` (methods: __init__, __iter__, __len__)
+  - `BertPreprocessBatch` (methods: __init__, __call__, random_cap, get_random_caption, convert_example_to_features, _truncate_seq_pair, random_word, random_region)
+  - `ConceptCapLoaderRetrieval` (methods: __init__, __iter__, __len__)
+  - `BertPreprocessRetrieval` (methods: __init__, __call__, convert_example_to_features, _truncate_seq_pair)
+- **Top-level functions:**
+  - `iou`, `deserialize_lmdb`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/flickr_grounding_dataset.py
+- **Classes:**
+  - `FlickrGroundingDataset` (methods: __init__, _load_annotations, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `iou`, `assert_eq`, `get_sentence_data`, `get_annotations`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/foil_dataset.py
+- **Classes:**
+  - `FoilClassificationDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_load_annotations`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/gqa_dataset.py
+- **Classes:**
+  - `GQAClassificationDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/guesswhat_dataset.py
+- **Classes:**
+  - `GuessWhatDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/guesswhat_pointing_dataset.py
+- **Classes:**
+  - `GuessWhatPointingDataset` (methods: __init__, _load_annotations, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `iou`, `assert_eq`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/nlvr2_dataset.py
+- **Classes:**
+  - `NLVR2Dataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/refer_dense_caption.py
+- **Classes:**
+  - `ReferDenseCpationDataset` (methods: __init__, _load_annotations, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `iou`, `assert_eq`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/refer_expression_dataset.py
+- **Classes:**
+  - `ReferExpressionDataset` (methods: __init__, _load_annotations, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `iou`, `assert_eq`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/retreival_dataset.py
+- **Classes:**
+  - `RetreivalDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+  - `RetreivalDatasetVal` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_load_annotations`, `_load_annotationsVal`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/vcr_dataset.py
+- **Classes:**
+  - `VCRDataset` (methods: __init__, tokenize, tensorize, generate_random_name, replace_det_with_name, _truncate_seq_pair, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_converId`, `_load_annotationsQ_A`, `_load_annotationsQA_R`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/visdial_dataset.py
+- **Classes:**
+  - `VisDialDataset` (methods: __init__, tokenizeQA, _truncate_seq, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/vismadlibs_dataset.py
+- **Classes:**
+  - `VMMultipleChoiceDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/visual7w_pointing_dataset.py
+- **Classes:**
+  - `Visual7wPointingDataset` (methods: __init__, _load_annotations, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `iou`, `assert_eq`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/visual_entailment_dataset.py
+- **Classes:**
+  - `VisualEntailmentDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/visual_genome_dataset.py
+- **Classes:**
+  - `GenomeQAClassificationDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/vqa_dataset.py
+- **Classes:**
+  - `VQAClassificationDataset` (methods: __init__, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/datasets/vqa_mc_dataset.py
+- **Classes:**
+  - `VQAMultipleChoiceDataset` (methods: __init__, _truncate_seq_pair, tokenize, tensorize, __getitem__, __len__)
+- **Top-level functions:**
+  - `assert_eq`, `_create_entry`, `_load_dataset`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/optimization.py
+- **Classes:**
+  - `RAdam` (methods: __init__, __setstate__, step)
+  - `PlainRAdam` (methods: __init__, __setstate__, step)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/task_utils.py
+- **Top-level functions:**
+  - `ForwardModelsVal`, `ForwardModelsTrain`, `LoadLosses`, `LoadDatasets`, `LoadDatasetEval`, `compute_score_with_logits`, `EvaluatingModel`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/utils.py
+- **Classes:**
+  - `MultiTaskStopOnPlateau` (methods: __init__, _reset, step, in_cooldown, _cmp, _init_is_better, _init_continue_is_better)
+  - `tbLogger` (methods: __init__, __getstate__, __setstate__, txt_close, linePlot, step_train, step_train_CC, step_val, step_val_CC, showLossValAll, getValScore, showLossVal, showLossTrain, showLossValCC, showLossTrainCC)
+  - `PreTrainedModel` (methods: __init__, _get_resized_embeddings, _tie_or_clone_weights, resize_token_embeddings, prune_heads, save_pretrained, from_pretrained)
+- **Top-level functions:**
+  - `url_to_filename`, `filename_to_url`, `cached_path`, `split_s3_path`, `s3_request`, `s3_etag`, `s3_get`, `http_get`, `get_from_cache`, `read_set_from_file`, `get_file_extension`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vilbert-multi-task/vilbert/vilbert.py
+- **Classes:**
+  - `GeLU` (methods: __init__, forward)
+  - `BertConfig` (methods: __init__, from_dict, from_json_file, __repr__, to_dict, to_json_string)
+  - `BertEmbeddings` (methods: __init__, forward)
+  - `RobertaEmbeddings` (methods: __init__, forward)
+  - `BertSelfAttention` (methods: __init__, transpose_for_scores, forward)
+  - `BertSelfOutput` (methods: __init__, forward)
+  - `BertAttention` (methods: __init__, forward)
+  - `BertIntermediate` (methods: __init__, forward)
+  - `BertOutput` (methods: __init__, forward)
+  - `BertLayer` (methods: __init__, forward)
+  - `BertImageSelfAttention` (methods: __init__, transpose_for_scores, forward)
+  - `BertImageSelfOutput` (methods: __init__, forward)
+  - `BertImageAttention` (methods: __init__, forward)
+  - `BertImageIntermediate` (methods: __init__, forward)
+  - `BertImageOutput` (methods: __init__, forward)
+  - `BertImageLayer` (methods: __init__, forward)
+  - `BertBiAttention` (methods: __init__, transpose_for_scores, forward)
+  - `BertBiOutput` (methods: __init__, forward)
+  - `BertConnectionLayer` (methods: __init__, forward)
+  - `BertEncoder` (methods: __init__, forward)
+  - `BertTextPooler` (methods: __init__, forward)
+  - `BertImagePooler` (methods: __init__, forward)
+  - `BertPredictionHeadTransform` (methods: __init__, forward)
+  - `BertImgPredictionHeadTransform` (methods: __init__, forward)
+  - `BertLMPredictionHead` (methods: __init__, forward)
+  - `BertOnlyMLMHead` (methods: __init__, forward)
+  - `BertOnlyNSPHead` (methods: __init__, forward)
+  - `BertPreTrainingHeads` (methods: __init__, forward)
+  - `BertImagePredictionHead` (methods: __init__, forward)
+  - `BertPreTrainedModel` (methods: __init__, init_weights)
+  - `BertModel` (methods: __init__, forward)
+  - `BertImageEmbeddings` (methods: __init__, forward)
+  - `BertForMultiModalPreTraining` (methods: __init__, tie_weights, forward)
+  - `VILBertForVLTasks` (methods: __init__, tie_weights, forward)
+  - `SimpleClassifier` (methods: __init__, forward)
+- **Top-level functions:**
+  - `load_tf_weights_in_bert`, `gelu`, `swish`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/create_json.py
+- Unable to parse: SyntaxError
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/demo/predictor.py
+- **Classes:**
+  - `COCODemo` (methods: __init__, build_transform, run_on_opencv_image, compute_prediction, select_top_predictions, compute_colors_for_labels, overlay_boxes, overlay_mask, create_mask_montage, overlay_class_names)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/demo/webcam.py
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/docker/docker-jupyter/jupyter_notebook_config.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/config/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/config/defaults.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/config/paths_catalog.py
+- **Classes:**
+  - `DatasetCatalog` (methods: get)
+  - `ModelCatalog` (methods: get, get_c2_imagenet_pretrained, get_c2_detectron_12_2017_baselines)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/engine/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/engine/inference.py
+- **Top-level functions:**
+  - `process_feature_extraction`, `compute_on_dataset`, `_accumulate_predictions_from_multiple_gpus`, `inference`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/engine/trainer.py
+- **Top-level functions:**
+  - `reduce_loss_dict`, `do_train`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/_utils.py
+- **Top-level functions:**
+  - `_load_C_extensions`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/batch_norm.py
+- **Classes:**
+  - `FrozenBatchNorm2d` (methods: __init__, forward)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/misc.py
+- **Classes:**
+  - `_NewEmptyTensorOp` (methods: forward, backward)
+  - `Conv2d` (methods: forward)
+  - `ConvTranspose2d` (methods: forward)
+- **Top-level functions:**
+  - `interpolate`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/nms.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/roi_align.py
+- **Classes:**
+  - `_ROIAlign` (methods: forward, backward)
+  - `ROIAlign` (methods: __init__, forward, __repr__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/roi_pool.py
+- **Classes:**
+  - `_ROIPool` (methods: forward, backward)
+  - `ROIPool` (methods: __init__, forward, __repr__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/layers/smooth_l1_loss.py
+- **Top-level functions:**
+  - `smooth_l1_loss`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/backbone/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/backbone/backbone.py
+- **Top-level functions:**
+  - `build_resnet_backbone`, `build_resnet_fpn_backbone`, `build_backbone`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/backbone/fpn.py
+- **Classes:**
+  - `FPN` (methods: __init__, forward)
+  - `LastLevelMaxPool` (methods: forward)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/backbone/resnet.py
+- **Classes:**
+  - `ResNet` (methods: __init__, _freeze_backbone, forward)
+  - `ResNetHead` (methods: __init__, forward)
+  - `BottleneckWithFixedBatchNorm` (methods: __init__, forward)
+  - `StemWithFixedBatchNorm` (methods: __init__, forward)
+- **Top-level functions:**
+  - `_make_stage`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/balanced_positive_negative_sampler.py
+- **Classes:**
+  - `BalancedPositiveNegativeSampler` (methods: __init__, __call__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/box_coder.py
+- **Classes:**
+  - `BoxCoder` (methods: __init__, encode, decode)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/detector/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/detector/detectors.py
+- **Top-level functions:**
+  - `build_detection_model`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/detector/generalized_rcnn.py
+- **Classes:**
+  - `GeneralizedRCNN` (methods: __init__, forward)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/matcher.py
+- **Classes:**
+  - `Matcher` (methods: __init__, __call__, set_low_quality_matches_)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/poolers.py
+- **Classes:**
+  - `LevelMapper` (methods: __init__, __call__)
+  - `Pooler` (methods: __init__, convert_to_roi_format, forward)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/registry.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/box_head/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/box_head/box_head.py
+- **Classes:**
+  - `ROIBoxHead` (methods: __init__, forward)
+- **Top-level functions:**
+  - `build_roi_box_head`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/box_head/inference.py
+- **Classes:**
+  - `PostProcessor` (methods: __init__, forward, prepare_boxlist, filter_results)
+- **Top-level functions:**
+  - `make_roi_box_post_processor`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/box_head/loss.py
+- **Classes:**
+  - `FastRCNNLossComputation` (methods: __init__, match_targets_to_proposals, prepare_targets, subsample, __call__)
+- **Top-level functions:**
+  - `make_roi_box_loss_evaluator`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/box_head/roi_box_feature_extractors.py
+- **Classes:**
+  - `ResNet50Conv5ROIFeatureExtractor` (methods: __init__, forward)
+  - `FPN2MLPFeatureExtractor` (methods: __init__, forward)
+- **Top-level functions:**
+  - `make_roi_box_feature_extractor`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/box_head/roi_box_predictors.py
+- **Classes:**
+  - `FastRCNNPredictor` (methods: __init__, forward)
+  - `FPNPredictor` (methods: __init__, forward)
+- **Top-level functions:**
+  - `make_roi_box_predictor`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/mask_head/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/mask_head/inference.py
+- **Classes:**
+  - `MaskPostProcessor` (methods: __init__, forward)
+  - `MaskPostProcessorCOCOFormat` (methods: forward)
+  - `Masker` (methods: __init__, forward_single_image, __call__)
+- **Top-level functions:**
+  - `expand_boxes`, `expand_masks`, `paste_mask_in_image`, `make_roi_mask_post_processor`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/mask_head/loss.py
+- **Classes:**
+  - `MaskRCNNLossComputation` (methods: __init__, match_targets_to_proposals, prepare_targets, __call__)
+- **Top-level functions:**
+  - `project_masks_on_boxes`, `make_roi_mask_loss_evaluator`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/mask_head/mask_head.py
+- **Classes:**
+  - `ROIMaskHead` (methods: __init__, forward)
+- **Top-level functions:**
+  - `keep_only_positive_boxes`, `build_roi_mask_head`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/mask_head/roi_mask_feature_extractors.py
+- **Classes:**
+  - `MaskRCNNFPNFeatureExtractor` (methods: __init__, forward)
+- **Top-level functions:**
+  - `make_roi_mask_feature_extractor`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/mask_head/roi_mask_predictors.py
+- **Classes:**
+  - `MaskRCNNC4Predictor` (methods: __init__, forward)
+- **Top-level functions:**
+  - `make_roi_mask_predictor`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/roi_heads/roi_heads.py
+- **Classes:**
+  - `CombinedROIHeads` (methods: __init__, forward)
+- **Top-level functions:**
+  - `build_roi_heads`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/rpn/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/rpn/anchor_generator.py
+- **Classes:**
+  - `BufferList` (methods: __init__, extend, __len__, __iter__)
+  - `AnchorGenerator` (methods: __init__, num_anchors_per_location, grid_anchors, add_visibility_to, forward)
+- **Top-level functions:**
+  - `make_anchor_generator`, `generate_anchors`, `_generate_anchors`, `_whctrs`, `_mkanchors`, `_ratio_enum`, `_scale_enum`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/rpn/inference.py
+- **Classes:**
+  - `RPNPostProcessor` (methods: __init__, add_gt_proposals, forward_for_single_feature_map, forward, select_over_all_levels)
+- **Top-level functions:**
+  - `make_rpn_postprocessor`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/rpn/loss.py
+- **Classes:**
+  - `RPNLossComputation` (methods: __init__, match_targets_to_anchors, prepare_targets, __call__)
+- **Top-level functions:**
+  - `make_rpn_loss_evaluator`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/rpn/rpn.py
+- **Classes:**
+  - `RPNHead` (methods: __init__, forward)
+  - `RPNModule` (methods: __init__, forward, _forward_train, _forward_test)
+- **Top-level functions:**
+  - `build_rpn`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/modeling/utils.py
+- **Top-level functions:**
+  - `cat`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/solver/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/solver/build.py
+- **Top-level functions:**
+  - `make_optimizer`, `make_lr_scheduler`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/solver/lr_scheduler.py
+- **Classes:**
+  - `WarmupMultiStepLR` (methods: __init__, get_lr)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/structures/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/structures/bounding_box.py
+- **Classes:**
+  - `BoxList` (methods: __init__, add_field, get_field, has_field, fields, _copy_extra_fields, convert, _split_into_xyxy, resize, transpose, crop, to, __getitem__, __len__, clip_to_image, area, copy_with_fields, __repr__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/structures/boxlist_ops.py
+- **Top-level functions:**
+  - `boxlist_nms`, `remove_small_boxes`, `boxlist_iou`, `_cat`, `cat_boxlist`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/structures/image_list.py
+- **Classes:**
+  - `ImageList` (methods: __init__, to)
+- **Top-level functions:**
+  - `to_image_list`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/structures/segmentation_mask.py
+- **Classes:**
+  - `Mask` (methods: __init__, transpose, crop, resize)
+  - `Polygons` (methods: __init__, transpose, crop, resize, convert, __repr__)
+  - `SegmentationMask` (methods: __init__, transpose, crop, resize, to, __getitem__, __iter__, __repr__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/__init__.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/c2_model_loading.py
+- **Top-level functions:**
+  - `_rename_basic_resnet_weights`, `_rename_fpn_weights`, `_rename_weights_for_resnet`, `_load_c2_pickled_weights`, `load_resnet_c2_format`, `load_c2_format`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/checkpoint.py
+- **Classes:**
+  - `Checkpointer` (methods: __init__, save, load, has_checkpoint, get_checkpoint_file, tag_last_checkpoint, _load_file, _load_model)
+  - `DetectronCheckpointer` (methods: __init__, _load_file)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/collect_env.py
+- **Top-level functions:**
+  - `get_pil_version`, `collect_env_info`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/comm.py
+- **Top-level functions:**
+  - `get_world_size`, `get_rank`, `is_main_process`, `synchronize`, `_encode`, `_decode`, `scatter_gather`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/env.py
+- **Top-level functions:**
+  - `setup_environment`, `setup_custom_environment`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/imports.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/logger.py
+- **Top-level functions:**
+  - `setup_logger`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/metric_logger.py
+- **Classes:**
+  - `SmoothedValue` (methods: __init__, update, median, avg, global_avg)
+  - `MetricLogger` (methods: __init__, update, __getattr__, __str__)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/miscellaneous.py
+- **Top-level functions:**
+  - `mkdir`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/model_serialization.py
+- **Top-level functions:**
+  - `align_and_update_state_dicts`, `strip_prefix_if_present`, `load_state_dict`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/model_zoo.py
+- **Top-level functions:**
+  - `cache_url`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/maskrcnn_benchmark/utils/registry.py
+- **Classes:**
+  - `Registry` (methods: __init__, register)
+- **Top-level functions:**
+  - `_register_generic`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/setup.py
+- **Top-level functions:**
+  - `get_extensions`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tests/checkpoint.py
+- **Classes:**
+  - `TestCheckpointer` (methods: create_model, create_complex_model, test_from_last_checkpoint_model, test_from_name_file_model, test_complex_model_loaded)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tests/test_data_samplers.py
+- **Classes:**
+  - `SubsetSampler` (methods: __init__, __iter__, __len__)
+  - `TestGroupedBatchSampler` (methods: test_respect_order_simple, test_respect_order, test_respect_order_drop_uneven, test_subset_sampler, test_permute_subset_sampler, test_permute_subset_sampler_drop_uneven, test_len)
+  - `TestIterationBasedBatchSampler` (methods: test_number_of_iters_and_elements)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tests/test_metric_logger.py
+- **Classes:**
+  - `TestMetricLogger` (methods: test_update, test_no_attr)
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tools/c2_to_pt.py
+- No top-level classes or functions.
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tools/cityscapes/convert_cityscapes_to_coco.py
+- **Top-level functions:**
+  - `parse_args`, `convert_coco_stuff_mat`, `getLabelID`, `convert_cityscapes_instance_only`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tools/cityscapes/instances2dict_with_polygons.py
+- **Top-level functions:**
+  - `instances2dict_with_polygons`, `main`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tools/extract_vqa_feat.py
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tools/test_net.py
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/datasets/raw/multimodalqa/deps/vqa-maskrcnn-benchmark/tools/train_net.py
+- **Top-level functions:**
+  - `train`, `test`, `main`
+
+### server/evaluation/datasets/raw/ragtruth/baseline/dataset.py
+- **Classes:**
+  - `CaseDetectDataset` (methods: __init__, __len__, __getitem__)
+- **Top-level functions:**
+  - `process_dialog`, `process_dialog_to_single_turn`
+
+### server/evaluation/datasets/raw/ragtruth/baseline/predict_and_evaluate.py
+- **Top-level functions:**
+  - `generate_response`, `main`
+
+### server/evaluation/datasets/raw/ragtruth/baseline/prepare_dataset.py
+- **Top-level functions:**
+  - `get_json_data`, `read_ragtruth_split`, `get_id`, `get_data`
+
+### server/evaluation/datasets/raw/ragtruth/baseline/train.py
+- **Classes:**
+  - `ModelArguments`
+  - `DataArguments`
+  - `TrainingArguments`
+  - `ProfCallback` (methods: __init__, on_step_end)
+- **Top-level functions:**
+  - `merge_dataclasses`, `main`
+
 ### server/evaluation/metrics.py
 - **Top-level functions:**
   - `_tokens`, `exact_match`, `token_f1`, `_source_matches`, `_locator_matches`, `_maximum_locator_matches`, `citation_scores`, `_percentile`, `aggregate_metrics`
+
+### server/evaluation/prepare_public_benchmarks.py
+- **Top-level functions:**
+  - `_jsonl`, `_sha256`, `_git_revision`, `_file`, `multimodalqa_manifest`, `ragtruth_manifest`, `main`
+
+### server/evaluation/public_dataset_pilot.py
+- **Top-level functions:**
+  - `_jsonl`, `_tokens`, `_table_text`, `_bm25_scores`, `_rank`, `_rrf`, `_weighted_rrf`, `_retrieval_metrics`, `run_multimodalqa`, `_binary_metrics`, `run_ragtruth`, `main`
 
 ### server/evaluation/runner.py
 - **Top-level functions:**
@@ -1990,6 +3029,10 @@
   - `BenchmarkPrediction`
   - `EvaluationRunProvenance`
   - `EvaluationMetrics`
+
+### server/evaluation/upload_chat_e2e.py
+- **Top-level functions:**
+  - `_fixture_paths`, `_auth`, `_refresh_auth`, `_upload_files`, `_active_job_count`, `_wait_for_ingestion`, `_parse_sse`, `_answer`, `_run_chat_case`, `_database_audit`, `run`, `parse_args`
 
 ### server/scripts/admin/backfill_document_checksums.py
 - **Top-level functions:**
@@ -2006,6 +3049,10 @@
 ### server/scripts/admin/requeue_stuck.py
 - **Top-level functions:**
   - `requeue_stuck_documents`
+
+### server/scripts/backfill_multimodal_indexes.py
+- **Top-level functions:**
+  - `_sync_url`, `_candidate_versions`, `_repair_stuck_backfill_documents`, `queue_backfill`, `main`
 
 ### server/scripts/backfill_workspace_graph.py
 - **Top-level functions:**
@@ -2087,7 +3134,7 @@
 
 ### server/tests/agentic/test_agent_runs_api.py
 - **Top-level functions:**
-  - `_provenance`, `test_agent_run_trace_api_enforces_acl_and_event_cursor`
+  - `_provenance`, `test_agent_run_trace_api_enforces_acl_and_event_cursor`, `test_run_owner_can_resolve_learning_decision_approval`
 
 ### server/tests/agentic/test_chat_citation_metadata.py
 - **Top-level functions:**
@@ -2095,35 +3142,53 @@
 
 ### server/tests/agentic/test_contracts_router_budget.py
 - **Top-level functions:**
-  - `test_router_preserves_chat_mode_policy_and_routes_complex_goals`, `test_budget_hard_limits_are_enforced`, `test_budget_tracker_exposes_remaining_global_deadline`, `test_budget_tracker_caps_each_generation_by_remaining_output_tokens`, `test_tool_registry_reuses_result_for_same_idempotency_key`, `test_verification_contract_rejects_incomplete_action_payloads`
+  - `test_router_preserves_chat_mode_policy_and_routes_complex_goals`, `test_router_sends_personalized_learning_decisions_to_multi_agent`, `test_budget_hard_limits_are_enforced`, `test_budget_tracker_exposes_remaining_global_deadline`, `test_budget_tracker_caps_each_generation_by_remaining_output_tokens`, `test_budget_tracker_rejects_generation_before_projected_cost_overrun`, `test_tool_registry_reuses_result_for_same_idempotency_key`, `test_verification_contract_rejects_incomplete_action_payloads`, `test_release_gate_rejects_an_uncited_or_unverified_second_claim`, `test_p2_plan_cannot_truncate_the_verification_step`, `_registry_with_product_tools`, `test_p3_supervisor_builds_valid_parallel_dag_with_mandatory_critic`, `test_p3_plan_validator_rejects_cycles_and_unregistered_tools`, `test_rag_only_agent_rejects_personal_and_attachment_evidence`, `test_attached_image_becomes_scoped_evidence_without_persisting_raw_data`
 
 ### server/tests/agentic/test_evaluation_metrics.py
 - **Top-level functions:**
-  - `test_answer_and_citation_metrics_are_deterministic`, `test_citation_metric_distinguishes_bbox_and_modality`, `test_citation_metric_allows_prediction_to_have_more_locator_detail_than_gold`, `test_refusal_detection_is_consistent_for_vietnamese_and_english`, `test_baseline_citations_only_publish_sources_referenced_by_answer`, `test_unanswerable_cases_do_not_inflate_answer_or_citation_metrics`, `test_benchmark_validation_rejects_duplicate_case_ids`, `test_benchmark_validation_rejects_mixed_dataset_versions`
+  - `test_answer_and_citation_metrics_are_deterministic`, `test_citation_metric_distinguishes_bbox_and_modality`, `test_citation_metric_allows_prediction_to_have_more_locator_detail_than_gold`, `test_refusal_detection_is_consistent_for_vietnamese_and_english`, `test_baseline_citations_only_publish_sources_referenced_by_answer`, `test_unanswerable_cases_do_not_inflate_answer_or_citation_metrics`, `test_benchmark_validation_rejects_duplicate_case_ids`, `test_benchmark_validation_rejects_mixed_dataset_versions`, `test_benchmark_execution_gate_rejects_missing_runtime_scope`, `test_benchmark_execution_gate_rejects_template_rows`
 
 ### server/tests/agentic/test_evidence_and_critic.py
 - **Top-level functions:**
-  - `_evidence`, `test_evidence_merge_deduplicates_chunk_and_keeps_provenance`, `test_critic_downgrades_supported_claim_without_evidence`, `test_critic_rejects_out_of_range_evidence_index`, `test_critic_rejects_supported_claim_without_claim_text`, `test_agent_context_cannot_be_supplied_by_tool_input`, `test_only_evidence_explicitly_cited_by_the_answer_is_published`, `test_retrieval_adapter_preserves_typed_multimodal_locators`
+  - `_evidence`, `test_evidence_merge_deduplicates_chunk_and_keeps_provenance`, `test_evidence_agent_selects_tools_from_goal_semantics`, `test_evidence_agent_distinguishes_table_output_from_source_table`, `test_evidence_agent_neutral_question_keeps_native_assets_discoverable`, `test_semantic_tool_alias_executes_multimodal_channels`, `test_evidence_agent_focuses_colon_led_concept_list_for_retrieval`, `test_evidence_agent_keeps_normal_instruction_as_retrieval_query`, `test_coordinator_plan_exposes_the_goal_selected_evidence_strategy`, `test_critic_downgrades_supported_claim_without_evidence`, `test_critic_rejects_out_of_range_evidence_index`, `test_critic_rejects_supported_claim_without_claim_text`, `test_claim_catalog_splits_contrasting_clauses_without_splitting_table_rows`, `test_critic_accepts_when_typed_factual_contract_is_fully_supported`, `test_critic_extracts_json_after_provider_preamble_and_wrapper_object`, `test_critic_repairs_minor_json_syntax_but_typed_parser_remains_fail_closed`, `test_claim_gate_uses_stable_ids_instead_of_provider_paraphrase`, `test_critic_releases_supported_partial_answer_with_explicit_limits_and_advice`, `test_partial_answer_rebuilds_missing_inline_citations_and_drops_false_approval`, `test_verified_partial_release_does_not_rehash_normalized_markdown_table_claims`, `test_citation_repair_targets_each_repeated_claim_occurrence_once`, `test_markdown_table_header_is_not_treated_as_a_factual_claim`, `test_missing_source_definition_is_a_limitation_and_preserves_table_shape`, `test_verified_table_partial_redacts_only_the_unsafe_row`, `test_critic_turns_provider_output_overrun_into_controlled_refusal`, `test_critic_receives_the_same_labeled_visual_evidence`, `test_agent_context_cannot_be_supplied_by_tool_input`, `test_only_evidence_explicitly_cited_by_the_answer_is_published`, `test_adjacent_duplicate_citations_are_normalized_without_reordering_sources`, `test_retrieval_adapter_preserves_typed_multimodal_locators`
+
+### server/tests/agentic/test_learning_decision.py
+- **Top-level functions:**
+  - `_profile`, `test_learning_policy_is_accent_insensitive_and_avoids_plain_document_questions`, `test_learning_evidence_scope_preserves_all_selected_and_learner_only`, `test_gap_diagnosis_is_distinct_from_action_ranking`, `test_decision_engine_uses_diagnostic_when_no_assessment_exists`, `test_decision_engine_ranks_weakest_concept_and_gates_study_plan`, `test_learning_agent_links_recommendation_to_run_evidence`, `test_learning_agent_selects_diagnostic_tool_and_honors_approval_mode`, `test_quiz_and_flashcard_observations_update_scoped_mastery`, `test_practice_updates_are_idempotent_and_schedule_mastery`, `test_profile_does_not_reimport_legacy_source_outside_recent_window`
+
+### server/tests/agentic/test_outbox_dispatcher.py
+- **Classes:**
+  - `_RedisStream` (methods: __init__, xadd)
+  - `_DispatcherClock` (methods: now)
+- **Top-level functions:**
+  - `_isolate_dispatcher_clock`, `_provenance`, `test_outbox_publishes_and_marks_event`, `test_outbox_dead_letters_after_bounded_failures`, `test_outbox_publishes_only_next_sequence_per_run`
 
 ### server/tests/agentic/test_persistence.py
 - **Top-level functions:**
-  - `_provenance`, `test_run_outbox_checkpoint_and_lease_are_persistent`
+  - `_provenance`, `test_run_outbox_checkpoint_and_lease_are_persistent`, `test_failed_finalization_emits_only_failed_terminal_event`, `test_recovery_claim_is_exclusive_across_concurrent_deliveries`, `test_exhausted_delivery_cannot_fail_a_newly_claimed_run`, `test_replayed_evidence_and_verification_are_idempotent`
 
 ### server/tests/agentic/test_workflow_integration.py
 - **Classes:**
   - `_FakeProvider` (methods: __init__, generate_completion)
   - `_RevisionProvider` (methods: __init__, generate_completion)
+  - `_RetrieveMoreProvider` (methods: __init__, generate_completion)
+  - `_MixedRefusalProvider` (methods: __init__, generate_completion)
   - `_FailingProvider` (methods: generate_completion)
+  - `_PartialAnswerProvider` (methods: __init__, generate_completion)
+  - `_ApprovedPlanProvider` (methods: __init__, generate_completion)
+  - `_LearnerOnlyProvider` (methods: __init__, generate_completion)
 - **Top-level functions:**
-  - `_register_fake_retrieval`, `test_p0_p1_workflow_persists_ordered_trace`, `test_p1_revision_is_reverified_before_release`, `test_step_budget_is_checked_before_persisting_the_next_step`, `test_runtime_failure_closes_the_active_step`
+  - `test_finalizer_rejects_non_publishable_terminal_status`, `test_deferred_finalization_rolls_back_message_and_terminal_run_together`, `_register_blocking_retrieval`, `_register_fake_retrieval`, `test_p0_p1_workflow_persists_ordered_trace`, `test_p1_revision_is_reverified_before_release`, `test_mixed_refusal_is_rewritten_and_reverified_without_flattening_table`, `test_retrieve_more_at_tool_budget_returns_verified_partial_answer`, `test_p2_p3_add_learning_decision_without_changing_p1_contract`, `test_p3_learner_timeout_degrades_to_document_evidence`, `test_p2_vietnamese_study_plan_requires_approval_after_verification`, `test_deferred_p2_rolls_back_decision_approval_message_and_terminal_together`, `test_p2_uses_learner_profile_when_document_retrieval_crashes`, `test_p2_does_not_publish_unverified_recommendation`, `test_step_budget_is_checked_before_persisting_the_next_step`, `test_runtime_failure_closes_the_active_step`, `test_client_cancellation_uses_independent_terminal_session`, `test_stale_run_reconciliation_closes_steps_and_emits_failure`, `test_p3_result_checkpoint_resumes_and_finalizes_exactly_once`, `test_stale_p3_run_is_queued_for_durable_resume`, `test_stale_p3_edit_is_failed_without_recovery_publication`, `test_recovery_worker_fails_closed_for_queued_edit_run`
 
 ### server/tests/chat_flow_contract.py
 - **Top-level functions:**
   - `read`, `between`, `test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint`, `test_backend_direct_endpoint_removed_from_chat_api_and_schema`, `test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id`, `test_cache_key_is_privacy_safe_and_mode_scoped`, `test_cache_hit_runs_output_safety_before_metadata`, `test_synthetic_graph_citation_ids_are_not_persisted_to_db`, `test_request_and_runtime_message_metadata_fields_are_persisted`, `test_empty_document_filter_only_blocks_rag_only`, `test_rag_only_safe_chitchat_does_not_fall_through_to_retrieval`, `test_llm_only_skips_function_calling_and_uses_only_history_summary_context`, `test_function_registry_is_not_used_inside_chat_pipeline`, `test_image_generation_policy_blocks_normal_mode_and_rag_only`, `test_image_generation_mode_must_bypass_tool_layer_before_generation`, `test_rag_pipeline_contains_required_backbone_steps`, `test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls`, `test_rag_citations_use_one_persisted_display_order_end_to_end`, `test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only`
 
 ### server/tests/conftest.py
+- **Classes:**
+  - `DeterministicTestAIManager` (methods: __init__, _get_available_providers, stream_chat_completion, generate_completion)
 - **Top-level functions:**
-  - `cleanup_async_singletons`, `db_session`, `redis_client`, `workspace_id`, `user_id`, `conversation_id`, `conversation_with_messages`
+  - `deterministic_ai_manager`, `cleanup_async_singletons`, `db_session`, `redis_client`, `workspace_id`, `user_id`, `conversation_id`, `conversation_with_messages`
 
 ### server/tests/study_artifact_render_contract.py
 - **Top-level functions:**
@@ -2147,7 +3212,7 @@
 
 ### server/tests/test_05_memory.py
 - **Top-level functions:**
-  - `test_memory_cache_set_get`, `test_memory_cache_memori`, `test_memory_cache_keeps_complete_context_bundle`, `test_parallel_memory_executor`, `test_parallel_memory_timeout_drains_cancelled_tasks`, `test_context_budget_allocation`, `test_latency_budget_allocation`, `test_retry_handler`
+  - `test_memory_cache_set_get`, `test_memory_cache_memori`, `test_memory_cache_keeps_complete_context_bundle`, `test_memory_cache_isolates_users_in_shared_conversation`, `test_parallel_memory_executor`, `test_parallel_memory_timeout_drains_cancelled_tasks`, `test_combined_graph_search_does_not_share_session_concurrently`, `test_context_budget_allocation`, `test_latency_budget_allocation`, `test_retry_handler`
 
 ### server/tests/test_05d_orchestration.py
 - **Top-level functions:**
@@ -2181,9 +3246,13 @@
 - **Top-level functions:**
   - `_create_user`, `test_admin_workspace_service_creates_and_lists_workspace`, `test_admin_workspace_service_transfers_owner_and_updates_membership`, `test_admin_workspace_service_does_not_remove_owner`, `test_admin_workspace_service_rejects_inactive_owner`, `test_workspace_member_can_leave_after_owner_transfer`, `test_workspace_owner_must_transfer_before_leaving`, `test_workspace_name_rejects_whitespace_only`
 
+### server/tests/test_ai_provider_manager_auto.py
+- **Top-level functions:**
+  - `test_auto_model_sentinel_uses_provider_rotation`, `test_specific_model_is_preserved`
+
 ### server/tests/test_audit_2026_09_14_contracts.py
 - **Top-level functions:**
-  - `_read`, `test_model_catalog_excludes_retired_models_and_checks_provider_catalog`, `test_chat_and_study_recall_use_separate_memory_types`, `test_graph_search_uses_real_models_and_scoped_fields`, `test_empty_category_filter_is_rejected_before_chat_is_created`, `test_complex_text_formats_use_extracted_document_content`, `test_study_media_export_uses_a_background_job_with_status`, `test_transform_categories_and_user_role_confirmation_are_wired`, `test_document_tags_are_retired_without_losing_source_scope`
+  - `_read`, `test_model_catalog_excludes_retired_models_and_checks_provider_catalog`, `test_chat_and_study_recall_use_separate_memory_types`, `test_graph_search_uses_real_models_and_scoped_fields`, `test_empty_category_filter_is_rejected_before_chat_is_created`, `test_complex_formats_use_their_product_renderers`, `test_study_media_export_uses_a_background_job_with_status`, `test_transform_categories_and_user_role_confirmation_are_wired`, `test_document_tags_are_retired_without_losing_source_scope`
 
 ### server/tests/test_bulk_delete_contracts.py
 - **Top-level functions:**
@@ -2191,15 +3260,23 @@
 
 ### server/tests/test_chat_modes_matrix.py
 - **Top-level functions:**
-  - `test_llm_only_skips_tool_layer`, `test_rag_only_blocks_image_generation`, `test_cache_key_does_not_contain_raw_query`, `test_cache_hit_runs_safety_check`, `test_rag_only_rejects_synthetic_graph_source`
+  - `test_llm_only_skips_tool_layer`, `test_rag_only_blocks_image_generation`, `test_cache_key_does_not_contain_raw_query`, `test_cache_hit_runs_safety_check`, `test_rag_only_rejects_synthetic_graph_source`, `test_cross_encoder_scores_are_relative_only_above_absolute_floor`, `test_standard_rag_routes_only_query_relevant_retrieval_channels`, `test_rag_citations_are_published_before_post_stream_quality_checks`, `test_stream_citation_payload_keeps_numbering_and_provenance`
+
+### server/tests/test_cloudcode_generation_config.py
+- **Top-level functions:**
+  - `test_thinking_model_respects_small_caller_output_limit_without_thinking`, `test_thinking_is_disabled_when_output_limit_cannot_fit_upstream_minimum`, `test_generation_config_never_exceeds_model_output_limit`
 
 ### server/tests/test_cloudcode_usage_tracking.py
 - **Top-level functions:**
-  - `_token`, `test_cloudcode_account_tracks_daily_weekly_and_failure_counts`, `test_cloudcode_usage_survives_account_reload`, `test_duplicate_google_accounts_are_exposed_as_one_identity`, `test_cloudcode_usage_updates_do_not_get_lost_between_managers`, `test_cloudcode_token_update_preserves_usage_from_another_manager`, `test_cloudcode_model_quota_patch_preserves_other_process_updates`, `test_inflight_cloudcode_usage_does_not_recreate_deleted_account`
+  - `_token`, `test_model_quota_becomes_available_after_recorded_reset`, `test_endpoint_fallback_keeps_specific_quota_reset_error`, `test_cloudcode_auto_attempt_limit_covers_visible_accounts`, `test_individual_quota_error_persists_account_cooldown`, `test_cloudcode_account_tracks_daily_weekly_and_failure_counts`, `test_cloudcode_usage_survives_account_reload`, `test_duplicate_google_accounts_are_exposed_as_one_identity`, `test_cloudcode_usage_updates_do_not_get_lost_between_managers`, `test_cloudcode_token_update_preserves_usage_from_another_manager`, `test_cloudcode_model_quota_patch_preserves_other_process_updates`, `test_inflight_cloudcode_usage_does_not_recreate_deleted_account`
 
 ### server/tests/test_document_preprocessing.py
 - **Top-level functions:**
-  - `test_every_allowed_upload_extension_has_an_extraction_route`, `test_direct_text_formats_preserve_visible_unicode`, `test_odt_direct_extraction_preserves_vietnamese`, `test_csv_is_normalized_as_a_table_without_breaking_quoted_cells`, `test_office_embedded_images_use_vietnamese_ocr`, `test_office_embedded_images_are_persisted_for_enrichment`, `test_docling_bottom_left_bbox_is_normalized_to_top_left`, `test_pdf_picture_crop_uses_normalized_render_coordinates`, `test_pdf_native_image_regions_fill_docling_detection_gaps`, `test_pdf_native_composite_is_not_duplicated_when_docling_splits_figures`, `test_enrichment_materializes_object_backed_images`, `test_normalize_keeps_object_backed_pdf_image_without_caption`, `test_every_image_extension_uses_the_lightweight_ocr_path`, `test_canonical_text_blocks_do_not_enter_multimodal_enrichment`, `test_multimodal_blocks_also_expose_searchable_text_to_graph_rag`, `test_parse_method_records_the_actual_extraction_engine`, `test_persisted_parse_method_fits_database_contract`, `test_combined_docling_ocr_provenance_is_preserved`, `test_missing_user_groq_key_falls_back_without_crashing`, `test_local_whisper_reports_segment_progress`, `test_local_whisper_keeps_quiet_decoded_speech`, `test_ocr_dispatch_persists_celery_task_id`, `test_standalone_image_uses_vietnamese_aware_ocr_without_structure_mode`, `test_paddleocr_v3_mapping_result_is_converted_to_text`, `test_paddleocr_inference_error_reaches_the_tesseract_fallback`, `test_tesseract_auto_mode_reruns_vietnamese_text_with_vie_model`, `test_tesseract_vietnamese_hint_uses_one_vie_pass`, `test_tesseract_normalizes_low_contrast_scan_before_ocr`, `test_tesseract_keeps_a4_resolution_and_records_word_confidence`, `test_tesseract_recovers_missing_tail_from_overlapping_strip`, `test_scanned_pdf_pages_are_persisted_for_vision`, `test_scanner_watermark_is_removed_without_dropping_page_text`, `test_multimodal_only_content_creates_lightrag_document_status`, `test_docling_dict_pages_and_body_model_are_not_serialized_as_text`, `test_quality_gate_rejects_serialized_docling_model_output`, `test_cleaner_removes_repeated_margins_and_preserves_lists`, `test_cleaner_normalizes_unicode_controls_and_pdf_line_wraps`, `test_empty_image_placeholder_does_not_bypass_quality_gate`, `test_multimodal_caption_does_not_bypass_multi_page_coverage_gate`, `test_numeric_equation_is_not_removed_as_a_page_number`, `test_fenced_and_typed_code_preserve_indentation`, `test_normalize_prefers_layout_and_keeps_page_bbox_and_section_path`, `test_incomplete_layout_is_reconciled_with_full_page_text`, `test_reconciliation_does_not_repeat_heading_and_preserves_reading_order`, `test_normalize_media_creates_timestamped_segments`, `test_source_contracts_preserve_format_for_docx_image_and_web`, `test_quality_gate_rejects_incomplete_multi_page_extraction`, `test_chunking_preserves_provenance_and_splits_long_tables`, `test_chunking_deduplicates_identical_blocks`, `test_image_caption_is_indexed_with_asset_metadata`, `test_duplicate_content_merges_all_provenance_locations`, `test_cleaner_dedup_provenance_sets_chunk_page_range`, `test_retrieval_and_rrf_preserve_chunk_provenance`, `test_query_embedding_does_not_block_async_retrieval_loop`, `test_cleaner_dedup_keeps_page_coverage_for_quality_gate`, `test_small_adjacent_ocr_blocks_are_coalesced_within_section`
+  - `test_every_allowed_upload_extension_has_an_extraction_route`, `test_direct_text_formats_preserve_visible_unicode`, `test_odt_direct_extraction_preserves_vietnamese`, `test_csv_is_normalized_as_a_table_without_breaking_quoted_cells`, `test_office_embedded_images_use_vietnamese_ocr`, `test_office_embedded_images_are_persisted_for_enrichment`, `test_docling_bottom_left_bbox_is_normalized_to_top_left`, `test_pdf_picture_crop_uses_normalized_render_coordinates`, `test_pdf_native_image_regions_fill_docling_detection_gaps`, `test_pdf_native_composite_is_not_duplicated_when_docling_splits_figures`, `test_enrichment_materializes_object_backed_images`, `test_normalize_keeps_object_backed_pdf_image_without_caption`, `test_every_image_extension_uses_the_lightweight_ocr_path`, `test_canonical_text_blocks_do_not_enter_multimodal_enrichment`, `test_multimodal_blocks_also_expose_searchable_text_to_graph_rag`, `test_parse_method_records_the_actual_extraction_engine`, `test_persisted_parse_method_fits_database_contract`, `test_combined_docling_ocr_provenance_is_preserved`, `test_missing_user_groq_key_falls_back_without_crashing`, `test_local_whisper_reports_segment_progress`, `test_local_whisper_keeps_quiet_decoded_speech`, `test_ocr_dispatch_persists_celery_task_id`, `test_ocr_dispatch_failure_terminalizes_job`, `test_index_worker_keeps_published_chunk_ids_immutable`, `test_index_worker_holds_cross_transaction_lock_and_publishes_atomically`, `test_enrichment_builds_graph_in_staging_namespace_before_retiring_old_graph`, `test_enrichment_waits_for_text_index_before_publishing_ready`, `test_graph_cleanup_accepts_published_staging_document_ids`, `test_standalone_image_uses_vietnamese_aware_ocr_without_structure_mode`, `test_paddleocr_v3_mapping_result_is_converted_to_text`, `test_paddleocr_inference_error_reaches_the_tesseract_fallback`, `test_tesseract_auto_mode_reruns_vietnamese_text_with_vie_model`, `test_tesseract_vietnamese_hint_uses_one_vie_pass`, `test_tesseract_normalizes_low_contrast_scan_before_ocr`, `test_tesseract_keeps_a4_resolution_and_records_word_confidence`, `test_tesseract_recovers_missing_tail_from_overlapping_strip`, `test_scanned_pdf_pages_are_persisted_for_vision`, `test_scanner_watermark_is_removed_without_dropping_page_text`, `test_multimodal_only_content_creates_lightrag_document_status`, `test_docling_dict_pages_and_body_model_are_not_serialized_as_text`, `test_quality_gate_rejects_serialized_docling_model_output`, `test_cleaner_removes_repeated_margins_and_preserves_lists`, `test_cleaner_normalizes_unicode_controls_and_pdf_line_wraps`, `test_empty_image_placeholder_does_not_bypass_quality_gate`, `test_durable_standalone_image_can_use_native_visual_index_without_ocr_text`, `test_standalone_image_metadata_without_durable_object_does_not_bypass_gate`, `test_multimodal_caption_does_not_bypass_multi_page_coverage_gate`, `test_numeric_equation_is_not_removed_as_a_page_number`, `test_fenced_and_typed_code_preserve_indentation`, `test_normalize_prefers_layout_and_keeps_page_bbox_and_section_path`, `test_incomplete_layout_is_reconciled_with_full_page_text`, `test_reconciliation_does_not_repeat_heading_and_preserves_reading_order`, `test_normalize_media_creates_timestamped_segments`, `test_source_contracts_preserve_format_for_docx_image_and_web`, `test_quality_gate_rejects_incomplete_multi_page_extraction`, `test_chunking_preserves_provenance_and_splits_long_tables`, `test_chunking_deduplicates_identical_blocks`, `test_image_caption_is_indexed_with_asset_metadata`, `test_image_asset_with_null_caption_fields_gets_a_safe_anchor_chunk`, `test_equation_with_null_text_fields_is_ignored_without_crashing`, `test_structure_aware_chunks_never_exceed_embedding_token_budget`, `test_duplicate_content_merges_all_provenance_locations`, `test_cleaner_dedup_provenance_sets_chunk_page_range`, `test_retrieval_and_rrf_preserve_chunk_provenance`, `test_query_embedding_does_not_block_async_retrieval_loop`, `test_retriever_preserves_document_scope_when_pgvector_falls_back`, `test_cleaner_dedup_keeps_page_coverage_for_quality_gate`, `test_small_adjacent_ocr_blocks_are_coalesced_within_section`
+
+### server/tests/test_document_upload_conflicts.py
+- **Top-level functions:**
+  - `test_form_upload_duplicate_is_cleaned_up_and_reported`, `test_workspace_form_upload_maps_duplicate_to_http_409`, `test_presigned_confirm_maps_duplicate_to_http_409`, `test_committed_version_serializes_capabilities_without_lazy_io`, `test_every_supported_extension_completes_presigned_control_plane`, `test_index_lock_targets_version_when_parent_is_outer_joined`, `test_index_reconciles_graph_completed_before_vector_publish`
 
 ### server/tests/test_e2e_pipeline.py
 - **Top-level functions:**
@@ -2207,15 +3284,23 @@
 
 ### server/tests/test_graph_processing_status.py
 - **Top-level functions:**
-  - `test_completed_workspace_graph_requires_processed_status`, `test_failed_marker_is_not_treated_as_completed`, `test_processed_text_graph_does_not_require_multimodal_completion`, `test_wrong_workspace_or_backend_is_not_completed`, `test_internal_graph_llm_uses_controlled_fallback_models`, `test_internal_graph_llm_rejects_provider_control_message`, `test_invalid_lightrag_cache_entries_are_purged`, `test_explicit_request_model_never_uses_internal_fallback`, `test_vision_wrapper_forwards_image_data_to_provider`, `test_cloudcode_detects_openai_style_image_payload`, `test_multimodal_chunks_are_committed_before_document_status`
+  - `test_graph_reader_fails_closed_while_publication_is_unresolved`, `test_completed_workspace_graph_requires_processed_status`, `test_version_two_workspace_graph_marker_is_supported`, `test_failed_marker_is_not_treated_as_completed`, `test_processed_text_graph_does_not_require_multimodal_completion`, `test_wrong_workspace_or_backend_is_not_completed`, `test_internal_graph_llm_uses_controlled_fallback_models`, `test_internal_graph_llm_rejects_provider_control_message`, `test_invalid_lightrag_cache_entries_are_purged`, `test_explicit_request_model_never_uses_internal_fallback`, `test_vision_wrapper_forwards_image_data_to_provider`, `test_cloudcode_detects_openai_style_image_payload`, `test_multimodal_chunks_are_committed_before_document_status`
 
 ### server/tests/test_hybrid_retriever_graph.py
 - **Top-level functions:**
-  - `test_graph_search_requests_text_context_without_intermediate_answer`, `test_graph_workspace_namespace_is_stable_and_isolated`, `test_graph_evidence_similarity_prefers_source_overlap`, `test_graph_timeout_keeps_warmup_running`
+  - `test_bm25_fallback_tokenizer_removes_unicode_punctuation`, `test_bm25_tokenizes_each_chunk_only_once_per_query`, `test_postgres_fts_query_is_bounded_and_uses_or_semantics`, `test_bm25_prefers_indexed_postgres_fts`, `test_graph_search_requests_text_context_without_intermediate_answer`, `test_graph_workspace_namespace_is_stable_and_isolated`, `test_graph_evidence_similarity_prefers_source_overlap`, `test_graph_timeout_keeps_warmup_running`
+
+### server/tests/test_native_multimodal_rag.py
+- **Top-level functions:**
+  - `test_asset_specs_preserve_native_locator_and_are_deterministic`, `test_caption_without_image_bytes_stays_out_of_native_visual_index`, `test_native_asset_reconcile_prunes_rows_absent_from_canonical_content`, `test_storage_vector_normalizes_and_pads_without_changing_native_dimension`, `test_asset_specs_ignore_expired_parser_temp_image_paths`, `test_captionless_image_gets_a_citation_anchor_chunk`, `test_video_keyframe_becomes_visual_asset_with_temporal_locator`, `test_standalone_image_upload_anchors_original_object_for_native_search`, `test_evidence_agent_selects_native_modality_tools`, `test_native_rrf_preserves_artifact_identity_and_modality`, `test_retrieval_adapter_keeps_native_artifact_id_and_locator`, `test_retrieval_adapter_uses_channel_relevance_instead_of_raw_rrf_score`, `test_retrieval_adapter_prefers_cross_encoder_rerank_score`, `test_retrieval_adapter_saturates_unbounded_bm25_score`, `test_agent_hydrates_only_bounded_retrieved_visual_evidence`
 
 ### server/tests/test_product_security_contracts.py
 - **Top-level functions:**
-  - `test_memory_extraction_signal_only_accepts_durable_user_facts`, `test_runtime_model_prefers_provider_selected_model`, `test_manual_enrichment_retry_reuses_active_job`, `test_readiness_checks_cache_and_durable_celery_broker`, `test_stream_context_cleanup_tolerates_generator_finalization_in_copied_context`, `test_chat_provider_stream_has_a_first_item_deadline`, `test_conversation_list_reports_total_beyond_the_first_page`, `test_failed_staged_edit_preserves_the_existing_branch`, `test_successful_staged_edit_replaces_branch_only_at_done`, `test_cloudcode_account_list_serializes_visible_accounts`, `test_background_ai_scope_sets_and_resets_user_providers`, `test_chat_requests_reject_conflicting_modes`, `test_cloudcode_sensitive_routes_require_authentication`, `test_memori_mutations_are_scoped_to_entity_and_workspace`, `test_conversation_history_returns_latest_window_in_chronological_order`, `test_provider_stream_does_not_fallback_after_partial_output`, `test_redis_rate_counter_does_not_grow_after_limit`, `test_provider_health_uses_caller_cloudcode_scope`, `test_user_api_key_store_preserves_other_users_and_encrypts_secrets`, `test_credential_key_rotation_reads_retired_key_and_reencrypts`, `test_unreadable_user_api_key_is_quarantined_instead_of_breaking_catalog`
+  - `test_memory_extraction_signal_only_accepts_durable_user_facts`, `test_legacy_process_router_is_not_mounted`, `test_memori_cache_invalidation_covers_shared_conversation_authors`, `test_p2_request_requires_room_for_all_four_agents`, `test_chat_image_validation_rejects_invalid_mime_signature_and_size`, `test_runtime_model_prefers_provider_selected_model`, `test_manual_enrichment_retry_reuses_active_job`, `test_readiness_checks_cache_and_durable_celery_broker`, `test_stream_context_cleanup_tolerates_generator_finalization_in_copied_context`, `test_chat_provider_stream_has_a_first_item_deadline`, `test_conversation_list_reports_total_beyond_the_first_page`, `test_failed_staged_edit_preserves_the_existing_branch`, `test_edit_pipeline_uses_flush_only_until_branch_publication`, `test_failed_agent_result_stops_before_edit_finalization`, `test_second_edit_on_same_conversation_is_rejected`, `test_staged_study_run_rolls_back_without_dispatch`, `test_committed_study_outbox_dispatches_and_records_task`, `test_study_outbox_broker_failure_remains_pending_for_retry`, `test_successful_staged_edit_replaces_branch_only_at_done`, `test_cloudcode_account_list_serializes_visible_accounts`, `test_background_ai_scope_sets_and_resets_user_providers`, `test_chat_requests_reject_conflicting_modes`, `test_cloudcode_sensitive_routes_require_authentication`, `test_memori_mutations_are_scoped_to_entity_and_workspace`, `test_conversation_history_returns_latest_window_in_chronological_order`, `test_provider_stream_does_not_fallback_after_partial_output`, `test_redis_rate_counter_does_not_grow_after_limit`, `test_provider_health_uses_caller_cloudcode_scope`, `test_user_api_key_store_preserves_other_users_and_encrypts_secrets`, `test_credential_key_rotation_reads_retired_key_and_reencrypts`, `test_unreadable_user_api_key_is_quarantined_instead_of_breaking_catalog`
+
+### server/tests/test_public_dataset_pilot.py
+- **Top-level functions:**
+  - `test_bm25_retrieval_ranks_matching_document_first`, `test_rrf_combines_rankings_deterministically`, `test_weighted_rrf_matches_product_channel_priorities`, `test_rank_can_exclude_channels_below_product_threshold`, `test_weighted_text_baseline_matches_native_fusion_without_native_assets`, `test_binary_metrics_report_confusion_and_f1`
 
 ### server/tests/test_study_quality_service.py
 - **Top-level functions:**
@@ -2225,11 +3310,15 @@
 - **Top-level functions:**
   - `test_non_commands_do_not_call_tools`, `test_polite_creation_requests_call_tools`, `test_multiple_tasks_preserve_mention_order`, `test_valid_negative_constraint_does_not_cancel_creation`, `test_natural_content_search_routes_to_context_tool`, `test_numbered_document_list_commands_route_to_list_tool`, `test_every_document_tool_has_a_natural_chat_route`, `test_every_study_artifact_has_a_natural_chat_route`, `test_tool_language`, `test_partial_failure_reports_each_task_and_keeps_context`, `test_two_successful_study_tasks_return_one_combined_answer`, `test_metadata_failure_never_becomes_rag_noop`, `test_list_presentation_is_localized_and_reports_truncation`, `test_multiple_study_tools_render_as_one_natural_response`, `test_partial_study_batch_summarizes_success_and_failure_once`, `test_sse_metadata_serializes_database_decimals`, `test_tool_evidence_is_persisted_in_assistant_runtime_metadata`, `test_study_bound_prevents_partial_execution`, `test_tools_api_all_routes_authorize_and_execute`, `test_document_tools_search_vietnamese_without_accents_and_keep_real_citations`
 
+### server/tests/test_video_upload_policy.py
+- **Top-level functions:**
+  - `test_video_upload_extensions_are_rejected_but_audio_remains_supported`, `test_video_mime_is_rejected_even_with_an_audio_extension`, `test_existing_video_document_is_read_only_for_reindex`, `test_multipart_video_upload_endpoints_return_415`, `test_presigned_video_upload_endpoint_returns_415`, `test_presigned_confirm_video_endpoint_returns_415`, `test_direct_video_url_is_rejected_before_document_creation`
+
 ### server/tests/test_workspace_overview.py
 - **Top-level functions:**
-  - `test_workspace_list_returns_loaded_member_count`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
+  - `test_workspace_list_returns_loaded_member_count`, `test_workspace_detail_overrides_serialized_member_count_once`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
 
-## Frontend (TypeScript/JavaScript) - 122 files
+## Frontend (TypeScript/JavaScript) - 123 files
 
 ### frontend/src/App.tsx
 - **Exports:** `App`, `AppOutletContext`
@@ -2266,6 +3355,9 @@
 
 ### frontend/src/components/chat/InlineCitation.tsx
 - **Exports:** `InlineCitation`
+
+### frontend/src/components/chat/LearningDecisionCard.tsx
+- **Exports:** `LearningDecisionCard`
 
 ### frontend/src/components/chat/MessageContent.tsx
 - **Exports:** `MessageContent`
@@ -2490,7 +3582,7 @@
 - **Exports:** `useVoiceRecorder`
 
 ### frontend/src/lib/api.ts
-- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `Job`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `ProviderHealth`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
+- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `ProviderHealth`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
 
 ### frontend/src/lib/auth.tsx
 - **Exports:** `AuthProvider`, `useAuth`, `useAuthStore`

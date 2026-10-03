@@ -14,6 +14,7 @@ from app.services.documents.document_service import (
     DocumentService,
     DocumentNotFoundError,
     InvalidFileError,
+    DuplicateDocumentError,
     DocumentServiceError,
 )
 from app.services.analytics.workspace_service import PermissionDeniedError
@@ -80,6 +81,8 @@ async def upload_document(
         return DocumentResponse.model_validate(document)
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
+    except DuplicateDocumentError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except InvalidFileError as e:
         from app.core.config import settings as app_settings
         raise HTTPException(
@@ -113,8 +116,17 @@ async def upload_from_url(
         return DocumentResponse.model_validate(document)
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
+    except DuplicateDocumentError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except InvalidFileError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        from app.core.config import settings as app_settings
+        raise HTTPException(
+            status_code=415,
+            detail={
+                "message": str(e),
+                "supported_formats": sorted(app_settings.ALLOWED_EXTENSIONS),
+            },
+        )
     except DocumentServiceError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -194,8 +206,17 @@ async def confirm_presigned_upload_url(
         )
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
+    except DuplicateDocumentError as e:
+        raise HTTPException(status_code=409, detail=str(e))
     except InvalidFileError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        from app.core.config import settings as app_settings
+        raise HTTPException(
+            status_code=415,
+            detail={
+                "message": str(e),
+                "supported_formats": sorted(app_settings.ALLOWED_EXTENSIONS),
+            },
+        )
     except Exception as e:
         import logging
         logging.getLogger(__name__).error(f"Presigned confirm failed: {e}", exc_info=True)

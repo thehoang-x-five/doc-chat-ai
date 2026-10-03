@@ -4,7 +4,6 @@ Script to check facts and triples in the database.
 import asyncio
 import logging
 from sqlalchemy import select, func
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
 from app.db.models import MemoriEntity, MemoriEntityFact, MemoriKnowledgeGraph

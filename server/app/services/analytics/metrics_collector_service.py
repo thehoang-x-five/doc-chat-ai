@@ -13,10 +13,9 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from app.utils.time import utc_now
-from statistics import mean, stdev
+from statistics import mean
 from typing import List, Optional, Dict, Any, Tuple
 from enum import Enum
-import heapq
 
 logger = logging.getLogger(__name__)
 

@@ -21,7 +21,7 @@ from app.core.security import (
     TokenPair,
 )
 from app.core.email import email_service
-from app.db.models import User, RefreshToken, WorkspaceUser, Workspace
+from app.db.models import User, RefreshToken
 
 
 class AuthServiceError(Exception):

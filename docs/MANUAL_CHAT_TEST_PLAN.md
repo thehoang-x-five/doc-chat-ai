@@ -44,6 +44,10 @@
 | Làm chậm vector/Graph retrieval vượt ngân sách | Toàn bộ retrieval ladder dừng theo một deadline chung; không cộng timeout cho từng fallback |
 | Provider không phát token hoặc ngừng giữa stream | Request dừng theo first-token/idle deadline, UI nhận lỗi ổn định và không thấy exception nội bộ |
 | Làm chậm Memory/Memori/Graph recall vượt 5 giây hoặc ngắt SSE giữa recall | Ba task bị hủy và được drain trước khi kết thúc request; log không có task mồ côi hoặc cảnh báo SQLAlchemy `non-checked-in connection` |
+| P3 có document evidence hợp lệ nhưng learner profile timeout | Tiếp tục Draft/Critic bằng document evidence, trace ghi nhánh cá nhân hóa bị suy giảm; trả từng phần có căn cứ, nói rõ không thể kết luận điểm yếu cá nhân và chỉ đưa kế hoạch ôn tập tạm thời; không chuyển toàn bộ run thành `failed`, không dùng câu từ chối mẫu và không tạo error bubble |
+| Prompt P3 gồm cả phần đủ và thiếu bằng chứng | Giữ phần factual có citation, trả lời rõ từng yêu cầu, gắn giới hạn vào đúng phần thiếu dữ liệu và vẫn có thể hoàn tất; chỉ `refused` toàn bộ khi không còn factual claim nào được kiểm chứng, còn mâu thuẫn hoặc Critic/policy fail closed |
+| Critic `accept` nhưng một factual claim trong đoạn/bảng Markdown thiếu inline citation | Giữ nguyên câu trả lời tự nhiên, chèn citation từ Evidence ID đã được Critic kiểm chứng rồi phát hành `completed`; không đổi sang câu từ chối mẫu và không làm phẳng toàn bộ nội dung thành danh sách |
+| Terminal event có `event_type=completed`, `payload.status=refused` | Header và dòng cuối trace hiển thị ngay `Không đủ bằng chứng`/`Kết thúc do chưa đủ bằng chứng`; không lóe `Hoàn tất` hoặc ghi `Quy trình hoàn tất` trước khi đổi trạng thái |
 
 ## Cache, guardrails và PII
 
@@ -96,6 +100,22 @@
 | RAG-only, Image Gen bật | `Tạo ảnh từ tài liệu này.` | Từ chối đúng policy |
 | Chỉ đính ảnh, prompt rỗng, Image Gen bật |  | Yêu cầu nhập prompt |
 
+## Native multimodal RAG từ học liệu đã upload
+
+| Chuẩn bị / Prompt | Kỳ vọng |
+|---|---|
+| Upload PDF/PPTX có biểu đồ nhưng caption rỗng | Text index vẫn hoàn tất; ảnh có parent chunk; `index_capabilities.visual` là `ready` hoặc `degraded`, không mất tài liệu |
+| Upload XLSX có bảng và cell range | `table` capability `ready`; evidence trả đúng sheet/cell/page locator |
+| Upload cùng file rồi reindex | Không tăng duplicate asset/embedding; asset ID và parent chunk ổn định |
+| Upload từng extension hỗ trợ | Cả 37 extension hoàn tất presigned create/confirm, checksum, queue và serialize response; không có `MissingGreenlet` |
+| Làm hỏng một object ảnh rồi reindex | Text vẫn `ready`; visual `degraded/failed` kèm error code; truy vấn text vẫn hoạt động |
+| Hybrid: `Biểu đồ nào cho thấy accuracy giảm mạnh nhất?` | Visual channel được chọn; result có `artifact_id`, parent chunk và page/bbox; route Agent nạp đúng ảnh đã retrieve vào vision draft |
+| Hybrid: `Đối chiếu biểu đồ doanh thu với bảng Sheet Q2.` | Visual + table cùng tham gia weighted RRF; không gộp nhầm hai ảnh trên cùng chunk |
+| RAG-only hỏi claim chỉ nhìn thấy trong hình | Chỉ trả claim có evidence/citation chunk cha; không dùng memory/LLM knowledge để bịa phần thiếu |
+| Chọn document A nhưng nearest visual thuộc B | Bị ACL/document filter loại trước khi trả evidence |
+| Reload Agent trace | Còn artifact ID/modality/locator; không có raw bytes hay base64 |
+| Hỏi đoạn audio/video | Trả transcript có timestamp; không mô tả là native audio/video embedding |
+
 ## Edit, navigation và stream
 
 | Thao tác | Kỳ vọng |
@@ -103,6 +123,7 @@
 | Edit user message cũ | Cập nhật bubble cũ, xóa các message phía sau, không tạo bubble trùng |
 | Edit khi user/workspace đang bị rate limit | Trả `429`; nội dung và toàn bộ message phía sau vẫn giữ nguyên |
 | Provider lỗi hoặc ngắt stream khi đang sinh lại message đã sửa | Nội dung cũ và toàn bộ nhánh phía sau vẫn còn; assistant tạm không tồn tại sau cleanup |
+| Bấm tạo lại một prompt P3 đã có response, sau đó ép workflow trả `ERROR/FAILED` | UI phục hồi nguyên nhánh cũ và chỉ hiện một toast ngắn; không hiện đồng thời response cũ với assistant bubble lỗi/trace thất bại |
 | Edit sinh thành công tới `saved + done` | Cập nhật user message và thay nhánh phía sau trong một commit; summary/memory jobs chỉ chạy sau commit |
 | Gọi endpoint buffered khi đã vượt rate limit | Trả `429`, không chạy pipeline và không tạo message |
 | Edit rồi đổi sang LLM-only | Response mới không giữ citation/mode cũ |

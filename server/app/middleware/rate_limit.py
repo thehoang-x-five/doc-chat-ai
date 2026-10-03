@@ -5,7 +5,6 @@ Implements per-user and per-endpoint rate limiting with sliding window.
 import logging
 import time
 from typing import Optional, Callable
-from uuid import UUID
 
 from fastapi import Request, Response, HTTPException, status
 from starlette.middleware.base import BaseHTTPMiddleware

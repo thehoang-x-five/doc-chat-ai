@@ -1,4 +1,14 @@
-import { ALLOWED_EXTENSIONS, ALLOWED_TYPES, HighlightMatch, MAX_FILE_SIZE } from '@/types';
+import { ALLOWED_EXTENSIONS, HighlightMatch, MAX_FILE_SIZE } from '@/types';
+
+const VIDEO_EXTENSIONS = new Set([
+  'mp4', 'webm', 'mov', 'mkv', 'avi', 'mpeg', 'mpg', '3gp', '3g2',
+]);
+
+export type FileValidationErrorCode = 'video_not_supported' | 'type_not_supported' | 'file_too_large';
+
+export type FileValidationResult =
+  | { valid: true }
+  | { valid: false; code: FileValidationErrorCode; extension: string; maxSize?: string };
 
 export function formatBytes(bytes: number): string {
   if (!bytes) return '0 B';
@@ -12,13 +22,22 @@ export function getFileExtension(filename: string): string {
   return filename.split('.').pop()?.toLowerCase() || '';
 }
 
-export function validateFile(file: File) {
+export function validateFile(file: File): FileValidationResult {
   const ext = getFileExtension(file.name);
-  if (!ALLOWED_EXTENSIONS.includes(ext) && !ALLOWED_TYPES.includes(file.type)) {
-    return { valid: false, error: `Unsupported type. Allowed: ${ALLOWED_EXTENSIONS.join(', ')}` };
+  const mimeType = (file.type || '').toLowerCase();
+  if (VIDEO_EXTENSIONS.has(ext) || mimeType.startsWith('video/')) {
+    return { valid: false, code: 'video_not_supported', extension: ext };
+  }
+  if (!ALLOWED_EXTENSIONS.includes(ext)) {
+    return { valid: false, code: 'type_not_supported', extension: ext };
   }
   if (file.size > MAX_FILE_SIZE) {
-    return { valid: false, error: `File too large. Max ${formatBytes(MAX_FILE_SIZE)}` };
+    return {
+      valid: false,
+      code: 'file_too_large',
+      extension: ext,
+      maxSize: formatBytes(MAX_FILE_SIZE),
+    };
   }
   return { valid: true };
 }

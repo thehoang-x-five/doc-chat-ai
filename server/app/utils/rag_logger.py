@@ -1,6 +1,5 @@
 import logging
 import json
-from datetime import datetime
 from app.utils.time import utc_now
 from typing import Optional, Dict, Any
 from uuid import UUID

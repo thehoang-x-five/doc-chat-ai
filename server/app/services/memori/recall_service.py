@@ -13,8 +13,7 @@ TÃ­nh nÄƒng:
 
 import asyncio
 import logging
-import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 from uuid import UUID
 
@@ -22,7 +21,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.memori.models import MemoriConfig, RecalledFact
-from app.services.memori.extraction import embed_texts_sync, format_embedding_for_db
+from app.services.memori.extraction import embed_texts_sync
 from app.services.memori.search import search_entity_facts
 
 logger = logging.getLogger(__name__)
@@ -258,7 +257,7 @@ class MemoriRecall:
             )
             rows = result.fetchall()
             
-            recalled = [
+            [
                 {
                     "id": row.id,
                     "content": row.content,
@@ -369,7 +368,7 @@ class MemoriRecall:
             
             # Láº¥y Ä‘iá»ƒm cÆ¡ sá»Ÿ
             similarity = result.get("similarity", 0.0)
-            lexical_score = result.get("lexical_score", 0.0)
+            result.get("lexical_score", 0.0)
             base_rank_score = result.get("rank_score", similarity)
             
             # Láº¥y metadata

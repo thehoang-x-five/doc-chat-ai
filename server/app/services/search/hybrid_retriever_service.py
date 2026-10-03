@@ -22,12 +22,13 @@ CHIẾN LƯỢC:
 import asyncio
 import logging
 import math
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -132,16 +133,18 @@ class BM25Result:
 
 
 class BM25Index:
-    """
-    Index tìm kiếm keyword BM25.
-    
-    Hỗ trợ tokenize tiếng Việt với underthesea (nếu có).
-    Fallback sang tokenize whitespace đơn giản.
+    """Compatibility sparse-search channel.
+
+    Production queries use PostgreSQL full-text search backed by the
+    ``idx_chunks_fts_simple`` GIN index. The original in-process BM25 scorer is
+    retained as a deterministic fallback for isolated tests and databases that
+    have not applied the index migration yet.
     """
     
     # BM25 parameters
     K1 = 1.5  # Term frequency saturation
     B = 0.75  # Length normalization
+    FTS_MAX_TERMS = 32
     
     # Vietnamese stopwords (integrated from tokenizer_service.py)
     VIETNAMESE_STOPWORDS: Set[str] = {
@@ -169,8 +172,11 @@ class BM25Index:
             logger.info("Using Vietnamese tokenizer (underthesea)")
             return lambda text: word_tokenize(text.lower())
         except ImportError:
-            logger.info("Using simple whitespace tokenizer")
-            return lambda text: text.lower().split()
+            logger.info("Using Unicode word tokenizer")
+            # Whitespace splitting keeps punctuation attached (for example,
+            # ``Adam,``), causing exact Vietnamese/English terms to miss. A
+            # Unicode-aware fallback is deterministic across both languages.
+            return lambda text: re.findall(r"\w+", text.casefold(), flags=re.UNICODE)
     
     def tokenize(self, text: str) -> List[str]:
         """Tokenize text thành các terms."""
@@ -189,7 +195,7 @@ class BM25Index:
         document_ids: List[UUID] = None,
     ) -> List[BM25Result]:
         """
-        Tìm kiếm sử dụng thuật toán BM25.
+        Search the compatibility ``bm25`` channel.
         
         Args:
             query: Câu truy vấn tìm kiếm
@@ -203,36 +209,176 @@ class BM25Index:
         if not query or not query.strip():
             return []
         
-        # Tokenize query
         query_terms = self.tokenize(query)
         if not query_terms:
             return []
-        
-        # Get chunks from database
+
+        # Production uses PostgreSQL's GIN-backed full-text index. The
+        # in-process implementation remains only as a deterministic fallback
+        # for isolated unit tests or a deployment that has not migrated yet.
+        if self.session is not None:
+            indexed_results = await self._search_postgres_fts(
+                query=query,
+                workspace_id=workspace_id,
+                top_k=top_k,
+                document_ids=document_ids,
+            )
+            if indexed_results is not None:
+                return indexed_results
+
+        return await self._search_python(
+            query_terms=query_terms,
+            workspace_id=workspace_id,
+            top_k=top_k,
+            document_ids=document_ids,
+        )
+
+    @classmethod
+    def _fts_websearch_query(cls, query: str) -> str:
+        """Build a bounded OR query accepted by `websearch_to_tsquery`.
+
+        `simple` PostgreSQL dictionaries preserve Vietnamese accents and
+        technical identifiers. OR semantics are intentional for retrieval:
+        long natural-language questions must not require every instruction
+        word to occur in one chunk.
+        """
+        terms: list[str] = []
+        seen: set[str] = set()
+        for term in re.findall(r"\w+", query.casefold(), flags=re.UNICODE):
+            if term in seen or term in cls.VIETNAMESE_STOPWORDS:
+                continue
+            if len(term) == 1 and not term.isdigit():
+                continue
+            seen.add(term)
+            terms.append(term)
+            if len(terms) >= cls.FTS_MAX_TERMS:
+                break
+        return " OR ".join(f'"{term}"' for term in terms)
+
+    async def _search_postgres_fts(
+        self,
+        *,
+        query: str,
+        workspace_id: UUID,
+        top_k: int,
+        document_ids: List[UUID] = None,
+    ) -> List[BM25Result] | None:
+        fts_query = self._fts_websearch_query(query)
+        if not fts_query:
+            return []
+
+        statement = text(
+            """
+            WITH lexical_query AS (
+                SELECT websearch_to_tsquery('simple', :fts_query) AS query
+            )
+            SELECT
+                c.id,
+                d.id AS document_id,
+                d.title AS document_title,
+                c.content,
+                c.page_start,
+                c.page_end,
+                c.section_title,
+                c.source_metadata,
+                5.0 * ts_rank_cd(
+                    to_tsvector('simple', COALESCE(c.content, '')),
+                    lexical_query.query
+                ) AS score
+            FROM chunks c
+            JOIN document_versions dv ON c.document_version_id = dv.id
+            JOIN documents d ON dv.document_id = d.id
+            CROSS JOIN lexical_query
+            WHERE d.workspace_id = :workspace_id
+              AND d.status IN ('READY', 'READY_BASIC', 'READY_ENRICHED')
+              AND dv.version = (
+                  SELECT MAX(dv2.version)
+                  FROM document_versions dv2
+                  JOIN chunks c2 ON c2.document_version_id = dv2.id
+                  WHERE dv2.document_id = d.id
+              )
+              AND to_tsvector('simple', COALESCE(c.content, ''))
+                  @@ lexical_query.query
+              {document_filter}
+            ORDER BY score DESC, c.id
+            LIMIT :top_k
+            """.format(
+                document_filter=("AND d.id IN :document_ids" if document_ids else "")
+            )
+        )
+        params: dict[str, object] = {
+            "fts_query": fts_query,
+            "workspace_id": workspace_id,
+            "top_k": max(1, top_k),
+        }
+        if document_ids:
+            statement = statement.bindparams(bindparam("document_ids", expanding=True))
+            params["document_ids"] = list(document_ids)
+
+        try:
+            async with self.session.begin_nested():
+                rows = (await self.session.execute(statement, params)).fetchall()
+        except Exception as exc:
+            logger.warning("PostgreSQL FTS unavailable; using bounded fallback: %s", exc)
+            return None
+
+        results: list[BM25Result] = []
+        for row in rows:
+            metadata, provenance, page_start, page_end = resolve_chunk_provenance(
+                row.source_metadata,
+                row.page_start,
+                row.page_end,
+            )
+            metadata["lexical_backend"] = "postgres_fts"
+            results.append(
+                BM25Result(
+                    chunk_id=row.id,
+                    document_id=row.document_id,
+                    document_title=row.document_title,
+                    content=row.content or "",
+                    score=max(0.0, float(row.score or 0.0)),
+                    page_start=page_start,
+                    page_end=page_end,
+                    section_title=row.section_title,
+                    source_metadata=metadata,
+                    provenance=provenance,
+                )
+            )
+        return results
+
+    async def _search_python(
+        self,
+        *,
+        query_terms: List[str],
+        workspace_id: UUID,
+        top_k: int,
+        document_ids: List[UUID] = None,
+    ) -> List[BM25Result]:
         chunks = await self._get_chunks(workspace_id, document_ids)
-        
         if not chunks:
             return []
-        
-        # Calculate BM25 scores
+
         results = []
-        
+        # Tokenization dominates pure-Python BM25. Compute it once per chunk;
+        # this path is intentionally limited to test/degraded deployments.
+        tokenized_chunks = [
+            (chunk, self.tokenize(chunk.content or "")) for chunk in chunks
+        ]
+
         # Calculate corpus statistics
-        doc_count = len(chunks)
-        total_len = sum(len(self.tokenize(c.content or "")) for c in chunks)
+        doc_count = len(tokenized_chunks)
+        total_len = sum(len(tokens) for _chunk, tokens in tokenized_chunks)
         avg_doc_len = total_len / doc_count if doc_count > 0 else 1
-        
+
         # Calculate document frequencies for query terms
-        df = {}
-        for term in set(query_terms):
-            df[term] = sum(
-                1 for c in chunks 
-                if term in self.tokenize(c.content or "")
-            )
-        
-        for chunk in chunks:
+        query_vocabulary = set(query_terms)
+        df = {term: 0 for term in query_vocabulary}
+        for _chunk, tokens in tokenized_chunks:
+            for term in query_vocabulary.intersection(tokens):
+                df[term] += 1
+
+        for chunk, doc_terms in tokenized_chunks:
             content = chunk.content or ""
-            doc_terms = self.tokenize(content)
             doc_len = len(doc_terms)
             
             # Calculate BM25 score
@@ -292,6 +438,9 @@ class BM25Index:
             conditions = [
                 f"d.workspace_id = '{str(workspace_id)}'",
                 "d.status IN ('READY', 'READY_BASIC', 'READY_ENRICHED')",
+                "dv.version = (SELECT MAX(dv2.version) FROM document_versions dv2 "
+                "JOIN chunks c2 ON c2.document_version_id = dv2.id "
+                "WHERE dv2.document_id = d.id)",
             ]
             
             if document_ids:
@@ -350,11 +499,18 @@ class HybridResult:
     graph_score: Optional[float] = None
     vector_score: Optional[float] = None
     bm25_score: Optional[float] = None
+    visual_score: Optional[float] = None
+    table_score: Optional[float] = None
+    rerank_score: Optional[float] = None
+    modality: str = "text"
+    artifact_id: Optional[UUID] = None
     
     # Source ranks
     graph_rank: Optional[int] = None
     vector_rank: Optional[int] = None
     bm25_rank: Optional[int] = None
+    visual_rank: Optional[int] = None
+    table_rank: Optional[int] = None
 
 
 class HybridRetriever:
@@ -413,6 +569,8 @@ class HybridRetriever:
         self.graph_weight = settings.HYBRID_RAG_GRAPH_WEIGHT
         self.vector_weight = settings.HYBRID_RAG_VECTOR_WEIGHT
         self.bm25_weight = settings.HYBRID_RAG_BM25_WEIGHT
+        self.visual_weight = settings.HYBRID_RAG_VISUAL_WEIGHT
+        self.table_weight = settings.HYBRID_RAG_TABLE_WEIGHT
         
         logger.info(
             f"HybridRetriever initialized with weights: "
@@ -464,7 +622,10 @@ class HybridRetriever:
         use_graph: bool = True,
         use_vector: bool = True,
         use_bm25: bool = True,
+        use_visual: bool = True,
+        use_table: bool = True,
         use_hyde: bool = None,
+        use_rerank: bool | None = None,
         strategy: str = "rrf",  # Options: "rrf", "intersection"
     ) -> List[HybridResult]:
         """
@@ -512,20 +673,34 @@ class HybridRetriever:
                 logger.warning(f"HyDE expansion failed: {e}, using original query")
         
         # Retrieve more results from each method for better fusion
-        retrieval_k = top_k * 3
+        retrieval_k = self._candidate_pool_size(top_k)
         
         # Vector and BM25 share this SQLAlchemy session and must stay sequential.
         # Graph RAG owns a separate connection, so run it concurrently with a
         # strict budget; a slow graph lookup must never prevent document chunks
-        # from being returned by vector/BM25 retrieval.
+        # from being returned by vector/lexical retrieval.
         graph_results = []
         vector_results = []
         bm25_results = []
+        visual_results = []
+        table_results = []
         graph_task = None
         self.diagnostics = {
             "graph": {"status": "disabled" if not use_graph else "pending", "count": 0},
             "vector": {"status": "disabled" if not use_vector else "pending", "count": 0},
             "bm25": {"status": "disabled" if not use_bm25 else "pending", "count": 0},
+            "visual": {
+                "status": "disabled"
+                if not use_visual or not settings.ENABLE_NATIVE_MULTIMODAL_RAG
+                else "pending",
+                "count": 0,
+            },
+            "table": {
+                "status": "disabled"
+                if not use_table or not settings.ENABLE_NATIVE_MULTIMODAL_RAG
+                else "pending",
+                "count": 0,
+            },
         }
         
         if use_graph:
@@ -581,7 +756,6 @@ class HybridRetriever:
             except Exception as e:
                 logger.warning(f"BM25 search failed: {e}")
                 bm25_results = []
-                # Rollback to clear failed transaction state
                 try:
                     await self.session.rollback()
                 except Exception:
@@ -592,6 +766,50 @@ class HybridRetriever:
                     "error": str(e)[:240],
                     "latency_ms": round((time.perf_counter() - bm25_started) * 1000),
                 }
+
+        if settings.ENABLE_NATIVE_MULTIMODAL_RAG and (use_visual or use_table):
+            from app.services.search.multimodal_retriever_service import (
+                MultimodalRetriever,
+            )
+
+            native_retriever = MultimodalRetriever(self.session)
+            for channel, enabled, search_method in (
+                ("visual", use_visual, native_retriever.search_visual),
+                ("table", use_table, native_retriever.search_tables),
+            ):
+                if not enabled:
+                    continue
+                started = time.perf_counter()
+                try:
+                    channel_results = await search_method(
+                        query=query,
+                        workspace_id=workspace_id,
+                        top_k=retrieval_k,
+                        document_ids=document_ids,
+                    )
+                    if channel == "visual":
+                        visual_results = channel_results
+                    else:
+                        table_results = channel_results
+                    self.diagnostics[channel] = {
+                        "status": "ok" if channel_results else "empty",
+                        "count": len(channel_results),
+                        "latency_ms": round((time.perf_counter() - started) * 1000),
+                        "native": True,
+                    }
+                except Exception as e:
+                    logger.warning("Native %s search failed: %s", channel, e)
+                    try:
+                        await self.session.rollback()
+                    except Exception:
+                        pass
+                    self.diagnostics[channel] = {
+                        "status": "error",
+                        "degraded": True,
+                        "count": 0,
+                        "error": str(e)[:240],
+                        "latency_ms": round((time.perf_counter() - started) * 1000),
+                    }
 
         if graph_task is not None:
             try:
@@ -611,7 +829,7 @@ class HybridRetriever:
                 }
             except asyncio.TimeoutError:
                 logger.warning(
-                    "Graph search exceeded %.1fs; continuing with vector/BM25 evidence",
+                    "Graph search exceeded %.1fs; continuing with vector/lexical evidence",
                     float(settings.HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS),
                 )
                 graph_results = []
@@ -648,11 +866,31 @@ class HybridRetriever:
             graph_results=graph_results,
             vector_results=vector_results,
             bm25_results=bm25_results,
+            visual_results=visual_results,
+            table_results=table_results,
         )
+        if document_ids:
+            allowed_document_ids = set(document_ids)
+            combined = [
+                item for item in combined
+                if item.document_id in allowed_document_ids
+            ]
         
-        # Apply cross-encoder reranking if enabled
-        if getattr(settings, 'ENABLE_RERANKING', False) and combined:
+        # Callers that own a later reranking stage can disable this pass to
+        # avoid filtering the same candidate set twice.
+        rerank_enabled = (
+            getattr(settings, "ENABLE_RERANKING", False)
+            if use_rerank is None
+            else use_rerank
+        )
+        if rerank_enabled and combined:
             combined = await self._rerank_results(query, combined, top_k)
+
+        if document_ids:
+            combined = [
+                item for item in combined
+                if item.document_id in allowed_document_ids
+            ]
         
         # Return top_k results
         return combined[:top_k]
@@ -810,6 +1048,12 @@ class HybridRetriever:
             
         # Return sorted by vector score
         results = list(results_map.values())
+        if document_ids:
+            allowed_document_ids = set(document_ids)
+            results = [
+                item for item in results
+                if item.document_id in allowed_document_ids
+            ]
         results.sort(key=lambda x: x.vector_score or 0, reverse=True)
         
         # Optional: Rerank
@@ -854,8 +1098,14 @@ class HybridRetriever:
             # Update scores and return
             reranked_results = []
             for item, score in reranked:
-                item.score = score  # Update with reranker score
+                item.score = score
+                item.rerank_score = score
                 reranked_results.append(item)
+            reranked_results = self._preserve_lexical_results(
+                results,
+                reranked_results,
+                top_k,
+            )
             
             logger.info(f"Reranked {len(results)} results to {len(reranked_results)}")
             return reranked_results
@@ -863,6 +1113,36 @@ class HybridRetriever:
         except Exception as e:
             logger.warning(f"Reranking failed: {e}, returning original order")
             return results
+
+    @staticmethod
+    def _preserve_lexical_results(
+        original: List['HybridResult'],
+        reranked: List['HybridResult'],
+        top_k: int,
+    ) -> List['HybridResult']:
+        """Keep exact lexical leaders when a cross-encoder suppresses them."""
+        limit = max(1, int(top_k))
+        pinned = sorted(
+            (item for item in original if item.bm25_rank is not None),
+            key=lambda item: item.bm25_rank,
+        )[: min(3, limit)]
+        def identity(item: 'HybridResult') -> tuple[str, str]:
+            return (
+                str(item.artifact_id or ""),
+                str(item.chunk_id),
+            )
+
+        selected: List['HybridResult'] = []
+        selected_keys: set[tuple[str, str]] = set()
+        for item in [*pinned, *reranked]:
+            key = identity(item)
+            if key in selected_keys:
+                continue
+            if len(selected) >= limit:
+                break
+            selected.append(item)
+            selected_keys.add(key)
+        return selected
     
     async def _graph_search(
         self,
@@ -976,6 +1256,8 @@ class HybridRetriever:
         graph_results: List,
         vector_results: List,
         bm25_results: List,
+        visual_results: List | None = None,
+        table_results: List | None = None,
     ) -> List[HybridResult]:
         """
         Kết hợp kết quả sử dụng Reciprocal Rank Fusion (RRF).
@@ -984,16 +1266,21 @@ class HybridRetriever:
         
         Trong đó k=60 (hằng số) và weights có thể cấu hình.
         """
-        # Build chunk_id -> result mapping
-        results_map: Dict[UUID, HybridResult] = {}
+        # Text channels describe a canonical chunk, while native channels
+        # describe an artifact anchored to that chunk. Two figures can share a
+        # parent chunk, so artifact-backed results must not collapse by chunk ID.
+        results_map: Dict[tuple[str, UUID], HybridResult] = {}
+        visual_results = visual_results or []
+        table_results = table_results or []
         
         # Process Graph results
         for rank, result in enumerate(graph_results, start=1):
             chunk_id = result.chunk_id
+            result_key = ("chunk", chunk_id)
             rrf_score = self.graph_weight / (self.RRF_K + rank)
             
-            if chunk_id not in results_map:
-                results_map[chunk_id] = HybridResult(
+            if result_key not in results_map:
+                results_map[result_key] = HybridResult(
                     chunk_id=chunk_id,
                     document_id=result.document_id,
                     document_title=result.document_title,
@@ -1006,22 +1293,23 @@ class HybridRetriever:
                     provenance=[dict(item) for item in (getattr(result, 'provenance', []) or [])],
                 )
             
-            results_map[chunk_id].score += rrf_score
-            results_map[chunk_id].graph_score = result.score
-            results_map[chunk_id].graph_rank = rank
-            if not results_map[chunk_id].source_metadata:
-                results_map[chunk_id].source_metadata = dict(getattr(result, 'source_metadata', {}) or {})
+            results_map[result_key].score += rrf_score
+            results_map[result_key].graph_score = result.score
+            results_map[result_key].graph_rank = rank
+            if not results_map[result_key].source_metadata:
+                results_map[result_key].source_metadata = dict(getattr(result, 'source_metadata', {}) or {})
             for item in getattr(result, 'provenance', []) or []:
-                if isinstance(item, dict) and item not in results_map[chunk_id].provenance:
-                    results_map[chunk_id].provenance.append(dict(item))
+                if isinstance(item, dict) and item not in results_map[result_key].provenance:
+                    results_map[result_key].provenance.append(dict(item))
         
         # Process Vector results
         for rank, result in enumerate(vector_results, start=1):
             chunk_id = result.chunk_id
+            result_key = ("chunk", chunk_id)
             rrf_score = self.vector_weight / (self.RRF_K + rank)
             
-            if chunk_id not in results_map:
-                results_map[chunk_id] = HybridResult(
+            if result_key not in results_map:
+                results_map[result_key] = HybridResult(
                     chunk_id=chunk_id,
                     document_id=result.document_id,
                     document_title=result.document_title,
@@ -1034,22 +1322,23 @@ class HybridRetriever:
                     provenance=[dict(item) for item in result.provenance],
                 )
             
-            results_map[chunk_id].score += rrf_score
-            results_map[chunk_id].vector_score = result.score
-            results_map[chunk_id].vector_rank = rank
-            if not results_map[chunk_id].source_metadata:
-                results_map[chunk_id].source_metadata = dict(result.source_metadata or {})
+            results_map[result_key].score += rrf_score
+            results_map[result_key].vector_score = result.score
+            results_map[result_key].vector_rank = rank
+            if not results_map[result_key].source_metadata:
+                results_map[result_key].source_metadata = dict(result.source_metadata or {})
             for item in result.provenance:
-                if item not in results_map[chunk_id].provenance:
-                    results_map[chunk_id].provenance.append(dict(item))
+                if item not in results_map[result_key].provenance:
+                    results_map[result_key].provenance.append(dict(item))
         
         # Process BM25 results
         for rank, result in enumerate(bm25_results, start=1):
             chunk_id = result.chunk_id
+            result_key = ("chunk", chunk_id)
             rrf_score = self.bm25_weight / (self.RRF_K + rank)
             
-            if chunk_id not in results_map:
-                results_map[chunk_id] = HybridResult(
+            if result_key not in results_map:
+                results_map[result_key] = HybridResult(
                     chunk_id=chunk_id,
                     document_id=result.document_id,
                     document_title=result.document_title,
@@ -1062,14 +1351,96 @@ class HybridRetriever:
                     provenance=[dict(item) for item in result.provenance],
                 )
             
-            results_map[chunk_id].score += rrf_score
-            results_map[chunk_id].bm25_score = result.score
-            results_map[chunk_id].bm25_rank = rank
-            if not results_map[chunk_id].source_metadata:
-                results_map[chunk_id].source_metadata = dict(result.source_metadata or {})
+            results_map[result_key].score += rrf_score
+            results_map[result_key].bm25_score = result.score
+            results_map[result_key].bm25_rank = rank
+            if not results_map[result_key].source_metadata:
+                results_map[result_key].source_metadata = dict(result.source_metadata or {})
             for item in result.provenance:
-                if item not in results_map[chunk_id].provenance:
-                    results_map[chunk_id].provenance.append(dict(item))
+                if item not in results_map[result_key].provenance:
+                    results_map[result_key].provenance.append(dict(item))
+
+        native_parent_keys: set[tuple[str, UUID]] = set()
+        for channel, channel_results, weight in (
+            (
+                "visual",
+                visual_results,
+                getattr(self, "visual_weight", settings.HYBRID_RAG_VISUAL_WEIGHT),
+            ),
+            (
+                "table",
+                table_results,
+                getattr(self, "table_weight", settings.HYBRID_RAG_TABLE_WEIGHT),
+            ),
+        ):
+            for rank, result in enumerate(channel_results, start=1):
+                chunk_id = result.chunk_id
+                artifact_id = result.artifact_id
+                parent_key = ("chunk", chunk_id)
+                result_key = (
+                    ("artifact", artifact_id)
+                    if artifact_id is not None
+                    else parent_key
+                )
+                rrf_score = weight / (self.RRF_K + rank)
+                if result_key not in results_map:
+                    parent = results_map.get(parent_key)
+                    results_map[result_key] = HybridResult(
+                        chunk_id=chunk_id,
+                        document_id=result.document_id,
+                        document_title=result.document_title,
+                        content=result.content,
+                        score=parent.score if parent is not None else 0.0,
+                        page_start=result.page_start,
+                        page_end=result.page_end,
+                        section_title=result.section_title,
+                        source_metadata={
+                            **(
+                                dict(parent.source_metadata)
+                                if parent is not None
+                                else {}
+                            ),
+                            **dict(result.source_metadata or {}),
+                        },
+                        provenance=[
+                            *(
+                                [dict(item) for item in parent.provenance]
+                                if parent is not None
+                                else []
+                            ),
+                            *[
+                                dict(item)
+                                for item in result.provenance
+                                if parent is None or item not in parent.provenance
+                            ],
+                        ],
+                        graph_score=parent.graph_score if parent is not None else None,
+                        vector_score=parent.vector_score if parent is not None else None,
+                        bm25_score=parent.bm25_score if parent is not None else None,
+                        modality=result.modality,
+                        artifact_id=result.artifact_id,
+                        graph_rank=parent.graph_rank if parent is not None else None,
+                        vector_rank=parent.vector_rank if parent is not None else None,
+                        bm25_rank=parent.bm25_rank if parent is not None else None,
+                    )
+                if artifact_id is not None:
+                    native_parent_keys.add(parent_key)
+                target = results_map[result_key]
+                target.score += rrf_score
+                target.modality = result.modality
+                target.artifact_id = result.artifact_id
+                target.source_metadata.update(dict(result.source_metadata or {}))
+                for item in result.provenance:
+                    if item not in target.provenance:
+                        target.provenance.append(dict(item))
+                if channel == "visual":
+                    target.visual_score = result.score
+                    target.visual_rank = rank
+                else:
+                    target.table_score = result.score
+                    target.table_rank = rank
+        for parent_key in native_parent_keys:
+            results_map.pop(parent_key, None)
         
         # Sort by combined RRF score
         results = list(results_map.values())
@@ -1101,3 +1472,7 @@ class HybridRetriever:
             )
             for r in hybrid_results
         ]
+    @staticmethod
+    def _candidate_pool_size(top_k: int) -> int:
+        """Retrieve deeply enough for multi-concept queries before reranking."""
+        return min(60, max(20, max(1, int(top_k)) * 5))

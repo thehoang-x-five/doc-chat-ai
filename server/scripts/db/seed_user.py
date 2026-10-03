@@ -1,6 +1,5 @@
 import asyncio
 import uuid
-from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import AsyncSessionLocal
 from app.db.models import User, Workspace, WorkspaceUser
 from app.core.security import hash_password

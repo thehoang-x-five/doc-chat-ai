@@ -47,6 +47,9 @@ class ToolRegistry:
         except KeyError as exc:
             raise KeyError(f"Unknown tool: {versioned_name}") from exc
 
+    def has_tool(self, versioned_name: str) -> bool:
+        return versioned_name in self._tools
+
     @staticmethod
     def idempotency_key(
         context: ExecutionContext,
