@@ -112,6 +112,15 @@ async def _run_turn(
             term in answer_folded
             for term in ("không tìm thấy", "không đủ", "chưa có", "not found", "insufficient")
         )
+    if (
+        case.get("expect_citations")
+        and not case.get("expect_agent")
+        and not case.get("expect_refusal")
+    ):
+        quality = metadata.get("quality") or {}
+        validation = quality.get("validation") or {}
+        checks["quality_validation"] = validation.get("status") != "fail"
+        checks["faithfulness"] = float(quality.get("faithfulness") or 0.0) >= 0.5
     for group_index, group in enumerate(case.get("required_term_groups", ()), start=1):
         checks[f"term_group_{group_index}"] = any(term.casefold() in answer_folded for term in group)
     result = {
@@ -451,19 +460,22 @@ async def run(args: argparse.Namespace) -> Path:
 
     database = await _database_audit(workspace_id)
     summary = {
-        "schema_version": "internet-course-e2e:v1",
+        "schema_version": "internet-course-e2e:v2",
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "workspace": workspace,
         "workspace_retained": True,
         "source_files": [path.name for path in files],
         "uploaded": uploaded,
+        "fresh_upload_verified": not bool(args.workspace_id) and len(uploaded) == 10,
         "documents": documents,
         "database": database,
         "active_jobs": await _active_job_count(workspace_id),
         "conversations": conversations,
         "chat_results": results,
         "passed": (
-            len(documents) == 10
+            not bool(args.workspace_id)
+            and len(uploaded) == 10
+            and len(documents) == 10
             and database["documents"] >= len(documents)
             and all(int(item.get("chunk_count") or 0) > 0 for item in documents)
             and all(result["passed"] for result in results)

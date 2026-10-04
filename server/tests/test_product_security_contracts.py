@@ -5,8 +5,9 @@ import base64
 import contextvars
 import inspect
 import io
+from urllib.parse import parse_qs, urlparse
 import zipfile
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -879,6 +880,173 @@ async def test_study_outbox_broker_failure_remains_pending_for_retry(
 
     await db_session.delete(await db_session.get(Job, run.id))
     await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_study_retry_reenters_durable_queued_dispatch_state(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+) -> None:
+    from app.db.models import Job, JobStatus, JobType
+    from app.queue.tasks import study as study_tasks
+    from app.services.study.study_transformation_service import StudyTransformationService
+
+    dispatch = MagicMock(return_value=SimpleNamespace(id="study-retry-task"))
+    monkeypatch.setattr(study_tasks.process_study_transformation, "apply_async", dispatch)
+    run = Job(
+        workspace_id=workspace_id,
+        created_by=user_id,
+        type=JobType.TRANSFORMATION,
+        status=JobStatus.ERROR,
+        step="failed",
+        attempt=1,
+        max_attempts=2,
+        celery_task_id="old-task",
+        config_json={"artifact_type": "summary"},
+        runtime_metadata_json={"dispatch": {"status": "published"}},
+    )
+    db_session.add(run)
+    await db_session.commit()
+    try:
+        retried = await StudyTransformationService(db_session).retry(run)
+        assert retried.status == JobStatus.QUEUED
+        assert retried.step == "retry_queued"
+        assert retried.celery_task_id == "study-retry-task"
+        dispatch.assert_called_once_with(args=[str(run.id)], queue="study")
+    finally:
+        await db_session.delete(run)
+        await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_provider_usage_survives_asyncio_wait_for_context_boundary() -> None:
+    import asyncio
+
+    from app.services.agentic.token_usage import (
+        generation_usage,
+        prepare_generation_usage,
+    )
+    from app.services.infrastructure.ai_providers.manager import record_generation_usage
+
+    async def provider_call() -> str:
+        record_generation_usage(input_tokens=123, output_tokens=45)
+        return "provider output"
+
+    prepare_generation_usage()
+    output = await asyncio.wait_for(provider_call(), timeout=1)
+    assert generation_usage(estimated_input_tokens=999, output=output) == (
+        123,
+        45,
+        "provider",
+    )
+
+
+@pytest.mark.asyncio
+async def test_google_callback_exchanges_one_time_code_without_tokens_in_url(monkeypatch) -> None:
+    from fastapi import HTTPException, Response
+    from starlette.requests import Request
+
+    from app.api.v1 import auth
+
+    token_pair = SimpleNamespace(
+        access_token="secret-access-token",
+        refresh_token="secret-refresh-token",
+        token_type="bearer",
+        expires_in=3600,
+    )
+    user = SimpleNamespace(
+        id=uuid4(),
+        email="oauth@example.test",
+        full_name="OAuth Tester",
+        google_id="google-test",
+        avatar_url=None,
+        role_global="USER",
+        is_active=True,
+        email_verified_at=None,
+        created_by=None,
+        created_at=datetime.now(timezone.utc),
+        last_login_at=None,
+    )
+    google_token = SimpleNamespace(
+        google_id="google-test",
+        email=user.email,
+        name=user.full_name,
+        picture=None,
+        refresh_token=None,
+    )
+    exchange_store: dict[str, dict] = {}
+
+    async def store_code(code: str, payload: dict) -> None:
+        exchange_store[code] = payload
+
+    async def consume_code(code: str) -> dict | None:
+        return exchange_store.pop(code, None)
+
+    monkeypatch.setattr(
+        auth, "_consume_google_auth_state", AsyncMock(return_value={"redirect_uri": "http://test/callback"})
+    )
+    monkeypatch.setattr(auth.GoogleOAuth, "exchange_code", AsyncMock(return_value=google_token))
+    monkeypatch.setattr(
+        auth,
+        "AuthService",
+        lambda _db: SimpleNamespace(login_with_google=AsyncMock(return_value=(user, token_pair))),
+    )
+    monkeypatch.setattr(auth, "_store_google_exchange", store_code)
+    monkeypatch.setattr(auth, "_consume_google_exchange", consume_code)
+
+    request = Request({
+        "type": "http",
+        "scheme": "http",
+        "server": ("test", 80),
+        "path": "/api/v1/auth/google/callback",
+        "headers": [],
+        "client": ("127.0.0.1", 1),
+    })
+    redirect = await auth.google_callback(
+        request,
+        code="google-code",
+        state="valid-state",
+        error=None,
+        error_description=None,
+        db=object(),
+    )
+    location = redirect.headers["location"]
+    query = parse_qs(urlparse(location).query)
+    assert "access_token" not in query
+    assert "refresh_token" not in query
+    assert "secret-" not in location
+    one_time_code = query["code"][0]
+
+    response = Response()
+    result = await auth.exchange_google_login(
+        auth.OAuthExchangeRequest(code=one_time_code), response
+    )
+    assert result["access_token"] == "secret-access-token"
+    assert "refresh_token=secret-refresh-token" in response.headers["set-cookie"]
+    with pytest.raises(HTTPException) as replay:
+        await auth.exchange_google_login(
+            auth.OAuthExchangeRequest(code=one_time_code), Response()
+        )
+    assert replay.value.status_code == 400
+
+
+def test_retired_cloudcode_model_does_not_disable_other_models() -> None:
+    from app.models.enums import ProviderName
+    from app.services.infrastructure.ai_providers.manager import AIProviderManager
+
+    status = SimpleNamespace(available=True, error_message=None, last_check=None)
+    manager = AIProviderManager.__new__(AIProviderManager)
+    manager.provider_statuses = {ProviderName.CLOUDCODE: status}
+
+    manager._mark_provider_error(
+        ProviderName.CLOUDCODE,
+        "Cloud Code error: MODEL_UNAVAILABLE: upstream retired the selected model",
+    )
+
+    assert status.available is True
+    assert "MODEL_UNAVAILABLE" in status.error_message
 
 
 @pytest.mark.asyncio

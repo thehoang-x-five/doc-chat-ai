@@ -218,6 +218,33 @@ async def test_run_owner_can_resolve_learning_decision_approval(
             assert approvals.status_code == 200
             assert approvals.json()[0]["status"] == "pending"
 
+            membership = await db_session.scalar(
+                select(WorkspaceUser).where(
+                    WorkspaceUser.workspace_id == workspace_id,
+                    WorkspaceUser.user_id == user_id,
+                )
+            )
+            assert membership is not None
+            membership_role = membership.role
+            await db_session.delete(membership)
+            await db_session.commit()
+            denied = await client.post(
+                f"/agent-runs/{context.run_id}/approvals/{approval_id}",
+                json={"action": "approve"},
+            )
+            assert denied.status_code == 404
+            assert await db_session.scalar(
+                select(Job).where(Job.idempotency_key == f"agent-approval:{approval_id}")
+            ) is None
+            db_session.add(
+                WorkspaceUser(
+                    workspace_id=workspace_id,
+                    user_id=user_id,
+                    role=membership_role,
+                )
+            )
+            await db_session.commit()
+
             resolved = await client.post(
                 f"/agent-runs/{context.run_id}/approvals/{approval_id}",
                 json={"action": "approve"},

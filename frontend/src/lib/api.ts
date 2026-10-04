@@ -924,14 +924,24 @@ class ApiClient {
     return this.normalizeUser(data.user);
   }
 
-  async completeOAuthLogin(accessToken: string, refreshToken: string): Promise<User> {
+  async completeOAuthLogin(code: string): Promise<User> {
+    const data = await this.request<{
+      access_token: string;
+      refresh_token: string;
+      token_type: string;
+      expires_in: number;
+      user: any;
+    }>(
+      '/api/v1/auth/google/exchange',
+      { method: 'POST', body: JSON.stringify({ code }) }
+    );
     this.saveTokens({
-      accessToken,
-      refreshToken,
-      tokenType: 'bearer',
-      expiresIn: 0,
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      tokenType: data.token_type,
+      expiresIn: data.expires_in,
     });
-    return this.getMe();
+    return this.normalizeUser(data.user);
   }
 
   async logout(): Promise<void> {
@@ -2672,7 +2682,7 @@ class ApiClient {
     const data = await this.request<any>(`/api/v1/study/artifacts/${artifactId}/visuals/${sceneIndex}`, {
       method: 'POST',
       body: JSON.stringify({ model: model || undefined }),
-    }, true, 120000);
+    }, true, 180000);
     return {
       sceneIndex: data.scene_index ?? sceneIndex,
       provider: data.provider || '',

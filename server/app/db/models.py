@@ -605,13 +605,14 @@ class DocumentIndexCapability(Base):
         ),
         Index("idx_document_index_capabilities_status", "capability", "status"),
     )
-    Index(
-        "idx_chunks_embedding",
-        Chunk.__table__.c.embedding,
-        postgresql_using="ivfflat",
-        postgresql_ops={"embedding": "vector_cosine_ops"},
-        postgresql_with={"lists": 100},
-    )
+    if PGVECTOR_AVAILABLE and Vector is not None and "embedding" in Chunk.__table__.c:
+        Index(
+            "idx_chunks_embedding",
+            Chunk.__table__.c.embedding,
+            postgresql_using="ivfflat",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+            postgresql_with={"lists": 100},
+        )
 
 
 # =============================================================================

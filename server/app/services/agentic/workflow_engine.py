@@ -61,7 +61,11 @@ from app.services.agentic.prompts import (
     DRAFT_SYSTEM_PROMPT,
 )
 from app.services.agentic.tool_registry import ToolRegistry
-from app.services.agentic.token_usage import estimate_tokens, generation_usage
+from app.services.agentic.token_usage import (
+    estimate_tokens,
+    generation_usage,
+    prepare_generation_usage,
+)
 from app.services.agents.coordinator_agent import CoordinatorAgent
 from app.services.agents.critic_agent import CriticVerificationAgent
 from app.services.agents.evidence_agent import MultimodalEvidenceAgent
@@ -205,6 +209,7 @@ class AgenticWorkflowExecution:
         }
 
         started = time.perf_counter()
+        prepare_generation_usage()
         try:
             content, provider, model_used = await asyncio.wait_for(
                 get_ai_provider_manager().generate_completion(
@@ -505,6 +510,7 @@ class AgenticWorkflowExecution:
                     ),
                 },
             ]
+        prepare_generation_usage()
         raw, provider, model_used = await asyncio.wait_for(
             manager.generate_completion(
                 [

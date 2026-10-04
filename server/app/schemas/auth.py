@@ -87,6 +87,12 @@ class AuthTokenResponse(BaseModel):
     user: UserResponse
 
 
+class OAuthExchangeRequest(BaseModel):
+    """One-time browser code exchanged for application tokens."""
+
+    code: str = Field(..., min_length=32, max_length=256)
+
+
 class RegisterResponse(BaseModel):
     """Registration response."""
     user: UserResponse

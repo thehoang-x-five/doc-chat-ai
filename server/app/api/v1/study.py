@@ -928,6 +928,12 @@ async def _generate_and_persist_artifact_visual(
         model=model,
     )
     if not generated.success or not generated.images:
+        provider_error = (generated.error or "").lower()
+        if any(marker in provider_error for marker in ("429", "quota", "resource_exhausted", "rate limit")):
+            raise HTTPException(
+                status_code=429,
+                detail="Dịch vụ tạo ảnh tạm hết hạn mức. Hãy thử lại sau khi hạn mức được làm mới.",
+            )
         raise HTTPException(status_code=502, detail=generated.error or "Image model did not return an illustration")
 
     encoded = generated.images[0]
@@ -961,6 +967,12 @@ async def _generate_and_persist_artifact_visual(
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     meta["visual_assets"] = visual_assets
+    meta["visual_count"] = len(visual_assets)
+    meta["visual_status"] = "ready" if len(visual_assets) == len(scenes) else "partial"
+    meta["visual_errors"] = [
+        item for item in meta.get("visual_errors") or []
+        if item.get("scene_index") != scene_index
+    ]
     artifact.meta_json = meta
     await db.commit()
     return StudyArtifactVisualResponse(

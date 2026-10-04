@@ -27,7 +27,11 @@ from app.services.agentic.contracts import (
     VerificationStatus,
 )
 from app.services.agentic.prompts import CRITIC_SYSTEM_PROMPT
-from app.services.agentic.token_usage import estimate_tokens, generation_usage
+from app.services.agentic.token_usage import (
+    estimate_tokens,
+    generation_usage,
+    prepare_generation_usage,
+)
 from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 from app.services.learner.decision_engine import LearningDecisionEngine
 
@@ -549,6 +553,7 @@ Return this JSON shape:
                 },
             ]
         try:
+            prepare_generation_usage()
             raw, provider, model_used = await asyncio.wait_for(
                 manager.generate_completion(
                     [
@@ -625,6 +630,7 @@ Return this JSON shape:
                     return self._bounded_refusal(
                         "Verification contract repair could not fit the remaining budget."
                     ), provider, model_used
+                prepare_generation_usage()
                 repaired_raw, provider, model_used = await asyncio.wait_for(
                     manager.generate_completion(
                         [

@@ -2529,6 +2529,7 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
   const [positionSeconds, setPositionSeconds] = useState(0);
   const [visualUrls, setVisualUrls] = useState<Record<number, string>>({});
   const [visualLoading, setVisualLoading] = useState<number | null>(null);
+  const [visualGenerating, setVisualGenerating] = useState<number | null>(null);
   const [visualError, setVisualError] = useState('');
   const playbackTokenRef = useRef(0);
   const visualUrlsRef = useRef<Record<number, string>>({});
@@ -2542,6 +2543,25 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
     [slides]
   );
   const formatVideoTime = (value: number) => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`;
+
+  const regenerateVisual = async (sceneIndex: number) => {
+    if (!artifactId || visualGenerating !== null) return;
+    setVisualGenerating(sceneIndex);
+    setVisualError('');
+    try {
+      await apiClient.generateStudyArtifactVisual(artifactId, sceneIndex);
+      const imageUrl = await apiClient.getStudyArtifactVisualBlobUrl(artifactId, sceneIndex);
+      setVisualUrls((currentUrls) => {
+        const oldUrl = currentUrls[sceneIndex];
+        if (oldUrl) URL.revokeObjectURL(oldUrl);
+        return { ...currentUrls, [sceneIndex]: imageUrl };
+      });
+    } catch (error) {
+      setVisualError(error instanceof Error ? error.message : tr('Không thể tạo hình minh họa.', 'Could not generate the illustration.'));
+    } finally {
+      setVisualGenerating(null);
+    }
+  };
 
   useEffect(() => () => {
     playbackTokenRef.current += 1;
@@ -2686,7 +2706,7 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
           <div className="relative aspect-video overflow-hidden bg-slate-900 p-6 sm:p-8">
             {visualUrls[active] ? (
               <img src={visualUrls[active]} alt={`${tr('Minh họa cho', 'Illustration for')} ${current.title}`} className="absolute inset-0 h-full w-full object-cover" />
-            ) : visualLoading === active ? (
+            ) : visualLoading === active || visualGenerating === active ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900 text-slate-300">
                 <LoaderCircle className="h-8 w-8 animate-spin text-sky-400" />
                 <p className="text-sm font-semibold">{tr('Đang tải hình minh họa của cảnh', 'Loading illustration for scene')} {active + 1}</p>
@@ -2704,7 +2724,7 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
                 {tr('CẢNH', 'SCENE')} {active + 1} / {slides.length}
               </span>
             </div>
-            {!visualUrls[active] && visualLoading !== active && <div className="relative grid h-full grid-cols-[minmax(0,1fr)_150px] gap-5">
+            {!visualUrls[active] && visualLoading !== active && visualGenerating !== active && <div className="relative grid h-full grid-cols-[minmax(0,1fr)_150px] gap-5">
               <div className="flex min-w-0 flex-col justify-center">
                 <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-200">
                   <Sparkles className="h-3.5 w-3.5" />
@@ -2740,6 +2760,18 @@ function FiveMinuteLesson({ artifactId, content, payload }: Pick<Props, 'artifac
                 </div>
               </div>
             </div>}
+            {!visualUrls[active] && visualLoading !== active && visualGenerating !== active && artifactId && (
+              <button
+                type="button"
+                onClick={() => void regenerateVisual(active)}
+                className="absolute bottom-4 right-4 z-20 flex h-9 items-center gap-2 rounded border border-white/25 bg-slate-950/85 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                title={tr('Tạo lại hình minh họa cho cảnh này', 'Regenerate this scene illustration')}
+                aria-label={tr('Tạo lại hình minh họa cho cảnh này', 'Regenerate this scene illustration')}
+              >
+                <RotateCcw className="h-4 w-4" />
+                {tr('Tạo hình', 'Generate image')}
+              </button>
+            )}
           </div>
           <div className="border-t border-white/10 bg-slate-950/80 p-4">
             <div className="flex items-center gap-3">

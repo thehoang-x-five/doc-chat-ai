@@ -17,6 +17,7 @@ from app.db.models import (
     HumanApproval,
     StudyRecommendation,
     User,
+    WorkspaceUser,
     WorkflowOutbox,
 )
 from app.schemas.agentic import (
@@ -101,10 +102,25 @@ async def _stage_approved_study_job(
     return job.id
 
 
-async def _authorized_run(db: AsyncSession, run_id: UUID, user: User) -> AgentRun:
-    result = await db.execute(
-        select(AgentRun).where(AgentRun.id == run_id, AgentRun.user_id == user.id)
+async def _authorized_run(
+    db: AsyncSession,
+    run_id: UUID,
+    user: User,
+    *,
+    lock_membership: bool = False,
+) -> AgentRun:
+    query = (
+        select(AgentRun)
+        .join(
+            WorkspaceUser,
+            (WorkspaceUser.workspace_id == AgentRun.workspace_id)
+            & (WorkspaceUser.user_id == user.id),
+        )
+        .where(AgentRun.id == run_id, AgentRun.user_id == user.id)
     )
+    if lock_membership:
+        query = query.with_for_update(of=WorkspaceUser)
+    result = await db.execute(query)
     run = result.scalar_one_or_none()
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agent run not found")
@@ -214,7 +230,7 @@ async def resolve_agent_approval(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> HumanApproval:
-    run = await _authorized_run(db, run_id, current_user)
+    run = await _authorized_run(db, run_id, current_user, lock_membership=True)
     if run.status != "completed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

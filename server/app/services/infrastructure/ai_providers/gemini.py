@@ -180,13 +180,12 @@ class GeminiProvider(BaseAIProvider):
                 data = response.json()
                 usage = data.get("usageMetadata") or {}
                 if usage:
-                    from app.services.infrastructure.ai_providers.manager import current_generation_usage
+                    from app.services.infrastructure.ai_providers.manager import record_generation_usage
 
-                    current_generation_usage.set({
-                        "input_tokens": int(usage.get("promptTokenCount") or 0),
-                        "output_tokens": int(usage.get("candidatesTokenCount") or 0),
-                        "source": "provider",
-                    })
+                    record_generation_usage(
+                        input_tokens=int(usage.get("promptTokenCount") or 0),
+                        output_tokens=int(usage.get("candidatesTokenCount") or 0),
+                    )
                 
                 if "candidates" not in data or len(data["candidates"]) == 0:
                     raise ProviderException("Gemini returned empty response")

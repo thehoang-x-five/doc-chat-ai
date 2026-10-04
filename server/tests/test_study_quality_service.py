@@ -1,9 +1,103 @@
 import json
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+import pytest
+from fastapi import HTTPException
 
 from app.services.study.study_practice_service import PROMPT_CONTRACT_VERSION, StudyPracticeService
 from app.services.study.study_quality_service import StudyArtifactQualityService
 from app.services.study.study_transformation_service import StudyTransformationService
+
+
+@pytest.mark.asyncio
+async def test_lesson_visual_quota_failure_returns_retryable_message(monkeypatch) -> None:
+    from app.api.v1.study import _generate_and_persist_artifact_visual
+
+    image_service = SimpleNamespace(
+        generate=AsyncMock(return_value=SimpleNamespace(success=False, images=[], error="429 RESOURCE_EXHAUSTED"))
+    )
+    monkeypatch.setattr(
+        "app.services.generation.image_generation_service.get_image_generation_service",
+        lambda: image_service,
+    )
+    artifact = SimpleNamespace(
+        artifact_type="five_min_lesson",
+        title="Lesson",
+        meta_json={"render_payload": {"version": 8, "lesson_video": {"scenes": [{"title": "Scene"}]}}},
+    )
+
+    with pytest.raises(HTTPException) as error:
+        await _generate_and_persist_artifact_visual(
+            artifact=artifact, scene_index=0, model=None, db=SimpleNamespace()
+        )
+
+    assert error.value.status_code == 429
+    assert "hạn mức" in error.value.detail
+
+
+@pytest.mark.asyncio
+async def test_study_generation_falls_back_to_auto_for_retired_selected_model(
+    monkeypatch,
+) -> None:
+    manager = SimpleNamespace(
+        generate_completion=AsyncMock(
+            side_effect=[
+                RuntimeError("MODEL_UNAVAILABLE: upstream retired the selected model"),
+                ("grounded result", "cloudcode", "gemini-pro-agent"),
+            ]
+        )
+    )
+    monkeypatch.setattr(
+        "app.services.infrastructure.ai_providers.manager.get_ai_provider_manager",
+        lambda: manager,
+    )
+
+    result = await StudyPracticeService(None)._call_llm(
+        "prompt",
+        model="retired-model",
+        user_id="user",
+        max_tokens=100,
+    )
+
+    assert result == ("grounded result", "cloudcode", "gemini-pro-agent")
+    assert manager.generate_completion.await_args_list[0].kwargs["model"] == "retired-model"
+    assert manager.generate_completion.await_args_list[1].kwargs["model"] is None
+
+
+@pytest.mark.asyncio
+async def test_five_minute_structural_fallback_builds_valid_source_bound_scenes() -> None:
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
+    artifact = SimpleNamespace(
+        title="RAG fundamentals",
+        content_markdown="invalid",
+        source_chunks_json=[
+            {
+                **source_chunks()[0],
+                "content": (
+                    "Retrieval augmented generation grounds an answer in retrieved document evidence. "
+                    "A retriever selects relevant passages before answer generation. "
+                    "Citations let readers inspect the supporting source. "
+                    "Chunking divides source documents into searchable units. "
+                    "Embedding search captures semantic similarity between query and passage. "
+                    "Lexical search preserves exact terms, identifiers, and quoted phrases. "
+                    "Reranking selects the strongest evidence before prompt construction."
+                ),
+            }
+        ],
+        meta_json={},
+    )
+
+    await StudyTransformationService(db)._repair_five_min_lesson(artifact)
+
+    lesson = artifact.meta_json["render_payload"]["lesson_video"]
+    assert len(lesson["scenes"]) == 7
+    assert lesson["total_seconds"] == 280
+    report = StudyArtifactQualityService.validate(
+        "five_min_lesson", artifact, artifact.source_chunks_json, 8
+    )
+    assert report.status != "fail"
+    assert artifact.meta_json["generation"] == "deterministic_structural_fallback"
 
 
 def source_chunks() -> list[dict]:

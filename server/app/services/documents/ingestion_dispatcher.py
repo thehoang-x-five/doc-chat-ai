@@ -63,7 +63,22 @@ class IngestionJobDispatcher:
         dispatched = 0
         for job in rows:
             task = self._task_for(job.type)
-            if task is None or job.document_version_id is None:
+            if task is None:
+                continue
+            if job.document_version_id is None:
+                metadata = dict(job.runtime_metadata_json or {})
+                metadata.update(
+                    {
+                        "terminal_reason": "missing_document_version",
+                        "terminalized_at": now.isoformat(),
+                    }
+                )
+                job.runtime_metadata_json = metadata
+                job.status = JobStatus.ERROR
+                job.step = "invalid_payload"
+                job.error_message = "Document version is missing; this ingestion job cannot be replayed."
+                job.finished_at = now
+                job.updated_at = now
                 continue
             metadata = dict(job.runtime_metadata_json or {})
             dispatch_attempt = int(metadata.get("dispatch_attempt", 0)) + 1

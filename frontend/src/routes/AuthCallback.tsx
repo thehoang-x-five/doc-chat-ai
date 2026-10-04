@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/lib/auth';
 
@@ -7,17 +7,20 @@ export default function AuthCallback() {
   const navigate = useNavigate();
   const completeOAuthLogin = useAuthStore((s) => s.completeOAuthLogin);
   const [error, setError] = useState('');
+  const exchangeStarted = useRef(false);
 
   useEffect(() => {
-    const accessToken = searchParams.get('access_token');
-    const refreshToken = searchParams.get('refresh_token');
+    if (exchangeStarted.current) return;
+    exchangeStarted.current = true;
+    const code = searchParams.get('code');
 
-    if (!accessToken || !refreshToken) {
+    if (!code) {
       setError(searchParams.get('google_error') || 'Không nhận được token đăng nhập Google');
       return;
     }
 
-    completeOAuthLogin(accessToken, refreshToken)
+    window.history.replaceState(window.history.state, '', '/auth/callback');
+    completeOAuthLogin(code)
       .then(() => navigate('/dashboard', { replace: true }))
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Đăng nhập Google thất bại');

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 from uuid import UUID, uuid4
@@ -271,11 +272,23 @@ class StudyTransformationService:
         if run.attempt >= run.max_attempts:
             raise ValueError("This transformation has reached its retry limit.")
         await self._enforce_capacity(run.workspace_id, run.created_by)
-        run.status = JobStatus.RETRYING
-        run.step = "retrying"
+        # QUEUED + no Celery id is the durable dispatch contract. RETRYING is
+        # reserved for a worker-owned retry and is intentionally not polled by
+        # dispatch_pending(), otherwise two publishers could race the worker.
+        run.status = JobStatus.QUEUED
+        run.step = "retry_queued"
         run.progress = 0
         run.error_message = None
         run.finished_at = None
+        run.celery_task_id = None
+        metadata = dict(run.runtime_metadata_json or {})
+        metadata["dispatch"] = {
+            "status": "pending",
+            "attempts": 0,
+            "available_at": None,
+            "last_error": None,
+        }
+        run.runtime_metadata_json = metadata
         await self.db.commit()
         return await self.enqueue(run)
 
@@ -340,7 +353,29 @@ class StudyTransformationService:
                     int(config.get("count") or 8),
                 )
                 semantic_quality = await self._run_semantic_quality(generated)
-                if report.status == "fail" or self._semantic_failures(semantic_quality, final=True):
+                final_failures = self._semantic_failures(semantic_quality, final=True)
+                if (
+                    (report.status == "fail" or final_failures)
+                    and artifact_type == "five_min_lesson"
+                    and isinstance(generated, StudyArtifact)
+                ):
+                    await self._record_event(
+                        run,
+                        "structural_fallback",
+                        80,
+                        {"validation_failures": [*report.failures, *final_failures]},
+                    )
+                    await self._repair_five_min_lesson(generated)
+                    await self._store_checkpoint(run, artifact_type, generated)
+                    report = StudyArtifactQualityService.validate(
+                        artifact_type,
+                        generated,
+                        list(generated.source_chunks_json or []),
+                        int(config.get("count") or 8),
+                    )
+                    semantic_quality = await self._run_semantic_quality(generated)
+                    final_failures = self._semantic_failures(semantic_quality, final=True)
+                if report.status == "fail" or final_failures:
                     await self._delete_generated(generated)
                     await self._clear_checkpoint(run)
                     generated = None
@@ -353,15 +388,33 @@ class StudyTransformationService:
                 payload = dict((generated.meta_json or {}).get("render_payload") or {})
                 lesson = payload.get("lesson_video") or {}
                 scenes = lesson.get("scenes") or lesson.get("slides") or []
+                visual_errors: list[dict[str, Any]] = []
                 visual_service = StudyVisualService(self.db)
                 for scene_index in range(len(scenes)):
                     await self._check_not_canceled(run)
-                    await visual_service.generate_lesson_scene(generated, scene_index, model=None)
+                    try:
+                        await visual_service.generate_lesson_scene(generated, scene_index, model=None)
+                    except Exception as exc:
+                        logger.warning(
+                            "Visual generation failed for study run %s scene %s: %s",
+                            run.id,
+                            scene_index,
+                            exc,
+                        )
+                        visual_errors.append(
+                            {"scene_index": scene_index, "error": self._safe_error(exc)}
+                        )
                     progress = 82 + int(14 * (scene_index + 1) / max(1, len(scenes)))
                     await self._record_event(run, "rendering_media", progress)
                 meta = dict(generated.meta_json or {})
-                meta["visual_status"] = "ready"
-                meta["visual_count"] = len(scenes)
+                completed_visuals = len((meta.get("visual_assets") or {}))
+                meta["visual_status"] = (
+                    "ready" if completed_visuals == len(scenes)
+                    else "partial" if completed_visuals
+                    else "unavailable"
+                )
+                meta["visual_count"] = completed_visuals
+                meta["visual_errors"] = visual_errors
                 generated.meta_json = meta
                 await self.db.commit()
 
@@ -455,6 +508,60 @@ class StudyTransformationService:
         generated.meta_json = meta
         await self.db.commit()
         await self.db.refresh(generated)
+
+    async def _repair_five_min_lesson(self, artifact: StudyArtifact) -> None:
+        """Build a deterministic, source-bound scene script after format failures."""
+        source_chunks = list(artifact.source_chunks_json or [])
+        source_sentences: list[str] = []
+        for chunk in source_chunks:
+            content = re.sub(r"\s+", " ", str(chunk.get("content") or "")).strip()
+            if not content:
+                continue
+            candidates = re.split(r"(?<=[.!?])\s+", content)
+            source_sentences.extend(
+                sentence.strip()
+                for sentence in candidates
+                if len(sentence.strip()) >= 35
+            )
+        if not source_sentences:
+            raise ValueError("Source material is insufficient for a structured five-minute lesson.")
+
+        while len(source_sentences) < 7:
+            source_sentences.extend(source_sentences[: 7 - len(source_sentences)])
+        scenes: list[str] = []
+        for index, sentence in enumerate(source_sentences[:7], start=1):
+            excerpt = sentence[:700].strip()
+            short_message = excerpt[:240].rstrip(" ,;:")
+            scenes.append(
+                "\n".join(
+                    [
+                        f"## Cảnh {index} - Ý chính {index}",
+                        "**Thời lượng:** 40 giây",
+                        f"**Thông điệp:** {short_message}",
+                        "**Nội dung minh họa:**",
+                        f"- {excerpt}",
+                        "- Liên hệ ý này với nội dung đã học ở cảnh trước.",
+                        f"**Lời dẫn:** {excerpt}",
+                        "**Hình minh họa:** Sơ đồ trực quan hóa các thành phần và quan hệ được nêu trong thông điệp.",
+                    ]
+                )
+            )
+        content = f"# {artifact.title}\n\n" + "\n\n".join(scenes)
+        meta = dict(artifact.meta_json or {})
+        meta.update(
+            {
+                "generation": "deterministic_structural_fallback",
+                "render_payload": StudyPracticeService._build_render_payload(
+                    "five_min_lesson",
+                    artifact.title,
+                    content,
+                ),
+            }
+        )
+        artifact.content_markdown = content
+        artifact.meta_json = meta
+        await self.db.commit()
+        await self.db.refresh(artifact)
 
     async def _record_event(
         self,

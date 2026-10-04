@@ -46,3 +46,8 @@ def generation_usage(
         if input_tokens > 0 and output_tokens > 0:
             return input_tokens, output_tokens, "provider"
     return max(1, estimated_input_tokens), estimate_tokens(output), "estimated"
+
+
+def prepare_generation_usage() -> None:
+    """Install a mutable capture slot before spawning a timeout task."""
+    current_generation_usage.set({})

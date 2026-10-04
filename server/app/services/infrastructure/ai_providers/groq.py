@@ -138,13 +138,12 @@ class GroqProvider(BaseAIProvider):
                 data = response.json()
                 usage = data.get("usage") or {}
                 if usage:
-                    from app.services.infrastructure.ai_providers.manager import current_generation_usage
+                    from app.services.infrastructure.ai_providers.manager import record_generation_usage
 
-                    current_generation_usage.set({
-                        "input_tokens": int(usage.get("prompt_tokens") or 0),
-                        "output_tokens": int(usage.get("completion_tokens") or 0),
-                        "source": "provider",
-                    })
+                    record_generation_usage(
+                        input_tokens=int(usage.get("prompt_tokens") or 0),
+                        output_tokens=int(usage.get("completion_tokens") or 0),
+                    )
                 
                 if "choices" not in data or len(data["choices"]) == 0:
                     raise ProviderException("Groq returned empty response")

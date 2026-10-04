@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 
 from app.api.v1.documents import confirm_presigned_upload_url
 from app.api.v1.workspaces import upload_document_to_workspace
@@ -86,6 +87,44 @@ async def test_workspace_form_upload_maps_duplicate_to_http_409(monkeypatch):
 
     assert caught.value.status_code == 409
     assert "existing.pdf" in str(caught.value.detail)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_duplicate_conflict_during_flush_is_cleaned_and_translated():
+    workspace_id = uuid4()
+    duplicate_id = uuid4()
+    session = MagicMock()
+    session.add = MagicMock()
+    session.flush = AsyncMock(
+        side_effect=[
+            None,
+            IntegrityError("INSERT", {}, RuntimeError("unique checksum conflict")),
+        ]
+    )
+    session.rollback = AsyncMock()
+    session.execute = AsyncMock()
+    no_duplicate = MagicMock()
+    no_duplicate.scalar_one_or_none.return_value = None
+    session.execute.return_value = no_duplicate
+    session.scalar = AsyncMock(
+        return_value=SimpleNamespace(id=duplicate_id, title="winner.pdf")
+    )
+    storage = MagicMock()
+    service = DocumentService(session, storage=storage)
+    service.workspace_service = SimpleNamespace(
+        check_permission=AsyncMock(return_value=True)
+    )
+    upload = UploadFile(
+        filename="race.pdf",
+        file=BytesIO(b"%PDF-1.4\nconcurrent valid payload\n%%EOF"),
+    )
+
+    with pytest.raises(DuplicateDocumentError) as caught:
+        await service.upload(workspace_id, uuid4(), upload)
+
+    assert caught.value.document_id == duplicate_id
+    session.rollback.assert_awaited_once()
+    storage.delete.assert_called_once()
 
 
 @pytest.mark.asyncio
@@ -326,6 +365,35 @@ async def test_ingestion_dispatch_failure_remains_durably_queued(
         persisted = await db_session.get(Document, document.id)
         if persisted is not None:
             await db_session.delete(persisted)
+        await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_ingestion_dispatcher_terminalizes_job_without_document_version(
+    db_session,
+    workspace_id,
+    user_id,
+):
+    job = Job(
+        workspace_id=workspace_id,
+        created_by=user_id,
+        document_version_id=None,
+        type="ENRICHMENT",
+        status="QUEUED",
+        step="queued",
+        config_json={},
+    )
+    db_session.add(job)
+    await db_session.commit()
+    try:
+        assert await IngestionJobDispatcher(db_session).dispatch_pending() == 0
+        await db_session.refresh(job)
+        assert job.status == "ERROR"
+        assert job.step == "invalid_payload"
+        assert job.finished_at is not None
+        assert job.runtime_metadata_json["terminal_reason"] == "missing_document_version"
+    finally:
+        await db_session.delete(job)
         await db_session.commit()
 
 

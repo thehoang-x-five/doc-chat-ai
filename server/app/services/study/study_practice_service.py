@@ -994,20 +994,48 @@ class StudyPracticeService:
     ) -> tuple[str, str, str]:
         from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
-        return await get_ai_provider_manager().generate_completion(
-            messages=[
-                {
-                    "role": "system",
-                    "content": system_prompt
-                    or "Bạn là trợ lý học tập, tạo học liệu chính xác, ngắn gọn, bám sát nguồn.",
-                },
-                {"role": "user", "content": prompt},
-            ],
-            model=model,
-            user_id=user_id,
-            temperature=0.2,
-            max_tokens=max_tokens,
-        )
+        manager = get_ai_provider_manager()
+        messages = [
+            {
+                "role": "system",
+                "content": system_prompt
+                or "Bạn là trợ lý học tập, tạo học liệu chính xác, ngắn gọn, bám sát nguồn.",
+            },
+            {"role": "user", "content": prompt},
+        ]
+        try:
+            return await manager.generate_completion(
+                messages=messages,
+                model=model,
+                user_id=user_id,
+                temperature=0.2,
+                max_tokens=max_tokens,
+            )
+        except Exception as exc:
+            error = str(exc).casefold()
+            stale_model = bool(model) and any(
+                marker in error
+                for marker in (
+                    "model_unavailable",
+                    "model unavailable",
+                    "model not found",
+                    "retired the selected model",
+                    "unsupported model",
+                )
+            )
+            if not stale_model:
+                raise
+            logger.warning(
+                "Selected study model %s is unavailable; retrying once with Auto routing",
+                model,
+            )
+            return await manager.generate_completion(
+                messages=messages,
+                model=None,
+                user_id=user_id,
+                temperature=0.2,
+                max_tokens=max_tokens,
+            )
 
     @staticmethod
     def _clean_generated_markdown(text: str) -> str:

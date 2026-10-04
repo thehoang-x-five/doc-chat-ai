@@ -30,6 +30,30 @@ current_generation_usage: ContextVar[Optional[dict[str, int | str]]] = ContextVa
     "current_generation_usage",
     default=None,
 )
+
+
+def reset_generation_usage() -> None:
+    """Clear request usage without breaking a ContextVar shared capture slot."""
+    slot = current_generation_usage.get()
+    if slot is None:
+        current_generation_usage.set(None)
+    else:
+        slot.clear()
+
+
+def record_generation_usage(*, input_tokens: int, output_tokens: int) -> None:
+    """Record provider counters in-place so asyncio.wait_for callers can read them."""
+    payload: dict[str, int | str] = {
+        "input_tokens": int(input_tokens),
+        "output_tokens": int(output_tokens),
+        "source": "provider",
+    }
+    slot = current_generation_usage.get()
+    if slot is None:
+        current_generation_usage.set(payload)
+    else:
+        slot.clear()
+        slot.update(payload)
 TEXT_PROVIDER_NAMES = {
     ProviderName.CLOUDCODE,
     ProviderName.GROQ,
@@ -559,7 +583,7 @@ class AIProviderManager:
                 # the request. Clear any model left by an earlier call so their
                 # reported runtime selection can be captured without staleness.
                 current_model_used.set(None)
-                current_generation_usage.set(None)
+                reset_generation_usage()
                 response = await provider.chat_completion(messages, model=target_model, **kwargs)
                 
                 if not response:
@@ -916,6 +940,21 @@ Return ONLY the corrected text."""
             
             # Check if this error is likely request-specific or temporary
             error_lower = error_msg.lower()
+            if provider_name == ProviderName.CLOUDCODE and any(
+                marker in error_lower
+                for marker in (
+                    "model_unavailable",
+                    "model unavailable",
+                    "model not found",
+                    "retired the selected model",
+                    "unsupported model",
+                )
+            ):
+                # CloudCode can route the next Auto request to another model.
+                # Retiring one model must not put the whole provider on cooldown.
+                status.error_message = error_msg
+                status.last_check = datetime.now()
+                return
             temporary_keywords = ["rate", "limit", "tpm", "rpm", "too large", "context", "overloaded", "timeout", "exhausted", "429"]
             is_temporary = any(kw in error_lower for kw in temporary_keywords)
             

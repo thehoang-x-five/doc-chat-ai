@@ -32,6 +32,7 @@ from app.schemas.auth import (
     RegisterResponse,
     LoginRequest,
     AuthTokenResponse,
+    OAuthExchangeRequest,
     RefreshRequest,
     OTPRequestRequest,
     OTPResponse,
@@ -48,6 +49,7 @@ from app.db.models import User
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = logging.getLogger(__name__)
 _GOOGLE_AUTH_STATE_TTL_SECONDS = 600
+_GOOGLE_EXCHANGE_TTL_SECONDS = 90
 _CONSUME_OAUTH_STATE = """
 local value = redis.call('GET', KEYS[1])
 if not value then return nil end
@@ -58,6 +60,10 @@ return value
 
 def _google_auth_state_key(state: str) -> str:
     return f"oauth:google-login:{state}"
+
+
+def _google_exchange_key(code: str) -> str:
+    return f"oauth:google-exchange:{code}"
 
 
 async def _store_google_auth_state(state: str, redirect_uri: str) -> None:
@@ -83,6 +89,36 @@ async def _consume_google_auth_state(state: str) -> Optional[dict]:
     if client is None:
         return None
     raw = await client.eval(_CONSUME_OAUTH_STATE, 1, _google_auth_state_key(state))
+    if not raw:
+        return None
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    return json.loads(raw)
+
+
+async def _store_google_exchange(code: str, payload: dict) -> None:
+    from app.services.infrastructure.redis_manager import get_redis as get_shared_redis
+
+    client = await get_shared_redis()
+    if client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OAuth exchange storage is unavailable",
+        )
+    await client.setex(
+        _google_exchange_key(code),
+        _GOOGLE_EXCHANGE_TTL_SECONDS,
+        json.dumps(payload, default=str),
+    )
+
+
+async def _consume_google_exchange(code: str) -> Optional[dict]:
+    from app.services.infrastructure.redis_manager import get_redis as get_shared_redis
+
+    client = await get_shared_redis()
+    if client is None:
+        return None
+    raw = await client.eval(_CONSUME_OAUTH_STATE, 1, _google_exchange_key(code))
     if not raw:
         return None
     if isinstance(raw, bytes):
@@ -132,7 +168,7 @@ async def google_callback(
     """Handle Google login callback, issue app JWT, and link Cloud Code account if possible."""
     if error:
         return RedirectResponse(
-            _frontend_auth_redirect("/login", google_error=error_description or error)
+            _frontend_auth_redirect("/login", google_error="google_authorization_denied")
         )
     if not code or not state:
         return RedirectResponse(
@@ -181,26 +217,43 @@ async def google_callback(
             except Exception as exc:
                 logger.warning("Google login succeeded but Cloud Code link failed: %s", exc)
 
-        redirect = RedirectResponse(
-            _frontend_auth_redirect(
-                access_token=token_pair.access_token,
-                refresh_token=token_pair.refresh_token,
-            )
+        exchange_code = secrets.token_urlsafe(48)
+        await _store_google_exchange(
+            exchange_code,
+            {
+                "access_token": token_pair.access_token,
+                "refresh_token": token_pair.refresh_token,
+                "token_type": token_pair.token_type,
+                "expires_in": token_pair.expires_in,
+                "user": UserResponse.model_validate(user).model_dump(mode="json"),
+            },
         )
-        redirect.set_cookie(
-            key="refresh_token",
-            value=token_pair.refresh_token,
-            httponly=True,
-            secure=True,
-            samesite="lax",
-            max_age=7 * 24 * 60 * 60,
-        )
-        return redirect
-    except InvalidCredentialsError as exc:
-        return RedirectResponse(_frontend_auth_redirect("/login", google_error=str(exc)))
-    except Exception as exc:
+        return RedirectResponse(_frontend_auth_redirect(code=exchange_code))
+    except InvalidCredentialsError:
+        return RedirectResponse(_frontend_auth_redirect("/login", google_error="invalid_google_credentials"))
+    except Exception:
         logger.exception("Google login callback failed")
-        return RedirectResponse(_frontend_auth_redirect("/login", google_error=str(exc)))
+        return RedirectResponse(_frontend_auth_redirect("/login", google_error="google_login_failed"))
+
+
+@router.post("/google/exchange", response_model=AuthTokenResponse)
+async def exchange_google_login(payload: OAuthExchangeRequest, response: Response):
+    """Consume a short-lived OAuth code; application tokens never appear in URLs."""
+    token_payload = await _consume_google_exchange(payload.code)
+    if token_payload is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OAuth exchange code is invalid or expired",
+        )
+    response.set_cookie(
+        key="refresh_token",
+        value=token_payload["refresh_token"],
+        httponly=True,
+        secure=settings.APP_ENV.lower() in {"prod", "production"},
+        samesite="lax",
+        max_age=7 * 24 * 60 * 60,
+    )
+    return token_payload
 
 
 @router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)

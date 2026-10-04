@@ -52,7 +52,10 @@ services:
       - PYTHONUNBUFFERED=1
       - HOST=0.0.0.0
       - PORT=8000
-      - APP_ENV=${APP_ENV:-prod}
+      # This compose file mounts source code and runs the Vite dev server, so
+      # its safe default is development. Production deployments must set
+      # APP_ENV=prod and provide MALWARE_SCAN_MODE=required + ClamAV explicitly.
+      - APP_ENV=${APP_ENV:-dev}
       # Database connection (internal Docker network)
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/thedocai
       - POSTGRES_HOST=postgres

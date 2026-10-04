@@ -171,7 +171,6 @@ class DocumentService:
             sha256_hash.update(chunk)
         checksum = sha256_hash.hexdigest()
         file.file.seek(0)
-        document.content_checksum_sha256 = checksum
 
         # Kiểm tra trùng lặp (dedup) trong cùng workspace
         existing = await self.session.execute(
@@ -200,34 +199,34 @@ class DocumentService:
                 raise DocumentServiceError("Duplicate document no longer exists")
             raise DuplicateDocumentError(dup_doc.id, dup_title)
 
-        # Tạo phiên bản tài liệu
-        version = DocumentVersion(
-            document_id=document.id,
-            version=1,
-            original_file_key=file_key,
-            mime_type=detected_mime,
-            size_bytes=file_size,
-            checksum_sha256=checksum,
-        )
-        self.session.add(version)
-        await self.session.flush()
-        
-        # Tạo job OCR
-        job = Job(
-            workspace_id=workspace_id,
-            document_version_id=version.id,
-            type=JobType.OCR,
-            status=JobStatus.QUEUED,
-        )
-        self.session.add(job)
-        await self.session.flush()
-        
-        # Cập nhật trạng thái tài liệu
-        document.status = DocumentStatus.INDEXING
-        
-        # Commit before enqueue so workers can read the durable job. The partial
-        # unique index closes the concurrent-upload race left by the query above.
+        # The checksum update, version insert and job insert may all flush the
+        # active-document checksum constraint. Keep every flush in this block so
+        # a concurrent duplicate is always translated to the public 409 contract.
         try:
+            document.content_checksum_sha256 = checksum
+            version = DocumentVersion(
+                document_id=document.id,
+                version=1,
+                original_file_key=file_key,
+                mime_type=detected_mime,
+                size_bytes=file_size,
+                checksum_sha256=checksum,
+            )
+            self.session.add(version)
+            await self.session.flush()
+
+            job = Job(
+                workspace_id=workspace_id,
+                document_version_id=version.id,
+                type=JobType.OCR,
+                status=JobStatus.QUEUED,
+            )
+            self.session.add(job)
+            await self.session.flush()
+
+            document.status = DocumentStatus.INDEXING
+            # Commit before enqueue so workers can read the durable job. The
+            # partial unique index closes the application-level dedup race.
             await self.session.commit()
         except IntegrityError as exc:
             await self.session.rollback()

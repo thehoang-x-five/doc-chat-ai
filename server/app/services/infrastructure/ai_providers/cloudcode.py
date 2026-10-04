@@ -131,17 +131,16 @@ class CloudCodeProvider(BaseAIProvider):
             
             content = response.content or ""
             from app.services.infrastructure.ai_providers.manager import (
-                current_generation_usage,
                 current_model_used,
+                record_generation_usage,
             )
 
             current_model_used.set(response.model or model or "cloudcode-auto")
             if response.prompt_tokens is not None or response.completion_tokens is not None:
-                current_generation_usage.set({
-                    "input_tokens": int(response.prompt_tokens or 0),
-                    "output_tokens": int(response.completion_tokens or 0),
-                    "source": "provider",
-                })
+                record_generation_usage(
+                    input_tokens=int(response.prompt_tokens or 0),
+                    output_tokens=int(response.completion_tokens or 0),
+                )
             logger.debug(f"Cloud Code response: {len(content)} chars from {response.model} ({response.account_email})")
             
             return content
