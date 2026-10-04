@@ -142,6 +142,18 @@ class Settings(BaseSettings):
         le=300.0,
         description="Retry interval for committed Study jobs not yet published to Celery",
     )
+    INGESTION_DISPATCH_INTERVAL_SECONDS: float = Field(
+        default=15.0,
+        ge=2.0,
+        le=300.0,
+        description="Interval for reconciling committed OCR/index/enrichment jobs",
+    )
+    INGESTION_DISPATCH_STALE_SECONDS: int = Field(
+        default=900,
+        ge=60,
+        le=86400,
+        description="Age after which an unstarted ingestion job is safely re-published",
+    )
     AGENTIC_MAX_TOOL_CALLS: int = Field(
         default=4,
         ge=1,
@@ -541,6 +553,14 @@ class Settings(BaseSettings):
     
     # File constraints
     MAX_FILE_SIZE: int = Field(default=50 * 1024 * 1024, description="Max file size in bytes (50MB)")
+    MALWARE_SCAN_MODE: str = Field(
+        default="disabled",
+        pattern="^(disabled|optional|required)$",
+        description="ClamAV upload policy; production must use required",
+    )
+    CLAMAV_HOST: str = Field(default="clamav", description="ClamAV daemon host")
+    CLAMAV_PORT: int = Field(default=3310, ge=1, le=65535)
+    CLAMAV_TIMEOUT_SECONDS: float = Field(default=20.0, ge=1.0, le=120.0)
     ALLOWED_EXTENSIONS: List[str] = Field(
         default=[
             "pdf",

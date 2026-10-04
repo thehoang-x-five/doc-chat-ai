@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db, get_current_user
+from app.api.deps import ensure_workspace_member, get_db, get_current_user
 from app.db.models import User
 from app.services.analytics.analytics_service import AnalyticsService
 from app.schemas.analytics import (
@@ -40,6 +40,7 @@ async def get_usage_summary(
     Default period is last 30 days.
     """
     service = AnalyticsService(db)
+    await ensure_workspace_member(db, current_user.id, workspace_id)
     return await service.get_usage_summary(workspace_id, start_date, end_date)
 
 
@@ -57,6 +58,7 @@ async def get_usage_by_provider(
     Returns usage statistics grouped by provider (OpenAI, Anthropic, etc.).
     """
     service = AnalyticsService(db)
+    await ensure_workspace_member(db, current_user.id, workspace_id)
     data = await service.get_usage_by_provider(workspace_id, start_date, end_date)
     return {"providers": data}
 
@@ -75,6 +77,7 @@ async def get_usage_by_model(
     Returns usage statistics grouped by model (gpt-4, claude-3, etc.).
     """
     service = AnalyticsService(db)
+    await ensure_workspace_member(db, current_user.id, workspace_id)
     data = await service.get_usage_by_model(workspace_id, start_date, end_date)
     return {"models": data}
 
@@ -92,6 +95,7 @@ async def get_daily_usage(
     Returns daily token counts, costs, and request counts.
     """
     service = AnalyticsService(db)
+    await ensure_workspace_member(db, current_user.id, workspace_id)
     data = await service.get_daily_usage(workspace_id, days)
     return {"days": data}
 
@@ -109,6 +113,7 @@ async def get_dashboard_stats(
     and recent usage statistics.
     """
     service = AnalyticsService(db)
+    await ensure_workspace_member(db, current_user.id, workspace_id)
     return await service.get_dashboard_stats(workspace_id)
 
 
@@ -125,6 +130,7 @@ async def get_recent_activity(
     Returns recent jobs, conversations, and other activities.
     """
     service = AnalyticsService(db)
+    await ensure_workspace_member(db, current_user.id, workspace_id)
     data = await service.get_recent_activity(workspace_id, limit)
     return {"activities": data}
 
@@ -143,4 +149,5 @@ async def get_cost_breakdown(
     Returns estimated costs with breakdown by provider.
     """
     service = AnalyticsService(db)
+    await ensure_workspace_member(db, current_user.id, workspace_id)
     return await service.calculate_estimated_cost(workspace_id, start_date, end_date)

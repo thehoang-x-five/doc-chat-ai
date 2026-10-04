@@ -808,6 +808,7 @@ class AgentRunRepository:
         decision_id: UUID,
         status: str,
         resolved_by: UUID,
+        execution_job_id: UUID | None = None,
     ) -> AgentEventEnvelope:
         run = await self._locked_run(run_id)
         run.state_version += 1
@@ -819,6 +820,9 @@ class AgentRunRepository:
                 "decision_id": str(decision_id),
                 "status": status,
                 "resolved_by": str(resolved_by),
+                "execution_job_id": (
+                    str(execution_job_id) if execution_job_id else None
+                ),
             },
         )
         self.session.add(outbox)

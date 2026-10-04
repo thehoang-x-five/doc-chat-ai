@@ -36,7 +36,7 @@ interface DocumentViewerProps {
   documentName: string;
   /** MIME type from backend (e.g. application/pdf, image/jpeg) */
   mimeType: string;
-  /** URL to download/inline original file (with token) */
+  /** Bearer-free fallback URL; authenticated viewers use fetchOriginalBlob. */
   downloadUrl: string;
   /** Attachment download URL (for Save-As) */
   attachmentUrl: string;
@@ -50,8 +50,10 @@ interface DocumentViewerProps {
   t?: Record<string, any>;
 }
 
-const DIRECT_RENDERERS: RendererType[] = ['pdf', 'image', 'html', 'text', 'placeholder', 'extracted'];
-const BLOB_RENDERERS: RendererType[] = ['audio', 'video', 'docx', 'spreadsheet'];
+const DIRECT_RENDERERS: RendererType[] = ['placeholder', 'extracted'];
+const BLOB_RENDERERS: RendererType[] = [
+  'pdf', 'image', 'html', 'text', 'audio', 'video', 'docx', 'spreadsheet',
+];
 
 /* ─────────────────────────────────────────────────────────────
  * Component
@@ -76,6 +78,7 @@ export default function DocumentViewer({
   const [originalObjectUrl, setOriginalObjectUrl] = useState<string | null>(null);
   const [originalLoading, setOriginalLoading] = useState(false);
   const [originalError, setOriginalError] = useState<string | null>(null);
+  const [downloadLoading, setDownloadLoading] = useState(false);
   const docxContainerRef = useRef<HTMLDivElement>(null);
   const fetchOriginalBlobRef = useRef(fetchOriginalBlob);
   const fetchOcrTextRef = useRef(fetchOcrText);
@@ -89,6 +92,28 @@ export default function DocumentViewer({
   const needsBlob = BLOB_RENDERERS.includes(rendererType) && !!fetchOriginalBlob;
   const isDirect = DIRECT_RENDERERS.includes(rendererType);
   const sourceReady = isDirect || !needsBlob || !!originalObjectUrl;
+
+  const downloadOriginal = async () => {
+    if (downloadLoading) return;
+    if (!fetchOriginalBlob) {
+      window.location.assign(attachmentUrl);
+      return;
+    }
+    setDownloadLoading(true);
+    try {
+      const { blob, filename } = await fetchOriginalBlob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename || documentName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } finally {
+      setDownloadLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetchOriginalBlobRef.current = fetchOriginalBlob;
@@ -302,16 +327,17 @@ export default function DocumentViewer({
             </div>
 
             {/* Download button */}
-            <a
-              href={attachmentUrl}
-              download={documentName}
+            <button
+              type="button"
+              onClick={() => void downloadOriginal()}
+              disabled={downloadLoading}
               className="p-2 rounded-lg hover:bg-muted transition text-muted-foreground hover:text-foreground"
               title={t?.kb?.download || 'Download'}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-            </a>
+            </button>
 
             {/* Close button */}
             <button

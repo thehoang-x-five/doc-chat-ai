@@ -98,6 +98,7 @@ class HumanApprovalResponse(BaseModel):
     requested_action: str
     status: str
     resolved_by: UUID | None
+    execution_job_id: UUID | None
     comment: str | None
     requested_at: datetime
     resolved_at: datetime | None

@@ -40,15 +40,15 @@ elseif (Google login)
   |#E8F5E9|FastAPI - auth.py / oauth.py|
   :Create OAuth state and backend callback URL;
   note right
-    Current implementation stores Google OAuth state in the
-    process-local _google_auth_states map. A restart or callback
-    routed to another API replica can invalidate the login attempt.
+    Google OAuth state is stored in Redis with a 10-minute TTL.
+    The callback atomically validates and consumes it once, so
+    restart, multiple API replicas and replay do not depend on RAM.
   end note
   |#F3E5F5|Google OAuth|
   :User grants identity scope;
   :Return authorization code + state;
   |#E8F5E9|FastAPI|
-  :Validate state, exchange code and load Google profile;
+  :Atomically consume state, exchange code and load Google profile;
   :AuthService.login_with_google creates or resolves user;
   :Issue token pair and redirect to /auth/callback;
 endif
@@ -118,13 +118,10 @@ partition "Cross-cutting authorization" #DCFCE7 {
   Analytics and Agent APIs resolve current user;
   :Core Chat, Documents, Study, Memory and Agent endpoints
   verify membership before workspace data access;
+  :Standalone Search and Analytics also verify WorkspaceUser
+  before cache lookup or scoped database query;
   :Owner-only Agent approval and admin-only user management
   apply stricter checks than workspace membership;
-  note right
-    Known exceptions are owned by other flow diagrams:
-    standalone Search and AI usage/cost Analytics currently
-    authenticate the user but do not enforce WorkspaceUser ACL.
-  end note
 }
 
 stop

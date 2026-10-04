@@ -591,9 +591,11 @@ StudyRecommendation status;
   :Update card status from API response;
 endif
 note right
-  Approval confirms or rejects the proposal only.
-  It does not execute a write tool, generate a quiz,
-  or mutate the long-term study plan automatically.
+  Approve maps the verified action to one supported Study artifact,
+  stages one Job with idempotency key agent-approval:{approval_id},
+  and stores execution_job_id in the same transaction as resolution.
+  Durable Study dispatch happens only after commit. Reject creates
+  no Job; replaying the same approval cannot duplicate the action.
   The event API supports after_sequence pagination,
   but AgentTracePanel currently requests only page 1.
 end note

@@ -13,9 +13,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_db
+from app.api.deps import get_current_user, get_db, require_admin
+from app.db.models import Conversation, Message, User, WorkspaceUser
 
 logger = logging.getLogger(__name__)
 
@@ -101,6 +103,30 @@ def _get_feedback_collector():
     return _feedback_collector
 
 
+async def _ensure_feedback_target(
+    db: AsyncSession,
+    user_id: UUID,
+    message_id: UUID,
+    conversation_id: UUID,
+) -> None:
+    target = await db.scalar(
+        select(Message.id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .join(
+            WorkspaceUser,
+            (WorkspaceUser.workspace_id == Conversation.workspace_id)
+            & (WorkspaceUser.user_id == user_id),
+        )
+        .where(
+            Message.id == message_id,
+            Message.conversation_id == conversation_id,
+            Conversation.deleted_at.is_(None),
+        )
+    )
+    if target is None:
+        raise HTTPException(status_code=404, detail="Message not found")
+
+
 # =============================================================================
 # Endpoints
 # =============================================================================
@@ -109,12 +135,16 @@ def _get_feedback_collector():
 async def like_response(
     request: LikeFeedbackRequest,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Like a response.
     
     Records positive feedback for a RAG response to track quality.
     """
+    await _ensure_feedback_target(
+        db, current_user.id, request.message_id, request.conversation_id
+    )
     collector = _get_feedback_collector()
     if not collector:
         raise HTTPException(
@@ -141,19 +171,23 @@ async def like_response(
         
     except Exception as e:
         logger.error(f"Failed to record like: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Could not record feedback")
 
 
 @router.post("/dislike", response_model=FeedbackResponse)
 async def dislike_response(
     request: DislikeFeedbackRequest,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Dislike a response with optional reason.
     
     Records negative feedback with issue categorization.
     """
+    await _ensure_feedback_target(
+        db, current_user.id, request.message_id, request.conversation_id
+    )
     collector = _get_feedback_collector()
     if not collector:
         raise HTTPException(
@@ -187,19 +221,23 @@ async def dislike_response(
         
     except Exception as e:
         logger.error(f"Failed to record dislike: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Could not record feedback")
 
 
 @router.post("/report", response_model=FeedbackResponse)
 async def report_response(
     request: ReportFeedbackRequest,
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Report a problematic response.
     
     Records detailed report for review and improvement.
     """
+    await _ensure_feedback_target(
+        db, current_user.id, request.message_id, request.conversation_id
+    )
     collector = _get_feedback_collector()
     if not collector:
         raise HTTPException(
@@ -241,13 +279,14 @@ async def report_response(
         
     except Exception as e:
         logger.error(f"Failed to record report: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Could not record feedback")
 
 
 @router.get("/summary", response_model=FeedbackSummaryResponse)
 async def get_feedback_summary(
     pattern_name: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
+    _admin: User = Depends(require_admin),
 ):
     """
     Get feedback summary statistics.

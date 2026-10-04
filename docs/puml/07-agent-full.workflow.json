@@ -45,7 +45,7 @@
     { "id": "replan", "lane": "gateway", "col": 5, "type": "messagebus", "label": "Bounded replan", "sublabel": "retrieve / revise" },
     { "id": "gate", "lane": "state", "col": 5, "type": "security", "label": "Citation gate", "sublabel": "accept or refuse" },
     { "id": "reply", "lane": "ui", "col": 5, "type": "frontend", "label": "SSE answer", "sublabel": "sources + trace" },
-    { "id": "approval", "lane": "state", "col": 4, "type": "security", "label": "Approval", "sublabel": "proposal only" },
+    { "id": "approval", "lane": "state", "col": 4, "type": "security", "label": "Approval", "sublabel": "idempotent Study Job" },
     { "id": "checkpoint", "lane": "state", "col": 2, "type": "database", "label": "Checkpoint", "sublabel": "draft + safe verify" },
     { "id": "worker", "lane": "tools", "col": 2, "width": 120, "type": "messagebus", "label": "Recovery worker", "sublabel": "lease + exhaustion CAS" },
     { "id": "finalizer", "lane": "state", "col": 3, "width": 126, "type": "database", "label": "Success finalizer", "sublabel": "skip failed results" },
@@ -168,7 +168,7 @@
   ],
   "cards": [
     { "dot": "cyan", "title": "Agent khác Tool", "items": ["Bốn Agent: Coordinator, Evidence, Decision, Critic", "Retrieval, OCR/ASR, ranker và AI provider là Tool/Service", "Prompt trung tính vẫn xét vector + PostgreSQL FTS + visual + table; Decision Agent chỉ chạy trong P2/P3 có yêu cầu cá nhân hóa"] },
-    { "dot": "rose", "title": "Giới hạn thực thi", "items": ["P3 có step lease; exhausted delivery không được fail run đã bị worker khác claim", "Learner timeout chỉ degrade khi đã có document evidence hợp lệ; factual phần còn lại được phát hành dưới dạng partial answer", "Send/Edit dùng chung conversation lock; Edit lỗi phục hồi branch và xóa UI placeholder", "Study Job của Edit chỉ dispatch sau commit; pending row được reconciler retry", "Không resume giữa token; approval chưa tự chạy write tool"] },
+    { "dot": "rose", "title": "Giới hạn thực thi", "items": ["P3 có step lease; exhausted delivery không được fail run đã bị worker khác claim", "Learner timeout chỉ degrade khi đã có document evidence hợp lệ; factual phần còn lại được phát hành dưới dạng partial answer", "Send/Edit dùng chung conversation lock; Edit lỗi phục hồi branch và xóa UI placeholder", "Study Job của Edit và approval chỉ dispatch sau commit; pending row được reconciler retry", "Không resume giữa token; benchmark và live-provider soak chưa hoàn tất"] },
     { "dot": "amber", "title": "Nguồn đối chiếu", "items": ["docs/uml/07_agent_full_flow.puml", "docs/FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md", "Benchmark D0-D2/P3 và kết luận khoa học vẫn chưa hoàn tất"] }
   ]
 }

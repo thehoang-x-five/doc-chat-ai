@@ -61,6 +61,7 @@ from app.services.agentic.prompts import (
     DRAFT_SYSTEM_PROMPT,
 )
 from app.services.agentic.tool_registry import ToolRegistry
+from app.services.agentic.token_usage import estimate_tokens, generation_usage
 from app.services.agents.coordinator_agent import CoordinatorAgent
 from app.services.agents.critic_agent import CriticVerificationAgent
 from app.services.agents.evidence_agent import MultimodalEvidenceAgent
@@ -190,7 +191,7 @@ class AgenticWorkflowExecution:
             "and explicitly mark uncertainty. Do not answer the user's broader question.\n\n"
             f"Current request:\n{self._contextual_question()}"
         )
-        input_tokens = max(1, len(prompt) // 4) + 1024
+        input_tokens = estimate_tokens(prompt) + 1024
         self._tracker.consume_tokens(input_tokens=input_tokens)
         output_limit = self._tracker.remaining_output_tokens(1000)
         self._tracker.ensure_cost_capacity(
@@ -238,9 +239,19 @@ class AgenticWorkflowExecution:
             )
 
         excerpt = (content or "").strip()
-        output_tokens = max(1, len(excerpt) // 4)
-        self._tracker.consume_tokens(output_tokens=output_tokens)
-        self._tracker.consume_cost(estimate_generation_cost(input_tokens, output_tokens))
+        actual_input_tokens, output_tokens, usage_source = generation_usage(
+            estimated_input_tokens=input_tokens,
+            output=excerpt,
+        )
+        self._tracker.reconcile_generation_tokens(
+            reserved_input_tokens=input_tokens,
+            actual_input_tokens=actual_input_tokens,
+            output_tokens=output_tokens,
+            source=usage_source,
+        )
+        self._tracker.consume_cost(
+            estimate_generation_cost(actual_input_tokens, output_tokens)
+        )
         self._models_used.update({
             "image_evidence_provider": provider,
             "image_evidence_model": model_used,
@@ -470,7 +481,12 @@ class AgenticWorkflowExecution:
         if revision_note:
             prompt += f"\n\nRevision requirement:\n{revision_note}"
         visual_parts = await self._retrieved_visual_parts(evidence)
-        input_tokens = max(1, len(prompt) // 4) + (1024 * len(visual_parts))
+        input_tokens = estimate_tokens(
+            [
+                {"role": "system", "content": DRAFT_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ]
+        ) + (1024 * len(visual_parts))
         tracker = self._tracker
         tracker.consume_tokens(input_tokens=input_tokens)
         output_limit = tracker.remaining_output_tokens(1800)
@@ -504,13 +520,23 @@ class AgenticWorkflowExecution:
                 float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
             ),
         )
-        output_tokens = max(1, len(raw) // 4)
-        tracker.consume_tokens(output_tokens=output_tokens)
-        tracker.consume_cost(estimate_generation_cost(input_tokens, output_tokens))
+        actual_input_tokens, output_tokens, usage_source = generation_usage(
+            estimated_input_tokens=input_tokens,
+            output=raw,
+        )
+        tracker.reconcile_generation_tokens(
+            reserved_input_tokens=input_tokens,
+            actual_input_tokens=actual_input_tokens,
+            output_tokens=output_tokens,
+            source=usage_source,
+        )
+        tracker.consume_cost(
+            estimate_generation_cost(actual_input_tokens, output_tokens)
+        )
         self._provider = provider
         self._model = model_used
         self._models_used.update({"draft_provider": provider, "draft_model": model_used})
-        return raw.strip(), provider, model_used, input_tokens, output_tokens
+        return raw.strip(), provider, model_used, actual_input_tokens, output_tokens
 
     @staticmethod
     def _citation_indices(answer: str) -> set[int]:

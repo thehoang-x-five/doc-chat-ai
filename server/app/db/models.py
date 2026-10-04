@@ -264,6 +264,7 @@ class Document(Base):
     doc_type: Mapped[str] = mapped_column(String(50), nullable=False)
     source: Mapped[str] = mapped_column(String(50), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="NEW")
+    content_checksum_sha256: Mapped[Optional[str]] = mapped_column(String(64))
     # Processing progress (0-100) for background processing UI
     processing_progress: Mapped[int] = mapped_column(Integer, default=0)
     # Current processing step description
@@ -293,6 +294,16 @@ class Document(Base):
     __table_args__ = (
         Index("idx_documents_workspace_status", "workspace_id", "status"),
         Index("idx_documents_category", "category_id"),
+        Index(
+            "uq_documents_active_workspace_checksum",
+            "workspace_id",
+            "content_checksum_sha256",
+            unique=True,
+            postgresql_where=sa_text(
+                "content_checksum_sha256 IS NOT NULL AND "
+                "status NOT IN ('DELETED', 'ARCHIVED', 'FAILED')"
+            ),
+        ),
     )
 
 
@@ -991,6 +1002,9 @@ class HumanApproval(Base):
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
     resolved_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    execution_job_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="SET NULL")
     )
     comment: Mapped[Optional[str]] = mapped_column(Text)
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

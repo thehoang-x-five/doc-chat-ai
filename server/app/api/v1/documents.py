@@ -30,35 +30,6 @@ from app.schemas.job import JobResponse
 from app.db.models import User
 
 
-from fastapi.security import HTTPAuthorizationCredentials
-from app.api.deps import security
-
-async def get_current_user_with_token(
-    token: Optional[str] = None,
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
-    db: AsyncSession = Depends(get_db)
-) -> User:
-    """Allow authentication via query parameter ?token=... or standard Bearer header."""
-    actual_token = token
-    if not actual_token and credentials:
-        actual_token = credentials.credentials
-        
-    if not actual_token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
-        
-    from app.core.security import verify_access_token
-    payload = verify_access_token(actual_token)
-    if not payload:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-        
-    import uuid
-    from sqlalchemy import select
-    result = await db.execute(select(User).where(User.id == getattr(uuid, "UUID", uuid.UUID)(payload.sub)))
-    user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
-    return user
-
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
 @router.post("/upload", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
@@ -91,6 +62,11 @@ async def upload_document(
                 "message": str(e),
                 "supported_formats": sorted(app_settings.ALLOWED_EXTENSIONS),
             },
+        )
+    except DocumentServiceError:
+        raise HTTPException(
+            status_code=503,
+            detail="Document processing is temporarily unavailable",
         )
 
 
@@ -156,9 +132,16 @@ async def list_documents(
             limit=limit,
             include_archived=include_archived,
         )
+        total = await service.count(
+            workspace_id=actual_workspace_id,
+            user_id=current_user.id,
+            status=status,
+            search=search,
+            include_archived=include_archived,
+        )
         return DocumentListResponse(
             documents=[DocumentResponse(**d) for d in documents],
-            total=len(documents),
+            total=total,
         )
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -217,12 +200,17 @@ async def confirm_presigned_upload_url(
                 "supported_formats": sorted(app_settings.ALLOWED_EXTENSIONS),
             },
         )
+    except DocumentServiceError:
+        raise HTTPException(
+            status_code=503,
+            detail="Upload security validation is temporarily unavailable",
+        )
     except Exception as e:
         import logging
         logging.getLogger(__name__).error(f"Presigned confirm failed: {e}", exc_info=True)
         raise HTTPException(
             status_code=500,
-            detail=f"Presigned confirm error: {str(e)}"
+            detail="Could not confirm the uploaded file"
         )
 
 
@@ -360,7 +348,7 @@ async def get_document_chunks(
 async def get_document_text(
     document_id: UUID,
     format: str = Query("text", description="Output format: text or markdown"),
-    current_user: User = Depends(get_current_user_with_token),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -455,7 +443,7 @@ def build_content_disposition(disposition: str, filename: str) -> str:
 async def download_document(
     document_id: UUID,
     mode: str = Query("inline", description="inline (for viewer) or attachment (for save-to-disk)"),
-    current_user: User = Depends(get_current_user_with_token),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """Download the original uploaded file for viewing/rendering.
@@ -482,21 +470,9 @@ async def download_document(
         disposition = "attachment" if mode == "attachment" else "inline"
 
         if file_key.startswith(("http://", "https://")):
-            import httpx
-            from fastapi.responses import StreamingResponse
-
-            async with httpx.AsyncClient(follow_redirects=True, timeout=30.0) as client:
-                upstream = await client.get(file_key)
-                upstream.raise_for_status()
-
-            headers = {
-                "Content-Disposition": build_content_disposition(disposition, filename),
-            }
-            return StreamingResponse(
-                iter([upstream.content]),
-                media_type=mime_type,
-                headers=headers,
-            )
+            # Original objects must be owned by our storage layer. Fetching an
+            # arbitrary legacy URL here would create a second SSRF surface.
+            raise HTTPException(status_code=409, detail="Remote legacy object is not downloadable")
 
         # Local storage -> use FileResponse (automatic Range support + CORS via middleware)
         if store._use_local:
@@ -563,11 +539,15 @@ async def download_document(
         
         raise HTTPException(
             status_code=404,
-            detail=f"File not found in MinIO or local storage: {file_key}"
+            detail="Document file not found"
         )
     except DocumentNotFoundError:
         raise HTTPException(status_code=404, detail="Document not found")
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
+    except HTTPException:
+        raise
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("Document download failed")
+        raise HTTPException(status_code=500, detail="Document download failed")

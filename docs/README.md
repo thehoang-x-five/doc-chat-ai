@@ -64,9 +64,11 @@ dùng để khẳng định trạng thái runtime nếu chưa đối chiếu sou
 
 ## Khoảng trống runtime đã xác nhận
 
-- Google OAuth state hiện nằm trong RAM của một API process; restart hoặc callback sang replica khác có thể làm thất bại đăng nhập.
-- Standalone Search và nhóm AI usage/cost Analytics đã xác thực JWT nhưng chưa kiểm tra membership của `workspace_id`.
-- Monitoring dashboard, feedback và voice utility hiện chưa có dependency xác thực; feedback còn dùng storage trong RAM mặc định.
+- Google OAuth state đã chuyển sang Redis TTL và được consume đúng một lần; callback qua replica khác hoặc restart API không còn phụ thuộc RAM process.
+- Standalone Search và nhóm AI usage/cost Analytics kiểm tra `WorkspaceUser` trước cache/query; chi tiết chunk cũng được ràng buộc workspace.
+- Monitoring dashboard yêu cầu admin; feedback kiểm tra user/message/conversation/workspace và summary yêu cầu admin; voice yêu cầu JWT. Feedback collector vẫn dùng storage trong RAM nên chưa phải nguồn telemetry bền vững.
+- Upload kiểm tra chữ ký nội dung, archive bomb/macro/executable và hỗ trợ ClamAV. Production bắt buộc `MALWARE_SCAN_MODE=required`; môi trường dev mặc định tắt scanner.
+- Runner đã hỗ trợ B0-B3/P0-P3 nhưng chưa có kết quả test split, expert evaluation hoặc live-provider soak đủ để kết luận P3 tốt hơn baseline.
 - `POST /images/generate` trả ảnh base64 và metadata trong response, chưa lưu vào thư viện ảnh độc lập.
 
 Các mục này là mô tả source hiện tại, không phải tính năng đã đạt chuẩn product. Chi tiết nằm trong flow 02, 05 và 10.

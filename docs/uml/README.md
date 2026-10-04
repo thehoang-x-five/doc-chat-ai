@@ -37,9 +37,9 @@ không phải Agent. P3 là bounded typed DAG qua registry, validator và schedu
   verification, timing, error và provenance.
 - Chat sở hữu auth, mode policy, Edit transaction và SSE; Agent chỉ sở hữu nhánh
   reasoning phức tạp rồi trả kết quả cho finalizer.
-- Search API độc lập hiện còn gap membership ACL được ghi thẳng trong flow 05.
+- Search và Analytics kiểm tra membership ở backend trước cache/query.
 - P3 recovery chỉ resume non-edit run; Edit fail closed.
-- Human approval xác nhận recommendation, chưa tự động gọi write tool.
+- Human approval stage một Study Job idempotent cho action được hỗ trợ; reject không có side effect.
 
 ## Kiểm tra
 

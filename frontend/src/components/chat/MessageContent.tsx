@@ -57,13 +57,16 @@ function CitationGroup({ citations, onCitationClick }: CitationGroupProps) {
 
   return (
     <span className="inline-flex items-center whitespace-nowrap align-baseline">
-      <InlineCitation citation={firstCitation} onClick={onCitationClick} />
+      <InlineCitation
+        citation={firstCitation}
+        onClick={() => onCitationClick?.(firstCitation)}
+      />
       {expanded ? (
         remainingCitations.map((citation, index) => (
           <InlineCitation
             key={`${citation.index}-${index}`}
             citation={citation}
-            onClick={onCitationClick}
+            onClick={() => onCitationClick?.(citation)}
           />
         ))
       ) : (

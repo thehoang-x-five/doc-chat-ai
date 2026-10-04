@@ -9,8 +9,11 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from pydantic import BaseModel
+
+from app.api.deps import get_current_user
+from app.db.models import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/voice", tags=["voice"])
@@ -58,6 +61,7 @@ class TranscriptionResponse(BaseModel):
 async def transcribe_audio(
     audio: UploadFile = File(..., description="Audio file (webm/wav/mp3/ogg)"),
     language: Optional[str] = Form(None, description="Language hint, e.g. 'vi' or 'en'. Auto-detect if omitted."),
+    _current_user: User = Depends(get_current_user),
 ):
     """
     Transcribe uploaded audio to text using faster-whisper.
@@ -149,7 +153,7 @@ async def transcribe_audio(
 
 
 @router.get("/status")
-async def voice_status():
+async def voice_status(_current_user: User = Depends(get_current_user)):
     """Check if voice transcription service is available."""
     try:
         from faster_whisper import WhisperModel  # noqa: F401

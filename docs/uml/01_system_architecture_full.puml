@@ -183,6 +183,7 @@ WSMgr --> API : HTTP
 ChatRouter --> SM : stream_response()
 AgentRunsRouter --> PG : owner-only run/step/event/decision/\nrecommendation/approval reads
 AgentRunsRouter --> PG : completed-run owner-only approval resolution
+AgentRunsRouter --> PG : idempotent approved Study Job + execution_job_id
 AgenticWorker --> Broker : consume agentic recovery queue
 AgenticWorker --> PG : CAS lease + checkpoint replay\n+ atomic finalization
 FC --> ToolsSvc : validated tool contract\nworkspace + source scope

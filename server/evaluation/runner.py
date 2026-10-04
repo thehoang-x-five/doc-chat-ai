@@ -1,4 +1,4 @@
-"""CLI runner for fair B0-B3/P0/P1 pilot execution on one locked JSONL dataset."""
+"""CLI runner for fair B0-B3/P0-P3 execution on one locked JSONL dataset."""
 
 from __future__ import annotations
 
@@ -27,7 +27,8 @@ from evaluation.schema import (
 )
 
 
-CONFIGURATIONS = ("B0", "B1", "B2", "B3", "P0", "P1")
+CONFIGURATIONS = ("B0", "B1", "B2", "B3", "P0", "P1", "P2", "P3")
+AGENTIC_CONFIGURATIONS = frozenset({"P0", "P1", "P2", "P3"})
 
 _REFUSAL_PATTERNS = (
     re.compile(r"\b(?:khong du|chua du) (?:thong tin|bang chung|ngu canh|du lieu)\b"),
@@ -182,6 +183,7 @@ async def _generate_baseline(
     from app.services.agentic.adapters.retrieval_tools import _result_to_evidence
     from app.services.agentic.contracts import ExecutionContext
     from app.services.agentic.prompts import DRAFT_SYSTEM_PROMPT
+    from app.services.agentic.token_usage import estimate_tokens, generation_usage
     from app.services.agentic.workflow_engine import select_cited_evidence
     from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
     from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
@@ -200,11 +202,16 @@ async def _generate_baseline(
         try:
             if configuration == "B0":
                 prompt = case.question
+                estimated_input_tokens = estimate_tokens(prompt)
                 answer, provider, model_used = await get_ai_provider_manager().generate_completion(
                     [{"role": "user", "content": prompt}],
                     model=model,
                     user_id=str(case.user_id),
                     temperature=0.0,
+                )
+                prompt_tokens, completion_tokens, _usage_source = generation_usage(
+                    estimated_input_tokens=estimated_input_tokens,
+                    output=answer,
                 )
                 return BenchmarkPrediction(
                     run_id=run_id,
@@ -213,8 +220,8 @@ async def _generate_baseline(
                     answer=answer,
                     refused=_is_refusal(answer),
                     latency_ms=round((time.perf_counter() - started) * 1000),
-                    prompt_tokens=max(1, len(prompt) // 4),
-                    completion_tokens=max(1, len(answer) // 4),
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
                     provider=provider,
                     model=model_used,
                 )
@@ -319,6 +326,12 @@ async def _generate_baseline(
                 f"[Source {index}] {item.excerpt}" for index, item in enumerate(evidence, start=1)
             )
             prompt = f"Question:\n{case.question}\n\nEvidence:\n{evidence_text}"
+            estimated_input_tokens = estimate_tokens(
+                [
+                    {"role": "system", "content": DRAFT_SYSTEM_PROMPT},
+                    {"role": "user", "content": prompt},
+                ]
+            )
             answer, provider, model_used = await get_ai_provider_manager().generate_completion(
                 [
                     {"role": "system", "content": DRAFT_SYSTEM_PROMPT},
@@ -327,6 +340,10 @@ async def _generate_baseline(
                 model=model,
                 user_id=str(case.user_id),
                 temperature=0.0,
+            )
+            prompt_tokens, completion_tokens, _usage_source = generation_usage(
+                estimated_input_tokens=estimated_input_tokens,
+                output=answer,
             )
             return BenchmarkPrediction(
                 run_id=run_id,
@@ -339,8 +356,8 @@ async def _generate_baseline(
                     for _, item in select_cited_evidence(answer, evidence)
                 ],
                 latency_ms=round((time.perf_counter() - started) * 1000),
-                prompt_tokens=max(1, len(prompt) // 4),
-                completion_tokens=max(1, len(answer) // 4),
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
                 provider=provider,
                 model=model_used,
             )
@@ -369,6 +386,12 @@ async def _run_agentic(
     async with AsyncSessionLocal() as session:
         cloudcode_token = await _set_provider_scope(session, case.user_id)
         try:
+            workflow_variants = {
+                "P0": WorkflowVariant.P0,
+                "P1": WorkflowVariant.P1,
+                "P2": WorkflowVariant.P2,
+                "P3": WorkflowVariant.P3,
+            }
             context = ExecutionContext(
                 user_id=case.user_id,
                 workspace_id=case.workspace_id,
@@ -376,7 +399,7 @@ async def _run_agentic(
                 chat_mode="hybrid",
                 model_requested=model,
                 document_ids=case.document_ids,
-                workflow_variant=WorkflowVariant.P0 if configuration == "P0" else WorkflowVariant.P1,
+                workflow_variant=workflow_variants[configuration],
             )
             execution = AgenticWorkflowExecution(
                 session,
@@ -447,7 +470,12 @@ async def run(args) -> Path:
             configuration=configuration,
             seed=args.seed,
             model_requested=args.model,
-            workflow_version="evidence-critic-p1:v2" if configuration in {"P0", "P1"} else "baseline:v1",
+            workflow_version={
+                "P0": "evidence-critic-p1:v2",
+                "P1": "evidence-critic-p1:v2",
+                "P2": "autonomous-learning-p2:v1",
+                "P3": "supervisor-dag-p3:v9",
+            }.get(configuration, "baseline:v1"),
             tool_versions={"hybrid_retriever": "current", "search_multimodal_evidence": "v1"},
             retrieval_version="hybrid-retrieval:v1",
             prompt_hashes={
@@ -464,7 +492,7 @@ async def run(args) -> Path:
             try:
                 prediction = (
                     await _run_agentic(case, configuration, args.model, args.top_k)
-                    if configuration in {"P0", "P1"}
+                    if configuration in AGENTIC_CONFIGURATIONS
                     else await _generate_baseline(case, configuration, args.model, args.top_k)
                 )
             except Exception as exc:

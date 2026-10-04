@@ -26,6 +26,10 @@ logger = logging.getLogger(__name__)
 current_user_id: ContextVar[Optional[str]] = ContextVar("current_user_id", default=None)
 current_provider_used: ContextVar[Optional[str]] = ContextVar("current_provider_used", default=None)
 current_model_used: ContextVar[Optional[str]] = ContextVar("current_model_used", default=None)
+current_generation_usage: ContextVar[Optional[dict[str, int | str]]] = ContextVar(
+    "current_generation_usage",
+    default=None,
+)
 TEXT_PROVIDER_NAMES = {
     ProviderName.CLOUDCODE,
     ProviderName.GROQ,
@@ -555,6 +559,7 @@ class AIProviderManager:
                 # the request. Clear any model left by an earlier call so their
                 # reported runtime selection can be captured without staleness.
                 current_model_used.set(None)
+                current_generation_usage.set(None)
                 response = await provider.chat_completion(messages, model=target_model, **kwargs)
                 
                 if not response:

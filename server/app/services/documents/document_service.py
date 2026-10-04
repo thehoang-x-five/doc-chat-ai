@@ -7,6 +7,7 @@ from typing import List, Optional
 from uuid import UUID
 from datetime import datetime, timedelta, timezone
 import hashlib
+import io
 import json
 import re
 from pathlib import Path
@@ -15,8 +16,9 @@ from urllib.parse import urlparse
 logger = logging.getLogger(__name__)
 
 from fastapi import UploadFile  # noqa: E402
-from sqlalchemy import select, delete, func  # noqa: E402
+from sqlalchemy import select, delete, func, update  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
+from sqlalchemy.exc import IntegrityError  # noqa: E402
 from sqlalchemy.orm import selectinload  # noqa: E402
 
 from app.db.models import (  # noqa: E402
@@ -26,9 +28,14 @@ from app.db.models import (  # noqa: E402
 from app.storage.object_store import ObjectStore  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.utils.validation import (  # noqa: E402
-    validate_file, detect_mime_type, get_document_type
+    validate_file, validate_file_content, detect_mime_type, get_document_type
 )
 from app.services.analytics.workspace_service import WorkspaceService, PermissionDeniedError  # noqa: E402
+from app.services.documents.malware_scanner import (  # noqa: E402
+    MalwareDetectedError,
+    MalwareScanError,
+    scan_upload,
+)
 
 
 class DocumentServiceError(Exception):
@@ -108,6 +115,28 @@ class DocumentService:
         )
         if not is_valid:
             raise InvalidFileError(error)
+
+        try:
+            await asyncio.to_thread(scan_upload, file.file)
+        except MalwareDetectedError as exc:
+            raise InvalidFileError(str(exc)) from exc
+        except MalwareScanError as exc:
+            raise DocumentServiceError(
+                "Upload security scanner is temporarily unavailable"
+            ) from exc
+
+        is_valid, error = validate_file_content(
+            file.filename,
+            file.file,
+            size=file_size,
+        )
+        if not is_valid:
+            raise InvalidFileError(error)
+
+        file.file.seek(0)
+        prefix = file.file.read(64 * 1024)
+        file.file.seek(0)
+        detected_mime = detect_mime_type(file.filename, prefix)
         
         # Tạo tài liệu
         doc_type = get_document_type(file.filename)
@@ -132,7 +161,7 @@ class DocumentService:
         self.storage.upload(
             file_key,
             file.file,
-            content_type=detect_mime_type(file.filename),
+            content_type=detected_mime,
         )
         file.file.seek(0) # Reset lại nếu cần dùng sau này
         
@@ -142,6 +171,7 @@ class DocumentService:
             sha256_hash.update(chunk)
         checksum = sha256_hash.hexdigest()
         file.file.seek(0)
+        document.content_checksum_sha256 = checksum
 
         # Kiểm tra trùng lặp (dedup) trong cùng workspace
         existing = await self.session.execute(
@@ -175,7 +205,7 @@ class DocumentService:
             document_id=document.id,
             version=1,
             original_file_key=file_key,
-            mime_type=detect_mime_type(file.filename),
+            mime_type=detected_mime,
             size_bytes=file_size,
             checksum_sha256=checksum,
         )
@@ -195,8 +225,26 @@ class DocumentService:
         # Cập nhật trạng thái tài liệu
         document.status = DocumentStatus.INDEXING
         
-        # Commit TRƯỚC khi enqueue — đảm bảo Celery worker đọc được data
-        await self.session.commit()
+        # Commit before enqueue so workers can read the durable job. The partial
+        # unique index closes the concurrent-upload race left by the query above.
+        try:
+            await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            try:
+                self.storage.delete(file_key)
+            except Exception:
+                pass
+            duplicate = await self.session.scalar(
+                select(Document).where(
+                    Document.workspace_id == workspace_id,
+                    Document.content_checksum_sha256 == checksum,
+                    Document.status.notin_(["DELETED", "ARCHIVED", "FAILED"]),
+                )
+            )
+            if duplicate is not None:
+                raise DuplicateDocumentError(duplicate.id, duplicate.title) from exc
+            raise
         await self.session.refresh(document)
         
         # *** Dispatch Celery OCR task ***
@@ -302,6 +350,45 @@ class DocumentService:
                 )
             await self.session.commit()
             raise InvalidFileError(error)
+        uploaded_stream = io.BytesIO(uploaded_bytes)
+        is_valid, error = validate_file_content(
+            document.title,
+            uploaded_stream,
+            size=actual_size,
+        )
+        if not is_valid:
+            document.status = DocumentStatus.FAILED
+            document.processing_step = error
+            try:
+                await asyncio.to_thread(
+                    self.storage.delete,
+                    latest_version.original_file_key,
+                )
+            except Exception as cleanup_error:
+                logger.warning("Could not remove unsafe uploaded object: %s", cleanup_error)
+            await self.session.commit()
+            raise InvalidFileError(error)
+        try:
+            await asyncio.to_thread(scan_upload, uploaded_stream)
+        except MalwareDetectedError as exc:
+            document.status = DocumentStatus.FAILED
+            document.processing_step = str(exc)
+            try:
+                await asyncio.to_thread(
+                    self.storage.delete,
+                    latest_version.original_file_key,
+                )
+            except Exception as cleanup_error:
+                logger.warning("Could not remove infected uploaded object: %s", cleanup_error)
+            await self.session.commit()
+            raise InvalidFileError(str(exc)) from exc
+        except MalwareScanError as exc:
+            raise DocumentServiceError(
+                "Upload security scanner is temporarily unavailable"
+            ) from exc
+        latest_version.mime_type = detect_mime_type(
+            document.title, uploaded_bytes[:64 * 1024]
+        )
         if latest_version.size_bytes is not None and actual_size != latest_version.size_bytes:
             document.status = DocumentStatus.FAILED
             document.processing_step = "Uploaded file size does not match the request"
@@ -312,6 +399,7 @@ class DocumentService:
 
         checksum = hashlib.sha256(uploaded_bytes).hexdigest()
         latest_version.checksum_sha256 = checksum
+        document.content_checksum_sha256 = checksum
 
         existing = await self.session.execute(
             select(DocumentVersion)
@@ -357,7 +445,26 @@ class DocumentService:
         )
         self.session.add(job)
         document.status = DocumentStatus.INDEXING
-        await self.session.commit()
+        workspace_id = document.workspace_id
+        uploaded_key = latest_version.original_file_key
+        try:
+            await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            try:
+                await asyncio.to_thread(self.storage.delete, uploaded_key)
+            except Exception:
+                pass
+            duplicate = await self.session.scalar(
+                select(Document).where(
+                    Document.workspace_id == workspace_id,
+                    Document.content_checksum_sha256 == checksum,
+                    Document.status.notin_(["DELETED", "ARCHIVED", "FAILED"]),
+                )
+            )
+            if duplicate is not None:
+                raise DuplicateDocumentError(duplicate.id, duplicate.title) from exc
+            raise
         
         await self._dispatch_ocr(job.id, latest_version.id, document.id)
         return document
@@ -404,6 +511,15 @@ class DocumentService:
         )
         content_bytes = markdown.encode("utf-8")
         checksum = hashlib.sha256(content_bytes).hexdigest()
+        duplicate = await self.session.scalar(
+            select(Document).where(
+                Document.workspace_id == workspace_id,
+                Document.content_checksum_sha256 == checksum,
+                Document.status.notin_(["DELETED", "ARCHIVED", "FAILED"]),
+            )
+        )
+        if duplicate is not None:
+            raise DuplicateDocumentError(duplicate.id, duplicate.title)
         safe_title = re.sub(r'[<>:"/\\|?*\x00-\x1F]+', "-", source_title).strip(" .-")
         filename = f"{(safe_title or normalized_source_type)[:80]}.url.md"
 
@@ -415,9 +531,23 @@ class DocumentService:
             status=DocumentStatus.NEW,
             created_by=user_id,
             content_summary="Đang tải và trích xuất nội dung nguồn...",
+            content_checksum_sha256=checksum,
         )
         self.session.add(document)
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            duplicate = await self.session.scalar(
+                select(Document).where(
+                    Document.workspace_id == workspace_id,
+                    Document.content_checksum_sha256 == checksum,
+                    Document.status.notin_(["DELETED", "ARCHIVED", "FAILED"]),
+                )
+            )
+            if duplicate is not None:
+                raise DuplicateDocumentError(duplicate.id, duplicate.title) from exc
+            raise
 
         file_key = ObjectStore.generate_key(
             str(workspace_id),
@@ -478,35 +608,51 @@ class DocumentService:
             task_result = process_ocr.apply_async(
                 args=[str(job_id), str(version_id)],
                 countdown=3,
+                task_id=f"ingestion-{job_id}-1",
             )
             job = await self.session.get(Job, job_id)
             if job:
                 job.celery_task_id = task_result.id
+                job.step = "dispatched"
+                job.runtime_metadata_json = {
+                    **(job.runtime_metadata_json or {}),
+                    "dispatch_attempt": 1,
+                    "last_dispatched_at": datetime.now(timezone.utc).isoformat(),
+                }
                 await self.session.commit()
             logger.info(f"Document {document_id} queued for Celery OCR processing (3s delay)")
         except Exception as e:
-            logger.error("Failed to dispatch OCR job %s: %s", job_id, e)
+            logger.warning("OCR job %s is waiting for redispatch: %s", job_id, e)
             job = await self.session.get(Job, job_id)
-            document = await self.session.get(Document, document_id)
-            prior_index_exists = bool(
-                await self.session.scalar(
-                    select(Chunk.id)
-                    .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
-                    .where(DocumentVersion.document_id == document_id)
-                    .limit(1)
-                )
-            )
             if job:
-                job.status = JobStatus.ERROR
-                job.step = "dispatch_failed"
-                job.error_message = str(e)[:1000]
-                job.finished_at = datetime.now(timezone.utc)
-            if document:
-                if not prior_index_exists:
-                    document.status = DocumentStatus.FAILED
-                document.processing_step = "OCR queue dispatch failed"
+                metadata = dict(job.runtime_metadata_json or {})
+                metadata.update({
+                    "dispatch_attempt": int(metadata.get("dispatch_attempt", 0)) + 1,
+                    "last_dispatch_error": str(e)[:1000],
+                    "last_dispatch_error_at": datetime.now(timezone.utc).isoformat(),
+                })
+                job.runtime_metadata_json = metadata
+                job.status = JobStatus.QUEUED
+                job.step = "dispatch_pending"
+                job.error_message = None
+                job.finished_at = None
+            latest_version_id = (
+                select(DocumentVersion.id)
+                .where(DocumentVersion.document_id == document_id)
+                .order_by(DocumentVersion.version.desc())
+                .limit(1)
+                .scalar_subquery()
+            )
+            await self.session.execute(
+                update(Document)
+                .where(
+                    Document.id == document_id,
+                    latest_version_id == version_id,
+                )
+                .values(processing_step="OCR queued; waiting for worker dispatch")
+                .execution_options(synchronize_session=False)
+            )
             await self.session.commit()
-            raise DocumentServiceError("Could not queue document processing") from e
 
     # =========================================================================
     # CRUD OPERATIONS
@@ -629,6 +775,36 @@ class DocumentService:
             enriched.append(doc_dict)
         
         return enriched
+
+    async def count(
+        self,
+        workspace_id: UUID,
+        user_id: UUID,
+        status: str = None,
+        search: str = None,
+        include_archived: bool = False,
+    ) -> int:
+        """Return the filtered total independently of pagination."""
+        if not await self.workspace_service.check_permission(
+            workspace_id, user_id, "read"
+        ):
+            raise PermissionDeniedError("Không có quyền liệt kê tài liệu")
+        query = select(func.count(Document.id)).where(
+            Document.workspace_id == workspace_id
+        )
+        if status:
+            query = query.where(Document.status == status)
+        elif not include_archived:
+            query = query.where(
+                Document.status.not_in(
+                    [DocumentStatus.ARCHIVED, DocumentStatus.DELETED]
+                )
+            )
+        else:
+            query = query.where(Document.status != DocumentStatus.DELETED)
+        if search:
+            query = query.where(Document.title.ilike(f"%{search}%"))
+        return int(await self.session.scalar(query) or 0)
 
     async def delete(
         self,
@@ -785,6 +961,21 @@ class DocumentService:
             document.workspace_id, user_id, "write"
         ):
             raise PermissionDeniedError("Không có quyền reindex")
+
+        # Legacy video rows remain viewable only. Reject before acquiring the
+        # serialization lock because this operation can never create a version.
+        if document.doc_type == "video":
+            raise DocumentServiceError(
+                "Video uploads are no longer supported; existing video sources are read-only."
+            )
+
+        # Lock the parent before allocating the next version number. A second
+        # concurrent reindex waits here and then reuses the active durable job.
+        document = await self.session.scalar(
+            select(Document).where(Document.id == document_id).with_for_update()
+        )
+        if document is None:
+            raise DocumentNotFoundError("Không tìm thấy tài liệu")
         
         # Lấy phiên bản mới nhất
         result = await self.session.execute(
@@ -798,6 +989,20 @@ class DocumentService:
         
         if not latest:
             raise DocumentServiceError("Không tìm thấy version nào")
+
+        active_job = await self.session.scalar(
+            select(Job)
+            .where(
+                Job.document_version_id == latest.id,
+                Job.type.in_([JobType.OCR, JobType.INDEX]),
+                Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING, JobStatus.RETRYING]),
+            )
+            .order_by(Job.created_at.desc())
+            .limit(1)
+        )
+        if active_job is not None:
+            await self.session.commit()
+            return active_job
 
         # Tạo phiên bản mới
         if document.doc_type == "video" or (latest.mime_type or "").lower().startswith("video/"):
@@ -922,16 +1127,32 @@ class DocumentService:
         try:
             from app.queue.tasks.enrichment import process_enrichment
 
-            task = process_enrichment.delay(str(job.id), str(latest.id), config)
+            task = process_enrichment.apply_async(
+                args=[str(job.id), str(latest.id), config],
+                task_id=f"ingestion-{job.id}-1",
+            )
             job.celery_task_id = task.id
+            job.step = "dispatched"
+            job.runtime_metadata_json = {
+                **(job.runtime_metadata_json or {}),
+                "dispatch_attempt": 1,
+                "last_dispatched_at": datetime.now(timezone.utc).isoformat(),
+            }
             await self.session.commit()
         except Exception as exc:
-            job.status = JobStatus.ERROR
-            job.step = "queue_failed"
-            job.error_message = str(exc)
-            job.finished_at = datetime.now(timezone.utc)
+            metadata = dict(job.runtime_metadata_json or {})
+            metadata.update({
+                "dispatch_attempt": int(metadata.get("dispatch_attempt", 0)) + 1,
+                "last_dispatch_error": str(exc)[:1000],
+                "last_dispatch_error_at": datetime.now(timezone.utc).isoformat(),
+            })
+            job.runtime_metadata_json = metadata
+            job.status = JobStatus.QUEUED
+            job.step = "dispatch_pending"
+            job.error_message = None
+            job.finished_at = None
             document.processing_step = (
-                f"Basic index ready; graph enrichment queue failed: {str(exc)[:120]}"
+                "Basic index ready; graph enrichment waiting for worker dispatch"
             )
             await self.session.commit()
             raise DocumentServiceError("Không thể đưa tác vụ làm giàu vào hàng đợi") from exc

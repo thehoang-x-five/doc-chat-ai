@@ -12,11 +12,10 @@ start
 if (Public entry point?) then (GET /search/index)
   :Authenticate JWT;
   note right
-    Source-current security gap:
-    /search/index, /search/timeline and /search/details
-    do not call the shared workspace membership helper.
-    SQL is workspace/document scoped, but membership is
-    not proven consistently for the authenticated user.
+    /search/index verifies WorkspaceUser before cache lookup.
+    /search/timeline resolves the chunk workspace then verifies it.
+    /search/details joins Chunk -> Document -> WorkspaceUser, so a
+    known foreign chunk UUID cannot disclose another workspace.
   end note
   :Validate query (2..200 chars) and limit (1..50);
   :SearchCache.get(query, workspace, limit);

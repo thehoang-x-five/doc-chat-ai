@@ -3,6 +3,7 @@ Authentication API endpoints.
 """
 import logging
 import secrets
+import json
 from typing import Optional
 from urllib.parse import urlencode
 
@@ -46,7 +47,47 @@ from app.db.models import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 logger = logging.getLogger(__name__)
-_google_auth_states: dict[str, dict] = {}
+_GOOGLE_AUTH_STATE_TTL_SECONDS = 600
+_CONSUME_OAUTH_STATE = """
+local value = redis.call('GET', KEYS[1])
+if not value then return nil end
+redis.call('DEL', KEYS[1])
+return value
+"""
+
+
+def _google_auth_state_key(state: str) -> str:
+    return f"oauth:google-login:{state}"
+
+
+async def _store_google_auth_state(state: str, redirect_uri: str) -> None:
+    from app.services.infrastructure.redis_manager import get_redis as get_shared_redis
+
+    client = await get_shared_redis()
+    if client is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OAuth session storage is unavailable",
+        )
+    await client.setex(
+        _google_auth_state_key(state),
+        _GOOGLE_AUTH_STATE_TTL_SECONDS,
+        json.dumps({"redirect_uri": redirect_uri}),
+    )
+
+
+async def _consume_google_auth_state(state: str) -> Optional[dict]:
+    from app.services.infrastructure.redis_manager import get_redis as get_shared_redis
+
+    client = await get_shared_redis()
+    if client is None:
+        return None
+    raw = await client.eval(_CONSUME_OAUTH_STATE, 1, _google_auth_state_key(state))
+    if not raw:
+        return None
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    return json.loads(raw)
 
 
 def get_client_ip(request: Request) -> Optional[str]:
@@ -75,7 +116,7 @@ async def google_login(request: Request):
     """Start Google login flow. Also requests Cloud Code scopes for account linking."""
     state = secrets.token_urlsafe(32)
     redirect_uri = _backend_redirect_uri(request, "/api/v1/auth/google/callback")
-    _google_auth_states[state] = {"redirect_uri": redirect_uri}
+    await _store_google_auth_state(state, redirect_uri)
     return RedirectResponse(GoogleOAuth.get_auth_url(redirect_uri, state))
 
 
@@ -98,7 +139,7 @@ async def google_callback(
             _frontend_auth_redirect("/login", google_error="missing_google_code")
         )
 
-    session = _google_auth_states.pop(state, None)
+    session = await _consume_google_auth_state(state)
     if not session:
         return RedirectResponse(
             _frontend_auth_redirect("/login", google_error="google_session_expired")

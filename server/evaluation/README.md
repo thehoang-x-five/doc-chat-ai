@@ -12,6 +12,13 @@ The approved public datasets are **MultiModalQA** and **RAGTruth**. Raw data and
 generated predictions are machine-local and ignored by Git. Only manifests,
 scripts and reviewed summaries are versioned.
 
+The locked runner supports `B0-B3` and `P0-P3` with the same dataset snapshot,
+requested model and retrieval `top_k`. `P2/P3` support makes the experiment
+reproducible; it is not itself evidence that those variants outperform the
+baselines. A reported comparison must use the held-out test split, preserve all
+run provenance, contain no failed predictions and include repeated-seed or
+paired significance analysis.
+
 ## Local layout
 
 ```text
@@ -47,6 +54,16 @@ python -m evaluation.public_dataset_pilot --skip-mmqa --ragtruth-per-class 10
 
 These commands do not use either official test split. The pilot is for adapter
 validation and failure analysis only; it is not the final five-model comparison.
+
+Run one locked configuration after the dataset JSONL has been reviewed:
+
+```powershell
+python -m evaluation.runner --dataset evaluation/datasets/locked.jsonl `
+  --split dev --configuration P3
+```
+
+Use `--configuration all` only when provider quota can complete every
+configuration. Never treat `--allow-run-errors` output as a reportable result.
 
 ## Viewing data and results
 

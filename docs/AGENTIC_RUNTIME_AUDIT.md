@@ -22,7 +22,7 @@ test-count statements. The canonical current flows are `uml/06_chat_full_flow.pu
 | Trace UI | Implemented minimal UI | Live deduplication and persisted event reload by run ID |
 | P2 | Implemented runtime extension | P1 + conditional Learning Decision + approval gate |
 | P3 | Current product default for multi-agent requests | Typed DAG + mandatory Critic/Gate + bounded durable recovery |
-| LearningDecisionAgent | Implemented in P2 | Learner profile tools + deterministic ranking; not on ordinary P0/P1 path |
+| LearningDecisionAgent | Implemented in P2/P3 | Learner profile tools + deterministic ranking; not on ordinary P0/P1 path |
 | Scientific comparison | Not completed | Requires approved/annotated benchmark and locked pilot run |
 
 ## Runtime boundary
@@ -35,9 +35,9 @@ OCR, ASR, hybrid retrieval, reranking, graph search, quiz, flashcard and TTS rem
 
 Migration `agentic_workflow_v1` creates `agent_runs`, `agent_steps`, `agent_tool_calls`, `agent_evidence`, `agent_decisions`, `human_approvals` and `workflow_outbox`. State updates use row locks/state versions; distributed step execution has lease and heartbeat primitives. Read-only tool calls use backend-generated idempotency keys, reuse in-process results and deduplicate their persistent call records. A disconnected workflow is marked cancelled and emits a terminal structured event. Failure, timeout and cancellation also close any active step, clear its lease and persist a terminal error code instead of leaving a stale `running` step.
 
-This paragraph describes the historical P2 baseline: execution started synchronously in Chat and stale runs were terminalized. P3 now adds the bounded recovery worker described below. The initial P3 request still executes synchronously; only an interrupted stale run is handed to Celery. P2 creates and resolves human approvals for high-impact recommendations, but does not automatically execute a write tool after approval. The global wall-clock deadline is enforced across retrieval, image analysis, drafting and verification rather than restarted for each call.
+This paragraph describes the historical P2 baseline: execution started synchronously in Chat and stale runs were terminalized. P3 now adds the bounded recovery worker described below. The initial P3 request still executes synchronously; only an interrupted stale run is handed to Celery. The current approval path creates an idempotent durable Study Job for supported approved actions in the same transaction as the approval resolution; rejection creates no execution side effect. The global wall-clock deadline is enforced across retrieval, image analysis, drafting and verification rather than restarted for each call.
 
-Token use is currently estimated from text length because the shared provider contract does not return canonical usage for every provider. Runtime applies configurable conservative input/output rates, checks projected generation cost before each call and consumes estimated cost afterward. Therefore `max_cost_usd` is enforced against an estimate, not provider billing; it must not be presented as exact spend until provider-normalized usage and a versioned pricing table exist.
+Token use prefers provider-reported prompt/completion usage and reconciles the budget after each call. Providers without canonical usage use a model-aware tokenizer fallback rather than `len(text) // 4`. Runtime applies configurable input/output rates and checks projected cost before each call. `max_cost_usd` therefore remains a runtime guardrail estimate, not an exact billing statement, until every provider exposes normalized usage and pricing is versioned.
 
 ## Historical P2 verification snapshot
 

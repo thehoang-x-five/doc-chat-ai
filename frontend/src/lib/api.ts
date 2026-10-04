@@ -332,6 +332,7 @@ export interface HumanApproval {
   requested_action: string;
   status: 'pending' | 'approved' | 'rejected';
   resolved_by?: string;
+  execution_job_id?: string;
   comment?: string;
   requested_at: string;
   resolved_at?: string;
@@ -1624,18 +1625,14 @@ class ApiClient {
    * Uses mode=inline so the browser renders inside iframe.
    */
   getDocumentDownloadUrl(documentId: string): string {
-    const token = this.accessToken;
-    const url = `${this.baseUrl}/api/v1/documents/${documentId}/download?mode=inline`;
-    return token ? `${url}&token=${token}` : url;
+    return `${this.baseUrl}/api/v1/documents/${documentId}/download?mode=inline`;
   }
 
   /**
    * Get the RAW viewing URL for the original document file (no mode forced).
    */
   getDocumentRawUrl(documentId: string): string {
-    const token = this.accessToken;
-    const url = `${this.baseUrl}/api/v1/documents/${documentId}/download`;
-    return token ? `${url}?token=${token}` : url;
+    return `${this.baseUrl}/api/v1/documents/${documentId}/download`;
   }
 
   /**
@@ -1643,9 +1640,7 @@ class ApiClient {
    * Uses mode=attachment so the browser triggers "Save As" dialog.
    */
   getDocumentAttachmentUrl(documentId: string): string {
-    const token = this.accessToken;
-    const url = `${this.baseUrl}/api/v1/documents/${documentId}/download?mode=attachment`;
-    return token ? `${url}&token=${token}` : url;
+    return `${this.baseUrl}/api/v1/documents/${documentId}/download?mode=attachment`;
   }
 
   /**

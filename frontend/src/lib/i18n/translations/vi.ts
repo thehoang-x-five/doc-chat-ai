@@ -527,6 +527,8 @@
       profileConfidence: 'Độ tin cậy hồ sơ',
       alternatives: 'Lựa chọn khác',
       approved: 'Đã đồng ý đề xuất',
+      taskCreated: 'Đã tạo tác vụ học',
+      openTask: 'Mở tác vụ',
       rejected: 'Đã bỏ qua đề xuất',
     },
     toolEvidence: {

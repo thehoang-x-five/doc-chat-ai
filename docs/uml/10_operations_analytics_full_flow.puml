@@ -45,10 +45,9 @@ partition "AI usage and cost API surface" #FEE2E2 {
   :GET usage, provider, model, daily, dashboard,
   activity or cost aggregates by workspace_id;
   note right
-    These endpoints require an authenticated user, but the current
-    router/service does not verify WorkspaceUser membership before
-    reading rows for the supplied workspace_id. Analytics.tsx does
-    not call this API group in its current bootstrap flow.
+    Every endpoint resolves the authenticated user and verifies
+    WorkspaceUser membership before reading the supplied workspace.
+    Analytics.tsx does not call this API group in its current bootstrap.
   end note
 }
 
@@ -63,9 +62,8 @@ partition "Pattern and system monitoring" #E0F2FE {
     :Return chart data, alerts and health summary;
   endif
   note right
-    Current dashboard endpoints have no authentication dependency.
-    They expose process-level monitoring snapshots to any caller
-    that can reach the API.
+    Dashboard endpoints require the admin dependency because these
+    process-level metrics may reveal operational and provider state.
   end note
 }
 
@@ -73,15 +71,14 @@ partition "User feedback" #FFF3E0 {
   |#E3F2FD|Chat FeedbackButtons|
   :Like, dislike or report one assistant response;
   |#FCE4EC|feedback.py / FeedbackCollector|
-  :Validate payload shape only;
+  :Authenticate user and verify message + conversation + workspace membership;
   :Use message_id as trace_id and conversation_id as query label;
   :Record category, optional comment and caller metadata;
   :Expose aggregate feedback summary;
   note right
-    Current endpoints have no authenticated user dependency and do
-    not verify message/conversation ownership. The default singleton
-    uses InMemoryFeedbackStorage, so feedback is process-local and is
-    lost on restart.
+    Feedback summary requires admin. The default singleton still uses
+    InMemoryFeedbackStorage, so feedback is process-local and is lost
+    on restart; durable feedback telemetry remains an explicit gap.
   end note
 }
 
@@ -122,10 +119,11 @@ partition "Health and background operations" #DCFCE7 {
 
 partition "Voice and generated-image utility surfaces" #EDE9FE {
   :POST /voice/transcribe validates media and size;
+  :Require authenticated user before loading the ASR service;
   :Run cached faster-whisper model and return transcript/language;
   note right
-    Voice transcribe/status currently have no authentication
-    dependency and should be treated as an exposed utility surface.
+    Voice transcribe/status require JWT. Workspace-scoped persistence
+    is not used because this utility returns a transient transcript.
   end note
   :POST /images/generate resolves allowed image model and user scope;
   :Return generated images as base64 with model/provider metadata;

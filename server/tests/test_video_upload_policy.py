@@ -48,6 +48,27 @@ async def test_unsupported_upload_error_keeps_structured_json_details():
     assert payload["error"]["details"]["supported_formats"] == ["pdf", "mp3"]
 
 
+@pytest.mark.asyncio
+async def test_server_errors_never_expose_internal_exception_details():
+    app = FastAPI()
+    setup_error_handlers(app)
+    handler = app.exception_handlers[StarletteHTTPException]
+    request = Request({"type": "http", "method": "GET", "path": "/internal", "headers": []})
+
+    response = await handler(
+        request,
+        HTTPException(
+            status_code=500,
+            detail="database password leaked from /private/path",
+        ),
+    )
+    payload = json.loads(response.body)
+
+    assert payload["error"]["code"] == "INTERNAL_ERROR"
+    assert payload["error"]["message"] == "An unexpected error occurred"
+    assert "password" not in response.body.decode("utf-8")
+
+
 def test_video_upload_extensions_are_rejected_but_audio_remains_supported():
     assert VIDEO_EXTENSIONS.isdisjoint(settings.ALLOWED_EXTENSIONS)
     assert VIDEO_EXTENSIONS.isdisjoint(ALLOWED_EXTENSIONS)

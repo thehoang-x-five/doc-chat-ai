@@ -244,7 +244,8 @@ def test_benchmark_validation_rejects_mixed_dataset_versions(tmp_path):
         _validated_cases(dataset, "dev")
 
 
-def test_benchmark_execution_gate_rejects_missing_runtime_scope(tmp_path):
+@pytest.mark.parametrize("configuration", ["P0", "P1", "P2", "P3"])
+def test_benchmark_execution_gate_rejects_missing_runtime_scope(tmp_path, configuration):
     document_id = uuid4()
     row = BenchmarkCase(
         case_id="missing-scope",
@@ -261,7 +262,21 @@ def test_benchmark_execution_gate_rejects_missing_runtime_scope(tmp_path):
     dataset.write_text(row + "\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="require user_id"):
-        _validated_cases(dataset, "dev", configurations=["P1"])
+        _validated_cases(dataset, "dev", configurations=[configuration])
+
+
+@pytest.mark.parametrize("configuration", ["P2", "P3"])
+def test_prediction_schema_accepts_learning_agent_variants(configuration):
+    prediction = BenchmarkPrediction(
+        run_id=uuid4(),
+        case_id="learning-agent",
+        configuration=configuration,
+        answer="A grounded answer.",
+        refused=False,
+        latency_ms=10,
+    )
+
+    assert prediction.configuration == configuration
 
 
 def test_benchmark_execution_gate_rejects_template_rows(tmp_path):

@@ -27,9 +27,9 @@ from sqlalchemy import select
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import ensure_workspace_member, get_current_user, get_db
 from app.core.config import settings
-from app.db.models import User, Chunk, Document, DocumentVersion
+from app.db.models import User, Chunk, Document, DocumentVersion, WorkspaceUser
 from app.services.search.timeline_service import TimelineService
 from app.services.search.search_cache_service import get_search_cache
 
@@ -166,6 +166,8 @@ async def search_index(
             )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
+
+        await ensure_workspace_member(db, current_user.id, params.workspace_id)
         
         # Check cache first
         cache = get_search_cache()
@@ -264,6 +266,16 @@ async def get_timeline(
     if not settings.ENABLE_TIMELINE_SERVICE:
         raise HTTPException(status_code=503, detail="Timeline service is disabled by configuration")
 
+    anchor_workspace_id = await db.scalar(
+        select(Document.workspace_id)
+        .join(DocumentVersion, DocumentVersion.document_id == Document.id)
+        .join(Chunk, Chunk.document_version_id == DocumentVersion.id)
+        .where(Chunk.id == anchor_id)
+    )
+    if anchor_workspace_id is None:
+        raise HTTPException(status_code=404, detail="Chunk not found")
+    await ensure_workspace_member(db, current_user.id, anchor_workspace_id)
+
     timeline_service = TimelineService(db)
     
     timeline = await timeline_service.get_timeline(
@@ -316,6 +328,11 @@ async def get_details(
         select(Chunk, Document)
         .join(DocumentVersion, Chunk.document_version_id == DocumentVersion.id)
         .join(Document, DocumentVersion.document_id == Document.id)
+        .join(
+            WorkspaceUser,
+            (WorkspaceUser.workspace_id == Document.workspace_id)
+            & (WorkspaceUser.user_id == current_user.id),
+        )
         .where(Chunk.id.in_(request.chunk_ids))
     )
     

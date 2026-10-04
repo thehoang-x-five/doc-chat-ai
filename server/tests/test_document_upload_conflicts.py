@@ -29,6 +29,7 @@ from app.services.documents.document_service import (
     DocumentService,
     DuplicateDocumentError,
 )
+from app.services.documents.ingestion_dispatcher import IngestionJobDispatcher
 
 
 @pytest.mark.asyncio
@@ -52,7 +53,10 @@ async def test_form_upload_duplicate_is_cleaned_up_and_reported():
     service.workspace_service = SimpleNamespace(
         check_permission=AsyncMock(return_value=True)
     )
-    upload = UploadFile(filename="duplicate.pdf", file=BytesIO(b"same content"))
+    upload = UploadFile(
+        filename="duplicate.pdf",
+        file=BytesIO(b"%PDF-1.4\nvalid test payload\n%%EOF"),
+    )
 
     with pytest.raises(DuplicateDocumentError) as caught:
         await service.upload(uuid4(), uuid4(), upload)
@@ -162,6 +166,7 @@ async def test_every_supported_extension_completes_presigned_control_plane(
     db_session,
     workspace_id,
     user_id,
+    monkeypatch,
 ):
     payload = f"upload-control-plane-{extension}-{uuid4()}".encode()
     storage = MagicMock()
@@ -169,6 +174,10 @@ async def test_every_supported_extension_completes_presigned_control_plane(
     storage.exists.return_value = True
     storage.download.return_value = payload
     service = DocumentService(db_session, storage=storage)
+    monkeypatch.setattr(
+        "app.services.documents.document_service.validate_file_content",
+        lambda *_args, **_kwargs: (True, None),
+    )
     service.workspace_service.check_permission = AsyncMock(return_value=True)
     service._dispatch_ocr = AsyncMock()
 
@@ -256,6 +265,68 @@ async def test_index_lock_targets_version_when_parent_is_outer_joined(
         if persisted is not None:
             await db_session.delete(persisted)
             await db_session.commit()
+
+
+@pytest.mark.asyncio
+async def test_ingestion_dispatch_failure_remains_durably_queued(
+    db_session,
+    workspace_id,
+    user_id,
+    monkeypatch,
+):
+    document = Document(
+        workspace_id=workspace_id,
+        created_by=user_id,
+        title=f"dispatch-retry-{uuid4()}.txt",
+        doc_type="txt",
+        source="upload",
+        status=DocumentStatus.INDEXING,
+    )
+    db_session.add(document)
+    await db_session.flush()
+    version = DocumentVersion(
+        document_id=document.id,
+        version=1,
+        original_file_key=f"tests/{document.id}/source.txt",
+        mime_type="text/plain",
+    )
+    db_session.add(version)
+    await db_session.flush()
+    job = Job(
+        workspace_id=workspace_id,
+        created_by=user_id,
+        document_version_id=version.id,
+        type="OCR",
+        status="QUEUED",
+        step="queued",
+        config_json={},
+    )
+    db_session.add(job)
+    await db_session.commit()
+
+    failing_task = SimpleNamespace(
+        apply_async=MagicMock(side_effect=ConnectionError("broker unavailable"))
+    )
+    monkeypatch.setattr(
+        IngestionJobDispatcher,
+        "_task_for",
+        staticmethod(lambda _job_type: failing_task),
+    )
+    try:
+        dispatched = await IngestionJobDispatcher(db_session).dispatch_pending()
+        await db_session.refresh(job)
+
+        assert dispatched == 0
+        assert job.status == "QUEUED"
+        assert job.step == "dispatch_pending"
+        assert job.celery_task_id is None
+        assert "broker unavailable" in job.runtime_metadata_json["last_dispatch_error"]
+    finally:
+        await db_session.execute(delete(Job).where(Job.id == job.id))
+        persisted = await db_session.get(Document, document.id)
+        if persisted is not None:
+            await db_session.delete(persisted)
+        await db_session.commit()
 
 
 @pytest.mark.asyncio

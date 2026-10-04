@@ -32,12 +32,12 @@
     { "id": "source_kind", "lane": "source", "col": 1, "width": 124, "type": "frontend", "label": "Chọn loại nguồn", "sublabel": "file/URL/text" },
     { "id": "presigned", "lane": "source", "col": 2, "width": 120, "type": "cloud", "label": "Presigned upload", "sublabel": "optional MinIO" },
     { "id": "acl", "lane": "api", "col": 0, "type": "security", "label": "Workspace ACL", "sublabel": "write permission" },
-    { "id": "validate", "lane": "api", "col": 1, "width": 126, "type": "security", "label": "Validate source", "sublabel": "size/MIME/URL" },
+    { "id": "validate", "lane": "api", "col": 1, "width": 126, "type": "security", "label": "Validate source", "sublabel": "magic/archive/ClamAV" },
     { "id": "version", "lane": "api", "col": 2, "width": 126, "type": "database", "label": "DocumentVersion", "sublabel": "immutable input" },
     { "id": "original", "lane": "api", "col": 3, "type": "database", "label": "MinIO original", "sublabel": "raw object" },
     { "id": "ocr_job", "lane": "api", "col": 4, "type": "database", "label": "OCR Job", "sublabel": "QUEUED" },
-    { "id": "dispatch", "lane": "jobs", "col": 0, "width": 126, "type": "messagebus", "label": "Dispatch outbox", "sublabel": "commit then delay" },
-    { "id": "worker_lock", "lane": "jobs", "col": 1, "width": 120, "type": "security", "label": "Version lock", "sublabel": "advisory + row" },
+    { "id": "dispatch", "lane": "jobs", "col": 0, "width": 126, "type": "messagebus", "label": "Durable dispatch", "sublabel": "QUEUED reconciler" },
+    { "id": "worker_lock", "lane": "jobs", "col": 1, "width": 120, "type": "security", "label": "Version fence", "sublabel": "lock + latest CAS" },
     { "id": "idempotent", "lane": "jobs", "col": 2, "width": 120, "type": "security", "label": "Idempotency", "sublabel": "reuse + monotonic state" },
     { "id": "load", "lane": "jobs", "col": 3, "type": "backend", "label": "Load source", "sublabel": "object/URL/text" },
     { "id": "parser", "lane": "extract", "col": 0, "width": 120, "type": "backend", "label": "Parser router", "sublabel": "type dispatch" },
@@ -127,7 +127,7 @@
     { "from": "viewer", "to": "delete", "variant": "dashed" }
   ],
   "cards": [
-    { "dot": "cyan", "title": "Nguồn và extraction", "items": ["File, URL, YouTube và text dùng chung DocumentVersion + Job contract", "Upload video bị từ chối trước khi tạo Job; video cũ chỉ đọc và YouTube chỉ cung cấp transcript", "Docling xử lý tài liệu số; PaddleOCR xử lý scan/ảnh; Whisper xử lý audio", "Mọi output giữ locator để citation quay lại đúng page, bbox, cell hoặc timestamp"] },
+    { "dot": "cyan", "title": "Nguồn và extraction", "items": ["File, URL, YouTube và text dùng chung DocumentVersion + Job contract", "Magic bytes, archive bomb/macro/executable và ClamAV được kiểm tra trước parser", "Broker lỗi giữ Job QUEUED để reconciler phát lại; version cũ không ghi đè parent state", "Upload video bị từ chối trước khi tạo Job; video cũ chỉ đọc và YouTube chỉ cung cấp transcript", "Docling xử lý tài liệu số; PaddleOCR xử lý scan/ảnh; Whisper xử lý audio", "Mọi output giữ locator để citation quay lại đúng page, bbox, cell hoặc timestamp"] },
     { "dot": "emerald", "title": "Embedding và publication", "items": ["Ảnh upload độc lập neo object gốc vào parent citation chunk cho CLIP", "Caption/OCR/formula nullable được chuẩn hóa trước chunking", "Final token gate chia lại mọi chunk vượt giới hạn model và giữ provenance", "Caption-only image không có bytes vẫn searchable bằng text nhưng không tạo visual row failed", "Retry đối chiếu canonical assets và xóa native rows đã lỗi hoặc không còn hợp lệ", "Text, CLIP image và typed table dùng các vector rows riêng", "Không có chunk hoặc lệch số text vector/chunk thì fail trước khi publish"] },
     { "dot": "rose", "title": "Neo4j không ghi trực tiếp", "items": ["Entity/relation được dựng trong job-scoped staging namespace", "Exclusive graph lock và publication fence chặn reader thấy graph dở dang", "INDEX reconcile marker Graph durable và dùng conditional update để không hạ READY_ENRICHED", "Chỉ retire graph cũ sau khi active graph mới verify thành công"] },
     { "dot": "amber", "title": "Nguồn source", "items": ["docs/uml/04_knowledge_ingestion_full_flow.puml", "services/documents/chunking_service.py + document_cleaner.py", "queue/tasks/ocr.py + index.py + enrichment.py", "services/core/embedding_service.py + LightRAG/Neo4j integration"] }

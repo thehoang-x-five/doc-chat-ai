@@ -14,15 +14,20 @@ import logging
 from datetime import timedelta
 from typing import Any, Dict, List
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 # Dashboard and monitoring modules - migrated from raganything
 from app.services.rag_patterns.monitoring import get_dashboard_generator, get_monitor
+from app.api.deps import require_admin
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/dashboard", tags=["dashboard"])
+router = APIRouter(
+    prefix="/dashboard",
+    tags=["dashboard"],
+    dependencies=[Depends(require_admin)],
+)
 
 
 # Request/Response Models

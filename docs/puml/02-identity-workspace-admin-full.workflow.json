@@ -43,7 +43,7 @@
     { "id": "auth_audit", "lane": "password_flow", "col": 4, "width": 126, "type": "database", "label": "Auth audit", "sublabel": "generic errors" },
 
     { "id": "google_start", "lane": "google_flow", "col": 0, "width": 126, "type": "frontend", "label": "Google login", "sublabel": "redirect" },
-    { "id": "oauth_state", "lane": "google_flow", "col": 1, "width": 126, "type": "security", "label": "OAuth state", "sublabel": "process-local gap" },
+    { "id": "oauth_state", "lane": "google_flow", "col": 1, "width": 126, "type": "security", "label": "OAuth state", "sublabel": "Redis TTL" },
     { "id": "google_code", "lane": "google_flow", "col": 2, "type": "cloud", "label": "Google code", "sublabel": "identity scope" },
     { "id": "state_consume", "lane": "google_flow", "col": 3, "width": 126, "type": "security", "label": "Validate state", "sublabel": "consume once" },
     { "id": "google_profile", "lane": "google_flow", "col": 4, "width": 126, "type": "backend", "label": "Resolve profile", "sublabel": "create/find user" },
@@ -108,6 +108,6 @@
     { "dot": "cyan", "title": "Identity", "items": ["Email/password, OTP reset và Google auth", "Access/refresh token có vòng đời riêng", "Account disabled bị từ chối trước khi cấp quyền"] },
     { "dot": "emerald", "title": "Tenant boundary", "items": ["Membership được kiểm tra trước resource", "Role quyết định write/admin operation", "Account UI chỉ sửa dữ liệu của người đăng nhập"] },
     { "dot": "amber", "title": "Nguồn đối chiếu", "items": ["docs/uml/02_identity_workspace_admin_full_flow.puml", "server/app/api/v1/auth.py", "server/app/api/v1/workspaces.py"] },
-    { "dot": "rose", "title": "Known runtime gap", "items": ["Google OAuth state is process-local", "Restart or a different API replica can invalidate the callback", "Cross-flow ACL exceptions are documented by their owning flows"] }
+    { "dot": "emerald", "title": "OAuth session safety", "items": ["Google OAuth state uses Redis TTL", "Callback atomically consumes state once across API replicas", "Replay and expired state fail closed"] }
   ]
 }

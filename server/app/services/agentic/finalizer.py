@@ -24,6 +24,7 @@ from app.services.agentic.contracts import (
 )
 from app.services.agentic.persistence import AgentRunRepository
 from app.services.agentic.workflow_engine import select_cited_evidence
+from app.services.agentic.citation_markers import remap_citation_markers
 
 
 @dataclass(frozen=True)
@@ -42,11 +43,19 @@ class AgenticResultFinalizer:
         self.session = session
 
     @staticmethod
-    def _public_citations(result: WorkflowResult) -> list[dict[str, Any]]:
+    def _canonical_publication(
+        result: WorkflowResult,
+    ) -> tuple[str, list[dict[str, Any]]]:
         citations: list[dict[str, Any]] = []
-        for display_index, evidence in select_cited_evidence(
-            result.answer, result.evidence
-        ):
+        selected = select_cited_evidence(result.answer, result.evidence)
+        index_mapping = {
+            original_index: canonical_index
+            for canonical_index, (original_index, _evidence) in enumerate(
+                selected, start=1
+            )
+        }
+        answer = remap_citation_markers(result.answer, index_mapping)
+        for canonical_index, (_original_index, evidence) in enumerate(selected, start=1):
             citations.append({
                 "chunk_id": str(evidence.chunk_id) if evidence.chunk_id else "",
                 "document_id": (
@@ -59,14 +68,14 @@ class AgenticResultFinalizer:
                 "page": evidence.locator.page_start,
                 "page_end": evidence.locator.page_end,
                 "provenance": evidence.provenance,
-                "display_index": display_index,
+                "display_index": canonical_index,
                 "modality": evidence.modality,
                 "locator": evidence.locator.model_dump(
                     mode="json", exclude_none=True
                 ),
                 "evidence_id": str(evidence.id),
             })
-        return citations
+        return answer, citations
 
     async def _event_summaries(self, run_id: UUID) -> list[dict[str, Any]]:
         rows = list((await self.session.execute(
@@ -137,7 +146,7 @@ class AgenticResultFinalizer:
                 already_finalized=True,
             )
 
-        citations = self._public_citations(result)
+        canonical_answer, citations = self._canonical_publication(result)
         valid_chunk_ids = {
             UUID(item["chunk_id"])
             for item in citations
@@ -191,7 +200,7 @@ class AgenticResultFinalizer:
         message = Message(
             conversation_id=conversation_id,
             role=MessageRole.ASSISTANT,
-            content=result.answer,
+            content=canonical_answer,
             provider=result.provider or "agentic",
             model=result.model or requested_model or "auto",
             prompt_tokens=result.prompt_tokens,
@@ -223,7 +232,7 @@ class AgenticResultFinalizer:
         completion = await AgentRunRepository(self.session).complete_run(
             result.run_id,
             status=result.status,
-            answer_summary=result.answer,
+            answer_summary=canonical_answer,
             evidence_count=len(result.evidence),
             usage=result.usage or {
                 "input_tokens": result.prompt_tokens,

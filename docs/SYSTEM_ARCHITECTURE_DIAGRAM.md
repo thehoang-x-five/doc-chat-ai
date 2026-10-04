@@ -3,7 +3,7 @@
 ## Trạng thái tài liệu
 
 - **Current:** kiến trúc đang chạy trong source hiện tại, gồm ChatPipeline và nhánh bốn Agent P0-P3.
-- **Target:** chỉ các khoảng trống được ghi rõ như mid-token resume, tự thực thi write action sau approval và benchmark khoa học đã khóa; chúng không được mô tả như tính năng đã hoàn thành.
+- **Target:** chỉ các khoảng trống được ghi rõ như mid-token resume, durable feedback telemetry và benchmark khoa học đã khóa; chúng không được mô tả như tính năng đã hoàn thành.
 
 ## Current architecture
 
@@ -212,7 +212,7 @@ flowchart LR
     CRITIC --> TRACE
 ```
 
-`LearningDecisionAgent` tham gia P2/P3 với learner profile, deterministic action ranking, recommendation và approval gate. Initial runtime vẫn ở request, nhưng non-edit P3 stale run có bounded worker recovery với một run lease owner. Mid-token resume, tự thực thi write action sau approval và benchmark D0-D2/P2-P3 vẫn là giới hạn/target. Chưa có kết quả benchmark để kết luận P1 tốt hơn B3 hoặc P2/P3 tốt hơn các baseline quyết định.
+`LearningDecisionAgent` tham gia P2/P3 với learner profile, deterministic action ranking, recommendation và approval gate. Initial runtime vẫn ở request, nhưng non-edit P3 stale run có bounded worker recovery với một run lease owner. Approve một action được hỗ trợ tạo Study Job idempotent trong transaction resolution và dispatch bền vững sau commit. Mid-token resume, expert evaluation, live-provider soak/fault và benchmark P2-P3 vẫn là giới hạn/target. Chưa có kết quả benchmark để kết luận P1 tốt hơn B3 hoặc P2/P3 tốt hơn các baseline quyết định.
 
 Chi tiết triển khai nằm tại [báo cáo kiến trúc bốn Agent](./FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md) và [audit runtime](./AGENTIC_RUNTIME_AUDIT.md).
 Sơ đồ thành phần nằm tại [01_system_architecture_full.puml](./uml/01_system_architecture_full.puml); flow Chat và Agent chi tiết lần lượt nằm tại [06_chat_full_flow.puml](./uml/06_chat_full_flow.puml) và [07_agent_full_flow.puml](./uml/07_agent_full_flow.puml). Các giới hạn nghiên cứu được duy trì trong [protocol thực nghiệm](./RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md), không tách thành sơ đồ target trùng runtime.

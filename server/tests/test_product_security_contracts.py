@@ -4,6 +4,8 @@ import asyncio
 import base64
 import contextvars
 import inspect
+import io
+import zipfile
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -11,7 +13,7 @@ from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.models.enums import ProviderName
 from app.schemas.chat import ChatStreamRequest, MessageCreate
@@ -33,6 +35,156 @@ def test_legacy_process_router_is_not_mounted() -> None:
     from app.api.v1 import api_router
 
     assert not any(route.path.startswith("/process") for route in api_router.routes)
+
+
+def test_upload_validation_rejects_spoofed_pdf_and_archive_bomb() -> None:
+    from app.utils.validation import validate_file_content
+
+    spoofed = io.BytesIO(b"This is not a PDF")
+    valid, error = validate_file_content("lecture.pdf", spoofed, size=spoofed.getbuffer().nbytes)
+    assert valid is False
+    assert "not a valid .pdf" in str(error)
+
+    archive_bytes = io.BytesIO()
+    with zipfile.ZipFile(archive_bytes, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", "types")
+        archive.writestr("word/document.xml", "x" * (2 * 1024 * 1024))
+    archive_bytes.seek(0)
+    valid, error = validate_file_content(
+        "lecture.docx",
+        archive_bytes,
+        size=archive_bytes.getbuffer().nbytes,
+        max_uncompressed_bytes=1024 * 1024,
+    )
+    assert valid is False
+    assert "safe size limit" in str(error)
+
+
+def test_required_malware_scan_fails_closed_and_restores_stream(monkeypatch) -> None:
+    from app.services.documents.malware_scanner import MalwareScanError, scan_upload
+
+    stream = io.BytesIO(b"untrusted upload")
+    stream.seek(4)
+    monkeypatch.setattr(
+        "app.services.documents.malware_scanner.settings.MALWARE_SCAN_MODE",
+        "required",
+    )
+    monkeypatch.setattr(
+        "app.services.documents.malware_scanner.socket.create_connection",
+        MagicMock(side_effect=ConnectionError("scanner offline")),
+    )
+
+    with pytest.raises(MalwareScanError, match="unavailable"):
+        scan_upload(stream)
+    assert stream.tell() == 4
+
+
+def test_agent_budget_reconciles_provider_usage_after_preflight_reservation() -> None:
+    from app.services.agentic.budget import BudgetTracker
+    from app.services.agentic.contracts import RunBudget
+
+    tracker = BudgetTracker(RunBudget(max_input_tokens=2000, max_output_tokens=1000))
+    tracker.consume_tokens(input_tokens=500)
+    tracker.reconcile_generation_tokens(
+        reserved_input_tokens=500,
+        actual_input_tokens=420,
+        output_tokens=120,
+        source="provider",
+    )
+    assert tracker.usage.input_tokens == 420
+    assert tracker.usage.output_tokens == 120
+    assert tracker.usage.provider_usage_calls == 1
+
+
+def test_cloudcode_usage_metadata_is_parsed_for_agent_cost_accounting() -> None:
+    from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+        CloudCodeClient,
+    )
+
+    assert CloudCodeClient._extract_usage({
+        "response": {
+            "usageMetadata": {
+                "promptTokenCount": 321,
+                "candidatesTokenCount": 123,
+            }
+        }
+    }) == (321, 123)
+
+
+@pytest.mark.asyncio
+async def test_progressive_search_never_returns_foreign_workspace_chunks(
+    db_session,
+    user_id,
+    monkeypatch,
+) -> None:
+    from fastapi import HTTPException
+
+    from app.api.v1.search import GetDetailsRequest, get_details, get_timeline
+    from app.db.models import Chunk, Document, DocumentVersion, User, Workspace
+
+    foreign_owner = User(
+        email=f"foreign-search-owner-{uuid4()}@example.test",
+        password_hash="not-used",
+    )
+    db_session.add(foreign_owner)
+    await db_session.flush()
+    workspace = Workspace(
+        name="Foreign progressive search",
+        owner_id=foreign_owner.id,
+    )
+    db_session.add(workspace)
+    await db_session.flush()
+    document = Document(
+        workspace_id=workspace.id,
+        created_by=foreign_owner.id,
+        title="Private source",
+        doc_type="txt",
+        source="upload",
+        status="READY",
+    )
+    db_session.add(document)
+    await db_session.flush()
+    version = DocumentVersion(
+        document_id=document.id,
+        version=1,
+        original_file_key="tests/private.txt",
+        mime_type="text/plain",
+    )
+    db_session.add(version)
+    await db_session.flush()
+    chunk = Chunk(
+        document_version_id=version.id,
+        chunk_index=0,
+        content="private workspace content",
+    )
+    db_session.add(chunk)
+    await db_session.commit()
+    current_user = SimpleNamespace(id=user_id)
+    monkeypatch.setattr(
+        "app.api.v1.search.settings.ENABLE_TIMELINE_SERVICE",
+        True,
+    )
+    try:
+        details = await get_details(
+            GetDetailsRequest(chunk_ids=[chunk.id]),
+            db=db_session,
+            current_user=current_user,
+        )
+        assert details == []
+
+        with pytest.raises(HTTPException) as denied:
+            await get_timeline(
+                anchor_id=chunk.id,
+                depth_before=1,
+                depth_after=1,
+                db=db_session,
+                current_user=current_user,
+            )
+        assert denied.value.status_code == 404
+    finally:
+        await db_session.execute(delete(Workspace).where(Workspace.id == workspace.id))
+        await db_session.execute(delete(User).where(User.id == foreign_owner.id))
+        await db_session.commit()
 
 
 @pytest.mark.asyncio
@@ -185,7 +337,7 @@ async def test_manual_enrichment_retry_reuses_active_job(
     await db_session.commit()
 
     dispatched = MagicMock(return_value=SimpleNamespace(id="enrichment-task-1"))
-    monkeypatch.setattr(process_enrichment, "delay", dispatched)
+    monkeypatch.setattr(process_enrichment, "apply_async", dispatched)
     service = DocumentService(db_session)
     service.workspace_service.check_permission = AsyncMock(return_value=True)
 

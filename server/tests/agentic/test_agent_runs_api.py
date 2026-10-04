@@ -9,7 +9,8 @@ from sqlalchemy import delete, select
 
 from app.api.deps import get_current_user, get_db
 from app.api.v1.agent_runs import router
-from app.db.models import AgentRun, StudyRecommendation, User, WorkspaceUser
+from app.db.models import AgentRun, Job, StudyRecommendation, User, WorkspaceUser
+from app.services.study.study_transformation_service import StudyTransformationService
 from app.services.agentic.contracts import (
     AgentStepPlan,
     ExecutionContext,
@@ -135,6 +136,7 @@ async def test_run_owner_can_resolve_learning_decision_approval(
     workspace_id,
     user_id,
     conversation_id,
+    monkeypatch,
 ):
     context = ExecutionContext(
         user_id=user_id,
@@ -151,6 +153,17 @@ async def test_run_owner_can_resolve_learning_decision_approval(
         )
     ]
     repository = AgentRunRepository(db_session)
+    dispatched_run_ids = []
+
+    async def fake_dispatch(_service, *, run_ids=None, **_kwargs):
+        dispatched_run_ids.extend(run_ids or [])
+        return len(run_ids or [])
+
+    monkeypatch.setattr(
+        StudyTransformationService,
+        "dispatch_pending",
+        fake_dispatch,
+    )
     try:
         await repository.create_run(
             context=context,
@@ -211,12 +224,15 @@ async def test_run_owner_can_resolve_learning_decision_approval(
             )
             assert resolved.status_code == 200
             assert resolved.json()["status"] == "approved"
+            execution_job_id = resolved.json()["execution_job_id"]
+            assert execution_job_id is not None
 
             replay = await client.post(
                 f"/agent-runs/{context.run_id}/approvals/{approval_id}",
                 json={"action": "approve"},
             )
             assert replay.status_code == 200
+            assert replay.json()["execution_job_id"] == execution_job_id
 
         recommendations = await db_session.execute(
             select(StudyRecommendation).where(
@@ -224,8 +240,20 @@ async def test_run_owner_can_resolve_learning_decision_approval(
             )
         )
         assert recommendations.scalar_one().status == "approved"
+        jobs = list((await db_session.execute(
+            select(Job).where(Job.idempotency_key == f"agent-approval:{approval_id}")
+        )).scalars().all())
+        assert len(jobs) == 1
+        assert jobs[0].config_json["artifact_type"] == "study_plan"
+        assert dispatched_run_ids == [jobs[0].id]
     finally:
         await db_session.rollback()
+        if "approval_id" in locals():
+            await db_session.execute(
+                delete(Job).where(
+                    Job.idempotency_key == f"agent-approval:{approval_id}"
+                )
+            )
         await db_session.execute(
             delete(StudyRecommendation).where(StudyRecommendation.run_id == context.run_id)
         )

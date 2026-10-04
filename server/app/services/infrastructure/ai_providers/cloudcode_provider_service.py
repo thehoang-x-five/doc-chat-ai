@@ -997,14 +997,19 @@ class CloudCodeClient:
                 
                 if stream:
                     content = await self._handle_stream_response(response)
+                    prompt_tokens = None
+                    completion_tokens = None
                 else:
                     data = response.json()
                     content = self._extract_content(data)
+                    prompt_tokens, completion_tokens = self._extract_usage(data)
                 
                 return CloudCodeResponse(
                     success=True,
                     content=content,
                     model=model,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
                     latency_ms=latency_ms,
                 )
                 
@@ -1152,6 +1157,30 @@ class CloudCodeClient:
                 text_parts.append(f"data:{mime_type};base64,{inline_data['data']}")
         
         return "".join(text_parts)
+
+    @staticmethod
+    def _extract_usage(data: Dict[str, Any]) -> tuple[Optional[int], Optional[int]]:
+        """Read Gemini/CloudCode token counters without inventing missing usage."""
+        response_data = data.get("response", data)
+        usage = response_data.get("usageMetadata") or response_data.get("usage_metadata")
+        if not isinstance(usage, dict):
+            return None, None
+
+        def _integer(*keys: str) -> Optional[int]:
+            for key in keys:
+                value = usage.get(key)
+                if isinstance(value, (int, float)) and value >= 0:
+                    return int(value)
+            return None
+
+        return (
+            _integer("promptTokenCount", "prompt_token_count", "inputTokens"),
+            _integer(
+                "candidatesTokenCount",
+                "candidates_token_count",
+                "outputTokens",
+            ),
+        )
     
     async def _handle_stream_response(self, response: httpx.Response) -> str:
         """Xử lý streaming SSE response."""

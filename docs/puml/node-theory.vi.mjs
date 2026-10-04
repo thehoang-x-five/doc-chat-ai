@@ -174,7 +174,7 @@ const CONCEPT_RULES = [
   [/explicit command|functioncalling|tool response|execute tool/i, 'Function calling dùng deterministic pre-check và typed tool schema để chọn internal tool. Executor kiểm scope lại, trả structured result; presenter mới chuyển nó thành câu tự nhiên hoặc tiếp tục RAG.'],
   [/agentrun|agent events|workflowresult|deferred payload/i, 'AgentRun là aggregate durable của một lần Agentic execution. Step, tool call, evidence và event có version/provenance; WorkflowResult được trì hoãn cho finalizer thay vì tự ghi response rời rạc.'],
   [/variant gate|retrieve\/revise|re.verify|bounded replan/i, 'Variant và replan policy giới hạn khả năng tự sửa. P0 chỉ citation gate; P1/P2/P3 thêm Critic theo mức, còn retrieve/revise phải tiêu global budget và re-verify toàn bộ final claims.'],
-  [/approval proposal|approval policy|\bapproval\b/i, 'Human approval lưu đề xuất chờ người dùng xác nhận, không tự động chạy write tool. Approval chỉ được tạo sau Critic/final gate để người dùng không duyệt recommendation chưa kiểm chứng.'],
+  [/approval proposal|approval policy|\bapproval\b/i, 'Human approval lưu đề xuất chờ người dùng xác nhận. Chỉ sau khi Critic/final gate thành công, thao tác approve mới được phép tạo Study Job có idempotency key trong cùng transaction; reject chỉ đóng đề xuất và không tạo side effect.'],
   [/success finalizer|finalizer/i, 'Success finalizer là writer duy nhất cho assistant message, citations, decision, run terminal và outbox. Nó bỏ qua WorkflowResult failed/cancelled và dùng operation key để exactly-once.'],
   [/complex request|goal \+ scope/i, 'Complex goal được chuẩn hóa thành objective, scope nguồn và constraints trước planning. Nếu mục tiêu mơ hồ, Coordinator phải giới hạn hoặc yêu cầu thêm dữ kiện thay vì tự mở rộng phạm vi.'],
   [/persist steps|plan_persist/i, 'Persisted plan lưu task_type, dependency, capability version và budget trước execution. Đây là checkpoint để UI/audit/recovery biết node nào đã hoàn tất và node nào còn sẵn sàng.'],
@@ -207,6 +207,7 @@ const CONCEPT_RULES = [
   [/feedback/i, 'Feedback phải gắn với message/trace thật và người có quyền xem conversation. Persistence bền vững mới cho phép aggregate nhiều replica và dùng làm dữ liệu evaluation.'],
   [/notification|inbox|read state/i, 'Notification dùng row theo recipient để unread/read là trạng thái riêng từng người. Broadcast tạo recipient records hoặc fan-out durable thay vì một biến toàn cục.'],
   [/health|postgresql|redis\/broker|minio|celery|providers/i, 'Health check kiểm dependency bằng thao tác nhẹ có timeout. Readiness chỉ true khi dependency bắt buộc dùng được; dependency phụ lỗi có thể trả degraded cùng nguyên nhân.',],
+  [/dashboard auth|admin only/i, 'Dashboard vận hành tổng hợp số liệu toàn hệ thống nên phải dùng admin gate, không chỉ kiểm tra đã đăng nhập. Backend xác minh role trước khi chạy truy vấn tổng hợp để người dùng thường không suy ra usage hoặc trạng thái của tenant khác.'],
   [/known.*gap|acl gap|auth gap|ownership gap|public utility|process.local gap|in.memory store|response only/i, 'Node này biểu diễn khoảng trống runtime đã xác nhận, không phải kiến trúc đích. Báo cáo cần nêu tác động, khả năng khai thác/mất dữ liệu và phương án hardening trước production.'],
 ];
 

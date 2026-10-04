@@ -48,7 +48,7 @@ from app.utils.time import utc_now
 
 from pydantic import BaseModel
 from fastapi.encoders import jsonable_encoder
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, tuple_
 
 logger = logging.getLogger(__name__)
 
@@ -650,6 +650,272 @@ class ChatPipeline:
         from app.services.agents.evidence_agent import MultimodalEvidenceAgent
 
         return MultimodalEvidenceAgent._wants_source_table(query)
+
+    @staticmethod
+    def _select_native_diverse_citations(
+        citations: List[Dict[str, Any]],
+        top_k: int,
+    ) -> List[Dict[str, Any]]:
+        """Keep top table rows while reserving context for complementary sources."""
+        limit = max(1, int(top_k))
+        if len(citations) <= limit:
+            return list(citations)
+
+        seed_count = max(1, limit // 2)
+        selected = list(citations[:seed_count])
+        selected_keys = {
+            str(item.get("chunk_id") or f"{item.get('document_id')}:{index}")
+            for index, item in enumerate(selected)
+        }
+        represented_documents = {
+            str(item.get("document_id") or "") for item in selected
+        }
+
+        # Whole-table assets often produce many high-ranked row chunks. Reserve
+        # the second half for metadata or prose from other selected documents.
+        for index, item in enumerate(citations[seed_count:], start=seed_count):
+            document_id = str(item.get("document_id") or "")
+            key = str(item.get("chunk_id") or f"{document_id}:{index}")
+            if key in selected_keys or document_id in represented_documents:
+                continue
+            selected.append(item)
+            selected_keys.add(key)
+            represented_documents.add(document_id)
+            if len(selected) >= limit:
+                return selected
+
+        for index, item in enumerate(citations[seed_count:], start=seed_count):
+            key = str(
+                item.get("chunk_id")
+                or f"{item.get('document_id')}:{index}"
+            )
+            if key in selected_keys:
+                continue
+            selected.append(item)
+            selected_keys.add(key)
+            if len(selected) >= limit:
+                break
+        return selected
+
+    @staticmethod
+    def _requires_adjacent_chunk_context(query: str) -> bool:
+        folded = unicodedata.normalize(
+            "NFKD", (query or "").casefold().replace("\u0111", "d")
+        ).encode("ascii", "ignore").decode("ascii")
+        return any(
+            signal in folded
+            for signal in (
+                "formula",
+                "equation",
+                "update rule",
+                "exact quote",
+                "cong thuc",
+                "quy tac cap nhat",
+                "dinh nghia",
+                "trich nguyen van",
+            )
+        )
+
+    @staticmethod
+    def _preserve_adjacent_chunk_context(
+        original: List[Dict[str, Any]],
+        selected: List[Dict[str, Any]],
+        top_k: int,
+    ) -> List[Dict[str, Any]]:
+        """Keep bounded boundary context that a cross-encoder may discard."""
+        limit = max(1, int(top_k))
+        pinned = [
+            item
+            for item in original
+            if any(
+                isinstance(entry, dict)
+                and entry.get("source") == "adjacent_chunk"
+                for entry in (item.get("provenance") or [])
+            )
+        ][: min(4, limit)]
+        if not pinned:
+            return list(selected[:limit])
+        return ChatPipeline._merge_retrieval_citations(pinned, selected)[:limit]
+
+    async def _expand_adjacent_chunk_citations(
+        self,
+        query: str,
+        citations: List[Dict[str, Any]],
+        *,
+        max_neighbors: int = 8,
+    ) -> List[Dict[str, Any]]:
+        """Add nearby chunks for exact passages split across chunk boundaries."""
+        if not citations or not self._requires_adjacent_chunk_context(query):
+            return citations
+
+        parsed_ids: list[UUID] = []
+        score_by_id: dict[UUID, float] = {}
+        for item in citations:
+            try:
+                chunk_id = UUID(str(item.get("chunk_id") or ""))
+            except (TypeError, ValueError):
+                continue
+            parsed_ids.append(chunk_id)
+            score_by_id[chunk_id] = float(item.get("score") or 0.0)
+        if not parsed_ids:
+            return citations
+
+        seed_rows = (
+            await self.session.execute(
+                select(
+                    Chunk.id,
+                    Chunk.document_version_id,
+                    Chunk.chunk_index,
+                    Chunk.content,
+                ).where(Chunk.id.in_(parsed_ids))
+            )
+        ).all()
+        if not seed_rows:
+            return citations
+
+        seed_locations = {
+            row.id: (row.document_version_id, row.chunk_index, row.content or "")
+            for row in seed_rows
+        }
+        neighbor_keys = {
+            (version_id, chunk_index + offset)
+            for version_id, chunk_index, _content in seed_locations.values()
+            for offset in (-2, -1, 1, 2)
+            if chunk_index + offset >= 0
+        }
+        if not neighbor_keys:
+            return citations
+
+        neighbor_query = (
+            select(Chunk, Document)
+            .join(DocumentVersion, DocumentVersion.id == Chunk.document_version_id)
+            .join(Document, Document.id == DocumentVersion.document_id)
+            .where(
+                tuple_(Chunk.document_version_id, Chunk.chunk_index).in_(neighbor_keys),
+                Document.status.not_in(["DELETED", "ARCHIVED"]),
+            )
+        )
+        if self._current_workspace_id is not None:
+            neighbor_query = neighbor_query.where(
+                Document.workspace_id == self._current_workspace_id
+            )
+        selected_document_ids = list(
+            (getattr(self, "_current_request_metadata", {}) or {}).get("document_ids")
+            or []
+        )
+        if selected_document_ids:
+            neighbor_query = neighbor_query.where(
+                Document.id.in_([UUID(str(value)) for value in selected_document_ids])
+            )
+        neighbor_rows = (await self.session.execute(neighbor_query)).all()
+
+        folded_query = unicodedata.normalize(
+            "NFKD", query.casefold().replace("\u0111", "d")
+        ).encode("ascii", "ignore").decode("ascii")
+        query_tokens = {
+            token for token in re.findall(r"[a-z0-9]+", folded_query)
+            if len(token) >= 3
+        }
+        query_acronyms = {
+            token.casefold()
+            for token in re.findall(r"\b[A-Z][A-Z0-9-]{1,}\b", query)
+        }
+        seed_overlap: dict[UUID, int] = {}
+        seed_acronym_overlap: dict[UUID, int] = {}
+        for seed_id, (_version_id, _chunk_index, content) in seed_locations.items():
+            folded_seed = unicodedata.normalize(
+                "NFKD", content.casefold().replace("\u0111", "d")
+            ).encode("ascii", "ignore").decode("ascii")
+            seed_overlap[seed_id] = len(
+                query_tokens.intersection(re.findall(r"[a-z0-9]+", folded_seed))
+            )
+            seed_acronym_overlap[seed_id] = len(
+                query_acronyms.intersection(
+                    token.casefold()
+                    for token in re.findall(r"\b[A-Z][A-Z0-9-]{1,}\b", content)
+                )
+            )
+        existing_by_id = {
+            str(item.get("chunk_id") or ""): item
+            for item in citations
+            if item.get("chunk_id")
+        }
+        candidates: list[tuple[int, int, int, int, float, int, Dict[str, Any]]] = []
+        for chunk, document in neighbor_rows:
+            if not (chunk.content or "").strip():
+                continue
+            nearest_seed_id, distance = max(
+                (
+                    (seed_id, abs(chunk.chunk_index - seed_index))
+                    for seed_id, (version_id, seed_index, _content) in seed_locations.items()
+                    if version_id == chunk.document_version_id
+                ),
+                key=lambda item: (
+                    seed_acronym_overlap.get(item[0], 0),
+                    seed_overlap.get(item[0], 0),
+                    -item[1],
+                    score_by_id.get(item[0], 0.0),
+                ),
+            )
+            folded_content = unicodedata.normalize(
+                "NFKD", (chunk.content or "").casefold().replace("\u0111", "d")
+            ).encode("ascii", "ignore").decode("ascii")
+            overlap = len(query_tokens.intersection(re.findall(r"[a-z0-9]+", folded_content)))
+            formula_signal = sum(
+                marker in (chunk.content or "")
+                for marker in (":=", "\u2211", "\\sum", "\\frac", "\\partial")
+            )
+            existing = existing_by_id.get(str(chunk.id))
+            source_metadata = dict(chunk.source_metadata or {})
+            provenance_source = (
+                existing.get("provenance")
+                if existing is not None
+                else source_metadata.get("provenance", [])
+            )
+            provenance = [
+                dict(item) for item in (provenance_source or [])
+                if isinstance(item, dict)
+            ]
+            provenance.append(
+                {
+                    "source": "adjacent_chunk",
+                    "anchor_chunk_id": str(nearest_seed_id),
+                    "distance": distance,
+                }
+            )
+            anchor_score = max(
+                score_by_id.get(nearest_seed_id, 0.0),
+                float((existing or {}).get("score") or 0.0),
+            )
+            candidate = dict(existing or {})
+            candidate.update(
+                {
+                    "chunk_id": str(chunk.id),
+                    "content": chunk.content,
+                    "score": max(0.3, anchor_score * 0.98),
+                    "document_id": str(document.id),
+                    "document_title": document.title,
+                    "page": chunk.page_start,
+                    "page_end": chunk.page_end,
+                    "provenance": provenance,
+                    "score_source": "adjacent_chunk",
+                }
+            )
+            candidates.append(
+                (
+                    formula_signal,
+                    seed_acronym_overlap.get(nearest_seed_id, 0),
+                    seed_overlap.get(nearest_seed_id, 0),
+                    overlap,
+                    anchor_score,
+                    -distance,
+                    candidate,
+                )
+            )
+
+        candidates.sort(key=lambda item: item[:5], reverse=True)
+        neighbors = [item[6] for item in candidates[:max_neighbors]]
+        return self._merge_retrieval_citations(neighbors, citations)
 
     @staticmethod
     def _merge_retrieval_citations(
@@ -1303,7 +1569,7 @@ class ChatPipeline:
 
         yield StreamEvent(
             type=StreamEventType.TOKEN,
-            data={"content": result.answer, "index": len(result.answer)},
+            data={"content": assistant_msg.content, "index": len(assistant_msg.content)},
         )
         if citations:
             yield StreamEvent(type=StreamEventType.CITATIONS, data={"citations": citations})
@@ -4387,6 +4653,10 @@ class ChatPipeline:
             # Numbered sources must be real DB chunks before reranking and
             # prompt construction. Filtering only while saving caused the LLM
             # and the refetched citation panel to use different source lists.
+            raw_citations = await self._expand_adjacent_chunk_citations(
+                retrieval_query,
+                raw_citations,
+            )
             raw_citations = await self._filter_persistable_citations(
                 self._relevant_citations(raw_citations, min_score=0.3)
             )
@@ -4402,7 +4672,10 @@ class ChatPipeline:
                 # Native table search already ranks whole-table artifacts against
                 # the query. A generic text cross-encoder can collapse those
                 # multilingual scores after the table has been flattened to text.
-                citations = raw_citations[:requested_top_k]
+                citations = self._select_native_diverse_citations(
+                    raw_citations,
+                    requested_top_k,
+                )
                 quality_scores["reranker"] = {
                     "bypassed": True,
                     "reason": "native_table_preserved_order",
@@ -4487,6 +4760,13 @@ class ChatPipeline:
                     citations = raw_citations[:requested_top_k]
             else:
                 citations = []
+
+            if raw_citations and self._requires_adjacent_chunk_context(retrieval_query):
+                citations = self._preserve_adjacent_chunk_context(
+                    raw_citations,
+                    citations,
+                    requested_top_k,
+                )
 
             _perf(
                 f"⑥2 RERANK COMPLETE — candidates={len(raw_citations)}, "

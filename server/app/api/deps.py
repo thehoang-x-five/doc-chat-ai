@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import verify_access_token
 from app.db.session import get_db
-from app.db.models import User
+from app.db.models import User, WorkspaceUser
 
 
 # Security scheme
@@ -93,6 +93,23 @@ async def require_admin(
             detail="Admin privileges required",
         )
     return current_user
+
+
+async def ensure_workspace_member(
+    db: AsyncSession,
+    user_id: UUID,
+    workspace_id: UUID,
+) -> None:
+    """Fail closed unless the user is a current member of the workspace."""
+    membership = await db.scalar(
+        select(WorkspaceUser.workspace_id).where(
+            WorkspaceUser.workspace_id == workspace_id,
+            WorkspaceUser.user_id == user_id,
+        )
+    )
+    if membership is None:
+        # Do not reveal whether the workspace exists.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
 
 
 async def get_current_user_optional(

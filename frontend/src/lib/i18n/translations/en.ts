@@ -527,6 +527,8 @@
       profileConfidence: 'Profile confidence',
       alternatives: 'Alternatives',
       approved: 'Recommendation approved',
+      taskCreated: 'Study task created',
+      openTask: 'Open task',
       rejected: 'Recommendation dismissed',
     },
     toolEvidence: {

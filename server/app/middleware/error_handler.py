@@ -178,6 +178,28 @@ def setup_error_handlers(app: FastAPI, debug: bool = False):
         }
         
         error_code = error_codes.get(exc.status_code, "HTTP_ERROR")
+
+        if exc.status_code >= 500:
+            logger.error(
+                "HTTP %s from %s %s: %r",
+                exc.status_code,
+                request.method,
+                request.url.path,
+                exc.detail,
+            )
+            public_messages = {
+                500: "An unexpected error occurred",
+                502: "An upstream service failed",
+                503: "A required service is temporarily unavailable",
+                504: "A required service timed out",
+            }
+            return create_error_response(
+                status_code=exc.status_code,
+                error_code=error_code,
+                message=public_messages.get(
+                    exc.status_code, "A server error occurred"
+                ),
+            )
         
         detail = exc.detail
         if isinstance(detail, dict):

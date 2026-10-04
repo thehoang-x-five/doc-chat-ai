@@ -178,6 +178,20 @@ def test_evidence_agent_focuses_colon_led_concept_list_for_retrieval():
     )
 
 
+def test_evidence_agent_never_uses_prior_answer_list_as_current_retrieval_query():
+    query = (
+        "User-scoped prior conversation (context only; not factual evidence):\n"
+        "assistant: Ba lớp: Iris Setosa, Iris Versicolour, Iris Virginica.\n\n"
+        "Current request:\n"
+        "Lập bảng phân biệt Logistic Regression, SVM, Decision Tree và Random Forest."
+    )
+
+    focused = MultimodalEvidenceAgent._focused_retrieval_query(query)
+
+    assert focused.startswith("Lập bảng phân biệt Logistic Regression")
+    assert focused != "Iris Setosa; Iris Versicolour; Iris Virginica"
+
+
 def test_evidence_agent_keeps_normal_instruction_as_retrieval_query():
     query = "Dựa trên tài liệu: hãy giải thích gradient descent và cho ví dụ."
     assert MultimodalEvidenceAgent._focused_retrieval_query(query) == query
@@ -1238,7 +1252,7 @@ def test_cited_limitation_alone_does_not_satisfy_factual_release_contract():
 async def test_critic_turns_provider_output_overrun_into_controlled_refusal(monkeypatch):
     class OversizedProvider:
         async def generate_completion(self, *_args, **_kwargs):
-            return "x" * 1200, "cloudcode", "test-thinking-model"
+            return "word " * 1200, "cloudcode", "test-thinking-model"
 
     monkeypatch.setattr(
         "app.services.agents.critic_agent.get_ai_provider_manager",

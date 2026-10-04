@@ -294,6 +294,62 @@ def test_fallback_retrieval_merges_without_replacing_original_evidence():
     assert merged[1]["content"] == "Original shared value"
 
 
+def test_native_table_selection_reserves_space_for_complementary_documents():
+    citations = [
+        {
+            "chunk_id": f"table-{index}",
+            "document_id": "csv",
+            "content": f"row {index}",
+        }
+        for index in range(10)
+    ] + [
+        {"chunk_id": "metadata", "document_id": "json", "content": "class metadata"},
+        {"chunk_id": "guide", "document_id": "html", "content": "evaluation guide"},
+    ]
+
+    selected = ChatPipeline._select_native_diverse_citations(citations, 8)
+
+    assert [item["chunk_id"] for item in selected[:4]] == [
+        "table-0", "table-1", "table-2", "table-3"
+    ]
+    assert {item["document_id"] for item in selected} >= {"csv", "json", "html"}
+
+
+def test_exact_formula_queries_request_adjacent_chunk_context():
+    assert ChatPipeline._requires_adjacent_chunk_context(
+        "N\u00eau c\u00f4ng th\u1ee9c v\u00e0 quy t\u1eafc c\u1eadp nh\u1eadt LMS"
+    )
+    assert not ChatPipeline._requires_adjacent_chunk_context(
+        "Gi\u1ea3i th\u00edch t\u1ed5ng quan v\u1ec1 supervised learning"
+    )
+
+
+def test_exact_formula_selection_preserves_bounded_adjacent_context():
+    adjacent = [
+        {
+            "chunk_id": f"neighbor-{index}",
+            "provenance": [{"source": "adjacent_chunk"}],
+        }
+        for index in range(6)
+    ]
+    reranked = [{"chunk_id": f"ranked-{index}"} for index in range(8)]
+
+    selected = ChatPipeline._preserve_adjacent_chunk_context(
+        adjacent,
+        reranked,
+        6,
+    )
+
+    assert [item["chunk_id"] for item in selected] == [
+        "neighbor-0",
+        "neighbor-1",
+        "neighbor-2",
+        "neighbor-3",
+        "ranked-0",
+        "ranked-1",
+    ]
+
+
 @pytest.mark.asyncio
 async def test_standard_rag_routes_only_query_relevant_retrieval_channels(monkeypatch):
     captured = []

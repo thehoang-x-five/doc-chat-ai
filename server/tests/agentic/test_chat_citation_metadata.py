@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from app.api.v1.chat import _metadata_agent_citations
+from app.services.agentic.citation_markers import remap_citation_markers
 
 
 def test_agent_citations_without_chunks_survive_message_reload():
@@ -50,3 +51,11 @@ def test_relational_citation_position_wins_over_metadata_fallback():
     )
 
     assert _metadata_agent_citations(message, {2}) == []
+
+
+def test_sparse_agent_markers_are_remapped_to_dense_public_indices():
+    answer = "Ket qua [1, 10], gioi han [12] va nhac lai [10]."
+
+    assert remap_citation_markers(answer, {1: 1, 10: 2, 12: 3}) == (
+        "Ket qua [1, 2], gioi han [3] va nhac lai [2]."
+    )

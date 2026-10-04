@@ -27,6 +27,7 @@ from app.services.agentic.contracts import (
     VerificationStatus,
 )
 from app.services.agentic.prompts import CRITIC_SYSTEM_PROMPT
+from app.services.agentic.token_usage import estimate_tokens, generation_usage
 from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 from app.services.learner.decision_engine import LearningDecisionEngine
 
@@ -522,7 +523,12 @@ Return this JSON shape:
         visual_count = sum(
             1 for part in visual_parts if part.get("type") == "image_url"
         )
-        input_tokens = max(1, len(prompt) // 4) + (1024 * visual_count)
+        input_tokens = estimate_tokens(
+            [
+                {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt},
+            ]
+        ) + (1024 * visual_count)
         self.last_input_tokens = input_tokens
         self.last_output_tokens = 0
         self.budget.consume_tokens(input_tokens=input_tokens)
@@ -558,11 +564,22 @@ Return this JSON shape:
                     float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
                 ),
             )
-            output_tokens = max(1, len(raw) // 4)
+            actual_input_tokens, output_tokens, usage_source = generation_usage(
+                estimated_input_tokens=input_tokens,
+                output=raw,
+            )
+            self.last_input_tokens = actual_input_tokens
             self.last_output_tokens = output_tokens
             try:
-                self.budget.consume_tokens(output_tokens=output_tokens)
-                self.budget.consume_cost(estimate_generation_cost(input_tokens, output_tokens))
+                self.budget.reconcile_generation_tokens(
+                    reserved_input_tokens=input_tokens,
+                    actual_input_tokens=actual_input_tokens,
+                    output_tokens=output_tokens,
+                    source=usage_source,
+                )
+                self.budget.consume_cost(
+                    estimate_generation_cost(actual_input_tokens, output_tokens)
+                )
             except BudgetExceeded as exc:
                 if exc.code != "MAX_OUTPUT_TOKENS":
                     raise
@@ -589,7 +606,12 @@ Return this JSON shape:
                     "Return exactly one complete JSON object, include every required claim_id, "
                     "and do not add prose or Markdown fences outside that object."
                 )
-                repair_input_tokens = max(1, len(repair_prompt) // 4)
+                repair_input_tokens = estimate_tokens(
+                    [
+                        {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
+                        {"role": "user", "content": repair_prompt},
+                    ]
+                )
                 try:
                     self.budget.consume_tokens(input_tokens=repair_input_tokens)
                     repair_output_limit = self.budget.remaining_output_tokens(2600)
@@ -618,14 +640,26 @@ Return this JSON shape:
                         float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
                     ),
                 )
-                repair_output_tokens = max(1, len(repaired_raw) // 4)
-                self.last_input_tokens += repair_input_tokens
+                (
+                    actual_repair_input_tokens,
+                    repair_output_tokens,
+                    repair_usage_source,
+                ) = generation_usage(
+                    estimated_input_tokens=repair_input_tokens,
+                    output=repaired_raw,
+                )
+                self.last_input_tokens += actual_repair_input_tokens
                 self.last_output_tokens += repair_output_tokens
                 try:
-                    self.budget.consume_tokens(output_tokens=repair_output_tokens)
+                    self.budget.reconcile_generation_tokens(
+                        reserved_input_tokens=repair_input_tokens,
+                        actual_input_tokens=actual_repair_input_tokens,
+                        output_tokens=repair_output_tokens,
+                        source=repair_usage_source,
+                    )
                     self.budget.consume_cost(
                         estimate_generation_cost(
-                            repair_input_tokens,
+                            actual_repair_input_tokens,
                             repair_output_tokens,
                         )
                     )

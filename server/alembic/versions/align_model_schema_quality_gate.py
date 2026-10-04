@@ -58,15 +58,60 @@ def upgrade() -> None:
         postgresql_using="meta_json::jsonb",
     )
 
-    op.execute("UPDATE conversations SET is_pinned = FALSE WHERE is_pinned IS NULL")
-    op.execute("UPDATE conversations SET is_archived = FALSE WHERE is_archived IS NULL")
+    conversation_columns = {
+        column["name"] for column in sa.inspect(op.get_bind()).get_columns("conversations")
+    }
+    if "is_pinned" not in conversation_columns:
+        op.add_column(
+            "conversations",
+            sa.Column(
+                "is_pinned",
+                sa.Boolean(),
+                nullable=False,
+                server_default=sa.false(),
+            ),
+        )
+        op.alter_column(
+            "conversations",
+            "is_pinned",
+            existing_type=sa.Boolean(),
+            server_default=None,
+        )
+    else:
+        op.execute("UPDATE conversations SET is_pinned = FALSE WHERE is_pinned IS NULL")
+        op.alter_column(
+            "conversations", "is_pinned", existing_type=sa.Boolean(), nullable=False
+        )
+    if "is_archived" not in conversation_columns:
+        op.add_column(
+            "conversations",
+            sa.Column(
+                "is_archived",
+                sa.Boolean(),
+                nullable=False,
+                server_default=sa.false(),
+            ),
+        )
+        op.alter_column(
+            "conversations",
+            "is_archived",
+            existing_type=sa.Boolean(),
+            server_default=None,
+        )
+    else:
+        op.execute("UPDATE conversations SET is_archived = FALSE WHERE is_archived IS NULL")
+        op.alter_column(
+            "conversations", "is_archived", existing_type=sa.Boolean(), nullable=False
+        )
+    if "note" not in conversation_columns:
+        op.add_column("conversations", sa.Column("note", sa.Text(), nullable=True))
+
+    message_columns = {
+        column["name"] for column in sa.inspect(op.get_bind()).get_columns("messages")
+    }
+    if "attached_image" not in message_columns:
+        op.add_column("messages", sa.Column("attached_image", sa.Text(), nullable=True))
     op.execute("UPDATE users SET is_active = TRUE WHERE is_active IS NULL")
-    op.alter_column(
-        "conversations", "is_pinned", existing_type=sa.Boolean(), nullable=False
-    )
-    op.alter_column(
-        "conversations", "is_archived", existing_type=sa.Boolean(), nullable=False
-    )
     op.alter_column("users", "is_active", existing_type=sa.Boolean(), nullable=False)
     op.create_index(
         "idx_routing_adjustments_status",
@@ -79,12 +124,10 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.drop_index("idx_routing_adjustments_status", table_name="routing_adjustments")
     op.alter_column("users", "is_active", existing_type=sa.Boolean(), nullable=True)
-    op.alter_column(
-        "conversations", "is_archived", existing_type=sa.Boolean(), nullable=True
-    )
-    op.alter_column(
-        "conversations", "is_pinned", existing_type=sa.Boolean(), nullable=True
-    )
+    op.drop_column("messages", "attached_image")
+    op.drop_column("conversations", "note")
+    op.drop_column("conversations", "is_archived")
+    op.drop_column("conversations", "is_pinned")
     op.alter_column(
         "conversation_summaries",
         "meta_json",

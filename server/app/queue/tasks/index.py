@@ -239,6 +239,10 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                         .where(
                             Document.id == doc_version.document_id,
                             Document.status.notin_(status_guard),
+                            doc_version.version
+                            == select(func.max(DocumentVersion.version))
+                            .where(DocumentVersion.document_id == doc_version.document_id)
+                            .scalar_subquery(),
                         )
                         .values(
                             status=next_status,
@@ -541,6 +545,10 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                     .where(
                         Document.id == doc_version.document_id,
                         Document.status.notin_(status_guard),
+                        doc_version.version
+                        == select(func.max(DocumentVersion.version))
+                        .where(DocumentVersion.document_id == doc_version.document_id)
+                        .scalar_subquery(),
                     )
                     .values(
                         status=next_status,
@@ -591,7 +599,16 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                     .where(DocumentVersion.id == UUID(document_version_id))
                 )
                 dv = result.unique().scalar_one_or_none()
-                if dv and dv.document:
+                latest_version = (
+                    session.scalar(
+                        select(func.max(DocumentVersion.version)).where(
+                            DocumentVersion.document_id == dv.document_id
+                        )
+                    )
+                    if dv
+                    else None
+                )
+                if dv and dv.document and dv.version == latest_version:
                     prior_index_exists = bool(
                         session.execute(
                             select(Chunk.id)

@@ -22,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import httpx
 
@@ -46,6 +46,8 @@ class SourceExtractionService:
     YOUTUBE_LANGUAGES = ["vi", "en", "en-US", "en-GB"]
     MIN_CONTENT_CHARS = 80
     MAX_MEDIA_BYTES = 50 * 1024 * 1024
+    MAX_WEB_BYTES = 5 * 1024 * 1024
+    MAX_REDIRECTS = 5
     _whisper_model = None
 
     async def extract_url(
@@ -67,12 +69,11 @@ class SourceExtractionService:
             )
 
         errors: List[str] = []
-        content_core_result = await self._try_content_core(url, title=title)
-        if content_core_result:
-            return content_core_result
-        errors.append("content-core is not available or returned no usable text")
-
         if self._is_youtube_url(url):
+            content_core_result = await self._try_content_core(url, title=title)
+            if content_core_result:
+                return content_core_result
+            errors.append("content-core is not available or returned no usable text")
             transcript = self._try_youtube_transcript(url, title=title)
             if transcript:
                 return transcript
@@ -176,20 +177,21 @@ class SourceExtractionService:
             )
         }
         try:
-            async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
-                response = await client.get(url, headers=headers)
-                response.raise_for_status()
+            body_bytes, content_type, final_url = await self._fetch_public_bytes(
+                url,
+                headers=headers,
+                max_bytes=self.MAX_WEB_BYTES,
+            )
         except Exception as exc:
             raise SourceExtractionError(f"Không thể tải dữ liệu từ trang web: {exc}") from exc
 
-        content_type = (response.headers.get("content-type") or "").split(";")[0].lower()
-        body = response.text or ""
+        body = body_bytes.decode("utf-8", errors="replace")
 
         if content_type.startswith("text/") and "html" not in content_type:
             text = self._clean_text(body)
             if len(text) >= self.MIN_CONTENT_CHARS:
                 return SourceExtractionResult(
-                    title=title or self._fallback_title(url),
+                    title=title or self._fallback_title(final_url),
                     content=text,
                     engine="plain-text",
                     content_type=content_type,
@@ -202,7 +204,7 @@ class SourceExtractionService:
                 "Vui lòng sử dụng nút 'Tải lên tệp' nếu đây là tài liệu PDF/Office hoặc tệp Media trực tiếp."
             )
 
-        extracted_title, content = self._extract_html_text(body, title=title, url=url)
+        extracted_title, content = self._extract_html_text(body, title=title, url=final_url)
         if len(content) < self.MIN_CONTENT_CHARS:
             raise SourceExtractionError(
                 "Không tìm thấy nội dung bài viết đủ để đánh chỉ mục từ URL này."
@@ -350,73 +352,62 @@ class SourceExtractionService:
                 except OSError:
                     pass
 
-        headers = {
-            "User-Agent": "Mozilla/5.0 (compatible; TheDocAI/1.0; +https://localhost/source-ingestion)"
-        }
-        tmp_path: Optional[str] = None
-        try:
-            async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
-                async with client.stream("GET", url, headers=headers) as response:
+        # Direct media URLs are rejected by extract_url(). For YouTube, yt-dlp
+        # above is the only bounded download path. A generic redirect-following
+        # fallback would reintroduce SSRF and normally fetch the HTML watch page.
+        previous_errors.append("yt-dlp could not obtain a bounded audio stream")
+        return None
+
+    async def _fetch_public_bytes(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str],
+        max_bytes: int,
+    ) -> tuple[bytes, str, str]:
+        """Fetch a public URL while validating each redirect and body size."""
+        current_url = url
+        timeout = httpx.Timeout(30.0, connect=10.0)
+        async with httpx.AsyncClient(
+            timeout=timeout,
+            follow_redirects=False,
+            trust_env=False,
+        ) as client:
+            for redirect_count in range(self.MAX_REDIRECTS + 1):
+                self._validate_public_http_url(current_url)
+                async with client.stream("GET", current_url, headers=headers) as response:
+                    if response.status_code in {301, 302, 303, 307, 308}:
+                        location = response.headers.get("location")
+                        if not location:
+                            raise SourceExtractionError("Redirect response has no destination")
+                        if redirect_count >= self.MAX_REDIRECTS:
+                            raise SourceExtractionError("Too many redirects")
+                        current_url = urljoin(current_url, location)
+                        continue
+
                     response.raise_for_status()
-                    content_type = (response.headers.get("content-type") or "").split(";")[0].lower()
-                    if content_type and not (
-                        content_type.startswith("audio/")
-                        or content_type.startswith("video/")
-                        or content_type == "application/octet-stream"
-                    ):
-                        previous_errors.append(f"remote media returned {content_type}")
-                        return None
-
-                    suffix = Path(urlparse(url).path).suffix or (".mp3" if source_type == "audio" else ".mp4")
-                    total = 0
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                        tmp_path = tmp.name
-                        async for chunk in response.aiter_bytes(chunk_size=1024 * 512):
-                            if not chunk:
-                                continue
-                            total += len(chunk)
-                            if total > self.MAX_MEDIA_BYTES:
+                    declared_length = response.headers.get("content-length")
+                    if declared_length:
+                        try:
+                            if int(declared_length) > max_bytes:
                                 raise SourceExtractionError(
-                                    "Tệp truyền thông quá lớn để chuyển thành văn bản trực tiếp (Tối đa 50MB)."
+                                    "Remote response exceeds the safe size limit"
                                 )
-                            tmp.write(chunk)
+                        except ValueError:
+                            pass
 
-            groq_result = await self._try_groq_transcribe_file(tmp_path, user_id=user_id)
-            if groq_result:
-                transcript, language, confidence = groq_result
-                engine = "groq-whisper"
-            else:
-                transcript, language, confidence = await asyncio.to_thread(
-                    self._transcribe_file,
-                    tmp_path,
-                )
-                engine = "faster-whisper"
-            transcript = transcript.strip()
-            if len(transcript) < self.MIN_CONTENT_CHARS:
-                previous_errors.append("Whisper returned no usable transcript")
-                return None
-
-            warnings = list(previous_errors)
-            warnings.append(f"Whisper detected language={language}, confidence={confidence}")
-            return SourceExtractionResult(
-                title=title or self._fallback_title(url),
-                content=transcript,
-                engine=engine,
-                content_type=content_type or f"{source_type}/remote",
-                warnings=warnings,
-            )
-        except SourceExtractionError:
-            raise
-        except Exception as exc:
-            logger.warning("Remote media transcription failed for %s: %s", url, exc)
-            previous_errors.append(f"remote media transcription failed: {exc}")
-            return None
-        finally:
-            if tmp_path:
-                try:
-                    os.unlink(tmp_path)
-                except OSError:
-                    pass
+                    body = bytearray()
+                    async for chunk in response.aiter_bytes(chunk_size=64 * 1024):
+                        body.extend(chunk)
+                        if len(body) > max_bytes:
+                            raise SourceExtractionError(
+                                "Remote response exceeds the safe size limit"
+                            )
+                    content_type = (
+                        response.headers.get("content-type") or ""
+                    ).split(";", 1)[0].strip().lower()
+                    return bytes(body), content_type, current_url
+        raise SourceExtractionError("Could not resolve remote URL")
 
     def _download_audio_with_ytdlp(
         self,
@@ -648,6 +639,14 @@ class SourceExtractionService:
         parsed = urlparse(url)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise SourceExtractionError("Địa chỉ liên kết (URL) phải là HTTP hoặc HTTPS hợp lệ.")
+        if parsed.username or parsed.password:
+            raise SourceExtractionError("Không cho phép thông tin đăng nhập trong URL.")
+        try:
+            port = parsed.port
+        except ValueError as exc:
+            raise SourceExtractionError("Địa chỉ liên kết chứa cổng không hợp lệ.") from exc
+        if port not in {None, 80, 443}:
+            raise SourceExtractionError("Chỉ cho phép cổng HTTP/HTTPS tiêu chuẩn.")
 
         host = parsed.hostname.lower()
         if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".local"):
@@ -664,18 +663,19 @@ class SourceExtractionService:
                 ip_addr = ipaddress.ip_address(ip_text)
             except ValueError:
                 continue
-            if (
-                ip_addr.is_private
-                or ip_addr.is_loopback
-                or ip_addr.is_link_local
-                or ip_addr.is_multicast
-                or ip_addr.is_reserved
-            ):
+            if not ip_addr.is_global:
                 raise SourceExtractionError("Không cho phép thêm nguồn trỏ tới dải IP mạng nội bộ (Private IP).")
 
     def _is_youtube_url(self, url: str) -> bool:
         host = (urlparse(url).hostname or "").lower()
-        return host.endswith("youtube.com") or host.endswith("youtu.be")
+        return self._host_matches(host, "youtube.com") or self._host_matches(
+            host, "youtu.be"
+        )
+
+    @staticmethod
+    def _host_matches(host: str, domain: str) -> bool:
+        """Match a domain or its subdomain without accepting suffix lookalikes."""
+        return host == domain or host.endswith(f".{domain}")
 
     def _is_direct_media_url(self, url: str) -> bool:
         media_exts = {
@@ -687,9 +687,9 @@ class SourceExtractionService:
     def _youtube_video_id(self, url: str) -> Optional[str]:
         parsed = urlparse(url)
         host = (parsed.hostname or "").lower()
-        if host.endswith("youtu.be"):
+        if self._host_matches(host, "youtu.be"):
             return parsed.path.strip("/") or None
-        if not host.endswith("youtube.com"):
+        if not self._host_matches(host, "youtube.com"):
             return None
         query_id = parse_qs(parsed.query).get("v", [None])[0]
         if query_id:

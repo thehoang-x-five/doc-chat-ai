@@ -39,9 +39,48 @@ from app.services.core.retriever_service import RetrievalResult, RetrieverServic
 from app.services.documents.chunking_service import ChunkingService
 from app.services.documents.document_cleaner import DocumentCleaner
 from app.services.documents.document_service import DocumentService
+from app.services.documents.source_extraction_service import SourceExtractionService
 from app.services.search.hybrid_retriever_service import HybridRetriever
 from app.services.rag_patterns.pipeline.utils import separate_content
 from app.services.rag_patterns.pipeline.pipeline import RAGPipeline
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://youtube.com/watch?v=abc", True),
+        ("https://www.youtube.com/watch?v=abc", True),
+        ("https://youtu.be/abc", True),
+        ("https://evilyoutube.com/watch?v=abc", False),
+        ("https://youtube.com.attacker.example/watch?v=abc", False),
+        ("https://notyoutu.be/abc", False),
+    ],
+)
+def test_youtube_detection_requires_a_domain_boundary(url, expected):
+    service = SourceExtractionService()
+
+    assert service._is_youtube_url(url) is expected
+    if not expected:
+        assert service._youtube_video_id(url) is None
+
+
+def test_enrichment_worker_retries_when_execution_lock_is_unavailable(monkeypatch):
+    from app.queue.tasks import enrichment
+
+    class RetryRequested(RuntimeError):
+        pass
+
+    def lock_failed(_job_id):
+        raise ConnectionError("lock backend unavailable")
+
+    def retry(*, exc):
+        raise RetryRequested(str(exc))
+
+    monkeypatch.setattr(enrichment, "_acquire_enrichment_lock", lock_failed)
+    monkeypatch.setattr(enrichment.process_enrichment, "retry", retry)
+
+    with pytest.raises(RetryRequested, match="lock backend unavailable"):
+        enrichment.process_enrichment.run(str(uuid4()), str(uuid4()), {})
 
 
 def test_every_allowed_upload_extension_has_an_extraction_route():
@@ -529,10 +568,15 @@ def test_local_whisper_keeps_quiet_decoded_speech(monkeypatch, tmp_path):
 def test_ocr_dispatch_persists_celery_task_id(monkeypatch):
     from app.queue.tasks import ocr as ocr_tasks
 
-    job = SimpleNamespace(celery_task_id=None)
+    job = SimpleNamespace(
+        celery_task_id=None,
+        step=None,
+        runtime_metadata_json={},
+    )
 
     class FakeSession:
         committed = False
+        executed = False
 
         async def get(self, _model, _job_id):
             return job
@@ -542,9 +586,10 @@ def test_ocr_dispatch_persists_celery_task_id(monkeypatch):
 
     class FakeTask:
         @staticmethod
-        def apply_async(*, args, countdown):
+        def apply_async(*, args, countdown, task_id):
             assert len(args) == 2
             assert countdown == 3
+            assert task_id.startswith("ingestion-")
             return SimpleNamespace(id="celery-task-123")
 
     monkeypatch.setattr(ocr_tasks, "process_ocr", FakeTask())
@@ -557,16 +602,16 @@ def test_ocr_dispatch_persists_celery_task_id(monkeypatch):
     assert service.session.committed is True
 
 
-def test_ocr_dispatch_failure_terminalizes_job(monkeypatch):
+def test_ocr_dispatch_failure_stays_queued_for_reconciler(monkeypatch):
     from app.db.models import Document, DocumentStatus, Job, JobStatus
     from app.queue.tasks import ocr as ocr_tasks
-    from app.services.documents.document_service import DocumentServiceError
 
     job = SimpleNamespace(
         status=JobStatus.QUEUED,
         step=None,
         error_message=None,
         finished_at=None,
+        runtime_metadata_json={},
     )
     document = SimpleNamespace(
         status=DocumentStatus.INDEXING,
@@ -582,6 +627,10 @@ def test_ocr_dispatch_failure_terminalizes_job(monkeypatch):
         async def scalar(self, _statement):
             return None
 
+        async def execute(self, _statement):
+            self.executed = True
+            return SimpleNamespace(rowcount=1)
+
         async def commit(self):
             self.committed = True
 
@@ -594,12 +643,15 @@ def test_ocr_dispatch_failure_terminalizes_job(monkeypatch):
     service = DocumentService.__new__(DocumentService)
     service.session = FakeSession()
 
-    with pytest.raises(DocumentServiceError, match="Could not queue"):
-        asyncio.run(service._dispatch_ocr(uuid4(), uuid4(), uuid4()))
+    asyncio.run(service._dispatch_ocr(uuid4(), uuid4(), uuid4()))
 
-    assert job.status == JobStatus.ERROR
-    assert job.step == "dispatch_failed"
-    assert document.status == DocumentStatus.FAILED
+    assert job.status == JobStatus.QUEUED
+    assert job.step == "dispatch_pending"
+    assert job.error_message is None
+    assert job.finished_at is None
+    assert "broker unavailable" in job.runtime_metadata_json["last_dispatch_error"]
+    assert document.status == DocumentStatus.INDEXING
+    assert service.session.executed is True
     assert service.session.committed is True
 
 

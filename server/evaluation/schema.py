@@ -70,7 +70,7 @@ class PredictionCitation(BaseModel):
 class BenchmarkPrediction(BaseModel):
     run_id: UUID
     case_id: str
-    configuration: Literal["B0", "B1", "B2", "B3", "P0", "P1"]
+    configuration: Literal["B0", "B1", "B2", "B3", "P0", "P1", "P2", "P3"]
     answer: str
     refused: bool
     citations: list[PredictionCitation] = Field(default_factory=list)

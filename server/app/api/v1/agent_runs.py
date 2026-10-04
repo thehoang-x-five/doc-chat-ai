@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_db
 from app.db.models import (
     AgentDecision,
+    AgentEvidence,
     AgentRun,
     AgentStep,
     HumanApproval,
@@ -29,9 +30,75 @@ from app.schemas.agentic import (
     StudyRecommendationResponse,
 )
 from app.services.agentic.persistence import AgentRunRepository
+from app.services.study.study_transformation_service import StudyTransformationService
 
 
 router = APIRouter(prefix="/agent-runs", tags=["agent-runs"])
+
+
+_APPROVAL_ARTIFACT_TYPES = {
+    "diagnostic_quiz": "quiz",
+    "practice_quiz": "quiz",
+    "review_flashcards": "flashcards",
+    "create_study_plan": "study_plan",
+    "review_concept": "study_guide",
+}
+
+
+async def _stage_approved_study_job(
+    db: AsyncSession,
+    *,
+    run: AgentRun,
+    approval: HumanApproval,
+    recommendation: StudyRecommendation | None,
+) -> UUID | None:
+    """Stage an idempotent Study job in the approval transaction."""
+    if recommendation is None:
+        return None
+    artifact_type = _APPROVAL_ARTIFACT_TYPES.get(recommendation.action_type)
+    if artifact_type is None:
+        return None
+
+    evidence_result = await db.execute(
+        select(AgentEvidence.document_id)
+        .where(
+            AgentEvidence.run_id == run.id,
+            AgentEvidence.document_id.is_not(None),
+        )
+        .distinct()
+    )
+    document_ids = [str(value) for value in evidence_result.scalars().all() if value]
+    provenance = dict(run.provenance_json or {})
+    instruction = recommendation.rationale_summary.strip()
+    if recommendation.estimated_minutes:
+        instruction = (
+            f"{instruction}\n\nThoi luong de xuat: "
+            f"{recommendation.estimated_minutes} phut."
+        )
+    service = StudyTransformationService(db)
+    job, _created = await service.create_run(
+        workspace_id=run.workspace_id,
+        user_id=run.user_id,
+        config={
+            "artifact_type": artifact_type,
+            "title": recommendation.title,
+            "instruction": instruction,
+            "source_text": None if document_ids else (
+                f"{recommendation.title}\n\n{recommendation.rationale_summary}"
+            ),
+            "document_ids": document_ids,
+            "model": provenance.get("model_requested"),
+            "output_language": "vi",
+            "origin": "agent_approval",
+            "conversation_id": str(run.conversation_id) if run.conversation_id else None,
+            "parent_trace_id": run.trace_id,
+            "agent_run_id": str(run.id),
+            "approval_id": str(approval.id),
+        },
+        idempotency_key=f"agent-approval:{approval.id}",
+        commit=False,
+    )
+    return job.id
 
 
 async def _authorized_run(db: AsyncSession, run_id: UUID, user: User) -> AgentRun:
@@ -183,12 +250,34 @@ async def resolve_agent_approval(
     recommendation = recommendation_result.scalar_one_or_none()
     if recommendation is not None:
         recommendation.status = target_status
+    execution_job_id: UUID | None = None
+    if target_status == "approved":
+        try:
+            execution_job_id = await _stage_approved_study_job(
+                db,
+                run=run,
+                approval=approval,
+                recommendation=recommendation,
+            )
+        except ValueError as exc:
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=str(exc),
+            ) from exc
+        approval.execution_job_id = execution_job_id
     await AgentRunRepository(db).record_approval_resolution(
         run_id,
         approval_id=approval.id,
         decision_id=approval.decision_id,
         status=target_status,
         resolved_by=current_user.id,
+        execution_job_id=execution_job_id,
     )
     await db.refresh(approval)
+    if execution_job_id is not None:
+        await StudyTransformationService(db).dispatch_pending(
+            run_ids=[execution_job_id]
+        )
+        await db.refresh(approval)
     return approval

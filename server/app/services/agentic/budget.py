@@ -31,6 +31,8 @@ class BudgetUsage:
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: float = 0.0
+    provider_usage_calls: int = 0
+    estimated_usage_calls: int = 0
 
 
 class BudgetTracker:
@@ -82,6 +84,31 @@ class BudgetTracker:
         self.usage.input_tokens = projected_input
         self.usage.output_tokens += max(0, output_tokens)
         if self.usage.output_tokens > self.budget.max_output_tokens:
+            raise BudgetExceeded("MAX_OUTPUT_TOKENS")
+
+    def reconcile_generation_tokens(
+        self,
+        *,
+        reserved_input_tokens: int,
+        actual_input_tokens: int,
+        output_tokens: int,
+        source: str,
+    ) -> None:
+        """Replace a pre-call input reservation with observed generation usage."""
+        base_input = max(0, self.usage.input_tokens - max(0, reserved_input_tokens))
+        projected_input = base_input + max(0, actual_input_tokens)
+        projected_output = self.usage.output_tokens + max(0, output_tokens)
+        # The provider call already happened, so retain observed usage even when
+        # it violated the requested budget. This differs from a preflight reject.
+        self.usage.input_tokens = projected_input
+        self.usage.output_tokens = projected_output
+        if source == "provider":
+            self.usage.provider_usage_calls += 1
+        else:
+            self.usage.estimated_usage_calls += 1
+        if projected_input > self.budget.max_input_tokens:
+            raise BudgetExceeded("MAX_INPUT_TOKENS")
+        if projected_output > self.budget.max_output_tokens:
             raise BudgetExceeded("MAX_OUTPUT_TOKENS")
 
     def remaining_output_tokens(self, cap_tokens: int | None = None) -> int:

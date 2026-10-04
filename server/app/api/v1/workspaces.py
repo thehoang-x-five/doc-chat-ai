@@ -480,9 +480,15 @@ async def list_workspace_documents(
             skip=skip,
             limit=limit,
         )
+        total = await service.count(
+            workspace_id=workspace_id,
+            user_id=current_user.id,
+            status=status,
+            search=search,
+        )
         return DocumentListResponse(
             documents=[DocumentResponse(**d) for d in documents],
-            total=len(documents),
+            total=total,
         )
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))

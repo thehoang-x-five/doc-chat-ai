@@ -102,7 +102,7 @@ Quyết định đọc dữ liệu hoặc đề xuất ngắn không tự độn
 - `HumanApproval(status=pending)`;
 - SSE/outbox event `approval_required`.
 
-Chỉ chủ sở hữu Agent Run có thể đọc run, step, event, decision, recommendation, approval và gọi endpoint approve/reject; workspace membership đơn thuần không đủ quyền. Resolution chỉ chấp nhận run đã `completed`, có row lock, idempotent khi gửi lại cùng lựa chọn, cập nhật recommendation/decision và ghi event `approval_resolved`. Frontend tải lại approval ID/status từ API sau reload. Phiên bản hiện tại chỉ xác nhận đề xuất; nó chưa tự động chạy tool ghi dữ liệu sau approval, tránh side effect không kiểm soát.
+Chỉ chủ sở hữu Agent Run có thể đọc run, step, event, decision, recommendation, approval và gọi endpoint approve/reject; workspace membership đơn thuần không đủ quyền. Resolution chỉ chấp nhận run đã `completed`, có row lock và idempotent khi gửi lại cùng lựa chọn. Khi approve một action được hỗ trợ, API stage đúng một Study Job trong cùng transaction bằng khóa `agent-approval:{approval_id}`, ghi `execution_job_id` và event `approval_resolved`, rồi durable dispatcher phát job sau commit. Reject không tạo job; replay cùng quyết định trả kết quả cũ và không nhân đôi side effect. Frontend tải lại approval và liên kết tác vụ sau reload.
 
 ## 6. Contract, persistence và API
 
@@ -206,9 +206,9 @@ Chat mặc định gửi `agent_variant=p3`, nhưng Complexity Router vẫn gi�
 | Outbox publish/retry/dead-letter | Đạt; publish Redis stream trong backend lifecycle |
 | Stale process/run terminalization | Đạt; reconciler đóng run/step bỏ dở và ghi retryable event |
 | Distributed worker/recovery từ checkpoint | Đạt có giới hạn cho non-edit P3; một CAS run lease owner, `result_ready` restore trực tiếp, phase sớm hơn replay bằng stable IDs/keys; không resume giữa token |
-| Tự chạy write tool sau approval | Chưa bật có chủ đích |
-| Benchmark B0-B3/P0-P1 | Runner có; chưa có benchmark được duyệt để kết luận |
-| Benchmark D0-D2/P3 và expert agreement | Chưa hoàn tất |
+| Tạo Study Job sau approval | Đạt; transaction + idempotency key + durable dispatch |
+| Benchmark B0-B3/P0-P3 | Runner có; chưa có benchmark test split được duyệt để kết luận |
+| Expert agreement và live-provider soak/fault | Chưa hoàn tất |
 
 ## 10. Vận hành và rollback
 
@@ -236,6 +236,6 @@ recovery và atomic finalization. Chat, ingestion, retrieval, memory và Study n
 ở các flow 04-09 tương ứng; không còn overview hoặc target diagram trùng lặp.
 Danh sách đầy đủ và source owner nằm trong [mục lục UML](./uml/README.md).
 
-Hai ranh giới transaction trước đây đã được đóng trong implementation: Streaming Send, buffered Send và Edit dùng chung conversation-write advisory lock; Study command trong Edit chỉ stage Job rồi dispatch sau khi branch transaction commit. Durable pending-dispatch metadata và application reconciler xử lý trường hợp broker lỗi sau commit. Tuy nhiên, `/search` mới xác thực JWT mà các endpoint độc lập chưa gọi shared workspace-membership ACL helper; đây vẫn là security gap của Search API, không phải capability của Agent.
+Các ranh giới transaction trước đây đã được đóng trong implementation: Streaming Send, buffered Send và Edit dùng chung conversation-write advisory lock; Study command trong Edit chỉ stage Job rồi dispatch sau khi branch transaction commit. Durable pending-dispatch metadata và application reconciler xử lý trường hợp broker lỗi sau commit. `/search/index`, `/search/timeline`, `/search/details` và Analytics hiện đều gọi shared workspace-membership ACL trước cache/query; details còn join chunk về đúng workspace.
 
 Các sơ đồ được kiểm tra lại bằng PlantUML sau khi đồng bộ source; kết quả render/test cụ thể được ghi ở mục kiểm thử của lượt cập nhật này.

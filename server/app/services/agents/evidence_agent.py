@@ -65,7 +65,13 @@ class MultimodalEvidenceAgent:
         list with at least three short items, so ordinary prose and source
         locators keep their original wording.
         """
-        for match in re.finditer(r":\s*([^.!?\n]{3,240})(?:[.!?]|$)", query):
+        current_request_marker = "\n\nCurrent request:\n"
+        retrieval_source = (
+            query.rsplit(current_request_marker, 1)[-1]
+            if current_request_marker in query
+            else query
+        )
+        for match in re.finditer(r":\s*([^.!?\n]{3,240})(?:[.!?]|$)", retrieval_source):
             segment = match.group(1).strip()
             parts = [
                 re.sub(r"^[\s\-*\d.)]+|[\s;:]+$", "", item).strip()
@@ -77,7 +83,7 @@ class MultimodalEvidenceAgent:
             if any(len(item.split()) > 5 or len(item) > 60 for item in parts):
                 continue
             return "; ".join(parts)
-        return query
+        return retrieval_source
 
     @staticmethod
     def _channels(query: str) -> list[str]:

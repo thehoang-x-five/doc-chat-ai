@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from celery import shared_task
 from celery.utils.log import get_task_logger
-from sqlalchemy import create_engine, delete, select, text
+from sqlalchemy import create_engine, delete, func, select, text, update
 from sqlalchemy.orm import sessionmaker, joinedload
 
 logger = get_task_logger(__name__)
@@ -163,6 +163,7 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
     from app.core.config import settings
     from app.db.models import (
         Chunk,
+        Document,
         DocumentVersion,
         GraphChunkMapping,
         Job,
@@ -213,13 +214,30 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
             if not doc_version:
                 raise ValueError(f"Document version {document_version_id} not found")
 
+            def update_parent_if_latest(**values) -> None:
+                latest_version = (
+                    select(func.max(DocumentVersion.version))
+                    .where(DocumentVersion.document_id == doc_version.document_id)
+                    .scalar_subquery()
+                )
+                session.execute(
+                    update(Document)
+                    .where(
+                        Document.id == doc_version.document_id,
+                        latest_version == doc_version.version,
+                    )
+                    .values(**values)
+                )
+
             def update_progress(progress: int, job_step: str, document_step: str) -> None:
                 if job:
                     job.step = job_step
                     job.progress = progress
                 if doc_version.document:
-                    doc_version.document.processing_progress = progress
-                    doc_version.document.processing_step = document_step
+                    update_parent_if_latest(
+                        processing_progress=progress,
+                        processing_step=document_step,
+                    )
                 session.commit()
 
             def set_graph_publication_fence(
@@ -275,8 +293,10 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
             if not markdown_text.strip():
                 logger.info("[Enrichment] No text content to enrich, marking done.")
                 if doc_version.document:
-                    doc_version.document.processing_progress = 100
-                    doc_version.document.processing_step = "Graph enrichment skipped: no text content"
+                    update_parent_if_latest(
+                        processing_progress=100,
+                        processing_step="Graph enrichment skipped: no text content",
+                    )
                 if job:
                     job.status = JobStatus.DONE
                     job.step = "skipped_no_content"
@@ -765,9 +785,11 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                 next_status, next_progress, next_step = (
                     _successful_enrichment_document_state(text_index_ready)
                 )
-                doc_version.document.status = next_status
-                doc_version.document.processing_progress = next_progress
-                doc_version.document.processing_step = next_step
+                update_parent_if_latest(
+                    status=next_status,
+                    processing_progress=next_progress,
+                    processing_step=next_step,
+                )
             elif doc_version.document:
                 if strict_neo4j:
                     enrichment_error = enrichment_error or "STRICT_NEO4J enrichment failed"
@@ -776,12 +798,14 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                     "[Enrichment] Enrichment did not succeed, "
                     "document stays at READY_BASIC"
                 )
-                doc_version.document.status = DocumentStatus.READY_BASIC
-                doc_version.document.processing_progress = 100
-                doc_version.document.processing_step = (
-                    enrichment_error[:500]
-                    if strict_neo4j and enrichment_error
-                    else "Enrichment skipped/failed"
+                update_parent_if_latest(
+                    status=DocumentStatus.READY_BASIC,
+                    processing_progress=100,
+                    processing_step=(
+                        enrichment_error[:500]
+                        if strict_neo4j and enrichment_error
+                        else "Enrichment skipped/failed"
+                    ),
                 )
             session.commit()
 
@@ -823,7 +847,16 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                     .options(joinedload(DocumentVersion.document))
                     .where(DocumentVersion.id == UUID(document_version_id))
                 ).unique().scalar_one_or_none()
-                if dv and dv.document and strict_neo4j:
+                latest_version = (
+                    session.scalar(
+                        select(func.max(DocumentVersion.version)).where(
+                            DocumentVersion.document_id == dv.document_id
+                        )
+                    )
+                    if dv
+                    else None
+                )
+                if dv and dv.document and strict_neo4j and dv.version == latest_version:
                     # Vector/BM25 indexing is already complete at this point.
                     # Graph enrichment is additive, so a provider outage must
                     # not make an otherwise searchable upload look corrupted.
@@ -867,10 +900,10 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
     try:
         execution_lock = _acquire_enrichment_lock(job_id)
     except Exception as exc:
-        # The database terminal-state guard still protects completed jobs when
-        # Redis is briefly unavailable.
-        logger.warning("[Enrichment] Execution lock unavailable: %s", exc)
-        execution_lock = (None, None, None)
+        # Running without the distributed lock can duplicate provider calls and
+        # publish two staging graphs for the same durable job. Retry instead.
+        logger.warning("[Enrichment] Execution lock unavailable; retrying: %s", exc)
+        raise self.retry(exc=exc)
 
     if execution_lock is None:
         logger.info("[Enrichment] Job %s is already running; skipping duplicate delivery.", job_id)
@@ -879,8 +912,7 @@ def process_enrichment(self, job_id: str, document_version_id: str, config: dict
     try:
         return _process_enrichment_impl(self, job_id, document_version_id, config)
     finally:
-        if execution_lock[0] is not None:
-            _release_enrichment_lock(execution_lock)
+        _release_enrichment_lock(execution_lock)
 
 
 @shared_task(

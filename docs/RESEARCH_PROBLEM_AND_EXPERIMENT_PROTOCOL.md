@@ -102,7 +102,7 @@ Nhóm không huấn luyện foundation model mới. Nghiên cứu hiện tập t
 
 Các giới hạn ở mục 4.2 mô tả baseline trước nâng cấp, không phải trạng thái hiện tại. Runtime đã có Complexity Router và P0-P3 bốn Agent; P3 dùng capability registry, PlanValidator, DagScheduler, conditional parallel Evidence/Learner, bắt buộc Draft -> Critic -> Gate, persistent run/step/tool/evidence/decision/recommendation/approval/outbox và atomic finalizer. Non-edit stale run có checkpoint, CAS recovery lease và bounded Celery recovery; Edit được staging và fail closed.
 
-Phần này chỉ xác nhận implementation và regression test. Research Gate, đối sánh đầy đủ trên MultiModalQA/RAGTruth, ablation và kết luận thống kê vẫn chưa hoàn tất. Initial execution vẫn chạy trong request; recovery worker không phải distributed initial scheduler, không resume giữa token và approval chưa tự thực thi write tool. Cost metering chính xác theo provider vẫn là giới hạn. `LearningDecisionAgent` đã chạy có điều kiện nhưng hiện chỉ là năng lực sản phẩm, chưa thuộc claim khoa học của protocol hai dataset.
+Phần này chỉ xác nhận implementation và regression test. Research Gate, đối sánh đầy đủ trên MultiModalQA/RAGTruth, ablation và kết luận thống kê vẫn chưa hoàn tất. Initial execution vẫn chạy trong request; recovery worker không phải distributed initial scheduler và không resume giữa token. Approval cho action được hỗ trợ đã stage Study Job idempotent sau khi chủ run đồng ý. Runtime ưu tiên usage thật khi provider trả metadata và dùng tokenizer estimate có gắn nhãn khi provider không trả; cost vẫn là guardrail estimate, không phải hóa đơn provider. `LearningDecisionAgent` đã chạy có điều kiện nhưng hiện chỉ là năng lực sản phẩm, chưa thuộc claim khoa học của protocol hai dataset.
 
 ---
 
@@ -477,7 +477,7 @@ Danh sách trên là seed list, chưa thay thế systematic literature review.
 | `server/app/db/models.py` + Alembic | Agent runs, steps, tool calls, evidence, decisions và approvals |
 | `server/app/api/v1/chat.py` | SSE events cho plan/step/evidence/verification/artifact |
 | `server/app/api/v1/agent_runs.py` | API đọc run/step/event/decision/recommendation/approval theo ACL và approve/reject idempotent cho chủ run |
-| `server/evaluation/` | Đã có schema, validation-only Research Gate, B0-B3/P0-P1 runner, metric, run manifest và JSONL/CSV export; run có prediction lỗi mặc định không được xem là thành công; chưa có benchmark đã duyệt |
+| `server/evaluation/` | Đã có schema, validation-only Research Gate, B0-B3/P0-P3 runner, metric, run manifest và JSONL/CSV export; run có prediction lỗi mặc định không được xem là thành công; B4-B5 và benchmark test split được duyệt vẫn chưa hoàn tất |
 
 Các đường dẫn trên phản ánh code pilot hiện tại; phần chưa triển khai được ghi rõ và inventory/UML phải tiếp tục đồng bộ sau mỗi thay đổi.
 
@@ -581,7 +581,7 @@ Nếu không đạt:
 1. Problem statement và việc chọn T1/T2 làm đóng góp chính đã đủ hẹp chưa?
 2. Có giữ T3 personalized decision trong cùng paper hay tách thành experiment/phần mở rộng?
 3. MultiModalQA và RAGTruth có đủ cho RQ1-RQ2, hay giảng viên yêu cầu thêm dataset thứ ba?
-4. Bộ baseline B0-B5/P0-P1 đã đủ đại diện từ cũ đến mới chưa?
+4. Bộ so sánh dự kiến B0-B5/P0-P3 đã đủ đại diện từ cũ đến mới chưa?
 5. Metrics chính nên khóa là Faithfulness, Citation F1 và Task Completion hay bổ sung metric bắt buộc khác?
 6. Có cần mở lại RQ3 bằng một protocol riêng sau khi hoàn thành RQ1-RQ2 không?
 7. Giảng viên đề xuất venue/workshop nào phù hợp sau khi có pilot result?

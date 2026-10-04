@@ -31,6 +31,17 @@ limiter = Limiter(key_func=get_remote_address)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events"""
+    if (
+        settings.APP_ENV.lower() in {"prod", "production"}
+        and settings.MALWARE_SCAN_MODE.lower() != "required"
+    ):
+        raise RuntimeError(
+            "Production requires MALWARE_SCAN_MODE=required and a reachable ClamAV daemon"
+        )
+    if settings.APP_ENV.lower() in {"prod", "production"}:
+        from app.services.documents.malware_scanner import ensure_scanner_available
+
+        await asyncio.to_thread(ensure_scanner_available)
     logger.info("Starting OCR Service...")
     logger.info(f"Storage directory: {settings.STORAGE_DIR}")
     logger.info(f"Default parser: {settings.DEFAULT_PARSER}")
@@ -214,6 +225,27 @@ async def lifespan(app: FastAPI):
         _dispatch_pending_study_runs(),
         name="study-dispatch-reconciler",
     )
+
+    async def _dispatch_pending_ingestion_jobs():
+        from app.db.session import AsyncSessionLocal
+        from app.services.documents.ingestion_dispatcher import IngestionJobDispatcher
+
+        while True:
+            try:
+                async with AsyncSessionLocal() as session:
+                    count = await IngestionJobDispatcher(session).dispatch_pending()
+                if count:
+                    logger.info("Dispatched %d pending ingestion job(s)", count)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("Ingestion dispatch reconciliation failed: %s", exc)
+            await asyncio.sleep(settings.INGESTION_DISPATCH_INTERVAL_SECONDS)
+
+    ingestion_dispatch_task = asyncio.create_task(
+        _dispatch_pending_ingestion_jobs(),
+        name="ingestion-dispatch-reconciler",
+    )
     
     yield
     
@@ -230,11 +262,13 @@ async def lifespan(app: FastAPI):
     agent_reconcile_task.cancel()
     agent_outbox_task.cancel()
     study_dispatch_task.cancel()
+    ingestion_dispatch_task.cancel()
     await asyncio.gather(
         prewarm_task,
         agent_reconcile_task,
         agent_outbox_task,
         study_dispatch_task,
+        ingestion_dispatch_task,
         return_exceptions=True,
     )
 

@@ -303,8 +303,10 @@ The following are the next quality controls beyond the implemented baseline:
    tables without flattening their semantics.
 5. Detect near-duplicate paragraphs across document versions, not only exact
    duplicates within one version.
-6. Add PII/malware/content-policy scanning before indexed text becomes
-   retrievable.
+6. Keep production ClamAV in required mode and add extracted-text PII/content
+   policy scanning before indexed text becomes retrievable. Upload validation
+   already checks magic bytes, archive structure/ratio, macros and embedded
+   executables before parser dispatch.
 7. Track per-parser quality, latency, fallback rate, chunk-size distribution
    and citation accuracy in observability dashboards.
 8. Tune chunk size together with retrieval top-k, reranker and context budget

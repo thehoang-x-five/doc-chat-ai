@@ -57,12 +57,15 @@ partition "FastAPI + DocumentService" #FFF5EE {
   else (multipart file)
     :Read uploaded file;
   endif
-  :Validate extension, MIME, size and non-empty content;
+  :Validate extension, detected magic/MIME, size and non-empty content;
+  :Reject archive bombs, traversal, macros and embedded executables;
+  :Run ClamAV according to disabled/optional/required policy;
   if (Valid?) then (Yes)
     :Upload original → MinIO;
     :Create **Document** (status=NEW);
     :Create **DocumentVersion** (v=1, checksum);
-    :Dedup check (checksum_sha256);
+    :Set Document.content_checksum_sha256;
+    :Database unique guard enforces active workspace/checksum dedup;
     if (Duplicate?) then (Yes)
       :Delete placeholder + MinIO file;
       :Return 400 "duplicate";
@@ -71,12 +74,11 @@ partition "FastAPI + DocumentService" #FFF5EE {
     endif
     :Create **Job** (type=OCR, status=QUEUED);
     :Set Document.status = **INDEXING**;
-    :session.commit() **TRƯỚC** enqueue;
-    :process_ocr.apply_async(countdown=3);
+    :Commit Document + Version + QUEUED Job atomically;
+    :Try process_ocr.apply_async with deterministic dispatch metadata;
     if (Broker dispatch failed?) then (Yes)
-      :Mark Job ERROR / dispatch_failed;
-      :Mark new Document FAILED when no prior
-published chunks exist; preserve old publication on reindex;
+      :Keep Job QUEUED with step=dispatch_pending;
+      :Periodic IngestionJobDispatcher retries with FOR UPDATE SKIP LOCKED;
       :Return service error;
       stop
     else (No)
@@ -97,6 +99,8 @@ partition "Celery OCR Worker" #F5FFF5 {
   end note
   :Receive OCR task (job_id, version_id);
   :Load DocumentVersion + Document;
+  :Fence every parent status/progress update with
+  latest DocumentVersion ID in the same SQL statement;
   if (CANCELED / DELETED?) then (Yes)
     :Job.status = DONE (canceled);
     stop

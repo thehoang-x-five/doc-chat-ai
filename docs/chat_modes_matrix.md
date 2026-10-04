@@ -175,4 +175,4 @@ Re-plan bị giới hạn bởi step/tool/token, deadline tổng và chi phí ư
 | Legacy process exposure | OpenAPI route scan | Không có path chứa `/process` |
 | Recovery worker wiring | Compose command + Celery registration | Queue `agentic` và task `resume_agent_run` đã đăng ký |
 
-Giới hạn còn lại không được đánh dấu là lỗi đã giải quyết: chưa có live-provider soak dài hạn, chưa resume giữa token, client disconnect vẫn cancel, approval chưa tự chạy write tool, và chưa có benchmark khoa học đủ để kết luận P3 tốt hơn các baseline.
+Giới hạn còn lại không được đánh dấu là lỗi đã giải quyết: chưa có live-provider soak dài hạn, chưa resume giữa token, client disconnect vẫn cancel, feedback telemetry chưa bền vững, và chưa có benchmark khoa học đủ để kết luận P3 tốt hơn các baseline. Approval cho action được hỗ trợ đã tạo Study Job idempotent sau khi chủ run đồng ý.

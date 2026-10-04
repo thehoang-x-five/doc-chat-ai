@@ -10,7 +10,7 @@
       { "id": "primary", "label": "Luồng truy xuất", "focus": ["query", "scope", "embed", "vector", "fusion", "rerank", "citations"], "note": "Truy vấn đi qua ACL, embedding, hợp nhất kết quả và rerank trước khi cấp bằng chứng cho câu trả lời." },
       { "id": "channels", "label": "Năm kênh tìm kiếm", "focus": ["embed", "vector", "bm25", "graph", "fusion"], "note": "Text vector, PostgreSQL FTS, graph, native visual và table được weighted-RRF; mọi native asset vẫn phải có parent chunk hợp lệ." },
       { "id": "weak", "label": "Bằng chứng yếu", "focus": ["fusion", "fallback", "rerank", "citations"], "note": "Khi bằng chứng yếu, fallback có giới hạn; RAG-only phải từ chối nếu không có nguồn đạt ngưỡng." }
-      ,{ "id": "progressive", "label": "Progressive Search", "focus": ["search_index", "search_cache", "timeline", "details", "search_acl_gap"], "note": "Search API có index, timeline và details; hiện còn thiếu workspace membership gate." }
+      ,{ "id": "progressive", "label": "Progressive Search", "focus": ["search_index", "search_cache", "timeline", "details", "search_acl_gap"], "note": "Search API có index, timeline và details; membership được kiểm tra trước cache/query và chunk details được join theo workspace." }
       ,{ "id": "contract", "label": "Evidence contract", "focus": ["candidate_k", "rrf", "dedup", "deadline", "canonical", "persistable", "cross_encoder", "dense_number", "context_pack", "source_contract", "rag_only_gate"], "note": "Chỉ chunk PostgreSQL hợp lệ được đánh số, đưa vào prompt, SSE và Citation rows." }
     ]
   },
@@ -76,7 +76,7 @@
     { "id": "search_cache", "lane": "progressive", "col": 1, "width": 126, "type": "database", "label": "Search cache", "sublabel": "query/workspace" },
     { "id": "timeline", "lane": "progressive", "col": 2, "type": "backend", "label": "Timeline", "sublabel": "ordered hits" },
     { "id": "details", "lane": "progressive", "col": 3, "type": "backend", "label": "Details", "sublabel": "selected chunks" },
-    { "id": "search_acl_gap", "lane": "progressive", "col": 4, "width": 132, "type": "security", "label": "Known ACL gap", "sublabel": "JWT, no membership" }
+    { "id": "search_acl_gap", "lane": "progressive", "col": 4, "width": 132, "type": "security", "label": "Workspace ACL", "sublabel": "member before query" }
   ],
   "edges": [
     { "from": "query", "to": "scope", "variant": "emphasis" },
@@ -121,6 +121,6 @@
   "cards": [
     { "dot": "cyan", "title": "Nguồn hợp lệ", "items": ["ACL lọc theo workspace và document IDs", "Native image/table giữ artifact ID nhưng citation chỉ dùng parent chunk có thật", "Temporal hiện là timestamped ASR text, chưa phải native audio/video embedding"] },
     { "dot": "emerald", "title": "Một lần sinh câu trả lời", "items": ["Evidence-first pattern xử lý trên cùng bundle", "Rerank trước khi đóng gói context", "Bằng chứng yếu mới thử fallback có giới hạn"] },
-    { "dot": "amber", "title": "Nguồn đối chiếu", "items": ["docs/uml/05_retrieval_rag_full_flow.puml", "docs/uml/06_chat_full_flow.puml", "Search API độc lập còn gap membership ACL được ghi trong PlantUML"] }
+    { "dot": "amber", "title": "Nguồn đối chiếu", "items": ["docs/uml/05_retrieval_rag_full_flow.puml", "docs/uml/06_chat_full_flow.puml", "Progressive Search áp dụng workspace ACL trước cache và truy vấn"] }
   ]
 }

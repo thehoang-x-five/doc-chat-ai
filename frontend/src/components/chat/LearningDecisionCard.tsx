@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Brain, Check, Clock3, ShieldAlert, X } from 'lucide-react';
+import { Brain, Check, Clock3, ExternalLink, ShieldAlert, X } from 'lucide-react';
 
 import {
   apiClient,
@@ -20,6 +20,7 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
     decision?.approval_required ? 'pending' : 'approved',
   );
   const [persistedApprovalId, setPersistedApprovalId] = useState<string>();
+  const [executionJobId, setExecutionJobId] = useState<string>();
   const [saving, setSaving] = useState(false);
   const approvalId = useMemo(() => {
     const event = events.find((item) => item.event_type === 'approval_required');
@@ -29,6 +30,7 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
 
   useEffect(() => {
     setPersistedApprovalId(undefined);
+    setExecutionJobId(undefined);
   }, [runId]);
 
   useEffect(() => {
@@ -45,6 +47,8 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
     const resolvedStatus = resolvedEvent?.payload?.status;
     if (resolvedStatus === 'approved' || resolvedStatus === 'rejected') {
       setStatus(resolvedStatus);
+      const jobId = resolvedEvent?.payload?.execution_job_id;
+      setExecutionJobId(typeof jobId === 'string' ? jobId : undefined);
       return;
     }
 
@@ -60,6 +64,7 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
         if (approval) {
           setPersistedApprovalId(approval.id);
           setStatus(approval.status);
+          setExecutionJobId(approval.execution_job_id);
         }
       })
       .catch(() => undefined);
@@ -97,6 +102,7 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
     try {
       const approval = await apiClient.resolveAgentApproval(runId, effectiveApprovalId, action);
       setStatus(approval.status);
+      setExecutionJobId(approval.execution_job_id);
     } finally {
       setSaving(false);
     }
@@ -151,11 +157,24 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
                   </button>
                 </>
               ) : (
-                <span className="text-xs text-muted-foreground">
-                  {status === 'approved'
-                    ? t.chat.learningDecision.approved
-                    : t.chat.learningDecision.rejected}
-                </span>
+                <>
+                  <span className="text-xs text-muted-foreground">
+                    {status === 'approved'
+                      ? (executionJobId
+                          ? t.chat.learningDecision.taskCreated
+                          : t.chat.learningDecision.approved)
+                      : t.chat.learningDecision.rejected}
+                  </span>
+                  {status === 'approved' && executionJobId && (
+                    <a
+                      href={`/transformations?run=${encodeURIComponent(executionJobId)}`}
+                      className="inline-flex h-8 items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      {t.chat.learningDecision.openTask}
+                    </a>
+                  )}
+                </>
               )}
             </div>
           )}

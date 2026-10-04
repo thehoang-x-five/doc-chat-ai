@@ -18,6 +18,7 @@ Flow:
 import asyncio
 import base64
 import csv
+import hashlib
 import io
 import os
 import re
@@ -28,7 +29,7 @@ from typing import Any, Callable, Dict, List, Optional
 from billiard.exceptions import SoftTimeLimitExceeded
 from celery import shared_task
 from celery.utils.log import get_task_logger
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import sessionmaker, joinedload
 
 logger = get_task_logger(__name__)
@@ -55,6 +56,11 @@ DIRECT_TEXT_EXTENSIONS = {
 }
 DOCLING_EXTENSIONS = {".pdf", ".docx", ".pptx", ".xlsx"}
 _whisper_model = None
+
+
+def _ocr_lock_key(document_version_id: str) -> int:
+    digest = hashlib.sha256(document_version_id.encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "big") & 0x7FFFFFFFFFFFFFFF
 
 
 def _resolve_parse_method(
@@ -1165,6 +1171,32 @@ def _extract_mixed_pdf_page_ocr(
     default_retry_delay=60,
 )
 def process_ocr(self, job_id: str, document_version_id: str, config: dict = None):
+    """Serialize duplicate deliveries for a document version."""
+    from sqlalchemy import text
+
+    bootstrap = _get_sync_session()
+    bootstrap.close()
+    lock_connection = None
+    try:
+        if _sync_engine.dialect.name == "postgresql":
+            lock_connection = _sync_engine.connect()
+            lock_connection.execute(
+                text("SELECT pg_advisory_lock(:lock_key)"),
+                {"lock_key": _ocr_lock_key(document_version_id)},
+            )
+        return _process_ocr_impl(self, job_id, document_version_id, config)
+    finally:
+        if lock_connection is not None:
+            try:
+                lock_connection.execute(
+                    text("SELECT pg_advisory_unlock(:lock_key)"),
+                    {"lock_key": _ocr_lock_key(document_version_id)},
+                )
+            finally:
+                lock_connection.close()
+
+
+def _process_ocr_impl(self, job_id: str, document_version_id: str, config: dict = None):
     """
     Process OCR for a document version using the Super RAG Pipeline.
 
@@ -1174,18 +1206,45 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
         config: Optional configuration dict
     """
     from app.core.config import settings
-    from app.db.models import Chunk, DocumentVersion, Job, JobStatus, JobType
+    from app.db.models import Chunk, Document, DocumentVersion, Job, JobStatus, JobType
     from app.storage.object_store import ObjectStore
 
     logger.info(f"[SuperRAG] Starting OCR job {job_id} for version {document_version_id}")
     config = config or {}
 
-    def update_doc_progress(session, doc, progress: int, step: str):
-        """Helper to update document processing progress."""
-        if doc:
-            doc.processing_progress = progress
-            doc.processing_step = step
+    def update_parent_if_latest(session, doc, *, commit: bool = False, **values) -> bool:
+        """Atomically update parent state only when this is still its latest version."""
+        if not doc:
+            return False
+        latest_id = (
+            select(DocumentVersion.id)
+            .where(DocumentVersion.document_id == doc.id)
+            .order_by(DocumentVersion.version.desc())
+            .limit(1)
+            .scalar_subquery()
+        )
+        result = session.execute(
+            update(Document)
+            .where(
+                Document.id == doc.id,
+                latest_id == UUID(document_version_id),
+            )
+            .values(**values)
+            .execution_options(synchronize_session=False)
+        )
+        if commit:
             session.commit()
+        return bool(result.rowcount)
+
+    def update_doc_progress(session, doc, progress: int, step: str):
+        """Update parent progress only for the latest document version."""
+        update_parent_if_latest(
+            session,
+            doc,
+            processing_progress=progress,
+            processing_step=step,
+            commit=True,
+        )
 
     try:
         with _get_sync_session() as session:
@@ -1238,10 +1297,14 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         session.commit()
                     return {"status": "canceled"}
                     
-                doc_version.document.status = "INDEXING"
-                doc_version.document.processing_progress = 5
-                doc_version.document.processing_step = "Initializing..."
-                session.commit()
+                update_parent_if_latest(
+                    session,
+                    doc_version.document,
+                    status="INDEXING",
+                    processing_progress=5,
+                    processing_step="Initializing...",
+                    commit=True,
+                )
 
             # ── Download file ─────────────────────────────────────────
             if job:
@@ -2250,11 +2313,12 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     logger.warning(
                         f"[Stage1.5] Quality gate FAILED: {quality_reason}"
                     )
-                    if doc_version.document:
-                        doc_version.document.status = "FAILED"
-                        doc_version.document.processing_step = (
-                            f"Quality check failed: {quality_reason[:200]}"
-                        )
+                    update_parent_if_latest(
+                        session,
+                        doc_version.document,
+                        status="FAILED",
+                        processing_step=f"Quality check failed: {quality_reason[:200]}",
+                    )
                     if job:
                         job.status = JobStatus.ERROR
                         job.error_message = quality_reason
@@ -2401,9 +2465,12 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     )
                     session.add(enrichment_job)
 
-                if doc_version.document:
-                    doc_version.document.processing_progress = 95
-                    doc_version.document.processing_step = "Queueing for Indexing..."
+                update_parent_if_latest(
+                    session,
+                    doc_version.document,
+                    processing_progress=95,
+                    processing_step="Queueing for Indexing...",
+                )
 
                 session.commit()
 
@@ -2411,18 +2478,28 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                 try:
                     from app.queue.tasks.index import process_index
 
-                    process_index.delay(
-                        str(index_job.id),
-                        str(doc_version.id),
-                        config,
+                    index_result = process_index.apply_async(
+                        args=[str(index_job.id), str(doc_version.id), config],
+                        task_id=f"ingestion-{index_job.id}-1",
                     )
+                    index_job.celery_task_id = index_result.id
+                    index_job.step = "dispatched"
+                    index_job.runtime_metadata_json = {
+                        "dispatch_attempt": 1,
+                        "last_dispatched_at": datetime.now(timezone.utc).isoformat(),
+                    }
+                    session.commit()
                     logger.info(f"[Stage3] Queued INDEX job {index_job.id}")
                 except Exception as e:
-                    logger.error(f"[Stage3] Failed to queue INDEX job: {e}")
-                    index_job.status = JobStatus.ERROR
-                    index_job.step = "dispatch_failed"
-                    index_job.error_message = str(e)[:1000]
-                    index_job.finished_at = datetime.now(timezone.utc)
+                    logger.warning(f"[Stage3] INDEX job is waiting for redispatch: {e}")
+                    index_job.status = JobStatus.QUEUED
+                    index_job.step = "dispatch_pending"
+                    index_job.error_message = None
+                    index_job.runtime_metadata_json = {
+                        "dispatch_attempt": 1,
+                        "last_dispatch_error": str(e)[:1000],
+                        "last_dispatch_error_at": datetime.now(timezone.utc).isoformat(),
+                    }
                     session.commit()
 
                 # Dispatch the Enrichment task (async, separate worker)
@@ -2430,22 +2507,32 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                     try:
                         from app.queue.tasks.enrichment import process_enrichment
 
-                        process_enrichment.delay(
-                            str(enrichment_job.id),
-                            str(doc_version.id),
-                            config,
+                        enrichment_result = process_enrichment.apply_async(
+                            args=[str(enrichment_job.id), str(doc_version.id), config],
+                            task_id=f"ingestion-{enrichment_job.id}-1",
                         )
+                        enrichment_job.celery_task_id = enrichment_result.id
+                        enrichment_job.step = "dispatched"
+                        enrichment_job.runtime_metadata_json = {
+                            "dispatch_attempt": 1,
+                            "last_dispatched_at": datetime.now(timezone.utc).isoformat(),
+                        }
+                        session.commit()
                         logger.info(
                             f"[Stage3] Queued ENRICHMENT job {enrichment_job.id}"
                         )
                     except Exception as e:
-                        logger.error(
-                            f"[Stage3] Failed to queue ENRICHMENT job: {e}"
+                        logger.warning(
+                            f"[Stage3] ENRICHMENT job is waiting for redispatch: {e}"
                         )
-                        enrichment_job.status = JobStatus.ERROR
-                        enrichment_job.step = "dispatch_failed"
-                        enrichment_job.error_message = str(e)[:1000]
-                        enrichment_job.finished_at = datetime.now(timezone.utc)
+                        enrichment_job.status = JobStatus.QUEUED
+                        enrichment_job.step = "dispatch_pending"
+                        enrichment_job.error_message = None
+                        enrichment_job.runtime_metadata_json = {
+                            "dispatch_attempt": 1,
+                            "last_dispatch_error": str(e)[:1000],
+                            "last_dispatch_error_at": datetime.now(timezone.utc).isoformat(),
+                        }
                         session.commit()
                 else:
                     if not settings.ENABLE_RAGANYTHING_PARSING:
@@ -2528,13 +2615,15 @@ def process_ocr(self, job_id: str, document_version_id: str, config: dict = None
                         ).scalar_one_or_none()
                     )
                     if terminal_failure:
+                        values = {"processing_step": f"Error: {str(e)[:200]}"}
                         if not prior_index_exists:
-                            dv.document.status = "FAILED"
-                        dv.document.processing_step = f"Error: {str(e)[:200]}"
+                            values["status"] = "FAILED"
+                        update_parent_if_latest(session, dv.document, **values)
                     else:
+                        values = {"processing_step": "Retrying document extraction..."}
                         if not prior_index_exists:
-                            dv.document.status = "INDEXING"
-                        dv.document.processing_step = "Retrying document extraction..."
+                            values["status"] = "INDEXING"
+                        update_parent_if_latest(session, dv.document, **values)
                     session.commit()
         except Exception:
             pass

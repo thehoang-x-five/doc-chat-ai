@@ -2,8 +2,9 @@
 File validation utilities.
 """
 import mimetypes
+import zipfile
 from pathlib import Path
-from typing import Set, Tuple, Optional
+from typing import BinaryIO, Set, Tuple, Optional
 
 from app.core.config import settings
 
@@ -130,6 +131,55 @@ def validate_file_size(size: int, max_size: int = None) -> Tuple[bool, str]:
     return True, ""
 
 
+def _sniff_mime_type(content: bytes) -> Optional[str]:
+    """Return a conservative MIME guess from the file signature."""
+    data = content or b""
+    stripped = data.lstrip()
+    if data.startswith(b"%PDF-"):
+        return "application/pdf"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if data.startswith(b"BM"):
+        return "image/bmp"
+    if data.startswith((b"II*\x00", b"MM\x00*")):
+        return "image/tiff"
+    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.startswith(b"RIFF") and data[8:12] == b"WAVE":
+        return "audio/wav"
+    if data.startswith(b"fLaC"):
+        return "audio/flac"
+    if data.startswith(b"OggS"):
+        return "audio/ogg"
+    if data.startswith(b"ID3") or (len(data) >= 2 and data[0] == 0xFF and data[1] & 0xE0 == 0xE0):
+        return "audio/mpeg"
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        return "audio/mp4"
+    if data.startswith(b"PK\x03\x04"):
+        return "application/zip"
+    if stripped.startswith(b"{\\rtf"):
+        return "application/rtf"
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            data.decode("utf-16")
+            return "text/plain"
+        except UnicodeDecodeError:
+            return None
+    if stripped[:1] in {b"{", b"["}:
+        return "application/json"
+    if b"\x00" not in data:
+        try:
+            data.decode("utf-8")
+            return "text/plain"
+        except UnicodeDecodeError:
+            pass
+    return None
+
+
 def detect_mime_type(filename: str, content: bytes = None) -> str:
     """
     Detect MIME type from filename and optionally content.
@@ -142,6 +192,13 @@ def detect_mime_type(filename: str, content: bytes = None) -> str:
         MIME type string
     """
     ext = get_file_extension(filename)
+
+    if content:
+        sniffed = _sniff_mime_type(content)
+        if sniffed:
+            if sniffed == "application/zip" and ext in MIME_TYPES:
+                return MIME_TYPES[ext]
+            return sniffed
     
     # Try our mapping first
     if ext in MIME_TYPES:
@@ -197,6 +254,7 @@ def validate_file(
     size: int,
     max_size: int = None,
     mime_type: Optional[str] = None,
+    content: Optional[bytes] = None,
 ) -> Tuple[bool, Optional[str]]:
     """
     Validate file type and size.
@@ -224,8 +282,109 @@ def validate_file(
     size_valid, size_error = validate_file_size(size, max_size)
     if not size_valid:
         return False, size_error
+
+    if content:
+        ext = get_file_extension(filename)
+        sniffed = _sniff_mime_type(content)
+        if sniffed is None:
+            return False, "File content does not match a supported format"
+        expected = MIME_TYPES.get(ext)
+        compatible = {
+            "docx": {"application/zip"},
+            "xlsx": {"application/zip"},
+            "pptx": {"application/zip"},
+            "odt": {"application/zip"},
+            "txt": {"text/plain"},
+            "md": {"text/plain"},
+            "csv": {"text/plain"},
+            "html": {"text/plain"},
+            "xhtml": {"text/plain"},
+            "json": {"application/json", "text/plain"},
+            "m4a": {"audio/mp4"},
+            "aac": {"audio/mpeg"},
+            "opus": {"audio/ogg"},
+            "oga": {"audio/ogg"},
+        }.get(ext, {expected} if expected else set())
+        if sniffed not in compatible:
+            return False, f"File content is {sniffed}, not a valid .{ext} file"
     
     return True, None
+
+
+def validate_file_content(
+    filename: str,
+    file_obj: BinaryIO,
+    *,
+    size: int,
+    max_archive_entries: int = 10_000,
+    max_uncompressed_bytes: int = 500 * 1024 * 1024,
+    max_compression_ratio: int = 1_000,
+) -> Tuple[bool, Optional[str]]:
+    """Validate signatures and archive structure without retaining file bytes."""
+    original_position = file_obj.tell()
+    try:
+        file_obj.seek(0)
+        prefix = file_obj.read(64 * 1024)
+        valid, error = validate_file(filename, size, content=prefix)
+        if not valid:
+            return valid, error
+
+        ext = get_file_extension(filename)
+        if ext not in {"docx", "xlsx", "pptx", "odt"}:
+            return True, None
+
+        file_obj.seek(0)
+        try:
+            with zipfile.ZipFile(file_obj) as archive:
+                entries = archive.infolist()
+                if len(entries) > max_archive_entries:
+                    return False, "Archive contains too many entries"
+
+                names = {entry.filename.replace("\\", "/") for entry in entries}
+                total_uncompressed = 0
+                for entry in entries:
+                    normalized = entry.filename.replace("\\", "/")
+                    path = Path(normalized)
+                    if path.is_absolute() or ".." in path.parts:
+                        return False, "Archive contains an unsafe path"
+                    if entry.flag_bits & 0x1:
+                        return False, "Encrypted archives are not supported"
+                    lower_name = normalized.lower()
+                    if lower_name.endswith("vbaproject.bin"):
+                        return False, "Macro-enabled Office files are not supported"
+                    if Path(lower_name).suffix.lstrip(".") in BLOCKED_EXTENSIONS:
+                        return False, "Archive contains an executable file"
+                    total_uncompressed += entry.file_size
+                    if total_uncompressed > max_uncompressed_bytes:
+                        return False, "Archive expands beyond the safe size limit"
+                    if (
+                        entry.file_size > 1024 * 1024
+                        and entry.compress_size > 0
+                        and entry.file_size / entry.compress_size > max_compression_ratio
+                    ):
+                        return False, "Archive compression ratio exceeds the safe limit"
+
+                required = {
+                    "docx": lambda: "[Content_Types].xml" in names and any(n.startswith("word/") for n in names),
+                    "xlsx": lambda: "[Content_Types].xml" in names and any(n.startswith("xl/") for n in names),
+                    "pptx": lambda: "[Content_Types].xml" in names and any(n.startswith("ppt/") for n in names),
+                    "odt": lambda: "mimetype" in names and "content.xml" in names,
+                }
+                if not required[ext]():
+                    return False, f"Archive is not a valid .{ext} document"
+                if ext == "odt":
+                    mimetype_entry = archive.getinfo("mimetype")
+                    if (
+                        mimetype_entry.file_size > 128
+                        or archive.read(mimetype_entry)
+                        != b"application/vnd.oasis.opendocument.text"
+                    ):
+                        return False, "Archive is not a valid .odt document"
+        except (zipfile.BadZipFile, OSError, RuntimeError):
+            return False, f"File is not a valid .{ext} archive"
+        return True, None
+    finally:
+        file_obj.seek(original_position)
 
 
 # =============================================================================
