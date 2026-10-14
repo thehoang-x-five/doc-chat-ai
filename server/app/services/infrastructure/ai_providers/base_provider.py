@@ -143,6 +143,6 @@ class BaseAIProvider(ABC):
         Get provider name
         
         Returns:
-            Provider name (e.g., "groq", "deepseek", "gemini")
+            Provider name (e.g., "groq", "cloudflare", "gemini")
         """
         pass

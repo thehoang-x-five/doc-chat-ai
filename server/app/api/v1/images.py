@@ -28,6 +28,8 @@ class ImageGenerateRequest(BaseModel):
     num_images: int = Field(1, ge=1, le=4, description="Number of images to generate")
     aspect_ratio: str = Field("1:1", description="Aspect ratio (1:1, 3:4, 4:3, 9:16, 16:9)")
     negative_prompt: Optional[str] = Field(None, max_length=1000, description="What to avoid in the image")
+    model: Optional[str] = Field(None, max_length=160, description="Exact image model, or auto-image")
+    reference_image_data: Optional[str] = Field(None, max_length=10_000_000, description="Base64/data URI for native FLUX.2 reference editing")
 
 
 class ImageGenerateResponse(BaseModel):
@@ -93,6 +95,8 @@ async def generate_image(
                 aspect_ratio=data.aspect_ratio,
                 negative_prompt=data.negative_prompt,
                 preferred_provider="auto-image",
+                **({"model": data.model, "provider_only": data.model not in (None, "auto-image", "auto")} if data.model else {}),
+                **({"reference_image_data": data.reference_image_data} if data.reference_image_data else {}),
             )
         
         return ImageGenerateResponse(
@@ -124,6 +128,6 @@ async def get_image_models(
     
     return ImageModelsResponse(
         models=[ImageModelInfo(
-            **model.model_dump(), aspect_ratios=service.ASPECT_RATIOS, max_images=1,
+            **model.model_dump(), aspect_ratios=["1:1"] if model.id == "@cf/black-forest-labs/flux-1-schnell" else service.ASPECT_RATIOS, max_images=1,
         ) for model in catalog.models if model.type == "image"]
     )

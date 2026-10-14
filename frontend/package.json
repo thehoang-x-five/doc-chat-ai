@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
+    "test:provider-status": "node --experimental-strip-types --test src/lib/providerStatus.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

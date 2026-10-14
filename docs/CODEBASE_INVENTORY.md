@@ -44,7 +44,7 @@
 ### scripts/generate_paper_review_workbook.py
 - Generates and validates `docs/reports/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx` from reviewable source metadata.
 
-## Backend (Python) - 599 files
+## Backend (Python) - 602 files
 
 ### server/alembic/__init__.py
 - No top-level classes or functions.
@@ -1063,7 +1063,7 @@
 
 ### server/app/services/auth/user_api_key_store.py
 - **Top-level functions:**
-  - `_interprocess_store_lock`, `_encrypt_value`, `_decrypt_value`, `_load`, `_save`, `_refresh`, `split_configured_keys`, `_merge_new_keys_first`, `_migrate_plaintext_keys`, `list_user_api_key_metadata`, `save_user_api_key`, `delete_user_api_key`, `set_user_api_key_validity`, `get_user_api_key`
+  - `_interprocess_store_lock`, `_encrypt_value`, `_decrypt_value`, `_load`, `_save`, `_refresh`, `split_configured_keys`, `_merge_new_keys_first`, `_migrate_plaintext_keys`, `list_user_api_key_metadata`, `save_user_api_key`, `delete_user_api_key`, `set_user_api_key_validity`, `get_user_provider_credentials`, `get_user_api_key`
 
 ### server/app/services/conversation/__init__.py
 - **Top-level functions:**
@@ -1300,10 +1300,14 @@
 ### server/app/services/generation/__init__.py
 - No top-level classes or functions.
 
+### server/app/services/generation/cloudflare_image_provider.py
+- **Top-level functions:**
+  - `_reference_png`, `_image_data_uri`, `generate_cloudflare_image`
+
 ### server/app/services/generation/image_generation_service.py
 - **Classes:**
   - `ImageGenerationResult`
-  - `ImageGenerationService` (methods: __init__, _get_dimensions, generate, _generate_with_pollinations, _generate_with_huggingface, _generate_with_cloudcode, _generate_with_stability)
+  - `ImageGenerationService` (methods: __init__, _get_dimensions, generate, _generate_with_cloudflare, _generate_with_pollinations, _generate_with_huggingface, _generate_with_cloudcode, _generate_with_stability)
 - **Top-level functions:**
   - `get_image_generation_service`
 
@@ -1353,15 +1357,15 @@
 - **Top-level functions:**
   - `_is_auto_model`, `_prefer_cloudcode_error`, `_account_file_lock`, `_encrypt_credential`, `_decrypt_credential`, `_should_try_next_endpoint`, `_stream_payload_error`, `_auto_task_profile`, `_auto_route_tier`, `_auto_model_candidates`, `cloudcode_upstream_id`, `_build_generation_config`, `get_cloudcode_manager`, `init_cloudcode_manager`
 
+### server/app/services/infrastructure/ai_providers/cloudflare.py
+- **Classes:**
+  - `CloudflareProvider` (methods: __init__, _http_error, _payload, _record_usage, chat_completion, stream_chat_completion, vision_completion, check_health, supports_vision, get_name, close)
+- **Top-level functions:**
+  - `cloudflare_base_url`
+
 ### server/app/services/infrastructure/ai_providers/config_loader.py
 - **Classes:**
   - `AIProviderConfigLoader` (methods: load_provider_configs, _parse_priorities, validate_config)
-
-### server/app/services/infrastructure/ai_providers/deepseek.py
-- **Classes:**
-  - `DeepSeekProvider` (methods: __init__, _create_client, _rotate_key, _detect_code_document, chat_completion, vision_completion, check_health, supports_vision, get_name, close)
-- **Top-level functions:**
-  - `canonical_deepseek_model`
 
 ### server/app/services/infrastructure/ai_providers/gemini.py
 - **Classes:**
@@ -1375,7 +1379,7 @@
 - **Classes:**
   - `AIProviderManager` (methods: __init__, _load_providers, _create_provider, _get_default_base_url, _get_default_model, _get_default_vision_model, _get_provider_for_request, enhance_text, get_specific_provider, generate_completion, stream_chat_completion, _create_enhancement_prompt, _create_vision_prompt, _detect_improvements, _get_available_providers, _mark_provider_quota_exceeded, _mark_provider_rate_limited, _mark_provider_error, _periodic_health_check, get_provider_status, get_active_provider, close)
 - **Top-level functions:**
-  - `reset_generation_usage`, `record_generation_usage`, `normalize_requested_model`, `get_ai_provider_manager`
+  - `reset_generation_usage`, `record_generation_usage`, `normalize_requested_model`, `_select_cloudflare_model`, `get_ai_provider_manager`
 
 ### server/app/services/infrastructure/ai_providers/provider_availability.py
 - **Classes:**
@@ -3346,7 +3350,7 @@
 
 ### server/tests/test_ai_provider_manager_auto.py
 - **Top-level functions:**
-  - `test_auto_model_sentinel_uses_provider_rotation`, `test_specific_model_is_preserved`, `test_legacy_deepseek_ids_use_current_upstream_models`, `test_deepseek_insufficient_balance_rotates_keys`, `test_auto_completion_returns_cloudcode_runtime_model`, `test_cloudcode_quota_error_does_not_disable_whole_provider`
+  - `test_auto_model_sentinel_uses_provider_rotation`, `test_specific_model_is_preserved`, `test_auto_completion_returns_cloudcode_runtime_model`, `test_cloudcode_quota_error_does_not_disable_whole_provider`
 
 ### server/tests/test_audit_2026_09_14_contracts.py
 - **Top-level functions:**
@@ -3382,6 +3386,14 @@
 - **Top-level functions:**
   - `_token`, `test_model_quota_becomes_available_after_recorded_reset`, `test_endpoint_fallback_keeps_specific_quota_reset_error`, `test_public_auto_model_uses_cloudcode_priority_routing`, `test_explicit_model_does_not_use_cloudcode_priority_routing`, `test_cloudcode_auto_attempt_limit_covers_visible_accounts`, `test_cloudcode_detects_model_retirement_soft_errors`, `test_cloudcode_does_not_treat_normal_model_discussion_as_soft_error`, `test_cloudcode_stream_holds_and_rejects_retirement_notice_before_emitting`, `test_retired_model_is_cooled_down_for_every_visible_account`, `test_runtime_circuit_breaker_skips_retired_model`, `test_individual_quota_error_persists_account_cooldown`, `test_cloudcode_account_tracks_daily_weekly_and_failure_counts`, `test_cloudcode_usage_survives_account_reload`, `test_duplicate_google_accounts_are_exposed_as_one_identity`, `test_cloudcode_usage_updates_do_not_get_lost_between_managers`, `test_cloudcode_model_usage_survives_concurrent_managers_and_token_refresh`, `test_cloudcode_token_update_preserves_usage_from_another_manager`, `test_cloudcode_model_quota_patch_preserves_other_process_updates`, `test_inflight_cloudcode_usage_does_not_recreate_deleted_account`
 
+### server/tests/test_cloudflare_catalog_images.py
+- **Top-level functions:**
+  - `image_base64`, `test_cloudflare_catalog_replaces_70b_with_reported_text_and_images`, `test_cloudflare_auto_uses_existing_complexity_policy`, `test_gpt_reasoning_effort_is_validated_for_both_protocols`, `test_flux_generation_uses_exact_account_model_and_protocol`, `test_klein_sends_bounded_binary_reference_in_multipart`, `test_flux_rejects_invalid_output_image`, `test_flux_refuses_unsupported_sources_and_reference_shapes`, `test_flux_manual_selection_is_strict_and_preserves_other_providers`, `test_flux_auto_only_calls_reported_models`
+
+### server/tests/test_cloudflare_provider.py
+- **Top-level functions:**
+  - `isolated_store`, `test_cloudflare_requires_safe_account_id`, `test_cloudflare_credentials_are_encrypted_isolated_and_account_bound`, `test_cloudflare_key_api_rejects_missing_account_and_deepseek`, `test_cloudflare_probe_uses_scoped_search_and_shared_key_catalog_state`, `test_cloudflare_cache_is_bound_to_account_id`, `test_cloudflare_completion_rotates_tokens_and_preserves_model_limits`, `test_cloudflare_native_stream_never_rotates_after_output`, `test_cloudflare_auto_chooses_only_reported_models_and_manual_is_strict`, `test_cloudflare_exhausted_rate_limit_is_not_an_empty_success`, `test_cloudflare_request_provider_uses_only_explicit_users_account`, `test_cloudflare_stream_rotates_before_output_and_decodes_split_utf8`, `test_cloudflare_successful_list_with_no_supported_models_does_not_invent_access`, `test_cloudflare_malformed_or_error_payload_fails_closed`, `test_hyde_uses_scoped_provider_manager_with_original_deadline`, `test_cloudflare_snapshot_never_mixes_token_and_account_on_rotation`, `test_cloudflare_partial_model_search_denial_is_not_quota`, `test_cloudflare_invalid_secondary_token_does_not_disable_verified_models`
+
 ### server/tests/test_complex_prompt_smoke.py
 - **Top-level functions:**
   - `test_audit_accepts_explicit_vietnamese_limitation_without_refusal_status`, `test_audit_rejects_truncated_answer_even_when_transport_succeeds`
@@ -3408,7 +3420,7 @@
 
 ### server/tests/test_model_availability.py
 - **Top-level functions:**
-  - `test_provider_probe_distinguishes_missing_key_from_failed_check`, `test_provider_probe_refresh_bypasses_cached_model_list`, `test_provider_probe_unions_models_across_multiple_keys`, `test_provider_probe_partial_failure_is_inconclusive_for_missing_models`, `test_deepseek_probe_separates_model_listing_from_balance`, `test_deepseek_probe_keeps_funded_key_when_another_key_fails`, `test_model_info_keeps_legacy_boolean_and_reason`, `test_cloudcode_alias_publishes_exact_upstream_route`, `test_alias_quota_and_recent_access_are_checked_on_upstream`, `test_model_access_block_keeps_reported_quota_but_disables_selection`, `test_cloudcode_catalog_tracks_reported_flash_ids`, `test_reported_cloudcode_flash_quota_is_listed_as_available`, `test_cloudcode_catalog_explains_availability`, `test_image_key_validation_is_shared_with_catalog`, `test_provider_list_missing_model_is_removed_from_catalog`, `test_deepseek_current_upstream_ids_are_selectable`, `test_deepseek_listed_models_with_no_balance_remain_visible`, `test_catalog_only_contains_models_reported_by_connected_sources`, `test_unconfigured_catalog_and_available_list_are_empty`, `test_cloudcode_catalog_never_synthesizes_rows_when_account_listing_fails`, `test_configured_key_keeps_supported_model_when_probe_is_inconclusive`, `test_cloudcode_catalog_requires_reported_supported_upstream_ids`
+  - `test_provider_probe_distinguishes_missing_key_from_failed_check`, `test_provider_probe_refresh_bypasses_cached_model_list`, `test_provider_probe_unions_models_across_multiple_keys`, `test_provider_probe_partial_failure_is_inconclusive_for_missing_models`, `test_model_info_keeps_legacy_boolean_and_reason`, `test_cloudcode_alias_publishes_exact_upstream_route`, `test_alias_quota_and_recent_access_are_checked_on_upstream`, `test_model_access_block_keeps_reported_quota_but_disables_selection`, `test_cloudcode_catalog_tracks_reported_flash_ids`, `test_reported_cloudcode_flash_quota_is_listed_as_available`, `test_cloudcode_catalog_explains_availability`, `test_image_key_validation_is_shared_with_catalog`, `test_provider_list_missing_model_is_removed_from_catalog`, `test_cloudflare_current_upstream_ids_are_selectable`, `test_reported_provider_models_with_no_quota_remain_visible`, `test_catalog_only_contains_models_reported_by_connected_sources`, `test_unconfigured_catalog_and_available_list_are_empty`, `test_cloudcode_catalog_never_synthesizes_rows_when_account_listing_fails`, `test_configured_key_keeps_supported_model_when_probe_is_inconclusive`, `test_cloudcode_catalog_requires_reported_supported_upstream_ids`
 
 ### server/tests/test_model_comparison.py
 - **Top-level functions:**
@@ -3428,7 +3440,7 @@
 
 ### server/tests/test_provider_availability.py
 - **Top-level functions:**
-  - `isolate_probe_cache`, `test_key_and_model_endpoints_share_authentication_and_capacity`, `test_auth_rejection_and_transient_probe_errors_are_distinct`, `test_concurrent_probes_share_work_but_users_and_key_changes_do_not`, `test_transient_probe_retains_only_previous_source_report_and_success_removes_it`, `test_stale_key_validation_does_not_validate_new_credentials`, `test_image_aliases_publish_exact_configured_upstream`, `test_together_is_removed_and_stale_selection_cannot_dispatch`, `test_catalog_does_not_build_routes_without_account_access`, `test_image_catalog_uses_unified_status_and_required_response_fields`, `test_image_api_generates_only_inside_authenticated_provider_scope`
+  - `isolate_probe_cache`, `test_key_and_model_endpoints_share_authentication_and_capacity`, `test_auth_rejection_and_transient_probe_errors_are_distinct`, `test_concurrent_probes_share_work_but_users_and_key_changes_do_not`, `test_transient_probe_retains_only_previous_source_report_and_success_removes_it`, `test_stale_key_validation_does_not_validate_new_credentials`, `test_image_aliases_publish_exact_configured_upstream`, `test_together_is_removed_and_stale_selection_cannot_dispatch`, `test_catalog_does_not_build_routes_without_account_access`, `test_image_catalog_uses_unified_status_and_required_response_fields`, `test_image_api_generates_only_inside_authenticated_provider_scope`, `test_authenticated_image_key_cannot_publish_unreported_model`, `test_huggingface_generation_uses_current_inference_provider`, `test_image_auto_never_calls_model_missing_from_upstream_report`
 
 ### server/tests/test_public_dataset_pilot.py
 - **Top-level functions:**
@@ -3458,7 +3470,7 @@
 - **Top-level functions:**
   - `test_workspace_list_returns_loaded_member_count`, `test_workspace_detail_overrides_serialized_member_count_once`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
 
-## Frontend (TypeScript/JavaScript) - 121 files
+## Frontend (TypeScript/JavaScript) - 123 files
 
 ### frontend/src/App.tsx
 - **Exports:** `App`, `AppOutletContext`
@@ -3750,6 +3762,12 @@
 
 ### frontend/src/lib/multilingualSpeech.ts
 - **Exports:** `SpeechLanguage`, `SpeechLanguageAnalysis`, `SpeechSegment`, `analyzeSpeechLanguages`, `buildSpeechSegments`, `detectSpeechLanguage`, `loadSpeechVoices`, `selectSpeechPersona`, `selectSpeechPersonas`, `selectSpeechVoice`, `stripSpeechMarkdown`
+
+### frontend/src/lib/providerStatus.test.ts
+- No explicit named export detected.
+
+### frontend/src/lib/providerStatus.ts
+- **Exports:** `ProviderDisplayStatus`, `ProviderStatusInput`, `getProviderDisplayStatus`
 
 ### frontend/src/lib/queryClient.ts
 - **Exports:** `QUERY_KEYS`, `WORKSPACE_DATA_CHANGED_EVENT`, `invalidateToolSideEffects`, `queryClient`

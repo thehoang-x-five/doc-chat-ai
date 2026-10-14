@@ -23,6 +23,7 @@ import {
 import { useI18n } from '@/lib/i18n';
 import { apiClient, type AIModel } from '@/lib/api';
 import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
+import { getProviderDisplayStatus, type ProviderDisplayStatus } from '@/lib/providerStatus';
 import type { AppOutletContext } from '@/App';
 import {
   AlertDialog,
@@ -47,6 +48,7 @@ interface SavedApiKey {
   isValid?: boolean | null;
   status?: string;
   checkedAt?: string;
+  accountId?: string;
 }
 
 interface CloudCodeAccount {
@@ -105,12 +107,12 @@ interface ApiKeyConfig {
   descriptionKey:
     | 'providerGroqDesc'
     | 'providerGeminiDesc'
-    | 'providerDeepSeekDesc'
+    | 'providerCloudflareDesc'
     | 'providerHuggingFaceDesc'
     | 'providerStabilityDesc';
   placeholder: string;
   docsUrl?: string;
-  category: 'text' | 'image';
+  category: 'text' | 'image' | 'both';
 }
 
 const API_KEY_CONFIGS: ApiKeyConfig[] = [
@@ -131,12 +133,12 @@ const API_KEY_CONFIGS: ApiKeyConfig[] = [
     category: 'text',
   },
   {
-    provider: 'deepseek',
-    name: 'DeepSeek',
-    descriptionKey: 'providerDeepSeekDesc',
-    placeholder: 'sk-...',
-    docsUrl: 'https://platform.deepseek.com/api_keys',
-    category: 'text',
+    provider: 'cloudflare',
+    name: 'Cloudflare Workers AI',
+    descriptionKey: 'providerCloudflareDesc',
+    placeholder: 'API token',
+    docsUrl: 'https://dash.cloudflare.com/profile/api-tokens',
+    category: 'both',
   },
   {
     provider: 'huggingface',
@@ -204,6 +206,7 @@ export default function AIConfig() {
   const [isAddingApiConfig, setIsAddingApiConfig] = useState(false);
   const [editingProvider, setEditingProvider] = useState<string | null>(null);
   const [keyInputs, setKeyInputs] = useState<string[]>(['']);
+  const [cloudflareAccountId, setCloudflareAccountId] = useState('');
   const [busyProviders, setBusyProviders] = useState<Set<string>>(() => new Set());
   const [busyAccountActions, setBusyAccountActions] = useState<Map<string, AccountAction>>(() => new Map());
   const [isStartingOAuth, setIsStartingOAuth] = useState(false);
@@ -331,9 +334,6 @@ export default function AIConfig() {
         return `${model.name} ${model.id} ${model.provider}`.toLowerCase().includes(keyword);
       })
       .sort((a, b) => {
-        const aVerified = a.availabilityStatus ? a.availabilityStatus === 'available' : a.available;
-        const bVerified = b.availabilityStatus ? b.availabilityStatus === 'available' : b.available;
-        if (aVerified !== bVerified) return aVerified ? -1 : 1;
         if (a.available !== b.available) return a.available ? -1 : 1;
         return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
       });
@@ -345,7 +345,7 @@ export default function AIConfig() {
     );
     return API_KEY_CONFIGS.filter(
       (config) => configuredProviders.has(config.provider) || editingProvider === config.provider,
-    ).filter((config) => apiKeyFilter === 'all' || config.category === apiKeyFilter);
+    ).filter((config) => apiKeyFilter === 'all' || config.category === 'both' || config.category === apiKeyFilter);
   }, [apiKeyFilter, apiKeys, editingProvider]);
 
   const availableApiConfigs = useMemo(() => {
@@ -371,21 +371,22 @@ export default function AIConfig() {
       pushToast({ type: 'error', message: labels.enterApiKey });
       return;
     }
+    if (provider === 'cloudflare' && !/^[a-fA-F0-9]{32}$/.test(cloudflareAccountId.trim())) {
+      pushToast({ type: 'error', message: labels.cloudflareAccountIdInvalid });
+      return;
+    }
 
     setProviderBusy(provider, true);
     try {
-      await apiClient.saveApiKey(provider, values.join(','));
+      await apiClient.saveApiKey(provider, values.join(','), provider === 'cloudflare' ? cloudflareAccountId.trim() : undefined);
       const result = await apiClient.testApiKey(provider);
       await loadData(false, true);
       setEditingProvider(null);
       setKeyInputs(['']);
+      const status = getProviderDisplayStatus({ status: result.status, isValid: result.valid });
       pushToast({
-        type: result.status === 'no_quota' || result.status === 'check_failed' ? 'info' : result.valid ? 'success' : 'error',
-        message: result.status === 'no_quota' || result.status === 'check_failed'
-          ? labels[`modelStatus_${result.status}`]
-          : result.valid
-          ? labels.keysAdded.replace('{count}', String(values.length))
-          : result.error || labels.keySavedButInvalid,
+        type: status === 'ready' ? 'success' : status === 'unavailable' ? 'error' : 'info',
+        message: labels[`providerStatus_${status}`],
       });
     } catch (error) {
       pushToast({
@@ -403,10 +404,10 @@ export default function AIConfig() {
     try {
       const result = await apiClient.testApiKey(provider);
       await loadData(false, true);
+      const status = getProviderDisplayStatus({ status: result.status, isValid: result.valid });
       pushToast({
-        type: result.status === 'no_quota' || result.status === 'check_failed' ? 'info' : result.valid ? 'success' : 'error',
-        message: result.status === 'no_quota' || result.status === 'check_failed'
-          ? labels[`modelStatus_${result.status}`] : result.valid ? labels.keyValid : result.error || labels.keyInvalid,
+        type: status === 'ready' ? 'success' : status === 'unavailable' ? 'error' : 'info',
+        message: labels[`providerStatus_${status}`],
       });
     } catch (error) {
       pushToast({
@@ -727,6 +728,7 @@ export default function AIConfig() {
                           setApiKeyFilter('all');
                           setEditingProvider(config.provider);
                           setKeyInputs(['']);
+                          setCloudflareAccountId('');
                           setIsAddingApiConfig(false);
                         }}
                         className="flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-muted"
@@ -764,10 +766,13 @@ export default function AIConfig() {
                   saved={saved}
                   isEditing={isEditing}
                   keyInputs={keyInputs}
+                  accountId={cloudflareAccountId}
+                  onAccountId={setCloudflareAccountId}
                   isBusy={busyProviders.has(config.provider)}
                   onEdit={() => {
                     setEditingProvider(config.provider);
                     setKeyInputs(['']);
+                    setCloudflareAccountId(saved?.accountId || '');
                   }}
                   onCancel={() => {
                     setEditingProvider(null);
@@ -897,9 +902,25 @@ function FilterCombobox({
   );
 }
 
+function ProviderStatusBadge({ status, labels }: { status: ProviderDisplayStatus; labels: Record<string, string> }) {
+  const styles = {
+    ready: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500',
+    unconfigured: 'border-border bg-muted text-muted-foreground',
+    limited: 'border-amber-500/20 bg-amber-500/10 text-amber-500',
+    unavailable: 'border-rose-500/20 bg-rose-500/10 text-rose-500',
+    unverified: 'border-amber-500/20 bg-amber-500/10 text-amber-500',
+  };
+  const Icon = status === 'ready' ? CheckCircle2 : status === 'limited' ? Clock3 : status === 'unavailable' ? XCircle : CircleHelp;
+  return (
+    <span className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${styles[status]}`} title={status === 'ready' ? labels.providerReadyHint : undefined}>
+      <Icon className="h-3 w-3 shrink-0" />
+      <span className="min-w-0 break-words">{labels[`providerStatus_${status}`]}</span>
+    </span>
+  );
+}
+
 function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, string> }) {
-  const status = model.availabilityStatus || (model.available ? 'available' : 'check_failed');
-  const statusLabel = labels[`modelStatus_${status}`] || labels.modelStatus_check_failed;
+  const status = getProviderDisplayStatus({ status: model.availabilityStatus, available: model.available, accessStatus: model.accessStatus });
   const typeIcon =
     model.type === 'image' ? <Image className="h-3.5 w-3.5" /> : model.type === 'thinking' ? <Zap className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />;
   const typeLabel =
@@ -915,22 +936,7 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-semibold">{model.name}</h3>
-            <span
-              className={`inline-flex flex-none items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                status === 'available' || status === 'key_verified'
-                  ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
-                  : status === 'check_failed' || status === 'configured_unverified'
-                    ? 'border-amber-500/20 bg-amber-500/10 text-amber-500'
-                    : 'border-rose-500/20 bg-rose-500/10 text-rose-500'
-              }`}
-            >
-              {status === 'available' || status === 'key_verified'
-                ? <CheckCircle2 className="h-3 w-3" />
-                : status === 'check_failed' || status === 'configured_unverified'
-                  ? <CircleHelp className="h-3 w-3" />
-                  : <XCircle className="h-3 w-3" />}
-              {model.provider === 'cloudcode' && status === 'available' ? labels.cloudcodeQuotaAvailable : statusLabel}
-            </span>
+            <ProviderStatusBadge status={status} labels={labels} />
           </div>
           <p className="mt-1 truncate text-xs text-muted-foreground">{model.id}</p>
           {model.isAlias && (
@@ -948,7 +954,6 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
         <span className="rounded-full bg-muted px-2 py-1">{model.provider}</span>
         <span title={labels.modelCatalogSourceHint}>{labels[`modelSource_${model.catalogSource || 'supported_catalog'}`]}</span>
         {model.quota !== undefined && <span>{labels.quota} {model.quota}%</span>}
-        {model.provider === 'cloudcode' && <span>{model.accessStatus === 'temporarily_denied' ? labels.cloudcodeAccessDenied : model.accessStatus === 'verified_recently' ? labels.cloudcodeAccessVerified : labels.cloudcodeAccessUnverified}</span>}
       </div>
     </article>
   );
@@ -1094,6 +1099,8 @@ function ApiKeyRow({
   saved,
   isEditing,
   keyInputs,
+  accountId,
+  onAccountId,
   isBusy,
   onEdit,
   onCancel,
@@ -1110,6 +1117,8 @@ function ApiKeyRow({
   saved?: SavedApiKey;
   isEditing: boolean;
   keyInputs: string[];
+  accountId: string;
+  onAccountId: (value: string) => void;
   isBusy: boolean;
   onEdit: () => void;
   onCancel: () => void;
@@ -1122,25 +1131,7 @@ function ApiKeyRow({
 }) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [pendingRemoveKeyIndex, setPendingRemoveKeyIndex] = useState<number | null>(null);
-  const probeStatus = saved?.status;
-  const status = !saved?.hasKey
-    ? labels.notConfigured
-    : probeStatus === 'no_quota' || probeStatus === 'check_failed' || probeStatus === 'invalid_key'
-      ? labels[`modelStatus_${probeStatus}`]
-    : saved.isValid === true
-      ? labels.modelStatus_key_verified
-      : saved.isValid === false
-        ? labels.error
-        : labels.saved;
-  const statusClass = !saved?.hasKey
-    ? 'border-border bg-muted text-muted-foreground'
-    : probeStatus === 'no_quota' || probeStatus === 'check_failed'
-      ? 'border-amber-500/20 bg-amber-500/10 text-amber-500'
-    : saved.isValid === true
-      ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
-      : saved.isValid === false
-        ? 'border-rose-500/20 bg-rose-500/10 text-rose-500'
-        : 'border-amber-500/20 bg-amber-500/10 text-amber-500';
+  const status = getProviderDisplayStatus({ status: saved?.status, configured: Boolean(saved?.hasKey), isValid: saved?.isValid });
 
   return (
     <article className="relative overflow-hidden rounded-xl border border-border bg-background/60 p-3 transition hover:border-primary/30">
@@ -1148,15 +1139,26 @@ function ApiKeyRow({
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold">{config.name}</h3>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{description}</p>
-          {saved?.isValid === true && probeStatus === 'no_quota' && (
-            <p className="mt-1 text-xs text-muted-foreground">{labels.modelStatus_key_verified}</p>
-          )}
         </div>
-        <span className={`max-w-[55%] rounded-full border px-2 py-1 text-[11px] font-medium ${statusClass}`}>{status}</span>
+        <div className="max-w-[55%] shrink-0"><ProviderStatusBadge status={status} labels={labels} /></div>
       </div>
 
       {isEditing ? (
         <div className="mt-3 space-y-2">
+          {config.provider === 'cloudflare' && (
+            <label className="block text-xs text-muted-foreground">
+              {labels.cloudflareAccountId}
+              <input
+                value={accountId}
+                onChange={(event) => onAccountId(event.target.value)}
+                placeholder={labels.cloudflareAccountId}
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={32}
+                className="mt-1 h-9 w-full min-w-0 rounded-lg border border-border bg-card px-3 font-mono text-sm outline-none focus:ring-2 focus:ring-primary/10"
+              />
+            </label>
+          )}
           {keyInputs.map((keyInput, index) => (
             <div key={`${config.provider}-${index}`} className="flex items-center gap-2">
               <input
@@ -1195,7 +1197,7 @@ function ApiKeyRow({
             <button
               type="button"
               onClick={onSave}
-              disabled={isBusy || !keyInputs.some((value) => value.trim())}
+              disabled={isBusy || !keyInputs.some((value) => value.trim()) || (config.provider === 'cloudflare' && !/^[a-fA-F0-9]{32}$/.test(accountId.trim()))}
               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isBusy && <Loader2 className="h-4 w-4 animate-spin" />}

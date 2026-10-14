@@ -101,62 +101,6 @@ async def test_provider_probe_partial_failure_is_inconclusive_for_missing_models
     assert await models._provider_model_probe("groq", user) == ({"model-a"}, "check_failed")
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("balances", "expected_ids", "expected_status"),
-    [
-        ((False, False), {"deepseek-flash", "deepseek-v4-pro"}, "no_quota"),
-        ((True, False), {"deepseek-flash"}, "listed"),
-    ],
-)
-async def test_deepseek_probe_separates_model_listing_from_balance(
-    monkeypatch, balances, expected_ids, expected_status,
-):
-    user = SimpleNamespace(id="user-deepseek-balance")
-    monkeypatch.setattr(availability, "get_user_api_key", lambda *_, **__: "first-key,second-key")
-    models._PROVIDER_MODEL_CACHE.clear()
-
-    class Client:
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_):
-            return None
-
-        async def get(self, endpoint, **kwargs):
-            first = kwargs["headers"]["Authorization"] == "Bearer first-key"
-            if endpoint.endswith("/user/balance"):
-                return SimpleNamespace(status_code=200, json=lambda: {"is_available": balances[0 if first else 1]})
-            model_id = "deepseek-flash" if first else "deepseek-v4-pro"
-            return SimpleNamespace(status_code=200, json=lambda: {"data": [{"id": model_id}]})
-
-    monkeypatch.setattr(availability.httpx, "AsyncClient", lambda **_: Client())
-    assert await models._provider_model_probe("deepseek", user) == (expected_ids, expected_status)
-
-
-@pytest.mark.asyncio
-async def test_deepseek_probe_keeps_funded_key_when_another_key_fails(monkeypatch):
-    user = SimpleNamespace(id="user-deepseek-partial")
-    monkeypatch.setattr(availability, "get_user_api_key", lambda *_, **__: "first-key,second-key")
-    models._PROVIDER_MODEL_CACHE.clear()
-
-    class Client:
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_):
-            return None
-
-        async def get(self, endpoint, **kwargs):
-            if kwargs["headers"]["Authorization"] == "Bearer second-key":
-                raise httpx.ConnectError("connection refused")
-            if endpoint.endswith("/user/balance"):
-                return SimpleNamespace(status_code=200, json=lambda: {"is_available": True})
-            return SimpleNamespace(status_code=200, json=lambda: {"data": [{"id": "deepseek-flash"}]})
-
-    monkeypatch.setattr(availability.httpx, "AsyncClient", lambda **_: Client())
-    assert await models._provider_model_probe("deepseek", user) == ({"deepseek-flash"}, "listed")
-
 
 def test_model_info_keeps_legacy_boolean_and_reason():
     definition = {"id": "model-a", "name": "Model A", "type": "text", "priority": 1}
@@ -294,7 +238,7 @@ async def test_cloudcode_catalog_explains_availability(monkeypatch, account_avai
     assert item.availability_status == expected
     assert item.available == (expected == "available")
     if expected == "no_quota":
-        assert item.quota == 5
+        assert item.quota == quota["claude-sonnet-4-6"]
 
 
 @pytest.mark.asyncio
@@ -305,7 +249,7 @@ async def test_image_key_validation_is_shared_with_catalog(monkeypatch):
     monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
     monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
     monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(
-        side_effect=lambda provider, _user, refresh=False: (set(), "key_verified") if provider == "huggingface" else (set(), "missing_key")
+        side_effect=lambda provider, _user, refresh=False: ({availability.settings.HUGGINGFACE_IMAGE_MODEL}, "key_verified") if provider == "huggingface" else (set(), "missing_key")
     ))
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
     item = next(model for model in response.models if model.id == "sdxl")
@@ -324,11 +268,11 @@ async def test_provider_list_missing_model_is_removed_from_catalog(monkeypatch):
     monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(return_value=({"some-other-model"}, "listed")))
     monkeypatch.setattr(models, "_has_provider_key", lambda *_: False)
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
-    assert not any(model.id == "deepseek-flash" for model in response.models)
+    assert not any(model.id == "@cf/meta/llama-3.1-8b-instruct" for model in response.models)
 
 
 @pytest.mark.asyncio
-async def test_deepseek_current_upstream_ids_are_selectable(monkeypatch):
+async def test_cloudflare_current_upstream_ids_are_selectable(monkeypatch):
     from app.api.v1 import cloudcode
     from app.services.infrastructure.ai_providers import cloudcode_provider_service
 
@@ -336,20 +280,20 @@ async def test_deepseek_current_upstream_ids_are_selectable(monkeypatch):
     monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
     monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(
         side_effect=lambda provider, _user, refresh=False: (
-            {"deepseek-flash", "deepseek-v4-pro"}, "listed"
-        ) if provider == "deepseek" else (set(), "missing_key")
+            {"@cf/meta/llama-3.1-8b-instruct", "@cf/qwen/qwen3-30b-a3b-fp8"}, "listed"
+        ) if provider == "cloudflare" else (set(), "missing_key")
     ))
     monkeypatch.setattr(models, "_has_provider_key", lambda *_: False)
 
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
     by_id = {item.id: item for item in response.models}
-    assert by_id["deepseek-flash"].available
-    assert by_id["deepseek-v4-pro"].available
+    assert by_id["@cf/meta/llama-3.1-8b-instruct"].available
+    assert by_id["@cf/qwen/qwen3-30b-a3b-fp8"].available
     assert "deepseek-chat" not in by_id
 
 
 @pytest.mark.asyncio
-async def test_deepseek_listed_models_with_no_balance_remain_visible(monkeypatch):
+async def test_reported_provider_models_with_no_quota_remain_visible(monkeypatch):
     from app.api.v1 import cloudcode
     from app.services.infrastructure.ai_providers import cloudcode_provider_service
 
@@ -357,12 +301,12 @@ async def test_deepseek_listed_models_with_no_balance_remain_visible(monkeypatch
     monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
     monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(
         side_effect=lambda provider, _user, refresh=False: (
-            {"deepseek-flash", "deepseek-v4-pro"}, "no_quota"
-        ) if provider == "deepseek" else (set(), "missing_key")
+            {"@cf/meta/llama-3.1-8b-instruct", "@cf/qwen/qwen3-30b-a3b-fp8"}, "no_quota"
+        ) if provider == "cloudflare" else (set(), "missing_key")
     ))
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
     by_id = {item.id: item for item in response.models}
-    for model_id in ("deepseek-flash", "deepseek-v4-pro"):
+    for model_id in ("@cf/meta/llama-3.1-8b-instruct", "@cf/qwen/qwen3-30b-a3b-fp8"):
         assert not by_id[model_id].available
         assert by_id[model_id].availability_status == "no_quota"
 
@@ -436,16 +380,16 @@ async def test_configured_key_keeps_supported_model_when_probe_is_inconclusive(m
     monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
     monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
     monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(
-        side_effect=lambda provider, _user, refresh=False: ({"deepseek-flash", "deepseek-v4-pro"}, "check_failed") if provider == "deepseek" else (set(), "missing_key")
+        side_effect=lambda provider, _user, refresh=False: ({"@cf/meta/llama-3.1-8b-instruct", "@cf/qwen/qwen3-30b-a3b-fp8"}, "check_failed") if provider == "cloudflare" else (set(), "missing_key")
     ))
-    monkeypatch.setattr(models, "_has_provider_key", lambda provider, _user: provider == "deepseek")
+    monkeypatch.setattr(models, "_has_provider_key", lambda provider, _user: provider == "cloudflare")
 
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
     by_id = {item.id: item for item in response.models}
-    assert by_id["deepseek-flash"].availability_status == "check_failed"
-    assert by_id["deepseek-v4-pro"].availability_status == "check_failed"
+    assert by_id["@cf/meta/llama-3.1-8b-instruct"].availability_status == "check_failed"
+    assert by_id["@cf/qwen/qwen3-30b-a3b-fp8"].availability_status == "check_failed"
     assert "gemini-3.1-pro-preview" not in by_id
-    assert not by_id["deepseek-flash"].available
+    assert not by_id["@cf/meta/llama-3.1-8b-instruct"].available
 
 
 def test_cloudcode_catalog_requires_reported_supported_upstream_ids():

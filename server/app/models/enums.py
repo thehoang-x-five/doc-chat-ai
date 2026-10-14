@@ -11,7 +11,7 @@ class ProviderName(str, Enum):
     """Supported AI providers"""
     CLOUDCODE = "cloudcode"  # FREE Claude/Gemini via Google Cloud Code - STRONGEST
     GROQ = "groq"
-    DEEPSEEK = "deepseek"
+    CLOUDFLARE = "cloudflare"
     GEMINI = "gemini"
 
 

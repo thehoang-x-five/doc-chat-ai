@@ -2926,14 +2926,14 @@ class ApiClient {
   // API Keys Endpoints (for free providers)
   // ==========================================================================
 
-  async getApiKeys(refresh = false): Promise<{ provider: string; hasKey: boolean; lastUpdated?: string; isValid?: boolean | null; status?: string; checkedAt?: string }[]> {
+  async getApiKeys(refresh = false): Promise<{ provider: string; hasKey: boolean; lastUpdated?: string; isValid?: boolean | null; status?: string; checkedAt?: string; accountId?: string }[]> {
     return this.request<any[]>(`/api/v1/apikeys${refresh ? '?refresh=true' : ''}`, {}, true);
   }
 
-  async saveApiKey(provider: string, apiKey: string): Promise<void> {
+  async saveApiKey(provider: string, apiKey: string, accountId?: string): Promise<void> {
     await this.request('/api/v1/apikeys', {
       method: 'POST',
-      body: JSON.stringify({ provider, api_key: apiKey }),
+      body: JSON.stringify({ provider, api_key: apiKey, ...(accountId ? { account_id: accountId } : {}) }),
     }, true);
   }
 

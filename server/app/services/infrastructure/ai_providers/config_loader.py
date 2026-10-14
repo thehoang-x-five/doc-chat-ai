@@ -26,7 +26,7 @@ class AIProviderConfigLoader:
         """
         configs = []
         
-        # Parse priority string (e.g., "cloudcode:0,groq:1,deepseek:2,gemini:3")
+        # Parse provider fallback priorities.
         priorities = AIProviderConfigLoader._parse_priorities(settings.AI_PROVIDER_PRIORITY)
         
         # Load Cloud Code config (FREE Claude/Gemini - STRONGEST)
@@ -60,7 +60,7 @@ class AIProviderConfigLoader:
         Parse priority string into dict
         
         Args:
-            priority_string: String like "groq:1,deepseek:2,gemini:3"
+            priority_string: String like "cloudflare:1,gemini:2,groq:3"
             
         Returns:
             Dict mapping provider name to priority number
@@ -79,7 +79,7 @@ class AIProviderConfigLoader:
             return {
                 ProviderName.CLOUDCODE: 0,
                 ProviderName.GROQ: 1,
-                ProviderName.DEEPSEEK: 2,
+                ProviderName.CLOUDFLARE: 2,
                 ProviderName.GEMINI: 3,
             }
         
@@ -118,7 +118,7 @@ class AIProviderConfigLoader:
             return False
         
         # Check API key for cloud providers
-        if config.name in [ProviderName.GROQ, ProviderName.DEEPSEEK, ProviderName.GEMINI]:
+        if config.name in [ProviderName.GROQ, ProviderName.CLOUDFLARE, ProviderName.GEMINI]:
             if not config.api_key:
                 logger.warning(f"Provider {config.name} missing API key")
                 return False

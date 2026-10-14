@@ -66,6 +66,7 @@ class ImageGenerationService:
         preferred_provider: Optional[str] = None,
         model: Optional[str] = None,
         provider_only: bool = False,
+        reference_image_data: Optional[str] = None,
     ) -> ImageGenerationResult:
         """
         Tạo ảnh từ mô tả văn bản sử dụng nhà cung cấp tốt nhất có sẵn.
@@ -98,6 +99,8 @@ class ImageGenerationService:
         providers = [
             ("cloudcode", "cloudcode_gemini31", lambda **kw: self._generate_with_cloudcode(model="gemini-3.1-flash-image", **kw), "gemini-3.1-flash-image"),
             ("cloudcode", "cloudcode_gemini3", lambda **kw: self._generate_with_cloudcode(model="gemini-3-pro-image", **kw), "gemini-3-pro-image"),
+            ("cloudflare", "cloudflare_schnell", lambda **kw: self._generate_with_cloudflare(model="@cf/black-forest-labs/flux-1-schnell", **kw), "@cf/black-forest-labs/flux-1-schnell"),
+            ("cloudflare", "cloudflare_klein", lambda **kw: self._generate_with_cloudflare(model="@cf/black-forest-labs/flux-2-klein-4b", reference_image_data=reference_image_data, **kw), "@cf/black-forest-labs/flux-2-klein-4b"),
             ("pollinations", "pollinations", self._generate_with_pollinations, "flux"),
             ("huggingface", "huggingface", self._generate_with_huggingface, "sdxl"),
             ("stability", "stability", self._generate_with_stability, "stable-diffusion-xl"),
@@ -105,6 +108,16 @@ class ImageGenerationService:
         
         # Nếu yêu cầu mô hình hoặc nhà cung cấp cụ thể, đưa nó lên đầu danh sách thử
         target = model or preferred_provider
+        from app.services.infrastructure.ai_providers.cloudflare import CLOUDFLARE_IMAGE_MODELS
+        if target in CLOUDFLARE_IMAGE_MODELS:
+            provider_only = True
+        if reference_image_data:
+            if not target or target in ("auto", "auto-image"):
+                target = "@cf/black-forest-labs/flux-2-klein-4b"
+                provider_only = True
+            elif target != "@cf/black-forest-labs/flux-2-klein-4b":
+                return ImageGenerationResult(success=False, images=[], prompt=prompt, model=str(target),
+                                             provider="none", error="Native reference editing requires FLUX.2 Klein")
         if target in ("together", "flux-schnell", "stable-diffusion", "gemini-2.0-flash-img", "imagen-3") or preferred_provider == "together":
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt, model=str(target),
@@ -112,8 +125,24 @@ class ImageGenerationService:
             )
         if target == "auto-image":
             from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
+            from app.services.infrastructure.ai_providers.manager import current_user_id
+            from app.services.infrastructure.ai_providers.provider_availability import get_provider_probe
 
             cloudcode = get_cloudcode_manager()
+            user_id = current_user_id.get()
+            offered_image_providers = set()
+            offered_cloudflare_models = set()
+            if user_id:
+                probe = await get_provider_probe(str(user_id), "cloudflare")
+                if probe.status == "listed":
+                    offered_cloudflare_models = probe.model_ids & CLOUDFLARE_IMAGE_MODELS.keys()
+                for provider, upstream in (
+                    ("huggingface", settings.HUGGINGFACE_IMAGE_MODEL),
+                    ("stability", settings.STABILITY_IMAGE_MODEL),
+                ):
+                    probe = await get_provider_probe(str(user_id), provider)
+                    if probe.status == "key_verified" and upstream in probe.model_ids:
+                        offered_image_providers.add(provider)
             providers = [
                 item for item in providers
                 if (
@@ -121,9 +150,11 @@ class ImageGenerationService:
                         account.is_available and account.has_quota_for_model(item[3])
                         for account in cloudcode._accounts_for_request()
                     ) if item[0] == "cloudcode" else (
+                        (item[3] in offered_cloudflare_models and ("schnell" not in item[3] or (width, height) == (1024, 1024))) if item[0] == "cloudflare" else (
                         bool(os.getenv("POLLINATIONS_API_KEY", "").strip())
                         if item[0] == "pollinations"
-                        else bool(self.key_manager.get_key(item[0]))
+                        else (item[0] in offered_image_providers if user_id else bool(self.key_manager.get_key(item[0])))
+                        )
                     )
                 )
             ]
@@ -178,6 +209,21 @@ class ImageGenerationService:
             error="Tất cả nhà cung cấp đều thất bại:\n" + "\n".join(errors),
             processing_time_ms=int((time.time() - start_time) * 1000),
         )
+
+    async def _generate_with_cloudflare(self, prompt: str, width: int, height: int,
+                                       negative_prompt: Optional[str] = None, model: str = "@cf/black-forest-labs/flux-1-schnell",
+                                       reference_image_data: Optional[str] = None) -> ImageGenerationResult:
+        from app.services.generation.cloudflare_image_provider import generate_cloudflare_image
+        from app.services.infrastructure.ai_providers.manager import current_user_id
+
+        try:
+            if negative_prompt:
+                prompt = f"{prompt}\nAvoid: {negative_prompt}"
+            image = await generate_cloudflare_image(current_user_id.get(), model, prompt, width, height,
+                                                    reference_image=reference_image_data)
+            return ImageGenerationResult(success=True, images=[image], prompt=prompt, model=model, provider="cloudflare")
+        except Exception as exc:
+            return ImageGenerationResult(success=False, images=[], prompt=prompt, model=model, provider="cloudflare", error=str(exc))
     
     # =========================================================================
     # Pollinations image API requires a server-side key.
@@ -352,7 +398,7 @@ class ImageGenerationService:
         if not api_key:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="stable-diffusion", provider="stability",
+                model="stable-diffusion-xl", provider="stability",
                 error="No Stability AI key. Get free at https://platform.stability.ai/",
             )
         

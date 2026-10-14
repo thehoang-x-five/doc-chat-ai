@@ -265,7 +265,18 @@ Legacy accounts with a missing or `cloudcode-default` project are re-resolved fr
 
 `GET /api/v1/models` no longer returns model `quality_score`, `quality_tier`, `ranking_reason`, or `ranking_source`. No reproducible, comparable quality benchmark is attached to the catalog. `priority` remains an internal routing hint, not a quality ranking; the configuration UI lists available models first, then alphabetically. `quota` describes capacity only and does not imply response quality.
 
-Each catalog row publishes `id`/`display_id`, the exact `upstream_id` sent to its provider, and `is_alias`. CloudCode quota and routing eligibility are checked against `upstream_id`, not a similarly named display alias. `access_status=verified_recently` means an authorized account completed a call to that upstream ID within 24 hours; `unverified` means no such recent success. Other providers return `not_applicable`. This status is separate from `availability_status`: a quota-bearing model can still fail authorization or require a subscription. The UI labels CloudCode availability as quota, and shows recent successful calls separately. Rendering the catalog sends no generation probe; keyed providers use bounded authentication/model-list/balance GETs.
+Each catalog row publishes `id`/`display_id`, the exact `upstream_id` sent to its provider, and `is_alias`. CloudCode quota and routing eligibility are checked against `upstream_id`, not a similarly named display alias. `access_status=verified_recently` means an authorized account completed a call to that upstream ID within 24 hours; `unverified` means no such recent success. Other providers return `not_applicable`. This status is separate from `availability_status`: a quota-bearing model can still fail authorization or require a subscription. These detailed fields remain in the API for diagnostics; the UI now uses one common five-state badge without a separate CloudCode call-verification label. Rendering the catalog sends no generation probe; keyed providers use bounded authentication/model-list/balance GETs.
+
+AIConfig uses `getProviderDisplayStatus` for model badges, credential badges and
+save/test toasts, regardless of provider: **Ready** (`available`, `listed`,
+`key_verified`), **Not configured** (missing key/account/configuration),
+**Quota/balance exhausted** (`no_quota`), **Unavailable** (invalid credentials,
+paused account, denied/unsupported model/provider), and **Not verified**
+(inconclusive check, configured-but-unverified service or unknown status).
+Explicit denial takes precedence over readiness; insufficient capacity remains
+visible even when authentication succeeds. The mapping changes presentation
+only, not provider access checks, routing eligibility or the `available` flag.
+Ready means eligible to try the connection, not successful generation guaranteed.
 
 CloudCode text/code Auto uses a deterministic three-tier request router (`fast`, `balanced`, `capable`) based on the latest user request and document-evidence context. It does not call a classifier model or invent a quality/cost score. Candidate lists are capability/routing preferences, not benchmark rankings. Selection filters the request-scoped accounts, reported per-model quota, disabled accounts and retired models. Retries exclude attempted account/model pairs and prefer an untried model; HTTP 5xx does not zero stored quota. A manual model selection remains strict and newer CloudCode catalog IDs map to CloudCode in `AIProviderManager`. Streaming never switches model after an output chunk was emitted. Vision and image generation keep their separate capability routes.
 
@@ -273,19 +284,68 @@ Auto also assigns a rule-based task (`general`, `coding`, `math`, `document`, `w
 
 Short but demanding prompts (proof/derivation, debugging races or root causes, cross-document comparison) now route to `capable` even without a long prompt; ordinary greetings remain `fast`. This is still a deterministic classifier, not a learned quality score. A `403` explicitly indicating missing subscription/license disables the account; an ambiguous `403` cools the account for five minutes. An explicit model-level access denial instead pauses only that account/upstream-model pair for one hour; its reported quota is retained. The same policy applies to non-streaming errors, HTTP stream errors and pre-output SSE error events. The catalog then reports `availability_status=model_access_denied` and `access_status=temporarily_denied` when no eligible account can call that model; after the cooldown it is eligible again. A stream is never replayed after any output has been emitted.
 
-`/models` builds rows from connected sources rather than publishing the entire metadata template. CloudCode aliases require their exact upstream in a visible account's quota; Gemini/Groq/DeepSeek text entries require a source-reported ID. Reported models remain present with `no_quota`, `account_disabled`, `model_access_denied` or `check_failed` when appropriate. A successful provider list omitting a model removes its backend row. An inconclusive probe can retain only IDs previously reported for that exact user/provider/key fingerprint, with `check_failed` and `available=false`; it never revives a static template. Unconfigured providers create no rows. Hugging Face/Stability image adapters require a configured personal key; Pollinations requires server configuration. `catalog_source` distinguishes account/provider reports from configured image adapter metadata.
+`/models` builds rows from connected sources rather than publishing the entire metadata template. CloudCode aliases require their exact upstream in a visible account's quota; Gemini/Groq/Cloudflare text entries require a source-reported ID. Reported models remain present with `no_quota`, `account_disabled`, `model_access_denied` or `check_failed` when appropriate. A successful provider list omitting a model removes its backend row. An inconclusive probe can retain only IDs previously reported for that exact user/provider/key fingerprint, with `check_failed` and `available=false`; it never revives a static template. Unconfigured providers create no rows. Hugging Face/Stability image adapters require a configured personal key; Pollinations requires server configuration. `catalog_source` distinguishes account/provider reports from configured image adapter metadata.
 
 `provider_availability.py` supplies one cached authentication/capacity result to `GET /apikeys`, `POST /apikeys/{provider}/test` and `/models`. Cache entries are isolated by user/provider/credential fingerprint; concurrent readers share the same pending probe. `refresh=true` on either GET bypasses the cache; the UI refreshes both together after saving/testing/deleting keys. `ApiKeyInfo` adds `status` and `checkedAt`; test responses add `status` and return `valid=null` when authentication is inconclusive. Timeouts/429/5xx produce `check_failed` and do not mark credentials invalid. A definitive authentication rejection produces `invalid_key`. Validation is persisted only if the tested credential set still matches the saved one.
 
-Hugging Face authenticates through `/api/whoami-v2`; Stability authenticates through `/v1/user/account` and checks `/v1/user/balance`. These image routes use `key_verified` after authentication/capacity checks, without claiming successful image generation. A funded account is still subject to model entitlement and runtime errors. Pollinations uses `configured_unverified` to indicate server configuration only, and is omitted until the server has `POLLINATIONS_API_KEY`. The legacy `available` boolean means routing eligibility, not a successful generation test. The UI counts routing-eligible models. Together AI has been removed from accepted key providers, configuration, catalogs and image fallback; stale Together/`flux-schnell` requests fail without dispatching another provider.
+Hugging Face authenticates through `/api/whoami-v2`; Stability authenticates through `/v1/user/account` and checks `/v1/user/balance`. Hugging Face also verifies that `HUGGINGFACE_IMAGE_MODEL` has a live `text-to-image` mapping for `HUGGINGFACE_IMAGE_PROVIDER` (default `fal-ai`); generation uses the installed `huggingface_hub.AsyncInferenceClient`, replacing the retired api-inference endpoint. Stability also checks `/v1/engines/list`; its SD 1.6 route is removed and the configured engine is `stable-diffusion-xl-1024-v1-0`, published as `stable-diffusion-xl`. A configured key alone cannot create an image row without the corresponding upstream model/engine report. Image Auto applies the same checks before dispatch. These image routes use `key_verified` after authentication/capacity checks, without claiming successful image generation. A funded account is still subject to model entitlement and runtime errors. Pollinations uses `configured_unverified` to indicate server configuration only, and is omitted until the server has `POLLINATIONS_API_KEY`. The legacy `available` boolean means routing eligibility, not a successful generation test. The UI counts routing-eligible models. Together AI has been removed from accepted key providers, configuration, catalogs and image fallback; stale Together/`flux-schnell` requests fail without dispatching another provider.
 
 `GET /api/v1/images/models` now filters the same authenticated catalog to image routes, including `available`, `availability_status`, `upstream_id` and `catalog_source`. It supplies the required `aspect_ratios` and `max_images=1` (current provider implementations generate one image per call) and removes the old independent quality/free-tier catalog. `free_tier` is retained as an empty compatibility field rather than inventing a free allowance. `POST /api/v1/images/generate` runs under `user_ai_provider_scope` and selects from configured routes through `auto-image`, so it cannot borrow another user's keys/accounts.
 
-Image aliases `sdxl` and `stable-diffusion` publish the exact configured Hugging Face model / Stability engine as `upstream_id`, rather than claiming those UI aliases are upstream IDs.
+Image aliases `sdxl` and `stable-diffusion-xl` publish the exact configured Hugging Face model / Stability engine as `upstream_id`, rather than claiming those UI aliases are upstream IDs. The old `stable-diffusion` selection is rejected without fallback.
 
-Unsupported model declarations are removed from runtime source: legacy catalog/priority/mapping tables, speculative Claude 5.5 routing priorities/specs, old GPT-to-Gemini substitutions and retired Claude/Gemini aliases. Gemini 3.6/3.7/3.8 rows are no longer manufactured from version/tier loops: supported exact IDs appear only when reported. Current model metadata remains a presentation template, not evidence of account access. DeepSeek uses `deepseek-flash` and `deepseek-v4-pro`; saved legacy DeepSeek IDs still migrate to these current provider IDs. DeepSeek balance is checked separately, so an authenticated key may have `no_quota`. The unsupported legacy Gemini image route (`gemini-2.0-flash-img` / Imagen through generateContent) and its configuration have been removed from image fallback.
+Unsupported model declarations are removed from runtime source: legacy catalog/priority/mapping tables, speculative Claude 5.5 routing priorities/specs, old GPT-to-Gemini substitutions and retired Claude/Gemini aliases. Gemini 3.6/3.7/3.8 rows are no longer manufactured from version/tier loops: supported exact IDs appear only when reported. Current model metadata remains a presentation template, not evidence of account access. DeepSeek has been removed and replaced by account-scoped Cloudflare Workers AI text routes. The unsupported legacy Gemini image route (`gemini-2.0-flash-img` / Imagen through generateContent) and its configuration have been removed from image fallback.
 
-DeepSeek generation treats HTTP 402 (insufficient balance) as a quota error and tries the next configured key. If all keys have insufficient balance, it raises a quota exception so the existing provider fallback can handle it. Key rotation closes the previous HTTP client.
+Cloudflare Workers AI replaces the DeepSeek provider. `POST /apikeys` accepts
+`{provider:"cloudflare", api_key:"TOKEN", account_id:"32_HEX_CHARACTERS"}`.
+The token is encrypted per user; `GET /apikeys` exposes `accountId`, never the
+token. Switching Account ID replaces the token rotation set instead of merging
+tokens from two accounts. Probe cache identity and validity CAS include Account
+ID. Token/account are read atomically from the same locked credential snapshot,
+so concurrent account changes cannot mix the previous token with the new account.
+Cloudflare model probes use account-scoped `/ai/models/search` for each
+supported exact model; a successful list is not a generation/quota guarantee.
+No fabricated remaining-quota percentage is published. Supported text routes
+are `@cf/qwen/qwen3-30b-a3b-fp8`, `@cf/openai/gpt-oss-20b`,
+`@cf/zai-org/glm-4.7-flash`, and `@cf/meta/llama-3.1-8b-instruct` fallback,
+only when reported. Llama 3.3 70B is removed, not silently remapped. Auto reuses
+the deterministic task classifier: capable requests prefer GPT-OSS, document/fast
+requests prefer GLM, remaining requests prefer configured Qwen; an absent route
+falls through to other reported supported text routes. These are policy preferences,
+not benchmark grades. Manual selection is strict. Completion and SSE
+use `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions`.
+Token rotation handles HTTP 401/403/402/429 before output; 403 is not mislabeled
+as missing balance. An interrupted or malformed SSE fails without replay after
+output. GPT-OSS accepts `reasoning_effort=low|medium|high` with configured default
+`CLOUDFLARE_REASONING_EFFORT`; reasoning deltas are not exposed as answer content.
+The Cloudflare chat adapter remains text-only. CloudCode/Gemini/Groq vision
+and existing image routes remain unchanged. HyDE uses the scoped provider manager
+with its existing 10-second deadline instead of a direct DeepSeek call. Saved DeepSeek selections now fail explicitly
+at the API instead of silently being mapped to Cloudflare. See the official
+[OpenAI-compatible API](https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/)
+and [model search](https://developers.cloudflare.com/api/resources/ai/subresources/models/methods/list/).
+
+Cloudflare image routes are `@cf/black-forest-labs/flux-1-schnell` and
+`@cf/black-forest-labs/flux-2-klein-4b`. They use a separate account-scoped `/ai/run/{model}`
+adapter, never chat completions. Schnell takes JSON (`prompt`, four steps), supports
+square output and a maximum 2048-character prompt. Klein uses multipart even for
+text-only requests, with prompt/width/height and optional binary `input_image_0`.
+Reference images are validated and reduced below 512x512; this integration accepts
+one reference, not all four supported upstream. Native output base64 is decoded,
+verified as an image and returned with its actual PNG/JPEG/WebP MIME data URI.
+Negative prompt is appended as a textual avoidance instruction, not sent as an
+unsupported provider parameter. Manual FLUX requests never silently switch provider.
+Image Auto filters each exact reported ID; text Auto excludes both image IDs.
+`POST /images/generate` additionally accepts optional `model` and
+`reference_image_data` (base64/data URI, max 10 million characters). Explicit
+model is pinned; an unspecified/Auto model with reference selects Klein or fails
+if it cannot be used. `/images/models` advertises Schnell with `aspect_ratios=["1:1"]`.
+Chat with Klein selected + an uploaded image forwards the native reference after
+the existing vision/prompt-analysis stage; other Chat image paths keep their prior
+analysis behavior. Backend source checks and key rotation apply before any image
+generation. A model list is not a successful-generation or free-quota guarantee.
+Official contracts: [Schnell](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/),
+[Klein multipart/reference](https://developers.cloudflare.com/changelog/post/2026-01-15-flux-2-klein-4b-workers-ai/).
 The AI configuration page lists routing-eligible models first; authentication, quota and recent generation success have distinct labels. A positive CloudCode quota can still receive an upstream 403 when the account lacks an active subscription; that account is marked forbidden and excluded from subsequent routing.
 
 `GET /api/v1/workspaces` luôn trả `member_count` hiện tại cho từng workspace. Bộ

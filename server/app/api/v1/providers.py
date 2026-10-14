@@ -40,7 +40,7 @@ class AccountDetailResponse(BaseModel):
 class ProviderStatsResponse(BaseModel):
     """Provider statistics (dashboard data)."""
     groq: Optional[dict] = None
-    deepseek: Optional[dict] = None
+    cloudflare: Optional[dict] = None
     gemini: Optional[dict] = None
 
 
@@ -86,7 +86,7 @@ async def list_provider_accounts(
     """
     List all provider accounts with detailed status.
     
-    Optionally filter by provider type (groq, deepseek, gemini).
+    Optionally filter by provider type (groq, cloudflare, gemini).
     """
     manager = get_key_manager()
     accounts = manager.get_account_details()

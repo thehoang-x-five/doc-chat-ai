@@ -2330,7 +2330,8 @@ class ChatPipeline:
             rag_context = ""
             citations = []
             quality_scores = {"mode": "multimodal"}
-            image_models = {'flux', 'sdxl', 'gemini-3.1-flash-image', 'gemini-3-pro-image', 'stable-diffusion-xl', 'auto-image'}
+            from app.services.infrastructure.ai_providers.cloudflare import CLOUDFLARE_IMAGE_MODELS
+            image_models = {'flux', 'sdxl', 'gemini-3.1-flash-image', 'gemini-3-pro-image', 'stable-diffusion-xl', 'auto-image', *CLOUDFLARE_IMAGE_MODELS}
             wants_image_generation = bool(image_generation_mode and query.strip())
             requested_image_generation = model in image_models
             multimodal_intent = None
@@ -2733,6 +2734,7 @@ class ChatPipeline:
                         num_images=1,
                         aspect_ratio="1:1",
                         model=image_generation_model,
+                        **({"reference_image_data": image_data} if image_generation_model == "@cf/black-forest-labs/flux-2-klein-4b" else {}),
                     )
 
                     if img_result.success and img_result.images:
@@ -2875,7 +2877,8 @@ class ChatPipeline:
                 except Exception as exc:
                     logger.debug("Tool fast-path detection skipped: %s", exc)
             
-            image_models = {'flux', 'sdxl', 'gemini-3.1-flash-image', 'gemini-3-pro-image', 'stable-diffusion-xl', 'auto-image'}
+            from app.services.infrastructure.ai_providers.cloudflare import CLOUDFLARE_IMAGE_MODELS
+            image_models = {'flux', 'sdxl', 'gemini-3.1-flash-image', 'gemini-3-pro-image', 'stable-diffusion-xl', 'auto-image', *CLOUDFLARE_IMAGE_MODELS}
             if tool_route_candidate:
                 intent_result = IntentResult(
                     intent=QueryIntent.DOCUMENT_QUERY,

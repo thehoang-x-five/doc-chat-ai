@@ -78,9 +78,37 @@ chỉ sửa `.env`. Native table/image failure được ghi thành capability de
 text index hợp lệ vẫn phục vụ. Audio dùng ASR text có timestamp. Hệ thống không
 nhận upload video; nguồn YouTube chỉ khai thác transcript.
 
-API key Gemini, Groq và DeepSeek phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`; OAuth access/refresh token được mã hóa AES-GCM `enc:v3` bằng `CREDENTIAL_ENCRYPTION_KEY`, ghi atomically và đặt quyền file `0600` trên Linux. Bản ghi v3 chứa `key_id` không bí mật để chọn đúng khóa. Khi xoay khóa, đặt khóa cũ tạm thời trong `CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS`; bản ghi sẽ được mã hóa lại bằng khóa active khi được đọc/lưu. Có thể xoay `JWT_SECRET_KEY` độc lập sau khi credential v1 cũ đã migration. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, credential encryption, database, Redis, MinIO và Neo4j.
+API key Gemini, Groq và Cloudflare Workers AI phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`; OAuth access/refresh token được mã hóa AES-GCM `enc:v3` bằng `CREDENTIAL_ENCRYPTION_KEY`, ghi atomically và đặt quyền file `0600` trên Linux. Bản ghi v3 chứa `key_id` không bí mật để chọn đúng khóa. Khi xoay khóa, đặt khóa cũ tạm thời trong `CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS`; bản ghi sẽ được mã hóa lại bằng khóa active khi được đọc/lưu. Có thể xoay `JWT_SECRET_KEY` độc lập sau khi credential v1 cũ đã migration. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, credential encryption, database, Redis, MinIO và Neo4j.
 
-Hugging Face và Stability dùng key cá nhân cho tạo ảnh; Together AI đã được gỡ khỏi các provider hỗ trợ. Trang cấu hình dùng chung kết quả kiểm tra cho ô key và catalog. DeepSeek/Stability cần số dư để gọi; key xác thực thành công vẫn có thể hiện “Quota hoặc số dư không đủ”. Catalog chỉ tạo model từ nguồn account/API đang kết nối hoặc adapter ảnh đã cấu hình; chưa có nguồn thì không có row. Model được công bố nhưng hết quota/số dư vẫn hiện. Các mapping đời cũ/speculative đã bị xóa; lựa chọn cũ không tự chuyển sang model khác.
+Hugging Face và Stability dùng key cá nhân cho tạo ảnh; Together AI và DeepSeek đã được gỡ khỏi các provider hỗ trợ. Trang cấu hình dùng chung kết quả kiểm tra cho ô key và catalog. Stability cần số dư để gọi; key xác thực thành công vẫn có thể hiện “Quota hoặc số dư không đủ”. Catalog chỉ tạo model từ nguồn account/API đang kết nối hoặc adapter ảnh đã cấu hình; chưa có nguồn thì không có row. Model được công bố nhưng hết quota/số dư vẫn hiện. Các mapping đời cũ/speculative đã bị xóa; lựa chọn cũ không tự chuyển sang model khác.
+
+Cloudflare Workers AI: tại Cấu hình AI, thêm Cloudflare, nhập **Account ID**
+(32 ký tự hexadecimal) và **API token** có quyền Workers AI trên account đó.
+Lấy Account ID từ dashboard Cloudflare và tạo token theo
+[hướng dẫn Workers AI REST](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
+Giao diện dùng chung 5 trạng thái cho mọi provider: **Sẵn sàng**, **Chưa cấu hình**,
+**Hết quota/số dư**, **Không khả dụng**, **Chưa xác minh**. Sẵn sàng chỉ nghĩa là
+đủ điều kiện để thử gọi; mã lỗi chi tiết vẫn nằm trong API/log, không có badge
+quyền gọi riêng cho CloudCode.
+
+Token được mã hóa theo user, không đặt trong `.env`. Các token luân phiên phải
+thuộc cùng Account ID; đổi account sẽ thay bộ token cũ. Runtime đọc token và
+Account ID nguyên tử từ cùng bản ghi để không ghép credential giữa hai account.
+`CLOUDFLARE_MODEL`
+mặc định `@cf/qwen/qwen3-30b-a3b-fp8`, cấu hình trong `.env.example`.
+Llama 3.3 70B đã bị gỡ; catalog nhận Qwen3 30B A3B, GPT-OSS 20B, GLM-4.7 Flash,
+FLUX.1 Schnell, FLUX.2 Klein 4B và Llama 3.1 8B fallback khi API công bố đúng ID.
+`CLOUDFLARE_REASONING_EFFORT=medium` cấu hình GPT-OSS (`low|medium|high`).
+Kiểm tra model list không chứng minh còn daily allocation hoặc được phép sinh
+nội dung; cần smoke generation riêng sau khi cấu hình. Không coi Workers AI
+là dịch vụ miễn phí không giới hạn. Adapter chat chỉ nhận text; ảnh được xử lý
+bởi adapter FLUX riêng. Schnell nhận JSON, xuất ảnh vuông; Klein nhận multipart,
+hỗ trợ các tỷ lệ ảnh và một ảnh tham chiếu. Ảnh tham chiếu được kiểm tra và thu
+nhỏ dưới 512x512 trước khi gửi. Chọn Klein trong Chat Image mode + đính kèm ảnh
+để gửi reference thật; Auto Chat/CloudCode giữ nhánh phân tích ảnh cũ. Hạn mức
+Workers AI là chung theo account, không riêng từng model.
+
+Adapter ảnh cũng kiểm tra model được upstream cung cấp. Stability SD 1.6 đã bị bỏ; dùng `STABILITY_IMAGE_MODEL=stable-diffusion-xl-1024-v1-0`. Hugging Face dùng `HUGGINGFACE_IMAGE_MODEL=stabilityai/stable-diffusion-xl-base-1.0` với `HUGGINGFACE_IMAGE_PROVIDER=fal-ai` qua Inference Providers; token cần quyền gọi Inference Providers và đủ hạn mức/số dư. Các kiểm tra model/engine chỉ gửi GET, không tạo ảnh tính phí.
 
 CloudCode dùng khóa liên process và read-modify-write theo từng nhóm trường, nên backend và Celery dùng chung storage không ghi đè counter, quota hoặc token của nhau. Mọi container backend/worker phải mount cùng `STORAGE_DIR` và nhận cùng bộ biến `CREDENTIAL_ENCRYPTION_*`.
 

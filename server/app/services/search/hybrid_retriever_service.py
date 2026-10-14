@@ -585,32 +585,16 @@ class HybridRetriever:
         
         async def llm_generate(prompt: str) -> str:
             """Gọi LLM đơn giản cho HyDE."""
-            from app.services.auth.api_key_service import get_key_manager
-            from app.services.infrastructure.ai_providers.deepseek import canonical_deepseek_model
-            import httpx
-            
-            key_manager = get_key_manager()
-            api_key = key_manager.get_key("deepseek")
-            
-            if not api_key:
-                raise Exception("No DeepSeek API key for HyDE")
-            
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    f"{settings.DEEPSEEK_BASE_URL}/chat/completions",
-                    headers={"Authorization": f"Bearer {api_key}"},
-                    json={
-                        "model": canonical_deepseek_model(settings.DEEPSEEK_MODEL),
-                        "messages": [{"role": "user", "content": prompt}],
-                        "temperature": 0.7,
-                        "max_tokens": 300,
-                    },
-                    timeout=10.0,
-                )
-                response.raise_for_status()
-                key_manager.mark_success("deepseek", api_key)
-                data = response.json()
-                return data["choices"][0]["message"]["content"]
+            from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+
+            manager = get_ai_provider_manager()
+            result, _, _ = await asyncio.wait_for(
+                manager.generate_completion(
+                    [{"role": "user", "content": prompt}], temperature=0.7, max_tokens=300,
+                ),
+                timeout=10.0,
+            )
+            return result
         
         self.query_expander = QueryExpander(llm_generate_func=llm_generate)
     

@@ -44,6 +44,7 @@ TheDocAI/
 │       │   ├── hooks/        # Specialized logic hooks (useCitations, useMessages)
 │       │   ├── i18n/         # Internationalization and translation files
 │       │   ├── multilingualSpeech.ts # Shared Vietnamese/English browser TTS segmentation
+│       │   ├── providerStatus.ts  # Shared five-state provider/model/credential UI mapping
 │       │   └── api.ts        # Axios client
 │       ├── utils/            # Shared TS utilities (file.ts)
 │       └── types/            # TypeScript interfaces
@@ -90,9 +91,9 @@ TheDocAI/
             ├── core/                 # Retrieval, Embeddings, Context Budget
             │   └── rag/              # RAG wrappers, factory, service and persisted Graph status validation
             ├── documents/            # File processing, shared media ASR policy and structure-aware chunking
-            ├── generation/           # Prompt Builders, Response Formatters, image generation
+            ├── generation/           # Prompt builders, response formatters, image generation and native Cloudflare FLUX JSON/multipart adapter
             ├── infrastructure/       # Telemetry, Cache
-            │   └── ai_providers/     # Provider wrappers and shared credential/model/balance probes
+            │   └── ai_providers/     # CloudCode, Cloudflare Workers AI, Gemini/Groq wrappers; shared credential/model/balance probes
             ├── memori/               # Graph memory, entity extraction and approval-gated conversation facts
             ├── notifications/        # Idempotent in-app job, approval and review notifications
             ├── learner/              # Learner profile aggregation, decision policy and deterministic action ranking

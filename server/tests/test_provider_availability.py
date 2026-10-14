@@ -26,8 +26,6 @@ def isolate_probe_cache():
         ("huggingface", {"name": "test-user"}, None, "key_verified", True),
         ("stability", {"id": "test-account"}, True, "key_verified", True),
         ("stability", {"id": "test-account"}, False, "no_quota", True),
-        ("deepseek", {"data": [{"id": "deepseek-flash"}]}, False, "no_quota", True),
-        ("deepseek", {"data": [{"id": "deepseek-flash"}]}, True, "listed", True),
         ("groq", {"data": []}, None, "listed", True),
     ],
 )
@@ -46,6 +44,10 @@ async def test_key_and_model_endpoints_share_authentication_and_capacity(
         async def get(self, endpoint, **_kwargs):
             requests.append(endpoint)
             data = payload
+            if endpoint.endswith("/engines/list"):
+                data = [{"id": availability.settings.STABILITY_IMAGE_MODEL}]
+            if "inferenceProviderMapping" in endpoint:
+                data = {"inferenceProviderMapping": {availability.settings.HUGGINGFACE_IMAGE_PROVIDER: {"status": "live", "task": "text-to-image"}}}
             if endpoint.endswith("/user/balance"):
                 data = {"credits": 10 if funded else 0} if provider == "stability" else {"is_available": funded}
             return SimpleNamespace(status_code=200, json=lambda: data)
@@ -63,11 +65,9 @@ async def test_key_and_model_endpoints_share_authentication_and_capacity(
     key = next(row for row in keys if row.provider == provider)
     assert checked.valid is key.isValid is valid
     assert checked.status == key.status == status == expected
-    assert len(requests) == (2 if funded is not None else 1)
+    assert len(requests) == (3 if provider == "stability" else 2 if funded is not None or provider == "huggingface" else 1)
     assert "test-secret" not in key.model_dump_json()
     update.assert_called_with(str(user.id), provider, valid, expected_keys="test-secret")
-    if provider == "deepseek":
-        assert ids == {"deepseek-flash"}
 
 
 @pytest.mark.asyncio
@@ -113,16 +113,16 @@ async def test_concurrent_probes_share_work_but_users_and_key_changes_do_not(mon
 @pytest.mark.asyncio
 async def test_transient_probe_retains_only_previous_source_report_and_success_removes_it(monkeypatch):
     probe = AsyncMock(side_effect=[
-        availability.ProviderProbe(frozenset({"deepseek-flash"}), "listed", True),
+        availability.ProviderProbe(frozenset({"model-a"}), "listed", True),
         availability.ProviderProbe(status="check_failed"),
         availability.ProviderProbe(frozenset(), "listed", True),
     ])
     monkeypatch.setattr(availability, "_probe_keys", probe)
-    await availability.probe_provider_keys("user", "deepseek", "key", refresh=True)
-    transient = await availability.probe_provider_keys("user", "deepseek", "key", refresh=True)
-    assert transient.model_ids == {"deepseek-flash"}
+    await availability.probe_provider_keys("user", "groq", "key", refresh=True)
+    transient = await availability.probe_provider_keys("user", "groq", "key", refresh=True)
+    assert transient.model_ids == {"model-a"}
     assert transient.status == "check_failed"
-    confirmed = await availability.probe_provider_keys("user", "deepseek", "key", refresh=True)
+    confirmed = await availability.probe_provider_keys("user", "groq", "key", refresh=True)
     assert not confirmed.model_ids
 
 
@@ -142,7 +142,7 @@ def test_stale_key_validation_does_not_validate_new_credentials(monkeypatch, tmp
 
 @pytest.mark.parametrize(
     ("provider", "alias", "setting"),
-    [("huggingface", "sdxl", "HUGGINGFACE_IMAGE_MODEL"), ("stability", "stable-diffusion", "STABILITY_IMAGE_MODEL")],
+    [("huggingface", "sdxl", "HUGGINGFACE_IMAGE_MODEL"), ("stability", "stable-diffusion-xl", "STABILITY_IMAGE_MODEL")],
 )
 def test_image_aliases_publish_exact_configured_upstream(monkeypatch, provider, alias, setting):
     monkeypatch.setattr(availability.settings, setting, "configured-upstream-model")
@@ -217,3 +217,91 @@ async def test_image_api_generates_only_inside_authenticated_provider_scope(monk
     response = await images.generate_image(images.ImageGenerateRequest(prompt="image"), None, user)
     assert response.success
     assert not scoped
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", ["huggingface", "stability"])
+async def test_authenticated_image_key_cannot_publish_unreported_model(monkeypatch, provider):
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return None
+
+        async def get(self, endpoint, **_kwargs):
+            payload = {"id": "account", "name": "account"}
+            if endpoint.endswith("/engines/list"):
+                payload = [{"id": "another-engine"}]
+            elif "inferenceProviderMapping" in endpoint:
+                payload = {"inferenceProviderMapping": {"together": {"status": "error", "task": "text-to-image"}}}
+            elif endpoint.endswith("/user/balance"):
+                payload = {"credits": 10}
+            return SimpleNamespace(status_code=200, json=lambda: payload)
+
+    monkeypatch.setattr(availability.httpx, "AsyncClient", lambda **_: Client())
+    checked = await availability.probe_provider_keys("image-user", provider, "key")
+    assert checked.key_valid is True
+    configured = availability.settings.HUGGINGFACE_IMAGE_MODEL if provider == "huggingface" else availability.settings.STABILITY_IMAGE_MODEL
+    assert configured not in checked.model_ids
+    monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
+    monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
+    monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(side_effect=lambda p, _user, refresh=False: (
+        (set(checked.model_ids), checked.status) if p == provider else (set(), "missing_key")
+    )))
+    catalog = await models.list_all_models(SimpleNamespace(id="image-user"), None, refresh=False)
+    assert not any(row.provider == provider for row in catalog.models)
+
+
+@pytest.mark.asyncio
+async def test_huggingface_generation_uses_current_inference_provider(monkeypatch):
+    from PIL import Image
+    import huggingface_hub
+    from app.services.generation.image_generation_service import ImageGenerationService
+
+    calls = []
+
+    class Client:
+        def __init__(self, **kwargs):
+            calls.append(kwargs)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return None
+
+        async def text_to_image(self, prompt, **kwargs):
+            calls.append({"prompt": prompt, **kwargs})
+            return Image.new("RGB", (8, 8), "white")
+
+    monkeypatch.setattr(huggingface_hub, "AsyncInferenceClient", Client)
+    service = ImageGenerationService()
+    service.key_manager = SimpleNamespace(get_key=lambda _: "test-key", mark_success=Mock())
+    result = await service._generate_with_huggingface("draw", 768, 1024, "blur")
+    assert result.success and result.images
+    assert calls[0]["provider"] == availability.settings.HUGGINGFACE_IMAGE_PROVIDER
+    assert calls[1]["model"] == availability.settings.HUGGINGFACE_IMAGE_MODEL
+    assert calls[1]["negative_prompt"] == "blur"
+
+
+@pytest.mark.asyncio
+async def test_image_auto_never_calls_model_missing_from_upstream_report(monkeypatch):
+    from app.services.generation.image_generation_service import ImageGenerationService
+    from app.services.infrastructure.ai_providers.manager import current_user_id
+
+    service = ImageGenerationService()
+    service.key_manager = SimpleNamespace(get_key=lambda _: "key")
+    service._generate_with_huggingface = AsyncMock()
+    service._generate_with_stability = AsyncMock()
+    monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(_accounts_for_request=lambda: []))
+    monkeypatch.setattr(availability, "get_provider_probe", AsyncMock(return_value=availability.ProviderProbe(status="key_verified", key_valid=True)))
+    monkeypatch.delenv("POLLINATIONS_API_KEY", raising=False)
+    token = current_user_id.set("image-user")
+    try:
+        result = await service.generate("draw", model="auto-image")
+    finally:
+        current_user_id.reset(token)
+    assert not result.success
+    service._generate_with_huggingface.assert_not_awaited()
+    service._generate_with_stability.assert_not_awaited()

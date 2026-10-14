@@ -320,7 +320,7 @@ app = FastAPI(
 - **OCR Processing**: Extract text from PDF, images, and documents using Docling
 - **Document Conversion**: Convert documents to TXT, MD, JSON, PDF, DOCX, HTML, RTF
 - **RAG Pipeline**: Retrieval-Augmented Generation for intelligent Q&A
-- **Multi-Provider AI**: Cloud Code (Claude/Gemini), DeepSeek, Gemini and Groq
+- **Multi-Provider AI**: Cloud Code (Claude/Gemini), Cloudflare Workers AI, Gemini and Groq
 - **Smart Model Selection**: Auto-select best model based on quota and request type
 
 ### Authentication

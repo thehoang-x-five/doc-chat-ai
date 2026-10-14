@@ -16,6 +16,7 @@ from app.services.auth.user_api_key_store import get_user_api_key
 from app.db.models import User
 from app.db.session import get_db
 from app.services.infrastructure.ai_providers.provider_availability import PROVIDER_PROBE_CACHE, get_provider_probe
+from app.services.infrastructure.ai_providers.cloudflare import CLOUDFLARE_MODELS, CLOUDFLARE_IMAGE_MODELS
 
 router = APIRouter(prefix="/models", tags=["Models"])
 
@@ -161,24 +162,12 @@ def _cloudcode_catalog_for_accounts(accounts: list) -> list[dict]:
 
 
 OTHER_MODELS = [
-    {
-        "id": "deepseek-flash",
-        "name": "DeepSeek Flash",
-        "provider": "deepseek",
-        "type": "text",
-        "priority": 20,
-        "description": "Flash model via DeepSeek API.",
-        "recommended_for": ["coding", "analysis", "general chat"],
-    },
-    {
-        "id": "deepseek-v4-pro",
-        "name": "DeepSeek V4 Pro",
-        "provider": "deepseek",
-        "type": "thinking",
-        "priority": 21,
-        "description": "Pro model via DeepSeek API.",
-        "recommended_for": ["complex reasoning", "coding", "analysis"],
-    },
+    *[{
+        "id": model_id, "name": name, "provider": "cloudflare",
+        "type": "text" if "llama" in model_id else "thinking", "priority": 20 + index,
+        "description": "Account-scoped Cloudflare Workers AI text generation.",
+        "recommended_for": ["chat", "coding", "document Q&A"],
+    } for index, (model_id, name) in enumerate(CLOUDFLARE_MODELS.items())],
     {
         "id": "gemini-3.1-pro-preview",
         "name": "Gemini 3.1 Pro",
@@ -209,6 +198,11 @@ OTHER_MODELS = [
 ]
 
 IMAGE_GEN_MODELS = [
+    *[{
+        "id": model_id, "name": name, "provider": "cloudflare", "type": "image", "priority": 51 + index,
+        "description": "Account-scoped Workers AI image generation.",
+        "recommended_for": ["image generation", "reference-image editing"] if "klein" in model_id else ["image generation"],
+    } for index, (model_id, name) in enumerate(CLOUDFLARE_IMAGE_MODELS.items())],
     {
         "id": "gemini-3.1-flash-image",
         "name": "Gemini 3.1 Flash Image",
@@ -374,8 +368,8 @@ async def list_all_models(
         models.clear()
 
     provider_models = dict(zip(
-        ("deepseek", "gemini", "groq", "huggingface", "stability"),
-        await asyncio.gather(*(_provider_model_probe(provider, user, refresh=refresh) for provider in ("deepseek", "gemini", "groq", "huggingface", "stability"))),
+        ("cloudflare", "gemini", "groq", "huggingface", "stability"),
+        await asyncio.gather(*(_provider_model_probe(provider, user, refresh=refresh) for provider in ("cloudflare", "gemini", "groq", "huggingface", "stability"))),
     ))
     for model_def in OTHER_MODELS:
         provider = model_def["provider"]
@@ -400,7 +394,13 @@ async def list_all_models(
         available = False
         status = "missing_key"
 
-        if provider in ("huggingface", "stability"):
+        if provider == "cloudflare":
+            listed_ids, status = provider_models[provider]
+            if model_def["id"] not in listed_ids:
+                continue
+            available = status == "listed"
+            status = "available" if available else status
+        elif provider in ("huggingface", "stability"):
             listed_ids, status = provider_models[provider]
             if _model_info(model_def, provider, False).upstream_id not in listed_ids:
                 continue
@@ -434,7 +434,7 @@ async def list_all_models(
         quota = quota_lookup.get(model_def["id"]) if provider == "cloudcode" else None
         source = "account_reported" if provider == "cloudcode" and any(
             model_def["id"] in (account.quotas or {}) for account in visible_accounts
-        ) else "supported_catalog"
+        ) else "provider_reported" if provider == "cloudflare" else "supported_catalog"
         models.append(_model_info({**model_def, "catalog_source": source}, provider, available, quota, status=status))
 
     models.sort(key=lambda m: m.priority)

@@ -91,7 +91,7 @@ def test_catalog_exposes_direct_quota_routes_without_using_image_as_text_fallbac
 def test_catalog_does_not_publish_model_quality_grades():
     for provider, definitions in (
         ("cloudcode", CLOUDCODE_MODELS),
-        ("deepseek", OTHER_MODELS),
+        ("cloudflare", OTHER_MODELS),
         ("cloudcode", IMAGE_GEN_MODELS),
     ):
         for definition in definitions:

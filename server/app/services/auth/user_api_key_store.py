@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -20,7 +21,7 @@ from app.services.auth.credential_crypto import (
 from app.utils.time import utc_now
 
 
-SUPPORTED_PROVIDERS = ("groq", "deepseek", "gemini", "huggingface", "stability")
+SUPPORTED_PROVIDERS = ("groq", "cloudflare", "gemini", "huggingface", "stability")
 _ENCRYPTED_PREFIX = CURRENT_PREFIX
 _api_keys_file = Path(settings.STORAGE_DIR) / "api_keys.json"
 _api_keys_lock_file = Path(settings.STORAGE_DIR) / "api_keys.lock"
@@ -147,12 +148,14 @@ def list_user_api_key_metadata(user_id: str) -> dict[str, dict[str, Any]]:
         }
 
 
-def save_user_api_key(user_id: str, provider: str, new_value: str) -> None:
+def save_user_api_key(user_id: str, provider: str, new_value: str, *, account_id: Optional[str] = None) -> None:
     """Prepend new keys and preserve older values as rotation fallbacks."""
     if provider not in SUPPORTED_PROVIDERS:
         raise ValueError("Invalid provider")
     if not new_value.strip():
         raise ValueError("API key cannot be empty")
+    if provider == "cloudflare" and not re.fullmatch(r"[a-fA-F0-9]{32}", account_id or ""):
+        raise ValueError("Cloudflare Account ID must contain 32 hexadecimal characters")
     with _store_lock, _interprocess_store_lock():
         _refresh()
         records = _user_api_keys.setdefault(str(user_id), {})
@@ -162,11 +165,15 @@ def save_user_api_key(user_id: str, provider: str, new_value: str) -> None:
             # A credential encrypted by a lost historical key cannot be merged.
             # The newly entered value replaces it and restores this provider.
             existing = ""
+        if provider == "cloudflare" and records.get(provider, {}).get("account_id") != account_id:
+            existing = ""
         records[provider] = {
             "api_key": _encrypt_value(_merge_new_keys_first(new_value, existing)),
             "last_updated": utc_now().isoformat(),
             "is_valid": None,
         }
+        if provider == "cloudflare":
+            records[provider]["account_id"] = account_id
         _save()
 
 
@@ -179,11 +186,13 @@ def delete_user_api_key(user_id: str, provider: str) -> None:
             _save()
 
 
-def set_user_api_key_validity(user_id: str, provider: str, is_valid: bool, *, expected_keys: Optional[str] = None) -> None:
+def set_user_api_key_validity(user_id: str, provider: str, is_valid: bool, *, expected_keys: Optional[str] = None, expected_account_id: Optional[str] = None) -> None:
     with _store_lock, _interprocess_store_lock():
         _refresh()
         records = _user_api_keys.get(str(user_id), {})
         if provider in records:
+            if expected_account_id is not None and records[provider].get("account_id") != expected_account_id:
+                return
             if expected_keys is not None:
                 try:
                     if _decrypt_value(records[provider].get("api_key")) != expected_keys:
@@ -196,23 +205,28 @@ def set_user_api_key_validity(user_id: str, provider: str, is_valid: bool, *, ex
             _save()
 
 
-def get_user_api_key(user_id: str, provider: str, *, require_valid: bool = True) -> Optional[str]:
-    """Return decrypted key rotation values for one request user/provider."""
+def get_user_provider_credentials(user_id: str, provider: str, *, require_valid: bool = True) -> tuple[Optional[str], str]:
+    """Read token rotation values and account ID from the same locked record."""
     if provider not in SUPPORTED_PROVIDERS:
-        return None
+        return None, ""
     with _store_lock, _interprocess_store_lock():
         _refresh()
         key_info = _user_api_keys.get(str(user_id), {}).get(provider, {})
         if require_valid and key_info.get("is_valid") is not True:
-            return None
+            return None, ""
         try:
-            return _decrypt_value(key_info.get("api_key")) or None
+            return _decrypt_value(key_info.get("api_key")) or None, key_info.get("account_id", "")
         except CredentialDecryptionError as exc:
             if key_info:
                 key_info["is_valid"] = False
                 key_info["credential_error"] = str(exc)
                 _save()
-            return None
+            return None, ""
+
+
+def get_user_api_key(user_id: str, provider: str, *, require_valid: bool = True) -> Optional[str]:
+    """Return decrypted key rotation values for one request user/provider."""
+    return get_user_provider_credentials(user_id, provider, require_valid=require_valid)[0]
 
 
 _migrate_plaintext_keys()

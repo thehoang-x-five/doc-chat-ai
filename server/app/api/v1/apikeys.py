@@ -28,11 +28,13 @@ class ApiKeyInfo(BaseModel):
     isValid: Optional[bool] = None
     status: str = "missing_key"
     checkedAt: Optional[str] = None
+    accountId: Optional[str] = None
 
 
 class SaveApiKeyRequest(BaseModel):
     provider: str
     api_key: str
+    account_id: Optional[str] = None
 
 
 class TestApiKeyResponse(BaseModel):
@@ -64,6 +66,7 @@ async def get_api_keys(user: User = Depends(get_current_user), refresh: bool = Q
             isValid=probe.key_valid,
             status=probe.status,
             checkedAt=probe.checked_at,
+            accountId=key_info.get("account_id") if provider == "cloudflare" else None,
         ))
     
     return result
@@ -79,7 +82,13 @@ async def save_api_key(
         raise HTTPException(status_code=400, detail="Invalid provider")
     if not request.api_key.strip():
         raise HTTPException(status_code=400, detail="API key cannot be empty")
-    save_user_api_key(str(user.id), request.provider, request.api_key)
+    try:
+        if request.provider == "cloudflare":
+            save_user_api_key(str(user.id), request.provider, request.api_key, account_id=request.account_id)
+        else:
+            save_user_api_key(str(user.id), request.provider, request.api_key)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     
     return {"success": True}
 

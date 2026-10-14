@@ -512,6 +512,15 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
         It is used only by ImageGenerationService.
       end note
       :ImageGenerationService.generate(prompt, requested image model);
+      note right
+        Cloudflare FLUX routes are image-only:
+        Schnell uses JSON and square output;
+        Klein uses multipart and accepts one real
+        uploaded binary reference (resized below 512x512)
+        after the existing vision/prompt-analysis stage.
+        Explicit FLUX choice never silently switches provider.
+        Other image routes keep their existing behavior.
+      end note
       :Save assistant with generated images;
       :Emit TOKEN + CITATIONS + METADATA(images);
       :Emit SAVED;
@@ -722,6 +731,13 @@ partition "?c Image Generation" #E1BEE7 {
     :Save user msg → DB
     only if not already saved;
     :image_service.generate(prompt);
+    note right
+      Image Auto considers only source-reported FLUX IDs.
+      Cloudflare text Auto excludes image models.
+      Llama 3.3 70B is removed; Cloudflare text preferences
+      are Qwen default / GLM fast-docs / GPT capable,
+      with reported Llama 3.1 8B as fallback.
+    end note
     if (Success?) then (yes)
       :Run lightweight output safety check;
       :Emit TOKEN + METADATA (images);

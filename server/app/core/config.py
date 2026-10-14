@@ -502,7 +502,7 @@ class Settings(BaseSettings):
     AI_ENHANCEMENT_TIMEOUT: int = Field(default=30, description="Timeout for AI enhancement in seconds")
     AI_ENHANCEMENT_MAX_RETRIES: int = Field(default=2, description="Max retries for AI enhancement")
     AI_USE_VISION_WHEN_AVAILABLE: bool = Field(default=True, description="Use vision models when available")
-    AI_PROVIDER_PRIORITY: str = Field(default="antigravity:0,cloudcode:1,deepseek:2,gemini:3,groq:4", description="Provider priority (name:priority) - strongest first")
+    AI_PROVIDER_PRIORITY: str = Field(default="cloudcode:0,cloudflare:1,gemini:2,groq:3", description="Provider fallback priority (name:priority)")
     
     # ==========================================================================
     # FREE TIER PROVIDERS (with generous free quotas)
@@ -513,9 +513,8 @@ class Settings(BaseSettings):
     GROQ_VISION_MODEL: str = Field(default="qwen/qwen3.6-27b", description="Groq vision model")
     GROQ_BASE_URL: str = Field(default="https://api.groq.com/openai/v1", description="Groq API base URL")
     
-    DEEPSEEK_MODEL: str = Field(default="deepseek-flash", description="DeepSeek chat model")
-    DEEPSEEK_CODER_MODEL: str = Field(default="deepseek-v4-pro", description="DeepSeek model for code")
-    DEEPSEEK_BASE_URL: str = Field(default="https://api.deepseek.com/v1", description="DeepSeek API base URL")
+    CLOUDFLARE_MODEL: str = Field(default="@cf/qwen/qwen3-30b-a3b-fp8", description="Workers AI default text model")
+    CLOUDFLARE_REASONING_EFFORT: str = Field(default="medium", pattern="^(low|medium|high)$", description="GPT-OSS 20B reasoning effort")
     
     GEMINI_MODEL: str = Field(default="gemini-3.6-flash", description="Gemini model")
     GEMINI_PRO_MODEL: str = Field(default="gemini-2.5-pro", description="Gemini Pro model")

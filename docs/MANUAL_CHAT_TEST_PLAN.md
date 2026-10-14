@@ -151,24 +151,52 @@ không khả dụng và chuyển lựa chọn cũ về Auto. Lỗi probe danh s�
 key chỉ giữ ID đã được chính bộ key đó công bố trước đó với `check_failed`;
 Pollinations thiếu key máy chủ không tạo model row.
 
-Kiểm tra DeepSeek: key hợp lệ và `GET /models` trả `deepseek-flash`,
-`deepseek-v4-pro` thì hai dòng hiện trong catalog; chỉ có thể chọn khi
-`GET /user/balance` trả `is_available=true` cho ít nhất một key liệt kê model.
-Khi mọi key hết số dư, cả hai vẫn hiện với `no_quota`, không phải
-`model_not_listed` hay `available`. Key hợp lệ chưa chứng minh còn tiền;
-test thêm trường hợp nhiều key, một key còn tiền và key khác lỗi.
-Khi generation trả HTTP 402 ở key đầu, thử key kế tiếp; nếu tất cả trả 402,
-kết thúc bằng lỗi quota có kiểm soát để provider fallback xử lý.
-Cấu hình cũ `DEEPSEEK_MODEL=deepseek-chat` vẫn phải gửi
-`deepseek-flash` lên upstream. Claude 5.5 không xuất hiện chỉ vì có trong
-router; các priority/spec/mapping Claude 5.5 đã bị xóa khỏi runtime.
+Kiểm tra Cloudflare Workers AI thay DeepSeek: nhập Account ID hợp lệ và token;
+model list chỉ hiện exact ID Llama được `/ai/models/search` công bố. Không có
+account/token thì không có row Cloudflare. Đổi Account ID không được giữ token
+rotation của account cũ; probe cũ không được xác thực account mới. Test token
+HTTP 401/403/429/5xx, list rỗng, timeout và refresh cùng catalog. Khi sinh nội
+dung, test manual strict, Auto chọn route được báo, token rotation trước output
+và lỗi stream sau token không replay. Lựa chọn/provider DeepSeek cũ bị từ chối.
+Model list không xác minh generation, số dư hay daily allocation. Claude 5.5
+không xuất hiện chỉ vì có tên trong router.
+
+Cloudflare hiện thay Llama 3.3 70B bằng 5 model mới (vẫn giữ Llama 3.1 8B fallback):
+
+Kiểm chứng mới nhất 14/10/2026: **931 backend test đạt**, gồm **24 test mới**;
+build/TypeScript/scoped lint/Ruff đạt. API tài khoản thật công bố đủ 5 ID mới;
+ba model text đã trả OK qua completion/SSE, hai FLUX đã trả JPEG thật, Klein có
+binary reference. UI mock desktop/mobile đã kiểm tra filter model và credential.
+Chi tiết phạm vi, latency và giới hạn tại
+[Cloudflare validation](reports/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md).
+Các mốc thiếu credential phía dưới là lịch sử trước lần thêm tài khoản này.
+
+| Model | Kiểm tra |
+|---|---|
+| Qwen3 30B A3B | Text/thinking picker, default cấu hình Cloudflare, prompt code đi balanced; exact ID và max_tokens giữ nguyên |
+| GPT-OSS 20B | Capable route, `reasoning_effort` low/medium/high đúng payload completion/SSE; reasoning delta không hiện thành answer |
+| GLM-4.7 Flash | Fast/docs preference; chỉ dùng khi account công bố model |
+| FLUX.1 Schnell | Image-only picker; JSON prompt + 4 steps; metadata chỉ hỗ trợ 1:1; kết quả base64 là ảnh thật và đúng MIME |
+| FLUX.2 Klein 4B | Multipart kể cả text-to-image; đính kèm ảnh gửi binary `input_image_0` thu nhỏ dưới 512x512; không âm thầm đổi model/provider khi lỗi |
+| Llama 3.3 70B cũ | Không còn catalog/Auto; manual cũ bị từ chối, không alias sang Qwen |
+| Cloudflare category | Ô credential xuất hiện cả filter Văn bản và Hình ảnh, vẫn chỉ một record account/token |
+
+Test thêm Image Auto với chỉ một trong hai FLUX được báo, no key/account, 401/403/
+429, ảnh trả về không hợp lệ, reference quá lớn/sai format, và RAG-only chặn tạo
+ảnh như cũ. `POST /images/generate` hỗ trợ `model` và `reference_image_data`; không
+truyền reference cho Schnell. Quota Workers AI dùng chung account, không phải
+10.000 Neurons riêng cho mỗi model. Chất lượng/speed preferences chưa phải kết
+quả benchmark khoa học và chưa live-generation nếu thiếu credential thật.
 
 Kiểm tra đồng bộ cấu hình provider (14/10/2026):
 
 | Ca | Kỳ vọng ở ô key và danh sách model |
 |---|---|
-| Hugging Face xác thực thành công | Cùng hiện `key_verified`; không còn “Có key, chưa kiểm tra” |
-| DeepSeek/Stability xác thực được, số dư bằng 0 | Key vẫn `isValid=true`; cả hai vùng hiển thị `no_quota`, không báo key sai |
+| Hugging Face xác thực thành công, mapping Inference Providers có text-to-image live | Ô key/model cùng hiện Sẵn sàng; API vẫn trả `key_verified`; model chỉ có khi provider cấu hình công bố hỗ trợ |
+| Stability xác thực được, số dư bằng 0 | Key vẫn `isValid=true`; cả hai vùng hiển thị Hết quota/số dư (`no_quota` trong API), không báo key sai |
+| Cloudflare thiếu/sai Account ID | Chặn lưu tại FE/BE; không dùng account mặc định toàn hệ thống |
+| Cloudflare token có model list | Ô key và catalog dùng chung probe; chỉ hiện model hỗ trợ có trong nguồn; chưa khẳng định gọi generation được |
+| Cloudflare đổi account nhưng dùng lại chuỗi token | Cache probe riêng theo Account ID; không kế thừa status cũ |
 | Auth trả 401/403 | `invalid_key`, model không được chọn |
 | Auth timeout/429/5xx | `check_failed`; không ghi key thành không hợp lệ vì lỗi mạng |
 | Đổi key khi probe cũ đang chạy | Probe cũ không xác thực key mới; refresh thay kết quả query cũ |
@@ -178,8 +206,60 @@ Kiểm tra đồng bộ cấu hình provider (14/10/2026):
 | `/images/models` | Cùng model và trạng thái với phần image của `/models`, có aspect ratio/max_images hợp lệ; không còn catalog chấm điểm riêng |
 | `/images/generate` | Chỉ gọi bằng key/account của user đang đăng nhập; Auto bỏ provider chưa cấu hình |
 | Cấu hình AI trên mobile | Sidebar mặc định thu gọn; panel xếp dọc, badge dài xuống dòng, không tràn ngang |
+| Stability không trả engine SD 1.6 | Không còn model/config/mapping SD 1.6; engine SDXL thực sự được `/engines/list` trả về mới được tạo row |
+| Key xác thực được nhưng model/engine ảnh thiếu trong nguồn | Không tạo model row; image Auto không dispatch adapter đó |
+| API model list thành công sau một lần timeout | Timeout giữ ID trước đó ở `check_failed`; lần list thành công thiếu ID thì xóa row, không phục hồi template tĩnh |
 
-Kết quả kiểm chứng 14/10/2026: full backend suite đạt **871 test**; sau bổ sung
+### Trạng thái UI chung (14/10/2026)
+
+Badge model, badge credential và toast save/test cùng dùng một mapping 5 trạng
+thái, không phân biệt CloudCode với API key: Sẵn sàng, Chưa cấu hình, Hết quota/số
+dư, Không khả dụng, Chưa xác minh. Timeout/`check_failed` không hiện Sẵn sàng chỉ
+vì key từng hợp lệ; `no_quota` không bị ghi đè bởi `isValid=true`. Raw access
+verification vẫn có trong API nhưng không có dòng UI riêng. Tooltip Sẵn sàng
+không khẳng định generation đã được kiểm thử. Kiểm tra bằng
+`cd frontend` rồi `npm run test:provider-status` (Node 22.6+), gồm mã mới chưa
+biết và metadata quyền gọi xung đột. Routing, Cloudflare Account ID/token và
+chính sách không tạo model khi thiếu nguồn kết nối không thay đổi.
+
+Mapping UI đạt **25/25 test**; regression backend model/provider/Cloudflare đạt
+**82/82 test**. Frontend build, TypeScript và scoped ESLint đạt.
+Playwright với API mock trên 1440x1000 (vi/en) và 390x844 (vi) xác nhận đủ 5 nhãn,
+model/credential dùng cùng badge, toast test key dùng cùng mapping, không dòng
+verification riêng cho CloudCode, không JS error hoặc tràn ngang. Đây là kiểm
+thử UI/presentation, không phải live generation Cloudflare.
+
+Kiểm chứng Cloudflare thay DeepSeek (14/10/2026): lần full backend mới nhất đạt
+**906 passed, 1 FAISS/NumPy deprecation warning**. Sau sửa snapshot credential và
+token phụ lỗi, regression Cloudflare cuối đạt **33 passed**. Nhóm regression
+provider/model/HyDE trước đó đạt **94 passed**. Token và Account ID được đọc trong
+cùng khóa; account đổi đồng thời không làm ghép token cũ với account mới. Một
+token phụ 403 không vô hiệu hóa model được token khác xác minh; model search bị
+từ chối một phần trả `check_failed`, không gán thành thiếu quota. Frontend
+build, TypeScript và lint/Ruff phạm vi sửa đạt. Playwright với API mock trên
+1440x1000 và 390x844 kiểm tra Account ID sai, payload Account ID/token, refresh
+catalog sau save/test, không lỗi JavaScript hoặc tràn ngang. Runtime catalog của
+user kiểm tra trả **19 model**, không DeepSeek, không `model_not_listed`; Cloudflare
+trả `missing_key` và không tạo row do chưa có credential. Bản ghi key DeepSeek cũ
+đã được xóa khỏi store runtime; các key/provider khác được giữ. Chưa xác minh live
+generation Cloudflare: cần nhập Account ID và API token thật tại Cấu hình AI.
+Các snapshot DeepSeek/21-model dưới đây là lịch sử trước thay provider, không
+phải catalog hiện tại.
+
+Kiểm chứng trước khi thay DeepSeek ngày 14/10/2026 sau khi loại model/mapping không được hỗ trợ:
+`docker compose exec -T backend pytest -q` đạt **882 passed**, còn một cảnh báo
+deprecation FAISS/NumPy. Frontend build và TypeScript đạt; regression model,
+provider và CloudCode trên container mới đạt **101/101 test**. Sau khi tạo lại riêng
+backend/workers từ image hiện có để nạp cấu hình SDXL, probe read-only bằng user
+đã cấu hình trả **21 model, gồm 3 model ảnh**, không có `model_not_listed`, Together
+hoặc Claude 5.5. Hai model DeepSeek vẫn hiện `no_quota`; HF/Stability trả
+`key_verified`. Đây là snapshot của user được kiểm tra, không phải số model cố
+định cho mọi user. Chưa chạy generation ảnh có tính phí hoặc generation từng
+model trong catalog. Image Auto được kiểm thử không dispatch model thiếu trong
+báo cáo upstream. Dependencies test nằm riêng trong `requirements-test.txt`;
+container runtime mới cần cài file này trước khi chạy `pytest`.
+
+Kết quả kiểm chứng trước đó ngày 14/10/2026: full backend suite đạt **871 test**; sau bổ sung
 endpoint ảnh/mapping alias, nhóm regression cuối đạt **106 test**. Frontend build,
 TypeScript, lint phạm vi sửa và Ruff đều đạt. Playwright với response mô phỏng
 trên 1440x1000 và 390x844 xác nhận trạng thái key/model đồng bộ, refresh sau test

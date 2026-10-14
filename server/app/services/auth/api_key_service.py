@@ -220,7 +220,7 @@ class APIKeyManager:
         2. Ngược lại: round-robin và bỏ qua các key không khả dụng
         
         Args:
-            provider: Tên Provider (groq, deepseek, gemini)
+            provider: Tên Provider (groq, cloudflare, gemini)
             prefer_high_quota: Ưu tiên key có hạn mức còn lại cao hơn
             
         Returns:

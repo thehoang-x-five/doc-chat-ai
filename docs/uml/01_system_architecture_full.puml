@@ -167,7 +167,7 @@ package "External APIs (LLM Providers)" as EXT #F3E5F5 {
   cloud "CloudCode" as CloudCode
   cloud "Google AI" as Google
   cloud "Groq" as Groq
-  cloud "DeepSeek" as DeepSeek
+  cloud "Cloudflare Workers AI" as Cloudflare
 }
 
 ' Frontend connections
@@ -273,7 +273,7 @@ Orch --> Hybrid
 Provider --> CloudCode
 Provider --> Google
 Provider --> Groq
-Provider --> DeepSeek
+Provider --> Cloudflare
 Intent --> Provider : LLM intent
 
 ' Memory Services internal
@@ -305,7 +305,7 @@ legend right
   | Database | PostgreSQL + PGVector |
   | Cache | Bounded Redis cache |
   | Queue | Celery + durable Redis broker |
-  | LLM | CloudCode, Google, Groq, DeepSeek |
+  | LLM | CloudCode, Google, Groq, Cloudflare Workers AI |
 
   **ChatPipeline (conversation-aware SSE pipeline)**
   ① Dedup Cache (Redis)

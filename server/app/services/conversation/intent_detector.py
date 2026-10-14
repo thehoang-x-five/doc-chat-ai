@@ -138,7 +138,7 @@ class IntentDetector:
     2. Layer 2: LLM Classification (CHỈ free models) — ~500ms-2s
        - Groq (llama3, free tier) — song song
        - Semantic/rule classifier — fallback khi Groq không khả dụng
-       ⚠️ KHÔNG dùng CloudCode/DeepSeek/Gemini ở tầng intent
+       ⚠️ KHÔNG dùng CloudCode/Cloudflare/Gemini ở tầng intent
     3. Fallback: DOCUMENT_QUERY (default an toàn)
     """
     
@@ -719,7 +719,7 @@ class IntentDetector:
         """
         Layer 2: Phân loại sử dụng LLM — CHỈ FREE models.
         
-        ⚠️ KHÔNG dùng CloudCode/DeepSeek/Gemini ở tầng intent.
+        ⚠️ KHÔNG dùng CloudCode/Cloudflare/Gemini ở tầng intent.
         Chỉ dùng Groq free tier; nếu không khả dụng thì dùng semantic/rule fallback.
         
         Chạy song song với timeout 2s.

@@ -526,7 +526,7 @@ async def provider_health(
     
     Returns detailed information about:
     - Cloud Code accounts and quotas
-    - DeepSeek, Gemini, Groq availability
+    - Cloudflare Workers AI, Gemini, Groq availability
     - Request statistics and latency
     - Health monitor status
     """
@@ -575,7 +575,7 @@ async def provider_health_history(
     Get health check history for a specific provider.
     
     Args:
-        provider: Provider name (cloudcode, deepseek, gemini, groq)
+        provider: Provider name (cloudcode, cloudflare, gemini, groq)
         limit: Number of history entries to return
     """
     try:

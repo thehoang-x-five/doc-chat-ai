@@ -30,11 +30,26 @@ end fork
 :Add supported direct upstream IDs reported by visible CloudCode accounts;
 :Remove speculative Claude 5.5 priorities/specs and retired cross-vendor aliases;
 :For keyed text providers, mark only listed IDs available;
-:Publish DeepSeek Flash / V4 Pro; map retired saved IDs before calls;
-:Check DeepSeek balance per key; listed but unfunded models stay visible as no_quota;
+:Replace DeepSeek with Cloudflare Workers AI text routes;
+:Store encrypted token + validated Account ID per user;
+:Read token/account from one atomic locked credential snapshot;
+:Remove Llama 3.3 70B; probe Qwen3 30B, GPT-OSS 20B, GLM-4.7 Flash,
+FLUX.1 Schnell, FLUX.2 Klein 4B and Llama 3.1 8B fallback;
+:Bind probe cache and validity CAS to user/token/account;
+:Auto picks only reported supported routes; manual model is strict;
+:Cloudflare text Auto reuses task profile (GLM fast/docs, GPT capable, Qwen default);
+:Keep FLUX in the image-only adapter (JSON Schnell / multipart Klein);
+:GPT reasoning effort low/medium/high; do not publish reasoning deltas;
+:Check HF live text-to-image provider mapping and Stability engine list;
+:Replace retired SD 1.6 with reported SDXL; HF uses Inference Providers SDK;
 note right
-  DeepSeek generation rotates to the next key on HTTP 402.
-  All keys exhausted raises a quota error for provider fallback.
+  Cloudflare uses native OpenAI-compatible completion/SSE.
+  Rotate tokens on HTTP 401/403/402/429 before output only.
+  Never replay an interrupted stream after output.
+  Exhausted keys fail into provider fallback; auth errors stay distinct from quota.
+  Klein sends one validated binary reference (resized below 512x512).
+  Manual FLUX is pinned; Schnell is square-only, Klein supports aspect ratios.
+  Cloudflare credentials appear in both text and image filters.
 end note
 :On transient probe failure reuse only IDs previously reported for these exact keys;
 :Keep reported quota-empty/paused routes; omit IDs absent from a successful source list;
@@ -71,12 +86,16 @@ end note
 CloudCode accounts and available model catalog;
 :List available models first, then all unavailable routes;
 :Show no model score or grading label;
-:Show exact availability reason or inconclusive probe;
+:Map detailed API reasons to five shared display states:
+Ready / Not configured / Quota or balance exhausted /
+Unavailable / Not verified;
+:Reuse mapping for model badges, credential badges and save/test toasts;
 :Use stacked panels on small screens; collapse sidebar initially on mobile;
-:For CloudCode show quota and recent call verification separately;
+:Show quota metadata without a separate CloudCode verification badge;
 note right
   Hugging Face and Stability show key_verified after authentication.
-  DeepSeek and Stability show no_quota when the checked balance is empty.
+  Stability shows no_quota when the checked balance is empty.
+  Cloudflare model listing does not verify remaining daily allocation.
   Key validity remains true when authentication succeeds but funds are empty.
   Catalog source identifies account/provider reports or configured image adapters.
   Together AI is removed from configuration, catalog and image fallback.

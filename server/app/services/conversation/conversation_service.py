@@ -405,7 +405,7 @@ class ConversationService:
         Args:
             conversation_id: ID cuộc trò chuyện
             content: Nội dung trả lời
-            provider: Provider name (e.g. "groq", "deepseek")
+            provider: Provider name (e.g. "groq", "cloudflare")
             model: Model name
             prompt_tokens: Số token prompt
             completion_tokens: Số token completion
@@ -526,12 +526,10 @@ class ConversationService:
             # Tính toán chi phí (giá đơn giản hóa)
             cost_per_1k_in = {
                 "groq": 0.0001,
-                "deepseek": 0.0002,
                 "gemini": 0.0003,
             }
             cost_per_1k_out = {
                 "groq": 0.0002,
-                "deepseek": 0.0004,
                 "gemini": 0.0006,
             }
             

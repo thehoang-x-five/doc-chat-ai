@@ -16,7 +16,7 @@ from app.services.infrastructure.ai_providers.base_provider import (
 )
 from app.services.infrastructure.ai_providers.config_loader import AIProviderConfigLoader
 from app.services.infrastructure.ai_providers.groq import GroqProvider
-from app.services.infrastructure.ai_providers.deepseek import DeepSeekProvider, canonical_deepseek_model
+from app.services.infrastructure.ai_providers.cloudflare import CloudflareProvider, CLOUDFLARE_MODELS, cloudflare_base_url
 from app.services.infrastructure.ai_providers.gemini import GeminiProvider
 from app.services.infrastructure.ai_providers.cloudcode import CloudCodeProvider
 from app.models.enums import ProviderConfig, ProviderStatus, EnhancementResult, ProviderName
@@ -57,27 +57,54 @@ def record_generation_usage(*, input_tokens: int, output_tokens: int) -> None:
 TEXT_PROVIDER_NAMES = {
     ProviderName.CLOUDCODE,
     ProviderName.GROQ,
-    ProviderName.DEEPSEEK,
+    ProviderName.CLOUDFLARE,
     ProviderName.GEMINI,
 }
 USER_CONFIGURED_PROVIDER_NAMES = {
     ProviderName.GROQ,
-    ProviderName.DEEPSEEK,
+    ProviderName.CLOUDFLARE,
     ProviderName.GEMINI,
 }
 USER_PROVIDER_PRIORITY = (
+    ProviderName.CLOUDFLARE,
     ProviderName.GEMINI,
     ProviderName.GROQ,
-    ProviderName.DEEPSEEK,
 )
 
 
 def normalize_requested_model(model: Optional[str]) -> Optional[str]:
-    """Normalize Auto and retired DeepSeek model IDs from saved selections."""
+    """Normalize Auto while preserving strict explicit model selections."""
     if model is None:
         return None
     normalized = model.strip()
-    return None if normalized.casefold() == "auto" else canonical_deepseek_model(normalized) or None
+    return None if normalized.casefold() == "auto" else normalized or None
+
+
+async def _select_cloudflare_model(requested: Optional[str], user_id: Optional[str], messages=None) -> str:
+    from app.core.config import settings
+    from app.services.infrastructure.ai_providers.provider_availability import get_provider_probe
+
+    if not user_id:
+        raise ProviderException("Cloudflare requires a user-owned Account ID and token")
+    probe = await get_provider_probe(str(user_id), "cloudflare")
+    if probe.status != "listed":
+        raise ProviderException("Cloudflare model access could not be checked")
+    if requested:
+        if requested not in probe.model_ids or requested not in CLOUDFLARE_MODELS:
+            raise ProviderException("Requested Cloudflare model is not reported by the connected account")
+        return requested
+    preferred = settings.CLOUDFLARE_MODEL
+    if messages:
+        from app.services.infrastructure.ai_providers.cloudcode_provider_service import _auto_task_profile
+        profile = _auto_task_profile(messages, "text")
+        if profile.tier == "capable":
+            preferred = "@cf/openai/gpt-oss-20b"
+        elif profile.task == "document" or profile.tier == "fast":
+            preferred = "@cf/zai-org/glm-4.7-flash"
+    for candidate in (preferred, settings.CLOUDFLARE_MODEL, *CLOUDFLARE_MODELS):
+        if candidate in CLOUDFLARE_MODELS and candidate in probe.model_ids:
+            return candidate
+    raise ProviderException("Cloudflare account reports no supported text model")
 
 
 class AIProviderManager:
@@ -155,8 +182,8 @@ class AIProviderManager:
                     model=config.model,
                     vision_model=config.vision_model
                 )
-            elif config.name == ProviderName.DEEPSEEK:
-                return DeepSeekProvider(
+            elif config.name == ProviderName.CLOUDFLARE:
+                return CloudflareProvider(
                     api_key=config.api_key,
                     base_url=config.base_url,
                     model=config.model,
@@ -180,8 +207,6 @@ class AIProviderManager:
         from app.core.config import settings
         if provider_name == ProviderName.GROQ:
             return settings.GROQ_BASE_URL if hasattr(settings, 'GROQ_BASE_URL') else "https://api.groq.com/openai/v1"
-        elif provider_name == ProviderName.DEEPSEEK:
-            return settings.DEEPSEEK_BASE_URL if hasattr(settings, 'DEEPSEEK_BASE_URL') else "https://api.deepseek.com/v1"
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_BASE_URL if hasattr(settings, 'GEMINI_BASE_URL') else "https://generativelanguage.googleapis.com/v1beta"
         return ""
@@ -190,8 +215,8 @@ class AIProviderManager:
         from app.core.config import settings
         if provider_name == ProviderName.GROQ:
             return settings.GROQ_MODEL if hasattr(settings, 'GROQ_MODEL') else "openai/gpt-oss-120b"
-        elif provider_name == ProviderName.DEEPSEEK:
-            return canonical_deepseek_model(settings.DEEPSEEK_MODEL)
+        elif provider_name == ProviderName.CLOUDFLARE:
+            return settings.CLOUDFLARE_MODEL
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-3.6-flash"
         return ""
@@ -215,8 +240,12 @@ class AIProviderManager:
             
         if user_id:
             try:
-                from app.services.auth.user_api_key_store import get_user_api_key
-                user_key = get_user_api_key(str(user_id), provider_name)
+                from app.services.auth.user_api_key_store import get_user_api_key, get_user_provider_credentials
+                account_id = ""
+                if provider_name == ProviderName.CLOUDFLARE:
+                    user_key, account_id = get_user_provider_credentials(str(user_id), provider_name)
+                else:
+                    user_key = get_user_api_key(str(user_id), provider_name)
                 
                 if user_key:
                     logger.info(f"User {user_id} has custom API key for provider {provider_name}, creating temporary provider")
@@ -247,6 +276,8 @@ class AIProviderManager:
                     import copy
                     temp_config = copy.deepcopy(original_config)
                     temp_config.api_key = user_key
+                    if provider_name == ProviderName.CLOUDFLARE:
+                        temp_config.base_url = cloudflare_base_url(account_id)
                     
                     # Create temporary provider
                     temp_provider = self._create_provider(temp_config)
@@ -414,7 +445,7 @@ class AIProviderManager:
         Get provider that serves the specific model_id.
         
         Args:
-            model_id: The specific model ID requested (e.g. 'deepseek-chat', 'claude-3-sonnet')
+            model_id: The exact model ID requested by the user.
             
         Returns:
             Provider name if found and available, else None
@@ -423,8 +454,7 @@ class AIProviderManager:
             QuotaExceededException: If the specific provider has exceeded quota
         """
         model_map = {
-            "deepseek-flash": ProviderName.DEEPSEEK,
-            "deepseek-v4-pro": ProviderName.DEEPSEEK,
+            **{model: ProviderName.CLOUDFLARE for model in CLOUDFLARE_MODELS},
             "gemini-3.1-pro-preview": ProviderName.GEMINI,
             "gemini-3.6-flash": ProviderName.GEMINI,
             "openai/gpt-oss-120b": ProviderName.GROQ,
@@ -432,7 +462,7 @@ class AIProviderManager:
         }
 
         # Check direct provider match (if model_id is actually provider name)
-        if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.DEEPSEEK, ProviderName.GEMINI]:
+        if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.CLOUDFLARE, ProviderName.GEMINI]:
              provider_name = model_id
         else:
             # Check mapping
@@ -551,6 +581,8 @@ class AIProviderManager:
                 target_model = model if strict_mode else (
                     None if provider_name == ProviderName.CLOUDCODE else provider.model
                 )
+                if provider_name == ProviderName.CLOUDFLARE:
+                    target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
                 
                 logger.debug(f"Attempting completion with {provider_name} (model: {target_model})")
 
@@ -668,6 +700,8 @@ class AIProviderManager:
                 target_model = model if strict_mode else (
                     None if provider_name == ProviderName.CLOUDCODE else provider.model
                 )
+                if provider_name == ProviderName.CLOUDFLARE:
+                    target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
                 current_provider_used.set(str(provider_name))
                 current_model_used.set(target_model or getattr(provider, "model", None) or "auto")
                 
