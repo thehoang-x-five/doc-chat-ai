@@ -349,6 +349,33 @@ async def test_cloudcode_usage_updates_do_not_get_lost_between_managers(tmp_path
 
 
 @pytest.mark.asyncio
+async def test_cloudcode_model_usage_survives_concurrent_managers_and_token_refresh(tmp_path) -> None:
+    first = CloudCodeProviderManager(tmp_path)
+    second = CloudCodeProviderManager(tmp_path)
+    account = CloudCodeAccount(id="per-model", email="per-model@example.com", name="Usage", token=_token())
+    first._accounts[account.id] = account
+    await first._save_account(account, allow_create=True)
+    assert await second.load_accounts() == 1
+    await first._record_account_request(
+        account, success=True, started_at=0, model="gemini-pro-agent",
+        display_id="gemini-3.1-pro-high", input_tokens=10, output_tokens=5,
+    )
+    stale = second.list_accounts()[0]
+    await second._record_account_request(
+        stale, success=False, started_at=0, model="gemini-pro-agent", error="HTTP 503",
+    )
+    stale.token.access_token = "refreshed"
+    await second._save_account(stale, update_fields={"token"})
+    reloaded = CloudCodeProviderManager(tmp_path)
+    assert await reloaded.load_accounts() == 1
+    usage = reloaded.list_accounts()[0].model_usage["gemini-pro-agent"]
+    assert usage["requests"] == 2 and usage["failures"] == 1
+    assert (usage["input_tokens"], usage["output_tokens"], usage["last_error_code"]) == (10, 5, "503")
+    assert usage["success_latency_ms"] > 0
+    assert reloaded.list_accounts()[0].has_recent_model_success("gemini-pro-agent")
+
+
+@pytest.mark.asyncio
 async def test_cloudcode_token_update_preserves_usage_from_another_manager(tmp_path) -> None:
     first = CloudCodeProviderManager(tmp_path)
     second = CloudCodeProviderManager(tmp_path)

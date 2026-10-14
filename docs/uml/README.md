@@ -3,6 +3,8 @@
 Đây là bộ sơ đồ source-of-truth ở mức flow. Mỗi miền chỉ có một file chi tiết;
 không duy trì thêm overview hoặc target diagram trùng nội dung.
 
+Đối chiếu source gần nhất: 14/10/2026 cho Flow 03 (probe xác thực/số dư dùng chung cho key và catalog, nguồn model rõ ràng, gỡ Together AI, CloudCode Daily -> Sandbox -> Prod, fallback và SSE error). Các flow khác giữ mốc đối chiếu 04/10/2026 khi contract không đổi. Kết quả test và gate còn mở nằm tại [báo cáo trạng thái](../reports/CURRENT_PRODUCT_STATUS_2026_10_04.md).
+
 ## Thứ tự đọc
 
 | # | File | Nội dung sở hữu | Source chính |
@@ -47,4 +49,3 @@ không phải Agent. P3 là bounded typed DAG qua registry, validator và schedu
 2. Mọi đường thành công phải có persistence/finalization rõ ràng.
 3. Mọi đường lỗi phải có cleanup, rollback hoặc recovery policy.
 4. Render toàn bộ `*.puml` bằng PlantUML trước khi commit.
-5. Cập nhật cặp Archify JSON/HTML cùng số thứ tự trong `../puml/`.

@@ -76,9 +76,9 @@ def match_study_artifact_requests(question: str) -> list[tuple[str, str]]:
     # Quoted examples and explanations must never authorize a background job.
     if _is_negated_or_explanatory(text):
         return []
-    command = re.search(r"\b(tao|lap|soan|lam|viet|cho toi|create|make|generate|build|prepare|give me)\b", text)
+    commands = list(re.finditer(r"\b(tao|lap|soan|lam|viet|cho toi|create|make|generate|build|prepare|give me)\b", text))
     direct = re.match(r"^(?:(?:hay|vui long|please|ban hay)\s+)?(?:tom tat|summarize|so sanh|compare|doc va chu thich)\b", text)
-    if not command and not direct:
+    if not commands and not direct:
         return []
     matches = []
     for artifact_type, default_title, markers in STUDY_ARTIFACT_ROUTES:
@@ -92,6 +92,16 @@ def match_study_artifact_requests(question: str) -> list[tuple[str, str]]:
     selected = []
     last_position = None
     for position, kind, title in sorted(matches):
+        if not selected and not (direct and direct.start() <= position < direct.end()):
+            if not any(
+                command.start() <= position
+                and position - command.end() <= 60
+                and not re.search(r"[.!?]", text[command.end():position])
+                and not (command.group() == "lam" and re.search(r"\bbai\s+$", text[:command.start()]))
+                and not re.match(r"\s+biet\b", text[command.end():position])
+                for command in commands
+            ):
+                continue
         between = text[last_position:position] if last_position is not None else ""
         if selected and not re.search(r"\b(va|and|roi|then)\b|[,;]", between):
             continue

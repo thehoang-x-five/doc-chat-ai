@@ -271,6 +271,26 @@ def test_reranker_candidate_pool_expands_but_remains_bounded():
     assert pipeline._rerank_candidate_limit(7, 5) == 7
 
 
+def test_rerank_candidate_pool_reserves_later_sections_from_other_documents():
+    crowded = [
+        {"chunk_id": f"table-{index}", "document_id": "table", "content": "row"}
+        for index in range(18)
+    ]
+    crowded += [
+        {"chunk_id": "guide-fit", "document_id": "guide", "content": "fit"},
+        {"chunk_id": "metadata", "document_id": "metadata", "content": "Iris"},
+        {"chunk_id": "guide-score", "document_id": "guide", "content": "score"},
+    ]
+
+    selected = ChatPipeline._diversify_rerank_candidates(crowded, 12)
+
+    assert len(selected) == 12
+    assert {item["chunk_id"] for item in selected} >= {
+        "table-0", "guide-fit", "guide-score", "metadata",
+    }
+    assert ChatPipeline._diversify_rerank_candidates(crowded[:4], 3) == crowded[:3]
+
+
 def test_native_table_lookup_preserves_modality_aware_retrieval_order():
     pipeline = ChatPipeline(MagicMock())
 

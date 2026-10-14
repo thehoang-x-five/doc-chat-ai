@@ -2322,6 +2322,9 @@ def _process_ocr_impl(self, job_id: str, document_version_id: str, config: dict 
                     if job:
                         job.status = JobStatus.ERROR
                         job.error_message = quality_reason
+                        job.finished_at = datetime.now(timezone.utc)
+                        from app.services.notifications.notification_service import notify_terminal_job_sync
+                        notify_terminal_job_sync(session, job)
                     session.commit()
                     return {
                         "status": "failed",
@@ -2587,6 +2590,9 @@ def _process_ocr_impl(self, job_id: str, document_version_id: str, config: dict 
                     job.finished_at = (
                         datetime.now(timezone.utc) if terminal_failure else None
                     )
+                    if terminal_failure:
+                        from app.services.notifications.notification_service import notify_terminal_job_sync
+                        notify_terminal_job_sync(session, job)
                     session.commit()
 
                 # Also mark document as FAILED

@@ -8,6 +8,12 @@ python -m pip install -r requirements-evaluation.txt
 
 They are intentionally excluded from the product runtime image.
 
+`complex_prompt_smoke.py` and `upload_chat_e2e.py` sign short-lived access JWTs
+against an existing active refresh session for the selected user. Sign in to
+the product before running either script. They stop with a clear error if the
+user has no active session; they do not create or leave test sessions in the
+product database.
+
 The approved public datasets are **MultiModalQA** and **RAGTruth**. Raw data and
 generated predictions are machine-local and ignored by Git. Only manifests,
 scripts and reviewed summaries are versioned.
@@ -64,6 +70,28 @@ python -m evaluation.runner --dataset evaluation/datasets/locked.jsonl `
 
 Use `--configuration all` only when provider quota can complete every
 configuration. Never treat `--allow-run-errors` output as a reportable result.
+
+## Internal model comparison
+
+After reviewing and locking a single JSONL dataset with at least 30 cases,
+compare explicit text models using one split, configuration, seed and `top_k`:
+
+```powershell
+python -m evaluation.model_comparison --dataset evaluation/datasets/locked.jsonl `
+  --models gemini-pro-agent claude-sonnet-4-6 --configuration B3 --split dev
+```
+
+The CLI invokes the existing runner once per model and writes
+`evaluation/results/model_comparison/<timestamp>/comparison.json` plus full
+predictions, metrics and provenance. It marks a comparison reportable only if
+every run covers the identical case set and dataset checksum, has no prediction
+errors, meets the minimum sample count and actually used the requested model
+on every case.
+It reports exact match, token F1, citation metrics, refusal accuracy, latency
+and recorded cost separately. A zero recorded cost is not proof of free usage
+when the provider does not return billing data. It does not create a universal
+0-100 quality score or publish anything to the model picker. The local smoke JSONL files are too
+small for reportable model comparisons; no current model is benchmark-rated.
 
 ## Viewing data and results
 

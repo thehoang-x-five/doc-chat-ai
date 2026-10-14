@@ -39,7 +39,7 @@ partition "KnowledgeBase.tsx - source acquisition" #F0F8FF {
   else (Pasted text)
     :Require at least 40 characters;
     :Wrap title + text as UTF-8 Markdown File;
-    :POST /documents/upload with source:pasted_text tag;
+    :POST /documents/upload with generated Markdown file;
   endif
   :Optionally assign selected category and queue auto-categorization;
 }
@@ -68,7 +68,7 @@ partition "FastAPI + DocumentService" #FFF5EE {
     :Database unique guard enforces active workspace/checksum dedup;
     if (Duplicate?) then (Yes)
       :Delete placeholder + MinIO file;
-      :Return 400 "duplicate";
+      :Return 409 "duplicate";
       stop
     else (No)
     endif
@@ -79,13 +79,14 @@ partition "FastAPI + DocumentService" #FFF5EE {
     if (Broker dispatch failed?) then (Yes)
       :Keep Job QUEUED with step=dispatch_pending;
       :Periodic IngestionJobDispatcher retries with FOR UPDATE SKIP LOCKED;
+      :Missing DocumentVersion terminates as ERROR/invalid_payload;
       :Return service error;
       stop
     else (No)
     endif
     :Return {document_id, status};
   else (No)
-    :Return 400 "invalid file";
+    :Return 415 "invalid file";
     stop
   endif
 }
@@ -302,11 +303,16 @@ partition "Celery INDEX Worker" #E6F3FF {
     :Document.status = **READY_BASIC**;
   endif
   :Job(INDEX).status = DONE;
+  :For the latest READY version, insert one notification
+  for the document author if workspace membership remains;
   :Commit Chunk rows + Document state + terminal Job together;
   note right
     Conditional UPDATE excludes READY_ENRICHED,
     CANCELED and DELETED. If ENRICHMENT commits first,
     INDEX cannot overwrite its terminal state.
+    OCR/INDEX terminal failures also notify the author.
+    Intermediate RETRYING states do not notify.
+    Notifications use deterministic IDs and generic public text.
   end note
   :Release advisory lock in finally;
   note right

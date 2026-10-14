@@ -78,7 +78,7 @@ Các route sản phẩm hiện tại:
 | `/transformations` | Xưởng học tập tạo và học với study artifacts |
 | `/memory` | Bộ nhớ dài hạn, sổ tay và knowledge graph |
 | `/ai-config` | Model, CloudCode account và API key |
-| `/account` | Hồ sơ và hoạt động |
+| `/settings` | Hồ sơ, hoạt động, tùy chọn giao diện và bảo mật; `/account` chuyển hướng về đây |
 | `/users` | Người dùng và không gian: quản lý user/workspace theo tài khoản dành cho admin |
 
 Người dùng tạo, chọn và quản lý workspace hiện tại trực tiếp từ workspace switcher
@@ -87,9 +87,9 @@ Kho học liệu, Bộ nhớ và Xưởng học tập; chỉ route giao diện `
 được loại bỏ để tránh trùng chức năng.
 
 Frontend dùng React Query cho server state và store/context cho auth, theme, locale và trạng thái chat theo conversation.
-Sau xác thực, frontend tải trước toàn bộ module route được bảo vệ trong một initial
-gate. Sidebar phân nhóm Học tập, Học liệu & tri thức, Quản trị và Thiết lập & hỗ
-trợ. Nền active dùng trạng thái tĩnh, còn vùng nội dung giữ fade/slide ngắn khi đổi page.
+Các route được lazy-load khi truy cập. Sidebar phân nhóm Học tập, Học liệu & tri thức,
+Quản trị và Thiết lập; trang Trợ giúp độc lập đã gỡ, `/help` chuyển về `/settings`.
+Nền active dùng trạng thái tĩnh, còn vùng nội dung giữ fade/slide ngắn khi đổi page.
 
 ## Chat runtime
 
@@ -191,6 +191,8 @@ Các nhãn runtime như `guardrails`, `intent_direct`, `internal-docs` hoặc `a
 - Optional stage phải báo degraded/error rõ, không silent-fail.
 
 ## Bốn Agent P0-P3 hiện tại và phần target còn mở
+
+Đối chiếu source 04/10: callback Google chỉ đưa mã đổi một lần qua redirect (không đưa application token lên URL); Agent Run read yêu cầu cả owner lẫn membership workspace. Ingestion dispatcher khép job thiếu DocumentVersion với `ERROR/invalid_payload`. Study retry thủ công đặt lại `QUEUED/retry_queued` cho pending dispatch; bài giảng 5 phút có structural fallback và trạng thái hình ảnh `ready/partial/unavailable`. Các bước chi tiết thuộc flow [02](./uml/02_identity_workspace_admin_full_flow.puml), [04](./uml/04_knowledge_ingestion_full_flow.puml), [07](./uml/07_agent_full_flow.puml) và [09](./uml/09_study_tasks_full_flow.puml).
 
 Runtime dùng bốn Agent: Coordinator, Multimodal Evidence, Learning Decision và Critic Verification. Coordinator kiêm lập kế hoạch; không có SupervisorAgent hoặc PlannerAgent độc lập. Learning Decision chỉ chạy khi policy xác định yêu cầu cần learner state, vì vậy câu hỏi tài liệu thông thường không chịu thêm latency. Module cố định như OCR, retrieval, reranking, graph search, quiz, flashcard hay TTS vẫn là tool/service.
 

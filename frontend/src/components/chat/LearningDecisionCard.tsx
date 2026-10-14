@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Brain, Check, Clock3, ExternalLink, ShieldAlert, X } from 'lucide-react';
+import { Check, Clock3, ExternalLink, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 import {
   apiClient,
@@ -16,6 +18,7 @@ interface LearningDecisionCardProps {
 
 export function LearningDecisionCard({ runId, decision, events = [] }: LearningDecisionCardProps) {
   const { language, t } = useI18n();
+  const navigate = useNavigate();
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>(
     decision?.approval_required ? 'pending' : 'approved',
   );
@@ -84,7 +87,7 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
       [/^Practice (.+)$/i, 'Luyện tập $1'],
       [/^Create flashcards for (.+)$/i, 'Tạo flashcard cho $1'],
       [/^Diagnose current understanding of (.+)$/i, 'Chẩn đoán mức độ hiểu hiện tại về $1'],
-      [/^Complete a short diagnostic quiz$/i, 'Hoàn thành bài chẩn đoán ngắn'],
+      [/^Complete a short diagnostic quiz(?: for the requested topic)?$/i, 'Làm bài chẩn đoán ngắn'],
       [
         /^Mastery (\d+)%; estimate confidence (\d+)%; based on (\d+) observation\(s\)\.$/i,
         'Mức độ thành thạo ước tính $1%; độ tin cậy hồ sơ $2%; dựa trên $3 lần quan sát.',
@@ -103,83 +106,90 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
       const approval = await apiClient.resolveAgentApproval(runId, effectiveApprovalId, action);
       setStatus(approval.status);
       setExecutionJobId(approval.execution_job_id);
+      if (action === 'approve' && primary.action_type === 'diagnostic_quiz' && approval.execution_job_id) {
+        navigate(`/transformations?run=${encodeURIComponent(approval.execution_job_id)}`);
+      }
+    } catch {
+      toast.error(t.chat.learningDecision.actionFailed);
     } finally {
       setSaving(false);
     }
   };
 
+  const isDiagnostic = primary.action_type === 'diagnostic_quiz';
+
   return (
-    <section className="mt-3 border-t border-border/70 pt-3 text-sm">
-      <div className="flex items-start gap-2">
-        <Brain className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-        <div className="min-w-0 flex-1">
-          <div className="font-medium text-foreground">{t.chat.learningDecision.title}</div>
-          <div className="mt-1 text-foreground/90">{localizeLegacyText(primary.title)}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Clock3 className="h-3.5 w-3.5" />
-              {primary.estimated_minutes} {t.chat.learningDecision.minutes}
-            </span>
-            <span>{t.chat.learningDecision.decisionConfidence}: {Math.round(decision.confidence * 100)}%</span>
-            <span>{t.chat.learningDecision.profileConfidence}: {Math.round(decision.profile_confidence * 100)}%</span>
-          </div>
-          <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            {localizeLegacyText(decision.rationale_summary)}
-          </p>
-          {decision.alternatives.length > 0 && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t.chat.learningDecision.alternatives}:{' '}
-              {decision.alternatives.map((item) => localizeLegacyText(item.title)).join(', ')}
-            </p>
-          )}
-          {decision.approval_required && (
-            <div className="mt-2 flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-amber-500" />
-              {status === 'pending' ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={!effectiveApprovalId || saving}
-                    onClick={() => void resolve('approve')}
-                    className="inline-flex h-8 items-center gap-1 rounded border border-primary/50 px-2.5 text-xs font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    {t.common.confirm}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!effectiveApprovalId || saving}
-                    onClick={() => void resolve('reject')}
-                    className="inline-flex h-8 items-center gap-1 rounded border border-border px-2.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    {t.common.cancel}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span className="text-xs text-muted-foreground">
-                    {status === 'approved'
-                      ? (executionJobId
-                          ? t.chat.learningDecision.taskCreated
-                          : t.chat.learningDecision.approved)
-                      : t.chat.learningDecision.rejected}
-                  </span>
-                  {status === 'approved' && executionJobId && (
-                    <a
-                      href={`/transformations?run=${encodeURIComponent(executionJobId)}`}
-                      className="inline-flex h-8 items-center gap-1 text-xs font-medium text-primary hover:underline"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      {t.chat.learningDecision.openTask}
-                    </a>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+    <section className="mt-3 border-l-2 border-primary/40 pl-3 text-sm">
+      <span className="text-xs font-medium text-muted-foreground">{t.chat.learningDecision.title}</span>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <span className="font-medium text-foreground">
+            {isDiagnostic ? t.chat.learningDecision.diagnosticAction : localizeLegacyText(primary.title)}
+          </span>
+          <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
+            <Clock3 className="h-3.5 w-3.5" />
+            {primary.estimated_minutes} {t.chat.learningDecision.minutes}
+          </span>
         </div>
+        {decision.approval_required && status === 'pending' && (
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              disabled={!effectiveApprovalId || saving}
+              onClick={() => void resolve('approve')}
+              className="inline-flex h-8 items-center gap-1 rounded border border-primary/50 px-2.5 text-xs font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+            >
+              <Check className="h-3.5 w-3.5" />
+              {isDiagnostic ? t.chat.learningDecision.startDiagnostic : t.common.confirm}
+            </button>
+            {!isDiagnostic && (
+              <button
+                type="button"
+                disabled={!effectiveApprovalId || saving}
+                onClick={() => void resolve('reject')}
+                className="inline-flex h-8 items-center gap-1 rounded border border-border px-2.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+              >
+                <X className="h-3.5 w-3.5" />
+                {t.common.cancel}
+              </button>
+            )}
+          </div>
+        )}
+        {decision.approval_required && status !== 'pending' && (
+          <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+            <span>{status === 'approved'
+              ? (executionJobId ? t.chat.learningDecision.taskCreated : t.chat.learningDecision.approved)
+              : t.chat.learningDecision.rejected}</span>
+            {status === 'approved' && executionJobId && (
+              <a
+                href={`/transformations?run=${encodeURIComponent(executionJobId)}`}
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {t.chat.learningDecision.openTask}
+              </a>
+            )}
+          </div>
+        )}
       </div>
+      {isDiagnostic && decision.profile_confidence === 0 && (
+        <p className="mt-1 text-xs text-muted-foreground">{t.chat.learningDecision.insufficientProfile}</p>
+      )}
+      <details className="mt-1 text-xs text-muted-foreground">
+        <summary className="w-fit cursor-pointer hover:text-foreground">{t.chat.learningDecision.reason}</summary>
+        <p className="mt-1 leading-5">{localizeLegacyText(decision.rationale_summary)}</p>
+        <p className="mt-1">
+          {t.chat.learningDecision.decisionConfidence}: {Math.round(decision.confidence * 100)}%
+          {' · '}
+          {t.chat.learningDecision.profileConfidence}: {Math.round(decision.profile_confidence * 100)}%
+        </p>
+        {decision.alternatives.length > 0 && (
+          <p className="mt-1">
+            {t.chat.learningDecision.alternatives}:{' '}
+            {decision.alternatives.map((item) => localizeLegacyText(item.title)).join(', ')}
+          </p>
+        )}
+      </details>
     </section>
   );
 }

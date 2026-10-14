@@ -468,10 +468,13 @@ class AgenticWorkflowExecution:
             prompt += (
                 "\n\nVerified learning recommendation data:\n"
                 + json.dumps(learning_decision.model_dump(mode="json"), ensure_ascii=False)
-                + "\nExplain why this action is recommended, state confidence, and mention alternatives. "
+                + "\nConnect the recommended action to the user's question and explain its basis "
+                "briefly within the answer. Do not repeat the action title, time estimate, "
+                "confidence scores, or alternatives unless the user asks for them; those "
+                "details are available in the next-step control. "
                 "Do not claim that a pending action has already been applied. "
-                "Answer document-analysis sub-requests first and keep the learner recommendation "
-                "in a separate final section. Never use an unrelated learner observation to fill "
+                "Answer document-analysis sub-requests first. Only add a separate plan section "
+                "when the user requested a structured plan. Never use an unrelated learner observation to fill "
                 "a requested topic or duration."
             )
         elif personalization_unavailable:
@@ -1611,6 +1614,13 @@ class AgenticWorkflowExecution:
                     latency_ms=tool_result.latency_ms,
                     error_code=tool_result.error_code,
                 )
+            if not evidence and not needs_learning_decision:
+                failed_tool = next(
+                    (result for _, result, _, _ in tool_results if not result.success),
+                    None,
+                )
+                if failed_tool is not None:
+                    raise BudgetExceeded(failed_tool.error_code or "EVIDENCE_TOOL_FAILED")
             yield await repository.persist_evidence(self.context.run_id, evidence_step.id, evidence)
             collect_ms = round((time.perf_counter() - collect_started) * 1000)
             await self._complete_step(repository,

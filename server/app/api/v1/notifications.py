@@ -1,6 +1,7 @@
 """Notification inbox API."""
 from datetime import datetime, timezone
 from uuid import UUID
+from zoneinfo import ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select, update
@@ -15,9 +16,26 @@ from app.schemas.notifications import (
     NotificationListResponse,
     NotificationResponse,
 )
+from app.services.notifications.notification_service import create_review_reminder
 
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
+
+
+@router.post("/review-reminder", response_model=dict[str, bool])
+async def review_reminder(
+    timezone_name: str = Query("UTC", max_length=64),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Create at most one opted-in, in-app reminder per local day."""
+    try:
+        created = await create_review_reminder(db, current_user.id, timezone_name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid timezone") from exc
+    if created:
+        await db.commit()
+    return {"created": created}
 
 
 @router.get("/inbox", response_model=NotificationListResponse)

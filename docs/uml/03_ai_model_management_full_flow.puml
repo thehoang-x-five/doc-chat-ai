@@ -1,6 +1,6 @@
 @startuml ai_model_management_full_flow
 !theme plain
-title TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-09-28)
+title TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-10-14)
 
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
@@ -23,14 +23,64 @@ end fork
 
 |#E8F5E9|FastAPI model/config APIs|
 :Resolve authenticated user and request-scoped credentials;
-:Build model catalog from static definitions + provider availability
-+ user API key metadata + CloudCode account quotas;
+:Use shared provider_availability probes for /apikeys, key test and /models;
+:Filter the same catalog for /images/models; publish required image limits;
+:Coalesce concurrent probes; isolate cache by user/provider/credential fingerprint;
+:Build catalog only from account/provider reports and configured image services;
+:Add supported direct upstream IDs reported by visible CloudCode accounts;
+:Remove speculative Claude 5.5 priorities/specs and retired cross-vendor aliases;
+:For keyed text providers, mark only listed IDs available;
+:Publish DeepSeek Flash / V4 Pro; map retired saved IDs before calls;
+:Check DeepSeek balance per key; listed but unfunded models stay visible as no_quota;
+note right
+  DeepSeek generation rotates to the next key on HTTP 402.
+  All keys exhausted raises a quota error for provider fallback.
+end note
+:On transient probe failure reuse only IDs previously reported for these exact keys;
+:Keep reported quota-empty/paused routes; omit IDs absent from a successful source list;
 :Return text, vision and image models with provider,
 capabilities, availability and quota metadata;
+:Return display_id, upstream_id, is_alias,
+availability_status, access_status and catalog_source per model;
+:Check CloudCode quota by upstream ID only;
+:Mark access verified_recently only after a successful
+call in an authorized account within 24 hours;
+:On refresh=true bypass provider-list cache;
+note right
+  Model quality/ranking fields are absent from API and UI.
+  Internal benchmarks do not publish catalog scores.
+  Router priority is a routing hint, not a quality grade.
+end note
+note right
+  /cloudcode/accounts exposes raw upstream quota IDs.
+  /models builds rows from observed upstream quota,
+  including aliases whose exact upstream was reported
+  (gemini-pro-agent, gemini-3-flash-agent,
+  gemini-3.5-flash-extra-low, Gemini 3.6 Flash variants,
+  Gemini 3.7/3.8 Flash tiered). Tiered quota does not
+  imply separate low/medium/high variants. Some aliases share one quota;
+  Claude 5.5 and GPT-to-Gemini substitutions are removed.
+  Aliases sharing quota are not independent capacity.
+  Chat filters by text/thinking
+  or image mode. Transformations selects a text/thinking model
+  for script/artifact generation, not the video image model.
+end note
 
 |#E3F2FD|AIConfig.tsx|
 :Render one configuration page with provider keys,
 CloudCode accounts and available model catalog;
+:List available models first, then all unavailable routes;
+:Show no model score or grading label;
+:Show exact availability reason or inconclusive probe;
+:Use stacked panels on small screens; collapse sidebar initially on mobile;
+:For CloudCode show quota and recent call verification separately;
+note right
+  Hugging Face and Stability show key_verified after authentication.
+  DeepSeek and Stability show no_quota when the checked balance is empty.
+  Key validity remains true when authentication succeeds but funds are empty.
+  Catalog source identifies account/provider reports or configured image adapters.
+  Together AI is removed from configuration, catalog and image fallback.
+end note
 
 if (Manage API keys?) then (Save many)
   :Enter one or multiple provider keys;
@@ -42,14 +92,14 @@ if (Manage API keys?) then (Save many)
   :Acquire interprocess store lock and atomically replace file;
   :POST /apikeys/{provider}/test;
   |#F3E5F5|Provider API|
-  :Run bounded provider-specific validation request;
+  :Run shared bounded authentication, model-list and balance probes;
   |#FCE4EC|API key store|
-  :Persist validity metadata without exposing plaintext;
+  :Persist validity only if saved keys still match tested keys;
   |#E3F2FD|AIConfig.tsx|
   :Refresh key metadata and model availability;
 elseif (Test key)
   :POST /apikeys/{provider}/test;
-  :Show valid/invalid result and refresh models;
+  :Show authentication and capacity result; refresh keys and models together;
 elseif (Delete key)
   :Open destructive confirmation popover;
   :DELETE /apikeys/{provider};
@@ -66,7 +116,10 @@ if (Connect CloudCode account?) then (OAuth)
   :User authorizes; callback returns code + state;
   |#E8F5E9|cloudcode.py|
   :Atomically claim OAuth state once;
-  :Exchange code, fetch profile/project and initial quotas;
+  :Exchange code and fetch Google profile;
+  :Resolve cloudaicompanionProject via loadCodeAssist;
+  :Fail onboarding if no project ID; never store cloudcode-default;
+  :Fetch initial catalog/quota via fetchAvailableModels;
   |#FFF3E0|CloudCodeProviderManager|
   :Encrypt refresh token; merge duplicate identity/account;
   :Acquire interprocess account-file lock;
@@ -74,13 +127,26 @@ if (Connect CloudCode account?) then (OAuth)
   :Mark default account when appropriate;
   |#E3F2FD|AIConfig.tsx|
   :Poll OAuth status until success/error/timeout;
-  :Reload accounts and model catalog;
+  :On success, cancel stale account-list query;
+  :Show confirmed account immediately from callback status;
+  :Fetch fresh accounts and model catalog in background;
+  :Render fresh account list as soon as it arrives,
+  without waiting for model/API-key requests;
 elseif (Account action)
   :Refresh quota, set default, inspect details or delete account;
   |#FFF3E0|CloudCodeProviderManager|
   :Verify account belongs to current user scope;
   :Refresh access token when near expiry;
+  :Re-resolve project via loadCodeAssist and persist changes;
   :Fetch per-model quota and update usage atomically;
+  if (Account previously marked forbidden and has usable quota?) then (yes)
+    :Send one bounded generation probe with resolved project;
+    if (Probe succeeds?) then (yes)
+      :Clear forbidden flag and cooldown;
+    else (no)
+      :Keep forbidden flag; retain refreshed project/quota;
+    endif
+  endif
   :Return account details without raw token;
 endif
 
@@ -89,22 +155,70 @@ partition "Runtime model selection" #E0F2FE {
   :Request model=auto or an explicit model ID;
   |#FFF3E0|AIProviderManager singleton|
   :Resolve user-scoped credentials for this request;
-  if (Explicit model available?) then (yes)
-    :Route to matching provider/model;
-  else (Auto or unavailable)
-    :Order compatible providers/models from strongest to fallback;
+  if (Explicit text model?) then (yes)
+    :Route strictly to matching provider/model in Chat;
+    :Study retries via Auto only for model-retired or quota/429 errors;
+  else (Auto text)
+    :Classify task and coarse difficulty with deterministic rules;
+    :Promote short proof, root-cause debug and cross-source
+    comparison to capable; keep simple greetings fast;
+    :Choose fast/balanced/capable tier and task preferences;
+    :Normalize candidate aliases to actual upstream IDs;
+    :Never select an image-generation route for a text request;
     :Exclude disabled, cooling-down, unhealthy or quota-empty accounts;
   endif
-  :For CloudCode choose best account for requested model,
-  then best available account/model fallback;
+  :For CloudCode text Auto, choose an eligible scoped account/model;
+  :For equal candidate, prefer measured latency after 3 successful samples;
+  :On retry exclude attempted pairs and prefer an untried model;
+  :For CloudCode explicit requests, keep the requested model;
+  note right
+    CloudCode models from the newer upstream catalog
+    are selectable only when a visible account reports quota.
+    Missing quota fractions never imply 100% availability.
+    Reported Gemini 3.7-3.8 routes do not prove live access or response quality.
+    New direct IDs resolve to CloudCode in AIProviderManager.
+    HTTP 5xx does not persist a zero quota.
+  end note
+  if (Video image generation?) then (yes)
+    :Use auto-image by default; try quota-bearing CloudCode
+    image route(s), then configured image providers in order;
+    :A quota failure rotates to another authorized account
+    for the same CloudCode image model first;
+    :An explicit STUDY_LESSON_IMAGE_PROVIDER stays pinned;
+    :Persist actual provider/model per completed image shot;
+  endif
   :Apply max output tokens, temperature and vision/text capability;
+  :Re-resolve a missing/placeholder legacy project before generation;
+  :CloudCode calls Daily, then Sandbox, then Prod;
+  :Send Antigravity Hub 2.17.0 User-Agent with runtime OS/arch;
+  :Omit stale x-client-name/x-client-version headers;
+  :Try next endpoint only for 404, 408 or 5xx/network errors;
+  :Treat 429 as account/request throttling, not endpoint failure;
   :Call completion or streaming provider;
+  :Reject upstream error payloads inside HTTP 200/SSE;
+  :Decode fragmented UTF-8 SSE; never retry after output starts;
   if (Success?) then (yes)
-    :Record latency, tokens, request counters and account quota;
+    :Capture request-local provider token usage when supplied;
+    :Otherwise expose labeled tokenizer estimate to Agent budget;
+    :Record display/upstream IDs, latency, available tokens,
+    per-model request counters and account quota;
     :Clear transient health penalty;
   else (quota/rate/provider error)
-    :Classify error and set account/provider cooldown;
-    if (Another compatible route remains?) then (yes)
+    :For 403 subscription/license, disable account;
+    note right
+      A stale/default project can produce this same error.
+      Refresh resolves project and probes once before restoring.
+      Deleting an account does not repair its project or entitlement.
+    end note
+    :For explicit model-level 403, pause only account/model
+    for 1 hour while preserving reported quota;
+    :For ambiguous 403, cool account for 5 minutes;
+    :Apply the same policy to HTTP and pre-output SSE errors;
+    :Classify error; generic 429 uses 5s account/model cooldown;
+    :Auto rotates within bounded account/model attempt limit;
+    :Do not mark whole CloudCode provider quota-exceeded;
+    :Explicit individual quota reset retains its reset time;
+    if (Auto or Study quota fallback has another compatible route?) then (yes)
       :Rotate to next account/model/provider under same request budget;
     else (no)
       :Return sanitized terminal provider error;
@@ -115,7 +229,7 @@ partition "Runtime model selection" #E0F2FE {
 
 partition "Operational refresh" #DCFCE7 {
   :Periodic health checks update process-shared provider state;
-  :Refresh-all endpoint updates CloudCode quotas;
+  :Refresh-all endpoint updates CloudCode project IDs and quotas;
   :GET /providers/stats and /cloudcode/statistics expose
   aggregate health/usage without secrets;
 }

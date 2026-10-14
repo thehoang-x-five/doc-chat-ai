@@ -586,6 +586,7 @@ class HybridRetriever:
         async def llm_generate(prompt: str) -> str:
             """Gọi LLM đơn giản cho HyDE."""
             from app.services.auth.api_key_service import get_key_manager
+            from app.services.infrastructure.ai_providers.deepseek import canonical_deepseek_model
             import httpx
             
             key_manager = get_key_manager()
@@ -599,7 +600,7 @@ class HybridRetriever:
                     f"{settings.DEEPSEEK_BASE_URL}/chat/completions",
                     headers={"Authorization": f"Bearer {api_key}"},
                     json={
-                        "model": "deepseek-chat",
+                        "model": canonical_deepseek_model(settings.DEEPSEEK_MODEL),
                         "messages": [{"role": "user", "content": prompt}],
                         "temperature": 0.7,
                         "max_tokens": 300,

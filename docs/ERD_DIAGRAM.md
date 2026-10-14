@@ -157,6 +157,8 @@ Checkpoint hiện nằm trong `agent_runs.state_json/state_version`; không có 
 
 ## Nguồn kiểm chứng
 
+Source migration head tại mốc 04/10/2026 là `ingestion_product_guards_v1`, nối tiếp `chunk_fts_index_v1`. Active-document checksum unique guard hỗ trợ chống upload trùng trong cùng workspace. DB Docker local đã xác nhận `alembic current` ở head và `alembic check` không có upgrade operation vào 05/10; deploy khác vẫn cần kiểm riêng.
+
 - Models: `server/app/db/models.py`
 - Migrations: `server/alembic/versions/`
 - Schemas: `server/app/schemas/`

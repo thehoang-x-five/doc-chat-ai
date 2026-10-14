@@ -1,16 +1,13 @@
 """Unified model listing API.
 
-Lists all available models from all providers and attaches product-owned
-ranking metadata so the frontend does not guess model quality.
+Lists models and provider availability. A quality score requires a comparable,
+reproducible benchmark; catalog priorities are routing hints, not scores.
 """
 import asyncio
-import hashlib
-import time
+import os
 from typing import List, Optional
 
-import httpx
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +15,7 @@ from app.api.deps import get_current_user_optional
 from app.services.auth.user_api_key_store import get_user_api_key
 from app.db.models import User
 from app.db.session import get_db
+from app.services.infrastructure.ai_providers.provider_availability import PROVIDER_PROBE_CACHE, get_provider_probe
 
 router = APIRouter(prefix="/models", tags=["Models"])
 
@@ -26,18 +24,20 @@ class ModelInfo(BaseModel):
     """Model information."""
 
     id: str = Field(..., description="Model ID")
+    display_id: str = Field(..., description="Public model ID selected by the user")
+    upstream_id: str = Field(..., description="Exact model ID sent to the provider")
+    is_alias: bool = Field(False, description="Whether the public ID resolves to another upstream ID")
     name: str = Field(..., description="Display name")
     provider: str = Field(..., description="Provider name")
     type: str = Field(..., description="Model type: text, image, thinking")
     priority: int = Field(..., description="Router priority; lower means earlier preference")
     available: bool = Field(..., description="Whether model is currently available")
+    availability_status: str = Field("check_failed", description="Routing eligibility, including model_access_denied when all quota-bearing accounts are temporarily blocked")
+    access_status: str = Field("not_applicable", description="CloudCode: verified_recently, unverified or temporarily_denied; quota alone does not verify callable access")
+    catalog_source: str = Field("supported_catalog", description="supported_catalog or account_reported; support does not imply account access")
     quota: Optional[float] = Field(None, description="Quota percentage, when provider exposes it")
     description: Optional[str] = Field(None, description="Model description")
-    quality_score: int = Field(..., ge=0, le=100, description="Product quality score; higher is better")
-    quality_tier: str = Field(..., description="Quality tier: elite, high, standard, basic")
     recommended_for: List[str] = Field(default_factory=list, description="Primary recommended use cases")
-    ranking_reason: str = Field(..., description="Human-readable ranking rationale")
-    ranking_source: str = Field("product_catalog_v1", description="Ranking metadata source/version")
 
 
 class ModelsListResponse(BaseModel):
@@ -47,197 +47,47 @@ class ModelsListResponse(BaseModel):
     total: int
 
 
-_LEGACY_CLOUDCODE_MODELS = [
-    {
-        "id": "claude-sonnet-4-6",
-        "name": "Claude 4.6 Sonnet",
-        "type": "text",
-        "priority": 0,
-        "description": "Strong Claude model for complex tasks.",
-        "quality_score": 98,
-        "quality_tier": "elite",
-        "recommended_for": ["reasoning", "writing", "coding", "study tutoring"],
-        "ranking_reason": "Best general-purpose quality in the Cloud Code catalog.",
-    },
-    {
-        "id": "claude-opus-4-6-thinking",
-        "name": "Claude 4.6 Opus (Thinking)",
-        "type": "thinking",
-        "priority": 1,
-        "description": "Claude with extended thinking capability.",
-        "quality_score": 99,
-        "quality_tier": "elite",
-        "recommended_for": ["deep reasoning", "planning", "code review", "multi-step tasks"],
-        "ranking_reason": "Extended reasoning variant for difficult tasks.",
-    },
-    {
-        "id": "gemini-3.6-flash-high",
-        "name": "Gemini 3.6 Flash High",
-        "type": "text",
-        "priority": 2,
-        "description": "Highest-quality Gemini 3.6 Flash route.",
-        "quality_score": 94,
-        "quality_tier": "elite",
-        "recommended_for": ["analysis", "research synthesis", "complex study content"],
-        "ranking_reason": "Highest-quality Flash tier currently exposed by Cloud Code.",
-    },
-    {
-        "id": "gemini-3.1-pro-high",
-        "name": "Gemini 3.1 Pro High",
-        "type": "text",
-        "priority": 3,
-        "description": "High-quality Gemini Pro route.",
-        "quality_score": 95,
-        "quality_tier": "elite",
-        "recommended_for": ["long context", "analysis", "multimodal planning"],
-        "ranking_reason": "High-quality Gemini Pro route with strong long-context behavior.",
-    },
-    {
-        "id": "gemini-2.5-pro",
-        "name": "Gemini 2.5 Pro",
-        "type": "text",
-        "priority": 4,
-        "description": "Gemini Pro with long context support.",
-        "quality_score": 91,
-        "quality_tier": "high",
-        "recommended_for": ["long context", "document reasoning", "study Q&A"],
-        "ranking_reason": "Reliable long-context Pro model.",
-    },
-    {
-        "id": "gemini-3-flash",
-        "name": "Gemini 3 Flash",
-        "type": "text",
-        "priority": 5,
-        "description": "Fast Gemini route for quick responses.",
-        "quality_score": 86,
-        "quality_tier": "high",
-        "recommended_for": ["fast answers", "summaries", "daily study chat"],
-        "ranking_reason": "Good quality-speed balance.",
-    },
-    {
-        "id": "gemini-2.5-flash",
-        "name": "Gemini 2.5 Flash",
-        "type": "text",
-        "priority": 6,
-        "description": "Fast and efficient Gemini model.",
-        "quality_score": 82,
-        "quality_tier": "standard",
-        "recommended_for": ["fast answers", "low latency", "simple explanations"],
-        "ranking_reason": "Efficient model for routine chat.",
-    },
-    {
-        "id": "gemini-3.1-pro-low",
-        "name": "Gemini 3.1 Pro Low",
-        "type": "text",
-        "priority": 7,
-        "description": "Lower route of Gemini Pro.",
-        "quality_score": 78,
-        "quality_tier": "standard",
-        "recommended_for": ["fallback", "general Q&A"],
-        "ranking_reason": "Lower-cost/lower-route Pro fallback.",
-    },
-    {
-        "id": "gemini-2.5-flash-thinking",
-        "name": "Gemini 2.5 Flash (Thinking)",
-        "type": "thinking",
-        "priority": 8,
-        "description": "Gemini Flash with thinking capability.",
-        "quality_score": 84,
-        "quality_tier": "high",
-        "recommended_for": ["step-by-step reasoning", "math help", "planning"],
-        "ranking_reason": "Flash model with extra reasoning behavior.",
-    },
-    {
-        "id": "gemini-2.5-flash-lite",
-        "name": "Gemini 2.5 Flash Lite",
-        "type": "text",
-        "priority": 9,
-        "description": "Lightweight Gemini model.",
-        "quality_score": 70,
-        "quality_tier": "basic",
-        "recommended_for": ["short answers", "cheap fallback"],
-        "ranking_reason": "Lightweight fallback model.",
-    },
-    {
-        "id": "gemini-3.1-flash-image",
-        "name": "Gemini 3.1 Flash Image",
-        "type": "image",
-        "priority": 51,
-        "description": "Gemini route for image understanding.",
-        "quality_score": 90,
-        "quality_tier": "high",
-        "recommended_for": ["image understanding", "visual reasoning"],
-        "ranking_reason": "Strong Cloud Code image/vision route.",
-    },
-    {
-        "id": "gemini-3.6-flash-medium",
-        "name": "Gemini 3.6 Flash Medium",
-        "type": "text",
-        "priority": 10,
-        "description": "Balanced Gemini 3.6 Flash route.",
-        "quality_score": 89,
-        "quality_tier": "high",
-        "recommended_for": ["summaries", "study content", "general chat"],
-        "ranking_reason": "Balanced quality and latency for daily study workflows.",
-    },
-    {
-        "id": "gemini-3.6-flash-low",
-        "name": "Gemini 3.6 Flash Low",
-        "type": "text",
-        "priority": 11,
-        "description": "Fast Gemini 3.6 route.",
-        "quality_score": 85,
-        "quality_tier": "high",
-        "recommended_for": ["fast answers", "short summaries"],
-        "ranking_reason": "Low-latency current-generation Cloud Code route.",
-    },
-    {
-        "id": "gemini-3.5-flash-low",
-        "name": "Gemini 3.5 Flash Low",
-        "type": "text",
-        "priority": 12,
-        "description": "Efficient Gemini 3.5 route.",
-        "quality_score": 83,
-        "quality_tier": "standard",
-        "recommended_for": ["routine transformations", "fast chat"],
-        "ranking_reason": "Stable and efficient route for routine learning tasks.",
-    },
-    {
-        "id": "gemini-3.1-flash-lite",
-        "name": "Gemini 3.1 Flash Lite",
-        "type": "text",
-        "priority": 13,
-        "description": "Lightweight current Cloud Code route.",
-        "quality_score": 74,
-        "quality_tier": "basic",
-        "recommended_for": ["short answers", "low-cost fallback"],
-        "ranking_reason": "Current lightweight fallback exposed by Cloud Code quota.",
-    },
-]
-
 # Stable product catalog for the upstream routes exposed by Antigravity v4.5.1.
 CLOUDCODE_MODELS = [
+    {
+        "id": "gemini-pro-agent",
+        "name": "Gemini Pro Agent (CloudCode)",
+        "type": "thinking",
+        "priority": 2,
+        "description": "Direct upstream route; shares quota with Gemini 3.1 Pro High.",
+        "recommended_for": ["long context", "document reasoning"],
+    },
+    {
+        "id": "gemini-3-flash-agent",
+        "name": "Gemini Flash Agent (CloudCode)",
+        "type": "thinking",
+        "priority": 3,
+        "description": "Direct upstream route; shares quota with Gemini 3.5 Flash High.",
+        "recommended_for": ["analysis", "complex study content"],
+    },
+    {
+        "id": "gemini-3.5-flash-extra-low",
+        "name": "Gemini 3.5 Flash Extra Low (CloudCode)",
+        "type": "thinking",
+        "priority": 8,
+        "description": "Direct upstream route; shares quota with the Flash Low alias.",
+        "recommended_for": ["short answers", "routine chat"],
+    },
     {
         "id": "claude-opus-4-6-thinking",
         "name": "Claude 4.6 Opus (Thinking)",
         "type": "thinking",
         "priority": 0,
         "description": "Extended reasoning for the most difficult tasks.",
-        "quality_score": 99,
-        "quality_tier": "elite",
         "recommended_for": ["deep reasoning", "planning", "code review"],
-        "ranking_reason": "Highest reasoning capability in the current Cloud Code catalog.",
     },
     {
         "id": "claude-sonnet-4-6",
         "name": "Claude 4.6 Sonnet",
         "type": "thinking",
         "priority": 1,
-        "description": "Strong general-purpose model for study, writing and code.",
-        "quality_score": 98,
-        "quality_tier": "elite",
+        "description": "General-purpose model for study, writing and code.",
         "recommended_for": ["reasoning", "writing", "coding", "study tutoring"],
-        "ranking_reason": "Best balance of quality and latency among current Claude routes.",
     },
     {
         "id": "gemini-3.1-pro-high",
@@ -245,10 +95,7 @@ CLOUDCODE_MODELS = [
         "type": "thinking",
         "priority": 2,
         "description": "High-effort Gemini Pro route with long multimodal context.",
-        "quality_score": 96,
-        "quality_tier": "elite",
         "recommended_for": ["long context", "document reasoning", "multimodal analysis"],
-        "ranking_reason": "Routes to the current Gemini Pro agent with calibrated reasoning.",
     },
     {
         "id": "gemini-3.5-flash-high",
@@ -256,10 +103,7 @@ CLOUDCODE_MODELS = [
         "type": "thinking",
         "priority": 3,
         "description": "High-effort Flash route for complex but responsive tasks.",
-        "quality_score": 94,
-        "quality_tier": "elite",
         "recommended_for": ["analysis", "research synthesis", "complex study content"],
-        "ranking_reason": "Current high Flash tier backed by the Gemini Flash agent.",
     },
     {
         "id": "gemini-3.1-pro-low",
@@ -267,10 +111,7 @@ CLOUDCODE_MODELS = [
         "type": "thinking",
         "priority": 4,
         "description": "Lower-effort Pro route for efficient document reasoning.",
-        "quality_score": 90,
-        "quality_tier": "high",
         "recommended_for": ["document Q&A", "analysis", "structured extraction"],
-        "ranking_reason": "Keeps Pro capabilities with a smaller reasoning budget.",
     },
     {
         "id": "gemini-3.5-flash-medium",
@@ -278,10 +119,7 @@ CLOUDCODE_MODELS = [
         "type": "thinking",
         "priority": 5,
         "description": "Balanced Flash route for daily learning workflows.",
-        "quality_score": 89,
-        "quality_tier": "high",
         "recommended_for": ["summaries", "transformations", "general chat"],
-        "ranking_reason": "Balanced reasoning budget and response latency.",
     },
     {
         "id": "gemini-3.5-flash-low",
@@ -289,10 +127,7 @@ CLOUDCODE_MODELS = [
         "type": "thinking",
         "priority": 6,
         "description": "Fast Flash route for routine learning tasks.",
-        "quality_score": 84,
-        "quality_tier": "high",
         "recommended_for": ["fast answers", "short summaries", "routine chat"],
-        "ranking_reason": "Lowest-latency member of the current Flash family.",
     },
     {
         "id": "gemini-3.1-flash-lite",
@@ -300,38 +135,49 @@ CLOUDCODE_MODELS = [
         "type": "text",
         "priority": 7,
         "description": "Lightweight route for simple and low-latency tasks.",
-        "quality_score": 76,
-        "quality_tier": "standard",
         "recommended_for": ["short answers", "classification", "simple extraction"],
-        "ranking_reason": "Current lightweight checkpoint with no reasoning overhead.",
     },
 ]
 
-CLOUDCODE_QUOTA_CANDIDATES = {
-    "claude-opus-4-6-thinking": ("claude-opus-4-6-thinking",),
-    "claude-sonnet-4-6": ("claude-sonnet-4-6",),
-    "gemini-3.1-pro-high": ("gemini-pro-agent", "gemini-3.1-pro-high"),
-    "gemini-3.1-pro-low": ("gemini-3.1-pro-low",),
-    "gemini-3.5-flash-high": ("gemini-3-flash-agent",),
-    "gemini-3.5-flash-medium": ("gemini-3.5-flash-low",),
-    "gemini-3.5-flash-low": ("gemini-3.5-flash-extra-low",),
-    "gemini-3.1-flash-lite": ("gemini-3.1-flash-lite",),
-    "gemini-3.1-flash-image": ("gemini-3.1-flash-image",),
-}
+def _cloudcode_catalog_for_accounts(accounts: list) -> list[dict]:
+    """Build the catalog from account-reported upstream IDs, including zero quota."""
+    from app.services.infrastructure.ai_providers.cloudcode_provider_service import MODEL_PRIORITY, cloudcode_upstream_id
+
+    reported = {model for account in accounts for model in (account.quotas or {})}
+    catalog = [item for item in CLOUDCODE_MODELS if cloudcode_upstream_id(item["id"]) in reported]
+    known = {item["id"] for item in CLOUDCODE_MODELS}
+    for model_id in sorted(reported - known):
+        if model_id not in MODEL_PRIORITY or "-image" in model_id:
+            continue
+        catalog.append({
+            "id": model_id,
+            "name": model_id.replace("-", " ").title(),
+            "type": "thinking" if "tiered" in model_id or "-high" in model_id or "-medium" in model_id else "text",
+            "priority": 9,
+            "description": "Direct CloudCode route reported by a connected account.",
+            "catalog_source": "account_reported",
+        })
+    return catalog
 
 
 OTHER_MODELS = [
     {
-        "id": "deepseek-chat",
-        "name": "DeepSeek V3",
+        "id": "deepseek-flash",
+        "name": "DeepSeek Flash",
         "provider": "deepseek",
         "type": "text",
         "priority": 20,
-        "description": "Strong open model via DeepSeek API.",
-        "quality_score": 88,
-        "quality_tier": "high",
+        "description": "Flash model via DeepSeek API.",
         "recommended_for": ["coding", "analysis", "general chat"],
-        "ranking_reason": "Strong open model route when user API key is configured.",
+    },
+    {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek V4 Pro",
+        "provider": "deepseek",
+        "type": "thinking",
+        "priority": 21,
+        "description": "Pro model via DeepSeek API.",
+        "recommended_for": ["complex reasoning", "coding", "analysis"],
     },
     {
         "id": "gemini-3.1-pro-preview",
@@ -340,10 +186,7 @@ OTHER_MODELS = [
         "type": "text",
         "priority": 21,
         "description": "Current Google Gemini Pro route via API.",
-        "quality_score": 94,
-        "quality_tier": "elite",
         "recommended_for": ["long context", "document Q&A"],
-        "ranking_reason": "Current high-capability Gemini API reasoning model.",
     },
     {
         "id": "gemini-3.6-flash",
@@ -352,10 +195,7 @@ OTHER_MODELS = [
         "type": "text",
         "priority": 22,
         "description": "Current fast Google Gemini route via API.",
-        "quality_score": 90,
-        "quality_tier": "high",
         "recommended_for": ["fast answers", "summaries"],
-        "ranking_reason": "Current low-latency Gemini API model.",
     },
     {
         "id": "openai/gpt-oss-120b",
@@ -364,10 +204,7 @@ OTHER_MODELS = [
         "type": "text",
         "priority": 23,
         "description": "Production reasoning model hosted by Groq.",
-        "quality_score": 90,
-        "quality_tier": "high",
         "recommended_for": ["reasoning", "document Q&A", "open model tasks"],
-        "ranking_reason": "Groq-recommended production replacement for Llama 3.3 70B.",
     },
 ]
 
@@ -379,22 +216,7 @@ IMAGE_GEN_MODELS = [
         "type": "image",
         "priority": 50,
         "description": "Current Cloud Code image generation route.",
-        "quality_score": 90,
-        "quality_tier": "elite",
         "recommended_for": ["image generation", "reference-image editing"],
-        "ranking_reason": "Dedicated image quota bucket in the current Cloud Code catalog.",
-    },
-    {
-        "id": "flux-schnell",
-        "name": "FLUX.1-schnell",
-        "provider": "together",
-        "type": "image",
-        "priority": 55,
-        "description": "Strong free image model; high quality and fast.",
-        "quality_score": 88,
-        "quality_tier": "high",
-        "recommended_for": ["image generation", "illustrations", "fast drafts"],
-        "ranking_reason": "Best configured free image generation route.",
     },
     {
         "id": "sdxl",
@@ -402,11 +224,8 @@ IMAGE_GEN_MODELS = [
         "provider": "huggingface",
         "type": "image",
         "priority": 53,
-        "description": "Good quality image generation with free-tier limits.",
-        "quality_score": 78,
-        "quality_tier": "standard",
+        "description": "Image generation model with free-tier limits.",
         "recommended_for": ["image generation", "study visuals"],
-        "ranking_reason": "Reliable open image model when Hugging Face key is configured.",
     },
     {
         "id": "flux",
@@ -414,23 +233,17 @@ IMAGE_GEN_MODELS = [
         "provider": "pollinations",
         "type": "image",
         "priority": 52,
-        "description": "Free image generation with no API key.",
-        "quality_score": 72,
-        "quality_tier": "standard",
-        "recommended_for": ["free image generation", "quick drafts"],
-        "ranking_reason": "Always available, but quality/control is lower than keyed providers.",
+        "description": "Image generation via a server-configured Pollinations API key.",
+        "recommended_for": ["image generation", "quick drafts"],
     },
     {
-        "id": "stable-diffusion",
-        "name": "Stable Diffusion v1.6",
+        "id": "stable-diffusion-xl",
+        "name": "Stable Diffusion XL (Stability AI)",
         "provider": "stability",
         "type": "image",
         "priority": 56,
-        "description": "Original Stable Diffusion route.",
-        "quality_score": 68,
-        "quality_tier": "basic",
+        "description": "SDXL engine reported by Stability AI.",
         "recommended_for": ["simple image generation"],
-        "ranking_reason": "Older image model; useful fallback.",
     },
 ]
 
@@ -440,77 +253,51 @@ def _has_provider_key(provider: str, user: Optional[User]) -> bool:
     return bool(get_user_api_key(user_id, provider))
 
 
-_PROVIDER_MODEL_CACHE: dict[tuple[str, str, str], tuple[float, set[str]]] = {}
+_PROVIDER_MODEL_CACHE = PROVIDER_PROBE_CACHE
+
+
+async def _provider_model_probe(provider: str, user: Optional[User], *, refresh: bool = False) -> tuple[set[str], str]:
+    """Return listed model IDs and the credential probe outcome."""
+    if not user:
+        return set(), "missing_key"
+    result = await get_provider_probe(str(user.id), provider, refresh=refresh)
+    return set(result.model_ids), result.status
 
 
 async def _provider_model_ids(provider: str, user: Optional[User]) -> set[str]:
-    """Return models the user's credential can currently access, with a short cache."""
-    if not user:
-        return set()
-    raw_keys = get_user_api_key(str(user.id), provider) or ""
-    keys = [value.strip() for value in raw_keys.split(",") if value.strip()]
-    if not keys:
-        return set()
+    models, _ = await _provider_model_probe(provider, user)
+    return models
 
-    fingerprint = hashlib.sha256(raw_keys.encode("utf-8")).hexdigest()[:16]
-    cache_key = (str(user.id), provider, fingerprint)
-    cached = _PROVIDER_MODEL_CACHE.get(cache_key)
-    now = time.monotonic()
-    if cached and cached[0] > now:
-        return cached[1]
 
+def _model_info(model_def: dict, provider: str, available: bool, quota: Optional[float] = None, *, status: Optional[str] = None, access_status: str = "not_applicable") -> ModelInfo:
     from app.core.config import settings
+    from app.services.infrastructure.ai_providers.cloudcode_provider_service import cloudcode_upstream_id
 
-    if provider == "gemini":
-        endpoint = f"{settings.GEMINI_BASE_URL.rstrip('/')}/models"
-    elif provider == "groq":
-        endpoint = f"{settings.GROQ_BASE_URL.rstrip('/')}/models"
-    elif provider == "deepseek":
-        endpoint = f"{settings.DEEPSEEK_BASE_URL.rstrip('/')}/models"
+    display_id = model_def["id"]
+    if provider == "cloudcode":
+        upstream_id = cloudcode_upstream_id(display_id)
+    elif provider == "huggingface":
+        upstream_id = settings.HUGGINGFACE_IMAGE_MODEL
+    elif provider == "stability":
+        upstream_id = settings.STABILITY_IMAGE_MODEL
     else:
-        return set()
-
-    async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
-        for api_key in keys:
-            try:
-                if provider == "gemini":
-                    response = await client.get(endpoint, params={"key": api_key})
-                else:
-                    response = await client.get(endpoint, headers={"Authorization": f"Bearer {api_key}"})
-                if response.status_code != 200:
-                    continue
-                payload = response.json()
-                rows = payload.get("models") if provider == "gemini" else payload.get("data")
-                model_ids = {
-                    str(row.get("name") if provider == "gemini" else row.get("id", "")).removeprefix("models/")
-                    for row in (rows or [])
-                    if isinstance(row, dict)
-                }
-                model_ids.discard("")
-                _PROVIDER_MODEL_CACHE[cache_key] = (now + 300.0, model_ids)
-                return model_ids
-            except (httpx.HTTPError, ValueError):
-                continue
-
-    _PROVIDER_MODEL_CACHE[cache_key] = (now + 30.0, set())
-    return set()
-
-
-def _model_info(model_def: dict, provider: str, available: bool, quota: Optional[float] = None) -> ModelInfo:
+        upstream_id = display_id
     return ModelInfo(
-        id=model_def["id"],
+        id=display_id,
+        display_id=display_id,
+        upstream_id=upstream_id,
+        is_alias=display_id != upstream_id,
         name=model_def["name"],
         provider=provider,
         type=model_def["type"],
         priority=model_def["priority"],
         available=available,
+        availability_status=status or ("available" if available else "check_failed"),
+        access_status=access_status,
+        catalog_source=model_def.get("catalog_source", "supported_catalog"),
         quota=quota,
         description=model_def.get("description"),
-        quality_score=int(model_def.get("quality_score", 50)),
-        quality_tier=model_def.get("quality_tier", "standard"),
         recommended_for=list(model_def.get("recommended_for", [])),
-        ranking_reason=model_def.get("ranking_reason", "Ranked from the product model catalog."),
-        ranking_source="product_catalog_v1",
     )
 
 
@@ -518,80 +305,137 @@ def _model_info(model_def: dict, provider: str, available: bool, quota: Optional
 async def list_all_models(
     user: Optional[User] = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
+    refresh: bool = Query(False, description="Bypass the short provider-model cache"),
 ):
     """List all models from all providers."""
     models: List[ModelInfo] = []
 
+    visible_accounts = []
+    active_accounts = []
+    quota_lookup = {}
+    accounts_lookup = {}
+    cloudcode_check_failed = False
     try:
         from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
         from app.api.v1.cloudcode import _visible_cloudcode_accounts
 
         cloudcode_manager = get_cloudcode_manager()
         all_accounts = cloudcode_manager.list_accounts()
-        visible_accounts = []
         if user:
             visible_accounts, _, _ = await _visible_cloudcode_accounts(all_accounts, user, db)
+        active_accounts = [account for account in visible_accounts if account.is_available]
 
-        quota_lookup = {}
-        accounts_lookup = {}
-        for account in visible_accounts:
-            if not account.is_available:
-                continue
+        for account in active_accounts:
             for model_name, model_quota in (account.quotas or {}).items():
                 percentage = float(account.get_model_quota(model_name) or 0)
                 quota_lookup[model_name] = max(quota_lookup.get(model_name, 0), percentage)
                 if account.has_quota_for_model(model_name):
                     accounts_lookup[model_name] = accounts_lookup.get(model_name, 0) + 1
 
-        for model_def in CLOUDCODE_MODELS:
-            model_id = model_def["id"]
-            candidates = CLOUDCODE_QUOTA_CANDIDATES.get(model_id, (model_id,))
-            quota = max((quota_lookup.get(candidate, 0) for candidate in candidates), default=0)
-            accounts = max((accounts_lookup.get(candidate, 0) for candidate in candidates), default=0)
-            models.append(_model_info(model_def, "cloudcode", accounts > 0, quota if accounts > 0 else None))
+        from app.services.infrastructure.ai_providers.cloudcode_provider_service import cloudcode_upstream_id
+
+        for model_def in _cloudcode_catalog_for_accounts(visible_accounts):
+            upstream_id = cloudcode_upstream_id(model_def["id"])
+            quota = quota_lookup.get(upstream_id, 0)
+            accounts = accounts_lookup.get(upstream_id, 0)
+            blocked = any(
+                upstream_id in account.quotas
+                and account.get_model_quota(upstream_id) >= 10
+                and callable(check := getattr(account, "is_model_access_blocked", None))
+                and check(upstream_id)
+                for account in active_accounts
+            )
+            if accounts:
+                status = "available"
+            elif not visible_accounts:
+                status = "no_account"
+            elif not active_accounts:
+                status = "account_disabled"
+            elif not any(account.quotas for account in active_accounts):
+                status = "check_failed"
+            elif blocked:
+                status = "model_access_denied"
+            elif any(upstream_id in account.quotas for account in active_accounts):
+                status = "no_quota"
+            else:
+                status = "model_not_listed"
+            observed = upstream_id in quota_lookup
+            reported = any(upstream_id in (account.quotas or {}) for account in visible_accounts)
+            verified = any(
+                callable(check := getattr(account, "has_recent_model_success", None)) and check(upstream_id)
+                for account in active_accounts
+            )
+            models.append(_model_info(
+                {**model_def, "catalog_source": "account_reported" if reported else "supported_catalog"}, "cloudcode", accounts > 0, quota if observed else None,
+                status=status, access_status="temporarily_denied" if status == "model_access_denied" else "verified_recently" if verified else "unverified",
+            ))
     except Exception:
-        for model_def in CLOUDCODE_MODELS:
-            models.append(_model_info(model_def, "cloudcode", False, None))
+        cloudcode_check_failed = True
+        models.clear()
 
     provider_models = dict(zip(
-        ("deepseek", "gemini", "groq"),
-        await asyncio.gather(*(_provider_model_ids(provider, user) for provider in ("deepseek", "gemini", "groq"))),
+        ("deepseek", "gemini", "groq", "huggingface", "stability"),
+        await asyncio.gather(*(_provider_model_probe(provider, user, refresh=refresh) for provider in ("deepseek", "gemini", "groq", "huggingface", "stability"))),
     ))
     for model_def in OTHER_MODELS:
         provider = model_def["provider"]
-        available = model_def["id"] in provider_models.get(provider, set())
-        models.append(_model_info(model_def, provider, available, None))
+        listed_ids, probe_status = provider_models[provider]
+        if model_def["id"] not in listed_ids:
+            continue
+        available = probe_status == "listed"
+        status = "available" if available else probe_status if probe_status in ("no_quota", "check_failed", "missing_key", "invalid_key") else "model_not_listed"
+        verified = provider == "cloudcode" and any(
+            account.is_available
+            and callable(check := getattr(account, "has_recent_model_success", None))
+            and check(model_def["id"])
+            for account in visible_accounts
+        )
+        models.append(_model_info(
+            {**model_def, "catalog_source": "provider_reported" if model_def["id"] in listed_ids else "supported_catalog"}, provider, available, None, status=status,
+            access_status=("verified_recently" if verified else "unverified") if provider == "cloudcode" else "not_applicable",
+        ))
 
     for model_def in IMAGE_GEN_MODELS:
         provider = model_def["provider"]
         available = False
+        status = "missing_key"
 
-        if provider == "together":
-            available = _has_provider_key("together", user)
+        if provider in ("huggingface", "stability"):
+            listed_ids, status = provider_models[provider]
+            if _model_info(model_def, provider, False).upstream_id not in listed_ids:
+                continue
+            available = status == "key_verified"
         elif provider == "pollinations":
-            available = True
-        elif provider == "huggingface":
-            available = _has_provider_key("huggingface", user)
+            available = bool(os.getenv("POLLINATIONS_API_KEY", "").strip())
+            if not available:
+                continue
+            status = "configured_unverified" if available else "missing_configuration"
         elif provider == "cloudcode":
-            try:
-                from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
-                from app.api.v1.cloudcode import _visible_cloudcode_accounts
-
-                manager = get_cloudcode_manager()
-                if manager and user:
-                    visible_accounts, _, _ = await _visible_cloudcode_accounts(manager.list_accounts(), user, db)
-                    available = any(
-                        account.is_available and account.has_quota_for_model(model_def["id"])
-                        for account in visible_accounts
-                    )
-            except Exception:
-                available = False
-        elif provider == "stability":
-            available = _has_provider_key("stability", user)
+            if not any(model_def["id"] in (account.quotas or {}) for account in visible_accounts):
+                continue
+            if cloudcode_check_failed:
+                status = "check_failed"
+            elif not visible_accounts:
+                status = "no_account"
+            elif not any(account.is_available for account in visible_accounts):
+                status = "account_disabled"
+            elif not any(account.quotas for account in visible_accounts if account.is_available):
+                status = "check_failed"
+            elif any(model_def["id"] in account.quotas for account in visible_accounts if account.is_available):
+                available = any(account.is_available and account.has_quota_for_model(model_def["id"]) for account in visible_accounts)
+                status = "available" if available else "no_quota"
+            else:
+                status = "model_not_listed"
         elif provider == "gemini":
-            available = _has_provider_key("gemini", user)
+            listed_ids, probe_status = provider_models["gemini"]
+            available = model_def["id"] in listed_ids
+            status = "available" if available else "model_not_listed" if probe_status == "listed" else probe_status
 
-        models.append(_model_info(model_def, provider, available, None))
+        quota = quota_lookup.get(model_def["id"]) if provider == "cloudcode" else None
+        source = "account_reported" if provider == "cloudcode" and any(
+            model_def["id"] in (account.quotas or {}) for account in visible_accounts
+        ) else "supported_catalog"
+        models.append(_model_info({**model_def, "catalog_source": source}, provider, available, quota, status=status))
 
     models.sort(key=lambda m: m.priority)
     return ModelsListResponse(models=models, total=len(models))
@@ -603,7 +447,7 @@ async def list_available_models(
     db: AsyncSession = Depends(get_db),
 ):
     """List only available models."""
-    response = await list_all_models(user, db)
+    response = await list_all_models(user, db, refresh=False)
     available = [m for m in response.models if m.available]
     return {"models": available, "total": len(available)}
 
@@ -615,7 +459,7 @@ async def list_models_by_provider(
     db: AsyncSession = Depends(get_db),
 ):
     """List models for a specific provider."""
-    response = await list_all_models(user, db)
+    response = await list_all_models(user, db, refresh=False)
     filtered = [m for m in response.models if m.provider == provider]
     return {"models": filtered, "total": len(filtered)}
 
@@ -627,6 +471,6 @@ async def list_models_by_type(
     db: AsyncSession = Depends(get_db),
 ):
     """List models by type: text, image, thinking."""
-    response = await list_all_models(user, db)
+    response = await list_all_models(user, db, refresh=False)
     filtered = [m for m in response.models if m.type == model_type]
     return {"models": filtered, "total": len(filtered)}

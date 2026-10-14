@@ -16,7 +16,7 @@ from app.services.infrastructure.ai_providers.base_provider import (
 )
 from app.services.infrastructure.ai_providers.config_loader import AIProviderConfigLoader
 from app.services.infrastructure.ai_providers.groq import GroqProvider
-from app.services.infrastructure.ai_providers.deepseek import DeepSeekProvider
+from app.services.infrastructure.ai_providers.deepseek import DeepSeekProvider, canonical_deepseek_model
 from app.services.infrastructure.ai_providers.gemini import GeminiProvider
 from app.services.infrastructure.ai_providers.cloudcode import CloudCodeProvider
 from app.models.enums import ProviderConfig, ProviderStatus, EnhancementResult, ProviderName
@@ -73,11 +73,11 @@ USER_PROVIDER_PRIORITY = (
 
 
 def normalize_requested_model(model: Optional[str]) -> Optional[str]:
-    """Treat the public Auto sentinel as provider rotation, not a model ID."""
+    """Normalize Auto and retired DeepSeek model IDs from saved selections."""
     if model is None:
         return None
     normalized = model.strip()
-    return None if normalized.casefold() == "auto" else normalized or None
+    return None if normalized.casefold() == "auto" else canonical_deepseek_model(normalized) or None
 
 
 class AIProviderManager:
@@ -191,7 +191,7 @@ class AIProviderManager:
         if provider_name == ProviderName.GROQ:
             return settings.GROQ_MODEL if hasattr(settings, 'GROQ_MODEL') else "openai/gpt-oss-120b"
         elif provider_name == ProviderName.DEEPSEEK:
-            return settings.DEEPSEEK_MODEL if hasattr(settings, 'DEEPSEEK_MODEL') else "deepseek-chat"
+            return canonical_deepseek_model(settings.DEEPSEEK_MODEL)
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-3.6-flash"
         return ""
@@ -422,47 +422,15 @@ class AIProviderManager:
         Raises:
             QuotaExceededException: If the specific provider has exceeded quota
         """
-        # Map model_ids to provider names - this should be improved with a proper registry
         model_map = {
-            "deepseek-chat": ProviderName.DEEPSEEK,
-            "deepseek-reasoner": ProviderName.DEEPSEEK,
-            "gemini-pro": ProviderName.GEMINI,
+            "deepseek-flash": ProviderName.DEEPSEEK,
+            "deepseek-v4-pro": ProviderName.DEEPSEEK,
             "gemini-3.1-pro-preview": ProviderName.GEMINI,
             "gemini-3.6-flash": ProviderName.GEMINI,
             "openai/gpt-oss-120b": ProviderName.GROQ,
             "qwen/qwen3.6-27b": ProviderName.GROQ,
-            "gemini-3.5-flash": ProviderName.CLOUDCODE,
-            "gemini-3.5-flash-high": ProviderName.CLOUDCODE,
-            "gemini-3.5-flash-medium": ProviderName.CLOUDCODE,
-            "gemini-3.5-flash-low": ProviderName.CLOUDCODE,
-            "gemini-3.5-pro": ProviderName.GEMINI,
-            "gemini-3.1-pro": ProviderName.CLOUDCODE,
-            "gemini-3.1-pro-high": ProviderName.CLOUDCODE,
-            "gemini-3.1-pro-low": ProviderName.CLOUDCODE,
-            "gemini-pro-agent": ProviderName.CLOUDCODE,
-            "gemini-3.1-flash-lite": ProviderName.CLOUDCODE,
-            "gemini-3.1-flash-image": ProviderName.CLOUDCODE,
-            "gemini-3-pro-high": ProviderName.CLOUDCODE,
-            "gemini-3-pro-low": ProviderName.CLOUDCODE,
-            "gemini-3-pro-image": ProviderName.CLOUDCODE,
-            "gemini-3-flash": ProviderName.CLOUDCODE,
-            "gemini-2.5-pro": ProviderName.CLOUDCODE,
-            "gemini-2.5-flash": ProviderName.CLOUDCODE,
-            "gemini-2.5-flash-lite": ProviderName.CLOUDCODE,
-            "gemini-2.5-flash-thinking": ProviderName.CLOUDCODE,
-            "claude-sonnet-4-5": ProviderName.CLOUDCODE,
-            "claude-sonnet-4-5-thinking": ProviderName.CLOUDCODE,
-            "claude-opus-4-5-thinking": ProviderName.CLOUDCODE,
-            "claude-sonnet-4-6": ProviderName.CLOUDCODE,
-            "claude-sonnet-4-6-thinking": ProviderName.CLOUDCODE,
-            "claude-opus-4-6": ProviderName.CLOUDCODE,
-            "claude-opus-4-6-thinking": ProviderName.CLOUDCODE,
-            "claude-3-opus": ProviderName.CLOUDCODE, # CloudCode proxies Claude
-            "claude-3-sonnet": ProviderName.CLOUDCODE,
-            "gpt-4": ProviderName.CLOUDCODE,
-            "gpt-3.5-turbo": ProviderName.CLOUDCODE,
         }
-        
+
         # Check direct provider match (if model_id is actually provider name)
         if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.DEEPSEEK, ProviderName.GEMINI]:
              provider_name = model_id
@@ -476,6 +444,13 @@ class AIProviderManager:
                     if config.model == model_id:
                         provider_name = config.name
                         break
+            if not provider_name:
+                from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+                    MODEL_PRIORITY,
+                    MODEL_ROUTES,
+                )
+                if model_id in MODEL_PRIORITY or model_id in MODEL_ROUTES:
+                    provider_name = ProviderName.CLOUDCODE
         
         # Check if user has custom keys or provider is globally instantiated
         user_id = user_id or current_user_id.get()
@@ -608,7 +583,7 @@ class AIProviderManager:
                 # A strict request can exhaust one model/account pool while
                 # other CloudCode models remain usable. Do not poison the
                 # provider-wide health state for a model-scoped quota error.
-                if not is_temp and not strict_mode:
+                if not is_temp and not strict_mode and provider_name != ProviderName.CLOUDCODE:
                     self._mark_provider_quota_exceeded(provider_name, str(e))
                 last_error = str(e)
                 if strict_mode:
@@ -714,7 +689,7 @@ class AIProviderManager:
                 
             except QuotaExceededException as e:
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
-                if not is_temp:
+                if not is_temp and provider_name != ProviderName.CLOUDCODE:
                     self._mark_provider_quota_exceeded(provider_name, str(e))
                 last_error = str(e)
                 if stream_started:

@@ -16,6 +16,8 @@ docker compose exec backend alembic upgrade head
 docker compose ps
 ```
 
+`docker-compose.yml` mặc định `APP_ENV=dev` và có bind mount phục vụ phát triển. Không dùng cấu hình này làm bằng chứng production readiness. Ở `APP_ENV=prod`, backend từ chối khởi động nếu `MALWARE_SCAN_MODE` khác `required` hoặc không kết nối được ClamAV; cần triển khai scanner và cấu hình kết nối trước khi đổi môi trường.
+
 Các service mặc định:
 
 | Service | Container | URL/port host |
@@ -46,6 +48,9 @@ Không commit `server/.env`. Trước production cần thay đổi ít nhất:
 
 ```env
 APP_ENV=prod
+MALWARE_SCAN_MODE=required
+CLAMAV_HOST=<reachable-clamav-host>
+CLAMAV_PORT=3310
 JWT_SECRET_KEY=<random-secret>
 CREDENTIAL_ENCRYPTION_KEY=<separate-stable-random-secret>
 # Chỉ dùng tạm khi xoay khóa; xóa sau khi mọi bản ghi đã migrate sang v3.
@@ -74,6 +79,8 @@ text index hợp lệ vẫn phục vụ. Audio dùng ASR text có timestamp. H�
 nhận upload video; nguồn YouTube chỉ khai thác transcript.
 
 API key Gemini, Groq và DeepSeek phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`; OAuth access/refresh token được mã hóa AES-GCM `enc:v3` bằng `CREDENTIAL_ENCRYPTION_KEY`, ghi atomically và đặt quyền file `0600` trên Linux. Bản ghi v3 chứa `key_id` không bí mật để chọn đúng khóa. Khi xoay khóa, đặt khóa cũ tạm thời trong `CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS`; bản ghi sẽ được mã hóa lại bằng khóa active khi được đọc/lưu. Có thể xoay `JWT_SECRET_KEY` độc lập sau khi credential v1 cũ đã migration. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, credential encryption, database, Redis, MinIO và Neo4j.
+
+Hugging Face và Stability dùng key cá nhân cho tạo ảnh; Together AI đã được gỡ khỏi các provider hỗ trợ. Trang cấu hình dùng chung kết quả kiểm tra cho ô key và catalog. DeepSeek/Stability cần số dư để gọi; key xác thực thành công vẫn có thể hiện “Quota hoặc số dư không đủ”. Catalog chỉ tạo model từ nguồn account/API đang kết nối hoặc adapter ảnh đã cấu hình; chưa có nguồn thì không có row. Model được công bố nhưng hết quota/số dư vẫn hiện. Các mapping đời cũ/speculative đã bị xóa; lựa chọn cũ không tự chuyển sang model khác.
 
 CloudCode dùng khóa liên process và read-modify-write theo từng nhóm trường, nên backend và Celery dùng chung storage không ghi đè counter, quota hoặc token của nhau. Mọi container backend/worker phải mount cùng `STORAGE_DIR` và nhận cùng bộ biến `CREDENTIAL_ENCRYPTION_*`.
 

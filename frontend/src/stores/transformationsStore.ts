@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 export interface TransformationsUiSnapshot {
   selectedModel: string;
+  outputLanguage?: 'vi' | 'en';
   selectedDocumentIds: string[];
   selectedCategoryId: string | null;
   sourceSearch: string;

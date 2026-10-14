@@ -25,6 +25,7 @@ from app.services.agentic.contracts import (
 from app.services.agentic.persistence import AgentRunRepository
 from app.services.agentic.workflow_engine import select_cited_evidence
 from app.services.agentic.citation_markers import remap_citation_markers
+from app.services.notifications.notification_service import notify_pending_approvals
 
 
 @dataclass(frozen=True)
@@ -259,6 +260,11 @@ class AgenticResultFinalizer:
         }
         metadata["agent_trace"] = [*trace, completion_summary]
         message.message_metadata = metadata
+        if result.status == "completed":
+            await notify_pending_approvals(
+                self.session, run_id=result.run_id, user_id=context.user_id,
+                conversation_id=conversation_id, workspace_id=context.workspace_id,
+            )
         if commit:
             await self.session.commit()
         else:

@@ -14,10 +14,10 @@ from typing import Any
 from uuid import UUID
 
 import httpx
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.core.security import create_access_token
-from app.db.models import User
+from app.db.models import RefreshToken, User
 from app.db.session import AsyncSessionLocal
 
 
@@ -51,7 +51,17 @@ async def _auth(user_id: UUID) -> str:
         user = await session.get(User, user_id)
         if user is None or not user.is_active:
             raise RuntimeError(f"Active E2E user not found: {user_id}")
-        return create_access_token(str(user.id), user.role_global)
+        session_id = await session.scalar(
+            select(RefreshToken.id)
+            .where(RefreshToken.user_id == user_id)
+            .where(RefreshToken.revoked_at.is_(None))
+            .where(RefreshToken.expires_at > datetime.now(timezone.utc))
+            .order_by(RefreshToken.created_at.desc())
+            .limit(1)
+        )
+        if session_id is None:
+            raise RuntimeError("Sign in before running the E2E script; no active auth session exists")
+        return create_access_token(str(user.id), user.role_global, str(session_id))
 
 
 async def _refresh_auth(headers: dict[str, str], user_id: UUID) -> None:

@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import {
   CheckCircle2,
   ChevronDown,
+  CircleHelp,
   Clock3,
   Eye,
   ExternalLink,
@@ -43,7 +44,9 @@ interface SavedApiKey {
   provider: string;
   hasKey: boolean;
   lastUpdated?: string;
-  isValid?: boolean;
+  isValid?: boolean | null;
+  status?: string;
+  checkedAt?: string;
 }
 
 interface CloudCodeAccount {
@@ -103,7 +106,6 @@ interface ApiKeyConfig {
     | 'providerGroqDesc'
     | 'providerGeminiDesc'
     | 'providerDeepSeekDesc'
-    | 'providerTogetherDesc'
     | 'providerHuggingFaceDesc'
     | 'providerStabilityDesc';
   placeholder: string;
@@ -135,14 +137,6 @@ const API_KEY_CONFIGS: ApiKeyConfig[] = [
     placeholder: 'sk-...',
     docsUrl: 'https://platform.deepseek.com/api_keys',
     category: 'text',
-  },
-  {
-    provider: 'together',
-    name: 'Together.ai',
-    descriptionKey: 'providerTogetherDesc',
-    placeholder: 'sk-...',
-    docsUrl: 'https://api.together.xyz/',
-    category: 'image',
   },
   {
     provider: 'huggingface',
@@ -239,8 +233,15 @@ export default function AIConfig() {
     setBusyAccountActions(new Map(busyAccountActionsRef.current));
   };
 
-  const loadData = async (showLoader = false) => {
+  const loadData = async (showLoader = false, refreshModels = false) => {
     const requestId = ++loadRequestIdRef.current;
+    if (refreshModels) {
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: QUERY_KEYS.models() }),
+        queryClient.cancelQueries({ queryKey: QUERY_KEYS.apiKeys() }),
+      ]);
+      if (requestId !== loadRequestIdRef.current) return false;
+    }
     const hasCachedData = Boolean(
       queryClient.getQueryData<AIModel[]>(QUERY_KEYS.models())
       || queryClient.getQueryData<RawCloudCodeAccount[]>(QUERY_KEYS.cloudCodeAccounts())
@@ -250,26 +251,30 @@ export default function AIConfig() {
     const results = await Promise.allSettled([
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.models(),
-        queryFn: () => apiClient.getModels(),
+        queryFn: () => apiClient.getModels(refreshModels),
         staleTime: 0,
       }),
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.cloudCodeAccounts(),
         queryFn: () => apiClient.getCloudCodeAccounts(),
         staleTime: 0,
+      }).then((freshAccounts) => {
+        if (requestId === loadRequestIdRef.current) {
+          setAccounts(freshAccounts.map(normalizeAccount));
+        }
+        return freshAccounts;
       }),
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.apiKeys(),
-        queryFn: () => apiClient.getApiKeys(),
+        queryFn: () => apiClient.getApiKeys(refreshModels),
         staleTime: 0,
       }),
     ]);
 
     if (requestId !== loadRequestIdRef.current) return false;
 
-    const [modelResult, accountResult, keyResult] = results;
+    const [modelResult, , keyResult] = results;
     if (modelResult.status === 'fulfilled') setModels(modelResult.value);
-    if (accountResult.status === 'fulfilled') setAccounts(accountResult.value.map(normalizeAccount));
     if (keyResult.status === 'fulfilled') setApiKeys(keyResult.value);
 
     const failures = results
@@ -296,7 +301,7 @@ export default function AIConfig() {
     setIsRefreshing(true);
     try {
       const result = await apiClient.refreshAllCloudCodeAccounts();
-      const loaded = await loadData(false);
+      const loaded = await loadData(false, true);
       if (result.failed > 0) {
         pushToast({
           type: result.success > 0 ? 'info' : 'error',
@@ -326,10 +331,11 @@ export default function AIConfig() {
         return `${model.name} ${model.id} ${model.provider}`.toLowerCase().includes(keyword);
       })
       .sort((a, b) => {
+        const aVerified = a.availabilityStatus ? a.availabilityStatus === 'available' : a.available;
+        const bVerified = b.availabilityStatus ? b.availabilityStatus === 'available' : b.available;
+        if (aVerified !== bVerified) return aVerified ? -1 : 1;
         if (a.available !== b.available) return a.available ? -1 : 1;
-        const quality = (b.qualityScore ?? 0) - (a.qualityScore ?? 0);
-        if (quality !== 0) return quality;
-        return (a.priority ?? 999) - (b.priority ?? 999);
+        return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
       });
   }, [modelFilter, modelSearch, models]);
 
@@ -370,12 +376,14 @@ export default function AIConfig() {
     try {
       await apiClient.saveApiKey(provider, values.join(','));
       const result = await apiClient.testApiKey(provider);
-      await loadData(false);
+      await loadData(false, true);
       setEditingProvider(null);
       setKeyInputs(['']);
       pushToast({
-        type: result.valid ? 'success' : 'error',
-        message: result.valid
+        type: result.status === 'no_quota' || result.status === 'check_failed' ? 'info' : result.valid ? 'success' : 'error',
+        message: result.status === 'no_quota' || result.status === 'check_failed'
+          ? labels[`modelStatus_${result.status}`]
+          : result.valid
           ? labels.keysAdded.replace('{count}', String(values.length))
           : result.error || labels.keySavedButInvalid,
       });
@@ -394,10 +402,11 @@ export default function AIConfig() {
     setProviderBusy(provider, true);
     try {
       const result = await apiClient.testApiKey(provider);
-      await loadData(false);
+      await loadData(false, true);
       pushToast({
-        type: result.valid ? 'success' : 'error',
-        message: result.valid ? labels.keyValid : result.error || labels.keyInvalid,
+        type: result.status === 'no_quota' || result.status === 'check_failed' ? 'info' : result.valid ? 'success' : 'error',
+        message: result.status === 'no_quota' || result.status === 'check_failed'
+          ? labels[`modelStatus_${result.status}`] : result.valid ? labels.keyValid : result.error || labels.keyInvalid,
       });
     } catch (error) {
       pushToast({
@@ -414,7 +423,7 @@ export default function AIConfig() {
     setProviderBusy(provider, true);
     try {
       await apiClient.deleteApiKey(provider);
-      await loadData(false);
+      await loadData(false, true);
       pushToast({ type: 'success', message: labels.keyDeleted });
     } catch (error) {
       pushToast({
@@ -455,7 +464,24 @@ export default function AIConfig() {
         }
 
         if (status.success) {
-          await loadData(false);
+          loadRequestIdRef.current += 1;
+          await queryClient.cancelQueries({ queryKey: QUERY_KEYS.cloudCodeAccounts() });
+          if (status.account?.id) {
+            const addedAccount = status.account as RawCloudCodeAccount;
+            queryClient.setQueryData<RawCloudCodeAccount[]>(
+              QUERY_KEYS.cloudCodeAccounts(),
+              (current = []) => [
+                ...current.filter((account) => String(account.id) !== String(addedAccount.id)),
+                addedAccount,
+              ],
+            );
+            setAccounts((current) => [
+              ...current.filter((account) => account.id !== String(addedAccount.id)),
+              normalizeAccount(addedAccount),
+            ]);
+            setIsLoading(false);
+          }
+          void loadData(false, true);
           pushToast({ type: 'success', message: labels.oauthSuccess });
         } else {
           pushToast({
@@ -574,7 +600,7 @@ export default function AIConfig() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-88px)] min-h-0 flex-col gap-2 overflow-hidden">
+    <div className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden xl:h-[calc(100vh-88px)]">
       <header className="flex flex-none items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-bold">{labels.title}</h1>
@@ -584,14 +610,14 @@ export default function AIConfig() {
           type="button"
           onClick={refreshAll}
           disabled={isRefreshing}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           {labels.refresh}
         </button>
       </header>
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.8fr)_minmax(360px,0.95fr)]">
+      <main className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2 overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.8fr)_minmax(360px,0.95fr)]">
         <Panel
           icon={<LayersIcon />}
           title={labels.modelsSection}
@@ -805,7 +831,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card">
+    <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card">
       <div className="flex flex-none flex-wrap items-center gap-3 border-b border-border p-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</div>
@@ -872,6 +898,8 @@ function FilterCombobox({
 }
 
 function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, string> }) {
+  const status = model.availabilityStatus || (model.available ? 'available' : 'check_failed');
+  const statusLabel = labels[`modelStatus_${status}`] || labels.modelStatus_check_failed;
   const typeIcon =
     model.type === 'image' ? <Image className="h-3.5 w-3.5" /> : model.type === 'thinking' ? <Zap className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />;
   const typeLabel =
@@ -885,20 +913,31 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
     <article className="rounded-xl border border-border bg-background/60 p-3 transition hover:border-primary/30">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-semibold">{model.name}</h3>
             <span
               className={`inline-flex flex-none items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                model.available
+                status === 'available' || status === 'key_verified'
                   ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
-                  : 'border-rose-500/20 bg-rose-500/10 text-rose-500'
+                  : status === 'check_failed' || status === 'configured_unverified'
+                    ? 'border-amber-500/20 bg-amber-500/10 text-amber-500'
+                    : 'border-rose-500/20 bg-rose-500/10 text-rose-500'
               }`}
             >
-              {model.available ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
-              {model.available ? labels.available : labels.notConfigured}
+              {status === 'available' || status === 'key_verified'
+                ? <CheckCircle2 className="h-3 w-3" />
+                : status === 'check_failed' || status === 'configured_unverified'
+                  ? <CircleHelp className="h-3 w-3" />
+                  : <XCircle className="h-3 w-3" />}
+              {model.provider === 'cloudcode' && status === 'available' ? labels.cloudcodeQuotaAvailable : statusLabel}
             </span>
           </div>
           <p className="mt-1 truncate text-xs text-muted-foreground">{model.id}</p>
+          {model.isAlias && (
+            <p className="mt-1 break-all text-xs text-muted-foreground">
+              {labels.modelAliasTarget}: {model.upstreamId}
+            </p>
+          )}
         </div>
         <span className="inline-flex flex-none items-center gap-1 rounded-lg border border-border bg-muted px-2 py-1 text-xs text-muted-foreground">
           {typeIcon}
@@ -907,8 +946,9 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span className="rounded-full bg-muted px-2 py-1">{model.provider}</span>
-        {model.qualityScore !== undefined && <span>{labels.quality} {model.qualityScore}/100</span>}
+        <span title={labels.modelCatalogSourceHint}>{labels[`modelSource_${model.catalogSource || 'supported_catalog'}`]}</span>
         {model.quota !== undefined && <span>{labels.quota} {model.quota}%</span>}
+        {model.provider === 'cloudcode' && <span>{model.accessStatus === 'temporarily_denied' ? labels.cloudcodeAccessDenied : model.accessStatus === 'verified_recently' ? labels.cloudcodeAccessVerified : labels.cloudcodeAccessUnverified}</span>}
       </div>
     </article>
   );
@@ -1082,15 +1122,20 @@ function ApiKeyRow({
 }) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
   const [pendingRemoveKeyIndex, setPendingRemoveKeyIndex] = useState<number | null>(null);
+  const probeStatus = saved?.status;
   const status = !saved?.hasKey
     ? labels.notConfigured
+    : probeStatus === 'no_quota' || probeStatus === 'check_failed' || probeStatus === 'invalid_key'
+      ? labels[`modelStatus_${probeStatus}`]
     : saved.isValid === true
-      ? labels.valid
+      ? labels.modelStatus_key_verified
       : saved.isValid === false
         ? labels.error
         : labels.saved;
   const statusClass = !saved?.hasKey
     ? 'border-border bg-muted text-muted-foreground'
+    : probeStatus === 'no_quota' || probeStatus === 'check_failed'
+      ? 'border-amber-500/20 bg-amber-500/10 text-amber-500'
     : saved.isValid === true
       ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500'
       : saved.isValid === false
@@ -1103,8 +1148,11 @@ function ApiKeyRow({
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold">{config.name}</h3>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{description}</p>
+          {saved?.isValid === true && probeStatus === 'no_quota' && (
+            <p className="mt-1 text-xs text-muted-foreground">{labels.modelStatus_key_verified}</p>
+          )}
         </div>
-        <span className={`flex-none rounded-full border px-2 py-1 text-[11px] font-medium ${statusClass}`}>{status}</span>
+        <span className={`max-w-[55%] rounded-full border px-2 py-1 text-[11px] font-medium ${statusClass}`}>{status}</span>
       </div>
 
       {isEditing ? (

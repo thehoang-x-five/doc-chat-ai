@@ -513,8 +513,8 @@ class Settings(BaseSettings):
     GROQ_VISION_MODEL: str = Field(default="qwen/qwen3.6-27b", description="Groq vision model")
     GROQ_BASE_URL: str = Field(default="https://api.groq.com/openai/v1", description="Groq API base URL")
     
-    DEEPSEEK_MODEL: str = Field(default="deepseek-chat", description="DeepSeek chat model")
-    DEEPSEEK_CODER_MODEL: str = Field(default="deepseek-coder", description="DeepSeek coder model")
+    DEEPSEEK_MODEL: str = Field(default="deepseek-flash", description="DeepSeek chat model")
+    DEEPSEEK_CODER_MODEL: str = Field(default="deepseek-v4-pro", description="DeepSeek model for code")
     DEEPSEEK_BASE_URL: str = Field(default="https://api.deepseek.com/v1", description="DeepSeek API base URL")
     
     GEMINI_MODEL: str = Field(default="gemini-3.6-flash", description="Gemini model")
@@ -528,12 +528,6 @@ class Settings(BaseSettings):
     # ==========================================================================
     # IMAGE GENERATION PROVIDERS (FREE TIERS)
     # ==========================================================================
-    
-    # Together.ai - FLUX.1-schnell (STRONGEST FREE)
-    # Get API key: https://api.together.xyz/
-    # Free tier: 60 requests/minute
-    TOGETHER_API_KEY: str = Field(default="", description="Together.ai API key(s) - comma separated")
-    TOGETHER_API_KEYS: str = Field(default="", description="Additional Together.ai API keys")
     
     # Hugging Face - Stable Diffusion XL
     # Get token: https://huggingface.co/settings/tokens
@@ -634,9 +628,8 @@ class Settings(BaseSettings):
     )
     
     # Image Generation Actual Models
-    TOGETHER_IMAGE_MODEL: str = Field(default="black-forest-labs/FLUX.1-schnell-Free", description="Together.ai image model name")
     HUGGINGFACE_IMAGE_MODEL: str = Field(default="stabilityai/stable-diffusion-xl-base-1.0", description="Hugging Face image model name")
-    STABILITY_IMAGE_MODEL: str = Field(default="stable-diffusion-v1-6", description="Stability AI image model name")
-    GEMINI_IMAGE_MODEL: str = Field(default="imagen-3.0-generate-002", description="Gemini image model name")
+    HUGGINGFACE_IMAGE_PROVIDER: str = Field(default="fal-ai", description="Hugging Face text-to-image Inference Provider")
+    STABILITY_IMAGE_MODEL: str = Field(default="stable-diffusion-xl-1024-v1-0", description="Stability AI image model name")
     
 settings = Settings()

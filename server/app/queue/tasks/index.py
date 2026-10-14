@@ -256,6 +256,14 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                     step="already_published",
                     progress=100,
                 )
+                is_latest = doc_version.version == session.scalar(
+                    select(func.max(DocumentVersion.version)).where(
+                        DocumentVersion.document_id == doc_version.document_id
+                    )
+                )
+                if is_latest and next_status in {"READY_BASIC", "READY_ENRICHED"}:
+                    from app.services.notifications.notification_service import notify_terminal_job_sync
+                    notify_terminal_job_sync(session, job_service.get_sync(UUID(job_id)))
                 session.commit()
                 logger.info(
                     "INDEX job %s reused immutable version %s with %s chunks",
@@ -563,6 +571,14 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                 step="completed",
                 progress=100
             )
+            is_latest = doc_version.version == session.scalar(
+                select(func.max(DocumentVersion.version)).where(
+                    DocumentVersion.document_id == doc_version.document_id
+                )
+            )
+            if is_latest and next_status in {"READY_BASIC", "READY_ENRICHED"}:
+                from app.services.notifications.notification_service import notify_terminal_job_sync
+                notify_terminal_job_sync(session, job_service.get_sync(UUID(job_id)))
             session.commit()
             
             logger.info(f"INDEX job {job_id} completed: {len(text_chunks)} chunks indexed")
@@ -586,11 +602,15 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
             with ErrSession() as session:
                 # Mark job as ERROR
                 job_service = JobService(session)
-                job_service.update_status_sync(
+                terminal_failure = self.request.retries >= self.max_retries
+                job = job_service.update_status_sync(
                     UUID(job_id),
-                    status="ERROR",
+                    status="ERROR" if terminal_failure else "RETRYING",
                     error_message=str(e)
                 )
+                if terminal_failure:
+                    from app.services.notifications.notification_service import notify_terminal_job_sync
+                    notify_terminal_job_sync(session, job)
                 
                 # Preserve the previously published version on reindex failure.
                 result = session.execute(
@@ -620,9 +640,14 @@ def process_index(self, job_id: str, document_version_id: str, config: dict = No
                             .limit(1)
                         ).scalar_one_or_none()
                     )
-                    if not prior_index_exists:
+                    if not prior_index_exists and terminal_failure:
                         dv.document.status = "FAILED"
-                    dv.document.processing_step = f"Index error: {str(e)[:80]}"
+                    elif not prior_index_exists:
+                        dv.document.status = "INDEXING"
+                    dv.document.processing_step = (
+                        f"Index error: {str(e)[:80]}" if terminal_failure
+                        else "Index retrying..."
+                    )
                 
                 session.commit()
         except Exception:

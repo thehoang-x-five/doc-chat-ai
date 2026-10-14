@@ -1,24 +1,21 @@
 """
-API Keys management endpoints for free AI providers.
+API Keys management endpoints for supported AI providers.
 Allows users to configure their own API keys for supported cloud providers.
 """
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Optional, List
 import asyncio
-import httpx
 
 from app.api.deps import get_current_user
 from app.db.models import User
 from app.services.auth.user_api_key_store import (
     SUPPORTED_PROVIDERS,
     delete_user_api_key,
-    get_user_api_key,
     list_user_api_key_metadata,
     save_user_api_key,
-    set_user_api_key_validity,
-    split_configured_keys,
 )
+from app.services.infrastructure.ai_providers.provider_availability import get_provider_probe
 
 router = APIRouter(prefix="/apikeys", tags=["API Keys"])
 
@@ -29,6 +26,8 @@ class ApiKeyInfo(BaseModel):
     hasKey: bool
     lastUpdated: Optional[str] = None
     isValid: Optional[bool] = None
+    status: str = "missing_key"
+    checkedAt: Optional[str] = None
 
 
 class SaveApiKeyRequest(BaseModel):
@@ -37,14 +36,18 @@ class SaveApiKeyRequest(BaseModel):
 
 
 class TestApiKeyResponse(BaseModel):
-    valid: bool
+    valid: Optional[bool]
+    status: str = "check_failed"
     error: Optional[str] = None
 
 
 @router.get("", response_model=List[ApiKeyInfo])
-async def get_api_keys(user: User = Depends(get_current_user)):
+async def get_api_keys(user: User = Depends(get_current_user), refresh: bool = Query(False)):
     """Get list of configured API keys for current user."""
     user_keys = list_user_api_key_metadata(str(user.id))
+    probes = dict(zip(SUPPORTED_PROVIDERS, await asyncio.gather(*(
+        get_provider_probe(str(user.id), provider, refresh=refresh) for provider in SUPPORTED_PROVIDERS
+    ))))
     
     result = []
     
@@ -52,13 +55,15 @@ async def get_api_keys(user: User = Depends(get_current_user)):
         key_info = user_keys.get(provider, {})
         has_key = bool(key_info.get("api_key"))
         
-        is_valid = key_info.get("is_valid")
+        probe = probes[provider]
 
         result.append(ApiKeyInfo(
             provider=provider,
             hasKey=has_key,
             lastUpdated=key_info.get("last_updated"),
-            isValid=is_valid,
+            isValid=probe.key_valid,
+            status=probe.status,
+            checkedAt=probe.checked_at,
         ))
     
     return result
@@ -95,83 +100,10 @@ async def test_api_key(
     provider: str,
     user: User = Depends(get_current_user)
 ):
-    """Test if an API key is valid."""
+    """Return authentication and capacity separately using the catalog probe."""
     if provider not in SUPPORTED_PROVIDERS:
-        return TestApiKeyResponse(valid=False, error="Invalid provider")
+        return TestApiKeyResponse(valid=False, status="unsupported_provider", error="Invalid provider")
 
-    user_id = str(user.id)
-    api_key = get_user_api_key(user_id, provider, require_valid=False)
-    
-    if not api_key:
-        return TestApiKeyResponse(valid=False, error="No API key configured")
-    
-    try:
-        keys_to_test = split_configured_keys(api_key)
-        test_results = await asyncio.gather(
-            *(_test_provider_key(provider, key) for key in keys_to_test)
-        )
-
-        is_valid = any(test_results)
-        
-        # Update validity status
-        set_user_api_key_validity(user_id, provider, is_valid)
-        if is_valid:
-            return TestApiKeyResponse(valid=True)
-        else:
-            return TestApiKeyResponse(valid=False, error="All configured API keys failed validation")
-            
-    except Exception as e:
-        set_user_api_key_validity(user_id, provider, False)
-        return TestApiKeyResponse(valid=False, error=str(e))
-
-
-async def _test_provider_key(provider: str, api_key: str) -> bool:
-    """Test if a provider API key is valid."""
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        try:
-            if provider == "groq":
-                response = await client.get(
-                    "https://api.groq.com/openai/v1/models",
-                    headers={"Authorization": f"Bearer {api_key}"}
-                )
-                return response.status_code == 200
-                
-            elif provider == "deepseek":
-                response = await client.get(
-                    "https://api.deepseek.com/v1/models",
-                    headers={"Authorization": f"Bearer {api_key}"}
-                )
-                return response.status_code == 200
-                
-            elif provider == "gemini":
-                response = await client.get(
-                    f"https://generativelanguage.googleapis.com/v1/models?key={api_key}"
-                )
-                return response.status_code == 200
-                
-            elif provider == "together":
-                response = await client.get(
-                    "https://api.together.xyz/v1/models",
-                    headers={"Authorization": f"Bearer {api_key}"}
-                )
-                return response.status_code == 200
-            
-            elif provider == "huggingface":
-                response = await client.get(
-                    "https://huggingface.co/api/whoami-v2",
-                    headers={"Authorization": f"Bearer {api_key}"}
-                )
-                return response.status_code == 200
-            
-            elif provider == "stability":
-                response = await client.get(
-                    "https://api.stability.ai/v1/user/account",
-                    headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
-                )
-                return response.status_code == 200
-                
-            return False
-            
-        except Exception:
-            return False
+    result = await get_provider_probe(str(user.id), provider, refresh=True)
+    return TestApiKeyResponse(valid=result.key_valid, status=result.status)
 

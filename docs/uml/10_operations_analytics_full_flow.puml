@@ -91,14 +91,38 @@ partition "Direct metadata tools" #DBEAFE {
 }
 
 partition "Notifications" #F3E8FF {
-  |#E8F5E9|notifications.py|
-  :Producer creates one or more user-targeted notifications;
-  :Persist Notification rows;
-  |#E3F2FD|Header / Account|
-  :GET /notifications/inbox with unread count;
+  |#E8F5E9|Study / OCR / Index / Agent finalizer|
+  :Complete or terminally fail durable Job;
+  :Resolve job creator or document author;
+  :Verify current WorkspaceUser membership;
+  :Insert deterministic Notification ID in same transaction;
+  note right
+    Study DONE/ERROR; Index DONE; OCR/Index ERROR only
+    after retries are exhausted. Agent approval notification
+    is staged only for a completed run with pending approval.
+    Provider errors are not copied into public notification text.
+  end note
+  |#E3F2FD|Header bell|
+  :Poll GET /notifications/inbox every 60 seconds;
+  if (User opted into study reminder on this device?) then (yes)
+    :After local 18:00, check at most once/hour;
+    |#E8F5E9|notifications.py / notification_service.py|
+    :POST /notifications/review-reminder with IANA timezone;
+    :Count due LearnerMastery in currently joined workspaces;
+    if (Due and no unread review notification?) then (yes)
+      :Insert one reminder per local date and user;
+    endif
+  endif
+  |#E3F2FD|Header bell|
+  :Open Study run, Knowledge Base or scoped Chat conversation;
   :Mark one or all as read;
   |#E8F5E9|notifications.py|
-  :Verify notification ownership before update;
+  :Verify recipient ownership before read update;
+  note right
+    Reminder preference lives in browser localStorage, default off.
+    No server scheduler, push notification or email delivery.
+    The browser must be open for the reminder check.
+  end note
 }
 
 partition "Health and background operations" #DCFCE7 {
@@ -112,6 +136,12 @@ partition "Health and background operations" #DCFCE7 {
     :Check MinIO and provider readiness;
   end fork
   :Expose sanitized health status;
+  note right
+    Runtime readiness requires DB, Redis cache, Celery broker,
+    RAG cache and enabled timeline. Optional offline RAGAS
+    evaluation remains visible as a degraded check but does
+    not block chat/upload readiness.
+  end note
   :Background loops dispatch Agent outbox, reconcile stale Agent runs
   and retry pending Study dispatch rows;
   :Shutdown cancels loops, drains resources and closes clients;

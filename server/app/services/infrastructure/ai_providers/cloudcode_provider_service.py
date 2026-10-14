@@ -19,14 +19,15 @@ import hashlib
 import json
 import os
 import logging
+import platform
 import re
 import time
+import unicodedata
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from app.utils.time import utc_now
-from enum import Enum
 from pathlib import Path
 from typing import Dict, List, Optional, Any, Tuple, AsyncGenerator
 from urllib.parse import urlencode
@@ -113,14 +114,44 @@ GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 
 # Google Cloud Code API Endpoints
-# Chiến lược đa luồng theo Antigravity-Manager: Sandbox → Daily → Prod
-# Ưu tiên Sandbox/Daily để tránh 429 trên Prod (Ref: Antigravity Issue #1176)
+# Antigravity-Manager v4.9.x endpoint order: Daily, Sandbox, Prod.
 CLOUDCODE_FALLBACK_URLS = [
-    "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal",  # Ưu tiên 1: Sandbox (ổn định nhất)
-    "https://daily-cloudcode-pa.googleapis.com/v1internal",          # Ưu tiên 2: Daily (dự phòng)
+    "https://daily-cloudcode-pa.googleapis.com/v1internal",          # Daily
+    "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal",  # Sandbox fallback
     "https://cloudcode-pa.googleapis.com/v1internal",                # Ưu tiên 3: Prod (chỉ làm lưới an toàn)
 ]
 CLOUDCODE_BASE_URL = CLOUDCODE_FALLBACK_URLS[0]  # Default cho các hàm fetch_project_id, fetch_quota
+
+_CLOUDCODE_OS = {"Darwin": "darwin", "Windows": "windows", "Linux": "linux"}.get(
+    platform.system(), platform.system().lower()
+)
+_CLOUDCODE_ARCH = {"x86_64": "amd64", "AMD64": "amd64", "aarch64": "arm64", "ARM64": "arm64"}.get(
+    platform.machine(), platform.machine().lower()
+)
+CLOUDCODE_USER_AGENT = (
+    "antigravity/hub/2.17.0 "
+    f"(aidev_client; os_type={_CLOUDCODE_OS}; arch={_CLOUDCODE_ARCH}; cl=986210228)"
+)
+
+
+def _should_try_next_endpoint(status: int) -> bool:
+    """Retry only endpoint-specific failures, never account-level throttling."""
+    return status in (404, 408) or 500 <= status <= 599
+
+
+def _stream_payload_error(data: Any) -> Optional[str]:
+    """Extract an upstream error from an otherwise successful SSE response."""
+    if not isinstance(data, dict):
+        return None
+    payload = data.get("response", data)
+    if not isinstance(payload, dict) or "error" not in payload:
+        return None
+    error = payload["error"]
+    if isinstance(error, dict):
+        code = error.get("code") or error.get("status") or "UPSTREAM_ERROR"
+        message = error.get("message") or "Cloud Code stream failed"
+        return f"{code}: {message}"
+    return str(error)
 
 # OAuth Scopes
 OAUTH_SCOPES = [
@@ -131,36 +162,20 @@ OAUTH_SCOPES = [
     "https://www.googleapis.com/auth/experimentsandconfigs",
 ]
 
-# Độ ưu tiên model (cao hơn = tốt hơn, dùng khi chọn model tốt nhất)
-_LEGACY_MODEL_PRIORITY = {
-    "claude-opus-4-6-thinking": 110,
-    "claude-sonnet-4-6": 105,
-    "gemini-3.1-pro-high": 100,
-    "gemini-3.1-pro-low": 95,
-    "gemini-3.6-flash-high": 90,
-    "gemini-3.6-flash-medium": 88,
-    "gemini-3.6-flash-low": 86,
-    "gemini-3.5-flash-low": 84,
-    "gemini-3.5-flash-extra-low": 82,
-    "gemini-3.1-flash-lite": 72,
-    "claude-sonnet-4-5": 100,           # Tốt nhất cho task phức tạp
-    "claude-sonnet-4-5-thinking": 95,   # Tốt với khả năng suy nghĩ
-    "claude-opus-4-5-thinking": 90,     # Mạnh nhưng chậm hơn
-    "gemini-3-pro-high": 85,            # Gemini chất lượng cao
-    "gemini-2.5-pro": 80,               # Gemini Pro tốt
-    "gemini-3-flash": 75,               # Gemini nhanh
-    "gemini-2.5-flash": 70,             # Gemini 2.5 nhanh
-    "gemini-3-pro-low": 65,             # Chất lượng thấp hơn
-    "gemini-2.5-flash-thinking": 60,    # Flash với khả năng suy nghĩ
-    "gemini-2.5-flash-lite": 50,        # Phiên bản nhẹ
-    "gemini-3-pro-image": 40,           # Model cho ảnh
-    "imagen-3": 35,                     # Model tạo ảnh Imagen 3
-}
-
-# Ngưỡng quota tối thiểu để coi model là khả dụng (%)
-# Authoritative upstream model set from Antigravity Manager v4.5.1. This
-# intentionally replaces the legacy priority table above.
+# Routing priorities for supported upstream models; not model quality scores.
 MODEL_PRIORITY = {
+    "gemini-3.8-flash-high": 99,
+    "gemini-3.8-flash-medium": 98,
+    "gemini-3.8-flash-low": 97,
+    "gemini-3.8-flash-tiered": 96,
+    "gemini-3.6-flash-high": 89,
+    "gemini-3.6-flash-medium": 88,
+    "gemini-3.6-flash-low": 87,
+    "gemini-3.6-flash-tiered": 86,
+    "gemini-3.7-flash-high": 94,
+    "gemini-3.7-flash-medium": 93,
+    "gemini-3.7-flash-low": 92,
+    "gemini-3.7-flash-tiered": 91,
     "claude-opus-4-6-thinking": 110,
     "claude-sonnet-4-6": 105,
     "gemini-pro-agent": 100,
@@ -168,9 +183,127 @@ MODEL_PRIORITY = {
     "gemini-3-flash-agent": 90,
     "gemini-3.5-flash-low": 85,
     "gemini-3.5-flash-extra-low": 80,
+    "gemini-3.5-flash-lite": 75,
     "gemini-3.1-flash-lite": 70,
     "gemini-3.1-flash-image": 40,
 }
+
+# Routing preferences, not measured quality scores. Quota and account scope are
+# checked separately for every candidate at request time.
+AUTO_MODEL_TIERS = {
+    "fast": (
+        "gemini-3.1-flash-lite", "gemini-3.5-flash-extra-low",
+        "gemini-3.5-flash-low", "gemini-3.8-flash-low",
+        "gemini-3.7-flash-low", "gemini-3-flash-agent",
+    ),
+    "balanced": (
+        "gemini-pro-agent", "gemini-3.8-flash-medium",
+        "gemini-3.7-flash-medium", "gemini-3.1-pro-low",
+        "gemini-3-flash-agent", "claude-sonnet-4-6",
+    ),
+    "capable": (
+        "claude-opus-4-6-thinking", "gemini-pro-agent",
+        "claude-sonnet-4-6", "gemini-3.8-flash-high",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class AutoTaskProfile:
+    task: str
+    difficulty: float
+    tier: str
+
+
+def _auto_task_profile(
+    messages: List[Dict[str, Any]], request_type: str, system_prompt: Optional[str] = None,
+) -> AutoTaskProfile:
+    user_content = next(
+        (message.get("content", "") for message in reversed(messages) if message.get("role") == "user"),
+        "",
+    )
+    if isinstance(user_content, list):
+        user_content = " ".join(
+            str(part.get("text", "")) for part in user_content if isinstance(part, dict)
+        )
+    normalized = "".join(
+        char for char in unicodedata.normalize("NFD", str(user_content).lower())
+        if unicodedata.category(char) != "Mn"
+    ).replace("đ", "d")
+    system_text = " ".join(
+        str(message.get("content", "")) for message in messages if message.get("role") == "system"
+    ).lower() + " " + (system_prompt or "").lower()
+    complex_request = len(normalized) >= 500 or any(term in normalized for term in (
+        "kiem chung", "doi chieu", "mau thuan", "chung minh", "lap ke hoach",
+        "verify", "contradiction", "cross-document", "compare sources", "multi-step",
+        "prove that", "derive the", "proof of", "trace the bug", "root cause",
+        "giai thich vi sao", "suy ra cong thuc", "phan bien", "nhieu nguon",
+    ))
+    document_request = any(term in normalized for term in (
+        "tai lieu", "trich dan", "document", "citation", "phan tich",
+    )) or any(marker in system_text for marker in (
+        "document evidence", "[source", "citation", "trich dan",
+    ))
+    if request_type == "image_analysis":
+        task = "vision"
+    elif request_type == "code" or any(term in normalized for term in (
+        "python", "javascript", "typescript", "debug", "lap trinh", "ham ", "ma nguon",
+    )):
+        task = "coding"
+    elif any(term in normalized for term in ("tinh toan", "phuong trinh", "calculate", "equation", "math")):
+        task = "math"
+    elif document_request:
+        task = "document"
+    elif any(term in normalized for term in ("viet bai", "soan", "rewrite", "write a", "draft")):
+        task = "writing"
+    else:
+        task = "general"
+    if task == "math" and any(term in normalized for term in (
+        "prove", "derive", "chung minh", "suy ra", "toi uu", "optimize",
+    )):
+        complex_request = True
+    if task == "coding" and any(term in normalized for term in (
+        "race condition", "deadlock", "memory leak", "root cause", "trace the bug",
+    )):
+        complex_request = True
+    if document_request and any(term in normalized for term in (
+        "so sanh", "compare", "doi chieu", "mau thuan", "conflict",
+    )):
+        complex_request = True
+    tier = "capable" if complex_request else "balanced" if (
+        task in {"coding", "math", "document", "vision"} or len(normalized) >= 120
+    ) else "fast"
+    difficulty = 0.9 if tier == "capable" else 0.55 if tier == "balanced" else 0.15
+    return AutoTaskProfile(task=task, difficulty=difficulty, tier=tier)
+
+
+def _auto_route_tier(
+    messages: List[Dict[str, Any]], request_type: str, system_prompt: Optional[str] = None,
+) -> str:
+    return _auto_task_profile(messages, request_type, system_prompt).tier
+
+
+def _auto_model_candidates(
+    messages: List[Dict[str, Any]], request_type: str, system_prompt: Optional[str] = None,
+) -> tuple[str, ...]:
+    profile = _auto_task_profile(messages, request_type, system_prompt)
+    tier = profile.tier
+    logger.info("CloudCode Auto route task=%s difficulty=%.2f tier=%s", profile.task, profile.difficulty, tier)
+    fallback_tiers = {
+        "fast": ("fast", "balanced", "capable"),
+        "balanced": ("balanced", "fast", "capable"),
+        "capable": ("capable", "balanced", "fast"),
+    }[tier]
+    task_preference = {
+        "coding": ("claude-sonnet-4-6",),
+        "math": ("gemini-pro-agent", "claude-sonnet-4-6"),
+        "vision": ("gemini-pro-agent", "gemini-3-flash-agent"),
+    }.get(profile.task, ())
+    ordered = (*task_preference, *(model for name in fallback_tiers for model in AUTO_MODEL_TIERS[name]))
+    return tuple(dict.fromkeys(
+        upstream for model in (*ordered, *MODEL_PRIORITY)
+        if (upstream := cloudcode_upstream_id(model)) in MODEL_PRIORITY and "-image" not in upstream
+    ))
 
 # Product-facing canonical IDs resolve to quota-bearing upstream IDs.
 MODEL_ROUTES: Dict[str, str] = {
@@ -181,45 +314,20 @@ MODEL_ROUTES: Dict[str, str] = {
     "gemini-3-flash": "gemini-3-flash-agent",
     "gemini-3.1-pro": "gemini-pro-agent",
     "gemini-3.1-pro-high": "gemini-pro-agent",
-    "gemini-pro": "gemini-pro-agent",
-    "gemini-3-pro-high": "gemini-pro-agent",
     "gemini-3.1-pro-low": "gemini-3.1-pro-low",
-    "gemini-3-pro-low": "gemini-3.1-pro-low",
     "gemini-3.1-flash-lite": "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-lite": "gemini-3.1-flash-lite",
-    "gemini-2.5-flash": "gemini-3.1-flash-lite",
-    "gemini-2.5-flash-thinking": "gemini-3.1-flash-lite",
     "claude-sonnet-4-6": "claude-sonnet-4-6",
     "claude-sonnet-4-6-thinking": "claude-sonnet-4-6-thinking",
-    "claude-sonnet-4-5": "claude-sonnet-4-6",
-    "claude-sonnet-4-5-thinking": "claude-sonnet-4-6-thinking",
-    "claude-sonnet-4-5-20250929": "claude-sonnet-4-6-thinking",
-    "claude-3-5-sonnet-20241022": "claude-sonnet-4-6",
-    "claude-3-5-sonnet-20240620": "claude-sonnet-4-6",
-    "claude-haiku-4": "claude-sonnet-4-6",
-    "claude-3-haiku-20240307": "claude-sonnet-4-6",
-    "claude-haiku-4-5-20251001": "claude-sonnet-4-6",
-    "claude-opus-4": "claude-opus-4-6-thinking",
-    "claude-opus-4-5-thinking": "claude-opus-4-6-thinking",
-    "claude-opus-4-5-20251101": "claude-opus-4-6-thinking",
     "claude-opus-4-6": "claude-opus-4-6-thinking",
     "claude-opus-4-6-thinking": "claude-opus-4-6-thinking",
-    "claude-opus-4.6": "claude-opus-4-6-thinking",
-    "claude-opus-4.6-thinking": "claude-opus-4-6-thinking",
-    "claude-opus-4-6-20260201": "claude-opus-4-6-thinking",
     "gemini-3.1-flash-image": "gemini-3.1-flash-image",
     "gemini-3-pro-image": "gemini-3-pro-image",
 }
 
-for _gpt_alias in (
-    "gpt-4", "gpt-4-turbo", "gpt-4-turbo-preview",
-    "gpt-4-0125-preview", "gpt-4-1106-preview", "gpt-4-0613",
-    "gpt-4o", "gpt-4o-2024-05-13", "gpt-4o-2024-08-06",
-    "gpt-4o-mini", "gpt-4o-mini-2024-07-18", "gpt-3.5-turbo",
-    "gpt-3.5-turbo-16k", "gpt-3.5-turbo-0125",
-    "gpt-3.5-turbo-1106", "gpt-3.5-turbo-0613",
-):
-    MODEL_ROUTES[_gpt_alias] = "gemini-3.1-flash-lite"
+
+def cloudcode_upstream_id(display_id: str) -> str:
+    """Return the exact upstream route promised for a CloudCode display ID."""
+    return MODEL_ROUTES.get(display_id, display_id)
 
 MODEL_RUNTIME_SPECS: Dict[str, Dict[str, int | bool]] = {
     "gemini-3-flash-agent": {"thinking_budget": 10000, "max_output_tokens": 65536, "include_thoughts": True},
@@ -233,6 +341,13 @@ MODEL_RUNTIME_SPECS: Dict[str, Dict[str, int | bool]] = {
     "claude-opus-4-6-thinking": {"thinking_budget": 24576, "max_output_tokens": 57344, "include_thoughts": True},
 }
 
+for _flash_version in ("3.7", "3.8"):
+    for _tier, _budget in (("low", 1000), ("medium", 4000), ("high", 0), ("tiered", 0)):
+        MODEL_RUNTIME_SPECS[f"gemini-{_flash_version}-flash-{_tier}"] = {
+            "thinking_budget": _budget,
+            "max_output_tokens": 65536,
+            "include_thoughts": False,
+        }
 MIN_QUOTA_THRESHOLD = 10.0
 MAX_AUTO_ACCOUNT_ATTEMPTS = 12
 
@@ -240,122 +355,6 @@ MAX_AUTO_ACCOUNT_ATTEMPTS = 12
 # =============================================================================
 # ÁNH XẠ MODEL
 # =============================================================================
-
-class CloudCodeModel(str, Enum):
-    """Các model có sẵn qua Cloud Code API."""
-    # Dòng Gemini 3
-    GEMINI_3_FLASH = "gemini-3-flash"
-    GEMINI_3_PRO_HIGH = "gemini-3-pro-high"
-    GEMINI_3_PRO_LOW = "gemini-3-pro-low"
-    GEMINI_3_PRO_IMAGE = "gemini-3-pro-image"
-
-    # Current Cloud Code catalog
-    GEMINI_31_PRO_HIGH = "gemini-3.1-pro-high"
-    GEMINI_31_PRO_LOW = "gemini-3.1-pro-low"
-    GEMINI_31_FLASH_LITE = "gemini-3.1-flash-lite"
-    GEMINI_31_FLASH_IMAGE = "gemini-3.1-flash-image"
-    GEMINI_35_FLASH_LOW = "gemini-3.5-flash-low"
-    GEMINI_35_FLASH_EXTRA_LOW = "gemini-3.5-flash-extra-low"
-    GEMINI_36_FLASH_LOW = "gemini-3.6-flash-low"
-    GEMINI_36_FLASH_MEDIUM = "gemini-3.6-flash-medium"
-    GEMINI_36_FLASH_HIGH = "gemini-3.6-flash-high"
-    GEMINI_36_FLASH_TIERED = "gemini-3.6-flash-tiered"
-    
-    # Dòng Gemini 2.5
-    GEMINI_25_FLASH = "gemini-2.5-flash"
-    GEMINI_25_FLASH_LITE = "gemini-2.5-flash-lite"
-    GEMINI_25_PRO = "gemini-2.5-pro"
-    GEMINI_25_FLASH_THINKING = "gemini-2.5-flash-thinking"
-    
-    # Dòng Claude (qua Cloud Code)
-    CLAUDE_SONNET_45 = "claude-sonnet-4-5"
-    CLAUDE_SONNET_45_THINKING = "claude-sonnet-4-5-thinking"
-    CLAUDE_OPUS_45_THINKING = "claude-opus-4-5-thinking"
-    CLAUDE_SONNET_46 = "claude-sonnet-4-6"
-    CLAUDE_OPUS_46_THINKING = "claude-opus-4-6-thinking"
-
-    # Dòng Imagen
-    IMAGEN_3 = "imagen-3"
-
-
-# Ánh xạ model mặc định (Claude/OpenAI -> Cloud Code model)
-# Dựa trên model_mapping.rs của Antigravity
-# CHÚ Ý: Claude models được chuyển sang Gemini để tránh rate limit
-_LEGACY_DEFAULT_MODEL_MAPPING = {
-    "claude-sonnet-4-6": CloudCodeModel.CLAUDE_SONNET_46,
-    "claude-opus-4-6-thinking": CloudCodeModel.CLAUDE_OPUS_46_THINKING,
-    # =========================================================================
-    # Dòng Claude 4.5 (theo config Antigravity)
-    # =========================================================================
-    "claude-opus-4-5-thinking": CloudCodeModel.CLAUDE_OPUS_45_THINKING,
-    "claude-sonnet-4-5": CloudCodeModel.CLAUDE_SONNET_45,
-    "claude-sonnet-4-5-thinking": CloudCodeModel.CLAUDE_SONNET_45_THINKING,
-    "claude-opus-4": CloudCodeModel.CLAUDE_OPUS_45_THINKING,
-    "claude-opus-4-5-20251101": CloudCodeModel.CLAUDE_OPUS_45_THINKING,
-    
-    # =========================================================================
-    # Dòng Claude 3.5 -> claude-sonnet-4-5 (theo config Antigravity)
-    # =========================================================================
-    "claude-sonnet-4-5-20250929": CloudCodeModel.CLAUDE_SONNET_45_THINKING,
-    "claude-3-5-sonnet-20241022": CloudCodeModel.CLAUDE_SONNET_45,
-    "claude-3-5-sonnet-20240620": CloudCodeModel.CLAUDE_SONNET_45,
-    "claude-haiku-4": CloudCodeModel.CLAUDE_SONNET_45,
-    "claude-3-haiku-20240307": CloudCodeModel.CLAUDE_SONNET_45,
-    "claude-haiku-4-5-20251001": CloudCodeModel.CLAUDE_SONNET_45,
-    "claude-3-opus-20240229": CloudCodeModel.CLAUDE_OPUS_45_THINKING,
-    
-    # =========================================================================
-    # Dòng GPT-4 / o1 -> gemini-2.5-pro (theo config Antigravity)
-    # =========================================================================
-    "gpt-4": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4-turbo": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4-turbo-preview": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4-0125-preview": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4-1106-preview": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4-0613": CloudCodeModel.GEMINI_25_PRO,
-    
-    # =========================================================================
-    # Dòng GPT-4o / 3.5 -> gemini-2.5-flash / gemini-2.5-pro (theo Antigravity)
-    # =========================================================================
-    "gpt-4o": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4o-2024-05-13": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4o-2024-08-06": CloudCodeModel.GEMINI_25_PRO,
-    "gpt-4o-mini": CloudCodeModel.GEMINI_25_FLASH,
-    "gpt-4o-mini-2024-07-18": CloudCodeModel.GEMINI_25_FLASH,
-    "gpt-3.5-turbo": CloudCodeModel.GEMINI_25_FLASH,
-    "gpt-3.5-turbo-16k": CloudCodeModel.GEMINI_25_FLASH,
-    "gpt-3.5-turbo-0125": CloudCodeModel.GEMINI_25_FLASH,
-    "gpt-3.5-turbo-1106": CloudCodeModel.GEMINI_25_FLASH,
-    "gpt-3.5-turbo-0613": CloudCodeModel.GEMINI_25_FLASH,
-    
-    # =========================================================================
-    # Gemini models (truyền thẳng, không cần map)
-    # =========================================================================
-    "gemini-2.5-flash-lite": CloudCodeModel.GEMINI_25_FLASH_LITE,
-    "gemini-3.1-pro-high": CloudCodeModel.GEMINI_31_PRO_HIGH,
-    "gemini-3.1-pro-low": CloudCodeModel.GEMINI_31_PRO_LOW,
-    "gemini-3.1-flash-lite": CloudCodeModel.GEMINI_31_FLASH_LITE,
-    "gemini-3.1-flash-image": CloudCodeModel.GEMINI_31_FLASH_IMAGE,
-    "gemini-3.5-flash-low": CloudCodeModel.GEMINI_35_FLASH_LOW,
-    "gemini-3.5-flash-extra-low": CloudCodeModel.GEMINI_35_FLASH_EXTRA_LOW,
-    "gemini-3.6-flash-low": CloudCodeModel.GEMINI_36_FLASH_LOW,
-    "gemini-3.6-flash-medium": CloudCodeModel.GEMINI_36_FLASH_MEDIUM,
-    "gemini-3.6-flash-high": CloudCodeModel.GEMINI_36_FLASH_HIGH,
-    "gemini-3.6-flash-tiered": CloudCodeModel.GEMINI_36_FLASH_TIERED,
-    "gemini-2.5-flash-thinking": CloudCodeModel.GEMINI_25_FLASH_THINKING,
-    "gemini-3-pro-low": CloudCodeModel.GEMINI_3_PRO_LOW,
-    "gemini-3-pro-high": CloudCodeModel.GEMINI_3_PRO_HIGH,
-    "gemini-2.5-flash": CloudCodeModel.GEMINI_25_FLASH,
-    "gemini-3-flash": CloudCodeModel.GEMINI_3_FLASH,
-    "gemini-3-pro-image": CloudCodeModel.GEMINI_3_PRO_IMAGE,
-    "gemini-2.5-pro": CloudCodeModel.GEMINI_25_PRO,
-    "imagen-3": CloudCodeModel.IMAGEN_3,
-    
-    # Alias Gemini cũ (để tương thích ngược)
-    "gemini-1.5-pro": CloudCodeModel.GEMINI_25_PRO,
-    "gemini-1.5-flash": CloudCodeModel.GEMINI_25_FLASH,
-}
-
 
 # =============================================================================
 # CÁC CLASS DỮ LIỆU
@@ -458,6 +457,7 @@ class CloudCodeAccount:
     total_failures: int = 0
     request_counts_by_day: Dict[str, int] = field(default_factory=dict)
     failure_counts_by_day: Dict[str, int] = field(default_factory=dict)
+    model_usage: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     total_latency_ms: int = 0
     latency_samples: int = 0
     last_error: Optional[str] = None
@@ -483,7 +483,36 @@ class CloudCodeAccount:
     
     def has_quota_for_model(self, model: str) -> bool:
         """Check xem account còn đủ quota cho model không."""
-        return model in self.quotas and self.quotas[model].is_available
+        return (model in self.quotas and self.quotas[model].is_available
+                and not self.is_model_access_blocked(model))
+
+    def is_model_access_blocked(self, model: str) -> bool:
+        usage = self.model_usage.get(model) or {}
+        if not isinstance(usage, dict):
+            return False
+        until = CloudCodeProviderManager._parse_optional_datetime(usage.get("access_blocked_until"))
+        return bool(until and utc_now() < until)
+
+    def has_recent_model_success(self, model: str) -> bool:
+        usage = self.model_usage.get(model) or {}
+        if not isinstance(usage, dict):
+            return False
+        timestamp = CloudCodeProviderManager._parse_optional_datetime(usage.get("last_success_at"))
+        return bool(timestamp and timedelta(0) <= utc_now() - timestamp < timedelta(hours=24))
+
+    def observed_model_latency_ms(self, model: str) -> Optional[float]:
+        usage = self.model_usage.get(model) or {}
+        if not isinstance(usage, dict):
+            return None
+        requests = int(usage.get("requests", 0) or 0)
+        failures = int(usage.get("failures", 0) or 0)
+        if requests - failures < 3:
+            return None
+        success_count = requests - failures
+        success_latency_ms = usage.get("success_latency_ms")
+        if success_latency_ms is None:
+            return None
+        return float(success_latency_ms) / success_count
     
     def get_best_available_model(self) -> Optional[str]:
         """Lấy model tốt nhất còn quota."""
@@ -743,72 +772,62 @@ class CloudCodeClient:
         if self._http_client is None or self._http_client.is_closed:
             self._http_client = httpx.AsyncClient(
                 timeout=self.timeout,
-                headers={"User-Agent": "antigravity/1.11.9 windows/amd64"},
+                headers={"User-Agent": CLOUDCODE_USER_AGENT},
             )
         return self._http_client
     
     async def close(self) -> None:
         if self._http_client and not self._http_client.is_closed:
             await self._http_client.aclose()
+
+    async def _post_auxiliary(
+        self, access_token: str, method: str, payload: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Use the generation endpoint policy for account metadata requests."""
+        client = await self._get_client()
+        for index, base_url in enumerate(CLOUDCODE_FALLBACK_URLS):
+            has_next = index + 1 < len(CLOUDCODE_FALLBACK_URLS)
+            try:
+                response = await client.post(
+                    f"{base_url}:{method}",
+                    headers={
+                        "Authorization": f"Bearer {access_token}",
+                        "Content-Type": "application/json",
+                        "User-Agent": CLOUDCODE_USER_AGENT,
+                    },
+                    json=payload,
+                )
+            except httpx.RequestError:
+                if has_next:
+                    continue
+                raise
+            if has_next and _should_try_next_endpoint(response.status_code):
+                continue
+            response.raise_for_status()
+            return response.json()
+        raise RuntimeError(f"CloudCode {method} exhausted endpoints")
     
     async def fetch_project_id(self, access_token: str) -> str:
-        """Lấy project ID cho account."""
-        client = await self._get_client()
-        response = await client.post(
-            f"{CLOUDCODE_BASE_URL}:fetchAvailableModels",
-            headers={
-                "Authorization": f"Bearer {access_token}",
-                "Content-Type": "application/json",
-                "User-Agent": "antigravity/1.11.9 windows/amd64",
-                "x-client-name": "antigravity",
-                "x-client-version": "1.11.9",
-            },
-            json={},
+        """Resolve the account's Cloud Code project from its authoritative endpoint."""
+        data = await self._post_auxiliary(
+            access_token, "loadCodeAssist", {"metadata": {"ideType": "ANTIGRAVITY"}}
         )
-        response.raise_for_status()
-        data = response.json()
-        
-        logger.info(f"fetch_project_id response: {data}")
-        
-        if "models" in data and data["models"] and isinstance(data["models"], list) and len(data["models"]) > 0:
-            first_model = data["models"][0]
-            if isinstance(first_model, dict) and "name" in first_model:
-                parts = first_model["name"].split("/")
-                if len(parts) >= 2 and parts[0] == "projects":
-                    return parts[1]
-        
-        return "cloudcode-default"
+        project_id = data.get("cloudaicompanionProject") if isinstance(data, dict) else None
+        if not isinstance(project_id, str) or not project_id.strip():
+            raise ValueError("Cloud Code did not return a project ID")
+        return project_id.strip()
     
     async def fetch_quota(self, access_token: str, project_id: Optional[str] = None) -> Dict[str, ModelQuota]:
         """
         Lấy thông tin quota cho tất cả models.
         Dựa trên quota.rs của Antigravity.
         """
-        client = await self._get_client()
-        
         payload = {}
         if project_id:
             payload["project"] = project_id
         
         try:
-            response = await client.post(
-                f"{CLOUDCODE_BASE_URL}:fetchAvailableModels",
-                headers={
-                    "Authorization": f"Bearer {access_token}",
-                    "Content-Type": "application/json",
-                    "User-Agent": "antigravity/1.11.9 windows/amd64",
-                    "x-client-name": "antigravity",
-                    "x-client-version": "1.11.9",
-                },
-                json=payload,
-            )
-            
-            if response.status_code == 403:
-                logger.warning("Account forbidden (403), marking as forbidden")
-                return {}
-            
-            response.raise_for_status()
-            data = response.json()
+            data = await self._post_auxiliary(access_token, "fetchAvailableModels", payload)
             
             quotas = {}
             models = data.get("models", {})
@@ -818,7 +837,7 @@ class CloudCodeClient:
                 for model_name, model_info in models.items():
                     if "gemini" in model_name.lower() or "claude" in model_name.lower():
                         quota_info = model_info.get("quotaInfo", {})
-                        remaining = quota_info.get("remainingFraction", 1.0)
+                        remaining = quota_info.get("remainingFraction", 0.0)
                         reset_time_str = quota_info.get("resetTime")
                         
                         reset_time = None
@@ -842,7 +861,7 @@ class CloudCodeClient:
                     
                     if "gemini" in model_name.lower() or "claude" in model_name.lower():
                         quota_info = model_info.get("quotaInfo", {})
-                        remaining = quota_info.get("remainingFraction", 1.0)
+                        remaining = quota_info.get("remainingFraction", 0.0)
                         reset_time_str = quota_info.get("resetTime")
                         
                         reset_time = None
@@ -939,12 +958,12 @@ class CloudCodeClient:
             "requestId": request_id,
             "request": inner_request,
             "model": model,
-            "userAgent": "antigravity/1.11.9 windows/amd64",
+            "userAgent": CLOUDCODE_USER_AGENT,
             "requestType": request_type,
         }
         
         # ===== Multi-endpoint fallback (Antigravity upstream/client.rs logic) =====
-        # Thử Sandbox → Daily → Prod. Nếu endpoint trả 429/404/5xx thì thử endpoint kế tiếp.
+        # Endpoint fallback follows the shared 404/408/5xx policy.
         client = await self._get_client()
         api_method = "streamGenerateContent" if stream else "generateContent"
         query = "alt=sse" if stream else None
@@ -952,9 +971,7 @@ class CloudCodeClient:
         request_headers = {
             "Authorization": f"Bearer {access_token}",
             "Content-Type": "application/json",
-            "User-Agent": "antigravity/1.11.9 windows/amd64",
-            "x-client-name": "antigravity",
-            "x-client-version": "1.11.9",
+            "User-Agent": CLOUDCODE_USER_AGENT,
         }
         
         last_error_text = None
@@ -975,8 +992,8 @@ class CloudCodeClient:
                 
                 status_code = response.status_code
                 
-                # Nếu endpoint trả lỗi có thể retry (429/404/5xx) và còn endpoint khác → thử tiếp
-                if has_next_ep and status_code in (429, 404, 500, 503, 529):
+                # Request-level 429 stays on the account rotation path.
+                if has_next_ep and _should_try_next_endpoint(status_code):
                     error_text = response.text
                     logger.warning(
                         f"Endpoint {base_url} trả {status_code}, chuyển sang endpoint kế tiếp. "
@@ -1001,6 +1018,13 @@ class CloudCodeClient:
                     completion_tokens = None
                 else:
                     data = response.json()
+                    payload_error = _stream_payload_error(data)
+                    if payload_error:
+                        return CloudCodeResponse(
+                            success=False,
+                            error=payload_error,
+                            latency_ms=latency_ms,
+                        )
                     content = self._extract_content(data)
                     prompt_tokens, completion_tokens = self._extract_usage(data)
                 
@@ -1013,6 +1037,12 @@ class CloudCodeClient:
                     latency_ms=latency_ms,
                 )
                 
+            except ProviderException as e:
+                return CloudCodeResponse(
+                    success=False,
+                    error=str(e),
+                    latency_ms=int((time.time() - start_time) * 1000),
+                )
             except httpx.HTTPStatusError as e:
                 error_text = e.response.text if e.response else str(e)
                 last_error_text = _prefer_cloudcode_error(
@@ -1021,7 +1051,7 @@ class CloudCodeClient:
                 )
                 
                 # Nếu là 400 (bad request) → không retry endpoint khác, lỗi tham số
-                if e.response.status_code == 400:
+                if not _should_try_next_endpoint(e.response.status_code):
                     return CloudCodeResponse(
                         success=False,
                         error=last_error_text,
@@ -1193,12 +1223,17 @@ class CloudCodeClient:
                     break
                 try:
                     data = json.loads(data_str)
+                    payload_error = _stream_payload_error(data)
+                    if payload_error:
+                        raise ProviderException(payload_error)
                     text = self._extract_content(data)
                     if text:
                         content_parts.append(text)
                 except json.JSONDecodeError:
                     continue
         
+        if not content_parts:
+            raise ProviderException("Cloud Code stream ended without content")
         return "".join(content_parts)
 
 
@@ -1238,35 +1273,8 @@ class CloudCodeProviderManager:
     
     async def add_account_from_oauth(self, code: str, redirect_uri: str) -> CloudCodeAccount:
         """Thêm account từ OAuth authorization code."""
-        self._refresh_local_accounts_from_disk()
         token = await GoogleOAuth.exchange_code(code, redirect_uri)
-        
-        if not token.refresh_token:
-            raise ValueError(
-                "Google did not return refresh_token. "
-                "Please revoke access at https://myaccount.google.com/permissions and try again."
-            )
-        
-        project_id = await self._client.fetch_project_id(token.access_token)
-        token.project_id = project_id
-        
-        account_id = hashlib.sha256(token.email.encode()).hexdigest()[:12]
-        account = CloudCodeAccount(
-            id=account_id,
-            email=token.email,
-            name=token.name,
-            token=token,
-        )
-        
-        self._accounts[account_id] = account
-        await self._save_account(
-            account,
-            update_fields={"email", "name", "token", "quotas", "created_at"},
-            allow_create=True,
-        )
-        
-        logger.info(f"Added Cloud Code account: {token.email}")
-        return account
+        return await self.add_account_from_google_token(token)
 
     async def add_account_from_google_token(
         self,
@@ -1313,6 +1321,8 @@ class CloudCodeProviderManager:
             update_fields={"email", "name", "token", "quotas", "owner_id"},
             allow_create=True,
         )
+        if account.is_forbidden:
+            await self.refresh_account_quota(account_id)
         logger.info(f"Linked Cloud Code account from Google login: {token.email}")
         return account
     
@@ -1334,42 +1344,14 @@ class CloudCodeProviderManager:
                 # Tạo email unique dựa trên hash của refresh token
                 email = f"user_{hashlib.sha256(refresh_token.encode()).hexdigest()[:8]}@cloudcode.local"
         
-        project_id = await self._client.fetch_project_id(access_token)
-        
         token = GoogleToken(
             access_token=access_token,
             refresh_token=refresh_token,
             expires_in=expires_in,
             expiry_timestamp=expiry_timestamp,
             email=email,
-            project_id=project_id,
         )
-        
-        account_id = hashlib.sha256(email.encode()).hexdigest()[:12]
-        account = CloudCodeAccount(
-            id=account_id,
-            email=email,
-            name=name,
-            token=token,
-        )
-        
-        # Fetch quota cho account mới
-        try:
-            quotas = await self._client.fetch_quota(access_token, project_id)
-            account.quotas = quotas
-            logger.info(f"Đã lấy quota cho {email}: {len(quotas)} models")
-        except Exception as e:
-            logger.warning(f"Không lấy được quota cho {email}: {e}")
-        
-        self._accounts[account_id] = account
-        await self._save_account(
-            account,
-            update_fields={"email", "name", "token", "quotas"},
-            allow_create=True,
-        )
-        
-        logger.info(f"Added Cloud Code account from refresh token: {email}")
-        return account
+        return await self.add_account_from_google_token(token, name=name)
     
     def remove_account(self, account_id: str) -> bool:
         """Xóa một account."""
@@ -1469,6 +1451,14 @@ class CloudCodeProviderManager:
         if duplicate.latency_samples > target.latency_samples:
             target.total_latency_ms = duplicate.total_latency_ms
             target.latency_samples = duplicate.latency_samples
+
+        for model_name, usage in duplicate.model_usage.items():
+            current = target.model_usage.get(model_name)
+            if isinstance(usage, dict) and (
+                not isinstance(current, dict)
+                or int(usage.get("requests", 0) or 0) > int(current.get("requests", 0) or 0)
+            ):
+                target.model_usage[model_name] = usage
 
         if duplicate.last_used and (
             target.last_used is None or duplicate.last_used.isoformat() > target.last_used.isoformat()
@@ -1639,6 +1629,7 @@ class CloudCodeProviderManager:
                     str(day): int(count)
                     for day, count in data.get("failure_counts_by_day", {}).items()
                 },
+                model_usage=data.get("model_usage") if isinstance(data.get("model_usage"), dict) else {},
                 total_latency_ms=int(data.get("total_latency_ms", 0) or 0),
                 latency_samples=int(data.get("latency_samples", 0) or 0),
                 last_error=data.get("last_error"),
@@ -1691,6 +1682,7 @@ class CloudCodeProviderManager:
                     str(day): int(count)
                     for day, count in data.get("failure_counts_by_day", {}).items()
                 },
+                model_usage=data.get("model_usage") if isinstance(data.get("model_usage"), dict) else {},
                 total_latency_ms=int(data.get("total_latency_ms", 0) or 0),
                 latency_samples=int(data.get("latency_samples", 0) or 0),
                 last_error=data.get("last_error"),
@@ -1765,6 +1757,7 @@ class CloudCodeProviderManager:
             "total_failures": account.total_failures,
             "request_counts_by_day": account.request_counts_by_day,
             "failure_counts_by_day": account.failure_counts_by_day,
+            "model_usage": account.model_usage,
             "total_latency_ms": account.total_latency_ms,
             "latency_samples": account.latency_samples,
             "last_error": account.last_error,
@@ -1796,6 +1789,7 @@ class CloudCodeProviderManager:
             "total_failures",
             "request_counts_by_day",
             "failure_counts_by_day",
+            "model_usage",
             "total_latency_ms",
             "latency_samples",
             "last_error",
@@ -1864,6 +1858,7 @@ class CloudCodeProviderManager:
             str(day): int(count)
             for day, count in (data.get("failure_counts_by_day") or {}).items()
         }
+        account.model_usage = data.get("model_usage") if isinstance(data.get("model_usage"), dict) else {}
         account.total_latency_ms = int(data.get("total_latency_ms", 0) or 0)
         account.latency_samples = int(data.get("latency_samples", 0) or 0)
         account.last_used = CloudCodeProviderManager._parse_optional_datetime(data.get("last_used"))
@@ -1879,6 +1874,9 @@ class CloudCodeProviderManager:
         latency_ms: int,
         error: Optional[str],
         recorded_at: datetime,
+        model: Optional[str] = None,
+        input_tokens: Optional[int] = None,
+        output_tokens: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         """Atomically increment usage and conservatively persist consumed quota."""
         lock_path = file_path.parent / ".accounts.lock"
@@ -1914,6 +1912,29 @@ class CloudCodeProviderManager:
                 merged["failure_counts_by_day"] = failure_days
                 merged["total_latency_ms"] = int(merged.get("total_latency_ms", 0) or 0) + latency_ms
                 merged["latency_samples"] = int(merged.get("latency_samples", 0) or 0) + 1
+
+                if model:
+                    model_usage = dict(merged.get("model_usage") or {})
+                    usage = dict(model_usage.get(model) or {})
+                    usage["requests"] = int(usage.get("requests", 0) or 0) + 1
+                    usage["failures"] = int(usage.get("failures", 0) or 0) + (0 if success else 1)
+                    usage["total_latency_ms"] = int(usage.get("total_latency_ms", 0) or 0) + latency_ms
+                    if success:
+                        usage["success_latency_ms"] = int(usage.get("success_latency_ms", 0) or 0) + latency_ms
+                        usage.pop("access_blocked_until", None)
+                    usage["input_tokens"] = int(usage.get("input_tokens", 0) or 0) + max(0, input_tokens or 0)
+                    usage["output_tokens"] = int(usage.get("output_tokens", 0) or 0) + max(0, output_tokens or 0)
+                    usage["last_success_at" if success else "last_failure_at"] = recorded_at.isoformat()
+                    if not success:
+                        normalized_error = (error or "").lower()
+                        usage["last_error_code"] = next(
+                            (code for code in ("401", "403", "404", "429", "500", "502", "503", "529") if code in normalized_error),
+                            "model_unavailable" if "model_unavailable" in normalized_error else "other",
+                        )
+                        if cls._is_model_access_error(error):
+                            usage["access_blocked_until"] = (recorded_at + timedelta(hours=1)).isoformat()
+                    model_usage[model] = usage
+                    merged["model_usage"] = model_usage
 
                 oldest_day = (recorded_at.date() - timedelta(days=89)).isoformat()
                 merged["request_counts_by_day"] = {
@@ -1957,6 +1978,10 @@ class CloudCodeProviderManager:
         success: bool,
         started_at: float,
         error: Optional[str] = None,
+        model: Optional[str] = None,
+        display_id: Optional[str] = None,
+        input_tokens: Optional[int] = None,
+        output_tokens: Optional[int] = None,
     ) -> None:
         latency_ms = max(0, round((time.perf_counter() - started_at) * 1000))
         recorded_at = utc_now()
@@ -1970,9 +1995,23 @@ class CloudCodeProviderManager:
                 latency_ms=latency_ms,
                 error=error,
                 recorded_at=recorded_at,
+                model=model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
             )
             if stored is not None:
                 self._sync_account_usage(account, stored)
+            logger.info(
+                "CloudCode route account=%s display_id=%s upstream_id=%s success=%s latency_ms=%s input_tokens=%s output_tokens=%s error_code=%s",
+                hashlib.sha256(account.id.encode()).hexdigest()[:12],
+                display_id or model or "unknown",
+                model or "unknown",
+                success,
+                latency_ms,
+                input_tokens,
+                output_tokens,
+                (stored or {}).get("model_usage", {}).get(model, {}).get("last_error_code") if not success and model else None,
+            )
         except Exception as exc:
             logger.error("Failed to persist CloudCode usage for %s: %s", account.email, exc)
 
@@ -1984,6 +2023,17 @@ class CloudCodeProviderManager:
             or "subscription required" in normalized
             or "valid license" in normalized
         )
+
+    @classmethod
+    def _is_model_access_error(cls, error: Optional[str]) -> bool:
+        normalized = (error or "").lower()
+        if "403" not in normalized or cls._is_subscription_error(error):
+            return False
+        return any(marker in normalized for marker in (
+            "permission denied for model", "not authorized to use model",
+            "model access denied", "model is not available for this account",
+            "model not enabled", "no access to model",
+        ))
 
     async def _mark_account_unavailable(
         self,
@@ -2031,6 +2081,15 @@ class CloudCodeProviderManager:
     def _is_account_quota_error(error: Optional[str]) -> bool:
         normalized = (error or "").lower()
         return "individual quota reached" in normalized
+
+    @classmethod
+    def _is_transient_429(cls, error: Optional[str]) -> bool:
+        normalized = (error or "").lower()
+        return (
+            ("429" in normalized or "resource_exhausted" in normalized)
+            and cls._quota_reset_from_error(error) is None
+            and not cls._is_account_quota_error(error)
+        )
 
     @staticmethod
     def _is_quota_or_route_error(error: Optional[str]) -> bool:
@@ -2088,6 +2147,9 @@ class CloudCodeProviderManager:
                 candidate.quotas[model] = quota
                 await self._save_account(candidate, quota_updates={model: quota})
             return True
+        if any(marker in normalized for marker in ("http 500", "http 502", "http 503", "http 529")):
+            # A provider outage is not evidence that this account lost quota.
+            return True
         if not self._is_quota_or_route_error(error) and not any(
             marker in normalized for marker in ("http 500", "http 503", "http 529")
         ):
@@ -2095,10 +2157,12 @@ class CloudCodeProviderManager:
 
         reset_time = self._quota_reset_from_error(error)
         if reset_time is None:
-            if "quota" in normalized or "resource_exhausted" in normalized:
+            if self._is_transient_429(error):
+                reset_time = utc_now() + timedelta(seconds=5)
+            elif "quota" in normalized:
                 reset_time = utc_now() + timedelta(hours=24)
-            elif "429" in normalized or "rate limit" in normalized:
-                reset_time = utc_now() + timedelta(minutes=2)
+            elif "rate limit" in normalized:
+                reset_time = utc_now() + timedelta(seconds=5)
             else:
                 reset_time = utc_now() + timedelta(minutes=5)
 
@@ -2133,6 +2197,11 @@ class CloudCodeProviderManager:
     async def _ensure_fresh_token(self, account: CloudCodeAccount) -> str:
         """Đảm bảo account có access token còn mới."""
         if not account.token.is_expired:
+            if not account.token.project_id or account.token.project_id == "cloudcode-default":
+                account.token.project_id = await self._client.fetch_project_id(
+                    account.token.access_token
+                )
+                await self._save_account(account, update_fields={"token"})
             return account.token.access_token
         
         logger.info(f"Đang làm mới token cho {account.email}...")
@@ -2145,8 +2214,11 @@ class CloudCodeProviderManager:
             account.token.access_token = access_token
             account.token.expires_in = expires_in
             account.token.expiry_timestamp = expiry_timestamp
-            
+
             await self._save_account(account, update_fields={"token"})
+            if not account.token.project_id or account.token.project_id == "cloudcode-default":
+                account.token.project_id = await self._client.fetch_project_id(access_token)
+                await self._save_account(account, update_fields={"token"})
             logger.info(f"Đã làm mới token cho {account.email}")
             
             return access_token
@@ -2192,6 +2264,7 @@ class CloudCodeProviderManager:
             (model_name, priority, account.get_model_quota(model_name))
             for model_name, priority in MODEL_PRIORITY.items()
             if model_name not in self._retired_models
+            and model_name != "gemini-3.1-flash-image"
             and account.has_quota_for_model(model_name)
         ]
         if not available:
@@ -2231,6 +2304,8 @@ class CloudCodeProviderManager:
         model: str = None,
         force_rotate: bool = False,
         allow_model_fallback: bool = True,
+        model_candidates: Optional[tuple[str, ...]] = None,
+        excluded_pairs: Optional[set[tuple[str, str]]] = None,
     ) -> Tuple[CloudCodeAccount, str]:
         """
         Lấy account và model tốt nhất có sẵn.
@@ -2238,6 +2313,27 @@ class CloudCodeProviderManager:
         Returns: (account, model_to_use)
         """
         async with self._lock:
+            if model_candidates:
+                excluded = excluded_pairs or set()
+                tried_models = {candidate for _, candidate in excluded}
+                eligible = [
+                    (model_name in tried_models, index,
+                     account.observed_model_latency_ms(model_name) or float("inf"),
+                     -account.get_model_quota(model_name), account.total_requests, account, model_name)
+                    for index, model_name in enumerate(model_candidates)
+                    if model_name not in self._retired_models
+                    for account in self._accounts_for_request()
+                    if account.is_available
+                    and account.has_quota_for_model(model_name)
+                    and (account.id, model_name) not in excluded
+                ]
+                if not eligible:
+                    raise RuntimeError("No eligible Cloud Code model/account remains")
+                _, _, _, _, _, account, selected_model = min(
+                    eligible, key=lambda item: item[:5]
+                )
+                self._last_used_account = (account.id, time.time())
+                return account, selected_model
             # Nếu yêu cầu model cụ thể, thử tìm account có quota cho nó
             if model:
                 account = self._get_best_account_for_model(model)
@@ -2317,12 +2413,17 @@ class CloudCodeProviderManager:
             for part in last_message:
                 if isinstance(part, dict) and part.get('type') in {'image', 'image_url'}:
                     return 'image_analysis'
+
+        # Study serializes source material as JSON task data. Its quoted contents
+        # must not select an image or code model for a text artifact.
+        if content.startswith('generate the artifact from the following json task data.'):
+            return 'text'
         
         # Từ khóa tạo ảnh
         image_gen_keywords = [
             'tạo ảnh', 'vẽ ảnh', 'generate image', 'create image', 'draw', 
             'dalle', 'text2im', 'image generation', 'tạo hình', 'vẽ hình',
-            'make an image', 'create a picture', 'generate a picture',
+            'make an image', 'generate an image', 'create a picture', 'generate a picture',
             'tạo một bức ảnh', 'vẽ cho tôi', 'hãy vẽ', 'tạo tranh',
             'illustrate', 'render', 'design an image'
         ]
@@ -2340,57 +2441,15 @@ class CloudCodeProviderManager:
         return 'text'
     
     def resolve_model(self, model: Optional[str], request_type: str = 'text') -> str:
-        """
-        Resolve tên model sang Cloud Code model.
-        Dựa trên logic map_claude_model_to_gemini của Antigravity.
-        
-        Args:
-            model: Tên model được yêu cầu (có thể None để tự chọn)
-            request_type: Loại request ('image_generation', 'image_analysis', 'code', 'text')
-        
-        CHÚ Ý: Claude models được chuyển sang Gemini để tránh rate limit.
-        """
-        # Xử lý None hoặc model rỗng - tự chọn dựa trên request type
-        if not model:
-            if request_type == 'image_generation':
-                # Với tạo ảnh, dùng text model để mô tả/hướng dẫn
-                # Tạo ảnh cần xử lý đặc biệt (không chỉ text completion)
-                logger.info("Phát hiện tạo ảnh - dùng gemini-3-flash cho text response")
-                return "gemini-3.1-flash-image"
-            elif request_type == 'image_analysis':
-                logger.info("Tự chọn gemini-3-pro-high cho phân tích ảnh")
-                return "gemini-pro-agent"
-            elif request_type == 'code':
-                logger.info("Tự chọn claude-sonnet-4-5 cho task code")
-                return "claude-sonnet-4-6"
-            else:
-                return "gemini-3-flash-agent"
-        
-        # 1. Check khớp chính xác trong mapping
-        if model in self._model_mapping:
-            return self._model_mapping[model]
-        
-        # 2. Check xem đã là Cloud Code model hợp lệ chưa
-        for cc_model in CloudCodeModel:
-            if model == cc_model.value:
-                return model
-        
-        # 3. Pass-through các prefix đã biết (gemini-, -thinking) để hỗ trợ suffix động
-        if model.startswith("gemini-") or "thinking" in model:
-            return model
-        
-        # 4. Xử lý pattern Claude model - chuyển sang Gemini để tránh rate limit
-        model_lower = model.lower()
-        if model_lower.startswith(("claude-", "gemini-")):
-            return model
+        """Resolve only declared aliases; account quota validates explicit IDs."""
+        if model:
+            return cloudcode_upstream_id(model)
+        return {
+            "image_generation": "gemini-3.1-flash-image",
+            "image_analysis": "gemini-pro-agent",
+            "code": "claude-sonnet-4-6",
+        }.get(request_type, "gemini-3-flash-agent")
 
-        if model_lower.startswith("gpt-"):
-            return "gemini-3.1-flash-lite"
-
-        # Unknown upstream IDs pass through, matching Antigravity v4.5.1.
-        logger.info(f"Model '{model}' không có alias, chuyển nguyên ID lên Cloud Code")
-        return model
-    
     async def generate(
         self,
         messages: List[Dict[str, Any]],
@@ -2425,19 +2484,23 @@ class CloudCodeProviderManager:
         # Resolve model với context của request type
         # Auto text/code uses MODEL_PRIORITY across every visible account. Vision
         # keeps its dedicated model route because it requires multimodal support.
-        use_priority_auto = _is_auto_model(model) and request_type in {"text", "code"}
-        cc_model = None if use_priority_auto else self.resolve_model(model, request_type)
+        use_task_auto = _is_auto_model(model) and request_type in {"text", "code"}
+        cc_model = None if use_task_auto else self.resolve_model(model, request_type)
+        model_candidates = _auto_model_candidates(messages, request_type, system_prompt) if use_task_auto else None
         logger.info(f"Model đã resolve: {cc_model} (yêu cầu: {model})")
         
         last_error = None
         tried_accounts = set()
         tried_models = set()
+        tried_pairs: set[tuple[str, str]] = set()
         
         # Use exponential backoff for retry delays
         from app.services.infrastructure.retry_handler import RetryHandler
         retry_handler = RetryHandler(max_retries=max_retries, base_delay=1.0)
         
         attempt_limit = self._generation_attempt_limit(max_retries, auto_fallback)
+        if model_candidates and auto_fallback:
+            attempt_limit = max(attempt_limit, min(len(model_candidates), MAX_AUTO_ACCOUNT_ATTEMPTS))
         for attempt in range(attempt_limit):
             account: Optional[CloudCodeAccount] = None
             request_started_at: Optional[float] = None
@@ -2449,7 +2512,11 @@ class CloudCodeProviderManager:
                     cc_model,
                     force_rotate=force_rotate,
                     allow_model_fallback=auto_fallback,
+                    model_candidates=model_candidates,
+                    excluded_pairs=tried_pairs,
                 )
+                if model_candidates:
+                    tried_pairs.add((account.id, actual_model))
                 from app.services.infrastructure.ai_providers.manager import current_model_used
 
                 current_model_used.set(actual_model)
@@ -2491,6 +2558,10 @@ class CloudCodeProviderManager:
                     success=response.success,
                     started_at=request_started_at,
                     error=response.error,
+                    model=actual_model,
+                    display_id=model or "auto",
+                    input_tokens=response.prompt_tokens,
+                    output_tokens=response.completion_tokens,
                 )
                 request_recorded = True
                 
@@ -2501,7 +2572,6 @@ class CloudCodeProviderManager:
                 
                 # Xử lý lỗi
                 last_error = response.error
-                
                 if await self._mark_generation_failure(
                     account,
                     actual_model,
@@ -2517,10 +2587,13 @@ class CloudCodeProviderManager:
                         continue
                 
                 if response.error and ("401" in response.error or "403" in response.error):
-                    await self._mark_account_unavailable(account, response.error)
+                    if not self._is_model_access_error(response.error):
+                        await self._mark_account_unavailable(account, response.error)
                     async with self._lock:
                         self._last_used_account = None
-                    continue
+                    if auto_fallback:
+                        continue
+                    return response
                 
                 # Lỗi không thể retry
                 return response
@@ -2532,6 +2605,8 @@ class CloudCodeProviderManager:
                         success=False,
                         started_at=request_started_at,
                         error=str(e),
+                        model=actual_model,
+                        display_id=model or "auto",
                     )
                 last_error = str(e)
                 break
@@ -2542,6 +2617,8 @@ class CloudCodeProviderManager:
                         success=False,
                         started_at=request_started_at,
                         error=str(e),
+                        model=actual_model,
+                        display_id=model or "auto",
                     )
                 last_error = str(e)
                 logger.warning(f"Lần thử {attempt + 1}/{max_retries} thất bại: {e}")
@@ -2573,16 +2650,19 @@ class CloudCodeProviderManager:
         
         # Resolve model
         # Keep streaming Auto consistent with regular generation.
-        use_priority_auto = _is_auto_model(model) and request_type in {"text", "code"}
-        cc_model = None if use_priority_auto else self.resolve_model(model, request_type)
+        use_task_auto = _is_auto_model(model) and request_type in {"text", "code"}
+        cc_model = None if use_task_auto else self.resolve_model(model, request_type)
+        model_candidates = _auto_model_candidates(messages, request_type, system_prompt) if use_task_auto else None
         
         # Use exponential backoff
         from app.services.infrastructure.retry_handler import RetryHandler
         retry_handler = RetryHandler(max_retries=max_retries, base_delay=1.0)
         
         tried_accounts = set()
-        
+        tried_pairs: set[tuple[str, str]] = set()
         attempt_limit = self._generation_attempt_limit(max_retries, auto_fallback)
+        if model_candidates and auto_fallback:
+            attempt_limit = max(attempt_limit, min(len(model_candidates), MAX_AUTO_ACCOUNT_ATTEMPTS))
         for attempt in range(attempt_limit):
             account: Optional[CloudCodeAccount] = None
             request_started_at: Optional[float] = None
@@ -2595,7 +2675,11 @@ class CloudCodeProviderManager:
                     cc_model,
                     force_rotate=force_rotate,
                     allow_model_fallback=auto_fallback,
+                    model_candidates=model_candidates,
+                    excluded_pairs=tried_pairs,
                 )
+                if model_candidates:
+                    tried_pairs.add((account.id, actual_model))
                 from app.services.infrastructure.ai_providers.manager import current_model_used
 
                 current_model_used.set(actual_model)
@@ -2651,7 +2735,7 @@ class CloudCodeProviderManager:
                     "requestId": request_id,
                     "request": inner_request,
                     "model": actual_model,
-                    "userAgent": "antigravity/1.11.9 windows/amd64",
+                    "userAgent": CLOUDCODE_USER_AGENT,
                     "requestType": body_request_type,
                 }
                 
@@ -2660,9 +2744,7 @@ class CloudCodeProviderManager:
                 stream_headers = {
                     "Authorization": f"Bearer {access_token}",
                     "Content-Type": "application/json",
-                    "User-Agent": "antigravity/1.11.9 windows/amd64",
-                    "x-client-name": "antigravity",
-                    "x-client-version": "1.11.9",
+                    "User-Agent": CLOUDCODE_USER_AGENT,
                 }
                 
                 stream_success = False
@@ -2689,7 +2771,7 @@ class CloudCodeProviderManager:
                                 )
                                 
                                 # Nếu lỗi có thể retry và còn endpoint khác → thử tiếp
-                                if has_next_ep and response.status_code in (429, 404, 500, 503, 529):
+                                if has_next_ep and _should_try_next_endpoint(response.status_code):
                                     logger.warning(
                                         f"Stream endpoint {base_url} trả {response.status_code}, "
                                         f"thử endpoint kế tiếp..."
@@ -2715,6 +2797,9 @@ class CloudCodeProviderManager:
                                         break
                                     try:
                                         data = json.loads(data_str)
+                                        payload_error = _stream_payload_error(data)
+                                        if payload_error:
+                                            raise ProviderException(payload_error)
                                         text = self._client._extract_content(data)
                                         if text:
                                             if not emitted_output:
@@ -2742,12 +2827,15 @@ class CloudCodeProviderManager:
                                     raise ProviderException(soft_error)
                                 emitted_output = True
                                 yield pending_prefix
+
+                            if not emitted_output:
+                                raise ProviderException("Cloud Code stream ended without content")
                         
                         stream_success = True
                         break  # Stream completed successfully
                     except httpx.HTTPStatusError:
-                        if has_next_ep and not emitted_output:
-                            continue
+                        raise
+                    except ProviderException:
                         raise
                     except Exception as ep_err:
                         if (
@@ -2765,25 +2853,36 @@ class CloudCodeProviderManager:
                         account,
                         success=True,
                         started_at=request_started_at,
+                        model=actual_model,
+                        display_id=model or "auto",
                     )
                     request_recorded = True
                     return
                 
             except Exception as e:
+                error_detail_for_limit = str(e)
+                if isinstance(e, httpx.HTTPStatusError):
+                    try:
+                        error_detail_for_limit += "\n" + e.response.text
+                    except Exception:
+                        pass
                 if account and request_started_at is not None and not request_recorded:
                     await self._record_account_request(
                         account,
                         success=False,
                         started_at=request_started_at,
-                        error=str(e),
+                        error=error_detail_for_limit,
+                        model=actual_model,
+                        display_id=model or "auto",
                     )
                     request_recorded = True
                 logger.warning(f"Stream attempt {attempt + 1} failed: {e}")
+                if isinstance(e, RuntimeError) and str(e) == "No eligible Cloud Code model/account remains":
+                    break
                 if emitted_output:
                     raise ProviderException(
                         "Cloud Code stream was interrupted after output started; retry the request"
                     ) from e
-                
                 # Handle quota/auth errors similar to generate
                 if isinstance(e, httpx.HTTPStatusError):
                      error_detail = str(e)
@@ -2804,11 +2903,22 @@ class CloudCodeProviderManager:
                              await asyncio.sleep(0.3)
                              continue
                          raise
-                     elif "401" in str(e) or "403" in str(e):
-                         await self._mark_account_unavailable(account, error_detail)
+                     elif e.response.status_code in (401, 403):
+                         if not self._is_model_access_error(error_detail):
+                             await self._mark_account_unavailable(account, error_detail)
                          async with self._lock:
                              self._last_used_account = None
-                         continue
+                         if auto_fallback:
+                             continue
+                         raise
+                elif account and re.search(r"\b(?:401|403)\b", error_detail_for_limit):
+                    if not self._is_model_access_error(error_detail_for_limit):
+                        await self._mark_account_unavailable(account, error_detail_for_limit)
+                    async with self._lock:
+                        self._last_used_account = None
+                    if auto_fallback:
+                        continue
+                    raise
                 elif account and await self._mark_generation_failure(
                     account,
                     actual_model,
@@ -2837,6 +2947,8 @@ class CloudCodeProviderManager:
                                 success=False,
                                 started_at=request_started_at,
                                 error="Stream was cancelled before completion",
+                                model=actual_model,
+                                display_id=model or "auto",
                             )
                         )
                     except asyncio.CancelledError:
@@ -2867,13 +2979,60 @@ class CloudCodeProviderManager:
         try:
             # Đảm bảo token còn mới
             access_token = await self._ensure_fresh_token(account)
-            
-            # Lấy quota
-            quotas = await self._client.fetch_quota(access_token, account.token.project_id)
+
+            project_id = await self._client.fetch_project_id(access_token)
+            if account.token.project_id != project_id:
+                account.token.project_id = project_id
+                await self._save_account(account, update_fields={"token"})
+
+            quotas = await self._client.fetch_quota(access_token, project_id)
             
             if quotas:
                 account.quotas = quotas
                 await self._save_account(account, update_fields={"quotas"})
+                if account.is_forbidden:
+                    probe_model = next(
+                        (
+                            name for name in (
+                                "gemini-3.1-flash-lite", "gemini-3.5-flash-lite",
+                                "gemini-3-flash-agent", *account.quotas,
+                            )
+                            if "-image" not in name and account.has_quota_for_model(name)
+                        ),
+                        None,
+                    )
+                    if probe_model:
+                        try:
+                            started_at = time.perf_counter()
+                            response = await self._client.generate_content(
+                                access_token=access_token,
+                                model=probe_model,
+                                messages=[{"role": "user", "content": "Reply OK."}],
+                                max_tokens=16,
+                                project_id=project_id,
+                            )
+                            await self._record_account_request(
+                                account,
+                                success=response.success,
+                                started_at=started_at,
+                                error=response.error,
+                                model=probe_model,
+                                display_id="account_refresh_probe",
+                                input_tokens=response.prompt_tokens,
+                                output_tokens=response.completion_tokens,
+                            )
+                            if response.success:
+                                account.is_forbidden = False
+                                account.disabled_until = None
+                                await self._save_account(
+                                    account,
+                                    update_fields={"is_forbidden", "disabled_until"},
+                                )
+                        except Exception as exc:
+                            logger.warning(
+                                "CloudCode account refresh probe failed for %s: %s",
+                                account.id, exc,
+                            )
                 logger.info(f"Đã làm mới quota cho {account.email}: {len(quotas)} models")
                 return True
             else:
@@ -2939,7 +3098,9 @@ class CloudCodeProviderManager:
             if not account.is_available:
                 continue
             
-            for model_name in MODEL_PRIORITY.keys():
+            for model_name in account.quotas:
+                if model_name not in MODEL_PRIORITY or model_name in self._retired_models:
+                    continue
                 if model_name not in model_availability:
                     model_availability[model_name] = {
                         "name": model_name,
@@ -2949,7 +3110,7 @@ class CloudCodeProviderManager:
                     }
                 
                 quota = account.get_model_quota(model_name)
-                if quota >= MIN_QUOTA_THRESHOLD:
+                if account.has_quota_for_model(model_name) and quota >= MIN_QUOTA_THRESHOLD:
                     model_availability[model_name]["accounts_with_quota"] += 1
                     model_availability[model_name]["max_quota"] = max(
                         model_availability[model_name]["max_quota"],
@@ -2962,6 +3123,36 @@ class CloudCodeProviderManager:
         return models
     
     async def generate_image(
+        self,
+        prompt: str,
+        num_images: int = 1,
+        aspect_ratio: str = "1:1",
+        model: str = "gemini-3.1-flash-image",
+    ) -> Dict[str, Any]:
+        """Try each authorized account with quota for the requested image model."""
+        attempts = min(
+            MAX_AUTO_ACCOUNT_ATTEMPTS,
+            sum(
+                account.is_available and account.has_quota_for_model(model)
+                for account in self._accounts_for_request()
+            ),
+        )
+        result: Dict[str, Any] = {
+            "success": False, "images": [], "model": model,
+            "error": f"No Cloud Code account has quota for model {model}",
+        }
+        for _ in range(attempts):
+            result = await self._generate_image_once(prompt, num_images, aspect_ratio, model)
+            if result["success"] or not self._is_quota_or_route_error(result.get("error")):
+                break
+            if not any(
+                account.is_available and account.has_quota_for_model(model)
+                for account in self._accounts_for_request()
+            ):
+                break
+        return result
+
+    async def _generate_image_once(
         self,
         prompt: str,
         num_images: int = 1,
@@ -3011,37 +3202,69 @@ class CloudCodeProviderManager:
                 elif response.content.startswith('/9j/') or response.content.startswith('iVBOR'):
                     images.append(response.content)
 
-            image_success = bool(images)
+            # A 200 response may contain a truncated or malformed inline image.
+            # Validate before reporting success or persisting a quota decrement.
+            import base64
+            import binascii
+            import io
+            from PIL import Image, UnidentifiedImageError
+
+            valid_images: List[str] = []
+            for encoded in images:
+                try:
+                    raw = base64.b64decode(encoded, validate=True)
+                except (binascii.Error, ValueError):
+                    continue
+                try:
+                    with Image.open(io.BytesIO(raw)) as image:
+                        if image.format not in {"PNG", "JPEG", "WEBP"}:
+                            continue
+                        image.verify()
+                except (OSError, UnidentifiedImageError, ValueError):
+                    continue
+                valid_images.append(encoded)
+            image_success = bool(valid_images)
             image_error = response.error or (
                 None
                 if image_success
-                else "Tạo ảnh không khả dụng qua Cloud Code. Model trả về text thay vì ảnh."
+                else (
+                    "Invalid image payload returned by Cloud Code"
+                    if images else "Cloud Code returned no image data"
+                )
             )
-            if response.success:
+            if image_success:
                 account.update_quota_after_use(actual_model, decrease=2.0)
             await self._record_account_request(
                 account,
                 success=image_success,
                 started_at=request_started_at,
                 error=image_error,
+                model=actual_model,
+                display_id=model,
             )
             request_recorded = True
+            if not image_success:
+                await self._mark_generation_failure(account, actual_model, image_error)
 
             return {
                 "success": image_success,
-                "images": images,
+                "images": valid_images,
                 "model": actual_model,
                 "error": image_error,
             }
             
         except Exception as e:
-            if account and request_started_at is not None and not request_recorded:
-                await self._record_account_request(
-                    account,
-                    success=False,
-                    started_at=request_started_at,
-                    error=str(e),
-                )
+            if account and not request_recorded:
+                if request_started_at is not None:
+                    await self._record_account_request(
+                        account,
+                        success=False,
+                        started_at=request_started_at,
+                        error=str(e),
+                        model=actual_model,
+                        display_id=model,
+                    )
+                await self._mark_generation_failure(account, model, str(e))
             logger.error(f"Cloud Code tạo ảnh thất bại: {e}")
             return {
                 "success": False,

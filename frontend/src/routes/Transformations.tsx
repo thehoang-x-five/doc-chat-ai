@@ -24,6 +24,7 @@ import {
   PencilLine,
   RefreshCw,
   Search,
+  Settings2,
   Sparkles,
   Trash2,
   Workflow,
@@ -372,7 +373,7 @@ const transformations: TransformationConfig[] = [
     title: 'Video bài giảng 5 phút',
     shortTitle: 'Video 5 phút',
     desc: 'Tạo video có người dẫn, minh họa, phụ đề và điều khiển phát.',
-    defaultPrompt: 'Thiết kế bài giảng video khoảng 5 phút gồm 6-8 cảnh, có một người hướng dẫn AI thuyết minh và phần minh họa trực quan thay đổi theo nội dung. Mỗi cảnh phải có tiêu đề, thời lượng 30-55 giây, một thông điệp chính, tối đa 4 ý ngắn, lời dẫn 2-4 câu tự nhiên và mô tả hình minh họa hoặc sơ đồ đủ cụ thể để dựng trên màn hình. Luồng video gồm móc vấn đề, kiến thức nền, cơ chế, ví dụ, lỗi dễ nhầm, tổng kết và một câu kiểm tra cuối. Không gọi kết quả là slide; tổng thời lượng mục tiêu 270-330 giây.',
+    defaultPrompt: 'Thiết kế kịch bản video bài giảng khoảng 5 phút dựa trên học liệu, gồm 6-8 cảnh và tổng thời lượng 270-330 giây. Mỗi cảnh có tiêu đề, thời lượng 30-55 giây, một thông điệp chính, 2-4 ý minh họa ngắn, lời dẫn tự nhiên đủ để nói hết thời lượng và mô tả hình cụ thể. Sắp xếp lời dẫn theo các nhịp giải thích rõ ràng để hệ thống dựng 15-20 ảnh AI khác nhau cho toàn video, mỗi ảnh bám đúng đoạn lời nói tương ứng; không dùng hình lặp hoặc nội dung không có trong nguồn. Luồng bài giảng gồm vấn đề, kiến thức nền, cơ chế, ví dụ, lỗi dễ nhầm, tổng kết và một câu tự kiểm tra. Không gọi kết quả là slide hoặc kéo dài video bằng khoảng lặng.',
     outputFormat: 'Video bài giảng có người dẫn, cảnh minh họa, phụ đề và timeline.',
     mode: 'expand',
   },
@@ -563,6 +564,9 @@ export default function Transformations() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [models, setModels] = useState<AIModel[]>([]);
   const [selectedModel, setSelectedModel] = useState(initialUiState?.selectedModel || 'auto');
+  const [outputLanguageOverride, setOutputLanguageOverride] = useState<'vi' | 'en' | null>(initialUiState?.outputLanguage || null);
+  const outputLanguage = outputLanguageOverride || language;
+  const [configPopoverOpen, setConfigPopoverOpen] = useState(false);
   const [modelPopoverOpen, setModelPopoverOpen] = useState(false);
   const [taskPopoverOpen, setTaskPopoverOpen] = useState<string | null>(null);
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>(initialUiState?.selectedDocumentIds || []);
@@ -740,6 +744,7 @@ export default function Transformations() {
       setDeletePopoverId(null);
       setWorkspaceId(nextWorkspaceId);
       setSelectedModel(restored?.selectedModel || 'auto');
+      setOutputLanguageOverride(restored?.outputLanguage || null);
       setSelectedDocumentIds(restored?.selectedDocumentIds || []);
       setSelectedCategoryId(restored?.selectedCategoryId || null);
       setSourceSearch(restored?.sourceSearch || '');
@@ -778,6 +783,7 @@ export default function Transformations() {
   useEffect(() => {
     const snapshot: TransformationsUiSnapshot = {
       selectedModel,
+      outputLanguage: outputLanguageOverride || undefined,
       selectedDocumentIds,
       selectedCategoryId,
       sourceSearch,
@@ -802,6 +808,7 @@ export default function Transformations() {
     selectedCategoryId,
     selectedDocumentIds,
     selectedModel,
+    outputLanguageOverride,
     selectedOutputId,
     sourceSearch,
     summaryLevel,
@@ -1242,7 +1249,7 @@ export default function Transformations() {
         documentIds: readyDocumentIds.length ? readyDocumentIds : undefined,
         model: requestedModel,
         count: jobType === 'mock_exam' ? mockExamChoiceCount + mockExamEssayCount : jobCount,
-        outputLanguage: language,
+        outputLanguage,
         multipleChoiceCount: jobType === 'mock_exam' ? mockExamChoiceCount : undefined,
         essayCount: jobType === 'mock_exam' ? mockExamEssayCount : undefined,
         summaryLevel: jobType === 'summary' ? summaryLevel : undefined,
@@ -1776,6 +1783,8 @@ export default function Transformations() {
         title={item.title}
         content={item.content}
         payload={(item.meta?.render_payload ?? item.meta?.renderPayload) as ArtifactRenderPayload | undefined}
+        outputLanguage={item.meta?.output_language === 'en' || item.meta?.outputLanguage === 'en' ? 'en'
+          : item.meta?.output_language === 'vi' || item.meta?.outputLanguage === 'vi' ? 'vi' : undefined}
         sourceChunks={item.sourceChunks}
         showSources={false}
         initialProgress={(item.meta?.learning_progress ?? item.meta?.learningProgress) as ArtifactProgress | undefined}
@@ -2126,8 +2135,43 @@ export default function Transformations() {
           <div className="flex min-h-0 basis-[40%] flex-col rounded-xl border border-border bg-card p-2.5">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label className="text-sm font-semibold">{tx.aiInstruction}</label>
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <div className="flex items-center justify-end gap-1.5">
+                <Popover open={configPopoverOpen} onOpenChange={(open) => {
+                  setConfigPopoverOpen(open);
+                  if (!open) setModelPopoverOpen(false);
+                }}>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                      title={tx.aiOptions}
+                      aria-label={tx.aiOptions}
+                      aria-expanded={configPopoverOpen}
+                    >
+                      <Settings2 className="h-4 w-4" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="max-h-[min(70vh,520px)] w-72 max-w-[calc(100vw-2rem)] space-y-4 overflow-y-auto p-3" align="end">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-muted-foreground">{tx.outputLanguage}</div>
+                      <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5" role="group" aria-label={tx.outputLanguage}>
+                  {(['vi', 'en'] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setOutputLanguageOverride(option)}
+                      className={`rounded-md px-2.5 py-1 text-sm font-medium transition ${outputLanguage === option ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                      aria-label={`${tx.outputLanguage}: ${option === 'vi' ? 'Tiếng Việt' : 'English'}`}
+                      aria-pressed={outputLanguage === option}
+                    >
+                      {option === 'vi' ? 'Vi' : 'En'}
+                    </button>
+                  ))}
+                      </div>
+                    </div>
                 {activeAction === 'summary' && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-muted-foreground">{tx.summaryLevel}</div>
                   <div
                     className="inline-flex items-center rounded-lg border border-border bg-background p-0.5"
                     role="group"
@@ -2152,10 +2196,12 @@ export default function Transformations() {
                       </button>
                     ))}
                   </div>
+                  </div>
                 )}
                 {current.requiresCount && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-muted-foreground">{tx.quantity}</div>
                   <label className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-medium">
-                    <span>{tx.quantity}</span>
                     <input
                       type="number"
                       min={3}
@@ -2166,12 +2212,16 @@ export default function Transformations() {
                         setCount(Math.max(3, Math.min(maximum, Number(event.target.value) || 3)));
                       }}
                       className="w-12 bg-transparent text-center text-sm outline-none"
+                      aria-label={tx.quantity}
                     />
                   </label>
+                  </div>
                 )}
                 {activeAction === 'mock_exam' && (
-                  <div className="inline-flex items-center gap-1 rounded-lg border border-border bg-background p-1">
-                    <label className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium">
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-muted-foreground">{tx.quantity}</div>
+                  <div className="grid gap-1 rounded-lg border border-border bg-background p-1">
+                    <label className="flex items-center justify-between gap-3 rounded-md px-2 py-1 text-sm font-medium">
                       <span>{tx.multipleChoice}</span>
                       <input
                         type="number"
@@ -2183,8 +2233,7 @@ export default function Transformations() {
                         aria-label={`${tx.multipleChoice}: ${tx.quantity}`}
                       />
                     </label>
-                    <span className="h-5 w-px bg-border" />
-                    <label className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-sm font-medium">
+                    <label className="flex items-center justify-between gap-3 rounded-md px-2 py-1 text-sm font-medium">
                       <span>{tx.essay}</span>
                       <input
                         type="number"
@@ -2197,37 +2246,37 @@ export default function Transformations() {
                       />
                     </label>
                   </div>
+                  </div>
                 )}
-                <div className="flex items-center gap-1.5">
-                    <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          className="flex max-w-52 items-center gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-medium transition hover:bg-muted"
-                          title={tx.modelForResult}
-                          aria-label={tx.chooseModel}
-                          aria-expanded={modelPopoverOpen}
-                        >
-                          <span className="truncate">{selectedModelLabel}</span>
-                          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-64 p-1.5" align="end">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedModel('auto');
-                            setModelPopoverOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition ${
-                            selectedModel === 'auto' ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
-                          }`}
-                        >
-                          <span className="truncate font-medium">{tx.autoModel}</span>
-                          {selectedModel === 'auto' && <Check className="h-4 w-4 shrink-0" />}
-                        </button>
-                        <div className="my-1.5 border-t border-border" />
-                        <div className="max-h-64 overflow-y-auto">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-muted-foreground">{tx.chooseModel}</div>
+                      <button
+                        type="button"
+                        className="flex w-44 shrink-0 items-center justify-between gap-2 rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm font-medium transition hover:bg-muted"
+                        title={tx.modelForResult}
+                        aria-label={tx.chooseModel}
+                        aria-expanded={modelPopoverOpen}
+                        onClick={() => setModelPopoverOpen((open) => !open)}
+                      >
+                        <span className="min-w-0 truncate">{selectedModelLabel}</span>
+                        <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      </button>
+                      {modelPopoverOpen && (
+                        <div className="max-h-56 overflow-y-auto rounded-lg border border-border bg-background p-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedModel('auto');
+                              setModelPopoverOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm transition ${
+                              selectedModel === 'auto' ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
+                            }`}
+                          >
+                            <span className="truncate font-medium">{tx.autoModel}</span>
+                            {selectedModel === 'auto' && <Check className="h-4 w-4 shrink-0" />}
+                          </button>
+                          <div className="my-1.5 border-t border-border" />
                           {Object.entries(groupedModels).map(([provider, providerModels]) => (
                             <div key={provider} className="mb-1.5 last:mb-0">
                               <div className="px-2.5 py-1 text-xs font-semibold uppercase text-muted-foreground">
@@ -2241,7 +2290,6 @@ export default function Transformations() {
                                     type="button"
                                     disabled={!model.available}
                                     onClick={() => {
-                                      if (!model.available) return;
                                       setSelectedModel(model.id);
                                       setModelPopoverOpen(false);
                                     }}
@@ -2255,6 +2303,11 @@ export default function Transformations() {
                                   >
                                     <span className="min-w-0">
                                       <span className="block truncate font-medium">{model.name}</span>
+                                      {model.isAlias && (
+                                        <span className="block truncate text-xs font-normal text-muted-foreground" title={model.upstreamId}>
+                                          {t.aiConfig.modelAliasTarget}: {model.upstreamId}
+                                        </span>
+                                      )}
                                       {!model.available && (
                                         <span className="block text-xs font-normal text-muted-foreground">
                                           {tx.practice.unavailable}
@@ -2273,8 +2326,10 @@ export default function Transformations() {
                             </div>
                           ))}
                         </div>
-                      </PopoverContent>
-                    </Popover>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
                     <TooltipProvider delayDuration={250}>
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -2290,7 +2345,6 @@ export default function Transformations() {
                         <TooltipContent side="top">{tx.practice.templatePrompt}</TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
-                  </div>
               </div>
             </div>
             <textarea
@@ -2570,7 +2624,7 @@ export default function Transformations() {
                 </button>
               </div>
             </div>
-            <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-4">
+            <div className={`scrollbar-thin min-h-0 overflow-y-auto p-4 ${selectedOutput.type === 'five_min_lesson' ? 'flex-initial' : 'flex-1'}`}>
               {renderOutputContent(selectedOutput)}
             </div>
           </div>

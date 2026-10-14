@@ -237,6 +237,7 @@ async def _generate_baseline(
                 session.add(benchmark_conversation)
                 await session.commit()
                 await session.refresh(benchmark_conversation)
+                benchmark_conversation_id = benchmark_conversation.id
                 pipeline = ChatPipeline(session)
                 answer_parts: list[str] = []
                 numbered_citations: list[tuple[int, PredictionCitation]] = []
@@ -246,7 +247,7 @@ async def _generate_baseline(
                     async for event in pipeline.stream_response(
                         query=case.question,
                         workspace_id=case.workspace_id,
-                        conversation_id=benchmark_conversation.id,
+                        conversation_id=benchmark_conversation_id,
                         document_ids=case.document_ids or None,
                         top_k=top_k,
                         model=model,
@@ -299,7 +300,7 @@ async def _generate_baseline(
                 finally:
                     await session.rollback()
                     await session.execute(
-                        delete(Conversation).where(Conversation.id == benchmark_conversation.id)
+                        delete(Conversation).where(Conversation.id == benchmark_conversation_id)
                     )
                     await session.commit()
 

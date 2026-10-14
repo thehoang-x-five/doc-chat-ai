@@ -493,8 +493,7 @@ async def readiness_probe(db: AsyncSession = Depends(get_db)):
     broker_health = await check_celery_broker()
     checks["celery_broker"] = broker_health.status == "healthy"
 
-    # Product-visible optional checks. Disabled timeline is explicit and allowed;
-    # degraded/unhealthy optional features make readiness false so they are not hidden.
+    # Keep optional evaluation visible without making the production runtime depend on RAGAS.
     rag_cache_health = await check_rag_cache()
     evaluation_health = await check_evaluation_service()
     timeline_health = await check_timeline_service(db)
@@ -502,8 +501,8 @@ async def readiness_probe(db: AsyncSession = Depends(get_db)):
     checks["evaluation_service"] = evaluation_health.status == "healthy"
     checks["timeline_service"] = timeline_health.status in {"healthy", "disabled"}
     
-    # All critical and enabled product-surface checks must pass
-    ready = all(checks.values())
+    required = ("database", "redis_cache", "celery_broker", "rag_cache", "timeline_service")
+    ready = all(checks[name] for name in required)
     
     return ReadinessResponse(ready=ready, checks=checks)
 

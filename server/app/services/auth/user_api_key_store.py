@@ -20,7 +20,7 @@ from app.services.auth.credential_crypto import (
 from app.utils.time import utc_now
 
 
-SUPPORTED_PROVIDERS = ("groq", "deepseek", "gemini", "together", "huggingface", "stability")
+SUPPORTED_PROVIDERS = ("groq", "deepseek", "gemini", "huggingface", "stability")
 _ENCRYPTED_PREFIX = CURRENT_PREFIX
 _api_keys_file = Path(settings.STORAGE_DIR) / "api_keys.json"
 _api_keys_lock_file = Path(settings.STORAGE_DIR) / "api_keys.lock"
@@ -179,17 +179,27 @@ def delete_user_api_key(user_id: str, provider: str) -> None:
             _save()
 
 
-def set_user_api_key_validity(user_id: str, provider: str, is_valid: bool) -> None:
+def set_user_api_key_validity(user_id: str, provider: str, is_valid: bool, *, expected_keys: Optional[str] = None) -> None:
     with _store_lock, _interprocess_store_lock():
         _refresh()
         records = _user_api_keys.get(str(user_id), {})
         if provider in records:
+            if expected_keys is not None:
+                try:
+                    if _decrypt_value(records[provider].get("api_key")) != expected_keys:
+                        return
+                except CredentialDecryptionError:
+                    return
+            if records[provider].get("is_valid") is bool(is_valid):
+                return
             records[provider]["is_valid"] = bool(is_valid)
             _save()
 
 
 def get_user_api_key(user_id: str, provider: str, *, require_valid: bool = True) -> Optional[str]:
     """Return decrypted key rotation values for one request user/provider."""
+    if provider not in SUPPORTED_PROVIDERS:
+        return None
     with _store_lock, _interprocess_store_lock():
         _refresh()
         key_info = _user_api_keys.get(str(user_id), {}).get(provider, {})

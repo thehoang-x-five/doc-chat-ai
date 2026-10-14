@@ -24,6 +24,7 @@ class TokenPayload(BaseModel):
     role: str  # user role
     exp: datetime
     type: str  # "access" or "refresh"
+    sid: Optional[str] = None
 
 
 class TokenPair(BaseModel):
@@ -89,7 +90,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 # JWT TOKEN MANAGEMENT
 # =============================================================================
 
-def create_access_token(user_id: str, role: str) -> str:
+def create_access_token(user_id: str, role: str, session_id: str) -> str:
     """
     Create a JWT access token.
     
@@ -108,6 +109,7 @@ def create_access_token(user_id: str, role: str) -> str:
         "role": role,
         "exp": expire,
         "type": "access",
+        "sid": session_id,
     }
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
@@ -228,7 +230,7 @@ def verify_otp_hash(otp: str, email: str, intent_id: str, stored_hash: str) -> b
 # TOKEN PAIR CREATION
 # =============================================================================
 
-def create_token_pair(user_id: str, role: str) -> Tuple[TokenPair, str, datetime]:
+def create_token_pair(user_id: str, role: str, session_id: str) -> Tuple[TokenPair, str, datetime]:
     """
     Create both access and refresh tokens.
     
@@ -239,7 +241,7 @@ def create_token_pair(user_id: str, role: str) -> Tuple[TokenPair, str, datetime
     Returns:
         Tuple of (TokenPair, refresh_token_hash, refresh_expires_at)
     """
-    access_token = create_access_token(user_id, role)
+    access_token = create_access_token(user_id, role, session_id)
     raw_refresh, refresh_hash, refresh_expires = create_refresh_token(user_id)
     
     token_pair = TokenPair(

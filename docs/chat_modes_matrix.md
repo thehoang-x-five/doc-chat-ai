@@ -93,6 +93,8 @@ Learner profile chỉ được dùng để xếp hạng hành động cá nhân 
 
 Không tự động gửi mọi câu hỏi qua Multi-Agent vì làm tăng latency và chi phí. Fast Chat và Standard RAG giữ nguyên pipeline cũ; nhánh Multi-Agent chỉ được chọn sau guardrail/PII. Yêu cầu cá nhân hóa ở P3 vẫn dùng Learning Decision có điều kiện; image generation và Study tool command rõ ràng vẫn dùng flow chuyên biệt hiện có. Ảnh đính kèm của một yêu cầu Hybrid phức tạp có thể trở thành visual Evidence. Ảnh đã lưu trong kho được native visual retrieval chọn theo artifact trước khi Agent nạp lại pixel từ object storage. Raw bytes/base64 không được ghi vào AgentRun, ToolCall hay provenance; chỉ hash/MIME, artifact ID và locator đã giới hạn được lưu.
 
+Trong Chat, câu trả lời giải thích ngắn gọn cơ sở đề xuất trong mạch trả lời; Learning Decision chỉ hiển thị bước tiếp theo gọn bên dưới. Lý do chi tiết, độ tin cậy đề xuất và độ tin cậy hồ sơ nằm trong mục mở rộng. Với bài chẩn đoán, nút `Bắt đầu` duyệt và tạo Study Job trong một lần bấm rồi mở trang tác vụ; các hành động khác vẫn hiển thị xác nhận khi policy yêu cầu.
+
 ## Ma trận Agentic P0-P3
 
 | Thuộc tính | P0 | P1 | P2 | P3 mặc định |
@@ -135,11 +137,36 @@ Re-plan bị giới hạn bởi step/tool/token, deadline tổng và chi phí ư
 
 ## Phạm vi regression bắt buộc
 
+Model Auto trong CloudCode là policy tier `fast/balanced/capable` theo tác vụ và độ khó,
+không phải điểm benchmark hay giá tiền. Chỉ model còn quota trong account được cấp
+quyền cho user mới được chọn; retry không lặp lại cặp model/account đã thử.
+API công bố `display_id`, `upstream_id`, `is_alias`; quota được đối chiếu với
+`upstream_id`. `access_status=verified_recently` chỉ xuất hiện sau lần gọi thành
+công trong 24 giờ; quota dương không chứng minh quyền gọi. Auto chuẩn hóa alias
+về upstream thực và ưu tiên task `general/coding/math/document/writing/vision`.
+
 | Flow | Kỳ vọng sau nâng cấp P3 |
 |---|---|
 | Fast Chat / greeting | Không tạo `AgentRun`; hành vi cũ giữ nguyên. |
-| Standard RAG | Retrieval, citation, quality và persistence cũ giữ nguyên. |
+| Standard RAG | Retrieval, citation và persistence giữ nguyên contract; quality monitor có thêm citation alignment Việt-Anh và rerank ứng viên đa dạng nguồn. Điểm semantic proxy không phải faithfulness nghiên cứu. |
 | LLM-only | Không khởi tạo RAG, document tool, Memori graph hay Agentic workflow. |
+| Auto text ngắn | Ưu tiên model tier `fast` có quota; không mặc định model có priority cao nhất. |
+| Auto RAG/code | Ưu tiên tier `balanced`; chat mode và citation policy không đổi. |
+| Alias hiển thị / model thực | Manual và Auto cùng gọi `upstream_id` công bố; không cộng quota của alias khác ID. |
+| Có quota nhưng chưa gọi thành công | Hiện `unverified`, không coi quota là benchmark hoặc xác nhận subscription. |
+| Nhiều account cùng model | Dùng latency quan sát được sau >=3 lần thành công; không có dữ liệu thì dùng quota. |
+| Câu ngắn nhưng khó | Proof, root-cause debugging hoặc so sánh nhiều nguồn chọn `capable`; lời chào ngắn vẫn `fast`. |
+| 403 thiếu subscription/license | Loại account khỏi Auto; kiểm tra lại project qua `loadCodeAssist`. Refresh quota chỉ gỡ cờ cấm khi probe gọi model thành công với project đã xác minh. |
+| 403 chỉ từ chối một model | Giữ quota; tạm ngưng cặp account-model 1 giờ, thử model/account khác trước token; catalog báo `model_access_denied` nếu không còn tuyến hợp lệ. |
+| 403 không rõ phạm vi | Cooldown account 5 phút, không kết luận account bị khóa vĩnh viễn. |
+| Auto kiểm chứng nhiều nguồn | Ưu tiên tier `capable`; fallback sang tier khác nếu cần. |
+| CloudCode lỗi 5xx trước token đầu | Thử model/account khác chưa sử dụng; không ghi quota 0 vì 5xx. |
+| CloudCode Auto gặp hai lỗi 429 liên tiếp | Tiếp tục thử account/model hợp lệ chưa dùng trong giới hạn attempt; cooldown 5 giây cho cặp bị 429, không khóa toàn provider. |
+| Manual model mới | Gemini 3.7/3.8 chỉ có trong catalog khi account báo upstream. Claude 5.5 đã bị xóa khỏi priority/spec/Auto; alias GPT/Claude/Gemini đời cũ bị loại khỏi mapping. |
+| Manual DeepSeek | Catalog dùng `deepseek-flash`/`deepseek-v4-pro` từ model-list API; kiểm tra `/user/balance` riêng, hết số dư thì model vẫn hiện nhưng có trạng thái `no_quota`. Cấu hình hoặc lựa chọn cũ `deepseek-chat`/`deepseek-reasoner` được map sang ID hiện hành trước khi gọi. |
+| Đồng bộ key/model | `/apikeys`, key test và `/models` dùng chung probe theo user và fingerprint key. Xác thực thành công nhưng hết tiền: `isValid=true`, `status=no_quota` ở ô key và model. Timeout giữ trạng thái chưa kết luận, không vô hiệu key. |
+| Model tạo ảnh bằng key | Hugging Face/Stability trả `key_verified` sau kiểm tra xác thực; Stability kiểm tra thêm số dư. Trạng thái này cho phép thử gọi, chưa khẳng định generation thành công. Together AI đã bị gỡ khỏi cấu hình, catalog và fallback. |
+| Nguồn catalog | Chỉ tạo row từ upstream account/API được công bố hoặc adapter ảnh đã cấu hình. Model thiếu trong nguồn không được tạo ở backend. Model được báo nhưng hết quota/số dư hoặc account tạm ngưng vẫn hiện. Timeout chỉ giữ các ID đã được chính bộ key đó công bố trước đó. |
 | Vision/Image Generation | Đi flow chuyên biệt; không bị Supervisor chiếm route. |
 | Document/Study command | Đi Function Calling/Study durable outbox; không tạo P3 run. New message dispatch sau Job commit; Edit dispatch sau branch commit. |
 | Edit/reprocess | Staged và atomic trên cache/guardrail/sanitizer lẫn P3; mọi concurrent Send/Edit writer thứ hai nhận `409`; `FAILED/ERROR/disconnect` giữ nhánh cũ và không để lại Study Job; chỉ `SAVED + DONE` sau branch CAS mới publish replacement. |
@@ -153,6 +180,10 @@ Re-plan bị giới hạn bởi step/tool/token, deadline tổng và chi phí ư
 
 | Gate | Phạm vi | Kết quả |
 |---|---|---|
+| CloudCode Auto Router (2026-10-12) | Three task tiers; account scope/quota; alternate model on pre-token 5xx; strict manual model; RAG context in separate system prompt; no catalog quality score | Full backend suite `805 passed, 1 FAISS warning` via `docker compose exec -T backend pytest -q`; focused CloudCode suite `47 passed`; frontend lint/build pass. Upstream live probe returned 403 subscription despite positive quota, so cross-account live generation is not verified. |
+| CloudCode quota/catalog reconciliation (2026-10-12) | Gemini 3.5 Flash Lite and 3.6 Flash reported quota IDs appear as direct routes; 3.7/3.8 tiered is not expanded into unreported variants; additional supported IDs appear only if a visible account reports them | Focused CloudCode/model tests `49 passed`; full backend suite `807 passed, 1 FAISS warning`. API availability is derived from the authenticated user's visible accounts; an absent quota ID is not a model quality judgment. |
+| CloudCode mapping/Auto/telemetry (2026-10-12) | Alias công bố upstream thực; Auto task+difficulty, quota theo upstream, status quyền gọi tách biệt, latency theo account/model và fallback trước token | Focused CloudCode/model tests `67 passed`, gồm invariant toàn bộ catalog; full backend `816 passed, 1 FAISS warning`; frontend TypeScript/lint/build pass. Chưa xác minh live toàn bộ model; upstream trước đó trả `403 subscription` dù quota dương. |
+| CloudCode 403/classifier (2026-10-13) | Phân biệt account subscription, model access denial và 403 mơ hồ; nhận diện prompt ngắn nhưng khó; SSE HTTP/event trước token dùng cùng policy | Focused CloudCode/model regression `77 passed`; full backend `830 passed, 1 FAISS warning`; frontend TypeScript/lint/build và scoped Ruff pass. Chưa có live upstream validation mới. |
 | Focused Edit/recovery hardening | `ERROR/FAILED`, failed-result finalizer gate, flush-only early paths, concurrent Edit, successful publish, exhausted-recovery race | 9 regression cases; tất cả pass trong full suite |
 | Full backend runtime | Toàn bộ suite, gồm static cross-repo, chạy trong backend container cô lập với PostgreSQL/Redis thật | `541/541` passed trong `468,60s` bằng `docker compose run --rm --no-deps backend pytest -q` ngày 2026-09-28; hai RAG integration test fake duy nhất external provider boundary để không phụ thuộc quota, còn DB/Redis/retrieval/persistence vẫn thật |
 | Static cross-repo | Container mount read-only `/server` và `/frontend` | 8 contract tests chạy và pass trong cùng collection |
@@ -168,9 +199,8 @@ Re-plan bị giới hạn bởi step/tool/token, deadline tổng và chi phí ư
 | Frontend lint | Toàn bộ frontend | Passed |
 | Frontend build | Vite production bundle | Passed; 3,981 modules transformed |
 | Python quality | Ruff + `compileall` | Passed |
-| Database schema | downgrade/upgrade + `alembic current` + `alembic check` | `chunk_fts_index_v1 (head)`; GIN index tồn tại; no drift |
+| Database schema tại mốc 28/09 | downgrade/upgrade + `alembic current` + `alembic check` | `chunk_fts_index_v1` khi chạy gate này; source head 04/10 là `ingestion_product_guards_v1`, cần kiểm riêng trên DB đích |
 | PlantUML | 10 flow chuẩn trong `docs/uml` | Mỗi miền có một flow chi tiết; kiểm tra bằng PlantUML trước khi phát hành |
-| Archify docs | 10 JSON -> 10 HTML trong `docs/puml` | Render `showcase` + `archify check` cho toàn bộ bộ sơ đồ |
 | Runtime services | Backend, frontend, PostgreSQL, Redis, broker, Neo4j, MinIO và Celery workers | Healthy |
 | Legacy process exposure | OpenAPI route scan | Không có path chứa `/process` |
 | Recovery worker wiring | Compose command + Celery registration | Queue `agentic` và task `resume_agent_run` đã đăng ký |

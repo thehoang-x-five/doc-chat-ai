@@ -211,7 +211,9 @@ def _artifact_response(artifact: StudyArtifact) -> StudyArtifactResponse:
         "exam_outline",
         "five_min_lesson",
     }
-    if artifact.artifact_type in reparsed_types and int(render_payload.get("version") or 0) < 8:
+    if artifact.artifact_type == "mock_exam" or (
+        artifact.artifact_type in reparsed_types and int(render_payload.get("version") or 0) < 8
+    ):
         meta["render_payload"] = StudyPracticeService._build_render_payload(
             artifact.artifact_type,
             artifact.title,
@@ -511,6 +513,11 @@ async def generate_artifact(
 ):
     actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
     await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    if payload.artifact_type == "five_min_lesson":
+        raise HTTPException(
+            status_code=409,
+            detail="Video lessons require the durable /study/runs workflow to generate all images.",
+        )
     try:
         async with _user_ai_scope(db, current_user):
             artifact = await StudyPracticeService(db).generate_artifact(
@@ -524,27 +531,6 @@ async def generate_artifact(
                 model=payload.model,
                 output_language=payload.output_language,
             )
-            if artifact.artifact_type == "five_min_lesson":
-                render_payload = dict((artifact.meta_json or {}).get("render_payload") or {})
-                lesson = render_payload.get("lesson_video") or {}
-                scenes = lesson.get("scenes") or lesson.get("slides") or []
-                try:
-                    for scene_index in range(len(scenes)):
-                        await _generate_and_persist_artifact_visual(
-                            artifact=artifact,
-                            scene_index=scene_index,
-                            model=None,
-                            db=db,
-                        )
-                    meta = dict(artifact.meta_json or {})
-                    meta["visual_status"] = "ready"
-                    meta["visual_count"] = len(scenes)
-                    artifact.meta_json = meta
-                    await db.commit()
-                    await db.refresh(artifact)
-                except Exception:
-                    await _delete_artifact_with_visuals(db, artifact)
-                    raise
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except ProviderException as exc:
@@ -682,12 +668,14 @@ async def _delete_artifact_with_visuals(
     commit: bool = True,
 ) -> None:
     visual_assets = dict((artifact.meta_json or {}).get("visual_assets") or {})
+    visual_shots = dict((artifact.meta_json or {}).get("visual_shots") or {})
     export_assets = dict((artifact.meta_json or {}).get("export_assets") or {})
-    if visual_assets or export_assets:
+    if visual_assets or visual_shots or export_assets:
         from app.storage.object_store import ObjectStore
 
         store = ObjectStore()
-        for asset in [*visual_assets.values(), *export_assets.values()]:
+        shot_assets = [asset for scene in visual_shots.values() for asset in (scene or [])]
+        for asset in [*visual_assets.values(), *shot_assets, *export_assets.values()]:
             key = asset.get("key") if isinstance(asset, dict) else None
             if key:
                 try:
@@ -903,19 +891,8 @@ async def _generate_and_persist_artifact_visual(
         raise HTTPException(status_code=422, detail="Invalid lesson scene")
 
     scene = scenes[scene_index]
-    title = str(scene.get("title") or artifact.title).strip()
-    message = str(scene.get("message") or "").strip()
-    visual_cue = str(scene.get("visual_cue") or "").strip()
-    image_prompt = (
-        "Create a polished 16:9 anime educational illustration for a personal learning video. "
-        "Use clean cinematic cel shading, expressive adult characters, a coherent blue-cyan visual identity, "
-        "clear subject hierarchy, and accurate educational objects. Fill the complete frame with the illustration. "
-        "Do not draw any words, letters, numbers, logos, watermarks, UI, captions, or speech bubbles. "
-        "Keep the same friendly young adult instructor character across the lesson: dark hair, navy jacket, "
-        "professional and approachable. "
-        f"Lesson topic: {artifact.title}. Scene: {title}. Key message: {message}. "
-        f"Visual direction: {visual_cue or 'Show the concept through a concrete visual metaphor and learning context.'}"
-    )
+    from app.services.study.study_visual_service import StudyVisualService
+    image_prompt = StudyVisualService.scene_image_prompt(artifact.title, scene)
 
     from app.services.generation.image_generation_service import get_image_generation_service
     from app.storage.object_store import ObjectStore
@@ -947,8 +924,10 @@ async def _generate_and_persist_artifact_visual(
         extension, content_type = "jpg", "image/jpeg"
     elif image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP":
         extension, content_type = "webp", "image/webp"
-    else:
+    elif image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
         extension, content_type = "png", "image/png"
+    else:
+        raise HTTPException(status_code=502, detail="Image model returned an unsupported image format")
 
     key = f"study-artifacts/{artifact.created_by}/{artifact.id}/scene-{scene_index}.{extension}"
     ObjectStore().upload(key, image_bytes, content_type)
@@ -964,17 +943,26 @@ async def _generate_and_persist_artifact_visual(
         "content_type": content_type,
         "provider": generated.provider,
         "model": generated.model,
+        "scene_hash": StudyVisualService.scene_hash(artifact.title, scene, "ai"),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     meta["visual_assets"] = visual_assets
     meta["visual_count"] = len(visual_assets)
     meta["visual_status"] = "ready" if len(visual_assets) == len(scenes) else "partial"
+    previous_export = dict(meta.get("export_assets") or {}).pop("mp4", None)
+    meta["export_assets"] = {key: value for key, value in (meta.get("export_assets") or {}).items() if key != "mp4"}
+    meta["export_jobs"] = {key: value for key, value in (meta.get("export_jobs") or {}).items() if key != "mp4"}
     meta["visual_errors"] = [
         item for item in meta.get("visual_errors") or []
         if item.get("scene_index") != scene_index
     ]
     artifact.meta_json = meta
     await db.commit()
+    if isinstance(previous_export, dict) and previous_export.get("key"):
+        try:
+            ObjectStore().delete(previous_export["key"])
+        except Exception:
+            pass
     return StudyArtifactVisualResponse(
         scene_index=scene_index,
         provider=generated.provider,
@@ -1005,6 +993,8 @@ async def generate_artifact_visual(
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+    if ((artifact.meta_json or {}).get("render_payload") or {}).get("lesson_video", {}).get("shot_counts"):
+        raise HTTPException(status_code=409, detail="Use the lesson shot endpoint for this video")
     async with _user_ai_scope(db, current_user):
         return await _generate_and_persist_artifact_visual(
             artifact=artifact,
@@ -1046,6 +1036,73 @@ async def get_artifact_visual(
         media_type=asset.get("content_type") or "image/png",
         headers={"Cache-Control": "private, max-age=3600"},
     )
+
+
+@router.post(
+    "/artifacts/{artifact_id}/visuals/{scene_index}/shots/{shot_index}",
+    response_model=StudyArtifactVisualResponse,
+)
+async def generate_artifact_shot(
+    artifact_id: UUID,
+    scene_index: int,
+    shot_index: int,
+    payload: GenerateStudyArtifactVisualRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(select(StudyArtifact).where(
+        StudyArtifact.id == artifact_id, StudyArtifact.created_by == current_user.id,
+    ))
+    artifact = result.scalar_one_or_none()
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+    counts = (((artifact.meta_json or {}).get("render_payload") or {}).get("lesson_video") or {}).get("shot_counts") or []
+    if not 0 <= scene_index < len(counts) or not 0 <= shot_index < int(counts[scene_index]):
+        raise HTTPException(status_code=422, detail="Invalid lesson shot")
+    from app.services.study.study_visual_service import StudyImageQuotaError, StudyVisualService
+
+    async with _user_ai_scope(db, current_user):
+        try:
+            response = await StudyVisualService(db).generate_lesson_shot(
+                artifact, scene_index, shot_index, int(counts[scene_index]), payload.model, force=True,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except StudyImageQuotaError as exc:
+            raise HTTPException(status_code=429, detail="Image quota or billing is unavailable; retry this shot later") from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail="Image generation unavailable; retry this shot later") from exc
+    return StudyArtifactVisualResponse(**response)
+
+
+@router.get("/artifacts/{artifact_id}/visuals/{scene_index}/shots/{shot_index}")
+async def get_artifact_shot(
+    artifact_id: UUID,
+    scene_index: int,
+    shot_index: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(select(StudyArtifact).where(
+        StudyArtifact.id == artifact_id, StudyArtifact.created_by == current_user.id,
+    ))
+    artifact = result.scalar_one_or_none()
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="Study artifact not found")
+    await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
+    shots = dict((artifact.meta_json or {}).get("visual_shots") or {}).get(str(scene_index)) or []
+    asset = shots[shot_index] if 0 <= shot_index < len(shots) else None
+    if not isinstance(asset, dict) or not asset.get("key"):
+        raise HTTPException(status_code=404, detail="Lesson shot not found")
+    from app.storage.object_store import ObjectStore
+
+    try:
+        image_bytes = await asyncio.to_thread(ObjectStore().download, asset["key"])
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail="Lesson shot is unavailable") from exc
+    return Response(content=image_bytes, media_type=asset.get("content_type") or "image/png",
+                    headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.patch("/artifacts/{artifact_id}/progress", response_model=StudyArtifactResponse)

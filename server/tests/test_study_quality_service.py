@@ -1,6 +1,8 @@
 import json
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
@@ -8,6 +10,120 @@ from fastapi import HTTPException
 from app.services.study.study_practice_service import PROMPT_CONTRACT_VERSION, StudyPracticeService
 from app.services.study.study_quality_service import StudyArtifactQualityService
 from app.services.study.study_transformation_service import StudyTransformationService
+
+
+@pytest.mark.parametrize(
+    ("artifact_type", "required"),
+    [
+        ("faq", "**Đáp án:**"),
+        ("compare_sources", "## Đồng thuận"),
+        ("mock_exam", "## Đáp án và hướng dẫn chấm"),
+        ("annotated_reading", "**Chú thích:**"),
+        ("exam_outline", "## Chủ đề N"),
+    ],
+)
+def test_strict_study_shapes_match_render_contract(artifact_type, required) -> None:
+    prompt = StudyPracticeService._build_system_prompt(
+        artifact_type=artifact_type,
+        output_language="vi",
+        format_guidance="Follow the artifact format.",
+    )
+    assert required in prompt
+    assert "PARSER-COMPATIBLE MARKDOWN SHAPE" in prompt
+
+
+def test_study_label_normalization_keeps_answer_content() -> None:
+    faq = "### Câu 1: Iris là gì?\n**Trả lời**: Iris là bộ dữ liệu.\n"
+    normalized = StudyPracticeService._normalize_artifact_markdown("faq", faq)
+    assert "**Đáp án:** Iris là bộ dữ liệu." in normalized
+    comparison = "## Điểm chung\nHai nguồn cùng ghi 150 mẫu."
+    assert StudyPracticeService._normalize_artifact_markdown(
+        "compare_sources", comparison
+    ).startswith("## Đồng thuận\n")
+    outline = "## Phần 1 - Dữ liệu Iris\n**Trọng số:** 30%"
+    assert StudyPracticeService._normalize_artifact_markdown(
+        "exam_outline", outline
+    ).startswith("## Chủ đề 1 - Dữ liệu Iris\n")
+
+
+def test_quality_markers_normalize_vietnamese_d_stroke() -> None:
+    normalize = StudyArtifactQualityService._normalize
+    assert normalize("Đáp án") == "dap an"
+    assert normalize("Đồng thuận") == "dong thuan"
+    assert normalize("**Đáp án:**") == "**dap an:**"
+
+
+def test_mock_exam_answer_parser_accepts_essay_type_and_points() -> None:
+    content = """# Đề thi
+Thời lượng: 30 phút. Tổng điểm: 10.
+## Phần I - Trắc nghiệm
+### Câu 1 [Trắc nghiệm] (3 điểm)
+Iris có mấy lớp?
+- A. Một
+- B. Ba
+- C. Bốn
+- D. Năm
+### Câu 2 [Trắc nghiệm] (3 điểm)
+Iris có mấy mẫu?
+- A. 100
+- B. 120
+- C. 150
+- D. 200
+## Phần II - Tự luận
+### Câu 3 [Tự luận] (4 điểm)
+Giải thích cách chia dữ liệu.
+## Đáp án và hướng dẫn chấm
+**Câu 1:** B
+**Câu 2:** C
+**Câu 3 (4 điểm):** Nêu tập huấn luyện và tập kiểm tra.
+"""
+    payload = StudyPracticeService._build_render_payload("mock_exam", "Đề Iris", content)
+    questions = payload["exam"]["questions"]
+    assert len(questions) == 3
+    assert questions[0]["correct_option"] == "B"
+    assert questions[1]["correct_option"] == "C"
+    assert questions[2]["explanation"] == "Nêu tập huấn luyện và tập kiểm tra."
+
+
+def test_mock_exam_answer_parser_preserves_italic_explanation_and_section_boundary() -> None:
+    from app.api.v1.study import _artifact_response
+
+    content = """# Đề thi
+## Phần I - Trắc nghiệm
+### Câu 3 [Trắc nghiệm] (2 điểm)
+Estimator dùng phương thức nào để khớp dữ liệu?
+- A. predict
+- B. fit
+- C. score
+- D. transform
+## Phần II - Tự luận
+### Câu 4 [Tự luận] (4 điểm)
+Nêu cách huấn luyện.
+## Đáp án và hướng dẫn chấm
+*   **Câu 3:** B (2 điểm) - *Giải thích: Tài liệu ghi "Each estimator can be fitted to some data using its fit method".*
+
+**Phần II - Tự luận (4 điểm)**
+*   **Câu 4:** Nêu phương thức fit.
+"""
+    expected = '(2 điểm) - *Giải thích: Tài liệu ghi "Each estimator can be fitted to some data using its fit method".*'
+    payload = StudyPracticeService._build_render_payload("mock_exam", "Đề thi", content)
+    questions = payload["exam"]["questions"]
+    assert questions[0]["correct_option"] == "B"
+    assert questions[0]["explanation"] == expected
+    assert questions[1]["explanation"] == "Nêu phương thức fit."
+
+    artifact = SimpleNamespace(
+        id=uuid4(), workspace_id=uuid4(), created_by=uuid4(),
+        artifact_type="mock_exam", title="Đề thi", content_markdown=content,
+        source_mode="manual", document_ids=[], source_chunks_json=[],
+        meta_json={"render_payload": {
+            "version": 8,
+            "exam": {"questions": [{"explanation": "broken"}]},
+        }},
+        created_at=datetime.now(timezone.utc), updated_at=None,
+    )
+    response = _artifact_response(artifact)
+    assert response.meta["render_payload"]["exam"]["questions"][0]["explanation"] == expected
 
 
 @pytest.mark.asyncio
@@ -66,6 +182,25 @@ async def test_study_generation_falls_back_to_auto_for_retired_selected_model(
 
 
 @pytest.mark.asyncio
+async def test_study_generation_falls_back_to_auto_on_selected_model_quota(monkeypatch) -> None:
+    manager = SimpleNamespace(generate_completion=AsyncMock(side_effect=[
+        RuntimeError("HTTP 429 RESOURCE_EXHAUSTED: individual quota reached"),
+        ("grounded result", "cloudcode", "gemini-3.1-flash-lite"),
+    ]))
+    monkeypatch.setattr(
+        "app.services.infrastructure.ai_providers.manager.get_ai_provider_manager",
+        lambda: manager,
+    )
+
+    result = await StudyPracticeService(None)._call_llm(
+        "prompt", model="gemini-pro-agent", user_id="user", max_tokens=100,
+    )
+
+    assert result[2] == "gemini-3.1-flash-lite"
+    assert manager.generate_completion.await_args_list[1].kwargs["model"] is None
+
+
+@pytest.mark.asyncio
 async def test_five_minute_structural_fallback_builds_valid_source_bound_scenes() -> None:
     db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
     artifact = SimpleNamespace(
@@ -82,10 +217,10 @@ async def test_five_minute_structural_fallback_builds_valid_source_bound_scenes(
                     "Embedding search captures semantic similarity between query and passage. "
                     "Lexical search preserves exact terms, identifiers, and quoted phrases. "
                     "Reranking selects the strongest evidence before prompt construction."
-                ),
+                ) * 12,
             }
         ],
-        meta_json={},
+        meta_json={"output_language": "en"},
     )
 
     await StudyTransformationService(db)._repair_five_min_lesson(artifact)
@@ -98,6 +233,192 @@ async def test_five_minute_structural_fallback_builds_valid_source_bound_scenes(
     )
     assert report.status != "fail"
     assert artifact.meta_json["generation"] == "deterministic_structural_fallback"
+
+
+@pytest.mark.asyncio
+async def test_five_minute_fallback_translates_english_source_for_vietnamese_video(monkeypatch) -> None:
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
+    artifact = SimpleNamespace(
+        title="Vietnamese lesson",
+        source_chunks_json=[{
+            **source_chunks()[0],
+            "content": "Retrieval selects relevant passages from the source document. " * 85,
+        }],
+        meta_json={"output_language": "vi"},
+    )
+    passage = "Trong tài liệu nguồn, truy xuất chọn các đoạn liên quan để giải thích nội dung. " * 9
+    translation = AsyncMock(return_value=(json.dumps({"passages": [passage] * 7}), "cloudcode", "model-a"))
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", translation)
+
+    service = StudyTransformationService(db)
+    await service._repair_five_min_lesson(
+        artifact, model="model-a", user_id="user-1",
+    )
+
+    lesson = artifact.meta_json["render_payload"]["lesson_video"]
+    assert artifact.meta_json["generation"] == "translated_structural_fallback"
+    assert artifact.meta_json["source_translation_passages"] == [passage.strip()] * 7
+    assert len(lesson["scenes"]) == 7
+    assert all(scene["narration"].startswith("Trong tài liệu nguồn") for scene in lesson["scenes"])
+    assert StudyArtifactQualityService.validate("five_min_lesson", artifact, artifact.source_chunks_json, 8).status != "fail"
+    checked_contexts = []
+    monkeypatch.setattr(
+        "app.services.quality.hallucination_checker.HallucinationChecker",
+        lambda **_: SimpleNamespace(check_faithfulness=AsyncMock(
+            side_effect=lambda _answer, context: (
+                checked_contexts.append(context),
+                SimpleNamespace(is_faithful=True, to_dict=lambda: {"faithfulness_score": 1.0}),
+            )[1],
+        )),
+    )
+    monkeypatch.setattr(
+        "app.services.quality.grounding_verifier_service.GroundingVerifier",
+        lambda: SimpleNamespace(verify=lambda _answer, context: SimpleNamespace(
+            is_grounded="Trong tài liệu nguồn" in context,
+            confidence=1.0,
+            reason="translated source",
+        )),
+    )
+    monkeypatch.setattr(
+        "app.services.quality.fact_checker.FactChecker",
+        lambda: SimpleNamespace(verify_numerical_claims=lambda _answer: SimpleNamespace(
+            passed=True, to_dict=lambda: {"passed": True},
+        )),
+    )
+    semantic_quality = await service._run_semantic_quality(artifact)
+    assert not service._semantic_failures(semantic_quality, final=True)
+    assert checked_contexts and "Retrieval selects" not in checked_contexts[0]
+    assert translation.await_args.kwargs["model"] == "model-a"
+    assert translation.await_args.kwargs["user_id"] == "user-1"
+
+
+@pytest.mark.asyncio
+async def test_five_minute_fallback_rejects_bad_source_translation(monkeypatch) -> None:
+    artifact = SimpleNamespace(
+        title="Vietnamese lesson",
+        source_chunks_json=[{
+            **source_chunks()[0],
+            "content": "Retrieval selects relevant passages from the source document. " * 85,
+        }],
+        meta_json={"output_language": "vi"},
+    )
+    monkeypatch.setattr(
+        StudyPracticeService, "_call_llm",
+        AsyncMock(return_value=(json.dumps({"passages": ["English text"] * 7}), "cloudcode", "model-a")),
+    )
+    with pytest.raises(ValueError, match="too short or do not match"):
+        await StudyTransformationService(SimpleNamespace())._repair_five_min_lesson(
+            artifact, user_id="user-1",
+        )
+
+
+def test_five_minute_english_scene_labels_are_parsed() -> None:
+    content = (
+        "# Retrieval lesson\n\n"
+        "## Scene 1 - Choosing evidence\n"
+        "**Duration:** 40 seconds\n"
+        "**Message:** Retrieval chooses relevant source passages.\n"
+        "**Visual content:** Source document; Retrieved passage\n"
+        "**Narration:** The retriever chooses relevant passages from the source document.\n"
+        "**Illustration:** A document and its selected passage.\n"
+    )
+    scene = StudyPracticeService._build_render_payload(
+        "five_min_lesson", "Retrieval lesson", content,
+    )["lesson_video"]["scenes"][0]
+    assert scene["duration_seconds"] == 40
+    assert scene["message"] == "Retrieval chooses relevant source passages."
+    assert scene["narration"].startswith("The retriever")
+    assert scene["visual_cue"].startswith("A document")
+
+
+def test_five_minute_quality_rejects_english_narration_labeled_vietnamese() -> None:
+    narration = "The retriever selects evidence from the indexed source document. " * 9
+    scenes = [{"title": f"Cảnh {index + 1}", "duration_seconds": 40, "narration": narration} for index in range(7)]
+    artifact = SimpleNamespace(
+        content_markdown="# Bài giảng\n" + "\n".join(f"## Cảnh {index + 1}" for index in range(7)),
+        meta_json={"output_language": "vi", "render_payload": {"version": 8, "lesson_video": {"scenes": scenes, "total_seconds": 280}}},
+        source_chunks_json=[],
+    )
+    report = StudyArtifactQualityService.validate("five_min_lesson", artifact, [], 8)
+    assert report.status == "fail"
+    assert any("requested language vi" in failure for failure in report.failures)
+
+
+def test_lesson_language_check_accepts_vietnamese_prose_with_english_terms() -> None:
+    vietnamese = (
+        "Trong mô hình học máy, tốc độ học quyết định độ lớn của mỗi bước cập nhật. "
+        "Khi tốc độ học quá lớn, thuật toán có thể vượt qua điểm tối ưu; "
+        "khi tốc độ học nhỏ hơn, quá trình hội tụ sẽ chậm nhưng ổn định hơn. "
+        "Các khái niệm gradient descent và learning rate vẫn có thể giữ nguyên tên tiếng Anh."
+    )
+    mostly_english = (
+        "The retriever selects relevant passages and builds context from the indexed source. " * 7
+        + "Các thuật ngữ học máy cũng có thể xuất hiện."
+    )
+    assert StudyArtifactQualityService.narration_matches_language(vietnamese, "vi")
+    assert not StudyArtifactQualityService.narration_matches_language(mostly_english, "vi")
+
+
+def test_lesson_language_check_rejects_mismatched_visible_scene_text() -> None:
+    narration = (
+        "Trong bài học này, chúng ta tìm hiểu cách mô hình cập nhật tham số theo gradient. " * 12
+    )
+    scene = {
+        "title": "How the model updates parameters",
+        "message": "Cách mô hình cập nhật tham số",
+        "bullets": ["Điều chỉnh tốc độ học theo bước"],
+        "narration": narration,
+    }
+    assert not StudyArtifactQualityService.scene_text_matches_language(scene, "vi")
+    scene["title"] = "Cách mô hình cập nhật tham số"
+    assert StudyArtifactQualityService.scene_text_matches_language(scene, "vi")
+    scene["bullets"] = ["The model updates parameters after each step"]
+    assert not StudyArtifactQualityService.scene_text_matches_language(scene, "vi")
+    scene["bullets"] = ["Update model parameters"]
+    assert not StudyArtifactQualityService.scene_text_matches_language(scene, "vi")
+
+
+def test_five_minute_quality_rejects_english_image_text_with_vietnamese_speech() -> None:
+    narration = "Trong bài học này, chúng ta tìm hiểu cách cập nhật tham số của mô hình. " * 10
+    scenes = [{
+        "title": "How the model updates parameters",
+        "duration_seconds": 40,
+        "narration": narration,
+    } for _ in range(7)]
+    artifact = SimpleNamespace(
+        content_markdown="# Bài giảng\n" + "\n".join("## Cảnh 1" for _ in scenes),
+        meta_json={"output_language": "vi", "render_payload": {"version": 8, "lesson_video": {"scenes": scenes, "total_seconds": 280}}},
+        source_chunks_json=[],
+    )
+    report = StudyArtifactQualityService.validate("five_min_lesson", artifact, [], 8)
+    assert report.status == "fail"
+    assert any("visible scene text" in failure for failure in report.failures)
+
+
+@pytest.mark.asyncio
+async def test_five_minute_fallback_rejects_source_too_short_for_real_narration() -> None:
+    artifact = SimpleNamespace(
+        title="Short source",
+        source_chunks_json=source_chunks(),
+        meta_json={},
+    )
+    with pytest.raises(ValueError, match="too short"):
+        await StudyTransformationService(SimpleNamespace())._repair_five_min_lesson(artifact)
+
+
+def test_five_minute_quality_rejects_fake_duration_from_short_narration() -> None:
+    scenes = [{
+        "title": f"Scene {index}", "duration_seconds": 40,
+        "narration": "Only a few words are spoken.",
+    } for index in range(7)]
+    artifact = SimpleNamespace(
+        content_markdown="# Lesson\n" + "\n".join("## Cảnh 1" for _ in range(7)),
+        meta_json={"render_payload": {"version": 8, "lesson_video": {"scenes": scenes, "total_seconds": 280}}},
+        source_chunks_json=[],
+    )
+    report = StudyArtifactQualityService.validate("five_min_lesson", artifact, [], 8)
+    assert report.status == "fail"
+    assert any("too short" in failure for failure in report.failures)
 
 
 def source_chunks() -> list[dict]:

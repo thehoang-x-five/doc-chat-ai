@@ -8,7 +8,7 @@ interface SidebarProps {
   onToggle: () => void;
 }
 
-type NavKey = 'dashboard' | 'chat' | 'quiz' | 'flashcards' | 'extract' | 'batch' | 'compare' | 'extraction' | 'summarize' | 'transformations' | 'notes' | 'knowledge' | 'memory' | 'users' | 'aiConfig' | 'models' | 'accounts' | 'apikeys' | 'analytics' | 'settings' | 'help';
+type NavKey = 'dashboard' | 'chat' | 'quiz' | 'flashcards' | 'extract' | 'batch' | 'compare' | 'extraction' | 'summarize' | 'transformations' | 'notes' | 'knowledge' | 'memory' | 'users' | 'aiConfig' | 'models' | 'accounts' | 'apikeys' | 'analytics' | 'settings';
 
 const navIcons: Record<NavKey, () => JSX.Element> = {
   dashboard: () => (
@@ -126,13 +126,6 @@ const navIcons: Record<NavKey, () => JSX.Element> = {
       <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.6" />
     </svg>
   ),
-  help: () => (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.7.4-1.3 1-1.3 1.9v.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="12" cy="16.5" r=".85" fill="currentColor" />
-    </svg>
-  ),
 };
 
 interface NavItem {
@@ -195,7 +188,6 @@ const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
       titleKey: 'preferences',
       items: [
         { to: '/settings', label: t.nav.settings, key: 'settings' },
-        { to: '/help', label: t.nav.help, key: 'help' },
       ],
     },
   ];

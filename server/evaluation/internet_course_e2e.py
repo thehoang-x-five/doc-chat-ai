@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
 import time
 from collections import Counter
 from datetime import datetime, timezone
@@ -123,6 +124,16 @@ async def _run_turn(
         checks["faithfulness"] = float(quality.get("faithfulness") or 0.0) >= 0.5
     for group_index, group in enumerate(case.get("required_term_groups", ()), start=1):
         checks[f"term_group_{group_index}"] = any(term.casefold() in answer_folded for term in group)
+    if case.get("minimum_actionable_steps"):
+        numbered_steps = re.findall(r"(?m)^\s*\d+[.)]\s+(.+)$", answer)
+        actionable_steps = [
+            step for step in numbered_steps
+            if not any(term in step.casefold() for term in (
+                "không có thông tin", "chưa có thông tin", "không đủ thông tin",
+                "no information", "not enough information",
+            ))
+        ]
+        checks["actionable_steps"] = len(actionable_steps) >= case["minimum_actionable_steps"]
     result = {
         "case_id": case["id"],
         "conversation_id": conversation_id,
@@ -219,6 +230,7 @@ def _cases(
             "expect_citations": True,
             "expect_agent": False,
             "required_term_groups": (("iris",), ("train", "huấn luyện"), ("đánh giá", "evaluate")),
+            "minimum_actionable_steps": 4,
         },
         {
             "id": "independent_05_metadata_tool",
@@ -394,7 +406,7 @@ async def run(args: argparse.Namespace) -> Path:
                 f"{base_url}/api/v1/workspaces",
                 headers=headers,
                 json={
-                    "name": f"E2E Machine Learning {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S}",
+                    "name": args.workspace_name or f"E2E Machine Learning {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S}",
                     "answer_policy": "balanced",
                     "evidence_threshold": 0.6,
                     "allow_function_calling": True,
@@ -495,6 +507,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--base-url", default="http://backend:8000")
     parser.add_argument("--user-id", default=str(DEFAULT_USER_ID))
     parser.add_argument("--workspace-id", help="Reuse an existing ten-document workspace")
+    parser.add_argument("--workspace-name", help="Name for the newly created workspace")
     parser.add_argument("--case-id", action="append", help="Run only this case ID; repeat as needed")
     parser.add_argument("--output-dir", help="Directory for the generated summary.json")
     parser.add_argument("--ingestion-timeout-seconds", type=float, default=3600.0)

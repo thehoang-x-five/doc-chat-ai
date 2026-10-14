@@ -174,6 +174,7 @@ class ResultValidator:
         response: str,
         sources: List[Dict[str, Any]],
         retrieval_scores: Optional[List[float]] = None,
+        evidence_alignment: Optional[float] = None,
     ) -> ValidationResult:
         """
         Validate a RAG response.
@@ -209,6 +210,13 @@ class ResultValidator:
         hallucination_type, hallucination_score = self._detect_hallucination(
             response, sources
         )
+        if evidence_alignment is not None:
+            hallucination_score = 1.0 - max(0.0, min(1.0, evidence_alignment))
+            hallucination_type = (
+                HallucinationType.NONE
+                if hallucination_score <= 0.2
+                else HallucinationType.UNSUBSTANTIATED
+            )
         if hallucination_score > 0.3:
             severity = "high" if hallucination_score > 0.7 else "medium"
             issues.append(ValidationIssue(
@@ -230,6 +238,8 @@ class ResultValidator:
         
         # 4. Check groundedness
         groundedness_score = self._calculate_groundedness(response, sources)
+        if evidence_alignment is not None:
+            groundedness_score = max(0.0, min(1.0, evidence_alignment))
         if groundedness_score < 0.5:
             issues.append(ValidationIssue(
                 issue_type="groundedness",
@@ -279,6 +289,11 @@ class ResultValidator:
                 "num_sources": len(sources),
                 "response_length": len(response),
                 "query_length": len(query),
+                "grounding_method": (
+                    "crosslingual_citation_alignment"
+                    if evidence_alignment is not None
+                    else "lexical_overlap"
+                ),
             },
         )
     

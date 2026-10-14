@@ -19,6 +19,9 @@ from app.services.tools.study_tool_routes import tool_request_language
     "Do not create a quiz", "Cách tạo quiz?", "Ví dụ câu lệnh tạo quiz",
     "Có bao nhiêu loại mạng neural?", "Trong tài liệu có bao nhiêu loại mạng neural?",
     "Liệt kê các khái niệm trong tài liệu", "Explain how to generate flashcards",
+    "Dựa trên lịch sử quiz thực tế của tôi và học liệu Iris đã chọn, hãy nêu điểm yếu cần ôn tiếp và đề xuất một hành động học 30 phút. Nếu chưa đủ bài làm để biết điểm yếu, hãy nói rõ và đề xuất bài chẩn đoán thay vì giả vờ cá nhân hóa.",
+    "Bài làm quiz của tôi cho thấy điểm yếu nào?",
+    "Cho tôi biết quiz nào phù hợp để học tiếp.",
 ])
 def test_non_commands_do_not_call_tools(question):
     assert FunctionCallingService(None, uuid4())._select_tool_calls(question) == []

@@ -2,9 +2,10 @@
 Authentication service cho việc đăng ký, đăng nhập và quản lý token của người dùng.
 """
 from datetime import datetime, timezone
+import hashlib
 import secrets
 from typing import Any, Dict, Optional, Tuple
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +15,6 @@ from app.core.security import (
     hash_password,
     verify_password,
     create_token_pair,
-    verify_refresh_token_hash,
     generate_otp,
     hash_otp,
     verify_otp_hash,
@@ -144,7 +144,7 @@ class AuthService:
         """
         # Tìm user
         result = await self.session.execute(
-            select(User).where(User.email == email)
+            select(User).where(User.email == email).with_for_update()
         )
         user = result.scalar_one_or_none()
         
@@ -155,12 +155,14 @@ class AuthService:
             raise InvalidCredentialsError("Tài khoản đã bị khóa")
         
         # Tạo tokens
+        session_id = uuid4()
         token_pair, refresh_hash, refresh_expires = create_token_pair(
-            str(user.id), user.role_global
+            str(user.id), user.role_global, str(session_id)
         )
         
         # Lưu refresh token
         refresh_token = RefreshToken(
+            id=session_id,
             user_id=user.id,
             token_hash=refresh_hash,
             expires_at=refresh_expires,
@@ -194,11 +196,15 @@ class AuthService:
 
         user = None
         if google_id:
-            result = await self.session.execute(select(User).where(User.google_id == google_id))
+            result = await self.session.execute(
+                select(User).where(User.google_id == google_id).with_for_update()
+            )
             user = result.scalar_one_or_none()
 
         if not user:
-            result = await self.session.execute(select(User).where(User.email == email))
+            result = await self.session.execute(
+                select(User).where(User.email == email).with_for_update()
+            )
             user = result.scalar_one_or_none()
 
         now = datetime.now(timezone.utc)
@@ -228,11 +234,13 @@ class AuthService:
             await self.session.flush()
             await self.session.refresh(user)
 
+        session_id = uuid4()
         token_pair, refresh_hash, refresh_expires = create_token_pair(
-            str(user.id), user.role_global
+            str(user.id), user.role_global, str(session_id)
         )
 
         refresh_token = RefreshToken(
+            id=session_id,
             user_id=user.id,
             token_hash=refresh_hash,
             expires_at=refresh_expires,
@@ -266,43 +274,46 @@ class AuthService:
         Raises:
             InvalidTokenError: Nếu refresh token không hợp lệ hoặc đã hết hạn
         """
-        # Tìm tất cả refresh tokens chưa bị thu hồi
-        result = await self.session.execute(
-            select(RefreshToken)
+        token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
+        owner_id = await self.session.scalar(
+            select(RefreshToken.user_id)
+            .where(RefreshToken.token_hash == token_hash)
             .where(RefreshToken.revoked_at.is_(None))
             .where(RefreshToken.expires_at > datetime.now(timezone.utc))
         )
-        tokens = result.scalars().all()
-        
-        # Tìm token khớp
-        valid_token = None
-        for token in tokens:
-            if verify_refresh_token_hash(refresh_token, token.token_hash):
-                valid_token = token
-                break
+        if owner_id is None:
+            raise InvalidTokenError("Refresh token không hợp lệ hoặc đã hết hạn")
+        user = await self.session.scalar(
+            select(User).where(User.id == owner_id).with_for_update()
+        )
+        if user is None or not user.is_active:
+            raise InvalidTokenError("Tài khoản không còn hoạt động")
+
+        result = await self.session.execute(
+            select(RefreshToken)
+            .where(RefreshToken.token_hash == token_hash)
+            .where(RefreshToken.user_id == owner_id)
+            .where(RefreshToken.revoked_at.is_(None))
+            .where(RefreshToken.expires_at > datetime.now(timezone.utc))
+            .with_for_update()
+        )
+        valid_token = result.scalar_one_or_none()
         
         if not valid_token:
             raise InvalidTokenError("Refresh token không hợp lệ hoặc đã hết hạn")
-        
-        # Lấy user
-        result = await self.session.execute(
-            select(User).where(User.id == valid_token.user_id)
-        )
-        user = result.scalar_one_or_none()
-        
-        if not user:
-            raise InvalidTokenError("Không tìm thấy người dùng")
         
         # Thu hồi token cũ
         valid_token.revoked_at = datetime.now(timezone.utc)
         
         # Tạo tokens mới
+        session_id = uuid4()
         token_pair, refresh_hash, refresh_expires = create_token_pair(
-            str(user.id), user.role_global
+            str(user.id), user.role_global, str(session_id)
         )
         
         # Lưu refresh token mới
         new_refresh = RefreshToken(
+            id=session_id,
             user_id=user.id,
             token_hash=refresh_hash,
             expires_at=refresh_expires,
@@ -318,7 +329,10 @@ class AuthService:
     # ĐĂNG XUẤT (LOGOUT)
     # =========================================================================
     
-    async def logout(self, user_id: UUID, refresh_token: str) -> None:
+    async def logout(
+        self, user_id: UUID, refresh_token: Optional[str] = None,
+        session_id: Optional[UUID] = None,
+    ) -> None:
         """
         Đăng xuất người dùng bằng cách thu hồi refresh token.
         
@@ -326,17 +340,21 @@ class AuthService:
             user_id: ID người dùng
             refresh_token: Raw refresh token để thu hồi
         """
+        if session_id is not None:
+            query = select(RefreshToken).where(RefreshToken.id == session_id)
+        elif refresh_token:
+            token_hash = hashlib.sha256(refresh_token.encode()).hexdigest()
+            query = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+        else:
+            return
         result = await self.session.execute(
-            select(RefreshToken)
-            .where(RefreshToken.user_id == user_id)
+            query.where(RefreshToken.user_id == user_id)
             .where(RefreshToken.revoked_at.is_(None))
+            .with_for_update()
         )
-        tokens = result.scalars().all()
-        
-        for token in tokens:
-            if verify_refresh_token_hash(refresh_token, token.token_hash):
-                token.revoked_at = datetime.now(timezone.utc)
-                break
+        token = result.scalar_one_or_none()
+        if token is not None:
+            token.revoked_at = datetime.now(timezone.utc)
         
         await self.session.flush()
 
@@ -364,6 +382,8 @@ class AuthService:
 
     async def request_otp(self, email: str, intent_id: str, send_email: bool = True) -> dict:
         """Request OTP using the same resend policy as HealthCare."""
+        if self.redis is None:
+            raise AuthServiceError("OTP service is temporarily unavailable")
         normalized_email = self._normalize_email(email)
         key = self._otp_key(normalized_email, intent_id)
         attempts_key = self._otp_attempts_key(normalized_email, intent_id)
@@ -548,18 +568,14 @@ class AuthService:
         if not await self._consume_verified_otp_or_verify(email, "password_reset", otp):
             raise OTPRequiredError("OTP không hợp lệ hoặc đã hết hạn")
         
-        # Cập nhật mật khẩu
-        result = await self.session.execute(
-            update(User)
-            .where(User.email == email)
-            .values(password_hash=hash_password(new_password))
+        user = await self.session.scalar(
+            select(User).where(User.email == email).with_for_update()
         )
-        
-        if result.rowcount == 0:
+        if user is None:
             return False
-        
-        # Thu hồi tất cả refresh tokens
-        await self._revoke_all_tokens_by_email(email)
+
+        user.password_hash = hash_password(new_password)
+        await self._revoke_all_tokens(user.id)
         
         await self.session.flush()
         return True
@@ -589,7 +605,7 @@ class AuthService:
         """
         # Lấy user
         result = await self.session.execute(
-            select(User).where(User.id == user_id)
+            select(User).where(User.id == user_id).with_for_update()
         )
         user = result.scalar_one_or_none()
         
@@ -625,15 +641,6 @@ class AuthService:
             .where(RefreshToken.revoked_at.is_(None))
             .values(revoked_at=datetime.now(timezone.utc))
         )
-    
-    async def _revoke_all_tokens_by_email(self, email: str) -> None:
-        """Thu hồi tất cả refresh tokens của một người dùng theo email."""
-        result = await self.session.execute(
-            select(User.id).where(User.email == email)
-        )
-        user_id = result.scalar_one_or_none()
-        if user_id:
-            await self._revoke_all_tokens(user_id)
     
     async def get_user_by_id(self, user_id: UUID) -> Optional[User]:
         """Lấy người dùng theo ID."""

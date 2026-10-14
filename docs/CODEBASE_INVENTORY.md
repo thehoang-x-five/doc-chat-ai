@@ -29,14 +29,11 @@
 ### docs/uml/
 - Ten source-current PlantUML flows, one detailed flow per runtime domain.
 
-### docs/puml/
-- Ten Archify JSON/HTML pairs matching the PlantUML flow numbers.
-
 ### docs/reports/
 - Dated weekly/runtime reports, generated paper matrix and explicitly archived report template.
 
 ### docs/diagram/
-- Generated current-state PNG exports for the canonical Agent and Memory PlantUML flows.
+- Optional PNG exports for the Agent and Memory PlantUML flows; check filesystem before linking them as rendered artifacts.
 
 ### docs/research/
 - General research notes; not a runtime source of truth.
@@ -47,7 +44,7 @@
 ### scripts/generate_paper_review_workbook.py
 - Generates and validates `docs/reports/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx` from reviewable source metadata.
 
-## Backend (Python) - 568 files
+## Backend (Python) - 599 files
 
 ### server/alembic/__init__.py
 - No top-level classes or functions.
@@ -116,6 +113,10 @@
   - Persists workspace-scoped LightRAG chunk references to canonical PostgreSQL chunks for citation-safe Graph RAG retrieval.
 
 ### server/alembic/versions/add_graph_publication_fence.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_ingestion_product_guards.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
@@ -225,7 +226,7 @@
 
 ### server/app/api/deps.py
 - **Top-level functions:**
-  - `get_redis`, `get_current_user`, `require_admin`, `get_current_user_optional`, `get_storage_path`, `get_max_file_size`, `resolve_workspace_id`, `get_workspace_id`
+  - `get_redis`, `get_current_user`, `require_admin`, `ensure_workspace_member`, `get_current_user_optional`, `get_storage_path`, `get_max_file_size`, `resolve_workspace_id`, `get_workspace_id`
 
 ### server/app/api/v1/__init__.py
 - No top-level classes or functions.
@@ -236,7 +237,7 @@
 
 ### server/app/api/v1/agent_runs.py
 - **Top-level functions:**
-  - `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`, `get_agent_run_decisions`, `get_agent_run_recommendations`, `get_agent_run_approvals`, `resolve_agent_approval`
+  - `_stage_approved_study_job`, `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`, `get_agent_run_decisions`, `get_agent_run_recommendations`, `get_agent_run_approvals`, `resolve_agent_approval`
 
 ### server/app/api/v1/analytics.py
 - **Top-level functions:**
@@ -248,11 +249,11 @@
   - `SaveApiKeyRequest`
   - `TestApiKeyResponse`
 - **Top-level functions:**
-  - `get_api_keys`, `save_api_key`, `delete_api_key`, `test_api_key`, `_test_provider_key`
+  - `get_api_keys`, `save_api_key`, `delete_api_key`, `test_api_key`
 
 ### server/app/api/v1/auth.py
 - **Top-level functions:**
-  - `get_client_ip`, `_backend_redirect_uri`, `_frontend_auth_redirect`, `google_login`, `google_callback`, `register`, `login`, `refresh_token`, `logout`, `request_otp`, `verify_otp`, `forgot_password`, `change_password`, `get_current_user_info`
+  - `_google_auth_state_key`, `_google_exchange_key`, `_store_google_auth_state`, `_consume_google_auth_state`, `_store_google_exchange`, `_consume_google_exchange`, `get_client_ip`, `_backend_redirect_uri`, `_frontend_auth_redirect`, `google_login`, `google_callback`, `exchange_google_login`, `register`, `login`, `refresh_token`, `logout`, `request_otp`, `verify_otp`, `forgot_password`, `change_password`, `get_current_user_info`, `get_recent_account_activity`
 
 ### server/app/api/v1/categories.py
 - **Classes:**
@@ -298,7 +299,7 @@
 
 ### server/app/api/v1/documents.py
 - **Top-level functions:**
-  - `get_current_user_with_token`, `upload_document`, `upload_from_url`, `list_documents`, `get_document`, `confirm_presigned_upload_url`, `delete_document`, `archive_document`, `restore_document`, `reindex_document`, `retry_document_enrichment`, `get_document_versions`, `get_document_chunks`, `get_document_text`, `normalize_media_mime_type`, `build_content_disposition`, `download_document`
+  - `upload_document`, `upload_from_url`, `list_documents`, `get_document`, `confirm_presigned_upload_url`, `delete_document`, `archive_document`, `restore_document`, `reindex_document`, `retry_document_enrichment`, `get_document_versions`, `get_document_chunks`, `get_document_text`, `normalize_media_mime_type`, `build_content_disposition`, `download_document`
 
 ### server/app/api/v1/feedback.py
 - **Classes:**
@@ -308,7 +309,7 @@
   - `FeedbackResponse`
   - `FeedbackSummaryResponse`
 - **Top-level functions:**
-  - `_get_feedback_collector`, `like_response`, `dislike_response`, `report_response`, `get_feedback_summary`
+  - `_get_feedback_collector`, `_ensure_feedback_target`, `like_response`, `dislike_response`, `report_response`, `get_feedback_summary`
 
 ### server/app/api/v1/health.py
 - **Classes:**
@@ -358,11 +359,11 @@
   - `ModelInfo`
   - `ModelsListResponse`
 - **Top-level functions:**
-  - `_has_provider_key`, `_provider_model_ids`, `_model_info`, `list_all_models`, `list_available_models`, `list_models_by_provider`, `list_models_by_type`
+  - `_cloudcode_catalog_for_accounts`, `_has_provider_key`, `_provider_model_probe`, `_provider_model_ids`, `_model_info`, `list_all_models`, `list_available_models`, `list_models_by_provider`, `list_models_by_type`
 
 ### server/app/api/v1/notifications.py
 - **Top-level functions:**
-  - `get_inbox`, `create_notification`, `mark_read`, `mark_all_read`
+  - `review_reminder`, `get_inbox`, `create_notification`, `mark_read`, `mark_all_read`
 
 ### server/app/api/v1/oauth.py
 - **Classes:**
@@ -394,7 +395,7 @@
 
 ### server/app/api/v1/study.py
 - **Top-level functions:**
-  - `_artifact_export_extension`, `_artifact_export_status`, `_raise_provider_http_error`, `_ensure_workspace_access`, `_quiz_response`, `_deck_response`, `_artifact_response`, `create_transformation_run`, `list_transformation_runs`, `get_transformation_run`, `cancel_transformation_run`, `retry_transformation_run`, `delete_transformation_run`, `list_quizzes`, `create_quiz`, `ai_edit_study_text`, `list_artifacts`, `list_artifact_summaries`, `generate_artifact`, `create_artifact`, `get_artifact`, `bulk_delete_study_results`, `delete_artifact`, `_delete_artifact_with_visuals`, `download_artifact`, `prepare_artifact_export`, `get_artifact_export_status`, `_generate_and_persist_artifact_visual`, `generate_artifact_visual`, `get_artifact_visual`, `update_artifact_progress`, `save_output_to_notebook`, `get_quiz`, `record_quiz_attempt`, `delete_quiz`, `list_flashcards`, `create_flashcards`, `get_flashcards`, `update_flashcard_status`, `reset_flashcards`, `delete_flashcards`
+  - `_artifact_export_extension`, `_artifact_export_status`, `_raise_provider_http_error`, `_ensure_workspace_access`, `_quiz_response`, `_response_flashcards`, `_deck_response`, `_artifact_response`, `create_transformation_run`, `list_transformation_runs`, `get_transformation_run`, `cancel_transformation_run`, `retry_transformation_run`, `delete_transformation_run`, `list_quizzes`, `create_quiz`, `ai_edit_study_text`, `list_artifacts`, `list_artifact_summaries`, `generate_artifact`, `create_artifact`, `get_artifact`, `bulk_delete_study_results`, `delete_artifact`, `_delete_artifact_with_visuals`, `download_artifact`, `prepare_artifact_export`, `get_artifact_export_status`, `_generate_and_persist_artifact_visual`, `generate_artifact_visual`, `get_artifact_visual`, `generate_artifact_shot`, `get_artifact_shot`, `update_artifact_progress`, `save_output_to_notebook`, `get_quiz`, `record_quiz_attempt`, `delete_quiz`, `list_flashcards`, `create_flashcards`, `get_flashcards`, `update_flashcard_status`, `reset_flashcards`, `delete_flashcards`
 
 ### server/app/api/v1/tools.py
 - **Classes:**
@@ -664,7 +665,7 @@
 - **Classes:**
   - `NonRetryableOCRTaskError`
 - **Top-level functions:**
-  - `_resolve_parse_method`, `_safe_enhanced_text`, `_get_sync_session`, `_load_pdf_page_images`, `_load_pdf_page_image_map`, `_pdf_embedded_image_regions`, `_bbox_measurements`, `_bbox_iou`, `_merge_pdf_image_regions`, `_picture_image`, `_persist_scanned_pdf_page_assets`, `_decode_text_bytes`, `_extract_rtf_text`, `_extract_html_text`, `_extract_odt_text`, `_extract_direct_text`, `_parse_csv_document`, `_extract_office_media_ocr`, `_extract_image_text_tesseract`, `_get_whisper_model`, `_format_media_time`, `_normalize_asr_text`, `_is_probably_asr_hallucination`, `_clean_asr_transcript`, `_format_groq_transcript`, `_prepare_media_for_transcription`, `_extract_video_subtitles`, `_extract_video_frame_text`, `_transcribe_media_file_with_groq`, `_transcribe_media_file`, `_extract_mixed_pdf_page_ocr`, `process_ocr`
+  - `_ocr_lock_key`, `_resolve_parse_method`, `_safe_enhanced_text`, `_get_sync_session`, `_load_pdf_page_images`, `_load_pdf_page_image_map`, `_pdf_embedded_image_regions`, `_bbox_measurements`, `_bbox_iou`, `_merge_pdf_image_regions`, `_picture_image`, `_persist_scanned_pdf_page_assets`, `_decode_text_bytes`, `_extract_rtf_text`, `_extract_html_text`, `_extract_odt_text`, `_extract_direct_text`, `_parse_csv_document`, `_extract_office_media_ocr`, `_extract_image_text_tesseract`, `_get_whisper_model`, `_format_media_time`, `_normalize_asr_text`, `_is_probably_asr_hallucination`, `_clean_asr_transcript`, `_format_groq_transcript`, `_prepare_media_for_transcription`, `_extract_video_subtitles`, `_extract_video_frame_text`, `_transcribe_media_file_with_groq`, `_transcribe_media_file`, `_extract_mixed_pdf_page_ocr`, `process_ocr`, `_process_ocr_impl`
 
 ### server/app/queue/tasks/study.py
 - **Top-level functions:**
@@ -730,7 +731,10 @@
   - `ForgotPasswordRequest`
   - `ChangePasswordRequest`
   - `UserResponse`
+  - `RecentAccountActivityItem`
+  - `RecentAccountActivityResponse`
   - `AuthTokenResponse`
+  - `OAuthExchangeRequest`
   - `RegisterResponse`
   - `OTPResponse`
   - `OTPVerifyResponse`
@@ -860,9 +864,13 @@
 - **Classes:**
   - `BudgetExceeded` (methods: __init__)
   - `BudgetUsage`
-  - `BudgetTracker` (methods: __init__, check_deadline, remaining_seconds, consume_step, consume_replan, consume_tool_call, consume_tokens, remaining_output_tokens, consume_cost, ensure_cost_capacity)
+  - `BudgetTracker` (methods: __init__, check_deadline, remaining_seconds, consume_step, consume_replan, consume_tool_call, consume_tokens, reconcile_generation_tokens, remaining_output_tokens, consume_cost, ensure_cost_capacity)
 - **Top-level functions:**
   - `estimate_generation_cost`
+
+### server/app/services/agentic/citation_markers.py
+- **Top-level functions:**
+  - `_expanded_marker_indices`, `citation_indices`, `remap_citation_markers`, `strip_citation_markers`
 
 ### server/app/services/agentic/contracts.py
 - **Classes:**
@@ -897,7 +905,7 @@
 ### server/app/services/agentic/finalizer.py
 - **Classes:**
   - `FinalizedAgentResponse`
-  - `AgenticResultFinalizer` (methods: __init__, _public_citations, _event_summaries, finalize)
+  - `AgenticResultFinalizer` (methods: __init__, _canonical_publication, _event_summaries, finalize)
 - **Runtime contract:** atomically and idempotently commits the assistant message, citations, deferred learning rows, terminal AgentRun and terminal outbox event.
 
 ### server/app/services/agentic/outbox_dispatcher.py
@@ -929,6 +937,10 @@
   - `RouteDecision`
   - `ComplexityRouter` (methods: route)
 
+### server/app/services/agentic/token_usage.py
+- **Top-level functions:**
+  - `_encoding`, `estimate_tokens`, `generation_usage`, `prepare_generation_usage`
+
 ### server/app/services/agentic/tool_registry.py
 - **Classes:**
   - `ToolDefinition` (methods: versioned_name)
@@ -936,7 +948,7 @@
 
 ### server/app/services/agentic/workflow_engine.py
 - **Classes:**
-  - `AgenticWorkflowExecution` (methods: __init__, _canonicalize_evidence, _remap_learning_decision, _analyze_attached_image, _contextual_question, _document_evidence_only, _hash, _terminalize_run, _provenance, _evidence_context, _retrieved_visual_parts, _draft, _citation_indices, _deduplicate_adjacent_citation_markers, _substantive_segments, _normalized_tokens, _retain_primary_learning_evidence, _citation_contract_ok, _claim_citation_contract_ok, _clean_partial_item, _repair_verified_citations, _build_verified_partial_answer, _build_verified_table_partial, _verified_partial_contract_ok, _mixed_verification_needs_revision, _refusal, _start, _complete_step, stream)
+  - `AgenticWorkflowExecution` (methods: __init__, _canonicalize_evidence, _remap_learning_decision, _analyze_attached_image, _contextual_question, _document_evidence_only, _hash, _terminalize_run, _provenance, _evidence_context, _retrieved_visual_parts, _draft, _citation_indices, _deduplicate_adjacent_citation_markers, _substantive_segments, _normalized_tokens, _retain_primary_learning_evidence, _citation_contract_ok, _claim_citation_contract_ok, _clean_partial_item, _repair_verified_citations, _build_verified_partial_answer, _build_verified_table_partial, _verified_partial_contract_ok, _verified_answer_candidate, _verification_unavailable, _revision_preserves_structure, _answer_structure_complete, _normalize_request_text, _request_shape_requirements, _answer_matches_question_shape, _answer_satisfies_request_shape, _mixed_verification_needs_revision, _refusal, _start, _complete_step, stream)
 - **Top-level functions:**
   - `select_cited_evidence`
 - **Runtime contract:** executes P0/P1/P2/P3 with hard step/tool/token/time/estimated-cost budgets, sentence-level claim citation gates, bounded re-plan, user-scoped conversation context and structured trace only.
@@ -952,11 +964,11 @@
 
 ### server/app/services/agents/critic_agent.py
 - **Classes:**
-  - `CriticVerificationAgent` (methods: __init__, _bounded_refusal, _extract_json, _evidence_text, _infer_claim_type, draft_claims, _parse_result, verify, _decision_issues)
+  - `CriticVerificationAgent` (methods: __init__, _bounded_refusal, _confidence, _as_list, _extract_json, _evidence_text, _infer_claim_type, draft_claims, _parse_result, verify, _decision_issues)
 
 ### server/app/services/agents/evidence_agent.py
 - **Classes:**
-  - `MultimodalEvidenceAgent` (methods: __init__, _wants_source_table, _focused_retrieval_query, _channels, _select_tool, _merge, collect)
+  - `MultimodalEvidenceAgent` (methods: __init__, _wants_source_table, _wants_visual_source, _focused_retrieval_query, _channels, _select_tool, _merge, collect)
 
 ### server/app/services/agents/learning_decision_agent.py
 - **Classes:**
@@ -1001,6 +1013,10 @@
 ### server/app/services/auth/__init__.py
 - No top-level classes or functions.
 
+### server/app/services/auth/account_activity_service.py
+- **Classes:**
+  - `AccountActivityService` (methods: __init__, list_recent)
+
 ### server/app/services/auth/admin_avatar_service.py
 - **Classes:**
   - `AvatarValidationError`
@@ -1031,7 +1047,7 @@
   - `OTPRequiredError`
   - `OTPCooldownError`
   - `OTPMaxAttemptsError`
-  - `AuthService` (methods: __init__, register, login, login_with_google, refresh, logout, _normalize_email, _otp_key, _otp_attempts_key, _otp_cooldown_key, _otp_email_cooldown_key, _otp_verified_key, request_otp, verify_otp_details, verify_otp, _consume_verified_otp_or_verify, forgot_password, change_password, _revoke_all_tokens, _revoke_all_tokens_by_email, get_user_by_id, get_user_by_email)
+  - `AuthService` (methods: __init__, register, login, login_with_google, refresh, logout, _normalize_email, _otp_key, _otp_attempts_key, _otp_cooldown_key, _otp_email_cooldown_key, _otp_verified_key, request_otp, verify_otp_details, verify_otp, _consume_verified_otp_or_verify, forgot_password, change_password, _revoke_all_tokens, get_user_by_id, get_user_by_email)
 
 ### server/app/services/auth/credential_crypto.py
 - **Classes:**
@@ -1060,7 +1076,7 @@
   - `ProgressData`
   - `TokenData`
   - `MetadataData`
-  - `ChatPipeline` (methods: __init__, cancel, _commit_or_flush, _has_memory_signal, _should_run_tools, _bounded_provider_stream, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _sanitize_output_content, _with_output_safety, _normalize_citation_scores, _relevant_citations, _format_stream_citations, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _chat_mode, _current_user_uuid, _new_message, _is_blocked_history_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_agentic_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
+  - `ChatPipeline` (methods: __init__, cancel, _commit_or_flush, _has_memory_signal, _should_run_tools, _bounded_provider_stream, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _sanitize_output_content, _with_output_safety, _normalize_citation_scores, _citation_query_overlap, _rerank_candidate_limit, _diversify_rerank_candidates, _requires_native_retrieval_order, _select_native_diverse_citations, _requires_adjacent_chunk_context, _preserve_adjacent_chunk_context, _expand_adjacent_chunk_citations, _merge_retrieval_citations, _relevant_citations, _format_stream_citations, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _chat_mode, _current_user_uuid, _new_message, _is_blocked_history_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_agentic_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
 - **Top-level functions:**
   - `resolve_runtime_model`, `has_memory_signal`
 - **Runtime contract:** evidence-first orchestration selects RAG behavior without an
@@ -1249,7 +1265,18 @@
   - `DocumentNotFoundError`
   - `InvalidFileError`
   - `DuplicateDocumentError` (methods: __init__)
-  - `DocumentService` (methods: __init__, upload, create_presigned_upload, confirm_presigned_upload, upload_from_url, _dispatch_ocr, get, list, delete, archive, restore, reindex, retry_enrichment, get_versions, get_chunks)
+  - `DocumentService` (methods: __init__, upload, create_presigned_upload, confirm_presigned_upload, upload_from_url, _dispatch_ocr, get, list, count, delete, archive, restore, reindex, retry_enrichment, get_versions, get_chunks)
+
+### server/app/services/documents/ingestion_dispatcher.py
+- **Classes:**
+  - `IngestionJobDispatcher` (methods: __init__, _task_for, dispatch_pending)
+
+### server/app/services/documents/malware_scanner.py
+- **Classes:**
+  - `MalwareScanError`
+  - `MalwareDetectedError`
+- **Top-level functions:**
+  - `ensure_scanner_available`, `scan_upload`
 
 ### server/app/services/documents/media_transcription.py
 - **Top-level functions:**
@@ -1268,7 +1295,7 @@
 - **Classes:**
   - `SourceExtractionError`
   - `SourceExtractionResult`
-  - `SourceExtractionService` (methods: extract_url, build_markdown, _try_content_core, _extract_web_basic, _extract_html_text, _try_youtube_transcript, _try_transcribe_remote_media, _download_audio_with_ytdlp, _get_whisper_model, _try_groq_transcribe_file, _format_groq_transcript, _transcribe_file, _normalize_asr_text, _is_probably_asr_hallucination, _clean_asr_transcript, _format_time, _validate_public_http_url, _is_youtube_url, _is_direct_media_url, _youtube_video_id, _fallback_title, _clean_text)
+  - `SourceExtractionService` (methods: extract_url, build_markdown, _try_content_core, _extract_web_basic, _extract_html_text, _try_youtube_transcript, _try_transcribe_remote_media, _fetch_public_bytes, _download_audio_with_ytdlp, _get_whisper_model, _try_groq_transcribe_file, _format_groq_transcript, _transcribe_file, _normalize_asr_text, _is_probably_asr_hallucination, _clean_asr_transcript, _format_time, _validate_public_http_url, _is_youtube_url, _host_matches, _is_direct_media_url, _youtube_video_id, _fallback_title, _clean_text)
 
 ### server/app/services/generation/__init__.py
 - No top-level classes or functions.
@@ -1276,7 +1303,7 @@
 ### server/app/services/generation/image_generation_service.py
 - **Classes:**
   - `ImageGenerationResult`
-  - `ImageGenerationService` (methods: __init__, _get_dimensions, generate, _generate_with_together, _generate_with_pollinations, _generate_with_huggingface, _generate_with_cloudcode, _generate_with_stability, _generate_with_gemini, get_supported_models)
+  - `ImageGenerationService` (methods: __init__, _get_dimensions, generate, _generate_with_pollinations, _generate_with_huggingface, _generate_with_cloudcode, _generate_with_stability)
 - **Top-level functions:**
   - `get_image_generation_service`
 
@@ -1315,16 +1342,16 @@
 
 ### server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py
 - **Classes:**
-  - `CloudCodeModel`
+  - `AutoTaskProfile`
   - `ModelQuota` (methods: is_available, effective_percentage, from_dict)
   - `GoogleToken` (methods: is_expired, to_dict, from_dict)
-  - `CloudCodeAccount` (methods: is_available, get_model_quota, has_quota_for_model, get_best_available_model, update_quota_after_use, daily_requests, weekly_requests, avg_latency_ms, record_request)
+  - `CloudCodeAccount` (methods: is_available, get_model_quota, has_quota_for_model, is_model_access_blocked, has_recent_model_success, observed_model_latency_ms, get_best_available_model, update_quota_after_use, daily_requests, weekly_requests, avg_latency_ms, record_request)
   - `CloudCodeResponse`
   - `GoogleOAuth` (methods: get_auth_url, exchange_code, refresh_token, get_user_info)
-  - `CloudCodeClient` (methods: __init__, _get_client, close, fetch_project_id, fetch_quota, generate_content, _convert_messages_to_gemini, _extract_content, _handle_stream_response)
-  - `CloudCodeProviderManager` (methods: __init__, add_account_from_oauth, add_account_from_google_token, add_account_from_refresh_token, remove_account, list_accounts, _refresh_local_accounts_from_disk, _delete_account_files, _merge_duplicate_account, load_accounts, load_antigravity_accounts_from_dir, _load_accounts_from_dir, _load_antigravity_accounts, _parse_antigravity_account, _parse_local_account, _parse_optional_datetime, _save_account, _serialize_account, _merge_and_write_account_json, _sync_account_usage, _record_account_json, _record_account_request, _is_subscription_error, _mark_account_unavailable, _quota_reset_from_error, _is_account_quota_error, _is_quota_or_route_error, _mark_generation_failure, _generation_attempt_limit, _ensure_fresh_token, _accounts_for_request, _get_best_account_for_model, _get_best_account_any_model, _get_best_account, _detect_request_type, resolve_model, generate, stream_generate, close, refresh_account_quota, refresh_all_quotas, get_statistics, get_available_models, generate_image)
+  - `CloudCodeClient` (methods: __init__, _get_client, close, _post_auxiliary, fetch_project_id, fetch_quota, generate_content, _convert_messages_to_gemini, _extract_content, _extract_usage, _handle_stream_response)
+  - `CloudCodeProviderManager` (methods: __init__, add_account_from_oauth, add_account_from_google_token, add_account_from_refresh_token, remove_account, list_accounts, _refresh_local_accounts_from_disk, _delete_account_files, _merge_duplicate_account, load_accounts, load_antigravity_accounts_from_dir, _load_accounts_from_dir, _load_antigravity_accounts, _parse_antigravity_account, _parse_local_account, _parse_optional_datetime, _save_account, _serialize_account, _merge_and_write_account_json, _sync_account_usage, _record_account_json, _record_account_request, _is_subscription_error, _is_model_access_error, _mark_account_unavailable, _quota_reset_from_error, _is_account_quota_error, _is_transient_429, _is_quota_or_route_error, _model_unavailable_response, _inspect_stream_prefix, _mark_generation_failure, _generation_attempt_limit, _ensure_fresh_token, _accounts_for_request, _get_best_account_for_model, _best_available_model_for_account, _get_best_account_any_model, _get_best_account, _detect_request_type, resolve_model, generate, stream_generate, close, refresh_account_quota, refresh_all_quotas, get_statistics, get_available_models, generate_image, _generate_image_once)
 - **Top-level functions:**
-  - `_prefer_cloudcode_error`, `_account_file_lock`, `_encrypt_credential`, `_decrypt_credential`, `_build_generation_config`, `get_cloudcode_manager`, `init_cloudcode_manager`
+  - `_is_auto_model`, `_prefer_cloudcode_error`, `_account_file_lock`, `_encrypt_credential`, `_decrypt_credential`, `_should_try_next_endpoint`, `_stream_payload_error`, `_auto_task_profile`, `_auto_route_tier`, `_auto_model_candidates`, `cloudcode_upstream_id`, `_build_generation_config`, `get_cloudcode_manager`, `init_cloudcode_manager`
 
 ### server/app/services/infrastructure/ai_providers/config_loader.py
 - **Classes:**
@@ -1333,6 +1360,8 @@
 ### server/app/services/infrastructure/ai_providers/deepseek.py
 - **Classes:**
   - `DeepSeekProvider` (methods: __init__, _create_client, _rotate_key, _detect_code_document, chat_completion, vision_completion, check_health, supports_vision, get_name, close)
+- **Top-level functions:**
+  - `canonical_deepseek_model`
 
 ### server/app/services/infrastructure/ai_providers/gemini.py
 - **Classes:**
@@ -1346,7 +1375,13 @@
 - **Classes:**
   - `AIProviderManager` (methods: __init__, _load_providers, _create_provider, _get_default_base_url, _get_default_model, _get_default_vision_model, _get_provider_for_request, enhance_text, get_specific_provider, generate_completion, stream_chat_completion, _create_enhancement_prompt, _create_vision_prompt, _detect_improvements, _get_available_providers, _mark_provider_quota_exceeded, _mark_provider_rate_limited, _mark_provider_error, _periodic_health_check, get_provider_status, get_active_provider, close)
 - **Top-level functions:**
-  - `normalize_requested_model`, `get_ai_provider_manager`
+  - `reset_generation_usage`, `record_generation_usage`, `normalize_requested_model`, `get_ai_provider_manager`
+
+### server/app/services/infrastructure/ai_providers/provider_availability.py
+- **Classes:**
+  - `ProviderProbe`
+- **Top-level functions:**
+  - `_probe_keys`, `probe_provider_keys`, `get_provider_probe`
 
 ### server/app/services/infrastructure/ai_providers/user_scope.py
 - **Top-level functions:**
@@ -1410,7 +1445,7 @@
 
 ### server/app/services/learner/decision_engine.py
 - **Classes:**
-  - `LearningDecisionEngine` (methods: _minutes, _difficulty, rank, diagnose)
+  - `LearningDecisionEngine` (methods: _minutes, _difficulty, _normalize, _is_vietnamese, is_reliable_concept, has_reliable_profile, _concepts_relevant_to_goal, has_reliable_profile_for_goal, rank, diagnose)
 
 ### server/app/services/learner/policy.py
 - **Classes:**
@@ -1518,9 +1553,22 @@
   - `TripleDecision`
   - `TripleValidator` (methods: __init__, is_literal_attribute, validate_with_llm_critic, apply_decisions, filter_invalid_triples, deduplicate_triples, process_triples)
 
+### server/app/services/notifications/__init__.py
+- No top-level classes or functions.
+
+### server/app/services/notifications/notification_service.py
+- **Top-level functions:**
+  - `_insert_notification`, `_job_notification`, `notify_terminal_job_sync`, `notify_terminal_job`, `notify_pending_approvals`, `create_review_reminder`
+
 ### server/app/services/quality/__init__.py
 - **Top-level functions:**
   - `__getattr__`
+
+### server/app/services/quality/citation_alignment.py
+- **Classes:**
+  - `CitationAlignment`
+- **Top-level functions:**
+  - `needs_crosslingual_alignment`, `_statements`, `_windows`, `_numbers_supported`, `align_answer_to_citations`
 
 ### server/app/services/quality/confidence_scorer.py
 - **Classes:**
@@ -1936,13 +1984,15 @@
   - `BM25Result`
   - `BM25Index` (methods: __init__, _get_tokenizer, tokenize, search, _fts_websearch_query, _search_postgres_fts, _search_python, _get_chunks)
   - `HybridResult`
-  - `HybridRetriever` (methods: __init__, _init_query_expander, retrieve, _consume_background_graph_result, _track_background_graph_task, drain_background_graph_tasks, retrieve_intersection, _rerank_results, _graph_search, _vector_search, _bm25_search, _reciprocal_rank_fusion, to_retrieval_results)
+  - `HybridRetriever` (methods: __init__, _init_query_expander, retrieve, _consume_background_graph_result, _track_background_graph_task, drain_background_graph_tasks, retrieve_intersection, _rerank_results, _preserve_lexical_results, _graph_search, _vector_search, _bm25_search, _reciprocal_rank_fusion, to_retrieval_results, _candidate_pool_size)
 - **Runtime contract:** PostgreSQL GIN full-text search is the production lexical path; pure-Python BM25 remains a fail-soft isolated-test/degraded fallback. Weighted RRF still preserves the existing `bm25` channel contract.
 
 ### server/app/services/search/multimodal_retriever_service.py
 - **Classes:**
   - `NativeMultimodalResult`
   - `MultimodalRetriever` (methods: __init__, _query_vector, search, search_visual, search_tables)
+- **Top-level functions:**
+  - `_split_markdown_row`, `_is_markdown_separator`, `build_table_profile`
 - **Runtime contract:** applies workspace/document scope before native visual/table cosine search and returns artifact identity, locator and a real parent chunk citation anchor.
 
 ### server/app/services/search/query_rewriter_service.py
@@ -1977,28 +2027,37 @@
 ### server/app/services/study/study_artifact_export_service.py
 - **Classes:**
   - `StudyArtifactExport`
-  - `StudyArtifactExportService` (methods: __init__, render, cache_key, _render_podcast, _render_lesson_video, _synthesize, _concat_audio, _render_video_segment, _concat_video, _run_ffmpeg, _plain_speech_text, _image_extension)
+  - `StudyArtifactExportService` (methods: __init__, render, cache_key, _render_podcast, _render_lesson_video, _synthesize, _concat_audio, _render_video_segment, _concat_video, _run_ffmpeg, _plain_speech_text, _narration_parts, _image_extension)
+
+### server/app/services/study/study_lesson_frames.py
+- **Top-level functions:**
+  - `_font`, `_lines`, `_write`, `_encode`, `render_scene_card`, `render_narration_frame`
+
+### server/app/services/study/study_lesson_shots.py
+- **Top-level functions:**
+  - `lesson_shot_counts`, `narration_parts`
 
 ### server/app/services/study/study_practice_service.py
 - **Classes:**
-  - `StudyPracticeService` (methods: __init__, _record_learning_observation, create_quiz, create_flashcards, generate_artifact, list_quizzes, list_flashcards, get_quiz, get_flashcards, record_quiz_attempt, update_flashcard_status, reset_flashcards, delete_quiz, delete_flashcards, ai_edit_text, _build_context, _collect_source_chunks, _generate_quiz_questions, _generate_flashcards, _normalize_output_language, _build_system_prompt, _build_user_message, _call_llm, _clean_generated_markdown, _content_sections, _labeled_fields, _split_checklist_items, _split_plan_check_items, _build_render_payload, _parse_json_object, _normalize_questions, _normalize_cards, _sentences, _fallback_questions, _fallback_cards, _concept)
+  - `StudyPracticeService` (methods: __init__, _record_learning_observation, create_quiz, create_flashcards, generate_artifact, list_quizzes, list_flashcards, get_quiz, get_flashcards, record_quiz_attempt, update_flashcard_status, reset_flashcards, delete_quiz, delete_flashcards, ai_edit_text, _build_context, _collect_source_chunks, _generate_quiz_questions, _generate_flashcards, _normalize_output_language, _build_system_prompt, _build_user_message, _call_llm, _clean_generated_markdown, _normalize_artifact_markdown, _content_sections, _labeled_fields, _split_checklist_items, _split_plan_check_items, _build_render_payload, _parse_json_object, _normalize_questions, _normalize_cards, _sentences, _fallback_questions, _fallback_cards, _concept)
 - **Runtime contract:** quiz attempts and flashcard reviews append scoped LearningObservation rows and update a transaction-locked LearnerMastery snapshot.
 
 ### server/app/services/study/study_quality_service.py
 - **Classes:**
   - `StudyQualityReport` (methods: to_dict)
-  - `StudyArtifactQualityService` (methods: validate, _validate_quiz, _validate_flashcards, _validate_markdown, _validate_render_contract, _report, _evidence_map, _evidence_score, _markdown_sections, _tokens, _normalize)
+  - `StudyArtifactQualityService` (methods: narration_matches_language, scene_text_matches_language, validate, _validate_quiz, _validate_flashcards, _validate_markdown, _validate_render_contract, _report, _evidence_map, _evidence_score, _markdown_sections, _tokens, _normalize)
 
 ### server/app/services/study/study_transformation_service.py
 - **Classes:**
   - `StudyRunCapacityError`
-  - `StudyTransformationService` (methods: __init__, create_run, enqueue, dispatch_pending, get_run, list_runs, cancel, retry, delete_run, execute, mark_failed, _generate, _attach_runtime_metadata, _record_event, _check_not_canceled, _delete_generated, _store_checkpoint, _clear_checkpoint, _load_checkpoint, _generated_text, _run_semantic_quality, _semantic_failures, _citation_map, _validate_documents, _find_idempotent, _enforce_capacity, _get_any_run, _result_reference, _safe_error)
+  - `StudyTransformationService` (methods: __init__, create_run, enqueue, dispatch_pending, get_run, list_runs, cancel, retry, delete_run, execute, mark_failed, _generate, _attach_runtime_metadata, _repair_five_min_lesson, _record_event, _check_not_canceled, _delete_generated, _store_checkpoint, _clear_checkpoint, _load_checkpoint, _generated_text, _run_semantic_quality, _semantic_failures, _citation_map, _validate_documents, _find_idempotent, _enforce_capacity, _get_any_run, _result_reference, _safe_error)
 - **Top-level functions:**
   - `transformation_run_payload`
 
 ### server/app/services/study/study_visual_service.py
 - **Classes:**
-  - `StudyVisualService` (methods: __init__, generate_lesson_scene)
+  - `StudyImageQuotaError`
+  - `StudyVisualService` (methods: __init__, generate_lesson_shot, _shot_response, generate_lesson_scene, scene_image_prompt, scene_hash, _response)
 
 ### server/app/services/tools/__init__.py
 - **Top-level functions:**
@@ -2088,14 +2147,18 @@
   - `PIIMatch`
   - `ValidationResult`
 - **Top-level functions:**
-  - `get_file_extension`, `validate_file_type`, `validate_file_size`, `detect_mime_type`, `get_document_type`, `validate_file`, `detect_sql_injection`, `detect_prompt_injection`, `detect_and_mask_pii`, `validate_text_input`
+  - `get_file_extension`, `validate_file_type`, `validate_file_size`, `_sniff_mime_type`, `detect_mime_type`, `get_document_type`, `validate_file`, `validate_file_content`, `detect_sql_injection`, `detect_prompt_injection`, `detect_and_mask_pii`, `validate_text_input`
 
 ### server/evaluation/__init__.py
 - No top-level classes or functions.
 
+### server/evaluation/cleanup_failed_full55_runs.py
+- **Top-level functions:**
+  - `run`, `parse_args`
+
 ### server/evaluation/complex_prompt_smoke.py
 - **Top-level functions:**
-  - `_resolve_scope`, `_resolve_documents`, `_parse_sse`, `_answer_from`, `_audit`, `_run_case`, `run`, `parse_args`
+  - `_resolve_scope`, `_resolve_documents`, `_parse_sse`, `_answer_from`, `_audit`, `_answer_structure_complete`, `_run_case`, `run`, `parse_args`
 
 ### server/evaluation/datasets/raw/multimodalqa/baselines/common_utils.py
 - **Top-level functions:**
@@ -3004,9 +3067,31 @@
 - **Top-level functions:**
   - `merge_dataclasses`, `main`
 
+### server/evaluation/full_flow_55_api_probe.py
+- **Top-level functions:**
+  - `_foreign_user`, `run`, `parse_args`
+
+### server/evaluation/full_flow_55_learning_probe.py
+- **Top-level functions:**
+  - `run`, `parse_args`
+
+### server/evaluation/internet_course_e2e.py
+- **Top-level functions:**
+  - `_new_conversation`, `_run_turn`, `_cases`, `run`, `parse_args`
+
+### server/evaluation/lesson_video_shot_smoke.py
+- **Classes:**
+  - `SmokeSession` (methods: commit, refresh)
+- **Top-level functions:**
+  - `main`
+
 ### server/evaluation/metrics.py
 - **Top-level functions:**
   - `_tokens`, `exact_match`, `token_f1`, `_source_matches`, `_locator_matches`, `_maximum_locator_matches`, `citation_scores`, `_percentile`, `aggregate_metrics`
+
+### server/evaluation/model_comparison.py
+- **Top-level functions:**
+  - `summarize_run`, `compare`, `main`
 
 ### server/evaluation/prepare_public_benchmarks.py
 - **Top-level functions:**
@@ -3029,6 +3114,10 @@
   - `BenchmarkPrediction`
   - `EvaluationRunProvenance`
   - `EvaluationMetrics`
+
+### server/evaluation/study_all_types_e2e.py
+- **Top-level functions:**
+  - `run`, `parse_args`
 
 ### server/evaluation/upload_chat_e2e.py
 - **Top-level functions:**
@@ -3134,27 +3223,27 @@
 
 ### server/tests/agentic/test_agent_runs_api.py
 - **Top-level functions:**
-  - `_provenance`, `test_agent_run_trace_api_enforces_acl_and_event_cursor`, `test_run_owner_can_resolve_learning_decision_approval`
+  - `workspace_membership`, `_provenance`, `test_agent_run_trace_api_enforces_acl_and_event_cursor`, `test_run_owner_can_resolve_learning_decision_approval`
 
 ### server/tests/agentic/test_chat_citation_metadata.py
 - **Top-level functions:**
-  - `test_agent_citations_without_chunks_survive_message_reload`, `test_relational_citation_position_wins_over_metadata_fallback`
+  - `test_agent_citations_without_chunks_survive_message_reload`, `test_relational_citation_position_wins_over_metadata_fallback`, `test_sparse_agent_markers_are_remapped_to_dense_public_indices`
 
 ### server/tests/agentic/test_contracts_router_budget.py
 - **Top-level functions:**
-  - `test_router_preserves_chat_mode_policy_and_routes_complex_goals`, `test_router_sends_personalized_learning_decisions_to_multi_agent`, `test_budget_hard_limits_are_enforced`, `test_budget_tracker_exposes_remaining_global_deadline`, `test_budget_tracker_caps_each_generation_by_remaining_output_tokens`, `test_budget_tracker_rejects_generation_before_projected_cost_overrun`, `test_tool_registry_reuses_result_for_same_idempotency_key`, `test_verification_contract_rejects_incomplete_action_payloads`, `test_release_gate_rejects_an_uncited_or_unverified_second_claim`, `test_p2_plan_cannot_truncate_the_verification_step`, `_registry_with_product_tools`, `test_p3_supervisor_builds_valid_parallel_dag_with_mandatory_critic`, `test_p3_plan_validator_rejects_cycles_and_unregistered_tools`, `test_rag_only_agent_rejects_personal_and_attachment_evidence`, `test_attached_image_becomes_scoped_evidence_without_persisting_raw_data`
+  - `test_router_preserves_chat_mode_policy_and_routes_complex_goals`, `test_router_sends_personalized_learning_decisions_to_multi_agent`, `test_budget_hard_limits_are_enforced`, `test_budget_tracker_exposes_remaining_global_deadline`, `test_budget_tracker_caps_each_generation_by_remaining_output_tokens`, `test_budget_tracker_does_not_record_rejected_provider_input`, `test_budget_tracker_rejects_generation_before_projected_cost_overrun`, `test_tool_registry_reuses_result_for_same_idempotency_key`, `test_verification_contract_rejects_incomplete_action_payloads`, `test_release_gate_rejects_an_uncited_or_unverified_second_claim`, `test_p2_plan_cannot_truncate_the_verification_step`, `_registry_with_product_tools`, `test_p3_supervisor_builds_valid_parallel_dag_with_mandatory_critic`, `test_p3_plan_validator_rejects_cycles_and_unregistered_tools`, `test_rag_only_agent_rejects_personal_and_attachment_evidence`, `test_attached_image_becomes_scoped_evidence_without_persisting_raw_data`
 
 ### server/tests/agentic/test_evaluation_metrics.py
 - **Top-level functions:**
-  - `test_answer_and_citation_metrics_are_deterministic`, `test_citation_metric_distinguishes_bbox_and_modality`, `test_citation_metric_allows_prediction_to_have_more_locator_detail_than_gold`, `test_refusal_detection_is_consistent_for_vietnamese_and_english`, `test_baseline_citations_only_publish_sources_referenced_by_answer`, `test_unanswerable_cases_do_not_inflate_answer_or_citation_metrics`, `test_benchmark_validation_rejects_duplicate_case_ids`, `test_benchmark_validation_rejects_mixed_dataset_versions`, `test_benchmark_execution_gate_rejects_missing_runtime_scope`, `test_benchmark_execution_gate_rejects_template_rows`
+  - `test_answer_and_citation_metrics_are_deterministic`, `test_citation_metric_distinguishes_bbox_and_modality`, `test_citation_metric_allows_prediction_to_have_more_locator_detail_than_gold`, `test_refusal_detection_is_consistent_for_vietnamese_and_english`, `test_baseline_citations_only_publish_sources_referenced_by_answer`, `test_unanswerable_cases_do_not_inflate_answer_or_citation_metrics`, `test_benchmark_validation_rejects_duplicate_case_ids`, `test_benchmark_validation_rejects_mixed_dataset_versions`, `test_benchmark_execution_gate_rejects_missing_runtime_scope`, `test_prediction_schema_accepts_learning_agent_variants`, `test_benchmark_execution_gate_rejects_template_rows`
 
 ### server/tests/agentic/test_evidence_and_critic.py
 - **Top-level functions:**
-  - `_evidence`, `test_evidence_merge_deduplicates_chunk_and_keeps_provenance`, `test_evidence_agent_selects_tools_from_goal_semantics`, `test_evidence_agent_distinguishes_table_output_from_source_table`, `test_evidence_agent_neutral_question_keeps_native_assets_discoverable`, `test_semantic_tool_alias_executes_multimodal_channels`, `test_evidence_agent_focuses_colon_led_concept_list_for_retrieval`, `test_evidence_agent_keeps_normal_instruction_as_retrieval_query`, `test_coordinator_plan_exposes_the_goal_selected_evidence_strategy`, `test_critic_downgrades_supported_claim_without_evidence`, `test_critic_rejects_out_of_range_evidence_index`, `test_critic_rejects_supported_claim_without_claim_text`, `test_claim_catalog_splits_contrasting_clauses_without_splitting_table_rows`, `test_critic_accepts_when_typed_factual_contract_is_fully_supported`, `test_critic_extracts_json_after_provider_preamble_and_wrapper_object`, `test_critic_repairs_minor_json_syntax_but_typed_parser_remains_fail_closed`, `test_claim_gate_uses_stable_ids_instead_of_provider_paraphrase`, `test_critic_releases_supported_partial_answer_with_explicit_limits_and_advice`, `test_partial_answer_rebuilds_missing_inline_citations_and_drops_false_approval`, `test_verified_partial_release_does_not_rehash_normalized_markdown_table_claims`, `test_citation_repair_targets_each_repeated_claim_occurrence_once`, `test_markdown_table_header_is_not_treated_as_a_factual_claim`, `test_missing_source_definition_is_a_limitation_and_preserves_table_shape`, `test_verified_table_partial_redacts_only_the_unsafe_row`, `test_critic_turns_provider_output_overrun_into_controlled_refusal`, `test_critic_receives_the_same_labeled_visual_evidence`, `test_agent_context_cannot_be_supplied_by_tool_input`, `test_only_evidence_explicitly_cited_by_the_answer_is_published`, `test_adjacent_duplicate_citations_are_normalized_without_reordering_sources`, `test_retrieval_adapter_preserves_typed_multimodal_locators`
+  - `_evidence`, `test_evidence_merge_deduplicates_chunk_and_keeps_provenance`, `test_evidence_agent_selects_tools_from_goal_semantics`, `test_vietnamese_model_word_does_not_route_to_visual_retrieval`, `test_evidence_agent_distinguishes_table_output_from_source_table`, `test_evidence_agent_routes_explicit_spreadsheet_formats_to_table_channel`, `test_evidence_agent_uses_native_assets_only_for_explicit_multimodal_goal`, `test_time_budget_is_not_misrouted_as_audio_timestamp_search`, `test_semantic_tool_alias_executes_text_channels`, `test_evidence_agent_focuses_colon_led_concept_list_for_retrieval`, `test_evidence_agent_never_uses_prior_answer_list_as_current_retrieval_query`, `test_evidence_agent_keeps_normal_instruction_as_retrieval_query`, `test_coordinator_plan_exposes_the_goal_selected_evidence_strategy`, `test_critic_downgrades_supported_claim_without_evidence`, `test_critic_rejects_out_of_range_evidence_index`, `test_critic_normalizes_provider_scalar_collections_and_confidence_labels`, `test_critic_invalid_confidence_variants_fail_to_zero`, `test_critic_rejects_supported_claim_without_claim_text`, `test_claim_catalog_splits_contrasting_clauses_without_splitting_table_rows`, `test_claim_catalog_keeps_question_mark_inside_markdown_table_row`, `test_compound_citation_markers_map_to_every_evidence_item`, `test_claim_catalog_classifies_plan_duration_and_profile_gap_safely`, `test_claim_catalog_treats_source_policy_and_future_personalization_as_limitations`, `test_claim_catalog_treats_runtime_source_gap_phrases_as_limitations`, `test_claim_catalog_treats_runtime_partial_answer_gaps_as_limitations`, `test_claim_catalog_classifies_single_and_ranged_timed_activities_as_recommendations`, `test_claim_catalog_classifies_minute_first_schedule_as_recommendation`, `test_critic_does_not_refuse_grounded_table_with_provisional_plan`, `test_critic_accepts_when_typed_factual_contract_is_fully_supported`, `test_critic_treats_accept_with_revised_answer_as_revision`, `test_critic_extracts_json_after_provider_preamble_and_wrapper_object`, `test_critic_repairs_minor_json_syntax_but_typed_parser_remains_fail_closed`, `test_critic_retries_one_invalid_provider_contract_without_visual_payload`, `test_claim_gate_uses_stable_ids_instead_of_provider_paraphrase`, `test_citation_repair_preserves_semicolon_claim_boundaries_and_ids`, `test_critic_releases_supported_partial_answer_with_explicit_limits_and_advice`, `test_partial_answer_rebuilds_missing_inline_citations_and_drops_false_approval`, `test_verified_partial_release_does_not_rehash_normalized_markdown_table_claims`, `test_citation_repair_targets_each_repeated_claim_occurrence_once`, `test_markdown_table_header_is_not_treated_as_a_factual_claim`, `test_missing_source_definition_is_a_limitation_and_preserves_table_shape`, `test_verified_table_partial_redacts_only_the_unsafe_row`, `test_verified_table_partial_keeps_limitations_and_requested_plan_duration`, `test_revision_guard_rejects_collapsed_table_and_accepts_preserved_structure`, `test_release_integrity_gate_rejects_truncated_answers`, `test_release_integrity_gate_accepts_balanced_cited_answer`, `test_request_shape_gate_rejects_short_multi_part_and_missing_table`, `test_request_shape_gate_allows_explicitly_limited_partial`, `test_request_shape_gate_accepts_vietnamese_confidence_synonym`, `test_request_shape_gate_requires_requested_plan_and_duration`, `test_cited_limitation_alone_does_not_satisfy_factual_release_contract`, `test_critic_turns_provider_output_overrun_into_controlled_refusal`, `test_critic_receives_the_same_labeled_visual_evidence`, `test_agent_context_cannot_be_supplied_by_tool_input`, `test_only_evidence_explicitly_cited_by_the_answer_is_published`, `test_adjacent_duplicate_citations_are_normalized_without_reordering_sources`, `test_retrieval_adapter_preserves_typed_multimodal_locators`
 
 ### server/tests/agentic/test_learning_decision.py
 - **Top-level functions:**
-  - `_profile`, `test_learning_policy_is_accent_insensitive_and_avoids_plain_document_questions`, `test_learning_evidence_scope_preserves_all_selected_and_learner_only`, `test_gap_diagnosis_is_distinct_from_action_ranking`, `test_decision_engine_uses_diagnostic_when_no_assessment_exists`, `test_decision_engine_ranks_weakest_concept_and_gates_study_plan`, `test_learning_agent_links_recommendation_to_run_evidence`, `test_learning_agent_selects_diagnostic_tool_and_honors_approval_mode`, `test_quiz_and_flashcard_observations_update_scoped_mastery`, `test_practice_updates_are_idempotent_and_schedule_mastery`, `test_profile_does_not_reimport_legacy_source_outside_recent_window`
+  - `_profile`, `test_learning_policy_is_accent_insensitive_and_avoids_plain_document_questions`, `test_learning_evidence_scope_preserves_all_selected_and_learner_only`, `test_gap_diagnosis_is_distinct_from_action_ranking`, `test_low_evidence_profile_uses_localized_diagnostic_instead_of_personalized_plan`, `test_decision_engine_uses_diagnostic_when_no_assessment_exists`, `test_decision_engine_ranks_weakest_concept_and_gates_study_plan`, `test_learning_agent_links_recommendation_to_run_evidence`, `test_learning_agent_selects_diagnostic_tool_and_honors_approval_mode`, `test_learning_agent_treats_one_low_confidence_observation_as_diagnostic`, `test_diagnostic_uses_only_a_profile_concept_relevant_to_the_goal`, `test_reliable_but_unrelated_profile_does_not_drive_personalization`, `test_generic_vietnamese_personalization_words_do_not_match_unrelated_concept`, `test_incidental_single_short_token_does_not_match_unrelated_concept`, `test_non_adjacent_function_words_do_not_match_long_quiz_question`, `test_quiz_and_flashcard_observations_update_scoped_mastery`, `test_practice_updates_are_idempotent_and_schedule_mastery`, `test_profile_does_not_reimport_legacy_source_outside_recent_window`
 
 ### server/tests/agentic/test_outbox_dispatcher.py
 - **Classes:**
@@ -3167,6 +3256,10 @@
 - **Top-level functions:**
   - `_provenance`, `test_run_outbox_checkpoint_and_lease_are_persistent`, `test_failed_finalization_emits_only_failed_terminal_event`, `test_recovery_claim_is_exclusive_across_concurrent_deliveries`, `test_exhausted_delivery_cannot_fail_a_newly_claimed_run`, `test_replayed_evidence_and_verification_are_idempotent`
 
+### server/tests/agentic/test_user_scenario_matrix.py
+- **Top-level functions:**
+  - `test_user_scenario_matrix_covers_product_boundaries`, `test_user_prompt_equivalence_classes_follow_router_and_learning_policy`
+
 ### server/tests/agentic/test_workflow_integration.py
 - **Classes:**
   - `_FakeProvider` (methods: __init__, generate_completion)
@@ -3175,14 +3268,15 @@
   - `_MixedRefusalProvider` (methods: __init__, generate_completion)
   - `_FailingProvider` (methods: generate_completion)
   - `_PartialAnswerProvider` (methods: __init__, generate_completion)
+  - `_RefusedVerifiedRecommendationProvider` (methods: __init__, generate_completion)
   - `_ApprovedPlanProvider` (methods: __init__, generate_completion)
   - `_LearnerOnlyProvider` (methods: __init__, generate_completion)
 - **Top-level functions:**
-  - `test_finalizer_rejects_non_publishable_terminal_status`, `test_deferred_finalization_rolls_back_message_and_terminal_run_together`, `_register_blocking_retrieval`, `_register_fake_retrieval`, `test_p0_p1_workflow_persists_ordered_trace`, `test_p1_revision_is_reverified_before_release`, `test_mixed_refusal_is_rewritten_and_reverified_without_flattening_table`, `test_retrieve_more_at_tool_budget_returns_verified_partial_answer`, `test_p2_p3_add_learning_decision_without_changing_p1_contract`, `test_p3_learner_timeout_degrades_to_document_evidence`, `test_p2_vietnamese_study_plan_requires_approval_after_verification`, `test_deferred_p2_rolls_back_decision_approval_message_and_terminal_together`, `test_p2_uses_learner_profile_when_document_retrieval_crashes`, `test_p2_does_not_publish_unverified_recommendation`, `test_step_budget_is_checked_before_persisting_the_next_step`, `test_runtime_failure_closes_the_active_step`, `test_client_cancellation_uses_independent_terminal_session`, `test_stale_run_reconciliation_closes_steps_and_emits_failure`, `test_p3_result_checkpoint_resumes_and_finalizes_exactly_once`, `test_stale_p3_run_is_queued_for_durable_resume`, `test_stale_p3_edit_is_failed_without_recovery_publication`, `test_recovery_worker_fails_closed_for_queued_edit_run`
+  - `test_finalizer_rejects_non_publishable_terminal_status`, `test_deferred_finalization_rolls_back_message_and_terminal_run_together`, `_register_blocking_retrieval`, `_register_fake_retrieval`, `_register_failed_retrieval`, `_register_empty_retrieval`, `test_retrieval_failure_is_not_reported_as_missing_evidence`, `test_p0_p1_workflow_persists_ordered_trace`, `test_p1_revision_is_reverified_before_release`, `test_revision_input_budget_exhaustion_releases_verified_partial`, `test_mixed_refusal_is_rewritten_and_reverified_without_flattening_table`, `test_p3_critic_timeout_reuses_last_verified_partial`, `test_retrieve_more_at_tool_budget_returns_verified_partial_answer`, `test_p2_p3_add_learning_decision_without_changing_p1_contract`, `test_p3_learner_timeout_degrades_to_document_evidence`, `test_p2_vietnamese_study_plan_requires_approval_after_verification`, `test_deferred_p2_rolls_back_decision_approval_message_and_terminal_together`, `test_p2_uses_learner_profile_when_document_retrieval_crashes`, `test_p2_does_not_publish_unverified_recommendation`, `test_critic_refusal_never_publishes_durable_learning_decision`, `test_step_budget_is_checked_before_persisting_the_next_step`, `test_runtime_failure_closes_the_active_step`, `test_client_cancellation_uses_independent_terminal_session`, `test_stale_run_reconciliation_closes_steps_and_emits_failure`, `test_p3_result_checkpoint_resumes_and_finalizes_exactly_once`, `test_stale_p3_run_is_queued_for_durable_resume`, `test_stale_p3_edit_is_failed_without_recovery_publication`, `test_recovery_worker_fails_closed_for_queued_edit_run`
 
 ### server/tests/chat_flow_contract.py
 - **Top-level functions:**
-  - `read`, `between`, `test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint`, `test_backend_direct_endpoint_removed_from_chat_api_and_schema`, `test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id`, `test_cache_key_is_privacy_safe_and_mode_scoped`, `test_cache_hit_runs_output_safety_before_metadata`, `test_synthetic_graph_citation_ids_are_not_persisted_to_db`, `test_request_and_runtime_message_metadata_fields_are_persisted`, `test_empty_document_filter_only_blocks_rag_only`, `test_rag_only_safe_chitchat_does_not_fall_through_to_retrieval`, `test_llm_only_skips_function_calling_and_uses_only_history_summary_context`, `test_function_registry_is_not_used_inside_chat_pipeline`, `test_image_generation_policy_blocks_normal_mode_and_rag_only`, `test_image_generation_mode_must_bypass_tool_layer_before_generation`, `test_rag_pipeline_contains_required_backbone_steps`, `test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls`, `test_rag_citations_use_one_persisted_display_order_end_to_end`, `test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only`
+  - `read`, `between`, `test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint`, `test_backend_direct_endpoint_removed_from_chat_api_and_schema`, `test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id`, `test_cache_key_is_privacy_safe_and_mode_scoped`, `test_cache_hit_runs_output_safety_before_metadata`, `test_synthetic_graph_citation_ids_are_not_persisted_to_db`, `test_request_and_runtime_message_metadata_fields_are_persisted`, `test_empty_document_filter_only_blocks_rag_only`, `test_rag_only_safe_chitchat_does_not_fall_through_to_retrieval`, `test_llm_only_skips_function_calling_and_uses_only_history_summary_context`, `test_function_registry_is_not_used_inside_chat_pipeline`, `test_image_generation_policy_blocks_normal_mode_and_rag_only`, `test_image_generation_mode_must_bypass_tool_layer_before_generation`, `test_rag_pipeline_contains_required_backbone_steps`, `test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls`, `test_rag_citations_use_one_persisted_display_order_end_to_end`, `test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only`, `test_main_sse_stream_owns_database_session_for_generator_lifetime`, `test_edit_sse_stream_owns_database_session_for_generator_lifetime`, `test_database_dependency_shields_connection_close_on_stream_disconnect`, `test_agent_workflow_terminalizes_async_generator_close`
 
 ### server/tests/conftest.py
 - **Classes:**
@@ -3220,7 +3314,7 @@
 
 ### server/tests/test_06_rag_stream.py
 - **Top-level functions:**
-  - `test_rag_service_init`, `test_rag_query_stream`, `test_prompt_builder_vietnamese`, `test_prompt_builder_no_memory`, `test_prompt_builder_hybrid_can_supplement_missing_document_evidence`, `test_reranker_service`
+  - `test_rag_service_init`, `test_rag_query_stream`, `test_prompt_builder_vietnamese`, `test_prompt_builder_no_memory`, `test_prompt_builder_hybrid_can_supplement_missing_document_evidence`, `test_reranker_service`, `test_reranker_scores_when_pool_size_equals_requested_count`
 
 ### server/tests/test_07_quality.py
 - **Top-level functions:**
@@ -3236,6 +3330,10 @@
 - **Top-level functions:**
   - `test_pattern_monitor_record`, `test_pattern_monitor_multiple_records`, `test_latency_budget_exceeded`, `test_latency_budget_within`
 
+### server/tests/test_account_activity.py
+- **Top-level functions:**
+  - `test_recent_activity_uses_persisted_event_times_and_limits_results`, `test_recent_activity_queries_use_owner_and_current_membership`
+
 ### server/tests/test_admin_avatar_service.py
 - **Classes:**
   - `FakeObjectStore` (methods: __init__, upload, download, delete)
@@ -3248,7 +3346,7 @@
 
 ### server/tests/test_ai_provider_manager_auto.py
 - **Top-level functions:**
-  - `test_auto_model_sentinel_uses_provider_rotation`, `test_specific_model_is_preserved`
+  - `test_auto_model_sentinel_uses_provider_rotation`, `test_specific_model_is_preserved`, `test_legacy_deepseek_ids_use_current_upstream_models`, `test_deepseek_insufficient_balance_rotates_keys`, `test_auto_completion_returns_cloudcode_runtime_model`, `test_cloudcode_quota_error_does_not_disable_whole_provider`
 
 ### server/tests/test_audit_2026_09_14_contracts.py
 - **Top-level functions:**
@@ -3260,23 +3358,41 @@
 
 ### server/tests/test_chat_modes_matrix.py
 - **Top-level functions:**
-  - `test_llm_only_skips_tool_layer`, `test_rag_only_blocks_image_generation`, `test_cache_key_does_not_contain_raw_query`, `test_cache_hit_runs_safety_check`, `test_rag_only_rejects_synthetic_graph_source`, `test_cross_encoder_scores_are_relative_only_above_absolute_floor`, `test_standard_rag_routes_only_query_relevant_retrieval_channels`, `test_rag_citations_are_published_before_post_stream_quality_checks`, `test_stream_citation_payload_keeps_numbering_and_provenance`
+  - `test_llm_only_skips_tool_layer`, `test_rag_only_blocks_image_generation`, `test_cache_key_does_not_contain_raw_query`, `test_cache_hit_runs_safety_check`, `test_output_phone_safety_does_not_redact_thousand_separated_amounts`, `test_rag_only_rejects_synthetic_graph_source`, `test_cross_encoder_scores_are_relative_only_above_absolute_floor`, `test_cross_encoder_multilingual_table_query_calibrates_at_product_floor`, `test_cross_encoder_keeps_fused_recall_for_compound_questions`, `test_low_cross_encoder_batch_requires_lexical_query_evidence`, `test_reranker_candidate_pool_expands_but_remains_bounded`, `test_rerank_candidate_pool_reserves_later_sections_from_other_documents`, `test_native_table_lookup_preserves_modality_aware_retrieval_order`, `test_fallback_retrieval_merges_without_replacing_original_evidence`, `test_native_table_selection_reserves_space_for_complementary_documents`, `test_exact_formula_queries_request_adjacent_chunk_context`, `test_exact_formula_selection_preserves_bounded_adjacent_context`, `test_standard_rag_routes_only_query_relevant_retrieval_channels`, `test_rag_citations_are_published_before_post_stream_quality_checks`, `test_rag_only_refuses_after_final_citation_filter_before_prompt_build`, `test_followup_reranking_uses_contextual_retrieval_query`, `test_stream_citation_payload_keeps_numbering_and_provenance`
+
+### server/tests/test_citation_alignment.py
+- **Top-level functions:**
+  - `_embed`, `test_alignment_detects_english_sources_with_sparse_ocr_accents`, `test_alignment_accepts_simple_derived_count_but_rejects_fabricated_count`, `test_alignment_checks_only_cited_source`, `test_validator_uses_alignment_without_changing_lexical_mode`
+
+### server/tests/test_cloudcode_auto_router.py
+- **Top-level functions:**
+  - `_account`, `test_auto_tiers_are_rules_not_catalog_scores`, `test_auto_classifies_task_and_uses_only_real_upstream_ids`, `test_short_but_hard_questions_use_capable_tier`, `test_greeting_stays_fast_even_with_document_context_absent`, `test_every_published_cloudcode_model_resolves_to_its_advertised_upstream`, `test_auto_prefers_observed_fast_account_only_with_enough_samples`, `test_new_catalog_model_routes_to_cloudcode_when_selected_explicitly`, `test_no_speculative_or_cross_vendor_aliases_remain_in_runtime`, `test_auto_selection_respects_scope_quota_and_rotates_model`, `test_auto_completion_falls_back_to_different_model_on_503`, `test_auto_completion_can_recover_after_two_model_429s`, `test_auto_stream_can_recover_after_two_model_429s`, `test_model_specific_403_blocks_only_that_account_model_and_preserves_quota`, `test_subscription_403_blocks_account_instead_of_one_model`, `test_ambiguous_403_cools_account_without_permanent_ban`, `test_model_specific_stream_403_body_rotates_before_output`, `test_model_specific_sse_error_event_rotates_before_output`, `test_auto_rejects_when_only_unscoped_accounts_have_quota`, `test_auto_stream_switches_model_only_before_first_token`
 
 ### server/tests/test_cloudcode_generation_config.py
 - **Top-level functions:**
-  - `test_thinking_model_respects_small_caller_output_limit_without_thinking`, `test_thinking_is_disabled_when_output_limit_cannot_fit_upstream_minimum`, `test_generation_config_never_exceeds_model_output_limit`
+  - `test_thinking_model_respects_small_caller_output_limit_without_thinking`, `test_thinking_is_disabled_when_output_limit_cannot_fit_upstream_minimum`, `test_gemini_agent_uses_small_valid_thinking_budget_for_bounded_output`, `test_generation_config_never_exceeds_model_output_limit`, `test_study_source_data_cannot_route_text_artifact_to_image_model`, `test_catalog_exposes_direct_quota_routes_without_using_image_as_text_fallback`, `test_catalog_does_not_publish_model_quality_grades`, `test_image_generation_rotates_eligible_cloudcode_accounts_on_quota`, `test_image_token_refresh_quota_marks_account_before_rotation`, `test_cloudcode_rejects_malformed_image_even_when_upstream_returns_200`, `test_cloudcode_accepts_valid_inline_image`
+
+### server/tests/test_cloudcode_upstream_compat.py
+- **Classes:**
+  - `FragmentedStream` (methods: __init__, __aiter__)
+- **Top-level functions:**
+  - `_client`, `_token`, `test_upstream_identity_matches_hub_for_metadata_and_generation`, `test_project_lookup_never_uses_model_catalog_or_placeholder`, `test_quota_refresh_repairs_project_but_requires_live_success_to_unblock`, `test_quota_refresh_does_not_probe_healthy_account`, `test_probe_timeout_keeps_account_blocked_but_preserves_refreshed_quota`, `test_relink_existing_account_repairs_project_without_losing_owner`, `test_legacy_placeholder_is_repaired_before_generation`, `test_unresolved_legacy_project_is_not_sent_as_default`, `test_nonstream_does_not_try_other_endpoints_for_client_or_account_errors`, `test_nonstream_falls_back_only_on_endpoint_errors`, `test_nonstream_http_200_error_payload_is_failure`, `test_account_metadata_falls_back_on_503_but_not_429`, `test_missing_quota_fraction_does_not_advertise_new_model`, `test_sse_decodes_split_utf8_and_rejects_error_payload`, `test_stream_does_not_fallback_on_429_and_fails_empty_success`, `test_stream_http_200_error_event_is_not_rendered_or_retried_as_endpoint`, `test_stream_endpoint_503_falls_back_before_first_token`, `test_generic_429_gets_short_cooldown_without_disabling_account`, `test_generic_429_rotates_through_bounded_account_attempts`, `test_new_model_settings_are_bounded_and_catalog_is_quota_gated`
 
 ### server/tests/test_cloudcode_usage_tracking.py
 - **Top-level functions:**
-  - `_token`, `test_model_quota_becomes_available_after_recorded_reset`, `test_endpoint_fallback_keeps_specific_quota_reset_error`, `test_cloudcode_auto_attempt_limit_covers_visible_accounts`, `test_individual_quota_error_persists_account_cooldown`, `test_cloudcode_account_tracks_daily_weekly_and_failure_counts`, `test_cloudcode_usage_survives_account_reload`, `test_duplicate_google_accounts_are_exposed_as_one_identity`, `test_cloudcode_usage_updates_do_not_get_lost_between_managers`, `test_cloudcode_token_update_preserves_usage_from_another_manager`, `test_cloudcode_model_quota_patch_preserves_other_process_updates`, `test_inflight_cloudcode_usage_does_not_recreate_deleted_account`
+  - `_token`, `test_model_quota_becomes_available_after_recorded_reset`, `test_endpoint_fallback_keeps_specific_quota_reset_error`, `test_public_auto_model_uses_cloudcode_priority_routing`, `test_explicit_model_does_not_use_cloudcode_priority_routing`, `test_cloudcode_auto_attempt_limit_covers_visible_accounts`, `test_cloudcode_detects_model_retirement_soft_errors`, `test_cloudcode_does_not_treat_normal_model_discussion_as_soft_error`, `test_cloudcode_stream_holds_and_rejects_retirement_notice_before_emitting`, `test_retired_model_is_cooled_down_for_every_visible_account`, `test_runtime_circuit_breaker_skips_retired_model`, `test_individual_quota_error_persists_account_cooldown`, `test_cloudcode_account_tracks_daily_weekly_and_failure_counts`, `test_cloudcode_usage_survives_account_reload`, `test_duplicate_google_accounts_are_exposed_as_one_identity`, `test_cloudcode_usage_updates_do_not_get_lost_between_managers`, `test_cloudcode_model_usage_survives_concurrent_managers_and_token_refresh`, `test_cloudcode_token_update_preserves_usage_from_another_manager`, `test_cloudcode_model_quota_patch_preserves_other_process_updates`, `test_inflight_cloudcode_usage_does_not_recreate_deleted_account`
+
+### server/tests/test_complex_prompt_smoke.py
+- **Top-level functions:**
+  - `test_audit_accepts_explicit_vietnamese_limitation_without_refusal_status`, `test_audit_rejects_truncated_answer_even_when_transport_succeeds`
 
 ### server/tests/test_document_preprocessing.py
 - **Top-level functions:**
-  - `test_every_allowed_upload_extension_has_an_extraction_route`, `test_direct_text_formats_preserve_visible_unicode`, `test_odt_direct_extraction_preserves_vietnamese`, `test_csv_is_normalized_as_a_table_without_breaking_quoted_cells`, `test_office_embedded_images_use_vietnamese_ocr`, `test_office_embedded_images_are_persisted_for_enrichment`, `test_docling_bottom_left_bbox_is_normalized_to_top_left`, `test_pdf_picture_crop_uses_normalized_render_coordinates`, `test_pdf_native_image_regions_fill_docling_detection_gaps`, `test_pdf_native_composite_is_not_duplicated_when_docling_splits_figures`, `test_enrichment_materializes_object_backed_images`, `test_normalize_keeps_object_backed_pdf_image_without_caption`, `test_every_image_extension_uses_the_lightweight_ocr_path`, `test_canonical_text_blocks_do_not_enter_multimodal_enrichment`, `test_multimodal_blocks_also_expose_searchable_text_to_graph_rag`, `test_parse_method_records_the_actual_extraction_engine`, `test_persisted_parse_method_fits_database_contract`, `test_combined_docling_ocr_provenance_is_preserved`, `test_missing_user_groq_key_falls_back_without_crashing`, `test_local_whisper_reports_segment_progress`, `test_local_whisper_keeps_quiet_decoded_speech`, `test_ocr_dispatch_persists_celery_task_id`, `test_ocr_dispatch_failure_terminalizes_job`, `test_index_worker_keeps_published_chunk_ids_immutable`, `test_index_worker_holds_cross_transaction_lock_and_publishes_atomically`, `test_enrichment_builds_graph_in_staging_namespace_before_retiring_old_graph`, `test_enrichment_waits_for_text_index_before_publishing_ready`, `test_graph_cleanup_accepts_published_staging_document_ids`, `test_standalone_image_uses_vietnamese_aware_ocr_without_structure_mode`, `test_paddleocr_v3_mapping_result_is_converted_to_text`, `test_paddleocr_inference_error_reaches_the_tesseract_fallback`, `test_tesseract_auto_mode_reruns_vietnamese_text_with_vie_model`, `test_tesseract_vietnamese_hint_uses_one_vie_pass`, `test_tesseract_normalizes_low_contrast_scan_before_ocr`, `test_tesseract_keeps_a4_resolution_and_records_word_confidence`, `test_tesseract_recovers_missing_tail_from_overlapping_strip`, `test_scanned_pdf_pages_are_persisted_for_vision`, `test_scanner_watermark_is_removed_without_dropping_page_text`, `test_multimodal_only_content_creates_lightrag_document_status`, `test_docling_dict_pages_and_body_model_are_not_serialized_as_text`, `test_quality_gate_rejects_serialized_docling_model_output`, `test_cleaner_removes_repeated_margins_and_preserves_lists`, `test_cleaner_normalizes_unicode_controls_and_pdf_line_wraps`, `test_empty_image_placeholder_does_not_bypass_quality_gate`, `test_durable_standalone_image_can_use_native_visual_index_without_ocr_text`, `test_standalone_image_metadata_without_durable_object_does_not_bypass_gate`, `test_multimodal_caption_does_not_bypass_multi_page_coverage_gate`, `test_numeric_equation_is_not_removed_as_a_page_number`, `test_fenced_and_typed_code_preserve_indentation`, `test_normalize_prefers_layout_and_keeps_page_bbox_and_section_path`, `test_incomplete_layout_is_reconciled_with_full_page_text`, `test_reconciliation_does_not_repeat_heading_and_preserves_reading_order`, `test_normalize_media_creates_timestamped_segments`, `test_source_contracts_preserve_format_for_docx_image_and_web`, `test_quality_gate_rejects_incomplete_multi_page_extraction`, `test_chunking_preserves_provenance_and_splits_long_tables`, `test_chunking_deduplicates_identical_blocks`, `test_image_caption_is_indexed_with_asset_metadata`, `test_image_asset_with_null_caption_fields_gets_a_safe_anchor_chunk`, `test_equation_with_null_text_fields_is_ignored_without_crashing`, `test_structure_aware_chunks_never_exceed_embedding_token_budget`, `test_duplicate_content_merges_all_provenance_locations`, `test_cleaner_dedup_provenance_sets_chunk_page_range`, `test_retrieval_and_rrf_preserve_chunk_provenance`, `test_query_embedding_does_not_block_async_retrieval_loop`, `test_retriever_preserves_document_scope_when_pgvector_falls_back`, `test_cleaner_dedup_keeps_page_coverage_for_quality_gate`, `test_small_adjacent_ocr_blocks_are_coalesced_within_section`
+  - `test_youtube_detection_requires_a_domain_boundary`, `test_enrichment_worker_retries_when_execution_lock_is_unavailable`, `test_every_allowed_upload_extension_has_an_extraction_route`, `test_direct_text_formats_preserve_visible_unicode`, `test_odt_direct_extraction_preserves_vietnamese`, `test_csv_is_normalized_as_a_table_without_breaking_quoted_cells`, `test_office_embedded_images_use_vietnamese_ocr`, `test_office_embedded_images_are_persisted_for_enrichment`, `test_docling_bottom_left_bbox_is_normalized_to_top_left`, `test_pdf_picture_crop_uses_normalized_render_coordinates`, `test_pdf_native_image_regions_fill_docling_detection_gaps`, `test_pdf_native_composite_is_not_duplicated_when_docling_splits_figures`, `test_enrichment_materializes_object_backed_images`, `test_normalize_keeps_object_backed_pdf_image_without_caption`, `test_every_image_extension_uses_the_lightweight_ocr_path`, `test_canonical_text_blocks_do_not_enter_multimodal_enrichment`, `test_multimodal_blocks_also_expose_searchable_text_to_graph_rag`, `test_parse_method_records_the_actual_extraction_engine`, `test_persisted_parse_method_fits_database_contract`, `test_combined_docling_ocr_provenance_is_preserved`, `test_missing_user_groq_key_falls_back_without_crashing`, `test_local_whisper_reports_segment_progress`, `test_local_whisper_keeps_quiet_decoded_speech`, `test_ocr_dispatch_persists_celery_task_id`, `test_ocr_dispatch_failure_stays_queued_for_reconciler`, `test_index_worker_keeps_published_chunk_ids_immutable`, `test_index_worker_holds_cross_transaction_lock_and_publishes_atomically`, `test_enrichment_builds_graph_in_staging_namespace_before_retiring_old_graph`, `test_enrichment_waits_for_text_index_before_publishing_ready`, `test_graph_cleanup_accepts_published_staging_document_ids`, `test_standalone_image_uses_vietnamese_aware_ocr_without_structure_mode`, `test_paddleocr_v3_mapping_result_is_converted_to_text`, `test_paddleocr_inference_error_reaches_the_tesseract_fallback`, `test_tesseract_auto_mode_reruns_vietnamese_text_with_vie_model`, `test_tesseract_vietnamese_hint_uses_one_vie_pass`, `test_tesseract_normalizes_low_contrast_scan_before_ocr`, `test_tesseract_keeps_a4_resolution_and_records_word_confidence`, `test_tesseract_recovers_missing_tail_from_overlapping_strip`, `test_scanned_pdf_pages_are_persisted_for_vision`, `test_scanner_watermark_is_removed_without_dropping_page_text`, `test_multimodal_only_content_creates_lightrag_document_status`, `test_docling_dict_pages_and_body_model_are_not_serialized_as_text`, `test_quality_gate_rejects_serialized_docling_model_output`, `test_cleaner_removes_repeated_margins_and_preserves_lists`, `test_cleaner_normalizes_unicode_controls_and_pdf_line_wraps`, `test_empty_image_placeholder_does_not_bypass_quality_gate`, `test_durable_standalone_image_can_use_native_visual_index_without_ocr_text`, `test_standalone_image_metadata_without_durable_object_does_not_bypass_gate`, `test_multimodal_caption_does_not_bypass_multi_page_coverage_gate`, `test_numeric_equation_is_not_removed_as_a_page_number`, `test_fenced_and_typed_code_preserve_indentation`, `test_normalize_prefers_layout_and_keeps_page_bbox_and_section_path`, `test_incomplete_layout_is_reconciled_with_full_page_text`, `test_reconciliation_does_not_repeat_heading_and_preserves_reading_order`, `test_normalize_media_creates_timestamped_segments`, `test_source_contracts_preserve_format_for_docx_image_and_web`, `test_quality_gate_rejects_incomplete_multi_page_extraction`, `test_chunking_preserves_provenance_and_splits_long_tables`, `test_chunking_deduplicates_identical_blocks`, `test_image_caption_is_indexed_with_asset_metadata`, `test_image_asset_with_null_caption_fields_gets_a_safe_anchor_chunk`, `test_equation_with_null_text_fields_is_ignored_without_crashing`, `test_structure_aware_chunks_never_exceed_embedding_token_budget`, `test_duplicate_content_merges_all_provenance_locations`, `test_cleaner_dedup_provenance_sets_chunk_page_range`, `test_retrieval_and_rrf_preserve_chunk_provenance`, `test_query_embedding_does_not_block_async_retrieval_loop`, `test_retriever_preserves_document_scope_when_pgvector_falls_back`, `test_cleaner_dedup_keeps_page_coverage_for_quality_gate`, `test_small_adjacent_ocr_blocks_are_coalesced_within_section`
 
 ### server/tests/test_document_upload_conflicts.py
 - **Top-level functions:**
-  - `test_form_upload_duplicate_is_cleaned_up_and_reported`, `test_workspace_form_upload_maps_duplicate_to_http_409`, `test_presigned_confirm_maps_duplicate_to_http_409`, `test_committed_version_serializes_capabilities_without_lazy_io`, `test_every_supported_extension_completes_presigned_control_plane`, `test_index_lock_targets_version_when_parent_is_outer_joined`, `test_index_reconciles_graph_completed_before_vector_publish`
+  - `test_form_upload_duplicate_is_cleaned_up_and_reported`, `test_workspace_form_upload_maps_duplicate_to_http_409`, `test_concurrent_duplicate_conflict_during_flush_is_cleaned_and_translated`, `test_presigned_confirm_maps_duplicate_to_http_409`, `test_committed_version_serializes_capabilities_without_lazy_io`, `test_every_supported_extension_completes_presigned_control_plane`, `test_index_lock_targets_version_when_parent_is_outer_joined`, `test_ingestion_dispatch_failure_remains_durably_queued`, `test_ingestion_dispatcher_terminalizes_job_without_document_version`, `test_index_reconciles_graph_completed_before_vector_publish`
 
 ### server/tests/test_e2e_pipeline.py
 - **Top-level functions:**
@@ -3288,37 +3404,61 @@
 
 ### server/tests/test_hybrid_retriever_graph.py
 - **Top-level functions:**
-  - `test_bm25_fallback_tokenizer_removes_unicode_punctuation`, `test_bm25_tokenizes_each_chunk_only_once_per_query`, `test_postgres_fts_query_is_bounded_and_uses_or_semantics`, `test_bm25_prefers_indexed_postgres_fts`, `test_graph_search_requests_text_context_without_intermediate_answer`, `test_graph_workspace_namespace_is_stable_and_isolated`, `test_graph_evidence_similarity_prefers_source_overlap`, `test_graph_timeout_keeps_warmup_running`
+  - `test_hybrid_candidate_pool_is_deep_but_bounded_for_agent_reranking`, `test_cross_encoder_cannot_drop_top_lexical_evidence`, `test_bm25_fallback_tokenizer_removes_unicode_punctuation`, `test_bm25_tokenizes_each_chunk_only_once_per_query`, `test_postgres_fts_query_is_bounded_and_uses_or_semantics`, `test_bm25_prefers_indexed_postgres_fts`, `test_graph_search_requests_text_context_without_intermediate_answer`, `test_graph_workspace_namespace_is_stable_and_isolated`, `test_graph_evidence_similarity_prefers_source_overlap`, `test_graph_timeout_keeps_warmup_running`
+
+### server/tests/test_model_availability.py
+- **Top-level functions:**
+  - `test_provider_probe_distinguishes_missing_key_from_failed_check`, `test_provider_probe_refresh_bypasses_cached_model_list`, `test_provider_probe_unions_models_across_multiple_keys`, `test_provider_probe_partial_failure_is_inconclusive_for_missing_models`, `test_deepseek_probe_separates_model_listing_from_balance`, `test_deepseek_probe_keeps_funded_key_when_another_key_fails`, `test_model_info_keeps_legacy_boolean_and_reason`, `test_cloudcode_alias_publishes_exact_upstream_route`, `test_alias_quota_and_recent_access_are_checked_on_upstream`, `test_model_access_block_keeps_reported_quota_but_disables_selection`, `test_cloudcode_catalog_tracks_reported_flash_ids`, `test_reported_cloudcode_flash_quota_is_listed_as_available`, `test_cloudcode_catalog_explains_availability`, `test_image_key_validation_is_shared_with_catalog`, `test_provider_list_missing_model_is_removed_from_catalog`, `test_deepseek_current_upstream_ids_are_selectable`, `test_deepseek_listed_models_with_no_balance_remain_visible`, `test_catalog_only_contains_models_reported_by_connected_sources`, `test_unconfigured_catalog_and_available_list_are_empty`, `test_cloudcode_catalog_never_synthesizes_rows_when_account_listing_fails`, `test_configured_key_keeps_supported_model_when_probe_is_inconclusive`, `test_cloudcode_catalog_requires_reported_supported_upstream_ids`
+
+### server/tests/test_model_comparison.py
+- **Top-level functions:**
+  - `_run_files`, `test_model_comparison_reports_only_complete_exact_model_runs`, `test_model_comparison_refuses_fallback_and_small_sample`, `test_model_comparison_refuses_incomplete_run`, `test_model_comparison_requires_dataset_checksum`, `test_model_comparison_rejects_small_split_before_provider_calls`, `test_model_comparison_rejects_dataset_changed_between_models`
 
 ### server/tests/test_native_multimodal_rag.py
 - **Top-level functions:**
-  - `test_asset_specs_preserve_native_locator_and_are_deterministic`, `test_caption_without_image_bytes_stays_out_of_native_visual_index`, `test_native_asset_reconcile_prunes_rows_absent_from_canonical_content`, `test_storage_vector_normalizes_and_pads_without_changing_native_dimension`, `test_asset_specs_ignore_expired_parser_temp_image_paths`, `test_captionless_image_gets_a_citation_anchor_chunk`, `test_video_keyframe_becomes_visual_asset_with_temporal_locator`, `test_standalone_image_upload_anchors_original_object_for_native_search`, `test_evidence_agent_selects_native_modality_tools`, `test_native_rrf_preserves_artifact_identity_and_modality`, `test_retrieval_adapter_keeps_native_artifact_id_and_locator`, `test_retrieval_adapter_uses_channel_relevance_instead_of_raw_rrf_score`, `test_retrieval_adapter_prefers_cross_encoder_rerank_score`, `test_retrieval_adapter_saturates_unbounded_bm25_score`, `test_agent_hydrates_only_bounded_retrieved_visual_evidence`
+  - `test_asset_specs_preserve_native_locator_and_are_deterministic`, `test_table_profile_preserves_categories_from_all_rows_before_prompt_truncation`, `test_table_profile_handles_escaped_pipes_and_malformed_input`, `test_caption_without_image_bytes_stays_out_of_native_visual_index`, `test_native_asset_reconcile_prunes_rows_absent_from_canonical_content`, `test_storage_vector_normalizes_and_pads_without_changing_native_dimension`, `test_asset_specs_ignore_expired_parser_temp_image_paths`, `test_captionless_image_gets_a_citation_anchor_chunk`, `test_video_keyframe_becomes_visual_asset_with_temporal_locator`, `test_standalone_image_upload_anchors_original_object_for_native_search`, `test_evidence_agent_selects_native_modality_tools`, `test_native_rrf_preserves_artifact_identity_and_modality`, `test_retrieval_adapter_keeps_native_artifact_id_and_locator`, `test_retrieval_adapter_uses_channel_relevance_instead_of_raw_rrf_score`, `test_retrieval_adapter_prefers_cross_encoder_rerank_score`, `test_retrieval_adapter_saturates_unbounded_bm25_score`, `test_agent_hydrates_only_bounded_retrieved_visual_evidence`
+
+### server/tests/test_notifications_product.py
+- **Top-level functions:**
+  - `test_terminal_job_notifications_are_stable_and_hide_internal_errors`, `test_document_job_uses_document_author_and_requires_current_membership`, `test_approval_notification_is_scoped_to_run_owner`, `test_review_reminder_requires_due_scoped_mastery_and_deduplicates`
 
 ### server/tests/test_product_security_contracts.py
 - **Top-level functions:**
-  - `test_memory_extraction_signal_only_accepts_durable_user_facts`, `test_legacy_process_router_is_not_mounted`, `test_memori_cache_invalidation_covers_shared_conversation_authors`, `test_p2_request_requires_room_for_all_four_agents`, `test_chat_image_validation_rejects_invalid_mime_signature_and_size`, `test_runtime_model_prefers_provider_selected_model`, `test_manual_enrichment_retry_reuses_active_job`, `test_readiness_checks_cache_and_durable_celery_broker`, `test_stream_context_cleanup_tolerates_generator_finalization_in_copied_context`, `test_chat_provider_stream_has_a_first_item_deadline`, `test_conversation_list_reports_total_beyond_the_first_page`, `test_failed_staged_edit_preserves_the_existing_branch`, `test_edit_pipeline_uses_flush_only_until_branch_publication`, `test_failed_agent_result_stops_before_edit_finalization`, `test_second_edit_on_same_conversation_is_rejected`, `test_staged_study_run_rolls_back_without_dispatch`, `test_committed_study_outbox_dispatches_and_records_task`, `test_study_outbox_broker_failure_remains_pending_for_retry`, `test_successful_staged_edit_replaces_branch_only_at_done`, `test_cloudcode_account_list_serializes_visible_accounts`, `test_background_ai_scope_sets_and_resets_user_providers`, `test_chat_requests_reject_conflicting_modes`, `test_cloudcode_sensitive_routes_require_authentication`, `test_memori_mutations_are_scoped_to_entity_and_workspace`, `test_conversation_history_returns_latest_window_in_chronological_order`, `test_provider_stream_does_not_fallback_after_partial_output`, `test_redis_rate_counter_does_not_grow_after_limit`, `test_provider_health_uses_caller_cloudcode_scope`, `test_user_api_key_store_preserves_other_users_and_encrypts_secrets`, `test_credential_key_rotation_reads_retired_key_and_reencrypts`, `test_unreadable_user_api_key_is_quarantined_instead_of_breaking_catalog`
+  - `test_logout_revokes_current_refresh_token_from_body_or_cookie`, `test_logout_revokes_authenticated_session_without_refresh_body`, `test_access_token_requires_live_matching_refresh_session`, `test_login_and_refresh_bind_access_token_to_persisted_session`, `test_refresh_rechecks_token_after_acquiring_user_lock`, `test_change_password_revokes_sessions_under_user_lock`, `test_password_reset_revokes_sessions_under_user_lock`, `test_otp_request_fails_closed_without_redis`, `test_otp_request_redis_outage_returns_503`, `test_redis_dependency_yields_none_once_when_connection_fails`, `test_memory_extraction_signal_only_accepts_durable_user_facts`, `test_legacy_process_router_is_not_mounted`, `test_upload_validation_rejects_spoofed_pdf_and_archive_bomb`, `test_required_malware_scan_fails_closed_and_restores_stream`, `test_agent_budget_reconciles_provider_usage_after_preflight_reservation`, `test_cloudcode_usage_metadata_is_parsed_for_agent_cost_accounting`, `test_progressive_search_never_returns_foreign_workspace_chunks`, `test_memori_cache_invalidation_covers_shared_conversation_authors`, `test_p2_request_requires_room_for_all_four_agents`, `test_chat_image_validation_rejects_invalid_mime_signature_and_size`, `test_runtime_model_prefers_provider_selected_model`, `test_manual_enrichment_retry_reuses_active_job`, `test_readiness_checks_cache_and_durable_celery_broker`, `test_optional_evaluation_package_does_not_block_runtime_readiness`, `test_stream_context_cleanup_tolerates_generator_finalization_in_copied_context`, `test_chat_provider_stream_has_a_first_item_deadline`, `test_conversation_list_reports_total_beyond_the_first_page`, `test_failed_staged_edit_preserves_the_existing_branch`, `test_edit_pipeline_uses_flush_only_until_branch_publication`, `test_failed_agent_result_stops_before_edit_finalization`, `test_second_edit_on_same_conversation_is_rejected`, `test_staged_study_run_rolls_back_without_dispatch`, `test_committed_study_outbox_dispatches_and_records_task`, `test_study_outbox_broker_failure_remains_pending_for_retry`, `test_study_retry_reenters_durable_queued_dispatch_state`, `test_provider_usage_survives_asyncio_wait_for_context_boundary`, `test_google_callback_exchanges_one_time_code_without_tokens_in_url`, `test_retired_cloudcode_model_does_not_disable_other_models`, `test_successful_staged_edit_replaces_branch_only_at_done`, `test_cloudcode_account_list_serializes_visible_accounts`, `test_background_ai_scope_sets_and_resets_user_providers`, `test_chat_requests_reject_conflicting_modes`, `test_cloudcode_sensitive_routes_require_authentication`, `test_memori_mutations_are_scoped_to_entity_and_workspace`, `test_conversation_history_returns_latest_window_in_chronological_order`, `test_provider_stream_does_not_fallback_after_partial_output`, `test_redis_rate_counter_does_not_grow_after_limit`, `test_provider_health_uses_caller_cloudcode_scope`, `test_user_api_key_store_preserves_other_users_and_encrypts_secrets`, `test_credential_key_rotation_reads_retired_key_and_reencrypts`, `test_unreadable_user_api_key_is_quarantined_instead_of_breaking_catalog`
+
+### server/tests/test_provider_availability.py
+- **Top-level functions:**
+  - `isolate_probe_cache`, `test_key_and_model_endpoints_share_authentication_and_capacity`, `test_auth_rejection_and_transient_probe_errors_are_distinct`, `test_concurrent_probes_share_work_but_users_and_key_changes_do_not`, `test_transient_probe_retains_only_previous_source_report_and_success_removes_it`, `test_stale_key_validation_does_not_validate_new_credentials`, `test_image_aliases_publish_exact_configured_upstream`, `test_together_is_removed_and_stale_selection_cannot_dispatch`, `test_catalog_does_not_build_routes_without_account_access`, `test_image_catalog_uses_unified_status_and_required_response_fields`, `test_image_api_generates_only_inside_authenticated_provider_scope`
 
 ### server/tests/test_public_dataset_pilot.py
 - **Top-level functions:**
   - `test_bm25_retrieval_ranks_matching_document_first`, `test_rrf_combines_rankings_deterministically`, `test_weighted_rrf_matches_product_channel_priorities`, `test_rank_can_exclude_channels_below_product_threshold`, `test_weighted_text_baseline_matches_native_fusion_without_native_assets`, `test_binary_metrics_report_confusion_and_f1`
 
+### server/tests/test_study_flashcard_response.py
+- **Top-level functions:**
+  - `_deck`, `test_deck_response_omits_only_irrecoverable_legacy_cards`, `test_deck_response_maps_supported_legacy_card_aliases`
+
+### server/tests/test_study_lesson_video.py
+- **Top-level functions:**
+  - `_artifact`, `test_lesson_image_prompt_is_grounded_in_narration_and_scene`, `test_lesson_frames_are_distinct_and_keep_scene_content`, `test_lesson_frames_do_not_overlay_ui_language_artifact_title`, `test_lesson_visual_quota_uses_local_fallback_and_reuses_it`, `test_narration_parts_preserve_every_word`, `test_lesson_shot_plan_has_fifteen_to_twenty_images`, `test_lesson_shot_plan_can_expand_to_twenty_images`, `test_shot_generation_reuses_checkpoint_but_force_regenerates`, `test_lesson_shot_retries_malformed_provider_image`, `test_video_partial_failure_is_not_hidden_by_generic_error`, `test_duplicate_provider_image_does_not_complete_video`, `test_pollinations_requires_key_and_uses_authenticated_endpoint`, `test_lesson_shot_retries_short_provider_quota_then_succeeds`, `test_lesson_image_auto_uses_another_configured_provider_after_quota`, `test_lesson_shot_does_not_retry_hours_long_quota`, `test_export_rejects_missing_shots`, `test_export_rejects_stale_shot_narration`, `test_export_rejects_english_narration_labeled_vietnamese`, `test_export_rejects_english_scene_title_with_vietnamese_narration`, `test_podcast_export_uses_requested_language_voices`, `test_export_uses_each_of_twenty_shots_with_matching_speech`, `test_export_pairs_each_frame_with_its_spoken_part`, `test_lesson_frame_and_audio_produce_playable_mp4`
+
 ### server/tests/test_study_quality_service.py
 - **Top-level functions:**
-  - `source_chunks`, `test_quiz_contract_accepts_complete_grounded_questions`, `test_quiz_contract_rejects_invalid_options_and_duplicate_questions`, `test_evidence_map_does_not_claim_an_unrelated_chunk`, `test_five_minute_lesson_requires_renderable_scene_contract`, `test_podcast_requires_two_speakers`, `test_system_contract_cannot_be_replaced_by_custom_user_instruction`, `test_mock_exam_counts_and_repair_failures_are_system_owned`, `test_english_faq_labels_are_parsed_and_pass_the_bilingual_contract`, `test_faq_contract_rejects_an_item_with_missing_learning_fields`, `test_study_citation_map_deduplicates_sources_and_maps_units`, `test_semantic_quality_only_repairs_critical_failures`
+  - `test_strict_study_shapes_match_render_contract`, `test_study_label_normalization_keeps_answer_content`, `test_quality_markers_normalize_vietnamese_d_stroke`, `test_mock_exam_answer_parser_accepts_essay_type_and_points`, `test_mock_exam_answer_parser_preserves_italic_explanation_and_section_boundary`, `test_lesson_visual_quota_failure_returns_retryable_message`, `test_study_generation_falls_back_to_auto_for_retired_selected_model`, `test_study_generation_falls_back_to_auto_on_selected_model_quota`, `test_five_minute_structural_fallback_builds_valid_source_bound_scenes`, `test_five_minute_fallback_translates_english_source_for_vietnamese_video`, `test_five_minute_fallback_rejects_bad_source_translation`, `test_five_minute_english_scene_labels_are_parsed`, `test_five_minute_quality_rejects_english_narration_labeled_vietnamese`, `test_lesson_language_check_accepts_vietnamese_prose_with_english_terms`, `test_lesson_language_check_rejects_mismatched_visible_scene_text`, `test_five_minute_quality_rejects_english_image_text_with_vietnamese_speech`, `test_five_minute_fallback_rejects_source_too_short_for_real_narration`, `test_five_minute_quality_rejects_fake_duration_from_short_narration`, `source_chunks`, `test_quiz_contract_accepts_complete_grounded_questions`, `test_quiz_contract_rejects_invalid_options_and_duplicate_questions`, `test_evidence_map_does_not_claim_an_unrelated_chunk`, `test_five_minute_lesson_requires_renderable_scene_contract`, `test_podcast_requires_two_speakers`, `test_system_contract_cannot_be_replaced_by_custom_user_instruction`, `test_mock_exam_counts_and_repair_failures_are_system_owned`, `test_english_faq_labels_are_parsed_and_pass_the_bilingual_contract`, `test_faq_contract_rejects_an_item_with_missing_learning_fields`, `test_study_citation_map_deduplicates_sources_and_maps_units`, `test_semantic_quality_only_repairs_critical_failures`
 
 ### server/tests/test_tool_product_contracts.py
 - **Top-level functions:**
-  - `test_non_commands_do_not_call_tools`, `test_polite_creation_requests_call_tools`, `test_multiple_tasks_preserve_mention_order`, `test_valid_negative_constraint_does_not_cancel_creation`, `test_natural_content_search_routes_to_context_tool`, `test_numbered_document_list_commands_route_to_list_tool`, `test_every_document_tool_has_a_natural_chat_route`, `test_every_study_artifact_has_a_natural_chat_route`, `test_tool_language`, `test_partial_failure_reports_each_task_and_keeps_context`, `test_two_successful_study_tasks_return_one_combined_answer`, `test_metadata_failure_never_becomes_rag_noop`, `test_list_presentation_is_localized_and_reports_truncation`, `test_multiple_study_tools_render_as_one_natural_response`, `test_partial_study_batch_summarizes_success_and_failure_once`, `test_sse_metadata_serializes_database_decimals`, `test_tool_evidence_is_persisted_in_assistant_runtime_metadata`, `test_study_bound_prevents_partial_execution`, `test_tools_api_all_routes_authorize_and_execute`, `test_document_tools_search_vietnamese_without_accents_and_keep_real_citations`
+  - `test_non_commands_do_not_call_tools`, `test_polite_creation_requests_call_tools`, `test_multiple_tasks_preserve_mention_order`, `test_valid_negative_constraint_does_not_cancel_creation`, `test_natural_content_search_routes_to_context_tool`, `test_numbered_document_list_commands_route_to_list_tool`, `test_compound_document_count_and_list_request_routes_both_tools`, `test_every_document_tool_has_a_natural_chat_route`, `test_every_study_artifact_has_a_natural_chat_route`, `test_tool_language`, `test_partial_failure_reports_each_task_and_keeps_context`, `test_two_successful_study_tasks_return_one_combined_answer`, `test_metadata_failure_never_becomes_rag_noop`, `test_list_presentation_is_localized_and_reports_truncation`, `test_multiple_study_tools_render_as_one_natural_response`, `test_partial_study_batch_summarizes_success_and_failure_once`, `test_sse_metadata_serializes_database_decimals`, `test_tool_evidence_is_persisted_in_assistant_runtime_metadata`, `test_study_bound_prevents_partial_execution`, `test_tools_api_all_routes_authorize_and_execute`, `test_document_tools_search_vietnamese_without_accents_and_keep_real_citations`
 
 ### server/tests/test_video_upload_policy.py
 - **Top-level functions:**
-  - `test_video_upload_extensions_are_rejected_but_audio_remains_supported`, `test_video_mime_is_rejected_even_with_an_audio_extension`, `test_existing_video_document_is_read_only_for_reindex`, `test_multipart_video_upload_endpoints_return_415`, `test_presigned_video_upload_endpoint_returns_415`, `test_presigned_confirm_video_endpoint_returns_415`, `test_direct_video_url_is_rejected_before_document_creation`
+  - `test_unsupported_upload_error_keeps_structured_json_details`, `test_server_errors_never_expose_internal_exception_details`, `test_video_upload_extensions_are_rejected_but_audio_remains_supported`, `test_video_mime_is_rejected_even_with_an_audio_extension`, `test_existing_video_document_is_read_only_for_reindex`, `test_multipart_video_upload_endpoints_return_415`, `test_presigned_video_upload_endpoint_returns_415`, `test_presigned_confirm_video_endpoint_returns_415`, `test_direct_video_url_is_rejected_before_document_creation`
 
 ### server/tests/test_workspace_overview.py
 - **Top-level functions:**
   - `test_workspace_list_returns_loaded_member_count`, `test_workspace_detail_overrides_serialized_member_count_once`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
 
-## Frontend (TypeScript/JavaScript) - 123 files
+## Frontend (TypeScript/JavaScript) - 121 files
 
 ### frontend/src/App.tsx
 - **Exports:** `App`, `AppOutletContext`
@@ -3582,13 +3722,13 @@
 - **Exports:** `useVoiceRecorder`
 
 ### frontend/src/lib/api.ts
-- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `ProviderHealth`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
+- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
 
 ### frontend/src/lib/auth.tsx
 - **Exports:** `AuthProvider`, `useAuth`, `useAuthStore`
 
 ### frontend/src/lib/authStore.ts
-- **Exports:** `useAuthStore`
+- **Exports:** `LOGOUT_REVOCATION_WARNING_KEY`, `useAuthStore`
 
 ### frontend/src/lib/hooks/useCitations.ts
 - **Exports:** `useCitations`
@@ -3626,9 +3766,6 @@
 ### frontend/src/routes/AIConfig.tsx
 - **Exports:** `AIConfig`
 
-### frontend/src/routes/Account.tsx
-- **Exports:** `Account`
-
 ### frontend/src/routes/Analytics.tsx
 - **Exports:** `Analytics`
 
@@ -3640,9 +3777,6 @@
 
 ### frontend/src/routes/Dashboard.tsx
 - **Exports:** `Dashboard`
-
-### frontend/src/routes/Help.tsx
-- **Exports:** `Help`
 
 ### frontend/src/routes/KnowledgeBase.tsx
 - **Exports:** `KnowledgeBase`
@@ -3684,7 +3818,7 @@
 - **Exports:** `translateErrorMessage`
 
 ### frontend/src/utils/file.ts
-- **Exports:** `createObjectUrl`, `downloadBlob`, `findMatches`, `formatBytes`, `generateId`, `getFileExtension`, `isImageFile`, `isPdfFile`, `readFileAsText`, `revokeObjectUrl`, `validateFile`
+- **Exports:** `FileValidationErrorCode`, `FileValidationResult`, `createObjectUrl`, `downloadBlob`, `findMatches`, `formatBytes`, `generateId`, `getFileExtension`, `isImageFile`, `isPdfFile`, `readFileAsText`, `revokeObjectUrl`, `validateFile`
 
 ### frontend/src/vite-env.d.ts
 - No explicit named export detected.

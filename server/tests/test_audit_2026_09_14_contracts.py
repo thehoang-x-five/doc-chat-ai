@@ -18,7 +18,7 @@ def test_model_catalog_excludes_retired_models_and_checks_provider_catalog() -> 
     assert "gemini-1.5-flash" not in catalog_section
     assert "llama-3.3-70b-versatile" not in catalog_section
     assert "_provider_model_ids" in source
-    assert 'model_def["id"] in provider_models.get(provider, set())' in source
+    assert 'model_def["id"] in listed_ids' in source
 
 
 def test_chat_and_study_recall_use_separate_memory_types() -> None:

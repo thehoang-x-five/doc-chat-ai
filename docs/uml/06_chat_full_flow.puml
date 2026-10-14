@@ -966,9 +966,11 @@ partition "⑥1e RAG Only — No Sources Check" #FFEB3B {
 partition "⑥2 Rerank candidates → requested top_k" #FFF176 {
   if (raw_citations > 3?) then (yes)
     :Emit PROGRESS "Chọn tài liệu..." (30%);
+    :Giới hạn mảnh lặp theo tài liệu
+    trong pool ứng viên;
     :RerankerService.rerank(
-    query, candidates,
-    top_k=requested_top_k);
+    query, full candidate pool);
+    :Chọn top_k đa dạng tài liệu;
     note right
       Cross-encoder scoring
       BEFORE context packing
@@ -1043,7 +1045,16 @@ partition "⑦ Hallucination + Grounding + Fact Check" #FCE4EC {
       :GroundingVerifier.verify();
     fork again
       :FactChecker.verify_numerical_claims();
+    fork again
+      :Nếu answer tiếng Việt và nguồn chủ yếu tiếng Anh,
+      so khớp từng ý với citation bằng embedding
+      và kiểm tra số liệu;
     end fork
+    note right
+      Citation alignment là semantic support proxy.
+      Lưu lexical score riêng; không dùng proxy làm
+      faithfulness khoa học hay Critic claim-level.
+    end note
   endif
 }
 
@@ -1090,7 +1101,8 @@ partition "⑦d Policy Evaluation" #F48FB1 {
 
 partition "⑦e Result Validation" #EC407A {
   :result_validator.validate(
-    query, response, sources);
+    query, response, sources,
+    optional citation alignment);
   if (status == "fail"?) then (yes)
     :Add validation warning;
   endif

@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { apiClient, type User } from './api';
 
 const AUTH_STORAGE_KEY = 'ocr-ink-auth';
+export const LOGOUT_REVOCATION_WARNING_KEY = 'thedocai:logout-revocation-failed';
 
 interface AuthState {
   user: User | null;
@@ -22,7 +23,7 @@ interface AuthActions {
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name: string) => Promise<User>;
   completeOAuthLogin: (code: string) => Promise<User>;
-  logout: () => Promise<void>;
+  logout: (reportFailure?: boolean) => Promise<void>;
   refresh: () => Promise<void>;
   reloadUser: () => Promise<User | null>;
   handleUnauthorized: () => Promise<void>;
@@ -267,14 +268,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   async reloadUser() {
-    const accessToken = get().accessToken || localStorage.getItem('accessToken');
-    if (!accessToken) return null;
+    if (!(get().accessToken || localStorage.getItem('accessToken'))) return null;
 
     const user = await apiClient.getMe();
     const authState = {
       user,
-      accessToken,
-      refreshToken: get().refreshToken || localStorage.getItem('refreshToken'),
+      accessToken: localStorage.getItem('accessToken'),
+      refreshToken: localStorage.getItem('refreshToken'),
       accessTokenExpiresAt: get().accessTokenExpiresAt,
     };
     saveStoredAuth(authState);
@@ -333,10 +333,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     await promise;
   },
 
-  async logout() {
+  async logout(reportFailure = false) {
     console.log('[AuthStore] Logging out...');
-    
-    // Clear state immediately to trigger redirect
     set({
       user: null,
       accessToken: null,
@@ -348,16 +346,19 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       refreshing: false,
       refreshPromise: null,
     });
-
-    // Clear storage
     saveStoredAuth({});
-
-    // Call backend logout (best effort, don't wait)
+    let revoked = false;
     try {
       await apiClient.logout();
+      revoked = true;
       console.log('[AuthStore] Backend logout successful');
     } catch (error) {
-      console.warn('[AuthStore] Backend logout failed (ignored):', error);
+      console.warn('[AuthStore] Backend logout not confirmed:', error);
+    } finally {
+      if (reportFailure && typeof window !== 'undefined') {
+        if (revoked) window.sessionStorage.removeItem(LOGOUT_REVOCATION_WARNING_KEY);
+        else window.sessionStorage.setItem(LOGOUT_REVOCATION_WARNING_KEY, '1');
+      }
     }
   },
 

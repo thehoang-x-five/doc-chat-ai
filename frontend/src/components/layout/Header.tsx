@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BriefcaseBusiness, Check, CheckCheck, ChevronsUpDown, Info, LogOut, Plus, Search, Settings2 } from 'lucide-react';
+import { Bell, BriefcaseBusiness, Check, CheckCheck, ChevronsUpDown, Info, LogOut, Moon, Plus, Search, Settings2, Sun } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
 import { apiClient, type AppNotification, type Workspace } from '@/lib/api';
 import type { Language } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import {
   Command,
   CommandEmpty,
@@ -25,17 +26,20 @@ interface HeaderProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   onToggleTheme?: () => void;
+  theme?: 'light' | 'dark';
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
 }
 
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
+const reviewPreferenceKey = (userId: string) => `thedocai:study-reminders:${userId}`;
 
-const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: HeaderProps) => {
+const Header = ({ searchQuery, onSearchChange, onToggleTheme, theme, pushToast }: HeaderProps) => {
   useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { language, setLanguage, t } = useI18n();
   const { user, logout } = useAuth();
+  const userId = user?.id;
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState<string | null>(
     () => localStorage.getItem('currentWorkspaceId')
   );
@@ -47,6 +51,13 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [reviewRemindersEnabled, setReviewRemindersEnabled] = useState(false);
+  const lastReviewCheckRef = useRef('');
+
+  useEffect(() => {
+    setReviewRemindersEnabled(Boolean(userId && localStorage.getItem(reviewPreferenceKey(userId)) === '1'));
+    lastReviewCheckRef.current = '';
+  }, [userId]);
 
   const workspacesQuery = useQuery({
     queryKey: QUERY_KEYS.workspaces(),
@@ -77,23 +88,34 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
     }
   }, [broadcastWorkspace, currentWorkspace, currentWorkspaceId, workspaces, workspacesQuery.isSuccess]);
 
-  const loadNotifications = useCallback((showLoading = false) => {
+  const loadNotifications = useCallback(async (showLoading = false) => {
     if (showLoading) setNotificationsLoading(true);
-    apiClient.getNotifications({ limit: 10 })
-      .then((res) => {
-        setNotifications(res.items);
-        setUnreadCount(res.unreadCount);
-      })
-      .catch(() => { })
-      .finally(() => {
-        if (showLoading) setNotificationsLoading(false);
-      });
-  }, []);
+    try {
+      const now = new Date();
+      const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+      const checkKey = `${userId}:${today}:${now.getHours()}`;
+      if (userId && reviewRemindersEnabled && now.getHours() >= 18 && lastReviewCheckRef.current !== checkKey) {
+        try {
+          await apiClient.createReviewReminder(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+          lastReviewCheckRef.current = checkKey;
+        } catch {
+          // The inbox remains available while the reminder check retries later.
+        }
+      }
+      const res = await apiClient.getNotifications({ limit: 10 });
+      setNotifications(res.items);
+      setUnreadCount(res.unreadCount);
+    } catch {
+      // Keep the last successfully loaded inbox during a network outage.
+    } finally {
+      if (showLoading) setNotificationsLoading(false);
+    }
+  }, [reviewRemindersEnabled, userId]);
 
   useEffect(() => {
     if (!user) return;
-    loadNotifications();
-    const timer = window.setInterval(() => loadNotifications(), 60000);
+    void loadNotifications();
+    const timer = window.setInterval(() => { void loadNotifications(); }, 60000);
     return () => window.clearInterval(timer);
   }, [loadNotifications, user]);
 
@@ -215,9 +237,9 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate('/account')}
+            onClick={() => navigate('/settings')}
             className="group flex min-w-0 items-center gap-3 rounded-xl border border-transparent px-1.5 py-1 transition hover:border-border hover:bg-muted/60"
-            title={language === 'vi' ? 'Mở trang tài khoản' : 'Open account page'}
+            title={t.settings.profileAndSettings}
           >
             {user?.avatarUrl ? (
               <img
@@ -345,7 +367,7 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
             open={notificationPopoverOpen}
             onOpenChange={(open) => {
               setNotificationPopoverOpen(open);
-              if (open) loadNotifications(true);
+              if (open) void loadNotifications(true);
             }}
           >
             <PopoverTrigger asChild>
@@ -361,7 +383,7 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
                 )}
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-[360px] p-0" align="end">
+            <PopoverContent className="w-[min(360px,calc(100vw-24px))] p-0" align="end">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
                   <p className="text-sm font-semibold">{language === 'vi' ? 'Thông báo' : 'Notifications'}</p>
@@ -382,6 +404,21 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
                   <CheckCheck className="h-4 w-4" />
                   {language === 'vi' ? 'Đã đọc' : 'Read all'}
                 </Button>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-medium">{t.header.studyReminders}</p>
+                  <p className="text-[11px] text-muted-foreground">{t.header.studyRemindersTime}</p>
+                </div>
+                <Switch
+                  checked={reviewRemindersEnabled}
+                  onCheckedChange={(checked) => {
+                    setReviewRemindersEnabled(checked);
+                    if (checked) lastReviewCheckRef.current = '';
+                    if (user) localStorage.setItem(reviewPreferenceKey(user.id), checked ? '1' : '0');
+                  }}
+                  aria-label={t.header.studyReminders}
+                />
               </div>
               <div className="max-h-[380px] overflow-y-auto p-2">
                 {notificationsLoading ? (
@@ -429,7 +466,7 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
               className="hidden h-10 w-10 items-center justify-center rounded-full border border-border text-lg transition hover:bg-muted sm:flex"
               aria-label={t.header.toggleTheme}
             >
-              ☼
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           )}
           <button
@@ -471,7 +508,7 @@ const Header = ({ searchQuery, onSearchChange, onToggleTheme, pushToast }: Heade
                     onClick={async () => {
                       setLogoutPopoverOpen(false);
                       try {
-                        await logout();
+                        await logout(true);
                         navigate('/login');
                       } catch (error) {
                         pushToast({

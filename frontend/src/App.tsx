@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -16,11 +16,9 @@ import type { ToastMessage } from '@/types';
 const authenticatedRouteLoaders = {
   dashboard: () => import('@/routes/Dashboard'),
   settings: () => import('@/routes/Settings'),
-  help: () => import('@/routes/Help'),
   chat: () => import('@/routes/Chat'),
   knowledge: () => import('@/routes/KnowledgeBase'),
   aiConfig: () => import('@/routes/AIConfig'),
-  account: () => import('@/routes/Account'),
   users: () => import('@/routes/Users'),
   analytics: () => import('@/routes/Analytics'),
   memory: () => import('@/routes/MemoryManagement'),
@@ -29,11 +27,9 @@ const authenticatedRouteLoaders = {
 
 const Dashboard = lazy(authenticatedRouteLoaders.dashboard);
 const Settings = lazy(authenticatedRouteLoaders.settings);
-const Help = lazy(authenticatedRouteLoaders.help);
 const Chat = lazy(authenticatedRouteLoaders.chat);
 const KnowledgeBase = lazy(authenticatedRouteLoaders.knowledge);
 const AIConfig = lazy(authenticatedRouteLoaders.aiConfig);
-const Account = lazy(authenticatedRouteLoaders.account);
 const Users = lazy(authenticatedRouteLoaders.users);
 const Analytics = lazy(authenticatedRouteLoaders.analytics);
 const MemoryManagement = lazy(authenticatedRouteLoaders.memory);
@@ -62,31 +58,42 @@ export type AppOutletContext = {
   searchQuery: string;
   setSearchQuery: (value: string) => void;
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
+  theme: 'light' | 'dark';
+  setTheme: (theme: 'light' | 'dark') => void;
 };
 
 const AppLayout = () => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [searchQuery, setSearchQuery] = useState('');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
+  );
   const { toasts, pushToast, removeToast } = useToastQueue();
   const location = useLocation();
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
   const layoutContext: AppOutletContext = useMemo(
-    () => ({ searchQuery, setSearchQuery, pushToast }),
-    [pushToast, searchQuery]
+    () => ({ searchQuery, setSearchQuery, pushToast, theme, setTheme }),
+    [pushToast, searchQuery, theme]
   );
 
   const toggleTheme = () => {
-    document.documentElement.classList.toggle('dark');
+    setTheme((current) => current === 'dark' ? 'light' : 'dark');
   };
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((prev) => !prev)} />
-      <div className="flex min-h-screen flex-1 flex-col">
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <Header
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onToggleTheme={toggleTheme}
+          theme={theme}
           pushToast={pushToast}
         />
         <main className="flex-1 overflow-y-auto bg-gradient-to-b from-background via-background to-muted/40">
@@ -138,7 +145,7 @@ const App = () => (
               <Route path="/knowledge" element={<KnowledgeBase />} />
               <Route path="/transformations" element={<Transformations />} />
               <Route path="/ai-config" element={<AIConfig />} />
-              <Route path="/account" element={<Account />} />
+              <Route path="/account" element={<Navigate to="/settings" replace />} />
               <Route path="/users" element={
                 <ProtectedRoute requireRole="admin">
                   <Users />
@@ -148,7 +155,7 @@ const App = () => (
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/memory" element={<MemoryManagement />} />
               <Route path="/settings" element={<Settings />} />
-              <Route path="/help" element={<Help />} />
+              <Route path="/help" element={<Navigate to="/settings" replace />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

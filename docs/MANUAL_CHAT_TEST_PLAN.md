@@ -46,6 +46,7 @@
 | Làm chậm Memory/Memori/Graph recall vượt 5 giây hoặc ngắt SSE giữa recall | Ba task bị hủy và được drain trước khi kết thúc request; log không có task mồ côi hoặc cảnh báo SQLAlchemy `non-checked-in connection` |
 | P3 có document evidence hợp lệ nhưng learner profile timeout | Tiếp tục Draft/Critic bằng document evidence, trace ghi nhánh cá nhân hóa bị suy giảm; trả từng phần có căn cứ, nói rõ không thể kết luận điểm yếu cá nhân và chỉ đưa kế hoạch ôn tập tạm thời; không chuyển toàn bộ run thành `failed`, không dùng câu từ chối mẫu và không tạo error bubble |
 | Prompt P3 gồm cả phần đủ và thiếu bằng chứng | Giữ phần factual có citation, trả lời rõ từng yêu cầu, gắn giới hạn vào đúng phần thiếu dữ liệu và vẫn có thể hoàn tất; chỉ `refused` toàn bộ khi không còn factual claim nào được kiểm chứng, còn mâu thuẫn hoặc Critic/policy fail closed |
+| Hỏi nên học gì tiếp khi chưa có kết quả luyện tập | Câu trả lời giải thích ngắn gọn vì sao cần chẩn đoán; phía dưới chỉ có bước tiếp theo gọn, nút `Bắt đầu` tạo và mở quiz trong một lần bấm. Lý do và hai mức tin cậy xem được khi mở rộng, không lặp thành một mục riêng trong câu trả lời. Tải lại Chat vẫn hiện trạng thái và liên kết tác vụ. |
 | Critic `accept` nhưng một factual claim trong đoạn/bảng Markdown thiếu inline citation | Giữ nguyên câu trả lời tự nhiên, chèn citation từ Evidence ID đã được Critic kiểm chứng rồi phát hành `completed`; không đổi sang câu từ chối mẫu và không làm phẳng toàn bộ nội dung thành danh sách |
 | Terminal event có `event_type=completed`, `payload.status=refused` | Header và dòng cuối trace hiển thị ngay `Không đủ bằng chứng`/`Kết thúc do chưa đủ bằng chứng`; không lóe `Hoàn tất` hoặc ghi `Quy trình hoàn tất` trước khi đổi trạng thái |
 
@@ -141,12 +142,89 @@
 
 ## Model, quality và lỗi
 
+Kiểm tra catalog sau khi đổi tài khoản/khóa: `/models` chỉ tạo row từ model
+được account/API đang kết nối công bố và adapter ảnh đã cấu hình. Chưa có nguồn
+thì catalog rỗng; model được báo nhưng hết quota/số dư vẫn hiện. Alias chỉ được
+tạo khi exact upstream có trong quota. `/models/available` loại các row không
+thể gọi. Model đã ngừng hỗ trợ không hiện. Chat không cho chọn model
+không khả dụng và chuyển lựa chọn cũ về Auto. Lỗi probe danh sách model của API
+key chỉ giữ ID đã được chính bộ key đó công bố trước đó với `check_failed`;
+Pollinations thiếu key máy chủ không tạo model row.
+
+Kiểm tra DeepSeek: key hợp lệ và `GET /models` trả `deepseek-flash`,
+`deepseek-v4-pro` thì hai dòng hiện trong catalog; chỉ có thể chọn khi
+`GET /user/balance` trả `is_available=true` cho ít nhất một key liệt kê model.
+Khi mọi key hết số dư, cả hai vẫn hiện với `no_quota`, không phải
+`model_not_listed` hay `available`. Key hợp lệ chưa chứng minh còn tiền;
+test thêm trường hợp nhiều key, một key còn tiền và key khác lỗi.
+Khi generation trả HTTP 402 ở key đầu, thử key kế tiếp; nếu tất cả trả 402,
+kết thúc bằng lỗi quota có kiểm soát để provider fallback xử lý.
+Cấu hình cũ `DEEPSEEK_MODEL=deepseek-chat` vẫn phải gửi
+`deepseek-flash` lên upstream. Claude 5.5 không xuất hiện chỉ vì có trong
+router; các priority/spec/mapping Claude 5.5 đã bị xóa khỏi runtime.
+
+Kiểm tra đồng bộ cấu hình provider (14/10/2026):
+
+| Ca | Kỳ vọng ở ô key và danh sách model |
+|---|---|
+| Hugging Face xác thực thành công | Cùng hiện `key_verified`; không còn “Có key, chưa kiểm tra” |
+| DeepSeek/Stability xác thực được, số dư bằng 0 | Key vẫn `isValid=true`; cả hai vùng hiển thị `no_quota`, không báo key sai |
+| Auth trả 401/403 | `invalid_key`, model không được chọn |
+| Auth timeout/429/5xx | `check_failed`; không ghi key thành không hợp lệ vì lỗi mạng |
+| Đổi key khi probe cũ đang chạy | Probe cũ không xác thực key mới; refresh thay kết quả query cũ |
+| CloudCode route không được tài khoản báo quota | Backend không tạo row, không chỉ lọc ẩn ở FE |
+| Model có trong quota, kể cả hết quota | Vẫn hiện và ghi nguồn tài khoản; phân biệt quota với lần gọi thành công gần đây |
+| Together AI | Không còn ô cấu hình, model, provider fallback; lựa chọn `flux-schnell` cũ bị từ chối trước gọi API |
+| `/images/models` | Cùng model và trạng thái với phần image của `/models`, có aspect ratio/max_images hợp lệ; không còn catalog chấm điểm riêng |
+| `/images/generate` | Chỉ gọi bằng key/account của user đang đăng nhập; Auto bỏ provider chưa cấu hình |
+| Cấu hình AI trên mobile | Sidebar mặc định thu gọn; panel xếp dọc, badge dài xuống dòng, không tràn ngang |
+
+Kết quả kiểm chứng 14/10/2026: full backend suite đạt **871 test**; sau bổ sung
+endpoint ảnh/mapping alias, nhóm regression cuối đạt **106 test**. Frontend build,
+TypeScript, lint phạm vi sửa và Ruff đều đạt. Playwright với response mô phỏng
+trên 1440x1000 và 390x844 xác nhận trạng thái key/model đồng bộ, refresh sau test
+key, không lỗi JavaScript hoặc tràn ngang. Probe live bằng tài khoản đã cấu hình
+trả DeepSeek `isValid=true/status=no_quota`; Hugging Face và Stability trả
+`key_verified` đồng nhất ở ô key và model. `/images/models` serialize thành công;
+không còn Together hoặc Claude Opus 5.5 trong catalog của tài khoản này.
+Probe này không thực hiện generation ảnh có tính phí.
+
+Kiểm chứng ngày 13/10/2026 cho thay đổi catalog/DeepSeek: `docker compose exec -T
+backend pytest -q` đạt 855 test (1 cảnh báo deprecation FAISS/NumPy); frontend
+build, TypeScript và Ruff trong phạm vi sửa đều đạt. Kiểm tra catalog với user
+thật trả Flash/V4 Pro ở trạng thái `no_quota`, không có Claude Opus 5.5.
+Bốn key DeepSeek xác thực được nhưng `/user/balance` đều trả
+`is_available=false`; smoke generation trả HTTP 402 `Insufficient Balance`.
+Đây là giới hạn số dư của tài khoản, chưa phải một ca generation thành công.
+
 | Hướng dẫn | Kỳ vọng |
 |---|---|
 | Chọn Auto rồi gửi câu RAG | UI hiện Auto; provider/model thực tế nằm metadata riêng |
 | Chọn model cụ thể còn quota | Dùng đúng model đã chọn |
 | Chọn model cụ thể hết quota | Báo lỗi, không tự chuyển model |
 | Auto và provider đầu hết quota | Tự xoay provider/model theo policy |
+| Auto, câu ngắn không cần RAG | Dùng tier `fast` nếu account có quota; metadata ghi model thực, UI không hiện điểm `/100` |
+| Auto, câu hỏi tài liệu/code | Ưu tiên tier `balanced`, không thay chính sách citation |
+| Alias CloudCode trong danh sách model | UI hiện upstream ID; chọn Manual và Auto đều dùng cùng upstream thực, quota kiểm tra theo upstream |
+| Account có quota nhưng chưa gọi được | UI hiện có quota và chưa xác minh quyền gọi; không hiển thị là đã kiểm chứng |
+| Prompt ngắn yêu cầu chứng minh hoặc phân tích race condition | Auto chọn tier `capable`; lời chào ngắn vẫn dùng `fast` |
+| CloudCode trả `403 subscription/license` | Account bị loại khỏi routing; kiểm tra project ID thực từ `loadCodeAssist` trước khi kết luận thiếu quyền. Refresh quota cập nhật project và chỉ phục hồi account sau probe sinh nội dung thành công. |
+| CloudCode project cũ là `cloudcode-default` | Refresh account lưu `cloudaicompanionProject` mới; catalog/quota có thể tải thành công nhưng không tự gỡ `is_forbidden` nếu probe timeout hoặc thất bại. |
+| CloudCode egress identity | Header và body dùng Antigravity Hub 2.17.0 với OS/arch runtime; không gửi `x-client-version` cũ. Không diễn giải việc đổi User-Agent là cách vượt quyền subscription |
+| Thêm CloudCode account bằng OAuth | Sau popup báo thành công, account xuất hiện ngay trong AIConfig mà không bấm tải lại; dữ liệu quota/model được cập nhật tiếp khi API trả về |
+| OAuth hoàn tất khi danh sách account cũ còn đang tải | Truy vấn cũ không được ghi đè card account vừa thêm; danh sách mới được đồng bộ độc lập với API model/key |
+| CloudCode trả `403 permission denied for model` | Chỉ model trên account đó bị tạm ngưng 1 giờ, quota không bị đổi thành 0; Auto thử tuyến khác trước token |
+| CloudCode trả `403` không rõ phạm vi | Account cooldown 5 phút, không bị đánh dấu thiếu subscription vĩnh viễn |
+| SSE HTTP 403 hoặc event 403 trước token | Cùng chính sách với completion; nếu đã phát token thì không ghép thêm câu trả lời từ model khác |
+| Account đã gọi model thành công trong 24 giờ | `access_status=verified_recently`; sau 24 giờ trở về `unverified` |
+| Nhiều account cùng model | Sau ít nhất 3 mẫu thành công, Auto ưu tiên latency quan sát thấp hơn; không dùng điểm chất lượng giả |
+| Auto, kiểm chứng nhiều nguồn | Ưu tiên tier `capable`; nếu hết quota thì dùng ứng viên phù hợp tiếp theo |
+| Auto, model đầu lỗi 5xx trước token | Thử model/account chưa dùng; chỉ có một assistant response, quota không bị ghi thành 0 |
+| Auto, hai cặp account/model đầu trả HTTP 429 | Thử cặp hợp lệ thứ ba trước token nếu còn attempt; không khóa toàn CloudCode và không thử lại sau khi đã phát token |
+| Account báo còn quota nhưng upstream trả 403 subscription | Account bị loại khỏi routing; Auto chỉ thử account hợp lệ khác, không coi quota metadata là bằng chứng gọi được |
+| Chọn trực tiếp Claude 5.5 hoặc alias GPT/Claude đời cũ | Không route provider, không tự thay bằng model khác; các mapping cũ đã bị xóa |
+| Chọn trực tiếp Gemini 3.6 Flash có ID quota được báo cáo | Model xuất hiện trong API, dùng CloudCode đúng ID; tiered không suy ra low/medium/high cho 3.7/3.8 |
+| Account của user khác còn quota | Auto và chọn model thủ công đều không được sử dụng account đó |
 | Provider lỗi sau khi đã stream một phần | Dừng lượt hiện tại với lỗi retry; không nối câu trả lời của provider thứ hai |
 | Hỏi dữ liệu số mâu thuẫn giữa hai tài liệu | Có grounding, faithfulness, fact-check và confidence metadata |
 | Mở citation | Hiện tên tài liệu, trang/timestamp, excerpt và relevance |
@@ -166,6 +244,12 @@
 |---|---|
 | Gọi CloudCode statistics/models/generate không JWT | `401`; không lộ account, email hoặc quota |
 | User thường gọi CloudCode reload | `403` |
+| Daily returns 503 during CloudCode chat or quota refresh | Sandbox is tried next; a single successful answer/quota result is shown |
+| Daily returns generic 429 without reset time | No endpoint fan-out; Auto rotates eligible account/model pairs within its bounded attempt limit, with 5-second pair cooldown and no provider-wide 24-hour ban |
+| Daily returns an individual-quota reset timestamp | The account follows that timestamp; another authorized account may be selected by Auto |
+| CloudCode returns HTTP 200 with an error object or SSE error event | No raw upstream error is rendered as assistant text; stream fails before any output |
+| CloudCode SSE splits a Vietnamese UTF-8 character across network chunks | Text remains intact; an interrupted stream after output is not replayed |
+| Supported model absent from connected source | No backend catalog row. Reported models remain visible when quota is zero; saved explicit selections never silently switch models. |
 | Thành viên B chat trong conversation do A tạo | Memory/Memori đọc và ghi theo B, không theo A |
 | Worker summary/title/Memori chạy cho lượt của B | Chỉ thấy API key và CloudCode account thuộc scope B; ContextVar được reset sau task |
 | Dùng `pref_id`/`attr_id` của entity khác để sửa hoặc xóa | `404`; dữ liệu gốc không đổi |

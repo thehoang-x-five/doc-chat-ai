@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { useAuthStore } from '@/lib/authStore';
 import { apiClient, type AIModel, type Citation, type Workspace, type Conversation, type Category, type Document, type ChatStreamOptions, type ChatRuntimeMetadata, type ChatQualityWarning, type StudyToolCall, type WorkspaceImage } from '@/lib/api';
@@ -237,6 +237,7 @@ export default function Chat() {
   const { pushToast } = useOutletContext<AppOutletContext>();
   const { user } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
   // State declarations
 
   const initialWorkspaceId = localStorage.getItem('currentWorkspaceId');
@@ -244,6 +245,7 @@ export default function Chat() {
   const [input, setInput] = useState(initialUi.input || '');
   const [localLoadingMap, setLocalLoadingMap] = useState<Record<string, boolean>>({});
   const [models, setModels] = useState<AIModel[]>([]);
+  const [modelsLoaded, setModelsLoaded] = useState(false);
   const [selectedModel, setSelectedModel] = useState<string>(initialUi.selectedModel || 'auto');
   const [isImageGenMode, setIsImageGenMode] = useState(Boolean(initialUi.isImageGenMode));
   const [showUploadPopover, setShowUploadPopover] = useState(false);
@@ -664,7 +666,10 @@ export default function Chat() {
       queryKey: QUERY_KEYS.models(),
       queryFn: () => apiClient.getModels(),
       staleTime: 5 * 60 * 1000,
-    }).then(setModels).catch(console.error);
+    }).then((loadedModels) => {
+      setModels(loadedModels);
+      setModelsLoaded(true);
+    }).catch(console.error);
 
     // Load workspaces and use the workspace selected from the topbar when available.
     apiClient.getWorkspaces().then(async (ws) => {
@@ -689,6 +694,33 @@ export default function Chat() {
       }
     }).catch(console.error);
   }, []);
+
+  useEffect(() => {
+    if (!modelsLoaded || selectedModel === 'auto') return;
+    if (!models.some((model) => model.id === selectedModel && model.available)) {
+      setSelectedModel('auto');
+    }
+  }, [models, modelsLoaded, selectedModel]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const workspaceId = params.get('workspace_id');
+    const conversationId = params.get('conversation_id');
+    if (!workspaceId || !conversationId || !workspaces.some((item) => item.id === workspaceId)) return;
+
+    let active = true;
+    void apiClient.getConversation(conversationId).then((conversation) => {
+      if (!active || conversation.workspaceId !== workspaceId) return;
+      localStorage.setItem('currentWorkspaceId', workspaceId);
+      window.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT, { detail: { workspaceId } }));
+      setSelectedWorkspaceId(workspaceId);
+      setViewingArchived(Boolean(conversation.isArchived));
+      setCurrentConversationId(conversationId);
+    }).catch((error) => {
+      console.warn('Unable to open notification conversation:', error);
+    });
+    return () => { active = false; };
+  }, [location.search, workspaces]);
 
   useEffect(() => {
     const handleWorkspaceChanged = (event: Event) => {
@@ -2306,6 +2338,7 @@ export default function Chat() {
                           <div className="flex flex-col items-start text-left min-w-0">
                             <span className="font-medium text-sm leading-normal truncate max-w-[170px]" title={model.name}>{model.name}</span>
                             <span className="text-[10px] text-muted-foreground uppercase leading-none mt-0.5">{model.provider}</span>
+                            {model.isAlias && <span className="max-w-[170px] truncate text-[10px] text-muted-foreground" title={model.upstreamId}>{t.aiConfig.modelAliasTarget}: {model.upstreamId}</span>}
                           </div>
                           {model.quota !== undefined && (
                             <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{model.quota}%</span>
@@ -2328,7 +2361,10 @@ export default function Chat() {
                                   : 'opacity-50 cursor-not-allowed'
                                 }`}
                             >
-                              <span className="truncate max-w-[170px] font-medium text-sm" title={model.name}>{model.name}</span>
+                              <span className="min-w-0 text-left">
+                                <span className="block max-w-[170px] truncate font-medium text-sm" title={model.name}>{model.name}</span>
+                                {model.isAlias && <span className="block max-w-[170px] truncate text-[10px] text-muted-foreground" title={model.upstreamId}>{t.aiConfig.modelAliasTarget}: {model.upstreamId}</span>}
+                              </span>
                               {model.quota !== undefined && (
                                 <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{model.quota}%</span>
                               )}

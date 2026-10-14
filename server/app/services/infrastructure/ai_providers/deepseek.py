@@ -15,6 +15,17 @@ from app.services.infrastructure.ai_providers.base_provider import (
 
 logger = logging.getLogger(__name__)
 
+LEGACY_DEEPSEEK_MODELS = {
+    "deepseek-chat": "deepseek-flash",
+    "deepseek-reasoner": "deepseek-v4-pro",
+    "deepseek-coder": "deepseek-v4-pro",
+}
+
+
+def canonical_deepseek_model(model: str) -> str:
+    """Map retired DeepSeek IDs from saved config to current upstream IDs."""
+    return LEGACY_DEEPSEEK_MODELS.get(model, model)
+
 
 class DeepSeekProvider(BaseAIProvider):
     """
@@ -30,11 +41,13 @@ class DeepSeekProvider(BaseAIProvider):
         Args:
             api_key: DeepSeek API key(s) - comma-separated for multiple keys
             base_url: DeepSeek API base URL
-            model: Default model (e.g., deepseek-chat)
+            model: Default model (e.g., deepseek-flash)
             vision_model: Vision model (DeepSeek doesn't have vision yet)
         """
-        super().__init__(api_key, base_url, model, vision_model)
-        self.coder_model = "deepseek-coder"  # Specialized model for code
+        from app.core.config import settings
+
+        super().__init__(api_key, base_url, canonical_deepseek_model(model), vision_model)
+        self.coder_model = canonical_deepseek_model(settings.DEEPSEEK_CODER_MODEL)
         
         # Parse multiple keys
         self.api_keys = [k.strip() for k in api_key.split(",") if k.strip()]
@@ -54,11 +67,13 @@ class DeepSeekProvider(BaseAIProvider):
             timeout=30.0
         )
     
-    def _rotate_key(self):
+    async def _rotate_key(self):
         """Rotate to next API key."""
         if len(self.api_keys) > 1:
+            old_client = self.client
             self.current_key_index = (self.current_key_index + 1) % len(self.api_keys)
             self._create_client()
+            await old_client.aclose()
             logger.info(f"Rotated to DeepSeek API key {self.current_key_index + 1}/{len(self.api_keys)}")
     
     def _detect_code_document(self, messages: List[Dict[str, str]]) -> bool:
@@ -112,9 +127,10 @@ class DeepSeekProvider(BaseAIProvider):
         if model is None:
             if self._detect_code_document(messages):
                 model = self.coder_model
-                logger.debug("Detected code content, using DeepSeek-Coder model")
+                logger.debug("Detected code content, using DeepSeek Pro model")
             else:
                 model = self.model
+        model = canonical_deepseek_model(model)
         
         payload = {
             "model": model,
@@ -141,7 +157,7 @@ class DeepSeekProvider(BaseAIProvider):
                     error_data = response.json() if response.text else {}
                     error_msg = error_data.get("error", {}).get("message", "Rate limit exceeded")
                     logger.warning(f"DeepSeek rate limit on key {self.current_key_index + 1}: {error_msg}")
-                    self._rotate_key()
+                    await self._rotate_key()
                     tried_keys += 1
                     last_error = RateLimitException(f"DeepSeek rate limit: {error_msg}")
                     continue
@@ -150,16 +166,16 @@ class DeepSeekProvider(BaseAIProvider):
                     error_data = response.json() if response.text else {}
                     error_msg = error_data.get("error", {}).get("message", "Invalid API key")
                     logger.warning(f"DeepSeek key {self.current_key_index + 1} invalid: {error_msg}")
-                    self._rotate_key()
+                    await self._rotate_key()
                     tried_keys += 1
                     last_error = ProviderException(f"DeepSeek invalid key: {error_msg}")
                     continue
                 
-                if response.status_code == 403:
+                if response.status_code in (402, 403):
                     error_data = response.json() if response.text else {}
                     error_msg = error_data.get("error", {}).get("message", "Quota exceeded")
                     logger.warning(f"DeepSeek quota exceeded on key {self.current_key_index + 1}: {error_msg}")
-                    self._rotate_key()
+                    await self._rotate_key()
                     tried_keys += 1
                     last_error = QuotaExceededException(f"DeepSeek quota exceeded: {error_msg}")
                     continue

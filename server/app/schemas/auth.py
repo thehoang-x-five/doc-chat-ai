@@ -78,6 +78,19 @@ class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class RecentAccountActivityItem(BaseModel):
+    id: str
+    type: str
+    occurred_at: datetime
+    title: Optional[str] = None
+    detail: Optional[str] = None
+
+
+class RecentAccountActivityResponse(BaseModel):
+    items: list[RecentAccountActivityItem]
+    limit: int
+
+
 class AuthTokenResponse(BaseModel):
     """Authentication token response."""
     access_token: str

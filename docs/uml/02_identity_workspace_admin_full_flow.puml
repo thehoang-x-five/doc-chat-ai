@@ -1,6 +1,6 @@
 @startuml identity_workspace_admin_full_flow
 !theme plain
-title TheDocAI - Identity, Workspace, Account and Admin Full Flow (Current, 2026-09-28)
+title TheDocAI - Identity, Workspace, Account and Admin Full Flow (Reviewed 2026-10-08)
 
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
@@ -10,7 +10,7 @@ skinparam activity {
   FontColor #0F172A
 }
 
-|#E3F2FD|Frontend - Login / Account / Users|
+|#E3F2FD|Frontend - Login / Settings / Users|
 start
 :Open login, account, workspace switcher or admin users page;
 
@@ -30,6 +30,9 @@ if (Authentication action?) then (Password / OTP)
     endif
   endif
   :Hash/verify password and rotate access + refresh token pair;
+  :Bind access JWT sid to the persisted refresh-token row ID;
+  :Verify active same-user session on every authenticated request;
+  :Lock refresh-token row during rotation to reject concurrent replay;
   :Persist hashed refresh-token record and audit metadata;
   if (Password reset/change?) then (yes)
     :Revoke all previous refresh tokens for user;
@@ -50,7 +53,14 @@ elseif (Google login)
   |#E8F5E9|FastAPI|
   :Atomically consume state, exchange code and load Google profile;
   :AuthService.login_with_google creates or resolves user;
-  :Issue token pair and redirect to /auth/callback;
+  :Issue token pair server-side;
+  :Store one-time exchange code in Redis (TTL 90s);
+  :Redirect to frontend /auth/callback?code=...;
+  |#E3F2FD|Frontend - AuthCallback|
+  :Remove code from URL before network exchange;
+  :POST /auth/google/exchange with code;
+  |#E8F5E9|FastAPI|
+  :Atomically consume code, return session and set HttpOnly refresh cookie;
 endif
 
 |#E3F2FD|Frontend - ProtectedRoute / App|
@@ -81,11 +91,64 @@ partition "Workspace member flow" #E0F2FE {
   endif
 }
 
-partition "Account dashboard" #F3E8FF {
-  |#E3F2FD|Account.tsx|
-  :Load /auth/me, workspace list, recent notifications,
-  quiz sets and flashcard decks for active workspace;
-  :Render profile, workspace membership and study metrics;
+partition "Profile and personal settings" #E8F5E9 {
+  |#E3F2FD|Settings.tsx / App.tsx|
+  :Load authenticated profile and workspace list;
+  :GET /auth/recent-activity?limit=20;
+  |#E8F5E9|FastAPI - AccountActivityService|
+  :Read caller-scoped persisted event timestamps;
+  :Use WorkspaceUser.joined_at for join event;
+  :Select only caller-created documents, quiz/decks and USER messages
+  within current workspace memberships;
+  :Bound each source, sort by occurred_at and return top 20;
+  |#E3F2FD|Settings.tsx|
+  :Ignore stale profile responses;
+  :Render profile details and personal controls in the first tab;
+  :Show typed recent events in the second tab;
+  note right
+    Notification receipt is distinct from a user action.
+    Deleted records and earlier logins cannot be reconstructed.
+    This is not an immutable full audit log.
+  end note
+  :Refresh data on demand;
+  :Choose UI language through I18nProvider;
+  :Choose light or dark theme, persist in localStorage
+  and apply document root dark class;
+  :GET /api/health on mount or manual refresh
+  (API liveness only, not provider or DB readiness);
+  if (Change password?) then (yes)
+    :POST /auth/otp/request with password_change intent;
+    :POST /auth/change-password with current password,
+    new password and OTP;
+    note right
+      The auth service validates OTP and revokes prior refresh
+      sessions. Settings clears the browser session and redirects
+      to login. Access JWTs backed by revoked sessions are
+      rejected immediately. Legacy JWTs without sid return 401;
+      valid refresh tokens can obtain a new token pair.
+      A settings form never changes OCR or model defaults.
+    end note
+  endif
+  if (Set password via email?) then (yes)
+    :POST /auth/otp/request with password_reset intent;
+    :POST /auth/forgot-password with OTP and new password;
+    note right
+      Google-created accounts default to this mode because
+      their random local password is not known to the user.
+      Redis must accept the OTP before email is sent;
+      Redis outage returns 503. Successful reset revokes
+      every existing session and requires a new sign-in.
+    end note
+  endif
+  :Link to AI Config, Knowledge Base and Memory;
+  :Logout revokes the authenticated sid even without a refresh body;
+  :Body/cookie refresh token is a compatibility fallback;
+  :Clear local auth and return to /login;
+  :If revocation was not confirmed, show a warning on /login;
+  note right
+    /account and /help bookmarks redirect to /settings.
+    The standalone Account and Help pages were removed.
+  end note
 }
 
 partition "Admin user and workspace flow" #FFF3E0 {
@@ -131,7 +194,7 @@ legend right
   | Authentication | api/v1/auth.py + services/auth/auth_service.py |
   | Workspace ACL | api/v1/workspaces.py + WorkspaceUser rows |
   | Admin operations | api/v1/admin.py + admin_workspace_service.py |
-  | Account UI | routes/Account.tsx |
+  | Profile/settings UI | routes/Settings.tsx |
   | Admin UI | routes/Users.tsx |
   | Session state | PostgreSQL refresh tokens + Redis OTP state |
 

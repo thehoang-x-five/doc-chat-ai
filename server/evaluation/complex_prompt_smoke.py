@@ -17,7 +17,7 @@ import httpx
 from sqlalchemy import select
 
 from app.core.security import create_access_token
-from app.db.models import Document, User
+from app.db.models import Document, RefreshToken, User
 from app.db.session import AsyncSessionLocal
 
 
@@ -129,11 +129,21 @@ CASES = (
 )
 
 
-async def _resolve_scope(user_id: UUID, workspace_id: UUID) -> tuple[str, dict[str, UUID]]:
+async def _resolve_scope(user_id: UUID, workspace_id: UUID) -> tuple[str, UUID, dict[str, UUID]]:
     async with AsyncSessionLocal() as session:
         user = await session.get(User, user_id)
         if user is None or not user.is_active:
             raise RuntimeError(f"Active user not found: {user_id}")
+        session_id = await session.scalar(
+            select(RefreshToken.id)
+            .where(RefreshToken.user_id == user_id)
+            .where(RefreshToken.revoked_at.is_(None))
+            .where(RefreshToken.expires_at > datetime.now(timezone.utc))
+            .order_by(RefreshToken.created_at.desc())
+            .limit(1)
+        )
+        if session_id is None:
+            raise RuntimeError("Sign in before running the evaluation; no active auth session exists")
         rows = list(
             (
                 await session.execute(
@@ -146,7 +156,7 @@ async def _resolve_scope(user_id: UUID, workspace_id: UUID) -> tuple[str, dict[s
             .scalars()
             .all()
         )
-    return user.role_global, {item.title: item.id for item in rows}
+    return user.role_global, session_id, {item.title: item.id for item in rows}
 
 
 def _resolve_documents(titles: dict[str, UUID], patterns: tuple[str, ...]) -> list[str]:
@@ -355,8 +365,8 @@ async def _run_case(
 async def run(args: argparse.Namespace) -> Path:
     user_id = UUID(args.user_id)
     workspace_id = UUID(args.workspace_id)
-    role, titles = await _resolve_scope(user_id, workspace_id)
-    token = create_access_token(str(user_id), role)
+    role, session_id, titles = await _resolve_scope(user_id, workspace_id)
+    token = create_access_token(str(user_id), role, str(session_id))
     selected = [case for case in CASES if not args.case or case["id"] in args.case]
     unknown = set(args.case or ()) - {case["id"] for case in CASES}
     if unknown:

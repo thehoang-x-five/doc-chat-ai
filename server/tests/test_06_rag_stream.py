@@ -131,3 +131,27 @@ async def test_reranker_service():
     reranked = await reranker.rerank("transformer architecture", results, top_k=2)
     assert len(reranked) <= 2, "Should return at most top_k results"
     assert len(reranked) > 0, "Should return at least one result"
+
+
+@pytest.mark.asyncio
+async def test_reranker_scores_when_pool_size_equals_requested_count():
+    from app.services.core.reranker_service import RerankerService
+    from app.services.core.retriever_service import RetrievalResult
+
+    class FakeModel:
+        def predict(self, pairs, **kwargs):
+            return [0.1, 2.0]
+
+    reranker = RerankerService()
+    reranker.model = FakeModel()
+    results = [
+        RetrievalResult(
+            chunk_id=str(index), content=f"passage {index}", score=0.5,
+            document_id="source", document_title="Source",
+        )
+        for index in range(2)
+    ]
+
+    ranked = await reranker.rerank("query", results, top_k=2)
+
+    assert [item.chunk_id for item in ranked] == ["1", "0"]

@@ -645,6 +645,38 @@ class ChatPipeline:
         return min(max(0, int(raw_count)), max(configured, expanded))
 
     @staticmethod
+    def _diversify_rerank_candidates(
+        citations: List[Dict[str, Any]], limit: int,
+    ) -> List[Dict[str, Any]]:
+        """Prevent repeated rows from one document hiding other source sections."""
+        if len(citations) <= limit:
+            return list(citations)
+        document_count = len({str(item.get("document_id") or "") for item in citations})
+        if document_count <= 1:
+            return list(citations[:limit])
+        per_document = max(2, limit // max(2, document_count))
+        selected: List[Dict[str, Any]] = []
+        counts: Dict[str, int] = {}
+        selected_keys: set[str] = set()
+        for index, item in enumerate(citations):
+            document_id = str(item.get("document_id") or "")
+            if counts.get(document_id, 0) >= per_document:
+                continue
+            selected.append(item)
+            selected_keys.add(str(item.get("chunk_id") or f"{document_id}:{index}"))
+            counts[document_id] = counts.get(document_id, 0) + 1
+            if len(selected) >= limit:
+                return selected
+        for index, item in enumerate(citations):
+            key = str(item.get("chunk_id") or f"{item.get('document_id')}:{index}")
+            if key not in selected_keys:
+                selected.append(item)
+                selected_keys.add(key)
+                if len(selected) >= limit:
+                    break
+        return selected
+
+    @staticmethod
     def _requires_native_retrieval_order(query: str) -> bool:
         """Keep modality-aware ranking when the request targets a source table."""
         from app.services.agents.evidence_agent import MultimodalEvidenceAgent
@@ -2298,7 +2330,7 @@ class ChatPipeline:
             rag_context = ""
             citations = []
             quality_scores = {"mode": "multimodal"}
-            image_models = {'flux-schnell', 'flux', 'sdxl', 'imagen-3', 'gemini-3-pro-image', 'gemini-2.0-flash-img', 'stable-diffusion', 'auto-image'}
+            image_models = {'flux', 'sdxl', 'gemini-3.1-flash-image', 'gemini-3-pro-image', 'stable-diffusion-xl', 'auto-image'}
             wants_image_generation = bool(image_generation_mode and query.strip())
             requested_image_generation = model in image_models
             multimodal_intent = None
@@ -2843,7 +2875,7 @@ class ChatPipeline:
                 except Exception as exc:
                     logger.debug("Tool fast-path detection skipped: %s", exc)
             
-            image_models = {'flux-schnell', 'flux', 'sdxl', 'imagen-3', 'gemini-3-pro-image', 'gemini-2.0-flash-img', 'stable-diffusion', 'auto-image'}
+            image_models = {'flux', 'sdxl', 'gemini-3.1-flash-image', 'gemini-3-pro-image', 'stable-diffusion-xl', 'auto-image'}
             if tool_route_candidate:
                 intent_result = IntentResult(
                     intent=QueryIntent.DOCUMENT_QUERY,
@@ -4695,7 +4727,9 @@ class ChatPipeline:
                             len(raw_citations),
                             requested_top_k,
                         )
-                        rerank_candidates = raw_citations[:rerank_candidate_limit]
+                        rerank_candidates = self._diversify_rerank_candidates(
+                            raw_citations, rerank_candidate_limit,
+                        )
                         retrieval_results = [
                             RetrievalResult(
                                 chunk_id=c.get("chunk_id", ""),
@@ -4717,7 +4751,7 @@ class ChatPipeline:
                             reranker.rerank(
                                 retrieval_query,
                                 retrieval_results,
-                                top_k=requested_top_k,
+                                top_k=len(retrieval_results),
                             ),
                             timeout=settings.RERANKER_TIMEOUT_SECONDS,
                         )
@@ -4738,6 +4772,9 @@ class ChatPipeline:
                             }
                             for r in reranked
                         ]
+                        citations = self._diversify_rerank_candidates(
+                            citations, requested_top_k,
+                        )
                         quality_scores["reranker"] = {
                             "original_count": len(retrieval_results),
                             "reranked_count": len(citations),
@@ -5094,6 +5131,7 @@ class ChatPipeline:
                 "document_citations": len(citations),
             }
 
+        alignment_result = None
         if answer_accumulator and combined_context:
             try:
                 yield StreamEvent(
@@ -5113,6 +5151,15 @@ class ChatPipeline:
                 g_task = asyncio.to_thread(
                     g_verifier.verify, answer_accumulator, combined_context
                 )
+                from app.services.quality.citation_alignment import (
+                    align_answer_to_citations,
+                    needs_crosslingual_alignment,
+                )
+                alignment_task = (
+                    asyncio.to_thread(align_answer_to_citations, answer_accumulator, citations)
+                    if needs_crosslingual_alignment(answer_accumulator, citations)
+                    else None
+                )
                 
                 # ⑦b FACT CHECK — Verify numerical claims (runs in parallel)
                 f_task = None
@@ -5128,17 +5175,38 @@ class ChatPipeline:
                 tasks = [h_task, g_task]
                 if f_task:
                     tasks.append(f_task)
+                alignment_index = len(tasks) if alignment_task else None
+                if alignment_task:
+                    tasks.append(alignment_task)
                 results = await asyncio.gather(*tasks, return_exceptions=True)
                 
                 h_result = results[0]
                 g_result = results[1]
-                f_result = results[2] if len(results) > 2 else None
+                f_result = results[2] if f_task else None
+                if alignment_index is not None:
+                    candidate = results[alignment_index]
+                    if isinstance(candidate, BaseException):
+                        logger.warning("Cross-lingual citation alignment unavailable: %s", candidate)
+                    else:
+                        alignment_result = candidate
+                        if alignment_result is not None:
+                            quality_scores["citation_alignment"] = {
+                                "score": round(alignment_result.score, 2),
+                                "statement_count": alignment_result.statement_count,
+                                "numeric_mismatches": alignment_result.numeric_mismatches,
+                                "low_similarity_count": alignment_result.low_similarity_count,
+                                "method": "crosslingual_semantic_proxy",
+                            }
                 
                 # Process hallucination result
                 if not isinstance(h_result, Exception):
                     faithfulness = round(h_result.faithfulness_score, 2)
+                    if alignment_result is not None:
+                        quality_scores["faithfulness_lexical"] = faithfulness
+                        faithfulness = round(alignment_result.score, 2)
+                        quality_scores["faithfulness_method"] = "crosslingual_citation_alignment"
                     quality_scores["faithfulness"] = faithfulness
-                    quality_scores["is_faithful"] = h_result.is_faithful
+                    quality_scores["is_faithful"] = faithfulness >= h_checker.threshold
 
                     # Correct a weak answer from the evidence already retrieved.
                     # Re-entering RAGService here would repeat retrieval, pattern
@@ -5202,9 +5270,20 @@ class ChatPipeline:
                                         corrective_answer,
                                         combined_context + "\n" + evidence_excerpt,
                                     )
-                                    if _h2.faithfulness_score > faithfulness:
-                                        logger.info(f"✅ Corrective answer better ({_h2.faithfulness_score:.2f} > {faithfulness:.2f})")
+                                    revised_score = _h2.faithfulness_score
+                                    revised_alignment = None
+                                    if alignment_result is not None:
+                                        revised_alignment = await asyncio.to_thread(
+                                            align_answer_to_citations, corrective_answer, citations
+                                        )
+                                        revised_score = (
+                                            revised_alignment.score if revised_alignment is not None else 0.0
+                                        )
+                                    if revised_score > faithfulness:
+                                        logger.info("Corrective answer improved support %.2f > %.2f", revised_score, faithfulness)
                                         answer_accumulator = corrective_answer
+                                        if revised_alignment is not None:
+                                            alignment_result = revised_alignment
                                         # Client capability check:
                                         # If FE supports replace_response → swap entire answer.
                                         # If not → fallback to appending revision note (REVISION_APPEND).
@@ -5214,7 +5293,7 @@ class ChatPipeline:
                                                 "content": corrective_answer,
                                                 "reason": "corrective_loop",
                                                 "original_faithfulness": faithfulness,
-                                                "new_faithfulness": round(_h2.faithfulness_score, 2),
+                                                "new_faithfulness": round(revised_score, 2),
                                                 "fallback_mode": "revision_append",
                                                 # FE contract: if client doesn't handle REPLACE_RESPONSE,
                                                 # it MUST treat unrecognized events as no-op.
@@ -5228,7 +5307,7 @@ class ChatPipeline:
                                             type=StreamEventType.TOKEN,
                                             data={"content": _revision_note, "index": len(answer_accumulator)}
                                         )
-                                        quality_scores["faithfulness"] = round(_h2.faithfulness_score, 2)
+                                        quality_scores["faithfulness"] = round(revised_score, 2)
                                         quality_scores["corrective_applied"] = True
                                         _corrective_done = True
                             except (asyncio.TimeoutError, Exception) as _ce:
@@ -5246,6 +5325,10 @@ class ChatPipeline:
                 if not isinstance(g_result, Exception):
                     quality_scores["grounding"] = round(g_result.confidence, 2)
                     quality_scores["is_grounded"] = g_result.is_grounded
+                    if alignment_result is not None:
+                        quality_scores["grounding_lexical"] = quality_scores["grounding"]
+                        quality_scores["grounding"] = round(alignment_result.score, 2)
+                        quality_scores["is_grounded"] = alignment_result.score >= 0.5
                 else:
                     logger.debug(f"Grounding check failed: {g_result}")
                 
@@ -5333,6 +5416,7 @@ class ChatPipeline:
                 query=query,
                 response=answer_accumulator,
                 sources=sources_for_validation,
+                evidence_alignment=(alignment_result.score if alignment_result is not None else None),
             )
             quality_scores["validation"] = {
                 "status": validation_result.status.value,

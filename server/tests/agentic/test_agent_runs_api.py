@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+import pytest_asyncio
 from fastapi import FastAPI
 from sqlalchemy import delete, select
 
@@ -21,6 +22,29 @@ from app.services.agentic.contracts import (
     RunProvenance,
 )
 from app.services.agentic.persistence import AgentRunRepository
+
+
+@pytest_asyncio.fixture
+async def workspace_membership(db_session, workspace_id, user_id):
+    membership = await db_session.scalar(
+        select(WorkspaceUser).where(
+            WorkspaceUser.workspace_id == workspace_id,
+            WorkspaceUser.user_id == user_id,
+        )
+    )
+    created = membership is None
+    if created:
+        db_session.add(WorkspaceUser(workspace_id=workspace_id, user_id=user_id, role="EDITOR"))
+        await db_session.commit()
+    yield
+    if created:
+        await db_session.execute(
+            delete(WorkspaceUser).where(
+                WorkspaceUser.workspace_id == workspace_id,
+                WorkspaceUser.user_id == user_id,
+            )
+        )
+        await db_session.commit()
 
 
 def _provenance() -> RunProvenance:
@@ -43,6 +67,7 @@ async def test_agent_run_trace_api_enforces_acl_and_event_cursor(
     workspace_id,
     user_id,
     conversation_id,
+    workspace_membership,
 ):
     context = ExecutionContext(
         user_id=user_id,
@@ -136,6 +161,7 @@ async def test_run_owner_can_resolve_learning_decision_approval(
     workspace_id,
     user_id,
     conversation_id,
+    workspace_membership,
     monkeypatch,
 ):
     context = ExecutionContext(

@@ -78,7 +78,7 @@ class RerankerService:
         results: List[RetrievalResult],
         top_k: int = 5,
     ) -> List[RetrievalResult]:
-        if not results or len(results) <= top_k:
+        if len(results) <= 1 or len(results) < top_k:
             return results
         if not SENTENCE_TRANSFORMERS_AVAILABLE:
             return results[:top_k]

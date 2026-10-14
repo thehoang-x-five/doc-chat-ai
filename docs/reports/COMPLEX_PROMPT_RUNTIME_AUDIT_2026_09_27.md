@@ -2,6 +2,8 @@
 
 > **Snapshot có ngày:** Kết quả 5/5 và latency dưới đây chỉ áp dụng cho cấu hình, dữ liệu và provider của lượt chạy 27/09/2026; không thay thế full regression hoặc benchmark khoa học hiện hành.
 
+Đối chiếu source và các gate chưa chạy lại sau snapshot này: [trạng thái 04/10](./CURRENT_PRODUCT_STATUS_2026_10_04.md). Kết quả 5/5 bên dưới không được kế thừa cho commit mới.
+
 ## Phạm vi
 
 Kiểm thử gọi trực tiếp API SSE `POST /api/v1/chat/stream` trên hệ thống đang chạy, dùng P3, model Auto và tài liệu thật trong workspace. Bộ smoke test nằm tại `server/evaluation/complex_prompt_smoke.py`.

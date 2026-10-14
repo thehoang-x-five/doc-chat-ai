@@ -419,7 +419,7 @@ const Dashboard = () => {
           <p className="mt-1 text-sm text-muted-foreground">{d.noWorkspaceDesc}</p>
           <button
             type="button"
-            onClick={() => navigate(user?.role === 'admin' ? '/users' : '/account')}
+            onClick={() => navigate(user?.role === 'admin' ? '/users' : '/settings')}
             className="mt-4 inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
           >
             {d.manageWorkspace}

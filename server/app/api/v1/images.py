@@ -3,12 +3,14 @@ Image Generation API endpoints.
 """
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db, get_current_user
 from app.db.models import User
+from app.api.v1.models import list_all_models
+from app.services.infrastructure.ai_providers.user_scope import user_ai_provider_scope
 from app.services.generation.image_generation_service import (
     get_image_generation_service,
 )
@@ -45,7 +47,11 @@ class ImageModelInfo(BaseModel):
     name: str
     provider: str
     description: str
-    free_tier: str
+    free_tier: str = ""
+    available: bool
+    availability_status: str
+    upstream_id: str
+    catalog_source: str
     aspect_ratios: List[str]
     max_images: int
 
@@ -68,7 +74,7 @@ async def generate_image(
     """
     Generate images from text prompt using AI.
     
-    Uses Google Imagen 3 (free tier: 50 images/day).
+    Uses the authenticated user's configured image providers and CloudCode accounts.
     
     Supported aspect ratios:
     - 1:1 (square)
@@ -80,12 +86,14 @@ async def generate_image(
     service = get_image_generation_service()
     
     try:
-        result = await service.generate(
-            prompt=data.prompt,
-            num_images=data.num_images,
-            aspect_ratio=data.aspect_ratio,
-            negative_prompt=data.negative_prompt,
-        )
+        async with user_ai_provider_scope(db, current_user):
+            result = await service.generate(
+                prompt=data.prompt,
+                num_images=data.num_images,
+                aspect_ratio=data.aspect_ratio,
+                negative_prompt=data.negative_prompt,
+                preferred_provider="auto-image",
+            )
         
         return ImageGenerateResponse(
             success=result.success,
@@ -107,11 +115,15 @@ async def generate_image(
 @router.get("/models", response_model=ImageModelsResponse)
 async def get_image_models(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    refresh: bool = Query(False),
 ):
     """Get available image generation models."""
     service = get_image_generation_service()
-    models = service.get_supported_models()
+    catalog = await list_all_models(current_user, db, refresh=refresh)
     
     return ImageModelsResponse(
-        models=[ImageModelInfo(**m) for m in models]
+        models=[ImageModelInfo(
+            **model.model_dump(), aspect_ratios=service.ASPECT_RATIOS, max_images=1,
+        ) for model in catalog.models if model.type == "image"]
     )

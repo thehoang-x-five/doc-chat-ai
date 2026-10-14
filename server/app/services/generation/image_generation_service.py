@@ -1,15 +1,7 @@
-"""
-Dịch vụ Tạo Ảnh với nhiều nhà cung cấp MIỄN PHÍ.
-
-Các nhà cung cấp được xếp hạng theo chất lượng (mạnh nhất đến yếu nhất):
-1. Together.ai (FLUX.1-schnell) - Gói MIỄN PHÍ, chất lượng cao, nhanh
-2. Pollinations.ai (FLUX) - 100% MIỄN PHÍ, không cần API key, không giới hạn
-3. Hugging Face (Stable Diffusion XL) - Gói MIỄN PHÍ, chất lượng tốt
-4. Cloud Code (Imagen-3) - Miễn phí qua tài khoản Google Cloud Code
-5. Stability AI (Stable Diffusion) - Có gói MIỄN PHÍ
-6. Google AI Studio (Gemini) - Gói miễn phí với giới hạn hàng ngày
-"""
+"""Image generation across configured providers; availability and billing vary."""
 import base64
+import io
+import os
 import logging
 import time
 import urllib.parse
@@ -38,22 +30,11 @@ class ImageGenerationResult:
 
 class ImageGenerationService:
     """
-    Dịch vụ tạo ảnh sử dụng nhiều nhà cung cấp AI MIỄN PHÍ.
-    
-    Các nhà cung cấp được thử theo thứ tự chất lượng (mạnh nhất đến yếu nhất):
-    1. Together.ai - FLUX.1-schnell (Gói MIỄN PHÍ: 60 yêu cầu/phút)
-    2. Pollinations.ai - FLUX (100% MIỄN PHÍ, không giới hạn)
-    3. Hugging Face - SDXL (Có gói MIỄN PHÍ)
-    4. Cloud Code - Imagen-3 (Miễn phí qua tài khoản)
-    5. Stability AI - SD (Có gói MIỄN PHÍ)
-    6. Google AI Studio - Gemini (Gói miễn phí có giới hạn)
+    Provider order is defined in generate(). Each provider may require
+    credentials, available quota and payment; callers can pin an exact model.
     """
     
     # Các điểm cuối API
-    TOGETHER_API_URL = "https://api.together.xyz/v1/images/generations"
-    HUGGINGFACE_API_URL = "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0"
-    STABILITY_API_URL = "https://api.stability.ai/v1/generation/stable-diffusion-v1-6/text-to-image"
-    GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent"
     
     # Cài đặt mặc định
     DEFAULT_ASPECT_RATIO = "1:1"
@@ -63,9 +44,7 @@ class ImageGenerationService:
     def __init__(self):
         self.key_manager = get_key_manager()
         # Build API URLs dynamically from settings to allow .env configuration
-        self.HUGGINGFACE_API_URL = f"https://api-inference.huggingface.co/models/{settings.HUGGINGFACE_IMAGE_MODEL}"
         self.STABILITY_API_URL = f"https://api.stability.ai/v1/generation/{settings.STABILITY_IMAGE_MODEL}/text-to-image"
-        self.GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_IMAGE_MODEL}:generateContent"
     
     def _get_dimensions(self, aspect_ratio: str) -> tuple:
         """Chuyển đổi tỷ lệ khung hình sang chiều rộng/chiều cao."""
@@ -86,6 +65,7 @@ class ImageGenerationService:
         negative_prompt: Optional[str] = None,
         preferred_provider: Optional[str] = None,
         model: Optional[str] = None,
+        provider_only: bool = False,
     ) -> ImageGenerationResult:
         """
         Tạo ảnh từ mô tả văn bản sử dụng nhà cung cấp tốt nhất có sẵn.
@@ -114,23 +94,57 @@ class ImageGenerationService:
         # 2. Gemini 3 Pro Image (legacy Cloud Code fallback)
         # 3. FLUX (pollinations: flux)
         # 4. Stable Diffusion XL (huggingface: sdxl)
-        # 5. Gemini 2.0 Flash Image (gemini: gemini-2.0-flash-img)
-        # 6. FLUX.1 Schnell (together: flux-schnell)
-        # 7. Stable Diffusion v1.6 (stability: stable-diffusion)
+        # 5. SDXL (stability: stable-diffusion-xl)
         providers = [
             ("cloudcode", "cloudcode_gemini31", lambda **kw: self._generate_with_cloudcode(model="gemini-3.1-flash-image", **kw), "gemini-3.1-flash-image"),
             ("cloudcode", "cloudcode_gemini3", lambda **kw: self._generate_with_cloudcode(model="gemini-3-pro-image", **kw), "gemini-3-pro-image"),
             ("pollinations", "pollinations", self._generate_with_pollinations, "flux"),
             ("huggingface", "huggingface", self._generate_with_huggingface, "sdxl"),
-            ("gemini", "gemini", self._generate_with_gemini, "gemini-2.0-flash-img"),
-            ("together", "together", self._generate_with_together, "flux-schnell"),
-            ("stability", "stability", self._generate_with_stability, "stable-diffusion"),
+            ("stability", "stability", self._generate_with_stability, "stable-diffusion-xl"),
         ]
         
         # Nếu yêu cầu mô hình hoặc nhà cung cấp cụ thể, đưa nó lên đầu danh sách thử
         target = model or preferred_provider
+        if target in ("together", "flux-schnell", "stable-diffusion", "gemini-2.0-flash-img", "imagen-3") or preferred_provider == "together":
+            return ImageGenerationResult(
+                success=False, images=[], prompt=prompt, model=str(target),
+                provider="none", error="Requested image provider is no longer supported",
+            )
+        if target == "auto-image":
+            from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
+
+            cloudcode = get_cloudcode_manager()
+            providers = [
+                item for item in providers
+                if (
+                    any(
+                        account.is_available and account.has_quota_for_model(item[3])
+                        for account in cloudcode._accounts_for_request()
+                    ) if item[0] == "cloudcode" else (
+                        bool(os.getenv("POLLINATIONS_API_KEY", "").strip())
+                        if item[0] == "pollinations"
+                        else bool(self.key_manager.get_key(item[0]))
+                    )
+                )
+            ]
+            if not providers:
+                return ImageGenerationResult(
+                    success=False, images=[], prompt=prompt, model="auto-image",
+                    provider="none", error="No configured image model has available quota",
+                )
         if target and target not in ("auto", "auto-image"):
             providers = sorted(providers, key=lambda x: 0 if (x[3] == target or x[0] == target or x[1] == target) else 1)
+            if provider_only:
+                providers = [
+                    item for item in providers
+                    if item[3] == target or item[0] == target or item[1] == target
+                ]
+                if not providers:
+                    return ImageGenerationResult(
+                        success=False, images=[], prompt=prompt, model=str(target),
+                        provider=str(target), error="Requested image provider is unavailable",
+                        processing_time_ms=int((time.time() - start_time) * 1000),
+                    )
         
         for provider_name, label, provider_func, model_id in providers:
             logger.info(f"Trying {label} ({provider_name}) for image generation...")
@@ -166,84 +180,7 @@ class ImageGenerationService:
         )
     
     # =========================================================================
-    # NHÀ CUNG CẤP 1: Together.ai (FLUX.1-schnell) - MIỄN PHÍ MẠNH NHẤT
-    # =========================================================================
-    async def _generate_with_together(
-        self,
-        prompt: str,
-        width: int,
-        height: int,
-        negative_prompt: Optional[str] = None,
-    ) -> ImageGenerationResult:
-        """
-        Together.ai - mô hình FLUX.1-schnell.
-        Gói MIỄN PHÍ: 60 yêu cầu/phút, chất lượng cao.
-        Lấy API key: https://api.together.xyz/
-        """
-        api_key = self.key_manager.get_key("together")
-        
-        if not api_key:
-            return ImageGenerationResult(
-                success=False, images=[], prompt=prompt,
-                model="flux-schnell", provider="together",
-                error="No Together.ai API key. Get free key at https://api.together.xyz/",
-            )
-        
-        try:
-            payload = {
-                "model": settings.TOGETHER_IMAGE_MODEL or "black-forest-labs/FLUX.1-schnell-Free",
-                "prompt": prompt,
-                "width": width,
-                "height": height,
-                "steps": 4,
-                "n": 1,
-                "response_format": "b64_json",
-            }
-            
-            if negative_prompt:
-                payload["negative_prompt"] = negative_prompt
-            
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    self.TOGETHER_API_URL,
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json=payload,
-                    timeout=120.0,
-                )
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    images = [img["b64_json"] for img in data.get("data", []) if "b64_json" in img]
-                    
-                    if images:
-                        self.key_manager.mark_success("together", api_key)
-                        return ImageGenerationResult(
-                            success=True, images=images, prompt=prompt,
-                            model="FLUX.1-schnell", provider="together",
-                        )
-                
-                error_msg = f"HTTP {response.status_code}"
-                if response.status_code in [401, 429]:
-                    self.key_manager.mark_error("together", api_key, error_msg, 60)
-                
-                return ImageGenerationResult(
-                    success=False, images=[], prompt=prompt,
-                    model="FLUX.1-schnell", provider="together",
-                    error=error_msg,
-                )
-                
-        except Exception as e:
-            return ImageGenerationResult(
-                success=False, images=[], prompt=prompt,
-                model="FLUX.1-schnell", provider="together",
-                error=str(e),
-            )
-    
-    # =========================================================================
-    # NHÀ CUNG CẤP 2: Pollinations.ai (FLUX) - 100% MIỄN PHÍ, KHÔNG CẦN API KEY
+    # Pollinations image API requires a server-side key.
     # =========================================================================
     async def _generate_with_pollinations(
         self,
@@ -253,21 +190,30 @@ class ImageGenerationService:
         negative_prompt: Optional[str] = None,
     ) -> ImageGenerationResult:
         """
-        Pollinations.ai - 100% MIỄN PHÍ, không cần API key, không giới hạn.
-        Các mô hình: flux, flux-realism, flux-anime, flux-3d, turbo
+        Pollinations.ai image generation through the authenticated API.
         """
+        api_key = os.getenv("POLLINATIONS_API_KEY", "").strip()
+        if not api_key:
+            return ImageGenerationResult(
+                success=False, images=[], prompt=prompt, model="flux", provider="pollinations",
+                error="POLLINATIONS_API_KEY is required",
+            )
         try:
-            encoded_prompt = urllib.parse.quote(prompt)
+            encoded_prompt = urllib.parse.quote(prompt, safe="")
             # Các mô hình có sẵn: flux, flux-realism, flux-anime, flux-3d, turbo, any-dark
             model = "flux"
             
-            url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width={width}&height={height}&model={model}&nologo=true&enhance=true"
+            url = f"https://gen.pollinations.ai/image/{encoded_prompt}"
+            params = {"width": width, "height": height, "model": model, "nologo": "true"}
             
             if negative_prompt:
-                url += f"&negative={urllib.parse.quote(negative_prompt)}"
+                params["negative"] = negative_prompt
             
             async with httpx.AsyncClient() as client:
-                response = await client.get(url, timeout=120.0, follow_redirects=True)
+                response = await client.get(
+                    url, params=params, headers={"Authorization": f"Bearer {api_key}"},
+                    timeout=120.0, follow_redirects=True,
+                )
                 
                 if response.status_code == 200:
                     content_type = response.headers.get("content-type", "")
@@ -315,38 +261,23 @@ class ImageGenerationService:
             )
         
         try:
-            payload = {"inputs": prompt}
-            if negative_prompt:
-                payload["parameters"] = {"negative_prompt": negative_prompt}
-            
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    self.HUGGINGFACE_API_URL,
-                    headers={"Authorization": f"Bearer {api_key}"},
-                    json=payload,
-                    timeout=120.0,
+            from huggingface_hub import AsyncInferenceClient
+
+            async with AsyncInferenceClient(
+                provider=settings.HUGGINGFACE_IMAGE_PROVIDER, token=api_key, timeout=120.0,
+            ) as client:
+                image = await client.text_to_image(
+                    prompt, model=settings.HUGGINGFACE_IMAGE_MODEL,
+                    width=width, height=height, negative_prompt=negative_prompt,
                 )
-                
-                if response.status_code == 200:
-                    content_type = response.headers.get("content-type", "")
-                    if "image" in content_type:
-                        image_base64 = base64.b64encode(response.content).decode("utf-8")
-                        self.key_manager.mark_success("huggingface", api_key)
-                        return ImageGenerationResult(
-                            success=True, images=[image_base64], prompt=prompt,
-                            model="SDXL", provider="huggingface",
-                        )
-                
-                error_msg = f"HTTP {response.status_code}"
-                if response.status_code in [401, 429, 503]:
-                    self.key_manager.mark_error("huggingface", api_key, error_msg, 60)
-                
-                return ImageGenerationResult(
-                    success=False, images=[], prompt=prompt,
-                    model="SDXL", provider="huggingface",
-                    error=error_msg,
-                )
-                
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG")
+            self.key_manager.mark_success("huggingface", api_key)
+            return ImageGenerationResult(
+                success=True, images=[base64.b64encode(buffer.getvalue()).decode("ascii")],
+                prompt=prompt, model=settings.HUGGINGFACE_IMAGE_MODEL, provider="huggingface",
+            )
+
         except Exception as e:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
@@ -463,7 +394,7 @@ class ImageGenerationService:
                         self.key_manager.mark_success("stability", api_key)
                         return ImageGenerationResult(
                             success=True, images=images, prompt=prompt,
-                            model="stable-diffusion-v1.6", provider="stability",
+                            model=settings.STABILITY_IMAGE_MODEL, provider="stability",
                         )
                 
                 error_msg = f"HTTP {response.status_code}"
@@ -472,159 +403,17 @@ class ImageGenerationService:
                 
                 return ImageGenerationResult(
                     success=False, images=[], prompt=prompt,
-                    model="stable-diffusion", provider="stability",
+                    model="stable-diffusion-xl", provider="stability",
                     error=error_msg,
                 )
                 
         except Exception as e:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="stable-diffusion", provider="stability",
+                model="stable-diffusion-xl", provider="stability",
                 error=str(e),
             )
     
-    # =========================================================================
-    # NHÀ CUNG CẤP 6: Google AI Studio (Gemini) - GÓI MIỄN PHÍ
-    # =========================================================================
-    async def _generate_with_gemini(
-        self,
-        prompt: str,
-        width: int,
-        height: int,
-        negative_prompt: Optional[str] = None,
-    ) -> ImageGenerationResult:
-        """
-        Google AI Studio - Gemini với tạo ảnh.
-        Gói MIỄN PHÍ: 50 ảnh/ngày. Lấy key: https://aistudio.google.com/
-        """
-        api_key = self.key_manager.get_key("gemini")
-        
-        if not api_key:
-            return ImageGenerationResult(
-                success=False, images=[], prompt=prompt,
-                model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
-                error="No Gemini API key. Get free at https://aistudio.google.com/",
-            )
-        
-        try:
-            payload = {
-                "contents": [{"parts": [{"text": f"Generate an image: {prompt}"}]}],
-                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
-            }
-            
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    self.GEMINI_API_URL,
-                    params={"key": api_key},
-                    json=payload,
-                    timeout=120.0,
-                )
-                
-                if response.status_code == 200:
-                    data = response.json()
-                    images = []
-                    
-                    for candidate in data.get("candidates", []):
-                        for part in candidate.get("content", {}).get("parts", []):
-                            if "inlineData" in part:
-                                inline = part["inlineData"]
-                                if inline.get("mimeType", "").startswith("image/"):
-                                    images.append(inline.get("data", ""))
-                    
-                    if images:
-                        self.key_manager.mark_success("gemini", api_key)
-                        return ImageGenerationResult(
-                            success=True, images=images, prompt=prompt,
-                            model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
-                        )
-                
-                error_msg = f"HTTP {response.status_code}"
-                if response.status_code in [401, 429]:
-                    self.key_manager.mark_error("gemini", api_key, error_msg, 300)
-                
-                return ImageGenerationResult(
-                    success=False, images=[], prompt=prompt,
-                    model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
-                    error=error_msg,
-                )
-                
-        except Exception as e:
-            return ImageGenerationResult(
-                success=False, images=[], prompt=prompt,
-                model=settings.GEMINI_IMAGE_MODEL, provider="gemini",
-                error=str(e),
-            )
-    
-    def get_supported_models(self) -> List[dict]:
-        """Lấy danh sách các mô hình tạo ảnh được hỗ trợ (xếp hạng theo chất lượng)."""
-        return [
-            {
-                "id": "flux-schnell",
-                "name": "FLUX.1-schnell (Together.ai)",
-                "provider": "together",
-                "description": "🥇 Strongest FREE model - High quality, fast",
-                "free_tier": "60 req/min FREE",
-                "quality": 95,
-                "speed": "fast",
-                "api_key_required": True,
-                "api_key_url": "https://api.together.xyz/",
-            },
-            {
-                "id": "flux",
-                "name": "FLUX (Pollinations.ai)",
-                "provider": "pollinations",
-                "description": "🥈 100% FREE, no API key, unlimited",
-                "free_tier": "Unlimited (completely free)",
-                "quality": 90,
-                "speed": "medium",
-                "api_key_required": False,
-            },
-            {
-                "id": "sdxl",
-                "name": "Stable Diffusion XL (Hugging Face)",
-                "provider": "huggingface",
-                "description": "🥉 Good quality, free tier available",
-                "free_tier": "Free tier with rate limits",
-                "quality": 85,
-                "speed": "medium",
-                "api_key_required": True,
-                "api_key_url": "https://huggingface.co/settings/tokens",
-            },
-            {
-                "id": "gemini-3.1-flash-image",
-                "name": "Gemini 3.1 Flash Image (Cloud Code)",
-                "provider": "cloudcode",
-                "description": "Current Cloud Code image generation model",
-                "free_tier": "Free via Cloud Code",
-                "quality": 88,
-                "speed": "medium",
-                "api_key_required": False,
-            },
-            {
-                "id": "stable-diffusion",
-                "name": "Stable Diffusion (Stability AI)",
-                "provider": "stability",
-                "description": "Original SD model, 25 free credits",
-                "free_tier": "25 credits FREE",
-                "quality": 80,
-                "speed": "slow",
-                "api_key_required": True,
-                "api_key_url": "https://platform.stability.ai/",
-            },
-            {
-                "id": "gemini-2.0-flash",
-                "name": "Gemini 2.0 Flash (Google)",
-                "provider": "gemini",
-                "description": "Google's multimodal model",
-                "free_tier": "50 images/day FREE",
-                "quality": 75,
-                "speed": "fast",
-                "api_key_required": True,
-                "api_key_url": "https://aistudio.google.com/",
-            },
-        ]
-
-
 # Instance singleton
 _image_service: Optional[ImageGenerationService] = None
 

@@ -296,11 +296,13 @@ else (no)
   :Number evidence as [Source 1..N] with Evidence.id,
 locator, title, modality and excerpt;
   :Include structured learning decision when present;
-  :Consume estimated input token budget;
+  :Reserve estimated input token budget before provider call;
   :AIProviderManager.generate_completion(user_id,
 requested model, temperature=0.1,
 remaining output tokens, remaining deadline);
-  :Consume output tokens; persist provider/model/tokens;
+  :Use request-local provider token counters when supplied;
+  :Otherwise use labeled tokenizer estimates;
+  :Consume usage; persist provider/model/tokens;
   :Complete draft step;
 
   if (P0?) then (yes)
@@ -493,7 +495,7 @@ endif
 :AgenticResultFinalizer independently rejects
 failed/cancelled results as a defense-in-depth invariant;
 :Select only Evidence referenced by answer [n];
-:Keep original display_index from the draft context;
+:Remap used citation markers and display_index to consecutive 1..N;
 :Revalidate chunk-backed citations for Citation rows;
 :Build METADATA with run_id, variant, status,
 trace, learning_decision and quality summary;
@@ -517,6 +519,15 @@ end note
 :Commit assistant Message, Citation rows,
 learning decision/recommendation/approval rows,
 terminal AgentRun and terminal event in one transaction;
+if (completed run has pending HumanApproval?) then (yes)
+  :Insert recipient-only approval notification in this transaction;
+  note right
+    The notification opens /chat with the run's workspace
+    and conversation IDs. Chat validates both against the
+    authorized conversation before selecting it.
+    Failed, cancelled or refused runs do not notify approval.
+  end note
+endif
 :Emit deferred learning/approval and terminal events
 only after the transaction commits;
 :Emit TOKEN (final answer), CITATIONS if nonempty,
@@ -571,8 +582,9 @@ if (pending approval and owner acts?) then (yes)
   :POST approval resolution endpoint
 with approve or reject;
   |#EDF2F7|Agent Run API / PostgreSQL|
-  :Require AgentRun.user_id == current user for every
-  run/step/event/decision/recommendation/approval read;
+  :Require AgentRun.user_id == current user AND
+  active WorkspaceUser membership for every run read;
+  :Lock membership row during approval resolution;
   :Require run.status == completed before resolution;
   :SELECT HumanApproval FOR UPDATE;
   if (same resolution already stored?) then (yes)

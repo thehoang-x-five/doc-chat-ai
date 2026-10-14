@@ -3,9 +3,10 @@ API dependencies
 Common dependencies for API endpoints
 """
 from typing import Optional
+from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import verify_access_token
 from app.db.session import get_db
-from app.db.models import User, WorkspaceUser
+from app.db.models import User, RefreshToken, WorkspaceUser
 
 
 # Security scheme
@@ -25,16 +26,24 @@ async def get_redis():
     Get Redis client for caching and OTP storage.
     Returns None if Redis is not configured.
     """
+    client = None
     try:
         import redis.asyncio as redis
         client = redis.from_url(settings.cache_redis_url or settings.redis_url)
-        yield client
-        await client.close()
+        await client.ping()
     except Exception:
+        if client is not None:
+            await client.aclose()
         yield None
+        return
+    try:
+        yield client
+    finally:
+        await client.aclose()
 
 
 async def get_current_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> User:
@@ -58,9 +67,17 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     
+    try:
+        user_id = UUID(payload.sub)
+        session_id = UUID(payload.sid) if payload.sid else None
+    except (TypeError, ValueError):
+        session_id = None
+    if session_id is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
+
     # Get user from database
     result = await db.execute(
-        select(User).where(User.id == UUID(payload.sub))
+        select(User).where(User.id == user_id)
     )
     user = result.scalar_one_or_none()
     
@@ -76,6 +93,18 @@ async def get_current_user(
             detail="User account is disabled",
         )
     
+    active_session = await db.scalar(
+        select(RefreshToken.id).where(
+            RefreshToken.id == session_id,
+            RefreshToken.user_id == user.id,
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > datetime.now(timezone.utc),
+        )
+    )
+    if active_session is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired or revoked")
+    request.state.auth_session_id = session_id
+
     # Set request-scoped user ID for AI providers key configuration
     from app.services.infrastructure.ai_providers.manager import current_user_id
     current_user_id.set(str(user.id))
@@ -113,6 +142,7 @@ async def ensure_workspace_member(
 
 
 async def get_current_user_optional(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> Optional[User]:
@@ -120,7 +150,7 @@ async def get_current_user_optional(
     if not credentials:
         return None
     try:
-        return await get_current_user(credentials, db)
+        return await get_current_user(request, credentials, db)
     except HTTPException:
         return None
 

@@ -1,6 +1,6 @@
 @startuml study_tasks_full_flow
 !theme plain
-title TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Current, 2026-09-28)
+title TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Reviewed 2026-10-05)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -102,24 +102,47 @@ partition "C. Task policy - 16 actions" #F3E5F5 {
   case (Planning)
     :study_plan / exam_outline;
   endswitch
+  :Open Configuration popover beside the template-prompt button;
+  :Choose Vi/En output language independently of UI locale;
+  :Persist explicit choice per workspace; default to UI locale;
   :Load task-specific default prompt;
+  if (five_min_lesson?) then (yes)
+    :Default VI/EN prompt asks for 6-8 scenes,
+    270-330s spoken narration and concrete visual beats
+    suitable for 15-20 distinct narration-matched images;
+    note right
+      Transformations.tsx owns the Vietnamese template;
+      i18n/translations/en.ts owns the English template.
+      StudyPracticeService enforces the backend script shape.
+      The prompt does not set the image count or bypass quota.
+    end note
+  endif
   if (summary?) then (yes)
-    :Choose short / standard / detailed contract;
+    :Choose short / standard / detailed contract in Configuration;
   elseif (quiz or flashcards?) then (yes)
-    :Choose item count within product limits;
+    :Choose item count within product limits in Configuration;
   elseif (mock exam?) then (yes)
-    :Choose MCQ and essay counts;
+    :Choose full-label Multiple choice / Essay counts
+    on separate rows in Configuration;
     :Append exact Part I / Part II constraints;
   endif
 }
 
 partition "D. Model policy" #FFE0B2 {
-  :Load Auto + available models grouped by provider;
+  :Load Auto + available text/thinking models grouped by provider;
+  :Catalog includes supported direct CloudCode quota routes;
   if (Auto?) then (yes)
     :Backend may rotate provider/model/account by quality and quota;
   else (explicit model)
-    :Model is strict; no silent fallback to another model;
+    :Try selected script/artifact model first;
+    :For quota/429 or retired-model failure only,
+    retry once via Auto and record actual model_used;
   endif
+  note right
+    The Study model selector controls text generation only.
+    Video image generation has its own routing policy;
+    CloudCode quota aliases do not represent separate pools.
+  end note
 }
 
 partition "E. Client validation and immutable snapshot" #FFEBEE {
@@ -136,7 +159,7 @@ partition "E. Client validation and immutable snapshot" #FFEBEE {
     stop
   endif
   :Snapshot workspace, action, prompt, counts,
-  source IDs/text and requested model;
+  output_language, source IDs/text and requested model;
   :idempotency_key = crypto random request key;
   :Prepend optimistic pending card;
 }
@@ -342,7 +365,9 @@ partition "L. Normalize and create render contract" #FFF9C4 {
       study_plan -> schedule + tasks
       exam_outline -> weighted topics
       five_min_lesson -> timed scenes
-      mock_exam -> Part I/II questions + answer map
+      mock_exam -> Part I/II questions + answer map;
+      Preserve balanced Markdown emphasis in explanations;
+      Stop answer parsing at the next Part heading
       case_study -> context/evidence/tasks/hints/rubric
       faq -> question/hint/answer/explanation/example
     end note
@@ -367,6 +392,11 @@ partition "M. Mandatory post-generation quality gate" #FCE4EC {
     :Matrix, excerpts/annotations or case sections;
   case (Podcast / lesson)
     :Two speakers/turns or 6-8 timed scenes;
+    :For lessons, verify spoken word count against
+    claimed duration (2 words/second overall,
+    1.6 words/second in each scene);
+    :Reject narration, title, message or bullet text
+    whose language conflicts with output_language (vi/en);
   case (Plan / exam outline / mock exam / FAQ)
     :Structured days, weight, questions and answer contracts;
   case (Text notes)
@@ -399,9 +429,31 @@ partition "M. Mandatory post-generation quality gate" #FCE4EC {
     :Generate once more through sections K-L;
     :Validate corrected output again;
     if (Still FAIL?) then (yes)
-      :Delete corrected output;
-      :Mark Job ERROR;
-      detach
+      if (five_min_lesson?) then (yes)
+        :Build source-bound structural fallback only when
+        at least 560 source words support seven 40s scenes;
+        if (Source excerpts match output_language?) then (yes)
+          :Reuse the source excerpts in that language;
+        else (no)
+          :Translate seven ordered source excerpts with the
+          authenticated user's selected/Auto text model;
+          :Treat source as data; preserve passage order and numbers;
+          :Require seven >=80-word passages in output_language;
+          :Reject malformed, short, wrong-language or
+          number-changing translations;
+          :Use translated source passages for the lexical
+          semantic quality check; retain original source IDs;
+        endif
+        :Build localized scene labels and parse Vi/En fields;
+        :Never label English narration or visible text as vi;
+        :Never repeat short source text to fake five minutes;
+        :Persist checkpoint; recheck deterministic and semantic quality;
+      endif
+      if (Final validation still FAIL?) then (yes)
+        :Delete invalid output and checkpoint;
+        :Mark Job ERROR;
+        detach
+      endif
     endif
   endif
 }
@@ -421,16 +473,43 @@ partition "N. Attach runtime metadata" #E8F5E9 {
 partition "O. Background visual generation" #E1BEE7 {
   if (artifact_type == five_min_lesson?) then (yes)
     :stage=rendering_media, progress=82..96;
-    while (Scene remains?) is (yes)
+    :Distribute STUDY_LESSON_IMAGE_SHOTS full AI images
+    across scenes (default 15, allowed 15..20);
+    :Split each scene narration into the same shot count;
+    while (Image shot remains?) is (yes)
       :Check cancellation;
-      :Generate 16:9 educational illustration;
-      :Decode validated image bytes;
+      :Reuse existing shot by prompt hash on retry;
+      :Prompt image from exact narration segment,
+      scene context and visual cue;
+      :Use STUDY_LESSON_IMAGE_PROVIDER
+      (default auto-image; explicit model is provider_only);
+      note right
+        Script Auto/model routing is separate from image routing.
+        Image Auto first tries quota-bearing CloudCode image
+        routes, then other configured image providers in order.
+        CloudCode retries another authorized account for the
+        same image model on quota failure; it does not switch
+        to a text model. An explicit image model remains pinned.
+        CloudCode validates base64 and the decoded image file
+        before reporting success. A malformed payload gets a
+        bounded retry; the Job exposes its completed/target count
+        rather than the generic transformation error.
+        Every shot stores the actual provider/model. If no
+        compatible route succeeds, keep a retryable failed Job.
+      end note
+      if (Provider fails, image invalid or duplicate?) then (yes)
+        :Keep completed shots and generated checkpoint;
+        :Mark Job ERROR/visual_status=partial;
+        :Retry remaining shots when provider recovers;
+        stop
+      endif
       |#ECEFF1|ObjectStore|
-      :Store scene asset under artifact/user key;
+      :Store distinct 16:9 shot image under artifact/user key;
       |#ECEFF1|PostgreSQL|
-      :Update visual_assets metadata;
+      :Update visual_shots with image hash, prompt hash
+      and exact narration segment;
     endwhile (none)
-    :Set visual_status=ready and visual_count;
+    :Set visual_count=visual_target and visual_status=ready;
   endif
 }
 
@@ -438,7 +517,14 @@ partition "O. Background visual generation" #E1BEE7 {
 partition "P. Finalize durable run" #E8F5E9 {
   :result_json={kind, output_id, artifact_type};
   :status=DONE, stage=completed, progress=100;
+  :Insert one notification for the creator while
+  current workspace membership remains;
   :finished_at=now; append final trace event;
+  note right
+    Study DONE and terminal ERROR notifications commit
+    with the durable Job event. The bell links to the run.
+    Retry/queued/cancelled states do not notify.
+  end note
 }
 
 |#E3F2FD|Frontend - durable progress loop|
@@ -484,7 +570,9 @@ partition "R. Run lifecycle controls" #FFEBEE {
     :POST /study/runs/{id}/retry;
     |#C8E6C9|Study API|
     :Allow ERROR only and attempt < max_attempts;
-    :Reset error/progress, status=RETRYING and enqueue;
+    :Reset error/progress and Celery task ID;
+    :Set status=QUEUED, step=retry_queued, dispatch=pending;
+    :Commit then enqueue; pending dispatcher can recover broker failure;
   elseif (Delete run?) then (yes)
     :DELETE /study/runs/{id};
     |#C8E6C9|Study API|
@@ -537,7 +625,11 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
       :Render excerpt navigation, annotations,
       importance, margin question and relation;
     case (audio_script)
-      :Render two-speaker podcast timeline;
+      :Render one two-speaker podcast player;
+      :Keep every full transcript turn in the right panel;
+      :No Audio/Transcript mode tabs;
+      :PanelRightClose/Open toggle slides the transcript panel
+      to the right; player fills the freed width on desktop;
       :Use browser speech synthesis for interactive playback;
       :Play/pause/stop/seek and speed control;
     case (study_plan)
@@ -547,12 +639,32 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
       :Render weighted topics and mastery checklist;
       :Persist checklist through onProgress;
     case (five_min_lesson)
-      :Load stored scene illustrations by scene index;
-      :Render presenter, scene timeline and captions;
-      :Narrate scenes and support seek/speed;
+      :Load visual_shots by scene and shot index;
+      :Split each narration by persisted shot_counts;
+      :Show scene groups with a selectable thumbnail
+      for every shot (for example 7 scenes, 15 images);
+      :Display a distinct full image and matching
+      speech segment for every one of 15..20 shots;
+      :No scene/shot counter overlay or total-count heading;
+      :PanelRightClose/Open toggle slides the scene panel
+      to the right; video fills the freed width on desktop;
+      :Keep the video player at its intrinsic image/control height;
+      :Use compact vertical padding in the playback controls;
+      :Measure player height after layout/resizes;
+      :Constrain the scene rail to that height on desktop
+      and allow independent vertical scrolling;
+      :On mobile, cap the rail at 50vh/420px;
+      :Let the video modal body shrink to content but
+      retain overflow scrolling on short viewports;
+      :Browser speech uses stored output_language when available;
+      :Narrate shots and support seek/speed;
     case (mock_exam)
+      :Show full Trac nghiem/Tu luan (Multiple choice/Essay)
+      labels in the Configuration popover;
       :Render Part I MCQ and Part II essay;
       :Collect answers, submit, then reveal key and rubric;
+      :Reparse older stored answer maps from original Markdown
+      when the artifact API returns a mock exam;
     case (case_study)
       :Render context/evidence/tasks and response editor;
       :Reveal direct tiered hints and rubric;
@@ -577,9 +689,18 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
     else (StudyArtifact)
       :GET /study/artifacts/{id}/download;
       if (Podcast?) then (yes)
-        :Two Edge TTS voices + FFmpeg -> cached MP3;
+        :Choose two vi-VN or en-US Edge TTS voices
+        from stored output_language; FFmpeg -> cached MP3;
       elseif (Five-minute lesson?)
-        :Stored illustrations + narration + FFmpeg -> cached MP4;
+        :Require all 15..20 generated image assets;
+        :Recheck narration and visible scene text language before export;
+        :Split narration using the same shot_counts as preview;
+        :Overlay matching speech on each full AI image;
+        :Never overlay the UI-language artifact title;
+        :Use verified scene title/message for legacy cards;
+        :Select vi-VN or en-US Edge TTS voice from output_language;
+        :Synthesize matching audio per chunk;
+        :FFmpeg segments + concat -> cached MP4;
       else (Other artifact)
         :Export Markdown;
       endif

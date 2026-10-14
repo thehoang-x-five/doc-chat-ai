@@ -25,6 +25,36 @@ class StudyQualityReport:
 class StudyArtifactQualityService:
     """Validate output contracts without another expensive LLM call."""
 
+    @staticmethod
+    def narration_matches_language(text: str, language: str) -> bool:
+        """Reject predominantly English narration labeled Vietnamese and vice versa."""
+        words = re.findall(r"[A-Za-zÀ-ỹ]+", text.casefold())
+        accented = sum(bool(re.search(r"[ăâđêôơưà-ỹ]", word)) for word in words)
+        vietnamese_connectors = sum(
+            word in {"và", "của", "trong", "những", "được", "các", "với", "một", "cho", "từ", "khi", "để", "này", "như", "là", "có", "không"}
+            for word in words
+        )
+        vietnamese_prose = accented >= max(3, len(words) // 6) and vietnamese_connectors >= 2
+        return vietnamese_prose if language == "vi" else not vietnamese_prose
+
+    @staticmethod
+    def scene_text_matches_language(scene: dict[str, Any], language: str) -> bool:
+        """Check the spoken script and all scene text shown on lesson frames."""
+        narration = str(scene.get("narration") or "").strip()
+        if not narration or not StudyArtifactQualityService.narration_matches_language(narration, language):
+            return False
+        labels = [scene.get("title"), scene.get("message"), *(scene.get("bullets") or [])]
+        for value in labels:
+            words = re.findall(r"[A-Za-zÀ-ỹ]+", str(value or "").casefold())
+            if len(words) < 3:
+                continue  # Short technical names can be shared across languages.
+            has_vietnamese = bool(re.search(r"[ăâđêôơưà-ỹ]", " ".join(words)))
+            if language == "vi" and not has_vietnamese:
+                return False
+            if language == "en" and has_vietnamese:
+                return False
+        return True
+
     REQUIRED_MARKER_GROUPS: dict[str, tuple[tuple[str, ...], ...]] = {
         "study_guide": (
             ("muc tieu hoc tap", "learning objectives"),
@@ -97,6 +127,7 @@ class StudyArtifactQualityService:
             output.content_markdown or "",
             source_chunks,
             (output.meta_json or {}).get("render_payload") or {},
+            str((output.meta_json or {}).get("output_language") or ""),
         )
 
     @classmethod
@@ -189,6 +220,7 @@ class StudyArtifactQualityService:
         content: str,
         source_chunks: list[dict[str, Any]],
         render_payload: dict[str, Any],
+        output_language: str,
     ) -> StudyQualityReport:
         failures: list[str] = []
         warnings: list[str] = []
@@ -223,6 +255,7 @@ class StudyArtifactQualityService:
             render_payload,
             failures,
             warnings,
+            output_language,
         )
         structure = min(structure, contract_score)
         return cls._report(
@@ -240,6 +273,7 @@ class StudyArtifactQualityService:
         payload: dict[str, Any],
         failures: list[str],
         warnings: list[str],
+        output_language: str,
     ) -> float:
         """Check the persisted renderer contract used by ArtifactViewer."""
         if not payload:
@@ -297,12 +331,38 @@ class StudyArtifactQualityService:
             lesson = payload.get("lesson_video") or {}
             scenes = lesson.get("scenes") or lesson.get("slides") or []
             duration = int(lesson.get("total_seconds") or 0)
+            language = output_language.lower()
+            if language in {"vi", "en"}:
+                wrong_language = [
+                    index + 1 for index, scene in enumerate(scenes)
+                    if not StudyArtifactQualityService.scene_text_matches_language(scene, language)
+                ]
+                if wrong_language:
+                    failures.append(
+                        f"Lesson narration or visible scene text does not match requested language {language} "
+                        f"in scenes {wrong_language}."
+                    )
+                    score = min(score, 0.35)
             if not 6 <= len(scenes) <= 8:
                 failures.append("Five-minute lesson must contain six to eight scenes.")
                 score = 0.35
             if not 240 <= duration <= 360:
                 warnings.append("Five-minute lesson duration is outside the four-to-six-minute product range.")
                 score = min(score, 0.7)
+            spoken_words = sum(len(str(scene.get("narration") or "").split()) for scene in scenes)
+            short_scenes = [
+                index + 1 for index, scene in enumerate(scenes)
+                if len(str(scene.get("narration") or "").split())
+                < int(1.6 * int(scene.get("duration_seconds") or 40))
+            ]
+            if spoken_words < max(480, 2 * duration) or short_scenes:
+                failures.append(
+                    "Lesson narration is too short for the claimed duration: "
+                    f"{spoken_words} spoken words; need at least {max(480, 2 * duration)} overall "
+                    "and 1.6 words per planned second in every scene. "
+                    f"Short scenes: {short_scenes}."
+                )
+                score = min(score, 0.35)
         elif artifact_type == "mock_exam":
             questions = ((payload.get("exam") or {}).get("questions") or [])
             if len(questions) < 3:
@@ -435,5 +495,5 @@ class StudyArtifactQualityService:
     def _normalize(value: str) -> str:
         import unicodedata
 
-        normalized = unicodedata.normalize("NFKD", value or "")
+        normalized = unicodedata.normalize("NFKD", (value or "").replace("Đ", "D").replace("đ", "d"))
         return "".join(char for char in normalized if not unicodedata.combining(char)).casefold()

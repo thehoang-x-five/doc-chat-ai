@@ -26,7 +26,6 @@ TheDocAI/
 │   ├── SYSTEM_ARCHITECTURE_DIAGRAM.md
 │   ├── reports/              # Weekly reports, DOCX report and paper matrix
 │   ├── research/             # General research notes and engineering references
-│   ├── puml/                 # Ten Archify JSON + HTML flow pairs
 │   └── uml/                  # Ten source-current detailed PlantUML flows
 ├── scripts/                  # Repository maintenance scripts
 │   ├── generate_codebase_inventory.py
@@ -38,7 +37,7 @@ TheDocAI/
 │   └── src/                  # Frontend Source Code
 │       ├── App.tsx           # Main React component, routing wrapper
 │       ├── main.tsx          # React DOM entry
-│       ├── routes/           # 🗺️ Core Pages (Dashboard, Chat, KnowledgeBase, Study Tools, MemoryManagement, AIConfig, Account)
+│       ├── routes/           # 🗺️ Core Pages (Dashboard, Chat, KnowledgeBase, Study Tools, MemoryManagement, AIConfig, Settings/Profile)
 │       ├── components/       # 🧩 UI Component folders (ai-config, auth, chat, common, layout, memori, search, study, ui)
 │       ├── hooks/            # 🪝 React Hooks (e.g., useMemori.ts)
 │       ├── lib/              # 🔌 Utilities & Connections
@@ -56,7 +55,7 @@ TheDocAI/
     ├── config/               # YAML configurations (Guardrails, Orchestration)
     ├── scripts/              # Admin scripts (DB reset, memory debug)
     ├── tests/                # Unit, integration and product contract tests
-    ├── evaluation/           # Locked B0-B3/P0/P1 benchmark schema, runner and metrics; P2 evaluation remains separate
+    ├── evaluation/           # Locked B0-B3/P0-P3 runner, model_comparison CLI and metrics; P2 scientific evaluation remains separate
     └── app/                  # Application Code
         ├── main.py           # Application entrypoint
         ├── api/              # 🔌 API Route Controllers
@@ -93,8 +92,9 @@ TheDocAI/
             ├── documents/            # File processing, shared media ASR policy and structure-aware chunking
             ├── generation/           # Prompt Builders, Response Formatters, image generation
             ├── infrastructure/       # Telemetry, Cache
-            │   └── ai_providers/     # DeepSeek, Gemini, OpenAI wrappers
+            │   └── ai_providers/     # Provider wrappers and shared credential/model/balance probes
             ├── memori/               # Graph memory, entity extraction and approval-gated conversation facts
+            ├── notifications/        # Idempotent in-app job, approval and review notifications
             ├── learner/              # Learner profile aggregation, decision policy and deterministic action ranking
             ├── quality/              # NeMo Guardrails, Verification
             ├── rag_patterns/         # Advanced Orchestration

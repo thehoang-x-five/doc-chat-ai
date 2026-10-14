@@ -43,7 +43,7 @@ ARTIFACT_FORMAT_GUIDANCE = {
     "canvas_board": "Mỗi heading cấp 2 là một cột theo trình tự học; bullet là các thẻ ngắn trong cột. Không dùng bảng Markdown.",
     "case_study": "Dùng đúng các heading Bối cảnh, Dữ kiện, Nhiệm vụ, Câu hỏi phân tích, Gợi ý theo tầng và Tiêu chí đánh giá. Gợi ý phải nêu bước suy luận cụ thể, không bảo người học xem chunk hoặc đọc lại nguồn. Không đưa lời giải hoàn chỉnh vào phần nhiệm vụ.",
     "exam_outline": "Mỗi chủ đề dùng heading '## Chủ đề N - [tên]' và đúng các nhãn: '**Ưu tiên:** Cao/Trung bình/Thấp', '**Trọng số:** N%', '**Kiến thức cần làm chủ:**', '**Dạng câu hỏi:**', '**Lỗi thường gặp:**', '**Cách ôn:**', '**Tự xác nhận:**'. Sau mỗi nhãn nội dung, mỗi ý phải nằm trên một dòng bullet riêng; riêng Tự xác nhận dùng checklist '- [ ] ...'. Không lặp lại tên nhãn trong từng bullet. Tổng trọng số phải bằng 100%. Không sinh đề thi.",
-    "five_min_lesson": "Mỗi cảnh video dùng heading '## Cảnh N - [tiêu đề]' và đúng các nhãn: '**Thời lượng:** N giây', '**Thông điệp:**', '**Nội dung minh họa:**' theo sau bởi 2-4 bullet, '**Lời dẫn:**', '**Hình minh họa:**'. Tạo 6-8 cảnh, tổng 270-330 giây; lời dẫn tự nhiên, bổ sung cho hình minh họa và không đọc lại bullet.",
+    "five_min_lesson": "Mỗi cảnh video dùng heading '## Cảnh N - [tiêu đề]' và đúng các nhãn: '**Thời lượng:** N giây', '**Thông điệp:**', '**Nội dung minh họa:**' theo sau bởi 2-4 bullet, '**Lời dẫn:**', '**Hình minh họa:**'. Tạo 6-8 cảnh, tổng 270-330 giây. Viết lời dẫn thực sự đủ để nói trong thời lượng đã ghi: ít nhất 2 từ/giây cho toàn bài, mỗi cảnh ít nhất 1,6 từ/giây (cảnh 40 giây cần tối thiểu 64 từ); không dùng thời gian im lặng để đủ 5 phút. Triển khai các nhịp giải thích và mô tả hình cụ thể theo đúng thứ tự lời dẫn để có thể chia toàn video thành 15-20 đoạn hình khác nhau, mỗi hình bám sát phần đang nói. Chỉ dùng dữ kiện nguồn, không bịa thêm, không lặp hình và không chỉ đọc lại bullet.",
 }
 
 ARTIFACT_FORMAT_GUIDANCE_EN = {
@@ -60,11 +60,41 @@ ARTIFACT_FORMAT_GUIDANCE_EN = {
     "canvas_board": "Each level-2 heading is one ordered learning column and each bullet is one concise card. Do not use a Markdown table.",
     "case_study": "Use Context, Evidence, Task, Analysis questions, Layered hints, and Assessment criteria. Hints must provide concrete reasoning steps without revealing the complete solution or referring vaguely to chunks.",
     "exam_outline": "Each topic uses '## Topic N - [name]' and the labels Priority, Weight, Knowledge to master, Question types, Common errors, Review method, and Mastery check. Weights must total 100 percent. Do not generate an exam.",
-    "five_min_lesson": "Each video scene uses '## Scene N - [title]' and the labels Duration, Message, Visual content, Narration, and Illustration. Produce six to eight scenes totaling 270 to 330 seconds.",
+    "five_min_lesson": "Each video scene uses '## Scene N - [title]' and the labels Duration, Message, Visual content, Narration, and Illustration. Produce six to eight scenes totaling 270 to 330 seconds. Narration must contain at least two spoken words per planned second overall and at least 1.6 words per second for each scene. Order concrete visual beats with the spoken explanation so the full video can be split into 15-20 distinct image segments, each matching its narration. Use only supported source facts; do not repeat visuals or pad with silence.",
 }
 
-PROMPT_CONTRACT_VERSION = "study-artifact-v2"
+PROMPT_CONTRACT_VERSION = "study-artifact-v4"
 OUTPUT_LANGUAGE_NAMES = {"vi": "Vietnamese", "en": "English"}
+STRICT_MARKDOWN_SHAPES_VI = {
+    "faq": (
+        "Produce at least three blocks in this exact shape, with no bullet prefix before labels:\n"
+        "### Câu 1: [câu hỏi]\n**Gợi ý:** [gợi ý]\n**Đáp án:** [đáp án]\n"
+        "**Giải thích sâu:** [giải thích]\n**Ví dụ:** [ví dụ]"
+    ),
+    "compare_sources": (
+        "Use two named sources and at least three criteria in a Markdown table: "
+        "| Tiêu chí | Nguồn 1 | Nguồn 2 |, then the divider and rows. "
+        "Follow with exact headings ## Đồng thuận, ## Khác biệt, ## Kết luận học tập. "
+        "When sources do not agree, say so instead of inventing consensus."
+    ),
+    "mock_exam": (
+        "Use exact headings ## Phần I - Trắc nghiệm, ## Phần II - Tự luận, "
+        "and ## Đáp án và hướng dẫn chấm. Number at least three questions; "
+        "put each answer under the last heading, outside the question sections."
+    ),
+    "annotated_reading": (
+        "Produce at least two passages. Each passage starts with ## Đoạn N, then a verbatim "
+        "source quote on a line beginning >, followed by exact labels on separate lines: "
+        "**Nhãn:**, **Chú thích:**, **Vì sao quan trọng:**, "
+        "**Câu hỏi bên lề:**, **Liên hệ:**. Do not paraphrase the quoted source."
+    ),
+    "exam_outline": (
+        "Produce at least three blocks starting ## Chủ đề N - [tên]. Each block needs "
+        "**Ưu tiên:**, **Trọng số:**, **Kiến thức cần làm chủ:**, "
+        "**Dạng câu hỏi:**, **Lỗi thường gặp:**, **Cách ôn:**, **Tự xác nhận:**. "
+        "Topic weights must sum to 100%."
+    ),
+}
 SUMMARY_FORMAT_GUIDANCE = {
     "vi": {
         "short": "Dùng đúng các heading ## Mục tiêu, ## Ý chính (3-5 bullet), ## Thuật ngữ cần nhớ và ## Kết luận; tối đa 250 từ.",
@@ -357,6 +387,7 @@ class StudyPracticeService:
             system_prompt=system_prompt,
         )
         content = self._clean_generated_markdown(content)
+        content = self._normalize_artifact_markdown(artifact_type, content)
         if not content:
             raise ValueError("AI không trả về nội dung hợp lệ.")
 
@@ -944,6 +975,10 @@ class StudyPracticeService:
             f"ARTIFACT TYPE: {artifact_type}",
             f"IMMUTABLE OUTPUT CONTRACT: {format_guidance}",
         ]
+        if language == "vi" and artifact_type in STRICT_MARKDOWN_SHAPES_VI:
+            contract_lines.append(
+                "PARSER-COMPATIBLE MARKDOWN SHAPE: " + STRICT_MARKDOWN_SHAPES_VI[artifact_type]
+            )
 
         options = dict(artifact_options or {})
         if artifact_type == "mock_exam":
@@ -1023,10 +1058,16 @@ class StudyPracticeService:
                     "unsupported model",
                 )
             )
-            if not stale_model:
+            quota_exhausted = bool(model) and any(
+                marker in error for marker in (
+                    "quota exceeded", "resource_exhausted", "rate limit", "http 429", "error 429",
+                    "no cloud code account has quota", "individual quota reached",
+                )
+            )
+            if not (stale_model or quota_exhausted):
                 raise
             logger.warning(
-                "Selected study model %s is unavailable; retrying once with Auto routing",
+                "Selected study model %s is unavailable or out of quota; retrying with Auto routing",
                 model,
             )
             return await manager.generate_completion(
@@ -1043,6 +1084,34 @@ class StudyPracticeService:
         cleaned = re.sub(r"^```(?:markdown)?\s*", "", cleaned, flags=re.IGNORECASE)
         cleaned = re.sub(r"\s*```$", "", cleaned)
         return cleaned.strip()
+
+    @staticmethod
+    def _normalize_artifact_markdown(artifact_type: str, content: str) -> str:
+        """Canonicalize equivalent labels without changing generated facts."""
+        if artifact_type == "faq":
+            content = re.sub(
+                r"(?im)^\s*\*\*(?:Câu trả lời|Trả lời|Đáp án)\*\*\s*:\s*",
+                "**Đáp án:** ",
+                content,
+            )
+            content = re.sub(
+                r"(?im)^\s*\*\*(?:Câu trả lời|Trả lời)\s*:\*\*\s*",
+                "**Đáp án:** ",
+                content,
+            )
+        elif artifact_type == "compare_sources":
+            content = re.sub(
+                r"(?im)^(#{1,3})\s+(?:Điểm chung|Sự tương đồng|Điểm tương đồng)\s*$",
+                r"\1 Đồng thuận",
+                content,
+            )
+        elif artifact_type == "exam_outline":
+            content = re.sub(
+                r"(?im)^(##)\s+(?:Phần|Mục|Topic)\s+(\d+)\s*[-:.]\s*",
+                r"\1 Chủ đề \2 - ",
+                content,
+            )
+        return content
 
     @staticmethod
     def _content_sections(content: str) -> list[dict[str, Any]]:
@@ -1424,23 +1493,24 @@ class StudyPracticeService:
                 fields = cls._labeled_fields(block, [
                     "Thời lượng", "Thông điệp", "Nội dung minh họa", "Nội dung hiển thị",
                     "Lời dẫn", "Lời giảng", "Hình minh họa", "Gợi ý hình ảnh",
+                    "Duration", "Message", "Visual content", "Narration", "Illustration",
                 ])
-                duration_match = re.search(r"(\d{1,3})", fields.get("thời lượng", ""))
+                duration_match = re.search(r"(\d{1,3})", fields.get("thời lượng", "") or fields.get("duration", ""))
                 duration_seconds = int(duration_match.group(1)) if duration_match else 40
                 total_seconds += duration_seconds
                 bullets = [
                     item.strip()
-                    for item in re.split(r"\s*[•;|]\s*|\n+", fields.get("nội dung minh họa", "") or fields.get("nội dung hiển thị", ""))
+                    for item in re.split(r"\s*[•;|]\s*|\n+", fields.get("nội dung minh họa", "") or fields.get("nội dung hiển thị", "") or fields.get("visual content", ""))
                     if item.strip()
                 ]
                 scenes.append({
                     "number": len(scenes) + 1,
                     "title": re.sub(r"^(?:Cảnh|Scene|Slide)\s*\d+\s*[-–—:]?\s*", "", heading.group(1), flags=re.IGNORECASE).strip()[:180],
                     "duration_seconds": duration_seconds,
-                    "message": fields.get("thông điệp", "")[:1000],
+                    "message": (fields.get("thông điệp", "") or fields.get("message", ""))[:1000],
                     "bullets": bullets[:5],
-                    "narration": (fields.get("lời dẫn", "") or fields.get("lời giảng", ""))[:3000],
-                    "visual_cue": (fields.get("hình minh họa", "") or fields.get("gợi ý hình ảnh", ""))[:1000],
+                    "narration": (fields.get("lời dẫn", "") or fields.get("lời giảng", "") or fields.get("narration", ""))[:3000],
+                    "visual_cue": (fields.get("hình minh họa", "") or fields.get("gợi ý hình ảnh", "") or fields.get("illustration", ""))[:1000],
                 })
             payload["lesson_video"] = {
                 "scenes": scenes[:10],
@@ -1502,14 +1572,18 @@ class StudyPracticeService:
             for raw_line in normalized_answers.splitlines():
                 cleaned_line = re.sub(r"^\s*(?:#{1,6}\s*|[-*+]\s+)", "", raw_line).strip()
                 answer_match = re.match(
-                    r"^(?:\*\*)?(?:câu|question)\s*(\d+)\s*(?:\*\*)?\s*[:.\-–—]\s*(?:\*\*)?\s*(.*)$",
+                    r"^(?:\*\*)?(?:câu|question)\s*(\d+)"
+                    r"(?:\s*(?:\[[^\]\n]{1,50}\]|\([^()\n]{1,50}\)))*"
+                    r"\s*(?:\*\*)?\s*[:.\-–—]\s*(?:\*\*)?\s*(.*)$",
                     cleaned_line,
                     flags=re.IGNORECASE,
                 )
                 if answer_match:
                     flush_answer()
                     current_answer_number = answer_match.group(1)
-                    heading_remainder = re.sub(r"\*+\s*$", "", answer_match.group(2)).strip()
+                    heading_remainder = answer_match.group(2).strip()
+                    if heading_remainder.endswith("**") and heading_remainder.count("**") % 2 == 1:
+                        heading_remainder = heading_remainder[:-2].rstrip()
                     if re.fullmatch(
                         r"(?:hướng dẫn chấm|lời giải)(?:\s*\([^)]*\))?\s*: ?",
                         heading_remainder,
@@ -1517,6 +1591,8 @@ class StudyPracticeService:
                     ):
                         heading_remainder = ""
                     current_answer_lines = [heading_remainder] if heading_remainder else []
+                elif re.match(r"^(?:#{1,6}\s+)?(?:\*\*)?(?:phần|part)\s+(?:I|II|1|2)\b", cleaned_line, flags=re.IGNORECASE):
+                    flush_answer()
                 elif current_answer_number:
                     # Blank lines are meaningful in GFM: without them a
                     # following subsection can be swallowed by the table above.

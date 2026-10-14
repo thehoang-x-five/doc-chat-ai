@@ -453,6 +453,93 @@ def _register_fake_retrieval(registry, _session):
     )
 
 
+def _register_failed_retrieval(registry, _session):
+    async def handler(context, tool_input):
+        return ToolResult(success=False, error_code="TOOL_TIMEOUT", retryable=True)
+
+    registry.register(
+        ToolDefinition(
+            name="search_multimodal_evidence",
+            version="v2",
+            risk="read_only",
+            timeout_seconds=5,
+            input_schema={"type": "object"},
+            output_schema={"type": "object"},
+            handler=handler,
+        )
+    )
+
+
+def _register_empty_retrieval(registry, _session):
+    async def handler(context, tool_input):
+        return ToolResult(success=True, evidence=[])
+
+    registry.register(
+        ToolDefinition(
+            name="search_multimodal_evidence",
+            version="v2",
+            risk="read_only",
+            timeout_seconds=5,
+            input_schema={"type": "object"},
+            output_schema={"type": "object"},
+            handler=handler,
+        )
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("variant", [WorkflowVariant.P0, WorkflowVariant.P1, WorkflowVariant.P3])
+@pytest.mark.parametrize(
+    ("register_tool", "expected_status", "expected_error"),
+    [
+        (_register_failed_retrieval, "failed", "TOOL_TIMEOUT"),
+        (_register_empty_retrieval, "refused", None),
+    ],
+)
+async def test_retrieval_failure_is_not_reported_as_missing_evidence(
+    monkeypatch, db_session, workspace_id, user_id, conversation_id, variant,
+    register_tool, expected_status, expected_error,
+):
+    monkeypatch.setattr(
+        "app.services.agentic.workflow_engine.register_retrieval_tools",
+        register_tool,
+    )
+    context = ExecutionContext(
+        user_id=user_id,
+        workspace_id=workspace_id,
+        conversation_id=conversation_id,
+        chat_mode="hybrid",
+        workflow_variant=variant,
+    )
+    execution = AgenticWorkflowExecution(
+        db_session,
+        context=context,
+        question="Explain alpha using the selected source.",
+        budget=RunBudget(timeout_seconds=30),
+        top_k=3,
+    )
+    try:
+        events = [event async for event in execution.stream()]
+        assert execution.result is not None
+        assert execution.result.status == expected_status
+        assert execution.result.error_code == expected_error
+        assert events[-1].event_type == (
+            "failed" if expected_status == "failed" else "completed"
+        )
+        run = await db_session.get(AgentRun, context.run_id)
+        assert run.status == expected_status
+        tool_call = (
+            await db_session.execute(
+                select(AgentToolCall).where(AgentToolCall.run_id == context.run_id)
+            )
+        ).scalar_one()
+        assert tool_call.error_code == expected_error
+    finally:
+        await db_session.rollback()
+        await db_session.execute(delete(AgentRun).where(AgentRun.id == context.run_id))
+        await db_session.commit()
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("variant", [WorkflowVariant.P0, WorkflowVariant.P1])
 async def test_p0_p1_workflow_persists_ordered_trace(

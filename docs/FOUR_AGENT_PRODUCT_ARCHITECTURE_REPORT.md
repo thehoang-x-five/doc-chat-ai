@@ -2,6 +2,8 @@
 
 Ngày cập nhật: 2026-09-28
 
+Đây là snapshot kiến trúc và kiểm thử tại ngày trên. Source head hiện tại và các gate chưa xác minh lại được ghi ở [báo cáo 04/10](reports/CURRENT_PRODUCT_STATUS_2026_10_04.md).
+
 ## 1. Phạm vi và nguồn chuẩn
 
 Bản nâng cấp này được triển khai sau khi đối chiếu `AGENTS.md`, protocol nghiên cứu, kế hoạch nâng cấp Multi-Agent, phân công hai người, kiến trúc hệ thống, inventory, pipeline tiền xử lý, ma trận Chat, paper review matrix và báo cáo kiểm thử Chat. Source code đang chạy là nguồn xác nhận cuối cùng khi tài liệu cũ khác với runtime.
@@ -169,7 +171,7 @@ Chat mặc định gửi `agent_variant=p3`, nhưng Complexity Router vẫn gi�
 - Thêm learner profile, policy và deterministic ranker tại `services/learner/`.
 - Nâng Coordinator/Critic lên contract P2.
 - Mở rộng persistence, Agent Run API, Chat metadata/SSE và schema request P2.
-- Thêm ORM models và chuỗi migration cho Agent/learner/recovery/native multimodal; head hiện hành là `chunk_fts_index_v1`, gồm expression GIN index cho lexical retrieval production.
+- Thêm ORM models và chuỗi migration cho Agent/learner/recovery/native multimodal; head tại mốc báo cáo là `chunk_fts_index_v1`, gồm expression GIN index cho lexical retrieval. Source head 04/10 là `ingestion_product_guards_v1`.
 - Thêm owner-only authorization, stale-run reconciliation, PII-safe memory extraction và cache scope theo user/workspace.
 - Bảo toàn document scope trong retrieval fallback; reindex xuất bản version mới nguyên tử và không xóa Chunk ID đã được citation tham chiếu.
 
@@ -182,7 +184,7 @@ Chat mặc định gửi `agent_variant=p3`, nhưng Complexity Router vẫn gi�
 
 ### Database và kiểm thử
 
-- Đã chạy migration; database và code hiện cùng ở `chunk_fts_index_v1 (head)`. Expression GIN index dùng `simple` config để giữ từ tiếng Việt/domain và được tạo `CONCURRENTLY` cho triển khai trên bảng đang phục vụ traffic.
+- Đã chạy migration tại mốc 28/09; database và code khi đó cùng ở `chunk_fts_index_v1 (head)`. Expression GIN index dùng `simple` config để giữ từ tiếng Việt/domain và được tạo `CONCURRENTLY` cho triển khai trên bảng đang phục vụ traffic. Đây không phải xác minh migration 04/10.
 - Frontend production build: đạt, 3.981 modules; ESLint đạt cho `AgentTracePanel`, `LearningDecisionCard` và API client.
 - Kiểm tra lại ngày 2026-09-28: `tests/agentic` collect **104 test**, toàn bộ đều đạt trong full suite; gồm P3 learner-timeout degradation, implicit multimodal discovery, phân loại claim tiếng Việt, vá citation ngay trên prose/bảng Markdown, recovery lease và phục hồi partial answer.
 - Complete backend collection đạt **541/541** trong **468,60 giây** bằng `docker compose run --rm --no-deps backend pytest -q`; bộ này gồm regression upload/index đa định dạng, native image/table, PostgreSQL FTS selection/scope, Edit/Study atomicity, P3 recovery và Chat mode. Hai integration test RAG dùng provider fixture deterministic tại external boundary nhưng giữ DB/Redis/retrieval/persistence thật, nên quality gate không phụ thuộc quota cá nhân. `pytest.ini` khóa `testpaths=tests` để không quét nhầm dữ liệu benchmark.

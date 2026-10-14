@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, Query
 from fastapi.responses import RedirectResponse
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -27,6 +28,7 @@ from app.services.auth.auth_service import (
     OTPCooldownError,
     AuthServiceError,
 )
+from app.services.auth.account_activity_service import AccountActivityService
 from app.schemas.auth import (
     RegisterRequest,
     RegisterResponse,
@@ -41,6 +43,7 @@ from app.schemas.auth import (
     ForgotPasswordRequest,
     ChangePasswordRequest,
     UserResponse,
+    RecentAccountActivityResponse,
 )
 from app.schemas.common import SuccessResponse
 from app.db.models import User
@@ -194,6 +197,7 @@ async def google_callback(
             google_info=google_info,
             ip_address=get_client_ip(request),
         )
+        await db.commit()
 
         if token.refresh_token:
             try:
@@ -272,6 +276,7 @@ async def register(
             password=data.password,
             full_name=data.full_name,
         )
+        await db.commit()
         return RegisterResponse(user=UserResponse.model_validate(user))
     except UserExistsError as e:
         raise HTTPException(
@@ -298,6 +303,7 @@ async def login(
             password=data.password,
             ip_address=get_client_ip(request),
         )
+        await db.commit()
         
         # Set refresh token in HTTP-only cookie
         response.set_cookie(
@@ -353,6 +359,7 @@ async def refresh_token(
             refresh_token=refresh_token,
             ip_address=get_client_ip(request),
         )
+        await db.commit()
         
         # Update cookie
         response.set_cookie(
@@ -381,17 +388,20 @@ async def refresh_token(
 async def logout(
     request: Request,
     response: Response,
+    data: Optional[RefreshRequest] = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     """
     Logout user and invalidate refresh token.
     """
-    refresh_token = request.cookies.get("refresh_token")
+    refresh_token = data.refresh_token if data and data.refresh_token else request.cookies.get("refresh_token")
+    session_id = getattr(getattr(request, "state", None), "auth_session_id", None)
     
-    if refresh_token:
+    if session_id or refresh_token:
         auth_service = AuthService(db)
-        await auth_service.logout(current_user.id, refresh_token)
+        await auth_service.logout(current_user.id, refresh_token, session_id=session_id)
+        await db.commit()
     
     # Clear cookie
     response.delete_cookie("refresh_token")
@@ -422,6 +432,11 @@ async def request_otp(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(e),
         )
+    except RedisError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OTP service is temporarily unavailable",
+        ) from e
 
     return OTPResponse(
         message=result.get("message", "OTP sent to email"),
@@ -443,7 +458,13 @@ async def verify_otp(
     """
     auth_service = AuthService(db, redis)
     
-    result = await auth_service.verify_otp_details(data.email, data.intent_id, data.otp)
+    try:
+        result = await auth_service.verify_otp_details(data.email, data.intent_id, data.otp)
+    except RedisError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OTP service is temporarily unavailable",
+        ) from e
     
     return OTPVerifyResponse(
         valid=result["valid"],
@@ -470,12 +491,18 @@ async def forgot_password(
             otp=data.otp,
             new_password=data.new_password,
         )
+        await db.commit()
         return SuccessResponse(message="Password reset successfully")
     except OTPRequiredError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )
+    except RedisError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OTP service is temporarily unavailable",
+        ) from e
 
 
 @router.post("/change-password", response_model=SuccessResponse)
@@ -497,6 +524,7 @@ async def change_password(
             current_password=data.current_password,
             new_password=data.new_password,
         )
+        await db.commit()
         return SuccessResponse(message="Password changed successfully")
     except InvalidCredentialsError as e:
         raise HTTPException(
@@ -508,6 +536,11 @@ async def change_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(e),
         )
+    except RedisError as e:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="OTP service is temporarily unavailable",
+        ) from e
 
 
 @router.get("/me", response_model=UserResponse)
@@ -518,3 +551,13 @@ async def get_current_user_info(
     Get current authenticated user information.
     """
     return UserResponse.model_validate(current_user)
+
+
+@router.get("/recent-activity", response_model=RecentAccountActivityResponse)
+async def get_recent_account_activity(
+    limit: int = Query(20, ge=1, le=50),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return recent persisted events visible to the authenticated user."""
+    return await AccountActivityService(db).list_recent(current_user, limit)

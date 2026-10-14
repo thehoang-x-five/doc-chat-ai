@@ -22,6 +22,251 @@ from app.services.infrastructure.ai_providers.base_provider import ProviderExcep
 from app.utils.time import utc_now
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("body_token", "cookie_token", "expected_token"),
+    [
+        ("browser-refresh", "stale-cookie", "browser-refresh"),
+        (None, "cookie-refresh", "cookie-refresh"),
+    ],
+)
+async def test_logout_revokes_current_refresh_token_from_body_or_cookie(
+    monkeypatch, body_token, cookie_token, expected_token
+) -> None:
+    from fastapi import Response
+    from app.api.v1 import auth
+
+    user_id = uuid4()
+    service = SimpleNamespace(logout=AsyncMock())
+    monkeypatch.setattr(auth, "AuthService", lambda db: service)
+    response = Response()
+
+    db = SimpleNamespace(commit=AsyncMock())
+    await auth.logout(
+        request=SimpleNamespace(cookies={"refresh_token": cookie_token}),
+        response=response,
+        data=auth.RefreshRequest(refresh_token=body_token) if body_token else None,
+        current_user=SimpleNamespace(id=user_id),
+        db=db,
+    )
+
+    service.logout.assert_awaited_once_with(user_id, expected_token, session_id=None)
+    db.commit.assert_awaited_once()
+    assert "refresh_token=" in response.headers["set-cookie"]
+
+
+@pytest.mark.asyncio
+async def test_logout_revokes_authenticated_session_without_refresh_body(monkeypatch) -> None:
+    from fastapi import Response
+    from app.api.v1 import auth
+
+    user_id, session_id = uuid4(), uuid4()
+    service = SimpleNamespace(logout=AsyncMock())
+    monkeypatch.setattr(auth, "AuthService", lambda db: service)
+    db = SimpleNamespace(commit=AsyncMock())
+    await auth.logout(
+        request=SimpleNamespace(cookies={}, state=SimpleNamespace(auth_session_id=session_id)),
+        response=Response(),
+        data=None,
+        current_user=SimpleNamespace(id=user_id),
+        db=db,
+    )
+    service.logout.assert_awaited_once_with(user_id, None, session_id=session_id)
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_access_token_requires_live_matching_refresh_session() -> None:
+    from fastapi import HTTPException
+    from fastapi.security import HTTPAuthorizationCredentials
+    from starlette.requests import Request
+    from app.api.deps import get_current_user
+    from app.core.security import create_access_token
+
+    user_id, session_id = uuid4(), uuid4()
+    db = SimpleNamespace(
+        execute=AsyncMock(return_value=SimpleNamespace(
+            scalar_one_or_none=lambda: SimpleNamespace(id=user_id, is_active=True),
+        )),
+        scalar=AsyncMock(return_value=session_id),
+    )
+    request = Request({"type": "http", "headers": []})
+    token = create_access_token(str(user_id), "USER", str(session_id))
+    credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+
+    assert (await get_current_user(request, credentials, db)).id == user_id
+    assert request.state.auth_session_id == session_id
+    db.scalar.return_value = None
+    with pytest.raises(HTTPException) as revoked:
+        await get_current_user(request, credentials, db)
+    assert revoked.value.status_code == 401
+
+    from jose import jwt
+    from app.core.config import settings
+    legacy = jwt.encode(
+        {"sub": str(user_id), "role": "USER", "type": "access",
+         "exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+        settings.jwt_secret_key, algorithm=settings.jwt_algorithm,
+    )
+    with pytest.raises(HTTPException) as missing_session:
+        await get_current_user(
+            request, HTTPAuthorizationCredentials(scheme="Bearer", credentials=legacy), db
+        )
+    assert missing_session.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_login_and_refresh_bind_access_token_to_persisted_session(monkeypatch) -> None:
+    import hashlib
+    from app.core.security import verify_access_token
+    from app.services.auth import auth_service as auth_module
+
+    user_id = uuid4()
+    user = SimpleNamespace(id=user_id, role_global="USER", is_active=True, password_hash="stored")
+    created = []
+    session = SimpleNamespace(add=lambda row: created.append(row), flush=AsyncMock())
+    session.execute = AsyncMock(return_value=SimpleNamespace(scalar_one_or_none=lambda: user))
+    monkeypatch.setattr(auth_module, "verify_password", lambda *_args: True)
+    service = auth_module.AuthService(session)
+
+    _, first = await service.login("user@example.test", "password")
+    first_session = created[-1]
+    assert verify_access_token(first.access_token).sid == str(first_session.id)
+    assert first_session.user_id == user_id
+
+    first_session.token_hash = hashlib.sha256(first.refresh_token.encode()).hexdigest()
+    session.scalar = AsyncMock(side_effect=[user_id, user])
+    session.execute.return_value = SimpleNamespace(scalar_one_or_none=lambda: first_session)
+    _, second = await service.refresh(first.refresh_token)
+    assert first_session.revoked_at is not None
+    assert verify_access_token(second.access_token).sid == str(created[-1].id)
+    assert created[-1].id != first_session.id
+
+
+@pytest.mark.asyncio
+async def test_refresh_rechecks_token_after_acquiring_user_lock() -> None:
+    from app.services.auth.auth_service import AuthService, InvalidTokenError
+
+    user_id = uuid4()
+    db = SimpleNamespace(
+        scalar=AsyncMock(side_effect=[user_id, SimpleNamespace(id=user_id, is_active=True)]),
+        execute=AsyncMock(return_value=SimpleNamespace(scalar_one_or_none=lambda: None)),
+    )
+    with pytest.raises(InvalidTokenError):
+        await AuthService(db).refresh("already-revoked-token")
+    assert db.scalar.await_count == 2
+    db.execute.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_change_password_revokes_sessions_under_user_lock(monkeypatch) -> None:
+    from app.services.auth import auth_service as auth_module
+
+    user_id = uuid4()
+    user = SimpleNamespace(id=user_id, email="user@example.test", password_hash="old-hash")
+    db = SimpleNamespace(
+        execute=AsyncMock(side_effect=[
+            SimpleNamespace(scalar_one_or_none=lambda: user),
+            SimpleNamespace(),
+        ]),
+        flush=AsyncMock(),
+    )
+    service = auth_module.AuthService(db)
+    service._consume_verified_otp_or_verify = AsyncMock(return_value=True)
+    monkeypatch.setattr(auth_module, "verify_password", lambda *_args: True)
+    monkeypatch.setattr(auth_module, "hash_password", lambda _password: "new-hash")
+
+    assert await service.change_password(user_id, "123456", "old", "new") is True
+    assert user.password_hash == "new-hash"
+    assert "FOR UPDATE" in str(db.execute.await_args_list[0].args[0])
+    assert "refresh_tokens" in str(db.execute.await_args_list[1].args[0])
+    assert db.execute.await_count == 2
+    db.flush.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_password_reset_revokes_sessions_under_user_lock(monkeypatch) -> None:
+    from app.services.auth import auth_service as auth_module
+
+    user_id = uuid4()
+    user = SimpleNamespace(id=user_id, email="user@example.test", password_hash="old-hash")
+    db = SimpleNamespace(
+        scalar=AsyncMock(return_value=user),
+        execute=AsyncMock(return_value=SimpleNamespace()),
+        flush=AsyncMock(),
+    )
+    service = auth_module.AuthService(db)
+    service._consume_verified_otp_or_verify = AsyncMock(return_value=True)
+    monkeypatch.setattr(auth_module, "hash_password", lambda _password: "reset-hash")
+
+    assert await service.forgot_password(user.email, "123456", "new") is True
+    assert user.password_hash == "reset-hash"
+    assert "FOR UPDATE" in str(db.scalar.await_args.args[0])
+    assert "refresh_tokens" in str(db.execute.await_args.args[0])
+    db.flush.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_otp_request_fails_closed_without_redis(monkeypatch) -> None:
+    from fastapi import HTTPException
+    from app.api.v1 import auth
+    from app.services.auth import auth_service as auth_module
+
+    send_email = MagicMock()
+    monkeypatch.setattr(auth_module.email_service, "send_otp_email", send_email)
+    with pytest.raises(auth_module.AuthServiceError, match="temporarily unavailable"):
+        await auth_module.AuthService(None, None).request_otp(
+            "user@example.test", "password_reset"
+        )
+    send_email.assert_not_called()
+
+    with pytest.raises(HTTPException) as error:
+        await auth.request_otp(
+            auth.OTPRequestRequest(email="user@example.com", intent_id="password_reset"),
+            db=None,
+            redis=None,
+        )
+    assert error.value.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_otp_request_redis_outage_returns_503(monkeypatch) -> None:
+    from fastapi import HTTPException
+    from redis.exceptions import RedisError
+    from app.api.v1 import auth
+    from app.services.auth import auth_service as auth_module
+
+    send_email = MagicMock()
+    monkeypatch.setattr(auth_module.email_service, "send_otp_email", send_email)
+    redis = SimpleNamespace(ttl=AsyncMock(side_effect=RedisError("offline")))
+    with pytest.raises(HTTPException) as error:
+        await auth.request_otp(
+            auth.OTPRequestRequest(email="user@example.com", intent_id="password_reset"),
+            db=None,
+            redis=redis,
+        )
+    assert error.value.status_code == 503
+    send_email.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_redis_dependency_yields_none_once_when_connection_fails(monkeypatch) -> None:
+    import redis.asyncio as redis_async
+    from redis.exceptions import RedisError
+    from app.api.deps import get_redis
+
+    client = SimpleNamespace(
+        ping=AsyncMock(side_effect=RedisError("offline")),
+        aclose=AsyncMock(),
+    )
+    monkeypatch.setattr(redis_async, "from_url", lambda _url: client)
+    dependency = get_redis()
+    assert await anext(dependency) is None
+    with pytest.raises(StopAsyncIteration):
+        await anext(dependency)
+    client.aclose.assert_awaited_once()
+
+
 def test_memory_extraction_signal_only_accepts_durable_user_facts() -> None:
     from app.services.conversation.chat_pipeline import has_memory_signal
 
@@ -390,6 +635,25 @@ async def test_readiness_checks_cache_and_durable_celery_broker(monkeypatch) -> 
     assert response.ready is True
     assert response.checks["redis_cache"] is True
     assert response.checks["celery_broker"] is True
+
+
+@pytest.mark.asyncio
+async def test_optional_evaluation_package_does_not_block_runtime_readiness(monkeypatch) -> None:
+    from app.api.v1 import health
+
+    async def component(name: str, status: str = "healthy"):
+        return health.ComponentHealth(name=name, status=status)
+
+    monkeypatch.setattr(health, "check_database", lambda _db: component("database"))
+    monkeypatch.setattr(health, "check_redis", lambda: component("redis_cache"))
+    monkeypatch.setattr(health, "check_celery_broker", lambda: component("celery_broker"))
+    monkeypatch.setattr(health, "check_rag_cache", lambda: component("rag_cache"))
+    monkeypatch.setattr(health, "check_evaluation_service", lambda: component("evaluation_service", "degraded"))
+    monkeypatch.setattr(health, "check_timeline_service", lambda _db: component("timeline_service"))
+
+    response = await health.readiness_probe(AsyncMock())
+    assert response.ready is True
+    assert response.checks["evaluation_service"] is False
 
 
 def test_stream_context_cleanup_tolerates_generator_finalization_in_copied_context() -> None:
@@ -1010,7 +1274,7 @@ async def test_google_callback_exchanges_one_time_code_without_tokens_in_url(mon
         state="valid-state",
         error=None,
         error_description=None,
-        db=object(),
+        db=SimpleNamespace(commit=AsyncMock()),
     )
     location = redirect.headers["location"]
     query = parse_qs(urlparse(location).query)

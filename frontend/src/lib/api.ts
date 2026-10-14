@@ -81,6 +81,14 @@ export interface NotificationListResponse {
   offset: number;
 }
 
+export interface RecentAccountActivityItem {
+  id: string;
+  type: 'last_login' | 'workspace_joined' | 'notification_received' | 'document_added' | 'quiz_created' | 'flashcards_created' | 'message_sent';
+  occurredAt: string;
+  title?: string;
+  detail?: string;
+}
+
 export interface Workspace {
   id: string;
   name: string;
@@ -459,18 +467,20 @@ export interface Job {
 
 export interface AIModel {
   id: string;
+  displayId: string;
+  upstreamId: string;
+  isAlias: boolean;
   name: string;
   provider: string;
   type: 'text' | 'image' | 'thinking';
   available: boolean;
+  availabilityStatus?: 'available' | 'key_verified' | 'invalid_key' | 'configured_unverified' | 'missing_key' | 'missing_configuration' | 'no_account' | 'account_disabled' | 'no_quota' | 'model_not_listed' | 'model_access_denied' | 'check_failed';
+  accessStatus?: 'verified_recently' | 'unverified' | 'temporarily_denied' | 'not_applicable';
+  catalogSource?: 'supported_catalog' | 'account_reported' | 'provider_reported';
   quota?: number;
   priority?: number;
   description?: string;
-  qualityScore?: number;
-  qualityTier?: 'elite' | 'high' | 'standard' | 'basic' | string;
   recommendedFor?: string[];
-  rankingReason?: string;
-  rankingSource?: string;
 }
 
 export interface ProviderHealth {
@@ -819,8 +829,11 @@ class ApiClient {
           const refreshed = await this.refreshAccessToken();
           if (refreshed) {
             headers['Authorization'] = `Bearer ${this.accessToken}`;
+            const retryOptions = endpoint === '/api/v1/auth/logout'
+              ? { ...options, body: JSON.stringify({ refresh_token: this.refreshToken }) }
+              : options;
             const retryResponse = await fetch(`${this.baseUrl}${endpoint}`, {
-              ...options,
+              ...retryOptions,
               headers,
               signal: controller.signal,
             });
@@ -946,7 +959,10 @@ class ApiClient {
 
   async logout(): Promise<void> {
     try {
-      await this.request('/api/v1/auth/logout', { method: 'POST' }, true);
+      await this.request('/api/v1/auth/logout', {
+        method: 'POST',
+        ...(this.refreshToken ? { body: JSON.stringify({ refresh_token: this.refreshToken }) } : {}),
+      }, true);
     } finally {
       this.clearTokens();
     }
@@ -993,6 +1009,17 @@ class ApiClient {
     return this.normalizeUser(data);
   }
 
+  async getRecentAccountActivity(limit = 20): Promise<RecentAccountActivityItem[]> {
+    const data = await this.request<{ items: Array<{
+      id: string; type: RecentAccountActivityItem['type']; occurred_at: string;
+      title?: string; detail?: string;
+    }> }>(`/api/v1/auth/recent-activity?limit=${limit}`, {}, true);
+    return data.items.map((item) => ({
+      id: item.id, type: item.type, occurredAt: item.occurred_at,
+      title: item.title, detail: item.detail,
+    }));
+  }
+
   async getNotifications(options: { unreadOnly?: boolean; limit?: number; offset?: number } = {}): Promise<NotificationListResponse> {
     const query = new URLSearchParams();
     if (options.unreadOnly) query.set('unread_only', 'true');
@@ -1006,6 +1033,14 @@ class ApiClient {
       limit: data.limit || options.limit || 20,
       offset: data.offset || options.offset || 0,
     };
+  }
+
+  async createReviewReminder(timezoneName: string): Promise<{ created: boolean }> {
+    return this.request<{ created: boolean }>(
+      `/api/v1/notifications/review-reminder?timezone_name=${encodeURIComponent(timezoneName)}`,
+      { method: 'POST' },
+      true,
+    );
   }
 
   async markNotificationRead(notificationId: string): Promise<AppNotification> {
@@ -2708,6 +2743,27 @@ class ApiClient {
     return URL.createObjectURL(await response.blob());
   }
 
+  async generateStudyArtifactShot(artifactId: string, sceneIndex: number, shotIndex: number): Promise<StudyArtifactVisual> {
+    const data = await this.request<any>(`/api/v1/study/artifacts/${artifactId}/visuals/${sceneIndex}/shots/${shotIndex}`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }, true, 180000);
+    return {
+      sceneIndex: data.scene_index ?? sceneIndex,
+      provider: data.provider || '',
+      model: data.model || '',
+      imagePath: data.image_path || '',
+    };
+  }
+
+  async getStudyArtifactShotBlobUrl(artifactId: string, sceneIndex: number, shotIndex: number): Promise<string> {
+    const response = await fetch(`${this.baseUrl}/api/v1/study/artifacts/${artifactId}/visuals/${sceneIndex}/shots/${shotIndex}`, {
+      headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
+    });
+    if (!response.ok) throw new Error('Could not load the lesson image.');
+    return URL.createObjectURL(await response.blob());
+  }
+
   async saveStudyOutputToNotebook(payload: SaveStudyOutputToNotebookPayload): Promise<{ saved: boolean; alreadySaved: boolean }> {
     const data = await this.request<any>('/api/v1/study/outputs/notebook', {
       method: 'POST',
@@ -2770,22 +2826,24 @@ class ApiClient {
   // Model Endpoints
   // ==========================================================================
 
-  async getModels(): Promise<AIModel[]> {
-    const data = await this.request<{ models: any[]; total: number }>('/api/v1/models', {}, true);
+  async getModels(refresh = false): Promise<AIModel[]> {
+    const data = await this.request<{ models: any[]; total: number }>(`/api/v1/models${refresh ? '?refresh=true' : ''}`, {}, true);
     return (data.models || []).map((model: any) => ({
       id: model.id,
+      displayId: model.display_id ?? model.id,
+      upstreamId: model.upstream_id ?? model.id,
+      isAlias: Boolean(model.is_alias ?? (model.upstream_id && model.upstream_id !== model.id)),
       name: model.name,
       provider: model.provider,
       type: model.type,
       available: Boolean(model.available),
-      quota: model.quota,
+      availabilityStatus: model.availability_status ?? model.availabilityStatus,
+      accessStatus: model.access_status ?? model.accessStatus,
+      catalogSource: model.catalog_source ?? model.catalogSource,
+      quota: model.quota ?? undefined,
       priority: model.priority,
       description: model.description,
-      qualityScore: model.quality_score ?? model.qualityScore,
-      qualityTier: model.quality_tier ?? model.qualityTier,
       recommendedFor: model.recommended_for ?? model.recommendedFor ?? [],
-      rankingReason: model.ranking_reason ?? model.rankingReason,
-      rankingSource: model.ranking_source ?? model.rankingSource,
     }));
   }
 
@@ -2868,8 +2926,8 @@ class ApiClient {
   // API Keys Endpoints (for free providers)
   // ==========================================================================
 
-  async getApiKeys(): Promise<{ provider: string; hasKey: boolean; lastUpdated?: string; isValid?: boolean }[]> {
-    return this.request<any[]>('/api/v1/apikeys', {}, true);
+  async getApiKeys(refresh = false): Promise<{ provider: string; hasKey: boolean; lastUpdated?: string; isValid?: boolean | null; status?: string; checkedAt?: string }[]> {
+    return this.request<any[]>(`/api/v1/apikeys${refresh ? '?refresh=true' : ''}`, {}, true);
   }
 
   async saveApiKey(provider: string, apiKey: string): Promise<void> {
@@ -2883,8 +2941,8 @@ class ApiClient {
     await this.request(`/api/v1/apikeys/${provider}`, { method: 'DELETE' }, true);
   }
 
-  async testApiKey(provider: string): Promise<{ valid: boolean; error?: string }> {
-    return this.request<{ valid: boolean; error?: string }>(`/api/v1/apikeys/${provider}/test`, { method: 'POST' }, true);
+  async testApiKey(provider: string): Promise<{ valid: boolean | null; status: string; error?: string }> {
+    return this.request<{ valid: boolean | null; status: string; error?: string }>(`/api/v1/apikeys/${provider}/test`, { method: 'POST' }, true);
   }
 
   // ==========================================================================

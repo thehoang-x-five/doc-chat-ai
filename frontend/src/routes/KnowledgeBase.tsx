@@ -593,7 +593,7 @@ export default function KnowledgeBase() {
       }
 
       const validation = validateFile(file);
-      if (!validation.valid) {
+      if (validation.valid === false) {
         skippedCount++;
         const validationMessages: Record<FileValidationErrorCode, string> = {
           video_not_supported: t.kb?.videoUploadUnsupported

@@ -18,6 +18,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useAuth, useAuthStore } from '@/lib/auth';
+import { LOGOUT_REVOCATION_WARNING_KEY } from '@/lib/authStore';
 import { useI18n, type Language } from '@/lib/i18n';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
 import { OtpVerificationModal } from '@/components/auth/OtpVerificationModal';
@@ -188,6 +189,13 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
   const displayError = localError || error;
   const lastShownErrorRef = useRef<string | null>(null);
   const lastShownSuccessRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (window.sessionStorage.getItem(LOGOUT_REVOCATION_WARNING_KEY) === '1') {
+      window.sessionStorage.removeItem(LOGOUT_REVOCATION_WARNING_KEY);
+      pushToast({ type: 'error', message: t.settings.logoutServerUnconfirmed });
+    }
+  }, [pushToast, t.settings.logoutServerUnconfirmed]);
 
   useEffect(() => {
     if (displayError && mode !== 'register') {
