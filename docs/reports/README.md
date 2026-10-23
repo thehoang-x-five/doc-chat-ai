@@ -1,5 +1,8 @@
 # Report Artifacts
 
+- [Quyết định học tập và nguồn Chat 23/10](./LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md): bổ sung Cognitive Tutor và đối sánh Agent/ranker với LLM cố định; sửa nguồn không được dẫn, chủ đề và thời lượng phiên học. Đây là cập nhật sau ZIP snapshot ban đầu, không thay kết quả các lượt cũ.
+- [Protocol quyết định học tập](../research/LEARNING_DECISION_PROTOCOL.md): chia người học, dự đoán nhân quả theo lịch sử và 32 ca ràng buộc development; không phải expert labels hay thử nghiệm learning gain. Workbook hiện có ba dataset với vai trò khác nhau.
+
 - [Hướng dẫn bàn giao 23/10](./SUBMISSION_README_2026_10_23.md): thứ tự đọc Word, ZIP minh chứng, source riêng và kịch bản demo; không thay yêu cầu báo cáo theo template của khoa.
 
 - [Chốt sản phẩm và thực nghiệm 23/10](./SUBMISSION_STATUS_2026_10_23.md): số liệu mới nhất, phân biệt regression/browser, subset test RAGTruth và đối sánh cục bộ; không thay các kết quả cũ bằng lượt retry.

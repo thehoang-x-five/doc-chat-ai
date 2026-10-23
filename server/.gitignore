@@ -24,8 +24,7 @@ MANIFEST
 # Virtual Environment
 .venv/
 venv/
-ENV/
-env/
+
 
 # IDE
 .vscode/
@@ -48,9 +47,7 @@ logs/
 test_output/
 
 # Environment
-.env
-.env.local
-.env.*.local
+
 
 # Storage
 storage/*

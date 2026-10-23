@@ -1,6 +1,6 @@
 # TUẦN 9 - BÁO CÁO TIẾN ĐỘ NGHIÊN CỨU
 
-**Đề tài:** Phát triển hệ thống AI đa tác tử tự chủ trong việc ra quyết định và phân tích dữ liệu đa phương thức  
+**Đề tài:** Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân.  
 **Ngày cập nhật:** 23/10/2026
 
 ## 1. Góp ý của giảng viên
@@ -9,35 +9,35 @@ Tiếp tục góp ý trước, nhóm cần thực nghiệm trên các bộ dữ 
 
 ## 2. Công việc đã thực hiện
 
-- Kiểm tra lại hỏi đáp có nguồn, phân quyền và giao diện máy tính/điện thoại. Sửa lỗi trích dẫn thừa, hàng bảng chưa được kiểm chứng và câu trả lời có bảng bị cắt dở.
-- Hoàn thiện kiểm tra xuất podcast/video, lưu kết quả và truy vết lỗi. Phân biệt file media đã xuất với ảnh mẫu và kết quả kiểm thử bằng dữ liệu giả lập.
-- Chạy bộ kiểm chứng trên 30 nguồn QA khác nhau từ tập test RAGTruth; cố định model, prompt, dữ liệu và lưu từng dự đoán. Không dùng nhãn test để sửa bộ kiểm chứng sau phép đo.
-- Chạy đối sánh tám cấu hình trên cùng ba câu hỏi cục bộ và cùng model; kiểm lại truy hồi văn bản, ảnh, bảng trên MultiModalQA. Đây là các phép đo thành phần và chạy thử, chưa phải benchmark toàn hệ thống.
+- Sửa Chat hiển thị nguồn không được câu trả lời dẫn, trỏ nhầm số nguồn và bảng cắt dở. Bổ sung chặn kết luận phủ định toàn tài liệu khi chưa kiểm đủ nguồn.
+- Hoàn thiện quyết định học tập: tôn trọng chủ đề, thời gian học ngắn và làm trơn trạng thái khi có ít lần làm bài. Điểm đề xuất được ghi là điểm heuristic, không phải xác suất thành công.
+- Bổ sung dữ liệu lịch sử Cognitive Tutor; chia train/dev/test theo người học, dự đoán đáp án tiếp theo trước khi cập nhật lịch sử. Đối sánh sáu cách ước lượng trạng thái và bốn cách chọn hành động.
+- Chạy kiểm chứng trên RAGTruth, truy hồi trên MultiModalQA và đối sánh cục bộ cùng model. Lưu cấu hình, prediction, lỗi và checksum; cập nhật bảng paper/dataset và sơ đồ theo code.
 
 ## 3. Kết quả
 
 | Nội dung | Kết quả |
 |---|---|
-| Backend sau bản vá cuối | 1.416 test đạt, 1 bỏ qua, không test lỗi; code/test giữ nguyên trong lượt. Gồm kiểm dựng MP4 bằng FFmpeg; ca bỏ qua cần bật riêng live podcast |
-| Frontend và browser | TypeScript, lint, build đạt; 36/36 test frontend, 16/16 màn browser đạt trong phạm vi đã thử |
-| Chat kiểm lại ba ca | 1/3 đạt tiêu chí script, không lỗi SSE. Bảng tổng hợp không còn cắt dở nhưng chỉ trả phần xác minh được; ca CSV còn kết luận quá rộng về metadata; prompt ảnh cũ gán sai địa danh |
-| Kiểm riêng ảnh sau sửa prompt test | 1/1 đạt tiêu chí mô tả logo và tháp bên hồ, hai nguồn, 72,9 giây; không gộp với lượt ba ca trên hoặc coi là mọi chi tiết đều đúng |
-| RAGTruth, 30 response test | Precision 35,71%; Recall 83,33%; F1 50,00%. Phát hiện 5/6 mẫu dương, báo nhầm 9/24 mẫu âm; không lỗi provider |
-| Đối sánh cục bộ | Đủ 24 output trên tám cấu hình, không lỗi provider; có hai câu bị từ chối. Ba câu chưa đủ để kết luận phương pháp nào tốt hơn |
-| MultiModalQA, 140 câu dev | Đủ 1.266 ảnh, không thiếu file, code giữ nguyên. Recall@5: BM25 65,83%; vector và kết hợp văn bản 68,89%; thêm ảnh/bảng 65,17% |
-| Media đã kiểm | MP3 370,872 giây và MP4 241,084 giây/15 ảnh từ lượt 21/10; đã tải và giải mã. Không gán file cũ cho renderer mới |
+| Kiểm kỹ thuật | Snapshot trước bổ sung: backend 1.416 đạt/1 bỏ qua, frontend 36/36, browser 16/16. Sau sửa quyết định/nguồn: 104 test liên quan đạt; lượt chốt 55/55, 6/6 test citation mới, TypeScript/lint/build đạt. Không cộng các lượt giao nhau |
+| Cognitive Tutor | 16.857 tương tác, 587 người học, 12 kỹ năng; test 3.200 tương tác/118 người. Brier của cách tính cũ 0,2763; Beta 0,2328; logistic 0,2152 (thấp hơn tốt hơn) |
+| Chọn hành động học | 32 tình huống ràng buộc development: Agent/ranker 32/32, LLM cố định 29/32, weakest-only và due-first cùng 4/32. Không lỗi provider; bản ranker cuối kiểm riêng vẫn 32/32 |
+| RAGTruth, 30 response test | Precision 35,71%; Recall 83,33%; F1 50,00%; báo nhầm 9/24 mẫu âm, không lỗi provider |
+| MultiModalQA, 140 câu dev | Recall@5: BM25 65,83%; vector/kết hợp văn bản 68,89%; thêm ảnh/bảng 65,17%. Đủ 1.266 ảnh, không thiếu file |
+| Đối sánh cục bộ | Tám cấu hình trên cùng ba câu: đủ 24 output, không lỗi provider; chưa đủ để kết luận phương pháp nào tốt hơn |
+| Audio/video | MP3 370,872 giây và MP4 241,084 giây/15 ảnh đã tải, giải mã từ lượt 21/10. Không gán file cũ cho renderer mới |
 
-Các số liệu tổng thể trong bảng là snapshot bàn giao, không phải chạy lại toàn
-project sau mỗi sửa media. Follow-up explainer ngày 23/10 có **369 test phạm vi
-đạt, 1 live opt-in bỏ qua**, planner V8 đã kiểm với CloudCode và bản xem thử chữ
-dùng lại minh họa. Chưa tạo/xuất lại video V8 đầy đủ vì quota ảnh; xem
-[báo cáo explainer](./LESSON_EXPLAINER_FRAMES_2026_10_21.md). Không thay số liệu
-MP4 cũ hoặc benchmark trong bảng bằng kết quả fixture/ảnh dùng lại.
-
-Bộ kiểm chứng phát hiện được nội dung thiếu căn cứ nhưng còn báo nhầm. Độ đúng tổng thể trên 30 mẫu là 66,67%, thấp hơn cách luôn chấp nhận 80% do dữ liệu lệch lớp. Truy hồi đa phương thức cải thiện ở nhóm ảnh nhưng giảm ở nhóm văn bản; kết quả tổng thể chưa tốt hơn baseline. Nhóm chưa có cơ sở khẳng định kiến trúc vượt các mô hình trong paper.
+Beta giảm sai số so với cách tính cũ nhưng chưa tốt bằng logistic. 32 tình huống
+đo việc tuân thủ chủ đề/thời lượng/policy, không phải nhãn hành động tối ưu của
+chuyên gia. Truy hồi đa phương thức cải thiện ở nhóm ảnh nhưng chưa cải thiện
+chung; bộ kiểm chứng còn báo nhầm. Các lượt được giữ riêng, không gộp thành
+một benchmark toàn hệ thống hoặc chứng minh kiến trúc vượt các paper.
 
 ## 4. Hạn chế và phần tiếp tục
 
-Nhóm đã có sản phẩm tích hợp và kết quả kiểm thử để trình diễn, nhưng chưa hoàn thành đối sánh held-out toàn hệ thống hoặc tái lập đủ năm mô hình paper. Hai dataset hiện đo truy hồi và kiểm chứng; chưa đánh giá hiệu quả quyết định học tập cá nhân. Đánh giá bằng AI được ghi riêng, không thay nhãn người chấm độc lập. Phần tiếp theo là hoàn thành các phép đo còn thiếu và phân tích nguyên nhân báo nhầm, không mở rộng thêm tính năng.
+Nhóm đã có sản phẩm và thực nghiệm cho ba phần: truy hồi đa phương thức, kiểm
+chứng và hỗ trợ quyết định học. Chưa có thử nghiệm chứng minh người học tiến
+bộ hơn, nhãn chuyên gia hoặc tái lập đủ năm mô hình paper. Video renderer mới
+chưa có lần xuất đầy đủ sau sửa do quota ảnh. Phần còn lại cần bổ sung bằng
+chứng đánh giá độc lập; không dùng kết quả tự chấm để thay thế.
 
-**Minh chứng:** [Báo cáo chốt và thực nghiệm](./SUBMISSION_STATUS_2026_10_23.md), [bàn giao chi tiết](./FINAL_HANDOFF_2026_10_21.md), [protocol](../RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md). Các prediction, lỗi và manifest được giữ tại `server/evaluation/results/20261023_submission_*`.
+**Minh chứng:** [Tổng hợp](./SUBMISSION_STATUS_2026_10_23.md), [bổ sung quyết định/nguồn](./LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md), [protocol quyết định](../research/LEARNING_DECISION_PROTOCOL.md). Prediction và manifest tại `server/evaluation/results/20261023_*`.

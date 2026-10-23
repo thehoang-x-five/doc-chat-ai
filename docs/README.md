@@ -8,6 +8,10 @@ Thư mục này chỉ giữ tài liệu hiện hành hoặc tài liệu nghiên 
 Source code và migration vẫn là nguồn quyết định khi tài liệu có sai khác.
 
 **Bản tổng hợp mới nhất:** [Chốt sản phẩm và thực nghiệm 23/10/2026](./reports/SUBMISSION_STATUS_2026_10_23.md).
+**Bổ sung sau snapshot:** [Quyết định học tập và sửa nguồn Chat](./reports/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md)
+có dữ liệu Cognitive Tutor, đối sánh cố định và regression cho ranker v10/cache v10;
+[protocol riêng](./research/LEARNING_DECISION_PROTOCOL.md) phân biệt dự đoán trạng thái,
+tuân thủ ràng buộc và hiệu quả học tập chưa được đo.
 Kết quả regression, browser và nghiên cứu được tách riêng; dùng bản này cùng
 [tuần 9](./reports/WEEK_09_RESEARCH_PROGRESS_REPORT.md) khi chuẩn bị báo cáo.
 

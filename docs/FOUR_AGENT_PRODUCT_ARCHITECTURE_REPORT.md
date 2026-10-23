@@ -2,8 +2,8 @@
 
 **Bổ sung 23/10:** Quyết định học tập đã có replay trên lịch sử Cognitive Tutor
 và đối sánh Agent/tool với LLM cố định trên tình huống đặc tả, ghi tại
-[protocol quyết định](./research/LEARNING_DECISION_PROTOCOL.md). Ranker v9/
-diagnostic v8, profile Beta(1,1), P2 v6/P3 v14 là runtime mới hơn snapshot bên
+[protocol quyết định](./research/LEARNING_DECISION_PROTOCOL.md). Ranker v10/
+diagnostic v9, profile Beta(1,1), P2 v6/P3 v14 là runtime mới hơn snapshot bên
 dưới. Phép đo trạng thái học và tuân thủ policy chưa chứng minh learning gain.
 
 Ngày cập nhật: 2026-09-28

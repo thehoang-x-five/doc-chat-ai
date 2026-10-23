@@ -228,9 +228,11 @@ export function stripGeneratedReferenceSection(content: string): string {
 export function parseCitations(content: string, rawCitations: Citation[]): ParseResult {
   const citations = normalizeCitations(rawCitations);
   const codeSpans: string[] = [];
+  let codePrefix = '@@CITATION_CODE_';
+  while (content.includes(codePrefix)) codePrefix = `@${codePrefix}`;
   const maskedContent = content.replace(/```[^]*?```|~~~[^]*?~~~|(`+)[^\n]*?\1/g, (code) => {
     codeSpans.push(code);
-    return `@@CITATION_CODE_${codeSpans.length - 1}@@`;
+    return `${codePrefix}${codeSpans.length - 1}@@`;
   });
   const cleanedContent = stripGeneratedReferenceSection(maskedContent)
     .replace(/\[\.\.\.\]/g, '')
@@ -326,8 +328,8 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
   // sources actually cited are numbered, in first-appearance order, while
   // each marker keeps pointing to the same source object.
   const result = canonicalizeCitationOrder(parsedContent, citationMap);
-  result.parsedContent = result.parsedContent.replace(/@@CITATION_CODE_(\d+)@@/g,
-    (_match, index: string) => codeSpans[Number(index)]);
+  result.parsedContent = result.parsedContent.replace(new RegExp(`${codePrefix}(\\d+)@@`, 'g'),
+    (match, index: string) => codeSpans[Number(index)] ?? match);
   return result;
 }
 
@@ -338,7 +340,8 @@ function parsePageNumbers(value: string): number[] {
     const trimmed = part.trim();
     if (trimmed.includes('-')) {
       const [start, end] = trimmed.split('-').map((item) => parseInt(item.trim(), 10));
-      if (!Number.isNaN(start) && !Number.isNaN(end) && start > 0 && end > 0) {
+      if (Number.isSafeInteger(start) && Number.isSafeInteger(end)
+        && start > 0 && end >= start && end - start < 100) {
         for (let page = start; page <= end; page += 1) pageNumbers.push(page);
       }
     } else {

@@ -45,3 +45,10 @@ test('named and numbered citations cannot overwrite each others source identity'
   assert.equal(result.citationMap.get(1)?.citationData?.chunk_id, 'b');
   assert.equal(result.citationMap.get(2)?.citationData?.chunk_id, 'a');
 });
+
+test('literal masking markers and unbounded page ranges cannot corrupt or stall content', () => {
+  const value = 'Marker @@CITATION_CODE_0@@ and `array[1]`.';
+  assert.equal(parseCitations(value, sources).parsedContent, value);
+  const result = parseCitations('Claim [Calculus.pdf, page 1-999999999]', sources);
+  assert.deepEqual(result.citationMap.get(1)?.pageNumbers, []);
+});

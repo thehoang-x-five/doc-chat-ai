@@ -4,7 +4,7 @@
 
 - `LearningDecision.score_semantics="heuristic_not_probability"` là field bổ sung
   tương thích JSON cũ; UI hiển thị điểm `/100`, không gọi là xác suất thành công.
-- Decision ranker v9/diagnostic v8 tôn trọng giới hạn phút nhỏ nhất của request
+- Decision ranker v10/diagnostic v9 tôn trọng giới hạn phút nhỏ nhất của request
   và mục tiêu. Hồ sơ canonical/legacy đều làm trơn Beta(1,1), không sửa bảng
   observation hoặc migration. P2 v6/P3 v14 ghi phiên bản mới trong provenance.
 - Standard RAG chỉ trả và lưu citation được dẫn thật; `display_index`/DB position

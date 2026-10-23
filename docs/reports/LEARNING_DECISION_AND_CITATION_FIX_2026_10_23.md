@@ -68,6 +68,8 @@ baseline chẩn đoán, không đại diện cho mọi recommender hiện có.
 
 Đối sánh này thuộc ranker v9. Sau sửa phân biệt "Based on my quiz..." và chủ đề
 cụ thể, ranker v10 có release check riêng trên đúng input, không chạy lại LLM.
+Lượt release này đạt **32/32**, checksum app trước/sau giữ nguyên;
+`20261023_learning_decision_release_recheck/` lưu output và manifest riêng.
 Không ghép các lượt thành một benchmark mới chưa từng thấy.
 
 ![Trạng thái học và tuân thủ ràng buộc là hai phép đo khác nhau](./submission_figures_decision_20261023/learning_state_and_decision_constraints.png)

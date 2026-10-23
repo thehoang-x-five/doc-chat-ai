@@ -1,8 +1,5 @@
 # Secrets and machine-local configuration
-.env
-.env.*
-!.env.example
-!**/.env.example
+
 *.local
 
 # Python environments and generated files
@@ -12,8 +9,7 @@ __pycache__/
 *.so
 .venv/
 venv/
-env/
-ENV/
+
 *.egg-info/
 .eggs/
 

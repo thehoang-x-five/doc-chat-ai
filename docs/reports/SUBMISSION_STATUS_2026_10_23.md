@@ -1,7 +1,18 @@
 # Báo cáo tổng hợp hệ thống và kết quả thực nghiệm
 
 **Ngày:** 23/10/2026  
-**Đề tài:** Phát triển hệ thống AI đa tác tử tự chủ trong việc ra quyết định và phân tích dữ liệu đa phương thức.
+**Đề tài:** Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân.
+
+**Bổ sung sau snapshot bàn giao ban đầu:** Đã sửa nguồn Chat không được dẫn,
+chặn kết luận phủ định toàn nguồn chưa kiểm đủ, sửa chủ đề/thời lượng học và
+làm trơn hồ sơ Beta(1,1). Có thực nghiệm Cognitive Tutor trên 16.857 tương tác:
+test Brier cũ 0,2763, Beta 0,2328, logistic 0,2152. Trên 32 ca ràng buộc,
+Agent/ranker đạt 32/32, LLM cố định 29/32; bản ranker v10 kiểm riêng 32/32.
+Regressions liên quan 104 đạt, lượt chốt 55/55; frontend có thêm 6/6 test
+citation, TypeScript/lint/build đạt. Các lượt này không thay lượt full cũ
+hoặc chứng minh đã sửa mọi output live. Xem [báo cáo bổ sung](./LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md)
+và [protocol](../research/LEARNING_DECISION_PROTOCOL.md) để đọc đúng phạm vi,
+checksum và giới hạn. Nội dung đo trước bổ sung bên dưới giữ nguyên lịch sử.
 
 ## 1. Phạm vi đã triển khai
 
