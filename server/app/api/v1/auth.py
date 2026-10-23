@@ -4,6 +4,7 @@ Authentication API endpoints.
 import logging
 import secrets
 import json
+import hashlib
 from typing import Optional
 from urllib.parse import urlencode
 
@@ -69,7 +70,7 @@ def _google_exchange_key(code: str) -> str:
     return f"oauth:google-exchange:{code}"
 
 
-async def _store_google_auth_state(state: str, redirect_uri: str) -> None:
+async def _store_google_auth_state(state: str, redirect_uri: str, browser_nonce_hash: str) -> None:
     from app.services.infrastructure.redis_manager import get_redis as get_shared_redis
 
     client = await get_shared_redis()
@@ -81,7 +82,7 @@ async def _store_google_auth_state(state: str, redirect_uri: str) -> None:
     await client.setex(
         _google_auth_state_key(state),
         _GOOGLE_AUTH_STATE_TTL_SECONDS,
-        json.dumps({"redirect_uri": redirect_uri}),
+        json.dumps({"redirect_uri": redirect_uri, "browser_nonce_hash": browser_nonce_hash}),
     )
 
 
@@ -151,12 +152,17 @@ def _frontend_auth_redirect(path: str = "/auth/callback", **params) -> str:
 
 
 @router.get("/google/login")
-async def google_login(request: Request):
+async def google_login(
+    request: Request,
+    browser_nonce_hash: str = Query(..., pattern=r"^[0-9a-f]{64}$"),
+):
     """Start Google login flow. Also requests Cloud Code scopes for account linking."""
+    if not GoogleOAuth.is_configured():
+        return RedirectResponse(_frontend_auth_redirect("/login", google_error="google_not_configured"))
     state = secrets.token_urlsafe(32)
     redirect_uri = _backend_redirect_uri(request, "/api/v1/auth/google/callback")
-    await _store_google_auth_state(state, redirect_uri)
-    return RedirectResponse(GoogleOAuth.get_auth_url(redirect_uri, state))
+    await _store_google_auth_state(state, redirect_uri, browser_nonce_hash)
+    return RedirectResponse(GoogleOAuth.get_auth_url(redirect_uri, state, prompt=""))
 
 
 @router.get("/google/callback")
@@ -179,7 +185,7 @@ async def google_callback(
         )
 
     session = await _consume_google_auth_state(state)
-    if not session:
+    if not session or not session.get("browser_nonce_hash"):
         return RedirectResponse(
             _frontend_auth_redirect("/login", google_error="google_session_expired")
         )
@@ -191,6 +197,7 @@ async def google_callback(
             "email": token.email,
             "name": token.name,
             "picture": token.picture,
+            "email_verified": token.email_verified,
         }
         auth_service = AuthService(db)
         user, token_pair = await auth_service.login_with_google(
@@ -202,22 +209,12 @@ async def google_callback(
         if token.refresh_token:
             try:
                 manager = get_cloudcode_manager()
-                login_email = str(token.email or "").lower()
-                existing_accounts = manager.list_accounts()
-                matches_legacy_pool = any(
-                    str(account.email or "").lower() == login_email
-                    for account in existing_accounts
-                )
                 await manager.add_account_from_google_token(
                     token=token,
                     name=token.name,
                     owner_id=str(user.id),
+                    actor_google_id=str(user.google_id),
                 )
-                if matches_legacy_pool:
-                    for account in manager.list_accounts():
-                        if not getattr(account, "owner_id", None):
-                            account.owner_id = str(user.id)
-                            await manager._save_account(account)
             except Exception as exc:
                 logger.warning("Google login succeeded but Cloud Code link failed: %s", exc)
 
@@ -230,6 +227,7 @@ async def google_callback(
                 "token_type": token_pair.token_type,
                 "expires_in": token_pair.expires_in,
                 "user": UserResponse.model_validate(user).model_dump(mode="json"),
+                "browser_nonce_hash": session["browser_nonce_hash"],
             },
         )
         return RedirectResponse(_frontend_auth_redirect(code=exchange_code))
@@ -245,6 +243,14 @@ async def exchange_google_login(payload: OAuthExchangeRequest, response: Respons
     """Consume a short-lived OAuth code; application tokens never appear in URLs."""
     token_payload = await _consume_google_exchange(payload.code)
     if token_payload is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OAuth exchange code is invalid or expired",
+        )
+    received_hash = hashlib.sha256(payload.browser_nonce.encode("utf-8")).hexdigest()
+    if not secrets.compare_digest(
+        received_hash, token_payload.get("browser_nonce_hash", "")
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="OAuth exchange code is invalid or expired",

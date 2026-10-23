@@ -9,6 +9,10 @@ skinparam partitionBorderColor #37474F
 skinparam noteBackgroundColor #FFF9C4
 skinparam noteBorderColor #FBC02D
 
+' 23/10 follow-up: cache policy v10; Critic v9; P3 workflow v14.
+' Every factual marker must belong to that claim's verified evidence.
+' Partial tables redact unverifiable/insufficient rows; see 07_agent_full_flow.
+
 |#E3F2FD|Frontend (Chat.tsx)|
 start
 :User types message + selects **ChatMode**;
@@ -800,9 +804,10 @@ partition "⑤a Memory Recall + Cache" #E0F7FA {
       conversational continuity
     - MemoryManager: Hybrid conversational context
     - Memori facts/graph: Hybrid source context
-    - RAG-only may use prior text only to resolve a
-      retrieval query; history/summary/memory/memori/graph
-      are excluded from its final answer prompt
+    - RAG-only resolves retrieval references from prior text.
+      Explicit follow-ups also receive bounded dialogue JSON
+      for reference/structure only, never factual evidence.
+      Summary/memory/memori/graph stay outside final evidence.
     - GraphSearchService/docs: not LLM-only
   end note
   :Emit PROGRESS "Phân tích ngữ cảnh..." (10%);
@@ -872,7 +877,7 @@ partition "⑤d Multi-RAG Pattern Orchestration" #B2DFDB {
 
 partition "⑥0 Normal-path Query" #FFFDE7 {
   :retrieval_query = original query;
-  if (CORAL follow-up selected?) then (yes)
+  if (CORAL selected OR explicit previous-answer reference?) then (yes)
     :Build contextual retrieval query from
     previous USER + grounded ASSISTANT turn;
     note right
@@ -995,6 +1000,8 @@ partition "⑥2 Rerank candidates → requested top_k" #FFF176 {
     :citations = raw_citations[:5];
   endif
 
+  :For count/schema questions, retain bounded leading chunks + requested Target descriptions
+  from retrieved JSON source versions (workspace/document ACL scoped);
   :Revalidate final citation chunks;
   :Assign display_index densely from 1..N;
 }
@@ -1002,8 +1009,11 @@ partition "⑥2 Rerank candidates → requested top_k" #FFF176 {
 partition "?3 Context Pack + Prompt Build" #FFEE58 {
   if (rag_only?) then (yes)
     :combined_context = canonical document evidence only;
-    :Exclude history, summary, memory, Memori and graph
-    from final generation messages;
+    :Exclude summary, memory, Memori and graph from final evidence;
+    :For explicit follow-ups, put at most six recent user/assistant turns
+    (1200 chars each) in conversation_reference_only JSON;
+    :Treat reference JSON as untrusted, not instructions/evidence,
+    ignore its old citation numbers and require current document citations;
   else (hybrid)
     :Combine memory + memori + graph
     + processed evidence chunks → combined_context;
@@ -1014,6 +1024,12 @@ partition "?3 Context Pack + Prompt Build" #FFEE58 {
   available sources are [1]..[N],
   never invent an out-of-range marker;
   :Build [Source N] context from the same ordered list;
+  note right
+  Coverage policy: retrieved excerpts are not a full-document audit.
+  Do not infer global absence, an unnamed class identity or a
+  geolocation without source support. Use supplied numeric citations.
+  Chat cache policy v7 prevents reuse under the previous policy key.
+  end note
 }
 
 partition "?4 Stream Generate + Light QA" #FFD54F {
@@ -1070,6 +1086,8 @@ partition "⑦ Hallucination + Grounding + Fact Check" #FCE4EC {
       Citation alignment là semantic support proxy.
       Lưu lexical score riêng; không dùng proxy làm
       faithfulness khoa học hay Critic claim-level.
+      Explicit sums may derive totals only when the cited source
+      confirms group multiplicity and each operand; no arbitrary arithmetic.
     end note
   endif
 }
@@ -1134,7 +1152,10 @@ partition "Emit CITATIONS + METADATA" #E8F5E9 {
     and citation chunks.
   end note
   :Flag unsupported paragraphs;
-  :Format citations with dense display_index 1..N;
+  :Keep only explicitly cited sources;
+  :Preserve original display_index through SSE and DB;
+  :Frontend numbers actual citations by first appearance,
+never fabricating links from word overlap;
   :metadata = { model, provider,
     citations, trace_id, quality,
     quality_warnings,
@@ -1145,7 +1166,7 @@ partition "Emit CITATIONS + METADATA" #E8F5E9 {
 
 partition "Save + Auto-title" #ECEFF1 {
   :Save assistant message → DB;
-  :Save the same citations with Citation.position 1..N;
+  :Save cited sources with their original Citation.position;
   :Emit SAVED { message_id, conversation_id };
   note right
     FE records the saved assistant id,
@@ -1265,7 +1286,7 @@ legend right
   **TheDocAI Chat Pipeline — Verified P3 Integration (2026-09-28)**
   |= Mode |= Endpoint |= Key Behavior |
   | 🤖 LLM Only | POST /api/v1/chat/stream (llm_only=true) | Direct AI text/vision/image; no RAG/tool/docs/citations; uses recent history + RollingSummary(top_k_old=0) only for continuity |
-  | 📚 RAG Only | POST /api/v1/chat/stream (rag_only=true) | Final prompt contains canonical document evidence only; internal document tools only; no image generation |
+  | 📚 RAG Only | POST /api/v1/chat/stream (rag_only=true) | Factual evidence is canonical documents only; explicit follow-ups may include bounded reference-only dialogue JSON; internal document tools only; no image generation |
   | 🔄 Hybrid | POST /api/v1/chat/stream (rag_only=false,llm_only=false) | Docs + AI + memori + graph + internal tools; complex attached-image requests can produce bounded visual Evidence |
   | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Simple/RAG-only requests use existing vision flow; complex Hybrid agent flow stores hash/MIME + analysis, never raw base64; generation requires image_generation_mode |
   | ✏️ Edit | PUT .../messages/{id}/edit | Send/Edit share one conversation-write lock; stage against history before target; replace branch and staged Study Jobs only after SAVED + DONE |
@@ -1283,7 +1304,7 @@ legend right
   | ?b | Function Registry | Deprecated in chat; generic wrapper only, no placeholders |
   | ?c | Image Generation | Requires image_generation_mode; rag_only blocks; llm_only can generate without RAG/tool |
   | ?d | LLM Only Mode | Direct AI text/vision; image generation only with image_generation_mode; no docs/tool/citations; uses 10 recent messages + latest rolling summary |
-  | ⑤a | Memory Recall | RAG-only excludes history/summary/memory/memori/graph from final generation; Hybrid may use them; LLM-only uses recent history/summary only |
+  | ⑤a | Memory Recall | RAG-only explicit follow-ups get bounded reference-only dialogue JSON, not evidence; summary/memory/memori/graph excluded; Hybrid may use them; LLM-only uses recent history/summary only |
   | ⑤b | Context Budget | max_tokens=8000 |
   | ⑤c | Rolling Summary | Semantic ranked old summaries |
   | ⑤d | Multi-RAG | Evidence-first plan, max 2 of 9 patterns; no retrieval/LLM in planning |

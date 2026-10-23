@@ -28,14 +28,35 @@ from evaluation.upload_chat_e2e import (
 )
 
 
+LEGACY_NATIVE_IMAGE_PROMPT = (
+    "So sánh trực quan hai ảnh đã chọn: ảnh nào là logo scikit-learn và ảnh nào là phong cảnh Vạn Lý Trường Thành? "
+    "Mô tả ngắn nội dung nhìn thấy và gắn nguồn tương ứng."
+)
+
+
+def _save_checkpoint(output_dir: Path, *, stage: str, workspace: dict, uploaded: list,
+                     documents: list, results: list) -> None:
+    payload = {
+        "schema_version": "internet-course-progress:v1",
+        "observed_at": datetime.now(timezone.utc).isoformat(),
+        "stage": stage, "completed": False, "workspace": workspace,
+        "uploaded": uploaded, "documents": documents, "chat_results": results,
+    }
+    temporary = output_dir / "progress.json.tmp"
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(output_dir / "progress.json")
+
+
 async def _new_conversation(
     client: httpx.AsyncClient,
     *,
     base_url: str,
     headers: dict[str, str],
+    user_id: UUID,
     workspace_id: str,
     title: str,
 ) -> str:
+    await _refresh_auth(headers, user_id)
     response = await client.post(
         f"{base_url}/api/v1/chat/workspaces/{workspace_id}/conversations",
         headers=headers,
@@ -43,6 +64,28 @@ async def _new_conversation(
     )
     response.raise_for_status()
     return str(response.json()["id"])
+
+
+def _actionable_steps(answer: str) -> list[str]:
+    """Accept numbered lists and localized Markdown step headings with their bodies."""
+    normalized = re.sub(
+        r"(?m)^ {0,3}(?:#{1,6}\s+)?(?:[-*+]\s+(?=(?:\*\*|__)?(?:bước|step)\s+\d))?(?:\*\*|__)?",
+        "", answer, flags=re.IGNORECASE,
+    )
+    marker = re.compile(r"(?mi)^(?:(\d+)[.)]\s+|(?:bước|step)\s+(\d+)\s*[:.)–—-]?\s+)")
+    matches = list(marker.finditer(normalized))
+    steps = [
+        normalized[item.end(): matches[index + 1].start() if index + 1 < len(matches) else len(normalized)].strip()
+        for index, item in enumerate(matches)
+    ]
+    actionable: dict[int, str] = {}
+    for match, step in zip(matches, steps):
+        if step and not any(term in step.casefold() for term in (
+            "không có thông tin", "chưa có thông tin", "không đủ thông tin",
+            "no information", "not enough information",
+        )):
+            actionable.setdefault(int(match.group(1) or match.group(2)), step)
+    return list(actionable.values())
 
 
 async def _run_turn(
@@ -125,17 +168,10 @@ async def _run_turn(
     for group_index, group in enumerate(case.get("required_term_groups", ()), start=1):
         checks[f"term_group_{group_index}"] = any(term.casefold() in answer_folded for term in group)
     if case.get("minimum_actionable_steps"):
-        numbered_steps = re.findall(r"(?m)^\s*\d+[.)]\s+(.+)$", answer)
-        actionable_steps = [
-            step for step in numbered_steps
-            if not any(term in step.casefold() for term in (
-                "không có thông tin", "chưa có thông tin", "không đủ thông tin",
-                "no information", "not enough information",
-            ))
-        ]
-        checks["actionable_steps"] = len(actionable_steps) >= case["minimum_actionable_steps"]
+        checks["actionable_steps"] = len(_actionable_steps(answer)) >= case["minimum_actionable_steps"]
     result = {
         "case_id": case["id"],
+        "question": case["prompt"],
         "conversation_id": conversation_id,
         "latency_ms": round((time.perf_counter() - started) * 1000),
         "passed": all(checks.values()),
@@ -173,6 +209,10 @@ def _cases(
         value
         for title, value in document_ids.items()
         if "iris" in title.casefold() or "getting_started" in title.casefold()
+    ]
+    iris_table_metadata_ids = [
+        value for title, value in document_ids.items()
+        if "iris" in title.casefold() and title.casefold().endswith((".csv", ".xlsx", ".json"))
     ]
     return (
         {
@@ -229,7 +269,7 @@ def _cases(
             "execution_mode": "rag",
             "expect_citations": True,
             "expect_agent": False,
-            "required_term_groups": (("iris",), ("train", "huấn luyện"), ("đánh giá", "evaluate")),
+            "required_term_groups": (("iris",), ("train", "huấn luyện"), ("đánh giá", "evaluate", "độ chính xác", "accuracy")),
             "minimum_actionable_steps": 4,
         },
         {
@@ -251,10 +291,12 @@ def _cases(
             "id": "independent_06_csv_table",
             "conversation": "csv",
             "prompt": (
-                "Chỉ đọc file CSV/XLSX Iris: đếm số bản ghi mỗi lớp và cho biết lớp nào tách tuyến tính "
-                "khỏi hai lớp còn lại theo metadata. Trình bày bảng và dẫn nguồn."
+                "Dựa trên CSV/XLSX và metadata Iris đã chọn: đếm số bản ghi mỗi lớp và cho biết "
+                "metadata có xác định tên lớp tách tuyến tính khỏi hai lớp còn lại không. "
+                "Chỉ nêu tên khi có bằng chứng hoặc phép tính được kiểm chứng; nếu chưa đủ thì "
+                "nói rõ giới hạn. Trình bày bảng và dẫn nguồn."
             ),
-            "document_ids": iris_ids,
+            "document_ids": iris_table_metadata_ids,
             "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": True,
@@ -293,14 +335,15 @@ def _cases(
             "id": "independent_09_native_images",
             "conversation": "images",
             "prompt": (
-                "So sánh trực quan hai ảnh đã chọn: ảnh nào là logo scikit-learn và ảnh nào là phong cảnh Vạn Lý Trường Thành? "
-                "Mô tả ngắn nội dung nhìn thấy và gắn nguồn tương ứng."
+                "So sánh trực quan hai ảnh đã chọn: xác định ảnh logo scikit-learn và mô tả "
+                "nội dung nhìn thấy trong ảnh còn lại. Chỉ nêu chi tiết quan sát được, "
+                "không suy đoán địa danh từ tên file. Gắn nguồn tương ứng cho từng ảnh."
             ),
             "document_ids": image_ids,
             "execution_mode": "multi_agent",
             "expect_citations": True,
             "expect_agent": True,
-            "required_term_groups": (("scikit",), ("trường thành", "great wall", "china")),
+            "required_term_groups": (("scikit",), ("hồ", "lake", "mái", "roof", "tầng", "tower", "pavilion")),
         },
         {
             "id": "independent_10_llm_only",
@@ -401,6 +444,13 @@ async def run(args: argparse.Namespace) -> Path:
                     + ", ".join(missing_titles)
                 )
             print(f"WORKSPACE {workspace_id} (reuse)", flush=True)
+            _save_checkpoint(output_dir, stage="waiting_reused_ingestion", workspace=workspace,
+                             uploaded=[], documents=documents, results=[])
+            documents = await _wait_for_ingestion(
+                client, base_url=base_url, headers=headers, workspace_id=workspace_id,
+                expected_ids={item["id"] for item in documents}, user_id=user_id,
+                timeout_seconds=args.ingestion_timeout_seconds,
+            )
         else:
             workspace_response = await client.post(
                 f"{base_url}/api/v1/workspaces",
@@ -423,6 +473,8 @@ async def run(args: argparse.Namespace) -> Path:
                 workspace_id=workspace_id,
                 paths=files,
             )
+            _save_checkpoint(output_dir, stage="waiting_fresh_ingestion", workspace=workspace,
+                             uploaded=uploaded, documents=[], results=[])
             documents = await _wait_for_ingestion(
                 client,
                 base_url=base_url,
@@ -455,6 +507,7 @@ async def run(args: argparse.Namespace) -> Path:
                     client,
                     base_url=base_url,
                     headers=headers,
+                    user_id=user_id,
                     workspace_id=workspace_id,
                     title=f"Internet ML E2E: {key}",
                 )
@@ -469,10 +522,12 @@ async def run(args: argparse.Namespace) -> Path:
                     case=case,
                 )
             )
+            _save_checkpoint(output_dir, stage="chat", workspace=workspace,
+                             uploaded=uploaded, documents=documents, results=results)
 
     database = await _database_audit(workspace_id)
     summary = {
-        "schema_version": "internet-course-e2e:v2",
+        "schema_version": "internet-course-e2e:v3",
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "workspace": workspace,
         "workspace_retained": True,

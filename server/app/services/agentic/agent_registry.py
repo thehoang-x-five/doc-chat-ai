@@ -91,7 +91,7 @@ def build_product_agent_registry() -> AgentCapabilityRegistry:
     ))
     registry.register(AgentCapability(
         name="CriticVerificationAgent",
-        version="critic-verification:v3",
+        version="critic-verification:v9",
         supported_tasks=frozenset({"verify"}),
         allowed_tools=frozenset(),
         input_schema="VerificationTask",

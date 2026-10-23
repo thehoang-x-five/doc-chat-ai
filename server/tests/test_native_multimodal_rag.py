@@ -460,7 +460,7 @@ async def test_agent_hydrates_only_bounded_retrieved_visual_evidence(monkeypatch
         "image_url",
     ]
     assert parts[0]["text"] == (
-        "The next retrieved image is Source 1 (Evidence 1): Figure 0"
+        "The next retrieved image is Evidence 1; cite it as [1]: Figure 0"
     )
     image_parts = [part for part in parts if part["type"] == "image_url"]
     assert all(

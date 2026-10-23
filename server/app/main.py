@@ -108,7 +108,12 @@ async def lifespan(app: FastAPI):
         try:
             from app.services.conversation.semantic_router import get_semantic_router
 
-            await asyncio.to_thread(get_semantic_router, language="vi")
+            semantic_router = await asyncio.to_thread(get_semantic_router, language="vi")
+            if not semantic_router._initialized:
+                raise RuntimeError("local route embeddings are unavailable")
+            probe = await asyncio.to_thread(semantic_router.classify, "Could you implement this behavior for me?")
+            if probe is None or probe.route_name != "code_generation":
+                raise RuntimeError("local route classification probe failed")
             logger.info("[Background] Semantic router pre-warmed successfully")
         except Exception as e:
             logger.warning("[Background] Semantic router pre-warm failed: %s", e)

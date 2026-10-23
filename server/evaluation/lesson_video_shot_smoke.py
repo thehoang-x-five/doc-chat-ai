@@ -43,7 +43,7 @@ async def main(render: bool) -> None:
     artifact = SimpleNamespace(
         id=uuid4(), created_by=uuid4(), title="Iris classification lesson",
         artifact_type="five_min_lesson",
-        meta_json={"render_payload": {"version": 8, "lesson_video": {
+        meta_json={"output_language": "en", "render_payload": {"version": 8, "lesson_video": {
             "scenes": scenes, "shot_counts": counts, "total_shots": sum(counts),
         }}, "visual_target": sum(counts)},
     )

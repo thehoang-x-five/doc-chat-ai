@@ -84,6 +84,8 @@ ROUTE_DEFINITIONS: Dict[str, List[str]] = {
         "write python code", "javascript function",
         "build a program", "develop an app",
         "write me some code", "create a script",
+        "could you implement this behavior for me", "can you implement this feature",
+        "bạn có thể triển khai chức năng này không", "giúp tôi hiện thực chức năng này",
     ],
     
     "document_query": [
@@ -100,6 +102,7 @@ ROUTE_DEFINITIONS: Dict[str, List[str]] = {
         "tell me about", "describe", "analyze",
         "find information about", "search for",
         "what does the document say", "look up",
+        "where in the file does it say this", "doan nao trong file noi ve van de nay",
     ],
     
     "conversational": [

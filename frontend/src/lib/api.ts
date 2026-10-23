@@ -331,6 +331,7 @@ export interface LearningDecision {
   profile_confidence: number;
   algorithm_version: string;
   approval_required: boolean;
+  score_semantics?: 'heuristic_not_probability';
 }
 
 export interface HumanApproval {
@@ -478,6 +479,8 @@ export interface AIModel {
   accessStatus?: 'verified_recently' | 'unverified' | 'temporarily_denied' | 'not_applicable';
   catalogSource?: 'supported_catalog' | 'account_reported' | 'provider_reported';
   quota?: number;
+  quotaKind?: 'model_quota' | 'daily_requests' | 'free_allowance';
+  remainingCredits?: number;
   priority?: number;
   description?: string;
   recommendedFor?: string[];
@@ -744,8 +747,8 @@ class ApiClient {
     this.saveTokens(tokens);
   }
 
-  public getGoogleLoginUrl(): string {
-    return `${this.baseUrl}/api/v1/auth/google/login`;
+  public getGoogleLoginUrl(browserNonceHash: string): string {
+    return `${this.baseUrl}/api/v1/auth/google/login?browser_nonce_hash=${encodeURIComponent(browserNonceHash)}`;
   }
 
   private clearTokens() {
@@ -937,7 +940,7 @@ class ApiClient {
     return this.normalizeUser(data.user);
   }
 
-  async completeOAuthLogin(code: string): Promise<User> {
+  async completeOAuthLogin(code: string, browserNonce: string): Promise<User> {
     const data = await this.request<{
       access_token: string;
       refresh_token: string;
@@ -946,7 +949,7 @@ class ApiClient {
       user: any;
     }>(
       '/api/v1/auth/google/exchange',
-      { method: 'POST', body: JSON.stringify({ code }) }
+      { method: 'POST', body: JSON.stringify({ code, browser_nonce: browserNonce }) }
     );
     this.saveTokens({
       accessToken: data.access_token,
@@ -2728,6 +2731,7 @@ class ApiClient {
 
   async getStudyArtifactVisualBlobUrl(artifactId: string, sceneIndex: number): Promise<string> {
     const response = await fetch(`${this.baseUrl}/api/v1/study/artifacts/${artifactId}/visuals/${sceneIndex}`, {
+      cache: 'no-store',
       headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
     });
     if (!response.ok) {
@@ -2758,6 +2762,7 @@ class ApiClient {
 
   async getStudyArtifactShotBlobUrl(artifactId: string, sceneIndex: number, shotIndex: number): Promise<string> {
     const response = await fetch(`${this.baseUrl}/api/v1/study/artifacts/${artifactId}/visuals/${sceneIndex}/shots/${shotIndex}`, {
+      cache: 'no-store',
       headers: this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {},
     });
     if (!response.ok) throw new Error('Could not load the lesson image.');
@@ -2841,6 +2846,8 @@ class ApiClient {
       accessStatus: model.access_status ?? model.accessStatus,
       catalogSource: model.catalog_source ?? model.catalogSource,
       quota: model.quota ?? undefined,
+      quotaKind: model.quota_kind ?? undefined,
+      remainingCredits: model.remaining_credits ?? undefined,
       priority: model.priority,
       description: model.description,
       recommendedFor: model.recommended_for ?? model.recommendedFor ?? [],
@@ -2908,6 +2915,10 @@ class ApiClient {
 
   async setDefaultCloudCodeAccount(accountId: string): Promise<void> {
     await this.request(`/api/v1/cloudcode/accounts/${accountId}/default`, { method: 'POST' }, true);
+  }
+
+  async revokeCloudCodeSharing(accountId: string): Promise<void> {
+    await this.request(`/api/v1/cloudcode/accounts/${accountId}/revoke-sharing`, { method: 'POST' }, true);
   }
 
   async getCloudCodeAccountDetails(accountId: string): Promise<any> {

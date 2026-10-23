@@ -4,17 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BrainCircuit,
+  BookOpenCheck,
   Eye,
   EyeOff,
   FileText,
-  LibraryBig,
   Loader2,
   LockKeyhole,
   Languages,
   Mail,
+  NotebookPen,
   Moon,
   Network,
-  SlidersHorizontal,
   Sun,
 } from 'lucide-react';
 import { useAuth, useAuthStore } from '@/lib/auth';
@@ -28,7 +28,8 @@ import { translateErrorMessage } from '@/utils/error';
 import { useToastQueue } from '@/hooks/useToastQueue';
 import Toast from '@/components/common/Toast';
 
-const authFeatureIcons = [BrainCircuit, FileText, LibraryBig, Network];
+const authFeatureIcons = [FileText, BrainCircuit, NotebookPen, Network];
+const GOOGLE_LOGIN_NONCE_KEY = 'thedocai:google-login-nonce';
 
 interface LoginProps {
   initialMode?: 'login' | 'register';
@@ -59,12 +60,11 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
   } | null>(null);
   const copy = t.auth;
   const authFeatures = [
-    [copy.featureChatTitle, copy.featureChatDesc],
     [copy.featureFilesTitle, copy.featureFilesDesc],
+    [copy.featureChatTitle, copy.featureChatDesc],
     [copy.featureWorkspacesTitle, copy.featureWorkspacesDesc],
     [copy.featureMemoryTitle, copy.featureMemoryDesc],
   ] as const;
-  const authPills = [copy.pillSummaries, copy.pillCompare, copy.pillExtract, copy.pillQuiz];
 
   const toggleLanguage = () => {
     const nextLanguage: Language = language === 'vi' ? 'en' : 'vi';
@@ -74,6 +74,7 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
   const toggleTheme = () => {
     const nextIsDark = !isDark;
     document.documentElement.classList.toggle('dark', nextIsDark);
+    localStorage.setItem('theme', nextIsDark ? 'dark' : 'light');
     setIsDark(nextIsDark);
   };
 
@@ -101,15 +102,15 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
     const params = new URLSearchParams(location.search);
     const googleError = params.get('google_error');
     if (googleError) {
-      setLocalError(decodeURIComponent(googleError));
+      setLocalError(googleError === 'google_not_configured' ? copy.googleNotConfigured : copy.googleLoginFailed);
     }
-  }, [location.search]);
+  }, [location.search, copy.googleLoginFailed, copy.googleNotConfigured]);
 
   useEffect(() => {
     setMode(initialMode);
-    setLocalError('');
+    if (!new URLSearchParams(location.search).has('google_error')) setLocalError('');
     setLocalSuccess('');
-  }, [initialMode]);
+  }, [initialMode, location.search]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -161,10 +162,20 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
     setOtpOpen(true);
   };
 
-  const handleGoogleLogin = () => {
+  const handleGoogleLogin = async () => {
     setLocalError('');
     clearError();
-    window.location.href = apiClient.getGoogleLoginUrl();
+    setIsLoading(true);
+    try {
+      const nonce = crypto.randomUUID() + crypto.randomUUID();
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+      const nonceHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+      sessionStorage.setItem(GOOGLE_LOGIN_NONCE_KEY, nonce);
+      window.location.href = apiClient.getGoogleLoginUrl(nonceHash);
+    } catch {
+      setLocalError(copy.googleLoginFailed);
+      setIsLoading(false);
+    }
   };
 
   const handleOtpVerified = async (otp: string) => {
@@ -248,7 +259,7 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
 
   return (
     <>
-      <main className={`relative min-h-screen overflow-hidden transition-colors ${isDark ? 'bg-[#0b0d14] text-white' : 'bg-[#f6f8ff] text-slate-950'}`}>
+      <main className={`relative min-h-screen overflow-x-hidden transition-colors ${isDark ? 'bg-[#0b0d14] text-white' : 'bg-[#f6f8ff] text-slate-950'}`}>
         <div
           className={`absolute inset-0 transition-opacity ${
             isDark
@@ -267,7 +278,7 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
             }`}
           >
             {isDark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            {isDark ? 'Light' : 'Dark'}
+            {isDark ? copy.light : copy.dark}
           </button>
           <button
             type="button"
@@ -283,77 +294,65 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
           </button>
         </div>
 
-        <section className="relative z-10 grid h-screen grid-cols-1 gap-6 px-5 pb-6 pt-16 lg:grid-cols-[1.08fr_0.92fr] lg:px-12 lg:pb-8 lg:pt-8 xl:px-16">
-          <div className="flex min-h-0 flex-col justify-between gap-5 lg:translate-x-6">
+        <section className="relative z-10 grid min-h-screen min-w-0 grid-cols-[minmax(0,1fr)] gap-6 px-5 pb-6 pt-16 lg:h-screen lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:px-12 lg:pb-8 lg:pt-8 xl:px-16">
+          <div className="flex min-h-0 min-w-0 flex-col justify-between gap-5 lg:translate-x-6 lg:pr-14 xl:pr-0">
             <div className="flex items-center gap-4 lg:-translate-x-8 xl:-translate-x-12">
-              <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border text-base font-black shadow-2xl shadow-blue-500/10 ${
+              <div className={`flex h-12 w-12 items-center justify-center rounded-md border text-base font-black ${
                 isDark ? 'border-white/[0.07] bg-white/[0.055] text-indigo-200' : 'border-indigo-100 bg-white text-indigo-600'
               }`}>
-                TV
+                TD
               </div>
               <div>
-                <div className={`text-base font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{t.app?.name || 'Trợ lý AI học tập cá nhân'}</div>
+                <div className={`text-base font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>TheDocAI</div>
                 <div className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{t.app?.description || 'Quản lý tri thức học tập cá nhân'}</div>
               </div>
             </div>
 
-            <div className="max-w-4xl">
-              <h1 className={`max-w-3xl text-3xl font-black leading-[1.2] tracking-tight md:text-4xl xl:text-[44px] ${isDark ? 'text-slate-100' : 'text-slate-950'}`}>
-                {copy.heroA}
-                <span className="block bg-gradient-to-r from-indigo-400 via-violet-400 to-teal-300 bg-clip-text text-transparent pb-2">
-                  {copy.heroB}
-                </span>
+            <div className="hidden w-full min-w-0 max-w-[650px] lg:block">
+              <p className={`mb-4 border-l-2 border-teal-500 pl-3 text-xs font-semibold uppercase ${isDark ? 'text-teal-300' : 'text-teal-800'}`}>
+                {copy.badge}
+              </p>
+              <h1 className={`max-w-[620px] text-4xl font-bold leading-[1.14] xl:text-[46px] ${isDark ? 'text-slate-100' : 'text-slate-950'}`}>
+                {copy.heroA} <span className="block">{copy.heroB}</span>
               </h1>
-              <p className={`mt-3 max-w-2xl text-sm leading-6 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+              <p className={`mt-4 w-full max-w-full text-sm leading-6 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 {copy.heroDesc}
               </p>
 
-              <div className="mt-5 grid max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className={`mt-7 border-y ${isDark ? 'border-white/[0.11]' : 'border-slate-300/80'}`}>
                 {authFeatures.map(([title, description], index) => {
                   const Icon = authFeatureIcons[index];
                   return (
                     <div
                       key={title}
-                      className={`rounded-2xl border p-3.5 shadow-xl shadow-black/10 backdrop-blur transition ${
-                        isDark
-                          ? 'border-white/[0.055] bg-white/[0.03] hover:border-indigo-300/[0.16] hover:bg-white/[0.05]'
-                          : 'border-slate-200 bg-white/70 hover:border-indigo-200 hover:bg-white'
-                      }`}
+                      className={`flex items-center gap-4 py-3.5 ${index > 0 ? `border-t ${isDark ? 'border-white/[0.08]' : 'border-slate-200'}` : ''}`}
                     >
-                      <Icon className="mb-2.5 h-5 w-5 text-indigo-300" />
-                      <h3 className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h3>
-                      <p className={`mt-1.5 text-xs leading-5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{description}</p>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${isDark ? 'bg-white/[0.06] text-teal-300' : 'bg-white/85 text-teal-700'}`}>
+                        <Icon className="h-[18px] w-[18px]" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className={`text-sm font-semibold ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>{title}</h3>
+                        <p className={`mt-0.5 text-xs leading-5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{description}</p>
+                      </div>
                     </div>
                   );
                 })}
               </div>
-
-              <div className="mt-4 flex max-w-4xl flex-wrap gap-2">
-                {authPills.map((item) => (
-                  <span
-                    key={item}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium ${
-                      isDark ? 'border-white/[0.055] bg-white/[0.03] text-slate-300' : 'border-slate-200 bg-white/70 text-slate-600'
-                    }`}
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
             </div>
 
-            <div className={`hidden items-center gap-2 text-xs lg:flex lg:-translate-x-8 xl:-translate-x-12 ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
-              <SlidersHorizontal className="h-4 w-4" />
+            <div className={`hidden items-center gap-2 text-xs lg:flex lg:-translate-x-8 xl:-translate-x-12 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+              <BookOpenCheck className="h-4 w-4 shrink-0 text-teal-600" />
               {copy.authFoot}
             </div>
           </div>
 
-          <div className="flex min-h-0 items-center justify-center lg:justify-end">
-            <div className={`w-full max-w-[430px] max-h-[82vh] lg:max-h-[calc(100vh-160px)] overflow-y-auto rounded-3xl border p-5 shadow-2xl backdrop-blur-xl lg:-translate-x-8 lg:translate-y-6 ${cardClass}`}>
+          <div className="flex min-h-0 min-w-0 items-center justify-center lg:justify-end">
+            <div className={`w-full min-w-0 max-w-[430px] overflow-y-auto rounded-3xl border p-5 shadow-2xl backdrop-blur-xl lg:max-h-[calc(100vh-160px)] lg:-translate-x-8 lg:translate-y-6 ${cardClass}`}>
               <div className="mb-5 text-center">
                 <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 text-base font-black text-white shadow-lg shadow-indigo-500/25">
-                  TV
+                  TD
                 </div>
+                <p className={`mb-1 text-xs font-semibold ${mutedClass}`}>TheDocAI</p>
                 <h2 className={`text-xl font-bold tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-900'}`}>
                   {mode === 'login'
                     ? copy.loginTitle
@@ -385,7 +384,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                     type="button"
                     onClick={handleGoogleLogin}
                     disabled={isLoading}
-                    tabIndex={1}
                     className={`flex w-full items-center justify-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold transition disabled:opacity-50 ${subtleButtonClass}`}
                   >
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm font-bold text-[#4285f4]">
@@ -418,7 +416,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                           onFocus={moveCursorToEnd}
                           onMouseUp={moveCursorToEnd}
                           onSelect={moveCursorToEnd}
-                          tabIndex={2}
                           className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
                           placeholder="you@example.com"
                         />
@@ -439,14 +436,12 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                           onFocus={moveCursorToEnd}
                           onMouseUp={moveCursorToEnd}
                           onSelect={moveCursorToEnd}
-                          tabIndex={3}
                           className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
                           placeholder="••••••••"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword((v) => !v)}
-                          tabIndex={4}
                           className={`rounded-lg p-1.5 transition ${isDark ? 'text-slate-500 hover:bg-white/10 hover:text-slate-200' : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'}`}
                           aria-label={showPassword ? copy.hidePassword : copy.showPassword}
                         >
@@ -456,19 +451,9 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                     </label>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <label className={`inline-flex items-center gap-2 ${mutedClass}`}>
-                      <input
-                      type="checkbox"
-                        tabIndex={5}
-                        className="rounded border-slate-300 bg-transparent text-indigo-500 focus:ring-indigo-400/30"
-                        defaultChecked
-                      />
-                      {copy.remember}
-                    </label>
+                  <div className="flex justify-end text-sm">
                     <button
                       type="button"
-                      tabIndex={6}
                       onClick={() => {
                         setMode('forgot');
                         setLocalError('');
@@ -483,7 +468,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    tabIndex={7}
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:from-indigo-400 hover:to-violet-400 disabled:opacity-60"
                   >
                     {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -510,9 +494,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                 />
               )}
 
-              <p className={`mt-5 text-center text-xs leading-6 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                {copy.footer}
-              </p>
             </div>
           </div>
         </section>

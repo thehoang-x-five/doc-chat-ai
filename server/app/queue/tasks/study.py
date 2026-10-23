@@ -18,6 +18,7 @@ from app.db.models import StudyArtifact, User
 from app.services.study.study_artifact_export_service import StudyArtifactExportService
 from app.services.study.study_ai_scope import study_user_ai_scope
 from app.services.study.study_transformation_service import StudyTransformationService
+from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
 
 logger = get_task_logger(__name__)
 
@@ -122,7 +123,26 @@ async def _process_study_transformation(run_id: UUID, celery_task_id: str | None
             )
         finally:
             await lock_connection.close()
-        await task_engine.dispose()
+        try:
+            # Prefork tasks run in a new asyncio loop; do not retain HTTP pools
+            # owned by this loop for the next Celery job.
+            await get_cloudcode_manager().close()
+        except Exception as exc:
+            logger.warning("Study provider cleanup failed: %s", type(exc).__name__)
+        finally:
+            await task_engine.dispose()
+
+
+EXPORT_QUEUE_LEASE_SECONDS = 5 * 60
+EXPORT_RENDER_LEASE_SECONDS = 30 * 60
+
+
+def _export_lock_key(artifact_id: UUID) -> int:
+    return int.from_bytes(
+        hashlib.sha256(f"study-export:{artifact_id}".encode()).digest()[:8],
+        byteorder="big",
+        signed=True,
+    )
 
 
 @shared_task(
@@ -145,7 +165,7 @@ def render_study_artifact_export(self, artifact_id: str, user_id: str) -> dict:
             )
         )
     except Exception as exc:
-        if will_retry:
+        if will_retry and not isinstance(exc, ValueError):
             raise self.retry(exc=exc, countdown=15 * (self.request.retries + 1))
         raise
 
@@ -160,13 +180,24 @@ async def _render_study_artifact_export(
 ) -> dict:
     engine, session_factory = _task_session_factory()
     extension = "md"
+    lock_connection = None
+    acquired = False
+    claimed = False
     try:
+        lock_connection = await engine.connect()
+        acquired = bool(await lock_connection.scalar(
+            text("SELECT pg_try_advisory_lock(:lock_key)"),
+            {"lock_key": _export_lock_key(artifact_id)},
+        ))
+        if not acquired:
+            return {"status": "already_running", "artifact_id": str(artifact_id)}
+
         async with session_factory() as db:
             result = await db.execute(
                 select(StudyArtifact).where(
                     StudyArtifact.id == artifact_id,
                     StudyArtifact.created_by == user_id,
-                )
+                ).with_for_update()
             )
             artifact = result.scalar_one_or_none()
             if not artifact:
@@ -175,8 +206,13 @@ async def _render_study_artifact_export(
 
             meta = dict(artifact.meta_json or {})
             jobs = dict(meta.get("export_jobs") or {})
+            job = dict(jobs.get(extension) or {})
+            if not job or (job.get("task_id") and job["task_id"] != celery_task_id):
+                return {"status": "superseded", "artifact_id": str(artifact_id)}
+            if job.get("status") not in {"queued", "processing"}:
+                return {"status": job.get("status"), "artifact_id": str(artifact_id)}
             jobs[extension] = {
-                **dict(jobs.get(extension) or {}),
+                **job,
                 "status": "processing",
                 "progress": 10,
                 "stage": "rendering_media",
@@ -187,19 +223,23 @@ async def _render_study_artifact_export(
             meta["export_jobs"] = jobs
             artifact.meta_json = meta
             await db.commit()
+            claimed = True
 
             service = StudyArtifactExportService()
             rendered = await service.render(artifact)
             key = service.cache_key(artifact, rendered.extension)
-            await asyncio.to_thread(service.store.upload, key, rendered.data, rendered.media_type)
-
-            await db.refresh(artifact)
+            await db.refresh(artifact, with_for_update=True)
             meta = dict(artifact.meta_json or {})
+            jobs = dict(meta.get("export_jobs") or {})
+            if dict(jobs.get(extension) or {}).get("task_id") != celery_task_id:
+                return {"status": "superseded", "artifact_id": str(artifact_id)}
+            await asyncio.to_thread(service.store.upload, key, rendered.data, rendered.media_type)
             assets = dict(meta.get("export_assets") or {})
             assets[rendered.extension] = {
                 "key": key,
                 "content_type": rendered.media_type,
                 "created_at": datetime.now(timezone.utc).isoformat(),
+                "policy_version": getattr(rendered, "policy_version", None),
             }
             jobs = dict(meta.get("export_jobs") or {})
             jobs[rendered.extension] = {
@@ -215,21 +255,31 @@ async def _render_study_artifact_export(
             artifact.meta_json = meta
             await db.commit()
             return {"status": "completed", "artifact_id": str(artifact_id), "extension": rendered.extension}
-    except Exception:
+    except Exception as exc:
         logger.exception("Study artifact export %s failed", artifact_id)
+        if not claimed:
+            raise
+        will_retry = will_retry and not isinstance(exc, ValueError)
         async with session_factory() as db:
-            result = await db.execute(select(StudyArtifact).where(StudyArtifact.id == artifact_id))
+            result = await db.execute(
+                select(StudyArtifact).where(
+                    StudyArtifact.id == artifact_id,
+                    StudyArtifact.created_by == user_id,
+                ).with_for_update()
+            )
             artifact = result.scalar_one_or_none()
             if artifact:
                 meta = dict(artifact.meta_json or {})
                 jobs = dict(meta.get("export_jobs") or {})
+                if dict(jobs.get(extension) or {}).get("task_id") != celery_task_id:
+                    raise
                 jobs[extension] = {
                     **dict(jobs.get(extension) or {}),
-                    "status": "processing" if will_retry else "failed",
+                    "status": "queued" if will_retry else "failed",
                     "progress": 5 if will_retry else 0,
                     "stage": "retrying" if will_retry else "failed",
                     "retry_count": retry_count + 1 if will_retry else retry_count,
-                    "error": None if will_retry else "Media export failed after retries.",
+                    "error": None if will_retry else str(exc)[:500] if isinstance(exc, ValueError) else "Media export failed after retries.",
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 }
                 meta["export_jobs"] = jobs
@@ -237,4 +287,15 @@ async def _render_study_artifact_export(
                 await db.commit()
         raise
     finally:
-        await engine.dispose()
+        try:
+            if lock_connection is not None:
+                try:
+                    if acquired:
+                        await lock_connection.execute(
+                            text("SELECT pg_advisory_unlock(:lock_key)"),
+                            {"lock_key": _export_lock_key(artifact_id)},
+                        )
+                finally:
+                    await lock_connection.close()
+        finally:
+            await engine.dispose()

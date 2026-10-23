@@ -2,15 +2,66 @@
 
 **Đề tài:** Phát triển hệ thống AI đa tác tử tự chủ hỗ trợ phân tích học liệu đa phương thức và ra quyết định học tập cá nhân
 
-**Phiên bản:** 0.2 - 28/09/2026
+**Phiên bản:** 0.4 - 23/10/2026
 
 **Mục đích:** Khóa bài toán, baseline, dataset, metric và quy trình thực nghiệm sau khi runtime P0-P3 đã có vertical slice kỹ thuật.
 
+**Kết quả đo ngày 23/10:** [Bản chốt sản phẩm và thực nghiệm](./reports/SUBMISSION_STATUS_2026_10_23.md).
+Kế hoạch khóa dưới đây được giữ nguyên; kết quả âm, lỗi provider và phép kiểm
+chưa hoàn tất không được sửa thành kết luận đã đạt claim.
+
 **Lưu ý:** Việc runtime Agent đã được triển khai và qua regression test không chứng minh mô hình tốt hơn baseline. Các giả thuyết, ablation và kết quả đối sánh chưa có artifact hợp lệ vẫn là kế hoạch nghiên cứu, không được trình bày như kết quả đã đạt.
+
+**Rà soát 20/10/2026:** Runner đã tắt native image/table cho hai cấu hình BM25-only và vector-only để tránh trộn kênh baseline. Test split yêu cầu checksum JSONL đã duyệt cùng model chỉ định khi thực thi; đây chưa phải khóa đầy đủ corpus/index, môi trường và phiên bản model. Các smoke JSONL hiện có không thay thế benchmark chính thức. EM/F1 tổng quát, locator matching và điểm từ chính Critic chưa thay thế scorer MultiModalQA, đánh giá entailment hay nhãn độc lập. Pilot RAGTruth hiện đo phát hiện ở mức response trên train, không phải span-level held-out test. Cần hoàn tất các phần này trước khi kết luận claim khoa học; B0-B3/P0-P3 cũng không đồng nghĩa đã tái lập năm mô hình từ paper.
+
+**Bổ sung công cụ 21/10/2026:** Đã có adapter gọi scorer list EM/F1 chính thức của MultiModalQA từ checkout cục bộ; yêu cầu đáp án dạng danh sách và khớp đúng tập câu đã khóa. Chưa có nghĩa các output prose của runner đã được chấm bằng scorer này. Pilot bổ sung manifest trước inference, model Critic chỉ định và lưu từng dự đoán. Phân tích paired bootstrap theo câu và phiếu kiểm tra mù được xuất bằng `evaluation.research_audit`; không dùng lỗi provider hoặc yêu cầu sửa citation/văn phong làm nhãn ảo giác. Các interval theo câu chưa hiệu chỉnh tương quan do dùng chung nguồn hoặc nhiều phép so sánh. Nhãn của người chấm, thực nghiệm held-out end-to-end, span-level RAGTruth và tái lập đủ năm mô hình vẫn phải có bằng chứng riêng.
 
 ---
 
 ## 1. Tóm tắt hướng nghiên cứu
+
+### Khóa phép kiểm thành phần ngày 23/10, trước inference
+
+Chạy riêng `evaluation.ragtruth_locked_check`: 30 nguồn QA khác nhau từ official
+test, một response ngẫu nhiên mỗi nguồn, seed 20261023; chỉ quality good hoặc
+không có quality. Không cân bằng bằng nhãn, không chọn lại sau khi xem kết quả.
+Giữ nguyên file SHA-256 trong manifest dataset. Model `gemini-3.1-flash-lite`,
+Critic v9 và prompt v8; không Auto/fallback khác model. Không cắt source quá dài:
+ghi lỗi nếu hơn 16.000 ký tự. Lưu lựa chọn trước inference, raw verification,
+token, latency, lỗi và fingerprint code trước/sau. Không sửa Critic theo các
+output test này; sửa sau test phải có protocol và tập kiểm mới.
+
+Metrics: response-level Precision/Recall/F1 và confusion matrix; always-accept,
+always-reject chỉ là control, không gọi là baseline paper. Báo đầy đủ số lỗi,
+không chỉ điểm trên mẫu hợp lệ. Đây là test subset cho module Critic, không phải
+benchmark đầy đủ, span-level RAGTruth hay hiệu quả cá nhân hóa. MultiModalQA
+được kiểm riêng bằng 140 câu dev (20 mỗi nhóm modality), candidate-scoped;
+không dùng truy hồi này để tuyên bố đã có end-to-end QA trên corpus hoàn chỉnh.
+Kết quả và phạm vi thực thi được cập nhật trong báo cáo bàn giao sau khi kết thúc.
+Gold response dương khi có ít nhất một annotation không mang `implicit_true`,
+nhất quán với pilot cũ. Dự đoán dương khi có factual claim không supported;
+lỗi provider, model mismatch hoặc Critic hết budget là lỗi thực thi, không phải
+nhãn hallucination. Không gọi đây là điểm word/span theo scorer gốc của paper.
+
+**Bổ sung sau lượt model Lite, trước inference model thứ hai:** kiểm cùng 30 ID,
+source, gold rule, prompt và budget với `gemini-3.8-flash-high`. Đây là đối sánh
+model **thăm dò sau khi đã biết kết quả Lite**, không phải giả thuyết đã đăng ký
+từ đầu. Giữ cả hai kết quả, không thay lượt Lite, không thử tiếp nhiều model để
+chọn điểm cao nhất. Không chỉnh Critic theo output test. So sánh này thay đổi
+model kiểm chứng, không chứng minh hiệu quả kiến trúc đa tác tử so với paper.
+
+Lưu ý thực thi 21/10: runner Agentic dùng cùng settings ngân sách với Chat và ghi
+đầy đủ vào config hash. Các lượt dùng bare `RunBudget()` trước sửa phải giữ riêng;
+không ghép kết quả khác ngân sách/model. Đây là đồng bộ runtime, không phải thiết
+kế đối sánh equal-compute. Bảng nghiên cứu vẫn cần báo chi phí/token/thời gian và
+đối sánh khoa học trên tập chính thức theo protocol bên dưới.
+Critic agent v6 giữ các câu trả lời ngắn có citation trong catalog kiểm chứng.
+Critic v7 bổ sung phân biệt khẳng định phủ định toàn tài liệu với giới hạn của
+đoạn truy hồi; prompt Draft/Critic v8 ghi rõ phạm vi bằng chứng. Đánh giá 32 mẫu
+bằng AI được lưu riêng với `independent_human_review=false`, không thay nhãn
+dataset hay hoàn tất gate chấm độc lập. Không gán điểm pilot cũ cho bản sửa mới.
+Các pilot trước bản sửa phải giữ đúng version cũ; không gán lại metric hoặc
+gộp prediction khác phiên bản vào cùng bảng kết quả.
 
 Nhóm đề xuất một kiến trúc **Evidence-Critic Multi-Agent RAG** cho học liệu đa phương thức. Kiến trúc phân rã yêu cầu phức tạp, thu thập bằng chứng có định vị từ nhiều loại nguồn, kiểm chứng mức độ được nguồn hỗ trợ và chỉ sau đó mới đưa ra câu trả lời hoặc quyết định học tập cá nhân. Giả thuyết trung tâm là kiến trúc này cải thiện Faithfulness, Citation Accuracy, Task Completion và chất lượng xếp hạng hành động học tập so với LLM trực tiếp, RAG thông thường và Hybrid RAG hiện tại, với mức tăng latency/cost có thể đo và kiểm soát.
 
@@ -72,7 +123,9 @@ T1 và T2 là đóng góp nghiên cứu chính. T3 sử dụng output đã xác 
 | Critic + bounded re-plan | Cơ chế giảm unsupported claim cần đo hallucination/faithfulness |
 | Learner-aware decision | Cơ chế xếp hạng hành động học tập cần expert label và ranking metrics |
 
-Nhóm không huấn luyện foundation model mới. Nghiên cứu hiện tập trung vào kiến trúc điều phối, biểu diễn bằng chứng, policy kiểm chứng và kết quả thực nghiệm có kiểm soát. Learner-aware decision được giữ trong sản phẩm nhưng tạm hoãn khỏi claim khoa học chính.
+Nhóm không huấn luyện foundation model mới. Nghiên cứu tập trung vào điều phối,
+biểu diễn bằng chứng và kiểm chứng. Quyết định học tập đã có phép đo bổ sung
+trạng thái học và tuân thủ policy; chưa đưa ra claim tăng learning gain.
 
 ---
 
@@ -218,12 +271,19 @@ Nếu ablation cho thấy module không cải thiện đáng kể hoặc cost qu
 
 RQ2 đồng thời đo Task Completion trên các trường hợp cần retrieve lại. Tool Selection Accuracy và Plan Success được giữ làm chỉ số chẩn đoán, không tách thành một RQ riêng.
 
-### RQ3 - Quyết định học tập cá nhân (tạm hoãn khỏi thực nghiệm chính)
+### RQ3 - Quyết định học tập cá nhân
 
 **Câu hỏi:** Learner-aware Decision Agent có xếp hạng hành động phù hợp hơn rule-only và LLM-only không?
 
-- RQ3 chỉ được mở lại khi có learner dataset và expert-labelled decision cases được giảng viên duyệt.
-- Với protocol hai dataset hiện tại, nhóm không đưa ra kết luận khoa học về chất lượng quyết định học tập cá nhân.
+- Đã bổ sung Cognitive Tutor example (16.857 tương tác, 587 người học), so sánh
+  sáu cách ước lượng câu trả lời tiếp theo bằng split không trùng người học.
+- Đã chạy Agent/tool, hai luật đơn giản và LLM cố định trên 32 tình huống đặc tả
+  development về evidence, chủ đề, thời gian và phê duyệt. Đây không phải nhãn chuyên gia.
+- Hai phép đo tách rời: dự đoán đúng/sai không chứng minh hành động học là tối ưu;
+  tuân thủ policy không chứng minh tăng điểm học. Chưa kết luận hiệu quả học tập
+  hoặc ưu thế sư phạm khi chưa có nhãn/chấp thuận của chuyên gia và thực nghiệm phù hợp.
+- Thiết kế, baseline, kết quả và điều kiện tái lập nằm tại
+  [LEARNING_DECISION_PROTOCOL.md](./research/LEARNING_DECISION_PROTOCOL.md).
 
 Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ2. Kết quả phải báo Pareto frontier thay vì tạo thêm RQ chỉ để chọn hệ thống có điểm chất lượng cao nhất.
 
@@ -291,7 +351,7 @@ adapter native trên 70 mẫu development candidate-scoped và lưu provenance t
 phải benchmark end-to-end trên toàn corpus và không chạy production graph,
 cross-encoder reranker hoặc intent router.
 
-### 9.2. Nhóm quyết định học tập (ngoài protocol hiện tại)
+### 9.2. Nhóm quyết định học tập
 
 | Mã | Cấu hình | Learner state | Decision method |
 |---|---|---|---|
@@ -300,7 +360,11 @@ cross-encoder reranker hoặc intent router.
 | D2 | Hybrid RAG + learner context | Learner state | Prompt một bước |
 | P2 | LearningDecisionAgent | Learner state + verified evidence | Candidate generation + ranking + Critic |
 
-Các cấu hình này chỉ ghi lại hướng mở rộng. Chúng không được chạy hoặc đưa vào kết luận của protocol MultiModalQA/RAGTruth hiện tại.
+Các cấu hình D0-D2/P2 là thiết kế mục tiêu, không đồng nhất với bốn phương pháp
+đã chạy trong protocol bổ sung: weakest-only, due-first, Agent/tool và LLM-only.
+Đã có replay learner state và kiểm policy; chưa tuyên bố hoàn tất thí nghiệm
+chuyên gia hoặc causal learning gain. MultiModalQA/RAGTruth vẫn là hai bộ chính;
+Cognitive Tutor là bộ thứ ba bổ sung cho trạng thái học, không thay hai bộ đó.
 
 ### 9.3. Ablation bắt buộc
 
@@ -507,7 +571,9 @@ Vertical slice kỹ thuật đã đáp ứng các gate sau; benchmark so sánh v
 - Trace xem lại được sau reload.
 - Có integration test và không regression fast/standard chat.
 
-LearningDecisionAgent đã được triển khai sau khi vertical slice Evidence-Critic ổn định về kỹ thuật. Trong protocol hai dataset hiện tại, module này chỉ được kiểm thử hồi quy và không được diễn giải thành kết quả nghiên cứu.
+LearningDecisionAgent đã có regression, replay trên bộ Cognitive Tutor bổ sung
+và đối sánh ràng buộc với LLM cố định. Đây chưa phải nhãn chuyên gia cho hành
+động tối ưu hoặc thực nghiệm hiệu quả học tập; xem protocol quyết định riêng.
 
 ---
 

@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 import {
   AudioLines,
   ArrowRight,
@@ -444,7 +447,8 @@ const markdown = (content: string, className = '') => (
     className={`prose prose-sm max-w-none text-foreground dark:prose-invert prose-headings:text-foreground prose-p:text-muted-foreground prose-li:text-muted-foreground ${className}`}
   >
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[[rehypeKatex, { trust: false }]]}
       components={{
         table: ({ children }) => (
           <div className="my-4 max-w-full overflow-x-auto rounded-xl border border-border bg-background shadow-sm">
@@ -492,7 +496,8 @@ const compactMarkdownContent = (content: string) =>
 const compactMarkdown = (content: string, className = '') => (
   <div className={`min-w-0 text-sm leading-relaxed text-muted-foreground ${className}`}>
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[[rehypeKatex, { trust: false }]]}
       components={{
         p: ({ children }) => <p className="my-1 whitespace-pre-wrap first:mt-0 last:mb-0">{children}</p>,
         strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
@@ -529,7 +534,8 @@ const compactMarkdown = (content: string, className = '') => (
 const inlineMarkdown = (content: string, className = '') => (
   <span className={className}>
     <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, remarkMath]}
+      rehypePlugins={[[rehypeKatex, { trust: false }]]}
       components={{
         p: ({ children }) => <>{children}</>,
         strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
@@ -2505,17 +2511,26 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
   const [state, setState] = useState<'idle' | 'playing' | 'paused'>('idle');
   const [rate, setRate] = useState(1.08);
   const [positionSeconds, setPositionSeconds] = useState(0);
-  const [panelOpen, setPanelOpen] = useState(true);
+  const [panelOpen, setPanelOpen] = useState(false);
   const playerRef = useRef<HTMLElement>(null);
   const [playerHeight, setPlayerHeight] = useState(0);
   const shotCounts: number[] = useMemo(() => payload?.lesson_video?.shot_counts || [], [payload?.lesson_video?.shot_counts]);
   const multiShot = shotCounts.length === slides.length && shotCounts.every((count) => count > 0);
   const shotKey = useCallback((sceneIndex: number, shotIndex: number) => multiShot ? `${sceneIndex}:${shotIndex}` : `${sceneIndex}`, [multiShot]);
   const [visualUrls, setVisualUrls] = useState<Record<string, string>>({});
+  const [displayedVisualUrl, setDisplayedVisualUrl] = useState('');
   const [visualLoading, setVisualLoading] = useState<string | null>(null);
   const [visualGenerating, setVisualGenerating] = useState<string | null>(null);
   const [visualError, setVisualError] = useState('');
   const playbackTokenRef = useRef(0);
+  const utterancesRef = useRef<SpeechSynthesisUtterance[]>([]);
+  const speechClockRef = useRef<{
+    elapsed: number;
+    duration: number;
+    length: number;
+    hasBoundary: boolean;
+    sync: (charIndex: number) => void;
+  } | null>(null);
   const visualUrlsRef = useRef<Record<string, string>>({});
   const loadedVisualArtifactRef = useRef<string | null>(null);
   const activeSceneRef = useRef(active);
@@ -2529,6 +2544,11 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
     [slides]
   );
   const formatVideoTime = (value: number) => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`;
+
+  useEffect(() => {
+    // Retain the last decoded frame while the next image is still loading.
+    if (currentVisualUrl) setDisplayedVisualUrl(currentVisualUrl);
+  }, [currentVisualUrl]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -2549,6 +2569,14 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
       const imageUrl = multiShot
         ? await apiClient.getStudyArtifactShotBlobUrl(artifactId, sceneIndex, shotIndex)
         : await apiClient.getStudyArtifactVisualBlobUrl(artifactId, sceneIndex);
+      try {
+        const image = new Image();
+        image.src = imageUrl;
+        await image.decode();
+      } catch (error) {
+        URL.revokeObjectURL(imageUrl);
+        throw error;
+      }
       setVisualUrls((currentUrls) => {
         const oldUrl = currentUrls[key];
         if (oldUrl) URL.revokeObjectURL(oldUrl);
@@ -2563,6 +2591,8 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
 
   useEffect(() => () => {
     playbackTokenRef.current += 1;
+    speechClockRef.current = null;
+    utterancesRef.current = [];
     window.speechSynthesis?.cancel();
     Object.values(visualUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
   }, []);
@@ -2575,6 +2605,7 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
     Object.values(visualUrlsRef.current).forEach((url) => URL.revokeObjectURL(url));
     visualUrlsRef.current = {};
     setVisualUrls({});
+    setDisplayedVisualUrl('');
     setActive(0);
     setActiveShot(0);
     setActiveSpeech('');
@@ -2590,16 +2621,21 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
       if (cancelled) return;
       const key = shotKey(sceneIndex, shotIndex);
       setVisualLoading(key);
+      let existingUrl: string | undefined;
       try {
-        const existingUrl = multiShot
+        existingUrl = multiShot
           ? await apiClient.getStudyArtifactShotBlobUrl(artifactId, sceneIndex, shotIndex)
           : await apiClient.getStudyArtifactVisualBlobUrl(artifactId, sceneIndex);
+        const image = new Image();
+        image.src = existingUrl;
+        await image.decode();
         if (cancelled) {
           URL.revokeObjectURL(existingUrl);
           return;
         }
         setVisualUrls((currentUrls) => ({ ...currentUrls, [key]: existingUrl }));
       } catch (error) {
+        if (existingUrl) URL.revokeObjectURL(existingUrl);
         if (!cancelled) {
           setVisualError(error instanceof Error ? error.message : tr('Không thể tải hình minh họa của bài giảng.', 'Could not load the lesson illustration.'));
         }
@@ -2611,30 +2647,47 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
     void (async () => {
       const initialScene = Math.min(activeSceneRef.current, Math.max(0, slides.length - 1));
       const orderedScenes = [initialScene, ...slides.map((_, index) => index).filter((index) => index !== initialScene)];
-      for (const sceneIndex of orderedScenes) {
-        if (cancelled) break;
-        for (let shotIndex = 0; shotIndex < (multiShot ? shotCounts[sceneIndex] : 1); shotIndex++) {
-          if (cancelled) break;
-          await loadVisual(sceneIndex, shotIndex);
+      const pending = orderedScenes.flatMap((sceneIndex) =>
+        Array.from({ length: multiShot ? shotCounts[sceneIndex] : 1 }, (_, shotIndex) => ({ sceneIndex, shotIndex }))
+      );
+      // Warm up upcoming frames without serializing every image request.
+      await Promise.all(Array.from({ length: 3 }, async () => {
+        while (!cancelled && pending.length) {
+          const next = pending.shift();
+          if (next) await loadVisual(next.sceneIndex, next.shotIndex);
         }
-      }
+      }));
     })();
 
     return () => {
       cancelled = true;
+      loadedVisualArtifactRef.current = null;
     };
   }, [artifactId, slides, tr, multiShot, shotCounts, shotKey]);
 
   useEffect(() => {
     if (state !== 'playing') return;
+    let lastTick = performance.now();
     const timer = window.setInterval(() => {
-      setPositionSeconds((value) => Math.min(totalSeconds, value + 0.25 * rate));
-    }, 250);
+      const now = performance.now();
+      const clock = speechClockRef.current;
+      if (clock) {
+        clock.elapsed += (now - lastTick) / 1000;
+        // Some browser voices never emit word boundaries. Keep their imagery
+        // moving using the remaining scene duration, without interrupting speech.
+        if (!clock.hasBoundary && clock.elapsed >= 0.6) {
+          clock.sync(Math.min(clock.length - 1, clock.elapsed * rate / clock.duration * clock.length));
+        }
+      }
+      lastTick = now;
+    }, 80);
     return () => window.clearInterval(timer);
   }, [rate, state, totalSeconds]);
 
   const stop = () => {
     playbackTokenRef.current += 1;
+    speechClockRef.current = null;
+    utterancesRef.current = [];
     window.speechSynthesis?.cancel();
     setState('idle');
   };
@@ -2642,6 +2695,8 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
   const playFrom = async (slideIndex: number, startShotIndex = 0) => {
     if (!slides.length || !('speechSynthesis' in window)) return;
     const token = ++playbackTokenRef.current;
+    speechClockRef.current = null;
+    utterancesRef.current = [];
     window.speechSynthesis.cancel();
     const voices = await loadSpeechVoices();
     if (token !== playbackTokenRef.current) return;
@@ -2657,7 +2712,15 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
       0,
       !outputLanguage && languageAnalysis.mixed
     );
-    const queue: Array<{ utterance: SpeechSynthesisUtterance; sceneIndex: number; shotIndex: number; shotCount: number; speech: string }> = [];
+    const queue: Array<{
+      utterance: SpeechSynthesisUtterance;
+      sceneIndex: number;
+      firstShot: number;
+      speechParts: string[];
+      offsets: number[];
+      startOffset: number;
+      fullLength: number;
+    }> = [];
     slides.slice(slideIndex).forEach((slide, relativeIndex) => {
       const sceneIndex = slideIndex + relativeIndex;
       const narration = slide.narration || [slide.message, ...(slide.bullets || [])].filter(Boolean).join('. ');
@@ -2665,36 +2728,68 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
       const sceneText = multiShot ? textToSpeak.trim() : stripSpeechMarkdown(textToSpeak);
       if (!sceneText) return;
       const speechParts = multiShot ? splitLessonShots(sceneText, shotCounts[sceneIndex]) : splitLessonSpeech(sceneText);
-      speechParts.forEach((speech, shotIndex) => {
-        if (relativeIndex === 0 && shotIndex < startShotIndex) return;
-        const utterance = new SpeechSynthesisUtterance(speech);
-        utterance.lang = presenterVoice?.lang || requestedLanguage;
-        utterance.rate = rate;
-        utterance.pitch = 1.0;
-        if (presenterVoice) utterance.voice = presenterVoice;
-        queue.push({ utterance, sceneIndex, shotIndex, shotCount: speechParts.length, speech });
-      });
+      if (!speechParts.length) return;
+      const firstShot = relativeIndex === 0 ? Math.min(startShotIndex, speechParts.length - 1) : 0;
+      const offsets = speechParts.map((_, index) =>
+        speechParts.slice(0, index).reduce((length, part) => length + part.length + 1, 0)
+      );
+      // Image beats are visual boundaries, not speech boundaries. Read each
+      // scene as one utterance so changing images cannot cut a sentence in two.
+      const utterance = new SpeechSynthesisUtterance(speechParts.slice(firstShot).join(' '));
+      utterance.lang = presenterVoice?.lang || requestedLanguage;
+      utterance.rate = rate;
+      utterance.pitch = 1.0;
+      if (presenterVoice) utterance.voice = presenterVoice;
+      queue.push({ utterance, sceneIndex, firstShot, speechParts, offsets,
+        startOffset: offsets[firstShot], fullLength: speechParts.join(' ').length });
     });
 
-    queue.forEach(({ utterance, sceneIndex, shotIndex, shotCount, speech }, queueIndex) => {
+    utterancesRef.current = queue.map(({ utterance }) => utterance);
+    queue.forEach(({ utterance, sceneIndex, firstShot, speechParts, offsets, startOffset, fullLength }, queueIndex) => {
+      let spokenChar = startOffset;
+      const sync = (charIndex: number) => {
+        if (token !== playbackTokenRef.current) return;
+        spokenChar = Math.max(spokenChar, Math.min(fullLength - 1, startOffset + charIndex));
+        const shotIndex = offsets.reduce((found, offset, index) => offset <= spokenChar ? index : found, firstShot);
+        setActiveShot(shotIndex);
+        setActiveSpeech(speechParts[shotIndex]);
+        setPositionSeconds((sceneStarts[sceneIndex] || 0) +
+          spokenChar / fullLength * (slides[sceneIndex]?.duration_seconds || 40));
+      };
       utterance.onstart = () => {
         if (token !== playbackTokenRef.current) return;
         setState('playing');
         setActive(sceneIndex);
-        setActiveShot(shotIndex);
-        setActiveSpeech(speech);
-        setPositionSeconds((sceneStarts[sceneIndex] || 0) +
-          (shotIndex / shotCount) * (slides[sceneIndex]?.duration_seconds || 40));
+        speechClockRef.current = { elapsed: 0,
+          duration: (slides[sceneIndex]?.duration_seconds || 40) * (fullLength - startOffset) / fullLength,
+          length: utterance.text.length, hasBoundary: false, sync };
+        sync(0);
+      };
+      utterance.onboundary = (event) => {
+        if (token !== playbackTokenRef.current || !speechClockRef.current) return;
+        // A lone sentence-start event at zero does not provide usable timing.
+        if (event.charIndex <= 0) return;
+        speechClockRef.current.hasBoundary = true;
+        sync(event.charIndex);
       };
       utterance.onend = () => {
-        if (queueIndex === queue.length - 1 && token === playbackTokenRef.current) {
+        if (token !== playbackTokenRef.current) return;
+        sync(utterance.text.length);
+        speechClockRef.current = null;
+        if (queueIndex === queue.length - 1) {
+          utterancesRef.current = [];
           setPositionSeconds(totalSeconds);
           setState('idle');
         }
       };
       utterance.onerror = (event) => {
+        if (token !== playbackTokenRef.current) return;
         if (event.error === 'canceled' || event.error === 'interrupted') return;
-        if (queueIndex === queue.length - 1 && token === playbackTokenRef.current) setState('idle');
+        if (queueIndex === queue.length - 1) {
+          speechClockRef.current = null;
+          utterancesRef.current = [];
+          setState('idle');
+        }
       };
       window.speechSynthesis.speak(utterance);
     });
@@ -2726,7 +2821,6 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
   };
 
   if (!current) return <SectionCards content={content} payload={payload} variant="default" />;
-  const showSpeechDetail = !multiShot && state !== 'idle' && activeShot % 2 === 1;
 
   return (
     <div className="space-y-3">
@@ -2738,17 +2832,24 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
 
       <div className={`grid items-start overflow-hidden transition-[grid-template-columns] duration-300 ${panelOpen ? 'gap-4 xl:grid-cols-[minmax(0,1fr)_300px]' : 'gap-0 xl:grid-cols-[minmax(0,1fr)_0px]'}`}>
         <section ref={playerRef} className="self-start overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 text-white shadow-2xl">
-          <div className="relative aspect-video overflow-hidden bg-slate-900 p-6 sm:p-8">
-            {currentVisualUrl && !showSpeechDetail ? (
-              <img src={currentVisualUrl} alt={`${tr('Minh họa cho', 'Illustration for')} ${current.title}`} className="absolute inset-0 h-full w-full object-cover" />
-            ) : !showSpeechDetail && (visualLoading === currentShotKey || visualGenerating === currentShotKey) ? (
+          <div className="relative aspect-video overflow-hidden bg-slate-900">
+            {Object.entries(visualUrls).map(([key, url]) => (
+              <img
+                key={url}
+                src={url}
+                alt={`${tr('Minh họa cho', 'Illustration for')} ${slides[Number(key.split(':')[0])]?.title || ''}`}
+                aria-hidden={url !== displayedVisualUrl}
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-in-out motion-reduce:transition-none ${url === displayedVisualUrl ? 'opacity-100' : 'opacity-0'}`}
+              />
+            ))}
+            {!displayedVisualUrl && (visualLoading === currentShotKey || visualGenerating === currentShotKey) ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900 text-slate-300">
                 <LoaderCircle className="h-8 w-8 animate-spin text-sky-400" />
                 <p className="text-sm font-semibold">{tr('Đang tải hình minh họa của cảnh', 'Loading illustration for scene')} {active + 1}</p>
               </div>
-            ) : (
+            ) : !displayedVisualUrl ? (
               <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
-            )}
+            ) : null}
             <div className="absolute right-5 top-5 z-10 flex items-center gap-2">
               <button type="button" onClick={() => setPanelOpen((open) => !open)} className="flex h-8 w-8 items-center justify-center rounded border border-white/20 bg-black/60 text-white hover:bg-slate-800" title={panelOpen ? tr('Thu gọn khung cảnh', 'Hide scene panel') : tr('Mở khung cảnh', 'Show scene panel')} aria-label={panelOpen ? tr('Thu gọn khung cảnh', 'Hide scene panel') : tr('Mở khung cảnh', 'Show scene panel')} aria-controls="lesson-scene-panel" aria-expanded={panelOpen}>
                 {panelOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
@@ -2771,49 +2872,12 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
                 </button>
               )}
             </div>
-            {showSpeechDetail && (
-              <div className="relative flex h-full flex-col justify-center overflow-y-auto px-3 py-3 sm:px-8">
-                <p className="max-w-3xl break-words text-base font-semibold leading-snug text-white sm:text-2xl">{current.title}</p>
-                <p className="mt-2 max-w-4xl break-words text-sm leading-relaxed text-sky-100 sm:mt-5 sm:text-lg">{activeSpeech}</p>
+            {!displayedVisualUrl && visualLoading !== currentShotKey && visualGenerating !== currentShotKey && (
+              <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                <GraduationCap className="h-16 w-16 text-slate-500" />
               </div>
             )}
-            {!showSpeechDetail && !currentVisualUrl && visualLoading !== currentShotKey && visualGenerating !== currentShotKey && <div className="relative grid h-full grid-cols-[minmax(0,1fr)_150px] gap-5">
-              <div className="flex min-w-0 flex-col justify-center">
-                <div className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-xs font-semibold text-cyan-200">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {tr('Minh họa kiến thức', 'Learning illustration')}
-                </div>
-                <h2 className="max-w-3xl text-2xl font-bold leading-tight text-white sm:text-3xl">{current.title}</h2>
-                {current.message && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">{current.message}</p>}
-                <div className="mt-5 grid max-w-3xl gap-2 sm:grid-cols-2">
-                  {(current.bullets || []).slice(0, 4).map((bullet, index) => (
-                    <div key={index} className="flex items-start gap-2 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5 text-sm leading-relaxed shadow-sm">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/20 text-xs font-bold text-sky-300">{index + 1}</span>
-                      <span>{bullet}</span>
-                    </div>
-                  ))}
-                </div>
-                {current.visual_cue && (
-                  <div className="mt-4 flex max-w-2xl items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.07] p-3 text-xs leading-relaxed text-amber-100">
-                    <Brain className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                    <span>{current.visual_cue}</span>
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-col items-center justify-end pb-8">
-                <div className={`relative flex h-28 w-28 items-center justify-center rounded-full border-4 bg-slate-800 shadow-2xl transition ${state === 'playing' ? 'border-primary shadow-primary/25' : 'border-slate-600'}`}>
-                  <User className="h-14 w-14 text-slate-200" />
-                  {state === 'playing' && <span className="absolute inset-0 animate-ping rounded-full border border-primary/50" />}
-                </div>
-                <p className="mt-3 text-sm font-semibold">{payload?.lesson_video?.presenter?.name || tr('Người hướng dẫn AI', 'AI instructor')}</p>
-                <div className="mt-2 flex h-5 items-end gap-1" aria-hidden="true">
-                  {[12, 19, 9, 16, 11].map((height, index) => (
-                    <span key={index} className={`w-1 rounded-full bg-primary ${state === 'playing' ? 'animate-pulse' : 'opacity-40'}`} style={{ height }} />
-                  ))}
-                </div>
-              </div>
-            </div>}
-            {!showSpeechDetail && !currentVisualUrl && visualLoading !== currentShotKey && visualGenerating !== currentShotKey && artifactId && (
+            {!currentVisualUrl && visualLoading !== currentShotKey && visualGenerating !== currentShotKey && artifactId && (
               <button
                 type="button"
                 onClick={() => void regenerateVisual(active, activeShot)}
@@ -2825,19 +2889,9 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
                 {tr('Tạo hình', 'Generate image')}
               </button>
             )}
-            {!showSpeechDetail && currentVisualUrl && state !== 'idle' && activeSpeech && (
-              <div className="absolute inset-x-0 bottom-0 z-10 hidden max-h-[42%] overflow-y-auto break-words bg-slate-950/90 px-5 py-3 text-sm leading-relaxed text-white sm:block sm:text-base">
-                {activeSpeech}
-              </div>
-            )}
           </div>
-          {!showSpeechDetail && state !== 'idle' && activeSpeech && (
-            <div className="break-words border-t border-white/10 bg-slate-900 px-4 py-2 text-sm leading-relaxed text-white sm:hidden">
-              {activeSpeech}
-            </div>
-          )}
-          <div className="border-t border-white/10 bg-slate-950/80 px-4 py-2">
-            <div className="flex items-center gap-3">
+          <div className="border-t border-white/10 bg-slate-950/80 p-4">
+            <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -2859,7 +2913,7 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
               <button type="button" onClick={() => seekTo(sceneStarts[Math.max(0, active - 1)] || 0)} disabled={active === 0} className="rounded-lg border border-white/15 p-2 hover:bg-white/10 disabled:opacity-40" aria-label={tr('Cảnh trước', 'Previous scene')}>
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <div className="min-w-0 flex-1">
+              <div className="order-last min-w-0 basis-full sm:order-none sm:flex-1 sm:basis-auto">
                 <input
                   type="range"
                   min={0}
@@ -2878,7 +2932,7 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
               <button type="button" onClick={() => seekTo(sceneStarts[Math.min(slides.length - 1, active + 1)] || 0)} disabled={active === slides.length - 1} className="rounded-lg border border-white/15 p-2 hover:bg-white/10 disabled:opacity-40" aria-label={tr('Cảnh tiếp theo', 'Next scene')}>
                 <ChevronRight className="h-4 w-4" />
               </button>
-              <button type="button" onClick={stop} className="rounded-lg border border-white/15 p-2 text-slate-300 hover:bg-white/10">
+              <button type="button" onClick={stop} className="rounded-lg border border-white/15 p-2 text-slate-300 hover:bg-white/10" aria-label={tr('Dừng bài giảng', 'Stop lesson')}>
                 <Square className="h-4 w-4" />
               </button>
               <PlaybackRatePopover
@@ -2900,6 +2954,12 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
           className={`scrollbar-thin min-w-0 overscroll-contain pr-1 transition-[max-height,opacity,transform] duration-300 ${panelOpen ? 'max-h-[min(50vh,420px)] overflow-y-auto opacity-100 translate-x-0 xl:max-h-[var(--lesson-player-height)]' : 'max-h-0 overflow-hidden opacity-0 translate-x-full'}`}
         >
           <div className="space-y-3">
+          {state !== 'idle' && activeSpeech && (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3" aria-hidden={!panelOpen}>
+              <p className="text-xs font-semibold text-primary">{tr('Đoạn lời dẫn hiện tại', 'Current narration segment')}</p>
+              <p className="mt-2 whitespace-pre-line break-words text-sm leading-relaxed">{activeSpeech}</p>
+            </div>
+          )}
           {slides.map((slide, index) => (
             <div key={`${slide.title}-${index}`} className="border-b border-border pb-3 last:border-b-0">
               <button
@@ -2912,6 +2972,9 @@ function FiveMinuteLesson({ artifactId, content, payload, outputLanguage }: Pick
                 <p className="mt-1 line-clamp-2 text-sm font-semibold">{slide.title}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{formatVideoTime(sceneStarts[index] || 0)} · {slide.duration_seconds || 40} {tr('giây', 'seconds')}</p>
               </button>
+              <p className="mt-2 whitespace-pre-line break-words px-3 text-sm leading-relaxed text-muted-foreground">
+                {slide.narration || [slide.message, ...(slide.bullets || [])].filter(Boolean).join('\n')}
+              </p>
               {multiShot && (
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {Array.from({ length: shotCounts[index] }, (_, shotIndex) => {

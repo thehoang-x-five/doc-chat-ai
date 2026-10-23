@@ -1,10 +1,56 @@
 from uuid import uuid4
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
 from evaluation.metrics import aggregate_metrics, citation_scores, exact_match, token_f1
 from evaluation.runner import _is_refusal, _select_numbered_citations, _validated_cases
 from evaluation.schema import BenchmarkCase, BenchmarkPrediction, GoldEvidenceLocator, PredictionCitation
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("configuration", ["B1", "B2"])
+async def test_single_retriever_baselines_disable_native_and_other_channels(monkeypatch, configuration):
+    from app.db import session as db_session
+    from app.services.infrastructure.ai_providers import manager
+    from app.services.infrastructure.ai_providers.cloudcode_provider_service import current_cloudcode_account_ids
+    from app.services.search.hybrid_retriever_service import HybridRetriever
+    from evaluation import runner
+
+    class SessionContext:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+    async def set_scope(*args):
+        return current_cloudcode_account_ids.set(frozenset())
+
+    retrieve = AsyncMock(return_value=[])
+    completion = AsyncMock(return_value=("Insufficient evidence.", "test", "fixed-model"))
+    monkeypatch.setattr(db_session, "AsyncSessionLocal", SessionContext)
+    monkeypatch.setattr(runner, "_set_provider_scope", set_scope)
+    monkeypatch.setattr(HybridRetriever, "retrieve", retrieve)
+    monkeypatch.setattr(manager, "get_ai_provider_manager", lambda: SimpleNamespace(generate_completion=completion))
+    case = BenchmarkCase(
+        case_id="isolated-channels", question="Q?", reference_answer="A", answerable=True,
+        question_type="qa", split="dev", dataset="test", dataset_version="v1",
+        user_id=uuid4(), workspace_id=uuid4(),
+        required_evidence=[GoldEvidenceLocator(source_id="fixture-source")],
+    )
+
+    prediction = await runner._generate_baseline(case, configuration, "fixed-model", 5)
+
+    assert retrieve.await_args.kwargs == {
+        "query": case.question, "workspace_id": case.workspace_id, "top_k": 5,
+        "document_ids": None, "use_graph": False,
+        "use_vector": configuration == "B2", "use_bm25": configuration == "B1",
+        "use_hyde": False, "use_visual": False, "use_table": False,
+    }
+    assert prediction.configuration == configuration
+    assert completion.await_args.kwargs["model"] == "fixed-model"
 
 
 def test_answer_and_citation_metrics_are_deterministic():
@@ -297,3 +343,53 @@ def test_benchmark_execution_gate_rejects_template_rows(tmp_path):
 
     with pytest.raises(ValueError, match="Template benchmark cases"):
         _validated_cases(dataset, "dev", configurations=["B0"])
+
+
+def test_final_split_requires_opt_in_and_reviewed_checksum(tmp_path):
+    import hashlib
+
+    case = BenchmarkCase(
+        case_id="held-out", question="Q", reference_answer="A", answerable=True,
+        required_evidence=[GoldEvidenceLocator(source_id="source-1")],
+        question_type="qa", split="test", dataset="test", dataset_version="v1",
+    )
+    dataset = tmp_path / "held_out.jsonl"
+    dataset.write_text(case.model_dump_json() + "\n", encoding="utf-8")
+    checksum = hashlib.sha256(dataset.read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="Test split is locked"):
+        _validated_cases(dataset, "test", expected_checksum=checksum)
+    with pytest.raises(ValueError, match="expected-dataset-sha256"):
+        _validated_cases(dataset, "test", allow_test=True)
+    with pytest.raises(ValueError, match="64 hexadecimal"):
+        _validated_cases(dataset, "test", allow_test=True, expected_checksum="invalid")
+    with pytest.raises(ValueError, match="does not match"):
+        _validated_cases(dataset, "test", allow_test=True, expected_checksum="0" * 64)
+    assert _validated_cases(dataset, "test", allow_test=True, expected_checksum=checksum) == [case]
+    dataset.write_text(dataset.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="does not match"):
+        _validated_cases(dataset, "test", allow_test=True, expected_checksum=checksum)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model", [None, "auto", "Auto"])
+async def test_final_run_rejects_auto_before_loading_services(tmp_path, model):
+    from evaluation.runner import run
+
+    args = SimpleNamespace(dataset=str(tmp_path / "unused.jsonl"), split="test", model=model)
+    with pytest.raises(ValueError, match="explicit model ID"):
+        await run(args)
+
+
+def test_evaluation_agentic_budget_matches_current_chat_settings(monkeypatch):
+    from app.core.config import settings
+    from evaluation.runner import _agentic_budget
+
+    expected = {
+        "max_steps": 10, "max_replans": 2, "max_tool_calls": 6,
+        "max_input_tokens": 35000, "max_output_tokens": 9000, "timeout_seconds": 250.0,
+    }
+    for field, value in expected.items():
+        monkeypatch.setattr(settings, "AGENTIC_" + field.upper(), value)
+    budget = _agentic_budget().model_dump(mode="json")
+    assert all(budget[field] == value for field, value in expected.items())
+    assert budget["max_cost_usd"] == 1.0

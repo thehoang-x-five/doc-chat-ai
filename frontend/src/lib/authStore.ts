@@ -22,7 +22,7 @@ interface AuthActions {
   bootstrap: () => void;
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name: string) => Promise<User>;
-  completeOAuthLogin: (code: string) => Promise<User>;
+  completeOAuthLogin: (code: string, browserNonce: string) => Promise<User>;
   logout: (reportFailure?: boolean) => Promise<void>;
   refresh: () => Promise<void>;
   reloadUser: () => Promise<User | null>;
@@ -198,11 +198,11 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }
   },
 
-  async completeOAuthLogin(code: string) {
+  async completeOAuthLogin(code: string, browserNonce: string) {
     set({ loading: true, error: null });
 
     try {
-      const user = await apiClient.completeOAuthLogin(code);
+      const user = await apiClient.completeOAuthLogin(code, browserNonce);
       const authState = {
         user,
         accessToken: localStorage.getItem('accessToken'),

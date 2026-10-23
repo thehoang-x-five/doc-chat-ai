@@ -19,6 +19,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: thedocai-frontend
+    environment:
+      - CHOKIDAR_USEPOLLING=true
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     volumes:

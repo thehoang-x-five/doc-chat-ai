@@ -12,7 +12,7 @@ from uuid import UUID
 import httpx
 from sqlalchemy import select
 
-from app.db.models import User, WorkspaceUser
+from app.db.models import RefreshToken, User, WorkspaceUser
 from app.db.session import AsyncSessionLocal
 from evaluation.upload_chat_e2e import DEFAULT_USER_ID, _auth
 
@@ -23,6 +23,11 @@ async def _foreign_user(workspace_id: UUID) -> UUID | None:
         result = await session.execute(
             select(User.id)
             .where(User.is_active.is_(True), User.id != DEFAULT_USER_ID, ~User.id.in_(members))
+            .where(select(RefreshToken.id).where(
+                RefreshToken.user_id == User.id,
+                RefreshToken.revoked_at.is_(None),
+                RefreshToken.expires_at > datetime.now(timezone.utc),
+            ).exists())
             .limit(1)
         )
         return result.scalar_one_or_none()

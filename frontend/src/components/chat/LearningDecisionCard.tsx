@@ -179,9 +179,9 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
         <summary className="w-fit cursor-pointer hover:text-foreground">{t.chat.learningDecision.reason}</summary>
         <p className="mt-1 leading-5">{localizeLegacyText(decision.rationale_summary)}</p>
         <p className="mt-1">
-          {t.chat.learningDecision.decisionConfidence}: {Math.round(decision.confidence * 100)}%
+          {t.chat.learningDecision.decisionConfidence}: {Math.round(decision.confidence * 100)}/100
           {' · '}
-          {t.chat.learningDecision.profileConfidence}: {Math.round(decision.profile_confidence * 100)}%
+          {t.chat.learningDecision.profileConfidence}: {Math.round(decision.profile_confidence * 100)}/100
         </p>
         {decision.alternatives.length > 0 && (
           <p className="mt-1">

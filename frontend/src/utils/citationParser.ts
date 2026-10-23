@@ -169,7 +169,7 @@ function pickBestCitationMatch(
   title: string,
   pageNumbers: number[],
   citations: Citation[],
-  fallbackIndex = 0
+  _fallbackIndex = 0
 ): Citation | null {
   const ranked = citations
     .map((citation) => {
@@ -179,15 +179,15 @@ function pickBestCitationMatch(
       const relevanceScore = citation.relevance_score ?? 0;
       return { citation, titleScore, pageScore, score: titleScore * 100 + pageScore + relevanceScore };
     })
-    .filter((item) => item.titleScore > 0 || item.pageScore > 0)
+    .filter((item) => item.titleScore === 100)
     .sort((a, b) => b.score - a.score);
 
-  return ranked[0]?.citation || citations[fallbackIndex] || citations[0] || null;
+  return ranked[0]?.citation || null;
 }
 
 function citationBySourceNumber(citations: Citation[], sourceNumber: number): Citation | null {
   return citations.find((citation) => citation.display_index === sourceNumber)
-    || citations[sourceNumber - 1]
+    || (citations.every((citation) => citation.display_index === undefined) ? citations[sourceNumber - 1] : null)
     || null;
 }
 
@@ -227,18 +227,24 @@ export function stripGeneratedReferenceSection(content: string): string {
 
 export function parseCitations(content: string, rawCitations: Citation[]): ParseResult {
   const citations = normalizeCitations(rawCitations);
-  const cleanedContent = stripGeneratedReferenceSection(content)
+  const codeSpans: string[] = [];
+  const maskedContent = content.replace(/```[^]*?```|~~~[^]*?~~~|(`+)[^\n]*?\1/g, (code) => {
+    codeSpans.push(code);
+    return `@@CITATION_CODE_${codeSpans.length - 1}@@`;
+  });
+  const cleanedContent = stripGeneratedReferenceSection(maskedContent)
     .replace(/\[\.\.\.\]/g, '')
     .replace(/\[(nguồn|tài liệu|xem thêm|tham khảo|chi tiết|thông tin)\]/gi, '');
 
   const citationMap = new Map<number, ParsedCitation>();
-  let citationIndex = 0;
+  let citationIndex = Math.max(0, ...citations.map((citation, index) => citation.display_index ?? index + 1));
 
   const citationPattern = /\[([^\]]+?)(?:,\s*|\s*-\s*)(?:trang|page)\s+([\d,\-\s]+)\]/gi;
   let parsedContent = cleanedContent.replace(citationPattern, (match, title, pageStr) => {
-    citationIndex += 1;
     const pageNumbers = parsePageNumbers(pageStr);
     const matchingCitation = pickBestCitationMatch(title, pageNumbers, citations, citationIndex - 1);
+    if (!matchingCitation) return '';
+    citationIndex += 1;
     citationMap.set(citationIndex, {
       index: citationIndex,
       originalText: match,
@@ -261,8 +267,9 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
     if (files.length === 0) return match;
 
     return files.map((file: string) => {
-      citationIndex += 1;
       const matchingCitation = pickBestCitationMatch(file, pages, citations, citationIndex - 1);
+      if (!matchingCitation) return '';
+      citationIndex += 1;
       citationMap.set(citationIndex, {
         index: citationIndex,
         originalText: match,
@@ -277,15 +284,15 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
 
   // 3. Canonicalize explicit numeric citations. Invalid source numbers are
   // removed instead of being wrapped back to another source.
-  const numericBracketRegex = /\[\s*(\d+(?:\s*[\s,-]\s*\d+)*)\s*\]/g;
+  const numericBracketRegex = /\[\s*(\d{1,3}(?:\s*[,;-]\s*\d{1,3})*)\s*\](?!\s*\()/g;
   if (citations.length > 0) {
     parsedContent = parsedContent.replace(numericBracketRegex, (_match, rawGroup: string) => {
     const parsedNums: number[] = [];
-    rawGroup.split(',').forEach((part) => {
+    rawGroup.split(/[,;]/).forEach((part) => {
       const trimmed = part.trim();
       if (trimmed.includes('-')) {
         const [start, end] = trimmed.split('-').map((n) => parseInt(n.trim(), 10));
-        if (!Number.isNaN(start) && !Number.isNaN(end) && start <= end) {
+        if (!Number.isNaN(start) && !Number.isNaN(end) && start <= end && end - start < 100) {
           for (let i = start; i <= end; i += 1) parsedNums.push(i);
         }
       } else {
@@ -315,109 +322,13 @@ export function parseCitations(content: string, rawCitations: Citation[]): Parse
     });
   }
 
-  if (citationMap.size === 0 && citations.length > 0) {
-    return addHeuristicInlineCitations(parsedContent, citations);
-  }
-
   // Keep internal retrieval ranks out of the user-facing numbering. Only
   // sources actually cited are numbered, in first-appearance order, while
   // each marker keeps pointing to the same source object.
-  return canonicalizeCitationOrder(parsedContent, citationMap);
-}
-
-function addHeuristicInlineCitations(content: string, citations: Citation[]): ParseResult {
-  const citationMap = new Map<number, ParsedCitation>();
-  const usedCitationKeys = new Set<string>();
-
-  const parsedContent = content
-    .split(/(\n+)/)
-    .map((part) => {
-      if (/^\n+$/.test(part) || !part.trim()) return part;
-
-      const best = pickBestParagraphCitation(part, citations, usedCitationKeys);
-      if (!best || best.score < 1) return part;
-
-      const displayIndex = citationMap.size + 1;
-      usedCitationKeys.add(getCitationKey(best.citation));
-      citationMap.set(displayIndex, {
-        index: displayIndex,
-        originalText: `[${displayIndex}]`,
-        documentTitle: best.citation.document_title,
-        pageNumber: best.citation.page_number ?? null,
-        citationData: best.citation,
-      });
-
-      return `${part.trimEnd()} [${displayIndex}]`;
-    })
-    .join('');
-
-  // Return whatever we matched — no aggressive fallback to citations[0]
-  return { parsedContent, citationMap };
-}
-
-function pickBestParagraphCitation(
-  paragraph: string,
-  citations: Citation[],
-  usedCitationKeys: Set<string>
-): { citation: Citation; score: number } | null {
-  const scored = citations
-    .filter((citation) => !usedCitationKeys.has(getCitationKey(citation)))
-    .map((citation) => ({ citation, score: citationOverlapScore(paragraph, citation) }))
-    .sort((a, b) => b.score - a.score || (b.citation.relevance_score || 0) - (a.citation.relevance_score || 0));
-
-  return scored[0] || null;
-}
-
-function citationOverlapScore(paragraph: string, citation: Citation): number {
-  const paragraphTokens = new Set(tokenizeForCitationMatch(paragraph));
-  if (paragraphTokens.size === 0) return 0;
-
-  const sourceTokens = tokenizeForCitationMatch([
-    citation.document_title,
-    citation.quote,
-  ].filter(Boolean).join(' '));
-
-  let overlap = 0;
-  sourceTokens.forEach((token) => {
-    if (paragraphTokens.has(token)) overlap += 1;
-  });
-
-  const titleBoost = tokenizeForCitationMatch(citation.document_title)
-    .some((token) => paragraphTokens.has(token)) ? 2 : 0;
-
-  return overlap + titleBoost;
-}
-
-function tokenizeForCitationMatch(text: string): string[] {
-  const stopWords = new Set([
-    'cua', 'cho', 'voi', 'cac', 'mot', 'nhung', 'trong', 'duoc', 'nay',
-    'the', 'and', 'for', 'that', 'this', 'from', 'with',
-  ]);
-  return normalizeVietnamese(text)
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter((token) => token.length >= 3 && !stopWords.has(token));
-}
-
-function getCitationKey(citation: Citation): string {
-  return citation.chunk_id || citation.evidence_id || citation.id || [
-    citation.document_id,
-    citation.document_title,
-    citation.page_number,
-    citation.quote?.slice(0, 80),
-  ].filter(Boolean).join(':');
-}
-
-function appendCitationToFirstParagraph(content: string, citationIndex: number): string {
-  let inserted = false;
-  return content
-    .split(/(\n+)/)
-    .map((part) => {
-      if (inserted || /^\n+$/.test(part) || !part.trim()) return part;
-      inserted = true;
-      return `${part.trimEnd()} [${citationIndex}]`;
-    })
-    .join('');
+  const result = canonicalizeCitationOrder(parsedContent, citationMap);
+  result.parsedContent = result.parsedContent.replace(/@@CITATION_CODE_(\d+)@@/g,
+    (_match, index: string) => codeSpans[Number(index)]);
+  return result;
 }
 
 function parsePageNumbers(value: string): number[] {

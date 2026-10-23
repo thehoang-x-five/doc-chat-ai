@@ -1,6 +1,6 @@
 @startuml study_tasks_full_flow
 !theme plain
-title TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Reviewed 2026-10-05)
+title TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Reviewed 2026-10-21)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -313,7 +313,29 @@ partition "K. Grounded generation and routing" #FFE0B2 {
     :Request strict JSON cards;
     :One active-recall unit per card;
   case (artifact)
-    :Request structured Markdown;
+    if (Five-minute lesson?) then (yes)
+      :Request seven source-supported topics (JSON, max 1000 tokens);
+      :Generate each scene separately (JSON, max 1000 tokens each);
+      :Keep original source_material in every call;
+      :Assemble seven 40-second scenes into Markdown;
+      note right
+        study-artifact-v12 retains 8 bounded calls, total requested output <= 8000.
+        VI scene prompt: 115-135 whitespace-separated syllables;
+        EN scene prompt: 85-105 words. Timing remains an estimate.
+        The outline is untrusted task data, never additional evidence.
+        Store provider/model for every call in generation_calls.
+        No partial script is published on a missing scene/provider failure.
+        Existing structure, language, length and source gates still apply.
+      end note
+    else (other artifact)
+      :Request structured Markdown (max 4800 tokens);
+      note right
+        v12: FAQ selects questions with source-supported answers,
+        explanations and examples; excerpts cannot establish global absence.
+        Study guide/outline reserve space for all required final sections.
+        These instructions do not bypass validation or guarantee success.
+      end note
+    endif
     :Select backend ARTIFACT_FORMAT_GUIDANCE[type, locale];
   endswitch
 
@@ -323,6 +345,9 @@ partition "K. Grounded generation and routing" #FFE0B2 {
       :Propagate failure; never switch silently;
     endif
   else (Auto)
+    :Classify the Study user_preferences from its exact JSON envelope;
+    :Keep source_material and previous_output out of task/difficulty routing;
+    :Still send those complete data fields to generation and verification;
     :Order providers/models/accounts by quality and availability;
     while (Candidate remains?) is (yes)
       :Call candidate;
@@ -363,6 +388,9 @@ partition "L. Normalize and create render contract" #FFF9C4 {
       annotated_reading -> annotations
       audio_script -> chapters + two-speaker turns
       study_plan -> schedule + tasks
+      Parse Vietnamese Ngay/duration labels and English Day/Duration labels;
+      normalize equivalent day headings and bold-label colon placement;
+      reference answers stay separate from progress checkboxes.
       exam_outline -> weighted topics
       five_min_lesson -> timed scenes
       mock_exam -> Part I/II questions + answer map;
@@ -403,6 +431,15 @@ partition "M. Mandatory post-generation quality gate" #FCE4EC {
     :Required headings and useful section structure;
   endswitch
   :Map each output section to best source chunk by token overlap;
+  note right
+    Original-source review v6 requests compact source_index objects,
+    identically for initial verification and its single repair.
+    Canonicalize integer-only evidence entries, then validate index bounds.
+    Never coerce strings/bools/null or change unsupported verdicts.
+    Outline topics retain every line/number as one complete review unit;
+    character/unit budgets are unchanged and unsupported topics still fail.
+    Server-owned original passages, complete coverage and reference gates remain.
+  end note
   if (Overlap < threshold?) then (yes)
     :Mark section unsupported;
     :Do not attach chunk/document/page as false evidence;
@@ -416,11 +453,45 @@ partition "M. Mandatory post-generation quality gate" #FCE4EC {
     :FactChecker numerical consistency;
   end fork
   :Record semantic quality separately from deterministic contract;
+    :Study plans require at least three days and positive numeric durations;
+    :Annotated reading accepts canonical blockquotes instead of an extra excerpt label,
+    keep two excerpt/annotation pairs mandatory;
+  if (Markdown artifact has critically low lexical score or translated fallback?) then (yes)
+    :Bounded cross-language review against original source excerpts;
+    :For lessons, group the complete Markdown by scene,
+    retain all factual text but exclude planned duration metadata;
+    :For podcasts, group complete dialogue segments including extra prose,
+    retain unit boundaries across batching and verifier retry;
+    :Resolve dialogue references but never use another speaker as evidence;
+      :For study plans, exclude only exact positive numeric duration fields,
+      keep numbers in tasks, prose, blockquotes and invalid placeholders;
+    :Repair JSON syntax only; still require complete typed verdicts;
+    :Include actual document titles for file attribution only;
+    :Normalize displayed JSON whitespace for quotes only,
+    do not alter numerical values or code-file escapes;
+    :Require one verdict per unit and original source indices;
+    :Resolve indices to server-owned verbatim source quotations (review v3);
+    :If a quote is supplied, still require exact original text;
+    :Reject missing/duplicate verdicts, invented quotes and unsupported units;
+    :Repair an invalid verifier contract once against unchanged original sources,
+    never override an unsupported verdict or publish an unavailable review;
+    :Keep numeric consistency mandatory; unavailable review fails closed;
+  endif
+
+  note right
+    Lesson fallback: if seven-passage translation is clipped,
+    translate each original passage once, then validate count,
+    numbers, narration language and original-source support.
+    Study worker closes its CloudCode HTTP pool before
+    the per-task asyncio loop exits.
+  end note
 
   if (status == FAIL OR semantic score critically low?) then (yes)
     :Delete invalid persisted output;
     :Clear generated checkpoint;
     :stage=correcting, progress=78;
+    :study-artifact-v12 edits the bounded previous draft as untrusted data,
+    using original source_material as the only factual evidence;
     :Add exact failures to internal system repair contract;
     note right
       The original user instruction is unchanged.
@@ -473,16 +544,47 @@ partition "N. Attach runtime metadata" #E8F5E9 {
 partition "O. Background visual generation" #E1BEE7 {
   if (artifact_type == five_min_lesson?) then (yes)
     :stage=rendering_media, progress=82..96;
-    :Distribute STUDY_LESSON_IMAGE_SHOTS full AI images
+    :Distribute STUDY_LESSON_IMAGE_SHOTS illustrated frames
     across scenes (default 15, allowed 15..20);
     :Split each scene narration into the same shot count;
+    :Plan storyboard in one scoped text-model call:
+    description + composition + purpose + slide spec;
+    :Bound output by shot count (8192..14000 tokens);
+    :Parse strict JSON, then syntax repair if needed;
+    :Collapse identical echo objects only;
+    :Reject conflicting duplicate IDs or missing shots;
+    :Allow at most one correction for JSON/contract failure;
+    :Validate complete unique shot IDs, field bounds,
+    text-free notation and non-repeated descriptions;
+    :Offer bounded source spans per shot;
+    :Resolve strict integer headline/takeaway references;
+    :Match short label quotes back to source tokens,
+    restore source case and keep operators;
+    :Choose process, comparison or focus layout;
+    :Cache visual_plan v8 by script revision
+    and art-direction version;
     while (Image shot remains?) is (yes)
       :Check cancellation;
-      :Reuse existing shot by prompt hash on retry;
-      :Prompt image from exact narration segment,
-      scene context and visual cue;
+      :Reuse existing shot only by prompt hash
+      and current passed image policy;
+      :Prompt image from grounded description + composition
+      and flat educational explainer art direction;
+      :Keep purpose as metadata, never render its words;
+      :Do not send raw narration, titles, code or formulas to image model;
       :Use STUDY_LESSON_IMAGE_PROVIDER
       (default auto-image; explicit model is provider_only);
+        :Forward aspect_ratio=16:9 to CloudCode imageConfig;
+        :Generate outside the DB row lock;
+        :Run bounded Tesseract eng+vie text-density gate;
+        :Reject dense lettering, confident words and numeric/formula tokens;
+        :Retry once with OCR correction prompt;
+        :Fail closed on OCR unavailability; never upload a rejected candidate;
+        :Check raw illustration hash for duplicates;
+        :Compose source-extractive Unicode typography after OCR;
+        :Store one 1280x720 PNG for both preview and export;
+        :Persist raw + composed hashes, slide_render and scoped OCR result;
+        :Lock and refresh the current artifact, reject a stale script,
+        merge into the current manifest without overwriting another shot;
       note right
         Script Auto/model routing is separate from image routing.
         Image Auto first tries quota-bearing CloudCode image
@@ -496,11 +598,18 @@ partition "O. Background visual generation" #E1BEE7 {
         rather than the generic transformation error.
         Every shot stores the actual provider/model. If no
         compatible route succeeds, keep a retryable failed Job.
+        Shot prompt v5 includes slide spec and renderer version.
+        OCR checks the AI layer, not legitimate rendered text.
+        Copy validation does not certify semantic relationships.
+        Mutable visual endpoints and frontend fetches use no-store.
+        Planning alone does not delete existing images or MP4.
+        OCR pass is not a verdict on aesthetics or scientific accuracy.
       end note
       if (Provider fails, image invalid or duplicate?) then (yes)
         :Keep completed shots and generated checkpoint;
         :Mark Job ERROR/visual_status=partial;
-        :Retry remaining shots when provider recovers;
+        :Expose quota vs image-quality vs provider failure separately;
+        :Retry unfinished shots without weakening quality checks;
         stop
       endif
       |#ECEFF1|ObjectStore|
@@ -589,7 +698,9 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
     :Delete up to 100 mixed runs/artifacts/quizzes/decks;
     :Invalidate Transformations bootstrap cache;
   endif
-  :Open centered modal over dimmed page;
+  :Open centered Radix Dialog over dimmed page;
+  :Expose title, description, role and aria-modal;
+  :Trap keyboard focus and close with Escape;
   switch (Output kind?)
   case (Quiz)
     :Answer four-option questions and submit with
@@ -643,13 +754,18 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
       :Split each narration by persisted shot_counts;
       :Show scene groups with a selectable thumbnail
       for every shot (for example 7 scenes, 15 images);
-      :Display a distinct full image and matching
-      speech segment for every one of 15..20 shots;
+      :Display a distinct full image for each shot;
+      :Keep narration in the right scene panel,
+      with full scene text and the current speech segment;
+      :Do not overlay narration on images or replace images
+      with speech-detail text during playback;
       :No scene/shot counter overlay or total-count heading;
+      :Scene panel is collapsed by default;
       :PanelRightClose/Open toggle slides the scene panel
       to the right; video fills the freed width on desktop;
       :Keep the video player at its intrinsic image/control height;
-      :Use compact vertical padding in the playback controls;
+      :Match podcast playback controls with 1rem padding;
+      :Wrap controls and put the seek bar on its own row on mobile;
       :Measure player height after layout/resizes;
       :Constrain the scene rail to that height on desktop
       and allow independent vertical scrolling;
@@ -657,7 +773,16 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
       :Let the video modal body shrink to content but
       retain overflow scrolling on short viewports;
       :Browser speech uses stored output_language when available;
-      :Narrate shots and support seek/speed;
+      :Preload/decode up to three image requests concurrently;
+      :Keep the previous image until the next is ready,
+      crossfade opacity over 300ms (respect reduced motion);
+      :Queue one continuous utterance per scene,
+      instead of restarting speech at each image beat;
+      :Use word-boundary character positions to select shots
+      and update the playhead; voices without boundaries
+      use an estimated, pause-aware scene clock;
+      :Keep utterances alive and discard stale callbacks on stop;
+      :Support pause/resume, seek and speed;
     case (mock_exam)
       :Show full Trac nghiem/Tu luan (Multiple choice/Essay)
       labels in the Configuration popover;
@@ -687,23 +812,57 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
     if (Quiz or flashcards?) then (yes)
       :Build authenticated JSON export;
     else (StudyArtifact)
-      :GET /study/artifacts/{id}/download;
-      if (Podcast?) then (yes)
-        :Choose two vi-VN or en-US Edge TTS voices
-        from stored output_language; FFmpeg -> cached MP3;
-      elseif (Five-minute lesson?)
-        :Require all 15..20 generated image assets;
-        :Recheck narration and visible scene text language before export;
-        :Split narration using the same shot_counts as preview;
-        :Overlay matching speech on each full AI image;
-        :Never overlay the UI-language artifact title;
-        :Use verified scene title/message for legacy cards;
-        :Select vi-VN or en-US Edge TTS voice from output_language;
-        :Synthesize matching audio per chunk;
-        :FFmpeg segments + concat -> cached MP4;
-      else (Other artifact)
-        :Export Markdown;
+      :POST /study/artifacts/{id}/export;
+      if (Podcast or five-minute lesson?) then (media)
+        :Reuse cached object only if it still exists;
+        :Keep active queued/processing export; recover an expired lease
+        only if no renderer owns the artifact advisory lock;
+        :Commit preallocated task ID before broker publish;
+        :Worker checks task-ID ownership before rendering/publishing;
+        if (Podcast?) then (yes)
+          :Choose two vi-VN or en-US Edge TTS voices
+          from stored output_language; FFmpeg -> cached MP3;
+          :If prompt specifies minutes, measure actual MP3 duration,
+          fit to nearest requested boundary with atempo in 0.8..1.2,
+          reject extreme mismatch rather than adding silence;
+          note right
+            edge-tts >= 7.3.1 for Sec-MS-GEC v2.
+            Write each full narration to a temporary audio file;
+            publish it only after successful bounded synthesis.
+            HTTP 403 fails explicitly; transient errors retry.
+          end note
+        else (Five-minute lesson)
+          :Require all 15..20 generated image assets;
+          :Require the current passed image policy for every AI shot;
+          :Recheck narration and visible scene text language before export;
+          :Split narration using the same shot_counts as preview;
+          :Pair each full AI image with its matching audio segment;
+          :Never overlay the UI-language artifact title;
+          :Keep AI shot images unobscured: no title/narration text overlay,
+          narration is audio, matching the preview image;
+          :Use verified scene title/message for legacy cards;
+          :Select vi-VN or en-US Edge TTS voice from output_language;
+          :Synthesize matching audio per chunk;
+          :Measure actual speech with ffprobe;
+          :Prefer authored total when measured speech fits atempo within 0.8..1.2;
+          :Otherwise choose a measured-speech target within 241..359 seconds,
+          still requiring atempo within 0.8..1.2;
+          :Keep timing target within 241..359 seconds, away from codec boundaries;
+          :Refuse extreme duration mismatch, never pad with silence;
+          :Bound each FFmpeg segment to its measured audio duration;
+          :FFmpeg segments + concat -> MP4;
+          :Probe final H.264/AAC tracks, resolution, sync and duration;
+          :Allow one bounded correction of codec drift up to 2 percent;
+          :Require both tracks and container within 240..360 seconds
+          and within 0.5 seconds of target before publishing;
+          :Version MP4 cache; old policy exports are not download-ready;
+        endif
+        :Poll GET /study/artifacts/{id}/export/status;
+      else (Markdown)
+        :Return completed immediately without a render worker;
       endif
+      :GET /study/artifacts/{id}/download when completed;
+      :Return authenticated MP3, MP4 or Markdown bytes;
     endif
   fork again
     :Confirm deletion; clean associated ObjectStore assets;

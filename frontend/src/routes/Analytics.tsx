@@ -40,6 +40,7 @@ import {
   type WorkspaceOverview,
 } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 import { QUERY_KEYS, WORKSPACE_DATA_CHANGED_EVENT } from '@/lib/queryClient';
 
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
@@ -131,7 +132,7 @@ const quizAttempts = (quiz: StudyQuizSet): QuizAttempt[] => {
   });
 };
 
-async function loadLearningAnalytics(workspaceId: string): Promise<LearningAnalyticsData> {
+async function loadLearningAnalytics(workspaceId: string, userId: string): Promise<LearningAnalyticsData> {
   const failedSections: string[] = [];
   const capture = async <T,>(section: string, request: Promise<T>, fallback: T): Promise<T> => {
     try {
@@ -152,7 +153,7 @@ async function loadLearningAnalytics(workspaceId: string): Promise<LearningAnaly
     capture('artifacts', apiClient.listStudyArtifactSummaries(workspaceId, 100), {
       items: [] as StudyArtifactSummary[], total: 0,
     }),
-    capture<MemoryStats>('memory', apiClient.getMemoryStats({ entityId: 'user', workspaceId }), {
+    capture<MemoryStats>('memory', apiClient.getMemoryStats({ entityId: userId, workspaceId }), {
       totalFacts: 0, totalTriples: 0, avgImportance: 0,
     }),
   ]);
@@ -171,6 +172,7 @@ async function loadLearningAnalytics(workspaceId: string): Promise<LearningAnaly
 
 const Analytics = () => {
   const { t, language } = useI18n();
+  const { user } = useAuth();
   const a = t.analytics;
   const locale = language === 'vi' ? 'vi-VN' : 'en-US';
   const navigate = useNavigate();
@@ -211,8 +213,8 @@ const Analytics = () => {
 
   const analyticsQuery = useQuery({
     queryKey: QUERY_KEYS.learningAnalytics(workspaceId || 'none'),
-    queryFn: () => loadLearningAnalytics(workspaceId!),
-    enabled: Boolean(workspaceId),
+    queryFn: () => loadLearningAnalytics(workspaceId!, user!.id),
+    enabled: Boolean(workspaceId && user?.id),
   });
 
   useEffect(() => {

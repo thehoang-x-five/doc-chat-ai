@@ -29,6 +29,7 @@ from app.services.conversation.conversation_service import ConversationService a
 from app.services.infrastructure.ai_providers.manager import current_user_id
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
     current_cloudcode_account_ids,
+    current_cloudcode_user,
     get_cloudcode_manager,
 )
 from app.schemas.chat import (
@@ -1288,6 +1289,7 @@ async def edit_message_and_reprocess(
         from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
         user_context_token = current_user_id.set(str(authenticated_user_id))
         cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
+        cloudcode_principal_token = current_cloudcode_user.set(current_user)
         pending_saved_event = None
         pending_terminal_event = None
         generated_message_id = None
@@ -1408,6 +1410,7 @@ async def edit_message_and_reprocess(
                         )
                 await edit_db.close()
                 _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+                _reset_context_token(current_cloudcode_user, cloudcode_principal_token)
                 _reset_context_token(current_user_id, user_context_token)
                 await release_write_lock()
                 await _release_stream(authenticated_user_id)
@@ -1484,6 +1487,7 @@ async def send_message(
         cloudcode_scope = await _get_cloudcode_account_scope(db, current_user)
         user_context_token = current_user_id.set(str(current_user.id))
         cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
+        cloudcode_principal_token = current_cloudcode_user.set(current_user)
         
         pipeline = ChatPipeline(db)
         
@@ -1533,6 +1537,7 @@ async def send_message(
                     completed = True
         finally:
             _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+            _reset_context_token(current_cloudcode_user, cloudcode_principal_token)
             _reset_context_token(current_user_id, user_context_token)
 
         await _release_stream(current_user.id)
@@ -1661,6 +1666,7 @@ async def stream_query(
     async def event_generator():
         user_context_token = current_user_id.set(str(current_user.id))
         cloudcode_context_token = current_cloudcode_account_ids.set(cloudcode_scope)
+        cloudcode_principal_token = current_cloudcode_user.set(current_user)
         pipeline = None
         try:
             # A streaming response can outlive the request dependency context.
@@ -1723,6 +1729,7 @@ async def stream_query(
         finally:
             with anyio.CancelScope(shield=True):
                 _reset_context_token(current_cloudcode_account_ids, cloudcode_context_token)
+                _reset_context_token(current_cloudcode_user, cloudcode_principal_token)
                 _reset_context_token(current_user_id, user_context_token)
                 await _release_conversation_write_lock(
                     write_lock_connection,

@@ -17,6 +17,7 @@ import {
   Server,
   Star,
   Trash2,
+  Unlink,
   XCircle,
   Zap,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ import { useI18n } from '@/lib/i18n';
 import { apiClient, type AIModel } from '@/lib/api';
 import { QUERY_KEYS, queryClient } from '@/lib/queryClient';
 import { getProviderDisplayStatus, type ProviderDisplayStatus } from '@/lib/providerStatus';
+import { getCapacityNotice, getDisplayModels, getModelDisplayName } from '@/lib/modelDisplay';
 import type { AppOutletContext } from '@/App';
 import {
   AlertDialog,
@@ -39,7 +41,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 type ModelFilter = 'all' | 'text' | 'image' | 'thinking';
 type ApiKeyCategory = 'all' | 'text' | 'image';
-type AccountAction = 'refresh' | 'default' | 'delete';
+type AccountAction = 'refresh' | 'default' | 'delete' | 'revoke';
 
 interface SavedApiKey {
   provider: string;
@@ -57,6 +59,9 @@ interface CloudCodeAccount {
   name?: string;
   isDefault?: boolean;
   isOwn?: boolean;
+  canRevokeSharing?: boolean;
+  disconnectScope?: 'account' | 'link';
+  requiresReconnect?: boolean;
   totalRequests?: number;
   totalFailures?: number;
   lastUsed?: string;
@@ -91,6 +96,9 @@ interface RawCloudCodeAccount {
   is_default?: boolean;
   isOwn?: boolean;
   is_own?: boolean;
+  canRevokeSharing?: boolean;
+  disconnectScope?: 'account' | 'link';
+  requiresReconnect?: boolean;
   totalRequests?: number;
   total_requests?: number;
   totalFailures?: number;
@@ -108,7 +116,7 @@ interface ApiKeyConfig {
     | 'providerGroqDesc'
     | 'providerGeminiDesc'
     | 'providerCloudflareDesc'
-    | 'providerHuggingFaceDesc'
+    | 'providerOpenRouterDesc'
     | 'providerStabilityDesc';
   placeholder: string;
   docsUrl?: string;
@@ -141,12 +149,12 @@ const API_KEY_CONFIGS: ApiKeyConfig[] = [
     category: 'both',
   },
   {
-    provider: 'huggingface',
-    name: 'Hugging Face',
-    descriptionKey: 'providerHuggingFaceDesc',
-    placeholder: 'hf_...',
-    docsUrl: 'https://huggingface.co/settings/tokens',
-    category: 'image',
+    provider: 'openrouter',
+    name: 'OpenRouter',
+    descriptionKey: 'providerOpenRouterDesc',
+    placeholder: 'sk-or-v1-...',
+    docsUrl: 'https://openrouter.ai/settings/keys',
+    category: 'text',
   },
   {
     provider: 'stability',
@@ -167,6 +175,9 @@ const normalizeAccount = (account: RawCloudCodeAccount): CloudCodeAccount => ({
   name: account.name || account.full_name || account.email?.split('@')[0] || 'Cloud Code',
   isDefault: Boolean(account.isDefault ?? account.is_default),
   isOwn: Boolean(account.isOwn ?? account.is_own),
+  canRevokeSharing: account.canRevokeSharing,
+  disconnectScope: account.disconnectScope,
+  requiresReconnect: account.requiresReconnect,
   totalRequests: account.totalRequests ?? account.total_requests ?? 0,
   totalFailures: account.totalFailures ?? account.total_failures ?? 0,
   lastUsed: account.lastUsed ?? account.last_used,
@@ -217,6 +228,7 @@ export default function AIConfig() {
   const busyAccountActionsRef = useRef(new Map<string, AccountAction>());
   const loadRequestIdRef = useRef(0);
   const accountDetailsRequestIdRef = useRef(0);
+  const selectedAccountRef = useRef<CloudCodeAccount | null>(null);
 
   useEffect(() => {
     sessionStorage.setItem('ai-config-model-search', modelSearch);
@@ -236,14 +248,18 @@ export default function AIConfig() {
     setBusyAccountActions(new Map(busyAccountActionsRef.current));
   };
 
-  const loadData = async (showLoader = false, refreshModels = false) => {
+  const loadData = async (showLoader = false, refreshModels = false, refreshAccounts = false) => {
     const requestId = ++loadRequestIdRef.current;
-    if (refreshModels) {
+    if (refreshModels || refreshAccounts) {
       await Promise.all([
         queryClient.cancelQueries({ queryKey: QUERY_KEYS.models() }),
         queryClient.cancelQueries({ queryKey: QUERY_KEYS.apiKeys() }),
+        queryClient.cancelQueries({ queryKey: QUERY_KEYS.cloudCodeAccounts() }),
       ]);
       if (requestId !== loadRequestIdRef.current) return false;
+      queryClient.removeQueries({ queryKey: QUERY_KEYS.models(), exact: true });
+      queryClient.removeQueries({ queryKey: QUERY_KEYS.apiKeys(), exact: true });
+      queryClient.removeQueries({ queryKey: QUERY_KEYS.cloudCodeAccounts(), exact: true });
     }
     const hasCachedData = Boolean(
       queryClient.getQueryData<AIModel[]>(QUERY_KEYS.models())
@@ -256,6 +272,9 @@ export default function AIConfig() {
         queryKey: QUERY_KEYS.models(),
         queryFn: () => apiClient.getModels(refreshModels),
         staleTime: 0,
+      }).then((freshModels) => {
+        if (requestId === loadRequestIdRef.current) setModels(freshModels);
+        return freshModels;
       }),
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.cloudCodeAccounts(),
@@ -271,14 +290,13 @@ export default function AIConfig() {
         queryKey: QUERY_KEYS.apiKeys(),
         queryFn: () => apiClient.getApiKeys(refreshModels),
         staleTime: 0,
+      }).then((freshKeys) => {
+        if (requestId === loadRequestIdRef.current) setApiKeys(freshKeys);
+        return freshKeys;
       }),
     ]);
 
     if (requestId !== loadRequestIdRef.current) return false;
-
-    const [modelResult, , keyResult] = results;
-    if (modelResult.status === 'fulfilled') setModels(modelResult.value);
-    if (keyResult.status === 'fulfilled') setApiKeys(keyResult.value);
 
     const failures = results
       .filter((result): result is PromiseRejectedResult => result.status === 'rejected')
@@ -299,20 +317,61 @@ export default function AIConfig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const reloadSelectedAccountDetails = async () => {
+    const account = selectedAccountRef.current;
+    if (!account) return true;
+    const requestId = ++accountDetailsRequestIdRef.current;
+    setAccountDetails(null);
+    setIsLoadingAccountDetails(true);
+    try {
+      const details = await apiClient.getCloudCodeAccountDetails(account.id);
+      if (requestId !== accountDetailsRequestIdRef.current) return false;
+      setAccountDetails({
+        ...normalizeAccount(details),
+        models: Array.isArray(details.models) ? details.models : [],
+        quotas: details.quotas,
+        successRate: details.successRate ?? details.success_rate,
+        avgLatencyMs: details.avgLatencyMs ?? details.avg_latency_ms,
+        dailyRequests: details.dailyRequests ?? details.daily_requests,
+        weeklyRequests: details.weeklyRequests ?? details.weekly_requests,
+      });
+      return true;
+    } catch (error) {
+      if (requestId !== accountDetailsRequestIdRef.current) return false;
+      pushToast({ type: 'error', message: `${labels.quotaLoadFailed}: ${getErrorMessage(error)}` });
+      selectedAccountRef.current = null;
+      setSelectedAccount(null);
+      return false;
+    } finally {
+      if (requestId === accountDetailsRequestIdRef.current) setIsLoadingAccountDetails(false);
+    }
+  };
+
   const refreshAll = async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
     try {
-      const result = await apiClient.refreshAllCloudCodeAccounts();
-      const loaded = await loadData(false, true);
-      if (result.failed > 0) {
+      let result: Awaited<ReturnType<typeof apiClient.refreshAllCloudCodeAccounts>> | null = null;
+      let quotaError: unknown = null;
+      try {
+        result = await apiClient.refreshAllCloudCodeAccounts();
+      } catch (error) {
+        quotaError = error;
+      }
+      const [loaded, detailsLoaded] = await Promise.all([
+        loadData(false, true, true),
+        reloadSelectedAccountDetails(),
+      ]);
+      if (quotaError) {
+        pushToast({ type: 'error', message: `${labels.refreshFailed}: ${getErrorMessage(quotaError)}` });
+      } else if (result && result.failed > 0) {
         pushToast({
           type: result.success > 0 ? 'info' : 'error',
           message: labels.refreshPartial
             .replace('{success}', String(result.success))
             .replace('{failed}', String(result.failed)),
         });
-      } else if (loaded) {
+      } else if (loaded && detailsLoaded) {
         pushToast({ type: 'success', message: labels.refreshSuccess });
       }
     } catch (error) {
@@ -327,11 +386,11 @@ export default function AIConfig() {
 
   const visibleModels = useMemo(() => {
     const keyword = modelSearch.trim().toLowerCase();
-    return models
+    return getDisplayModels(models)
       .filter((model) => modelFilter === 'all' || model.type === modelFilter)
       .filter((model) => {
         if (!keyword) return true;
-        return `${model.name} ${model.id} ${model.provider}`.toLowerCase().includes(keyword);
+        return `${model.name} ${model.id} ${model.upstreamId} ${model.provider}`.toLowerCase().includes(keyword);
       })
       .sort((a, b) => {
         if (a.available !== b.available) return a.available ? -1 : 1;
@@ -356,9 +415,9 @@ export default function AIConfig() {
   }, [apiKeys]);
 
   const stats = useMemo(() => {
-    const availableModels = models.filter((model) => model.available).length;
+    const availableModels = getDisplayModels(models).filter((model) => model.available).length;
     const configuredKeys = apiKeys.filter((key) => key.hasKey).length;
-    const validKeys = apiKeys.filter((key) => key.isValid === true).length;
+    const validKeys = apiKeys.filter((key) => key.hasKey && key.isValid === true).length;
     return { availableModels, configuredKeys, validKeys };
   }, [apiKeys, models]);
 
@@ -379,15 +438,42 @@ export default function AIConfig() {
     setProviderBusy(provider, true);
     try {
       await apiClient.saveApiKey(provider, values.join(','), provider === 'cloudflare' ? cloudflareAccountId.trim() : undefined);
-      const result = await apiClient.testApiKey(provider);
-      await loadData(false, true);
+      loadRequestIdRef.current += 1;
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.apiKeys() });
+      const savedKey: SavedApiKey = {
+        provider,
+        hasKey: true,
+        isValid: null,
+        status: 'check_failed',
+        accountId: provider === 'cloudflare' ? cloudflareAccountId.trim() : undefined,
+      };
+      setApiKeys((current) => [
+        ...current.filter((key) => key.provider !== provider),
+        savedKey,
+      ]);
+      queryClient.setQueryData<SavedApiKey[]>(QUERY_KEYS.apiKeys(), (current = []) => [
+        ...current.filter((key) => key.provider !== provider),
+        savedKey,
+      ]);
       setEditingProvider(null);
       setKeyInputs(['']);
-      const status = getProviderDisplayStatus({ status: result.status, isValid: result.valid });
-      pushToast({
-        type: status === 'ready' ? 'success' : status === 'unavailable' ? 'error' : 'info',
-        message: labels[`providerStatus_${status}`],
-      });
+      try {
+        const result = await apiClient.testApiKey(provider);
+        const verifiedKey = { ...savedKey, isValid: result.valid, status: result.status };
+        setApiKeys((current) => current.map((key) => key.provider === provider ? verifiedKey : key));
+        queryClient.setQueryData<SavedApiKey[]>(QUERY_KEYS.apiKeys(), (current = []) =>
+          current.map((key) => key.provider === provider ? verifiedKey : key),
+        );
+        const status = getProviderDisplayStatus({ status: result.status, isValid: result.valid });
+        pushToast({
+          type: status === 'ready' ? 'success' : status === 'unavailable' ? 'error' : 'info',
+          message: status === 'ready' ? labels.keyConnectionValid : labels[`providerStatus_${status}`],
+        });
+      } catch (error) {
+        pushToast({ type: 'info', message: `${labels.keySavedButInvalid} ${getErrorMessage(error)}` });
+      } finally {
+        await loadData(false, true);
+      }
     } catch (error) {
       pushToast({
         type: 'error',
@@ -403,11 +489,21 @@ export default function AIConfig() {
     setProviderBusy(provider, true);
     try {
       const result = await apiClient.testApiKey(provider);
+      loadRequestIdRef.current += 1;
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.apiKeys() });
+      setApiKeys((current) => current.map((key) =>
+        key.provider === provider ? { ...key, isValid: result.valid, status: result.status } : key,
+      ));
+      queryClient.setQueryData<SavedApiKey[]>(QUERY_KEYS.apiKeys(), (current = []) =>
+        current.map((key) =>
+          key.provider === provider ? { ...key, isValid: result.valid, status: result.status } : key,
+        ),
+      );
       await loadData(false, true);
       const status = getProviderDisplayStatus({ status: result.status, isValid: result.valid });
       pushToast({
         type: status === 'ready' ? 'success' : status === 'unavailable' ? 'error' : 'info',
-        message: labels[`providerStatus_${status}`],
+        message: status === 'ready' ? labels.keyConnectionValid : labels[`providerStatus_${status}`],
       });
     } catch (error) {
       pushToast({
@@ -424,6 +520,12 @@ export default function AIConfig() {
     setProviderBusy(provider, true);
     try {
       await apiClient.deleteApiKey(provider);
+      loadRequestIdRef.current += 1;
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.apiKeys() });
+      setApiKeys((current) => current.filter((key) => key.provider !== provider));
+      queryClient.setQueryData<SavedApiKey[]>(QUERY_KEYS.apiKeys(), (current = []) =>
+        current.filter((key) => key.provider !== provider),
+      );
       await loadData(false, true);
       pushToast({ type: 'success', message: labels.keyDeleted });
     } catch (error) {
@@ -482,7 +584,7 @@ export default function AIConfig() {
             ]);
             setIsLoading(false);
           }
-          void loadData(false, true);
+          await loadData(false, true, true);
           pushToast({ type: 'success', message: labels.oauthSuccess });
         } else {
           pushToast({
@@ -510,8 +612,11 @@ export default function AIConfig() {
     setAccountBusy(accountId, 'refresh');
     try {
       await apiClient.refreshCloudCodeAccount(accountId);
-      await loadData(false);
-      pushToast({ type: 'success', message: labels.accountRefreshed });
+      const [loaded, detailsLoaded] = await Promise.all([
+        loadData(false, true, true),
+        selectedAccountRef.current?.id === accountId ? reloadSelectedAccountDetails() : Promise.resolve(true),
+      ]);
+      if (loaded && detailsLoaded) pushToast({ type: 'success', message: labels.accountRefreshed });
     } catch (error) {
       pushToast({
         type: 'error',
@@ -527,7 +632,13 @@ export default function AIConfig() {
     setAccountBusy(accountId, 'default');
     try {
       await apiClient.setDefaultCloudCodeAccount(accountId);
-      await loadData(false);
+      loadRequestIdRef.current += 1;
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.cloudCodeAccounts() });
+      setAccounts((current) => current.map((account) => ({ ...account, isDefault: account.id === accountId })));
+      queryClient.setQueryData<RawCloudCodeAccount[]>(QUERY_KEYS.cloudCodeAccounts(), (current = []) =>
+        current.map((account) => ({ ...account, isDefault: String(account.id) === accountId })),
+      );
+      await loadData(false, true, true);
       pushToast({ type: 'success', message: labels.defaultAccountSet });
     } catch (error) {
       pushToast({
@@ -544,12 +655,19 @@ export default function AIConfig() {
     setAccountBusy(accountId, 'delete');
     try {
       await apiClient.removeCloudCodeAccount(accountId);
+      loadRequestIdRef.current += 1;
+      await queryClient.cancelQueries({ queryKey: QUERY_KEYS.cloudCodeAccounts() });
+      setAccounts((current) => current.filter((account) => account.id !== accountId));
+      queryClient.setQueryData<RawCloudCodeAccount[]>(QUERY_KEYS.cloudCodeAccounts(), (current = []) =>
+        current.filter((account) => String(account.id) !== accountId),
+      );
       if (selectedAccount?.id === accountId) {
         accountDetailsRequestIdRef.current += 1;
+        selectedAccountRef.current = null;
         setSelectedAccount(null);
         setAccountDetails(null);
       }
-      await loadData(false);
+      await loadData(false, true, true);
       pushToast({ type: 'success', message: labels.accountDeleted });
     } catch (error) {
       pushToast({
@@ -561,35 +679,24 @@ export default function AIConfig() {
     }
   };
 
-  const handleOpenAccountDetails = async (account: CloudCodeAccount) => {
-    const requestId = ++accountDetailsRequestIdRef.current;
-    setSelectedAccount(account);
-    setAccountDetails(null);
-    setIsLoadingAccountDetails(true);
+  const handleRevokeSharing = async (accountId: string) => {
+    if (busyAccountActionsRef.current.has(accountId)) return;
+    setAccountBusy(accountId, 'revoke');
     try {
-      const details = await apiClient.getCloudCodeAccountDetails(account.id);
-      if (requestId !== accountDetailsRequestIdRef.current) return;
-      setAccountDetails({
-        ...normalizeAccount(details),
-        models: Array.isArray(details.models) ? details.models : [],
-        quotas: details.quotas,
-        successRate: details.successRate ?? details.success_rate,
-        avgLatencyMs: details.avgLatencyMs ?? details.avg_latency_ms,
-        dailyRequests: details.dailyRequests ?? details.daily_requests,
-        weeklyRequests: details.weeklyRequests ?? details.weekly_requests,
-      });
+      await apiClient.revokeCloudCodeSharing(accountId);
+      await loadData(false, true, true);
+      pushToast({ type: 'success', message: labels.sharingRevoked });
     } catch (error) {
-      if (requestId !== accountDetailsRequestIdRef.current) return;
-      pushToast({
-        type: 'error',
-        message: `${labels.quotaLoadFailed}: ${getErrorMessage(error)}`,
-      });
-      setSelectedAccount(null);
+      pushToast({ type: 'error', message: `${labels.sharingRevokeFailed}: ${getErrorMessage(error)}` });
     } finally {
-      if (requestId === accountDetailsRequestIdRef.current) {
-        setIsLoadingAccountDetails(false);
-      }
+      setAccountBusy(accountId, null);
     }
+  };
+
+  const handleOpenAccountDetails = async (account: CloudCodeAccount) => {
+    selectedAccountRef.current = account;
+    setSelectedAccount(account);
+    await reloadSelectedAccountDetails();
   };
 
   if (isLoading) {
@@ -622,7 +729,7 @@ export default function AIConfig() {
         <Panel
           icon={<LayersIcon />}
           title={labels.modelsSection}
-          subtitle={`${stats.availableModels}/${models.length} ${labels.availableModels}`}
+          subtitle={`${stats.availableModels}/${getDisplayModels(models).length} ${labels.availableModels}`}
           action={
             <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
               <div className="relative min-w-0 flex-1 sm:w-40 sm:flex-none xl:w-36 2xl:w-44">
@@ -684,6 +791,7 @@ export default function AIConfig() {
                 onRefresh={() => handleRefreshAccount(account.id)}
                 onSetDefault={() => handleSetDefault(account.id)}
                 onRemove={() => handleRemoveAccount(account.id)}
+                onRevokeSharing={() => handleRevokeSharing(account.id)}
               />
             ))}
             {accounts.length === 0 && <EmptyState text={labels.noAccounts} />}
@@ -808,6 +916,7 @@ export default function AIConfig() {
           isLoading={isLoadingAccountDetails}
           onClose={() => {
             accountDetailsRequestIdRef.current += 1;
+            selectedAccountRef.current = null;
             setSelectedAccount(null);
             setAccountDetails(null);
             setIsLoadingAccountDetails(false);
@@ -902,7 +1011,7 @@ function FilterCombobox({
   );
 }
 
-function ProviderStatusBadge({ status, labels }: { status: ProviderDisplayStatus; labels: Record<string, string> }) {
+function ProviderStatusBadge({ status, labels, text, hint }: { status: ProviderDisplayStatus; labels: Record<string, string>; text?: string; hint?: string }) {
   const styles = {
     ready: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-500',
     unconfigured: 'border-border bg-muted text-muted-foreground',
@@ -912,15 +1021,18 @@ function ProviderStatusBadge({ status, labels }: { status: ProviderDisplayStatus
   };
   const Icon = status === 'ready' ? CheckCircle2 : status === 'limited' ? Clock3 : status === 'unavailable' ? XCircle : CircleHelp;
   return (
-    <span className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${styles[status]}`} title={status === 'ready' ? labels.providerReadyHint : undefined}>
+    <span className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${styles[status]}`} title={hint ?? (status === 'ready' ? labels.providerReadyHint : undefined)}>
       <Icon className="h-3 w-3 shrink-0" />
-      <span className="min-w-0 break-words">{labels[`providerStatus_${status}`]}</span>
+      <span className="min-w-0 break-words">{text ?? labels[`providerStatus_${status}`]}</span>
     </span>
   );
 }
 
 function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, string> }) {
-  const status = getProviderDisplayStatus({ status: model.availabilityStatus, available: model.available, accessStatus: model.accessStatus });
+  const capacityNotice = getCapacityNotice(model);
+  const status = capacityNotice === 'quotaExhausted' && model.quotaKind === 'daily_requests'
+    ? 'limited'
+    : getProviderDisplayStatus({ status: model.availabilityStatus, available: model.available, accessStatus: model.accessStatus });
   const typeIcon =
     model.type === 'image' ? <Image className="h-3.5 w-3.5" /> : model.type === 'thinking' ? <Zap className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />;
   const typeLabel =
@@ -935,15 +1047,10 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <h3 className="truncate text-sm font-semibold">{model.name}</h3>
-            <ProviderStatusBadge status={status} labels={labels} />
+            <h3 className="truncate text-sm font-semibold" title={getModelDisplayName(model)}>{getModelDisplayName(model)}</h3>
+            <ProviderStatusBadge status={status} labels={labels} text={labels[`modelStatus_${model.availabilityStatus}`]} />
           </div>
-          <p className="mt-1 truncate text-xs text-muted-foreground">{model.id}</p>
-          {model.isAlias && (
-            <p className="mt-1 break-all text-xs text-muted-foreground">
-              {labels.modelAliasTarget}: {model.upstreamId}
-            </p>
-          )}
+          <p className="mt-1 break-all text-xs text-muted-foreground">{model.upstreamId}</p>
         </div>
         <span className="inline-flex flex-none items-center gap-1 rounded-lg border border-border bg-muted px-2 py-1 text-xs text-muted-foreground">
           {typeIcon}
@@ -953,7 +1060,19 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span className="rounded-full bg-muted px-2 py-1">{model.provider}</span>
         <span title={labels.modelCatalogSourceHint}>{labels[`modelSource_${model.catalogSource || 'supported_catalog'}`]}</span>
-        {model.quota !== undefined && <span>{labels.quota} {model.quota}%</span>}
+        {capacityNotice === 'quotaExhausted' || capacityNotice === 'freeAllowanceExhausted' ? (
+          <span title={capacityNotice === 'freeAllowanceExhausted' ? labels.quotaFreeAllowanceHint : undefined}>{labels[capacityNotice]}</span>
+        ) : model.quota !== undefined ? (
+          <span title={model.quotaKind === 'free_allowance' ? labels.quotaFreeAllowanceHint : undefined}>
+            {model.quotaKind === 'free_allowance' ? labels.quotaFreeAllowance : model.quotaKind === 'daily_requests' ? labels.quotaDailyRequests : labels.quota} {model.quota}%
+          </span>
+        ) : model.remainingCredits !== undefined ? (
+          <span>{labels.creditsRemaining} {model.remainingCredits}</span>
+        ) : (
+          <span title={capacityNotice === 'freeTierAvailable' ? labels.freeTierAvailableHint : undefined}>
+            {labels[capacityNotice || 'accountLimit']}
+          </span>
+        )}
       </div>
     </article>
   );
@@ -967,6 +1086,7 @@ function AccountRow({
   onRefresh,
   onSetDefault,
   onRemove,
+  onRevokeSharing,
 }: {
   account: CloudCodeAccount;
   labels: Record<string, string>;
@@ -975,9 +1095,13 @@ function AccountRow({
   onRefresh: () => void;
   onSetDefault: () => void;
   onRemove: () => void;
+  onRevokeSharing: () => void;
 }) {
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isRevokeConfirmOpen, setIsRevokeConfirmOpen] = useState(false);
   const busy = Boolean(busyAction);
+  const permissionsReady = account.disconnectScope !== undefined;
+  const unlinkOnly = account.disconnectScope === 'link';
 
   return (
     <article
@@ -985,12 +1109,12 @@ function AccountRow({
       tabIndex={0}
       aria-busy={busy}
       onClick={() => {
-        if (!busy && !isDeleteConfirmOpen) onViewQuota();
+        if (!busy && !isDeleteConfirmOpen && !isRevokeConfirmOpen) onViewQuota();
       }}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          if (!busy && !isDeleteConfirmOpen) onViewQuota();
+          if (!busy && !isDeleteConfirmOpen && !isRevokeConfirmOpen) onViewQuota();
         }
       }}
       className={`relative cursor-pointer overflow-hidden rounded-xl border bg-background/60 p-3 transition focus:outline-none focus:ring-2 focus:ring-primary/20 ${
@@ -1005,6 +1129,7 @@ function AccountRow({
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold">{account.name || account.email}</h3>
             <p className="truncate text-xs text-muted-foreground">{account.email}</p>
+            {account.requiresReconnect && <p className="text-xs text-amber-600">{labels.googleIdentityUnverified}</p>}
           </div>
         </div>
         <div className="flex flex-none items-center gap-1">
@@ -1047,6 +1172,18 @@ function AccountRow({
           {account.totalRequests || 0} {labels.requests}
         </span>
         <div className="flex items-center gap-1">
+          {account.canRevokeSharing && (
+            <button
+              type="button"
+              onClick={(event) => { event.stopPropagation(); setIsRevokeConfirmOpen(true); }}
+              disabled={busy}
+              className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-60"
+              title={labels.revokeSharing}
+              aria-label={labels.revokeSharing}
+            >
+              {busyAction === 'revoke' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unlink className="h-4 w-4" />}
+            </button>
+          )}
           <button
             type="button"
             onClick={(event) => {
@@ -1066,10 +1203,10 @@ function AccountRow({
               event.stopPropagation();
               setIsDeleteConfirmOpen(true);
             }}
-            disabled={busy}
+            disabled={busy || !permissionsReady}
             className="rounded-lg p-2 text-muted-foreground transition hover:bg-rose-500/10 hover:text-rose-500 disabled:opacity-60"
-            title={labels.deleteAccount}
-            aria-label={labels.deleteAccount}
+            title={unlinkOnly ? labels.unlinkAccount : labels.deleteAccount}
+            aria-label={unlinkOnly ? labels.unlinkAccount : labels.deleteAccount}
           >
             {busyAction === 'delete' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
           </button>
@@ -1077,9 +1214,9 @@ function AccountRow({
       </div>
       <DeleteConfirmPopover
         open={isDeleteConfirmOpen}
-        title={labels.deleteAccountConfirmTitle}
-        description={labels.deleteAccountConfirmDescription}
-        confirmLabel={labels.deleteAccountConfirmAction}
+        title={unlinkOnly ? labels.unlinkAccount : labels.deleteAccountConfirmTitle}
+        description={unlinkOnly ? labels.unlinkAccountDescription : labels.deleteAccountConfirmDescription}
+        confirmLabel={unlinkOnly ? labels.unlinkAccount : labels.deleteAccountConfirmAction}
         cancelLabel={labels.cancel}
         busy={busy}
         onCancel={() => setIsDeleteConfirmOpen(false)}
@@ -1087,6 +1224,16 @@ function AccountRow({
           setIsDeleteConfirmOpen(false);
           onRemove();
         }}
+      />
+      <DeleteConfirmPopover
+        open={isRevokeConfirmOpen}
+        title={labels.revokeSharing}
+        description={labels.revokeSharingDescription}
+        confirmLabel={labels.revokeSharing}
+        cancelLabel={labels.cancel}
+        busy={busy}
+        onCancel={() => setIsRevokeConfirmOpen(false)}
+        onConfirm={() => { setIsRevokeConfirmOpen(false); onRevokeSharing(); }}
       />
     </article>
   );
@@ -1140,7 +1287,7 @@ function ApiKeyRow({
           <h3 className="truncate text-sm font-semibold">{config.name}</h3>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{description}</p>
         </div>
-        <div className="max-w-[55%] shrink-0"><ProviderStatusBadge status={status} labels={labels} /></div>
+        <div className="max-w-[55%] shrink-0"><ProviderStatusBadge status={status} labels={labels} text={status === 'ready' ? labels.keyConnectionValid : undefined} hint={status === 'ready' ? labels.keyConnectionValidHint : undefined} /></div>
       </div>
 
       {isEditing ? (
@@ -1392,8 +1539,8 @@ function AccountQuotaDialog({
                 <QuotaStat label={labels.thisWeek} value={details.weeklyRequests || 0} />
                 <QuotaStat
                   label={labels.successRate}
-                  value={`${Math.round(details.successRate ?? 100)}%`}
-                  positive={(details.successRate ?? 100) >= 90}
+                  value={details.successRate == null ? labels.noRequestData : `${Math.round(details.successRate)}%`}
+                  positive={details.successRate != null && details.successRate >= 90}
                 />
               </div>
 

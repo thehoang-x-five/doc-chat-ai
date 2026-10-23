@@ -13,6 +13,7 @@ class ProviderName(str, Enum):
     GROQ = "groq"
     CLOUDFLARE = "cloudflare"
     GEMINI = "gemini"
+    OPENROUTER = "openrouter"
 
 
 # Alias for backward compatibility

@@ -15,15 +15,118 @@ from app.services.infrastructure.ai_providers import provider_availability as av
 @pytest.fixture(autouse=True)
 def isolate_probe_cache():
     availability.PROVIDER_PROBE_CACHE.clear()
+    availability._cloudflare_capacity_cache.clear()
     yield
     availability.PROVIDER_PROBE_CACHE.clear()
+    availability._cloudflare_capacity_cache.clear()
+
+
+def test_capacity_percentage_requires_a_real_denominator():
+    assert availability._bounded_percentage(250, 1000) == 25.0
+    assert availability._bounded_percentage(150, 100) == 100.0
+    assert availability._bounded_percentage(-1, 100) == 0.0
+    assert availability._bounded_percentage(None, 100) is None
+    assert availability._bounded_percentage(10, 0) is None
+    assert availability._bounded_percentage(float('nan'), 100) is None
+
+
+@pytest.mark.asyncio
+async def test_runtime_outcomes_are_scoped_to_user_model_and_credential(monkeypatch):
+    values = {}
+    credential = ["first-key"]
+
+    class Redis:
+        async def setex(self, key, ttl, value):
+            assert ttl > 0
+            values[key] = value.encode()
+
+        async def get(self, key):
+            return values.get(key)
+
+    monkeypatch.setattr(availability, "get_redis", AsyncMock(return_value=Redis()))
+    monkeypatch.setattr(availability, "get_user_api_key", lambda *_args, **_kwargs: credential[0])
+
+    await availability.record_model_runtime_status("user-a", "gemini", "model-pro", "rate_limited")
+    assert await availability.get_model_runtime_status("user-a", "gemini", "model-pro") == "rate_limited"
+    assert await availability.get_model_runtime_status("user-a", "gemini", "model-flash") is None
+    assert await availability.get_model_runtime_status("user-b", "gemini", "model-pro") is None
+
+    credential[0] = "replacement-key"
+    assert await availability.get_model_runtime_status("user-a", "gemini", "model-pro") is None
+    await availability.record_model_runtime_status("user-a", "gemini", "model-pro", "available")
+    assert await availability.get_model_runtime_status("user-a", "gemini", "model-pro") == "available"
+
+
+def test_runtime_error_classification_keeps_quota_payment_and_retirement_distinct():
+    assert availability.classify_model_runtime_error("HTTP 429 Too Many Requests") == "rate_limited"
+    assert availability.classify_model_runtime_error("Gemini rate limit: You exceeded your current quota") == "no_quota"
+    assert availability.classify_model_runtime_error("HTTP 402 Payment Required") == "payment_required"
+    assert availability.classify_model_runtime_error("MODEL_UNAVAILABLE: upstream retired") == "upstream_unavailable"
+    assert availability.classify_model_runtime_error("socket timeout") is None
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_allowance_uses_analytics_and_fails_closed(monkeypatch):
+    responses = iter([
+        SimpleNamespace(status_code=200, json=lambda: {
+            "data": {"viewer": {"accounts": [{"aiInferenceAdaptiveGroups": [{"sum": {"totalNeurons": 2500}}]}]}}
+        }),
+        SimpleNamespace(status_code=403, json=lambda: {}),
+    ])
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return None
+
+        async def post(self, endpoint, **kwargs):
+            assert endpoint == "https://api.cloudflare.com/client/v4/graphql"
+            assert "$since: Time!" in kwargs["json"]["query"]
+            assert kwargs["json"]["variables"]["accountTag"] == "account-id"
+            return next(responses)
+
+    monkeypatch.setattr(availability.httpx, "AsyncClient", lambda **_: Client())
+    assert (await availability._cloudflare_free_capacity("token", "account-id")).percentage == 75.0
+    assert (await availability._cloudflare_free_capacity("token", "account-id")).percentage is None
+
+
+@pytest.mark.asyncio
+async def test_groq_daily_requests_and_stability_credits_are_distinct(monkeypatch):
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_):
+            return None
+
+        async def get(self, endpoint, **_kwargs):
+            if endpoint.endswith("/models"):
+                return SimpleNamespace(status_code=200, headers={
+                    "x-ratelimit-limit-requests": "1000",
+                    "x-ratelimit-remaining-requests": "250",
+                }, json=lambda: {"data": [{"id": "openai/gpt-oss-120b"}]})
+            if endpoint.endswith("/engines/list"):
+                return SimpleNamespace(status_code=200, json=lambda: [{"id": availability.settings.STABILITY_IMAGE_MODEL}])
+            if endpoint.endswith("/user/balance"):
+                return SimpleNamespace(status_code=200, json=lambda: {"credits": 7.5})
+            return SimpleNamespace(status_code=200, json=lambda: {"id": "account"})
+
+    monkeypatch.setattr(availability.httpx, "AsyncClient", lambda **_: Client())
+    monkeypatch.setattr(availability, "get_user_api_key", lambda _user, _provider, **_: "token")
+    monkeypatch.setattr(availability, "set_user_api_key_validity", lambda *args, **kwargs: None)
+    groq = await availability.get_provider_capacity("user", "groq")
+    stability = await availability.get_provider_capacity("user", "stability")
+    assert groq.percentage == 25.0 and groq.kind == "daily_requests"
+    assert stability.percentage is None and stability.remaining_credits == 7.5
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("provider", "payload", "funded", "expected", "valid"),
     [
-        ("huggingface", {"name": "test-user"}, None, "key_verified", True),
+        ("openrouter", {"data": {}}, None, "listed", True),
         ("stability", {"id": "test-account"}, True, "key_verified", True),
         ("stability", {"id": "test-account"}, False, "no_quota", True),
         ("groq", {"data": []}, None, "listed", True),
@@ -46,8 +149,8 @@ async def test_key_and_model_endpoints_share_authentication_and_capacity(
             data = payload
             if endpoint.endswith("/engines/list"):
                 data = [{"id": availability.settings.STABILITY_IMAGE_MODEL}]
-            if "inferenceProviderMapping" in endpoint:
-                data = {"inferenceProviderMapping": {availability.settings.HUGGINGFACE_IMAGE_PROVIDER: {"status": "live", "task": "text-to-image"}}}
+            if provider == "openrouter" and endpoint.endswith("/models"):
+                data = {"data": [{"id": "openrouter/free", "pricing": {"prompt": "0", "completion": "0"}, "architecture": {"output_modalities": ["text"]}}]}
             if endpoint.endswith("/user/balance"):
                 data = {"credits": 10 if funded else 0} if provider == "stability" else {"is_available": funded}
             return SimpleNamespace(status_code=200, json=lambda: data)
@@ -65,7 +168,7 @@ async def test_key_and_model_endpoints_share_authentication_and_capacity(
     key = next(row for row in keys if row.provider == provider)
     assert checked.valid is key.isValid is valid
     assert checked.status == key.status == status == expected
-    assert len(requests) == (3 if provider == "stability" else 2 if funded is not None or provider == "huggingface" else 1)
+    assert len(requests) == (3 if provider == "stability" else 2 if provider == "openrouter" else 1)
     assert "test-secret" not in key.model_dump_json()
     update.assert_called_with(str(user.id), provider, valid, expected_keys="test-secret")
 
@@ -142,7 +245,7 @@ def test_stale_key_validation_does_not_validate_new_credentials(monkeypatch, tmp
 
 @pytest.mark.parametrize(
     ("provider", "alias", "setting"),
-    [("huggingface", "sdxl", "HUGGINGFACE_IMAGE_MODEL"), ("stability", "stable-diffusion-xl", "STABILITY_IMAGE_MODEL")],
+    [("stability", "stable-diffusion-xl", "STABILITY_IMAGE_MODEL")],
 )
 def test_image_aliases_publish_exact_configured_upstream(monkeypatch, provider, alias, setting):
     monkeypatch.setattr(availability.settings, setting, "configured-upstream-model")
@@ -156,14 +259,36 @@ async def test_together_is_removed_and_stale_selection_cannot_dispatch(monkeypat
     from app.services.generation.image_generation_service import ImageGenerationService
 
     assert "together" not in store.SUPPORTED_PROVIDERS
+    assert "huggingface" not in store.SUPPORTED_PROVIDERS
     result = await apikeys.test_api_key("together", SimpleNamespace(id="user"))
     assert result.status == "unsupported_provider"
     service = ImageGenerationService()
     service._generate_with_cloudcode = AsyncMock()
     result = await service.generate("image", model="flux-schnell")
     assert not result.success
+    retired = await service.generate("image", model="sdxl")
+    assert not retired.success
     service._generate_with_cloudcode.assert_not_awaited()
-    assert all(row["provider"] != "together" for row in models.IMAGE_GEN_MODELS)
+    assert all(row["provider"] not in ("together", "huggingface") for row in models.IMAGE_GEN_MODELS)
+
+
+@pytest.mark.asyncio
+async def test_manual_image_route_calls_exact_upstream_without_fallback(monkeypatch):
+    from app.services.generation.image_generation_service import ImageGenerationResult, ImageGenerationService
+
+    service = ImageGenerationService()
+    service._generate_with_cloudcode = AsyncMock()
+    service._generate_with_stability = AsyncMock(return_value=ImageGenerationResult(
+        True, ["image"], "prompt", availability.settings.STABILITY_IMAGE_MODEL, "stability"
+    ))
+    result = await service.generate("prompt", model=availability.settings.STABILITY_IMAGE_MODEL)
+    assert result.success and result.model == availability.settings.STABILITY_IMAGE_MODEL
+    service._generate_with_stability.assert_awaited_once()
+    service._generate_with_cloudcode.assert_not_awaited()
+
+    service._generate_with_stability.reset_mock()
+    await service.generate("prompt", model="stable-diffusion-xl")
+    service._generate_with_stability.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -179,8 +304,8 @@ async def test_catalog_does_not_build_routes_without_account_access(monkeypatch)
 @pytest.mark.asyncio
 async def test_image_catalog_uses_unified_status_and_required_response_fields(monkeypatch):
     row = models._model_info(
-        {"id": "sdxl", "name": "SDXL", "type": "image", "priority": 1, "description": "Image"},
-        "huggingface", True, status="key_verified",
+        {"id": "stable-diffusion-xl", "name": "SDXL", "type": "image", "priority": 1, "description": "Image"},
+        "stability", True, status="key_verified",
     )
     monkeypatch.setattr(images, "list_all_models", AsyncMock(return_value=models.ModelsListResponse(models=[row], total=1)))
     response = await images.get_image_models(SimpleNamespace(id="user"), None, refresh=True)
@@ -220,7 +345,7 @@ async def test_image_api_generates_only_inside_authenticated_provider_scope(monk
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("provider", ["huggingface", "stability"])
+@pytest.mark.parametrize("provider", ["stability"])
 async def test_authenticated_image_key_cannot_publish_unreported_model(monkeypatch, provider):
     class Client:
         async def __aenter__(self):
@@ -242,7 +367,7 @@ async def test_authenticated_image_key_cannot_publish_unreported_model(monkeypat
     monkeypatch.setattr(availability.httpx, "AsyncClient", lambda **_: Client())
     checked = await availability.probe_provider_keys("image-user", provider, "key")
     assert checked.key_valid is True
-    configured = availability.settings.HUGGINGFACE_IMAGE_MODEL if provider == "huggingface" else availability.settings.STABILITY_IMAGE_MODEL
+    configured = availability.settings.STABILITY_IMAGE_MODEL
     assert configured not in checked.model_ids
     monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
     monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
@@ -254,35 +379,16 @@ async def test_authenticated_image_key_cannot_publish_unreported_model(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_huggingface_generation_uses_current_inference_provider(monkeypatch):
-    from PIL import Image
-    import huggingface_hub
-    from app.services.generation.image_generation_service import ImageGenerationService
+async def test_openrouter_free_route_rejects_paid_models():
+    from app.services.infrastructure.ai_providers.base_provider import ProviderException
+    from app.services.infrastructure.ai_providers.openrouter import OpenRouterProvider
 
-    calls = []
-
-    class Client:
-        def __init__(self, **kwargs):
-            calls.append(kwargs)
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *_):
-            return None
-
-        async def text_to_image(self, prompt, **kwargs):
-            calls.append({"prompt": prompt, **kwargs})
-            return Image.new("RGB", (8, 8), "white")
-
-    monkeypatch.setattr(huggingface_hub, "AsyncInferenceClient", Client)
-    service = ImageGenerationService()
-    service.key_manager = SimpleNamespace(get_key=lambda _: "test-key", mark_success=Mock())
-    result = await service._generate_with_huggingface("draw", 768, 1024, "blur")
-    assert result.success and result.images
-    assert calls[0]["provider"] == availability.settings.HUGGINGFACE_IMAGE_PROVIDER
-    assert calls[1]["model"] == availability.settings.HUGGINGFACE_IMAGE_MODEL
-    assert calls[1]["negative_prompt"] == "blur"
+    provider = OpenRouterProvider("test-key")
+    try:
+        with pytest.raises(ProviderException, match="free route"):
+            await provider.chat_completion([{"role": "user", "content": "Hi"}], model="openai/gpt-4")
+    finally:
+        await provider.close()
 
 
 @pytest.mark.asyncio
@@ -292,7 +398,6 @@ async def test_image_auto_never_calls_model_missing_from_upstream_report(monkeyp
 
     service = ImageGenerationService()
     service.key_manager = SimpleNamespace(get_key=lambda _: "key")
-    service._generate_with_huggingface = AsyncMock()
     service._generate_with_stability = AsyncMock()
     monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(_accounts_for_request=lambda: []))
     monkeypatch.setattr(availability, "get_provider_probe", AsyncMock(return_value=availability.ProviderProbe(status="key_verified", key_valid=True)))
@@ -303,5 +408,4 @@ async def test_image_auto_never_calls_model_missing_from_upstream_report(monkeyp
     finally:
         current_user_id.reset(token)
     assert not result.success
-    service._generate_with_huggingface.assert_not_awaited()
     service._generate_with_stability.assert_not_awaited()

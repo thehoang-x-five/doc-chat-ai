@@ -23,9 +23,33 @@ ARTIFACT_TYPES = (
     "five_min_lesson",
 )
 TERMINAL = {"DONE", "ERROR", "CANCELED"}
+DEFAULT_INSTRUCTION = "Tạo học liệu bằng tiếng Việt dựa trên nguồn đã chọn về bộ dữ liệu Iris và quy trình phân loại. Ghi rõ giới hạn nguồn; không bịa dữ kiện."
+
+
+def source_fingerprint() -> str:
+    root = Path(__file__).resolve().parents[1]
+    digest = hashlib.sha256()
+    for path in sorted((root / "app").rglob("*.py")) + [Path(__file__).resolve()]:
+        digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 async def run(args: argparse.Namespace) -> Path:
+    initial_source = source_fingerprint()
+    artifact_types = tuple(dict.fromkeys(args.artifact_type or ARTIFACT_TYPES))
+    instructions = None
+    instructions_sha256 = None
+    if getattr(args, "instructions_file", None):
+        raw = Path(args.instructions_file).read_bytes()
+        snapshot = json.loads(raw)
+        if snapshot.get("language") != args.output_language:
+            raise ValueError("Prompt snapshot language does not match requested output language")
+        instructions = snapshot["instructions"]
+        if not isinstance(instructions, dict) or any(not isinstance(instructions.get(kind), str) or not instructions[kind].strip()
+               for kind in artifact_types):
+            raise ValueError("Prompt snapshot must contain every requested task")
+        instructions_sha256 = hashlib.sha256(raw).hexdigest()
     workspace_id = str(UUID(args.workspace_id))
     user_id = UUID(args.user_id)
     headers = {"Authorization": f"Bearer {await _auth(user_id)}"}
@@ -33,16 +57,39 @@ async def run(args: argparse.Namespace) -> Path:
     output.parent.mkdir(parents=True, exist_ok=True)
     results: dict[str, dict] = {}
     if output.exists():
-        results = json.loads(output.read_text(encoding="utf-8")).get("results", {})
+        previous = json.loads(output.read_text(encoding="utf-8"))
+        expected = {
+            "workspace_id": workspace_id, "document_ids": args.document_id,
+            "run_label": args.run_label, "instruction": args.instruction,
+            "model_requested": args.model or "auto", "output_language": args.output_language,
+            "instructions_sha256": instructions_sha256,
+        }
+        if any(previous.get(name) != value for name, value in expected.items()):
+            raise ValueError("Resume configuration changed; use a new label and output file")
+        results = previous.get("results", {})
+        # A resumed run must not forget a source change between processes.
+        initial_source = previous.get("source_fingerprint_start")
     base = args.base_url.rstrip("/") + "/api/v1/study"
     timeout = httpx.Timeout(90.0, connect=30.0)
 
     def save() -> None:
+        observed_source = source_fingerprint()
         output.write_text(
             json.dumps(
                 {
                     "completed_at": datetime.now(timezone.utc).isoformat(),
                     "workspace_id": workspace_id,
+                    "artifact_types": list(artifact_types),
+                    "run_label": args.run_label,
+                    "document_ids": args.document_id,
+                    "instruction": args.instruction,
+                    "instructions_sha256": instructions_sha256,
+                    "instructions_by_type": instructions,
+                    "model_requested": args.model or "auto",
+                    "output_language": args.output_language,
+                    "source_fingerprint_start": initial_source,
+                    "source_fingerprint_observed": observed_source,
+                    "source_unchanged": initial_source == observed_source,
                     "results": results,
                 },
                 ensure_ascii=False,
@@ -52,8 +99,8 @@ async def run(args: argparse.Namespace) -> Path:
         )
 
     async with httpx.AsyncClient(timeout=timeout, trust_env=False) as client:
-        for offset in range(0, len(ARTIFACT_TYPES), args.batch_size):
-            batch = ARTIFACT_TYPES[offset : offset + args.batch_size]
+        for offset in range(0, len(artifact_types), args.batch_size):
+            batch = artifact_types[offset : offset + args.batch_size]
             for kind in batch:
                 if results.get(kind, {}).get("verified"):
                     continue
@@ -65,14 +112,11 @@ async def run(args: argparse.Namespace) -> Path:
                     "workspace_id": workspace_id,
                     "artifact_type": kind,
                     "title": f"Full55 {kind}",
-                    "instruction": (
-                        "Tạo học liệu bằng tiếng Việt dựa trên nguồn đã chọn về bộ dữ liệu Iris "
-                        "và quy trình phân loại. Ghi rõ giới hạn nguồn; không bịa dữ kiện."
-                    ),
+                    "instruction": instructions[kind] if instructions else args.instruction,
                     "document_ids": args.document_id,
-                    "model": None,
+                    "model": args.model,
                     "count": 3,
-                    "output_language": "vi",
+                    "output_language": args.output_language,
                     "idempotency_key": key,
                 }
                 response = await client.post(base + "/runs", headers=headers, json=payload)
@@ -137,8 +181,8 @@ async def run(args: argparse.Namespace) -> Path:
                 save()
                 print(f"TIMEOUT {sorted(pending)}", flush=True)
 
-    passed = sum(bool(item.get("verified")) for item in results.values())
-    print(f"SUMMARY verified={passed}/{len(ARTIFACT_TYPES)} file={output}", flush=True)
+    passed = sum(bool(results.get(kind, {}).get("verified")) for kind in artifact_types)
+    print(f"SUMMARY verified={passed}/{len(artifact_types)} file={output}", flush=True)
     return output
 
 
@@ -146,6 +190,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace-id", required=True)
     parser.add_argument("--document-id", action="append", required=True)
+    parser.add_argument("--artifact-type", action="append", choices=ARTIFACT_TYPES)
+    parser.add_argument("--instruction", default=DEFAULT_INSTRUCTION)
+    parser.add_argument("--instructions-file", help="Snapshot of per-task UI prompts; never mix with another resume config")
+    parser.add_argument("--model", help="Explicit text model; omitted means production Auto")
+    parser.add_argument("--output-language", choices=("vi", "en"), default="vi")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--user-id", default=str(DEFAULT_USER_ID))
     parser.add_argument("--run-label", default="full55-20261005")

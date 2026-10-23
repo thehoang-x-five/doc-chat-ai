@@ -15,8 +15,10 @@ import gzip
 import hashlib
 import json
 import math
+import platform
 import random
 import re
+import time
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +29,25 @@ from uuid import UUID
 
 ROOT = Path(__file__).resolve().parent
 RAW_ROOT = ROOT / "datasets" / "raw"
+
+
+def _snapshot(paths: list[Path], cases: list[dict], output: Path, **config) -> dict:
+    """Freeze inputs before any embedding or provider inference."""
+    manifest = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "development_only": True,
+        "config": config,
+        "files": {
+            str(path.relative_to(ROOT.parent)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in paths
+        },
+        "case_ids": [case["case_id"] for case in cases],
+        "cases_sha256": hashlib.sha256(
+            json.dumps(cases, sort_keys=True, ensure_ascii=False).encode()
+        ).hexdigest(),
+    }
+    output.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest
 
 
 def _jsonl(path: Path) -> Iterable[dict]:
@@ -132,11 +153,11 @@ def _retrieval_metrics(rows: list[dict], method: str) -> dict:
         lambda: defaultdict(list)
     )
     for row in rows:
-        gold = set(row["gold"])
+        gold = {tuple(key) for key in row["gold"]}
         ranking = row[method]
         signature = row["modality"]
         for k in (1, 5):
-            selected = set(ranking[:k])
+            selected = {tuple(key) for key in ranking[:k]}
             recall = len(gold & selected) / len(gold) if gold else 0.0
             hit = float(bool(gold & selected))
             metrics[f"recall_at_{k}"].append(recall)
@@ -153,6 +174,21 @@ def _retrieval_metrics(rows: list[dict], method: str) -> dict:
             for modality, values in sorted(by_modality.items())
         },
     }
+
+
+def _candidate_image_paths(root: Path, names: list[str]) -> dict[str, Path]:
+    """Resolve known dataset names without a costly recursive stat on 57K bind-mounted files."""
+    directories = [root, root / "final_dataset_images"]
+    found = {}
+    for name in dict.fromkeys(names):
+        if not name or Path(name).name != name:
+            continue
+        for directory in directories:
+            candidate = directory / name
+            if candidate.is_file():
+                found[name.casefold()] = candidate
+                break
+    return found
 
 
 def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
@@ -206,6 +242,27 @@ def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
         )
 
     representations = {key: representation(*key) for key in sorted(all_keys)}
+    from app.core.config import settings
+
+    snapshot = _snapshot(
+        [dataset / name for name in (
+            "MMQA_dev.jsonl.gz", "MMQA_texts.jsonl.gz",
+            "MMQA_tables.jsonl.gz", "MMQA_images.jsonl.gz",
+        )],
+        cases, output_dir / "multimodalqa_selection.json",
+        seed=seed, per_group=per_group, candidate_scope="per-question",
+        embedding_model=settings.EMBEDDING_MODEL,
+        fusion_weights={
+            "bm25": settings.HYBRID_RAG_BM25_WEIGHT,
+            "vector": settings.HYBRID_RAG_VECTOR_WEIGHT,
+            "visual": settings.HYBRID_RAG_VISUAL_WEIGHT,
+            "table": settings.HYBRID_RAG_TABLE_WEIGHT,
+        },
+        minimum_scores={
+            "visual": settings.MULTIMODAL_VISUAL_MIN_SCORE,
+            "table": settings.MULTIMODAL_TABLE_MIN_SCORE,
+        },
+    )
     for case in cases:
         documents = [representations[key] for key in case["candidate_keys"]]
         bm25_scores = _bm25_scores(case["question"], documents)
@@ -217,8 +274,6 @@ def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
 
     from PIL import Image
     from sentence_transformers import SentenceTransformer
-
-    from app.core.config import settings
 
     model = SentenceTransformer(settings.EMBEDDING_MODEL)
     ordered_keys = sorted(representations)
@@ -259,13 +314,12 @@ def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
     visual_service = NativeVisualEmbeddingService()
     visual_model = visual_service._model()
     image_root = ROOT / "datasets" / "raw" / "multimodalqa" / "images"
-    image_paths = {
-        path.name.casefold(): path
-        for path in image_root.rglob("*")
-        if path.is_file()
-    }
     image_keys = [key for key in ordered_keys if key[0] == "image"]
+    image_paths = _candidate_image_paths(
+        image_root, [Path(str(image_items[key[1]].get("path") or "")).name for key in image_keys],
+    )
     visual_by_key = {}
+    image_hashes = {}
     missing_images = []
     batch_size = 32
     for offset in range(0, len(image_keys), batch_size):
@@ -279,6 +333,7 @@ def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
                 missing_images.append(key)
                 continue
             try:
+                image_hashes[key[1]] = hashlib.sha256(image_path.read_bytes()).hexdigest()
                 with Image.open(image_path) as image:
                     loaded_images.append(image.convert("RGB").copy())
                 loaded_keys.append(key)
@@ -327,6 +382,9 @@ def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
         )
 
     predictions_path = output_dir / "multimodalqa_retrieval_predictions.jsonl"
+    (output_dir / "multimodalqa_image_hashes.json").write_text(
+        json.dumps(image_hashes, sort_keys=True, indent=2) + "\n", encoding="utf-8",
+    )
     with predictions_path.open("w", encoding="utf-8") as handle:
         for case in cases:
             handle.write(json.dumps(case, ensure_ascii=False) + "\n")
@@ -342,6 +400,7 @@ def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
         "visual_embedding_model": visual_service.model_name,
         "native_image_count": len(visual_by_key),
         "missing_image_count": len(missing_images),
+        "selection_sha256": snapshot["cases_sha256"],
         "metrics": {
             method: _retrieval_metrics(cases, method)
             for method in (
@@ -358,6 +417,8 @@ def run_multimodalqa(*, per_group: int, seed: int, output_dir: Path) -> dict:
 
 
 def _binary_metrics(gold: list[bool], predicted: list[bool]) -> dict:
+    if not gold or len(gold) != len(predicted):
+        raise ValueError("Binary metrics require nonempty aligned predictions")
     true_positive = sum(expected and value for expected, value in zip(gold, predicted))
     false_positive = sum(not expected and value for expected, value in zip(gold, predicted))
     false_negative = sum(expected and not value for expected, value in zip(gold, predicted))
@@ -374,7 +435,18 @@ def _binary_metrics(gold: list[bool], predicted: list[bool]) -> dict:
     }
 
 
-async def run_ragtruth(*, sample_per_class: int, seed: int, output_dir: Path) -> dict:
+def _unsupported_factual_claims(statuses: list[str]) -> bool:
+    """Citation/style revisions alone are not hallucination labels."""
+    allowed = {"supported", "contradicted", "insufficient", "unverifiable"}
+    if any(status not in allowed for status in statuses):
+        raise ValueError("Unknown factual claim status")
+    return any(status != "supported" for status in statuses)
+
+
+async def run_ragtruth(
+    *, sample_per_class: int, seed: int, output_dir: Path,
+    model: str | None = None, user_id: UUID | None = None,
+) -> dict:
     from sqlalchemy import select
 
     from app.db.models import User
@@ -409,18 +481,30 @@ async def run_ragtruth(*, sample_per_class: int, seed: int, output_dir: Path) ->
         selected.extend(generator.sample(pool, min(sample_per_class, len(pool))))
     generator.shuffle(selected)
 
+    snapshot = _snapshot(
+        [root / "source_info.jsonl", root / "response.jsonl"],
+        [{"case_id": row["id"], "source_id": row["source_id"]} for _, row, _ in selected],
+        output_dir / "ragtruth_selection.json",
+        seed=seed, per_class=sample_per_class, split="train", model=model,
+        critic_version=CriticVerificationAgent.version, prompt_version=CRITIC_PROMPT_VERSION,
+    )
+    predictions_path = output_dir / "ragtruth_critic_predictions.jsonl"
+
     predictions = []
     async with AsyncSessionLocal() as session:
-        user_id = (await session.execute(select(User.id).order_by(User.id))).scalars().first()
+        if user_id is None:
+            user_id = (await session.execute(select(User.id).order_by(User.id))).scalars().first()
         if user_id is None:
             raise RuntimeError("RAGTruth pilot requires one configured application user")
         user_token = current_user_id.set(str(user_id))
         cloudcode_token = await _set_provider_scope(session, user_id)
         try:
             for expected, response, source in selected:
+                started = time.perf_counter()
                 info = source.get("source_info")
                 evidence_text = info if isinstance(info, str) else json.dumps(info, ensure_ascii=False)
-                evidence_text = evidence_text[:16000]
+                # Never silently remove evidence and score the resulting refusal as hallucination.
+                oversized = len(evidence_text) > 16000
                 content_hash = hashlib.sha256(evidence_text.encode("utf-8")).hexdigest()
                 evidence = Evidence(
                     source_type="document",
@@ -445,40 +529,52 @@ async def run_ragtruth(*, sample_per_class: int, seed: int, output_dir: Path) ->
                         )
                     )
                 )
-                result, provider, model = await critic.verify(
-                    question=question,
-                    draft=response["response"],
-                    evidence=[evidence],
-                    context=ExecutionContext(
-                        user_id=user_id,
-                        workspace_id=UUID(int=0),
-                        chat_mode="hybrid",
-                    ),
-                )
-                factual = [claim for claim in result.claims if claim.claim_type.value == "factual"]
-                predicted = result.action.value != "accept" or any(
-                    claim.status.value != "supported" for claim in factual
-                )
-                predictions.append(
-                    {
-                        "response_id": response["id"],
-                        "expected_hallucination": expected,
-                        "predicted_hallucination": predicted,
+                prediction = {
+                    "response_id": response["id"], "source_id": source["source_id"],
+                    "expected_hallucination": expected, "model_requested": model,
+                    "source_sha256": content_hash, "source_truncated": False,
+                }
+                try:
+                    if oversized:
+                        raise ValueError("SOURCE_EXCEEDS_PILOT_CONTEXT_LIMIT")
+                    result, provider, model_used = await critic.verify(
+                        question=question, draft=response["response"], evidence=[evidence],
+                        context=ExecutionContext(
+                            user_id=user_id, workspace_id=UUID(int=0),
+                            chat_mode="hybrid", model_requested=model,
+                        ),
+                    )
+                    factual = [claim for claim in result.claims if claim.claim_type.value == "factual"]
+                    mismatch = bool(model and model_used != model)
+                    prediction.update({
+                        "predicted_hallucination": _unsupported_factual_claims(
+                            [claim.status.value for claim in factual]
+                        ),
+                        "predicted_policy_rejection": result.action.value != "accept",
+                        "detection_rule": "unsupported-factual-claims:v1",
                         "action": result.action.value,
                         "claim_statuses": [claim.status.value for claim in factual],
-                        "provider": provider,
-                        "model": model,
-                        "runtime_error": provider is None,
-                    }
-                )
+                        "provider": provider, "model": model_used,
+                        "runtime_error": provider is None or mismatch,
+                        "error_code": "MODEL_MISMATCH" if mismatch else (
+                            "PROVIDER_UNAVAILABLE" if provider is None else None
+                        ),
+                    })
+                except Exception as exc:
+                    prediction.update({
+                        "runtime_error": True, "predicted_hallucination": None,
+                        "provider": None, "model": None,
+                        "error_code": "SOURCE_TOO_LONG" if oversized else type(exc).__name__,
+                    })
+                prediction["latency_ms"] = round((time.perf_counter() - started) * 1000)
+                predictions.append(prediction)
+                with predictions_path.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(prediction, ensure_ascii=False) + "\n")
+                print(f"RAGTruth {len(predictions)}/{len(selected)} error={prediction['runtime_error']}", flush=True)
         finally:
             current_cloudcode_account_ids.reset(cloudcode_token)
             current_user_id.reset(user_token)
 
-    predictions_path = output_dir / "ragtruth_critic_predictions.jsonl"
-    with predictions_path.open("w", encoding="utf-8") as handle:
-        for prediction in predictions:
-            handle.write(json.dumps(prediction, ensure_ascii=False) + "\n")
     valid = [item for item in predictions if not item["runtime_error"]]
     return {
         "dataset": "RAGTruth",
@@ -487,6 +583,10 @@ async def run_ragtruth(*, sample_per_class: int, seed: int, output_dir: Path) ->
         "valid_prediction_count": len(valid),
         "sampling": f"balanced QA sample, {sample_per_class} per class",
         "seed": seed,
+        "selection_sha256": snapshot["cases_sha256"],
+        "model_requested": model,
+        "fixed_model_complete": bool(model) and len(valid) == len(selected) and bool(selected),
+        "metric_scope": "response-level detection on class-balanced train QA; not span-level or held-out",
         "critic": (
             f"CriticVerificationAgent {CriticVerificationAgent.version} "
             f"with {CRITIC_PROMPT_VERSION}"
@@ -508,11 +608,22 @@ async def main() -> None:
     parser.add_argument("--ragtruth-per-class", type=int, default=10)
     parser.add_argument("--skip-mmqa", action="store_true")
     parser.add_argument("--skip-ragtruth", action="store_true")
+    parser.add_argument("--model", help="Explicit Critic model; mismatches are errors, not valid predictions")
+    parser.add_argument("--user-id", type=UUID, help="User whose configured provider credentials may be used")
     parser.add_argument("--output-dir", default="evaluation/results/public_dataset_pilot")
     args = parser.parse_args()
+    if min(args.mmqa_per_group, args.ragtruth_per_class) < 1:
+        parser.error("Sample sizes must be positive")
+    if args.model and args.model.casefold() in {"auto", "openrouter/free"}:
+        parser.error("Use an explicit fixed model, not Auto or a dynamic provider router")
 
     output_dir = Path(args.output_dir) / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_dir.mkdir(parents=True, exist_ok=False)
+    runtime_files = [Path(__file__), *sorted((ROOT.parent / "app").rglob("*.py"))]
+    before = _snapshot(
+        runtime_files, [], output_dir / "runtime_before.json",
+        python=platform.python_version(), seed=args.seed, model=args.model,
+    )
     started = datetime.now(timezone.utc)
     multimodalqa = None
     if not args.skip_mmqa:
@@ -527,6 +638,8 @@ async def main() -> None:
             sample_per_class=args.ragtruth_per_class,
             seed=args.seed,
             output_dir=output_dir,
+            model=args.model,
+            user_id=args.user_id,
         )
     summary = {
         "schema_version": "public-dataset-pilot:v1",
@@ -536,6 +649,11 @@ async def main() -> None:
         "multimodalqa": multimodalqa,
         "ragtruth": ragtruth,
     }
+    after = _snapshot(
+        runtime_files, [], output_dir / "runtime_after.json",
+        python=platform.python_version(), seed=args.seed, model=args.model,
+    )
+    summary["runtime_source_unchanged"] = before["files"] == after["files"]
     (output_dir / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

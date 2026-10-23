@@ -3,3 +3,6 @@ ragas>=0.1.0
 deepeval==3.8.9
 ascii_colors==0.12.3
 instructor==1.16.0
+
+# Official MultiModalQA list scorer (numpy/scipy are supplied by the ML environment).
+word2number==1.1

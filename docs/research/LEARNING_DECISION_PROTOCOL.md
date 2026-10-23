@@ -1,0 +1,80 @@
+# Protocol bổ sung: quyết định học tập cá nhân
+
+**Ngày:** 23/10/2026. **Phạm vi:** ước lượng trạng thái học và lựa chọn hành động
+có ràng buộc; không đánh đồng với hiệu quả sư phạm hoặc learning gain.
+
+## 1. Runtime
+
+Quiz/flashcard tạo `LearningObservation`; `LearnerProfileService` đọc theo đúng
+user/workspace, tránh đếm nguồn legacy hai lần. Profile dùng Beta(1,1):
+`(tổng điểm + 1) / (số quan sát + 2)`, kể cả snapshot canonical. DB vẫn giữ
+trung bình thô; đọc nhiều lần không làm trơn lặp hoặc sửa DB.
+
+`LearningDecisionAgent` gọi profile rồi chọn ranking/diagnostic qua ToolRegistry.
+Ranker v10/diagnostic v9 lọc chủ đề, yêu cầu ít nhất hai quan sát có nguồn và
+điểm bằng chứng >= 0,4; thiếu thì chẩn đoán thay vì tự gán điểm yếu. Quyết định
+xét mastery, độ phủ và hạn ôn; giới hạn thời gian là mức nhỏ nhất từ request và
+mục tiêu. Kế hoạch dài hạn vẫn cần đồng ý. P2 v6/P3 v14 ghi version trong trace.
+Các điểm heuristic không phải xác suất đã calibration hay expected learning gain.
+
+## 2. Dữ liệu lịch sử thật
+
+- Nguồn: [CAHLR/pyBKT-examples, revision cố định](https://github.com/CAHLR/pyBKT-examples/tree/fc592907f41dfa0e71742ed1d24f1f6df08e1ad1/data), file `ct.csv`.
+- README upstream quy nguồn Cognitive Tutor về DataShop/KDD Cup. Đây là **example
+  subset**, không phải toàn bộ bộ dữ liệu hoặc official benchmark split.
+- 16.857 tương tác, 587 người học ẩn danh, 12 kỹ năng; cột người học, `Row`,
+  `KC(Default)`, `Correct First Attempt`. Không loại mẫu trong snapshot hiện tại.
+- Split hash theo người học, seed 20261023: 352 train/117 dev/118 test;
+  10.127/3.530/3.200 tương tác. Không trùng người học giữa các phần.
+- Trong mỗi phần, dự đoán **trước** khi cập nhật đáp án hiện tại vào history.
+  Prior kỹ năng và logistic chỉ fit train. C=1, seed cố định, không tìm tham số
+  trên test. Dùng mọi câu kể cả cold start; không âm thầm chỉ lấy câu dễ.
+- Lưu revision, Git blob, SHA-256, split, tham số và prediction. File gốc ở
+  `server/evaluation/datasets/raw/cognitive_tutor_example/ct.csv`; không import
+  thành hồ sơ user thật, không đưa raw CSV vào gói nộp trước khi rõ quyền tái phân phối.
+
+Sáu baseline: prior chung, prior kỹ năng, đáp án gần nhất, trung bình tích lũy
+cũ, Beta và logistic từ lịch sử. Metric: accuracy/AUC, Brier và log loss.
+Brier/log loss thấp hơn là tốt hơn; bootstrap theo **người học**, không coi
+hàng nghìn câu cùng người là các quan sát độc lập.
+
+**Giới hạn:** đúng/sai lần sau không phải nhãn cho hành động học tốt nhất. Đây
+là đánh giá phần learner state, không phải đánh giá toàn Agent hoặc causal policy.
+Lượt đầu đã được đọc trước khi đưa Beta nhất quán vào runtime; lượt tiếp theo
+ghi rõ là implementation/reproducibility check, không giả thành test chưa thấy.
+
+## 3. Tình huống quyết định và baseline LLM
+
+32 ca development, tám họ × bốn chủ đề: cold start, một quan sát, chủ đề không
+liên quan, chủ đề rõ ràng, phiên ngắn, kế hoạch cần đồng ý, hạn ôn và thiếu nguồn.
+Đặc tả ghi action/topic/time/approval mong đợi **trước inference**. Nhãn là
+AI-authored specification, không phải chuyên gia hay dữ liệu người học thật.
+
+Đối sánh weakest-only, due-first, Agent/tool thật và LLM-only cố định
+`gemini-3.1-flash-lite`. LLM nhận cùng profile, goal và quy tắc về độ phủ,
+thời gian, phê duyệt; không nhận expected output. Temperature 0, tối đa 300
+output token, deadline 35 giây/call, không retry, không đổi model khi lỗi.
+Không coi baseline đơn giản là toàn bộ phương pháp khuyến nghị hiện có.
+
+Chấm tỷ lệ tuân thủ ràng buộc, lỗi provider và latency. 32 ca chỉ có tám template;
+phân tích bootstrap theo họ và ghi là thăm dò, không khẳng định ý nghĩa thống kê
+từ ba sai khác. Chưa có ground truth hành động tối ưu do chuyên gia hoặc đánh
+giá trước/sau với người học; không tự sinh các nhãn đó rồi ghi là người chấm.
+
+## 4. Tái lập
+
+Trong backend Docker, dùng output directory mới, không ghi đè prediction:
+
+```powershell
+docker compose exec -T backend python -u -m evaluation.learning_decision_benchmark --model gemini-3.1-flash-lite --output-dir evaluation/results/your_new_learning_run
+```
+
+Không có `--model` thì chỉ chạy replay và ba cách deterministic, không phát sinh
+call LLM. Cần key/quota trong cấu hình AI cho model cố định; không gửi key vào chat.
+Runner sử dụng thư viện scikit-learn có sẵn, không thay dependency runtime.
+
+Kết quả chính: `20261023_learning_decision_fixed_comparison/`; phân tích hậu
+kiểm `analysis_posthoc.json`. Release recheck dùng đúng 32 input cũ, không gọi
+lại LLM: `20261023_learning_decision_release_recheck/`. Kết quả v9 và runtime
+v10 được phân biệt, không thay điểm phiên bản cũ. Báo cáo số liệu:
+[bổ sung quyết định và citation](../reports/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md).

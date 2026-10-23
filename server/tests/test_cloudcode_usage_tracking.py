@@ -1,11 +1,15 @@
 import hashlib
 import json
 import os
+import time
 from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+    AutoTaskProfile,
     CloudCodeAccount,
     CloudCodeProviderManager,
     GoogleToken,
@@ -14,6 +18,43 @@ from app.services.infrastructure.ai_providers.cloudcode_provider_service import 
     _prefer_cloudcode_error,
 )
 from app.utils.time import utc_now
+
+
+@pytest.mark.asyncio
+async def test_account_statistics_do_not_invent_success_or_ignore_zero_quota(monkeypatch) -> None:
+    from app.api.v1 import cloudcode as cloudcode_api
+
+    empty = CloudCodeAccount(
+        id="empty", email="empty@example.com", name="Empty", token=_token(),
+        quotas={"claude-sonnet-4-6": ModelQuota(name="claude-sonnet-4-6", percentage=0)},
+    )
+    funded = CloudCodeAccount(
+        id="funded", email="funded@example.com", name="Funded", token=_token(),
+        quotas={"claude-sonnet-4-6": ModelQuota(name="claude-sonnet-4-6", percentage=100)},
+    )
+    accounts = [empty, funded]
+    manager = SimpleNamespace(
+        list_accounts=lambda: accounts,
+        get_statistics=lambda accounts: {
+            "total_accounts": len(accounts), "available_accounts": len(accounts),
+            "total_requests": 0, "total_failures": 0,
+        },
+        get_available_models=lambda accounts: [],
+    )
+    monkeypatch.setattr(cloudcode_api, "get_cloudcode_manager", lambda: manager)
+    monkeypatch.setattr(
+        cloudcode_api, "_visible_cloudcode_accounts",
+        AsyncMock(return_value=(accounts, set(), set())),
+    )
+    user = SimpleNamespace(id="user-1", role_global="ADMIN", email="user@example.com")
+
+    details = await cloudcode_api.get_account_details("empty", user=user, db=None)
+    stats = await cloudcode_api.get_statistics(user=user, db=None)
+
+    assert details["successRate"] is None
+    assert details["dailyRequests"] == 0
+    assert stats["avg_claude_quota"] == 50
+    assert stats["low_quota_accounts"] == 1
 
 
 def _token() -> GoogleToken:
@@ -25,6 +66,31 @@ def _token() -> GoogleToken:
         email="usage@example.com",
         project_id="test-project",
     )
+
+
+@pytest.mark.asyncio
+async def test_auto_route_decision_is_persisted_without_prompt_or_credential(tmp_path) -> None:
+    model = "gemini-3.1-flash-lite"
+    manager = CloudCodeProviderManager(tmp_path)
+    account = CloudCodeAccount(
+        id="route", email="route@example.com", name="Route", token=_token(),
+        quotas={model: ModelQuota(name=model, percentage=100)},
+    )
+    await manager._save_account(account, allow_create=True)
+    manager._accounts_for_request = lambda: [account]
+    profile = AutoTaskProfile(task="general", difficulty=0.15, tier="fast")
+    await manager._get_best_account(model_candidates=(model,), auto_profile=profile)
+    await manager._record_account_request(
+        account, success=True, started_at=time.perf_counter(), model=model,
+        display_id="auto", input_tokens=4, output_tokens=2,
+    )
+
+    stored = json.loads((tmp_path / "route.json").read_text(encoding="utf-8"))
+    route = stored["model_usage"][model]["last_auto_route"]
+    assert route["model"] == model
+    assert route["task"] == "general"
+    assert route["basis"] == "configured_fit_and_observed_operations"
+    assert "prompt" not in route
 
 
 def test_model_quota_becomes_available_after_recorded_reset() -> None:

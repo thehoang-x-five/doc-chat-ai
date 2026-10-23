@@ -16,7 +16,13 @@ docker compose exec backend alembic upgrade head
 docker compose ps
 ```
 
+Đăng nhập Google là tùy chọn, nhưng mỗi máy chạy Docker độc lập phải được cấu hình bằng OAuth client hợp lệ loại **Web application** trong Google Cloud. `server/.env.example` để trống `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET`; người cài đặt điền hai giá trị thật vào `server/.env` trên chính máy đó. Với địa chỉ local, đăng ký chính xác `http://127.0.0.1:8000/api/v1/auth/google/callback` trong **Authorized redirect URIs**. Nếu màn hình consent còn ở chế độ Testing, thêm tài khoản đăng nhập vào danh sách test users.
+
+Sau khi sửa `.env`, chạy `docker compose up -d --no-deps --force-recreate backend` để nạp lại biến môi trường. Thiếu ID/secret sẽ hiện thông báo cấu hình trên trang đăng nhập, không gửi người dùng tới trang lỗi `401 invalid_client` của Google. ID đã bị xóa hoặc không thuộc OAuth client đang dùng phải được thay bằng ID hợp lệ từ Google Cloud; ứng dụng không thể tự tạo client.
+
 `docker-compose.yml` mặc định `APP_ENV=dev` và có bind mount phục vụ phát triển. Không dùng cấu hình này làm bằng chứng production readiness. Ở `APP_ENV=prod`, backend từ chối khởi động nếu `MALWARE_SCAN_MODE` khác `required` hoặc không kết nối được ClamAV; cần triển khai scanner và cấu hình kết nối trước khi đổi môi trường.
+
+Frontend Docker bật `CHOKIDAR_USEPOLLING=true` (1 giây) để Vite nhận thay đổi file qua bind mount Windows. Chạy ngoài Docker không bật polling mặc định. Khi đổi biến môi trường này, chỉ cần `docker compose up -d --no-deps frontend`, không rebuild backend.
 
 Các service mặc định:
 
@@ -43,6 +49,8 @@ Worker bắt buộc:
 | `thedocai-celery-memori` | `memori` | Conversation fact extraction, approval enrichment and cache invalidation |
 
 ## Cấu hình tối thiểu
+
+Provider runtime hiện tại: OpenRouter dùng key cá nhân trên trang Cấu hình AI cho chat text `openrouter/free` (chỉ route miễn phí được công bố sau khi API xác nhận). Hugging Face SDXL không còn là provider tạo ảnh; tạo ảnh dùng CloudCode, Cloudflare FLUX, Pollinations nếu cấu hình hoặc Stability. Các hướng dẫn Hugging Face phía dưới thuộc cấu hình cũ và không áp dụng cho bản hiện tại.
 
 Không commit `server/.env`. Trước production cần thay đổi ít nhất:
 
@@ -80,7 +88,7 @@ nhận upload video; nguồn YouTube chỉ khai thác transcript.
 
 API key Gemini, Groq và Cloudflare Workers AI phải được từng người dùng cấu hình qua `/api/v1/apikeys`; key được mã hóa khi lưu. CloudCode account được quản lý qua `/api/v1/cloudcode`; OAuth access/refresh token được mã hóa AES-GCM `enc:v3` bằng `CREDENTIAL_ENCRYPTION_KEY`, ghi atomically và đặt quyền file `0600` trên Linux. Bản ghi v3 chứa `key_id` không bí mật để chọn đúng khóa. Khi xoay khóa, đặt khóa cũ tạm thời trong `CREDENTIAL_ENCRYPTION_PREVIOUS_KEYS`; bản ghi sẽ được mã hóa lại bằng khóa active khi được đọc/lưu. Có thể xoay `JWT_SECRET_KEY` độc lập sau khi credential v1 cũ đã migration. Không đặt API key nhà cung cấp AI trong `.env`; biến môi trường chỉ chứa bí mật hạ tầng như JWT, credential encryption, database, Redis, MinIO và Neo4j.
 
-Hugging Face và Stability dùng key cá nhân cho tạo ảnh; Together AI và DeepSeek đã được gỡ khỏi các provider hỗ trợ. Trang cấu hình dùng chung kết quả kiểm tra cho ô key và catalog. Stability cần số dư để gọi; key xác thực thành công vẫn có thể hiện “Quota hoặc số dư không đủ”. Catalog chỉ tạo model từ nguồn account/API đang kết nối hoặc adapter ảnh đã cấu hình; chưa có nguồn thì không có row. Model được công bố nhưng hết quota/số dư vẫn hiện. Các mapping đời cũ/speculative đã bị xóa; lựa chọn cũ không tự chuyển sang model khác.
+Stability dùng key cá nhân cho tạo ảnh; OpenRouter dùng key cá nhân cho chat text. Hugging Face image, Together AI và DeepSeek đã được gỡ khỏi các provider hỗ trợ. Trang cấu hình dùng chung kết quả kiểm tra cho ô key và catalog. Stability cần số dư để gọi; key xác thực thành công vẫn có thể hiện “Quota hoặc số dư không đủ”. Catalog chỉ tạo model từ nguồn account/API đang kết nối hoặc adapter ảnh đã cấu hình; chưa có nguồn thì không có row. Model được công bố nhưng hết quota/số dư vẫn hiện. Các mapping đời cũ/speculative đã bị xóa; lựa chọn cũ không tự chuyển sang model khác.
 
 Cloudflare Workers AI: tại Cấu hình AI, thêm Cloudflare, nhập **Account ID**
 (32 ký tự hexadecimal) và **API token** có quyền Workers AI trên account đó.
@@ -108,7 +116,7 @@ nhỏ dưới 512x512 trước khi gửi. Chọn Klein trong Chat Image mode + �
 để gửi reference thật; Auto Chat/CloudCode giữ nhánh phân tích ảnh cũ. Hạn mức
 Workers AI là chung theo account, không riêng từng model.
 
-Adapter ảnh cũng kiểm tra model được upstream cung cấp. Stability SD 1.6 đã bị bỏ; dùng `STABILITY_IMAGE_MODEL=stable-diffusion-xl-1024-v1-0`. Hugging Face dùng `HUGGINGFACE_IMAGE_MODEL=stabilityai/stable-diffusion-xl-base-1.0` với `HUGGINGFACE_IMAGE_PROVIDER=fal-ai` qua Inference Providers; token cần quyền gọi Inference Providers và đủ hạn mức/số dư. Các kiểm tra model/engine chỉ gửi GET, không tạo ảnh tính phí.
+Adapter ảnh cũng kiểm tra model được upstream cung cấp. Stability SD 1.6 đã bị bỏ; dùng `STABILITY_IMAGE_MODEL=stable-diffusion-xl-1024-v1-0`. OpenRouter Free dùng key cá nhân; `/key` phải hợp lệ và `/models` phải công bố `openrouter/free` với giá text bằng 0. Các kiểm tra model/engine chỉ gửi GET, không tạo ảnh tính phí.
 
 CloudCode dùng khóa liên process và read-modify-write theo từng nhóm trường, nên backend và Celery dùng chung storage không ghi đè counter, quota hoặc token của nhau. Mọi container backend/worker phải mount cùng `STORAGE_DIR` và nhận cùng bộ biến `CREDENTIAL_ENCRYPTION_*`.
 
@@ -180,6 +188,20 @@ pip install -r requirements-evaluation.txt
 ```
 
 Mỗi Celery queue phải có worker riêng tương tự command trong `docker-compose.yml`.
+
+Xuất Podcast/MP4 cần `edge-tts>=7.3.1,<8.0.0` trong image của worker Study
+(handshake Sec-MS-GEC v2). Sau khi cập nhật requirements-extra phải build image
+và recreate worker; chỉ restart source không cập nhật thư viện đã cài.
+Lỗi HTTP 403 của TTS vẫn là lỗi export, không được lưu như media hoàn chỉnh.
+Video lesson còn cần Tesseract với `eng+vie`, FFmpeg và ffprobe trong worker Study.
+Explainer renderer cần font Unicode DejaVu Sans hoặc Liberation Sans; image đang
+chạy đã có DejaVu. Thiếu font thì báo lỗi, không dùng bitmap font làm hỏng dấu VI.
+Lớp ảnh AI qua OCR trước khi ghép chữ nguồn; MP4 được đo cả hình/tiếng sau encode
+trước khi publish. Sau thay source explainer, restart backend và worker Study,
+không cần rebuild nếu các dependency/font trên đã có.
+Sau cập nhật media policy 21/10/2026, restart backend và worker Study; MP4 cache
+policy cũ cần tạo lại ảnh nếu chưa qua chốt mới rồi export, không được sửa metadata
+policy để biến file cũ thành kết quả đạt.
 
 ## Production checklist
 

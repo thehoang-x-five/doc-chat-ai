@@ -21,7 +21,8 @@ fork again
 fork again
   :GET quizzes, flashcards and artifact summaries;
 fork again
-  :GET scoped Memory statistics;
+  :GET scoped Memory statistics with authenticated user.id,
+  never the literal entity_id=user;
 end fork
 
 |#E8F5E9|FastAPI workspace/study/memori APIs|

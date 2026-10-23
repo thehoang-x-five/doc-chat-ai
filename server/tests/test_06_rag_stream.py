@@ -81,6 +81,19 @@ async def test_prompt_builder_no_memory():
     assert system_prompt, "Should still generate system prompt"
 
 
+@pytest.mark.parametrize("hybrid", [False, True])
+@pytest.mark.parametrize("language", ["vi", "en"])
+def test_rag_prompt_limits_absence_and_identity_inferences(hybrid, language):
+    from app.services.generation.prompt_builder import PromptBuilder
+
+    prompt, _ = PromptBuilder(language=language).build_rag_prompt(
+        question="Compare sources", context="Partial excerpts", allow_general_knowledge=hybrid,
+    )
+    assert "not an exhaustive document audit" in prompt
+    assert "An unnamed class property does not identify a specific class" in prompt
+    assert "visually similar building does not establish a geolocation" in prompt
+
+
 @pytest.mark.asyncio
 async def test_prompt_builder_hybrid_can_supplement_missing_document_evidence():
     """Hybrid must not silently inherit the document-only RAG policy."""

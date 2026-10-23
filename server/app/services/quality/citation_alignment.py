@@ -17,7 +17,7 @@ from app.services.core.embedding_service import get_embedding_service
 
 
 _VIETNAMESE = re.compile(r"[\u00c0-\u1ef9\u0110\u0111]")
-_CITATION = re.compile(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]")
+_CITATION = re.compile(r"\[(?:source\s+)?(\d+(?:\s*[,;]\s*\d+)*)\]", re.IGNORECASE)
 _NUMBER = re.compile(r"(?<![\w])\d+(?:[.,]\d+)?(?![\w])")
 
 
@@ -40,11 +40,21 @@ def needs_crosslingual_alignment(answer: str, citations: Sequence[dict]) -> bool
 
 def _statements(answer: str) -> list[tuple[str, list[int]]]:
     statements: list[tuple[str, list[int]]] = []
+    listed_steps = [int(value) for value in re.findall(r"^\s*(\d+)[.)]\s+", answer, re.MULTILINE)]
     for part in re.split(r"(?<=[.!?])\s+|\n+", answer):
         cited = [int(index) for match in _CITATION.finditer(part) for index in re.findall(r"\d+", match.group(1))]
         clean = _CITATION.sub(" ", part)
-        clean = re.sub(r"^[\s>*#\-\d.)]+|[*_`|]", " ", clean)
+        clean = re.sub(r"^\s*(?:>\s*)*(?:[-*+]\s+|#{1,6}\s+|\d+[.)]\s+)?", "", clean)
+        clean = re.sub(r"[*_`|]", " ", clean)
+        clean = re.sub(r"^\s*(?:bước|step)\s+\d+\s*[:.)–—-]?\s*", "", clean, flags=re.IGNORECASE)
         clean = re.sub(r"\s+", " ", clean).strip()
+        structure_count = re.search(r"\bchecklist\s+(\d+)\s+(?:bước|steps)\b", clean, re.IGNORECASE)
+        if clean.endswith(":") and structure_count:
+            count = int(structure_count.group(1))
+            if len(listed_steps) == count and all(value == index for index, value in enumerate(listed_steps, start=1)):
+                # Exclude only the verified list length, never other quantities in the heading.
+                start, end = structure_count.span(1)
+                clean = clean[:start] + clean[end:]
         if len(clean) < 8 or (not cited and not _NUMBER.search(clean)):
             continue
         statements.append((clean, cited))
@@ -53,21 +63,58 @@ def _statements(answer: str) -> list[tuple[str, list[int]]]:
 
 def _windows(content: str) -> list[str]:
     text = re.sub(r"\s+", " ", content).strip()[:3600]
-    if len(text) <= 700:
-        return [text] if text else []
-    return [text[start : start + 700] for start in range(0, len(text), 550)][:7]
+    windows = ([text] if text else []) if len(text) <= 700 else [
+        text[start : start + 700] for start in range(0, len(text), 550)
+    ][:7]
+    # OCR/chunked JSON may be a fragment, not a parseable object. Retain its
+    # existing field/value blocks as extra semantic windows, without inferring facts.
+    fields = [
+        block.strip() for block in re.split(r"\n\s*\n", content[:3600])
+        if 12 <= len(block.strip()) <= 250
+        and re.match(r'^\s*"[^"\n]+"\s*:', block)
+    ]
+    return list(dict.fromkeys([*windows, *fields]))[:20]
+
+
+def _semantic_text(text: str) -> str:
+    """Align LaTeX presentation with PDF-extracted symbols, without scoring it as proof."""
+    symbols = {
+        "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ",
+        "theta": "θ", "lambda": "λ", "mu": "μ", "sigma": "σ",
+        "sum": "∑", "prod": "∏", "nabla": "∇", "partial": "∂",
+        "cdot": "·", "times": "×", "leq": "≤", "geq": "≥", "neq": "≠",
+    }
+    text = re.sub(r"\\([A-Za-z]+)", lambda match: symbols.get(match.group(1), match.group(0)), text)
+    text = re.sub(r"\\(?:left|right|quad|qquad|displaystyle|text|mathrm|mathbf)\b", " ", text)
+    text = re.sub(r"[${}_]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _numbers_supported(statement: str, source_text: str) -> bool:
     claim_numbers = set(_NUMBER.findall(statement))
-    missing = {number for number in claim_numbers if number not in source_text}
+    source_numbers = set(_NUMBER.findall(source_text))
+    missing = claim_numbers - source_numbers
     if not missing:
         return True
+    # An explicit sum can derive a total absent verbatim from a grouped source.
+    # Repeated operands require a source-backed multiplicity, not just one 50.
+    if len(missing) == 1:
+        target = next(iter(missing))
+        group = re.search(r"\b(\d+)\s+(?:classes|groups)\s+of\s+(\d+)\s+\w+\s+each\b", source_text, re.IGNORECASE)
+        expression = re.search(r"(?<![\w.])\d+(?:\s*\+\s*\d+)+(?![\w.])", statement)
+        if group and expression and target.isdigit():
+            operands = [int(value) for value in re.findall(r"\d+", expression.group())]
+            if len(operands) == int(group.group(1)) and all(value == int(group.group(2)) for value in operands):
+                if sum(operands) == int(target):
+                    return True
     if len(missing) != 1 or not re.search(r"\b(?:mỗi|each|per)\b", statement, re.IGNORECASE):
         return False
     known = {int(value) for value in claim_numbers - missing if value.isdigit()}
     target = next(iter(missing))
-    return target.isdigit() and any(left * right == int(target) for left in known for right in known)
+    if not target.isdigit() or len(known) != 2:
+        return False
+    left, right = known
+    return left * right == int(target)
 
 
 def align_answer_to_citations(
@@ -94,7 +141,10 @@ def align_answer_to_citations(
 
     if embed is None:
         embed = get_embedding_service().embed_batch_simple
-    vectors = np.asarray(embed([text for text, _ in statements] + source_windows), dtype=np.float32)
+    vectors = np.asarray(
+        embed([_semantic_text(text) for text, _ in statements] + [_semantic_text(text) for text in source_windows]),
+        dtype=np.float32,
+    )
     if vectors.shape[0] != len(statements) + len(source_windows):
         raise ValueError("Embedding batch did not preserve input cardinality")
     norms = np.linalg.norm(vectors, axis=1, keepdims=True)

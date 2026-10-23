@@ -104,7 +104,7 @@ const localDateKey = (value: Date | string) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
-async function loadDashboardData(workspaceId: string): Promise<DashboardData> {
+async function loadDashboardData(workspaceId: string, userId: string): Promise<DashboardData> {
   const failedSections: string[] = [];
   const capture = async <T,>(section: string, request: Promise<T>, fallback: T): Promise<T> => {
     try {
@@ -131,7 +131,7 @@ async function loadDashboardData(workspaceId: string): Promise<DashboardData> {
       total: 0,
     }),
     capture('runs', apiClient.listStudyTransformationRuns(workspaceId, { limit: 40 }), [] as StudyTransformationRun[]),
-    capture<MemoryStats>('memory', apiClient.getMemoryStats({ entityId: 'user', workspaceId }), {
+    capture<MemoryStats>('memory', apiClient.getMemoryStats({ entityId: userId, workspaceId }), {
       totalFacts: 0,
       totalTriples: 0,
       avgImportance: 0,
@@ -191,8 +191,8 @@ const Dashboard = () => {
 
   const dashboardQuery = useQuery({
     queryKey: QUERY_KEYS.dashboard(workspaceId || 'none'),
-    queryFn: () => loadDashboardData(workspaceId!),
-    enabled: Boolean(workspaceId),
+    queryFn: () => loadDashboardData(workspaceId!, user!.id),
+    enabled: Boolean(workspaceId && user?.id),
     refetchInterval: (query) => {
       const data = query.state.data as DashboardData | undefined;
       const hasActiveWork = data?.runs.some((run) => ACTIVE_RUN_STATUSES.has(run.status))

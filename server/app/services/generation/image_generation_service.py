@@ -1,11 +1,11 @@
 """Image generation across configured providers; availability and billing vary."""
 import base64
-import io
 import os
 import logging
 import time
 import urllib.parse
 from dataclasses import dataclass
+from math import gcd
 from typing import Optional, List
 
 import httpx
@@ -94,20 +94,21 @@ class ImageGenerationService:
         # 1. Gemini 3.1 Flash Image (current Cloud Code image quota)
         # 2. Gemini 3 Pro Image (legacy Cloud Code fallback)
         # 3. FLUX (pollinations: flux)
-        # 4. Stable Diffusion XL (huggingface: sdxl)
-        # 5. SDXL (stability: stable-diffusion-xl)
+        # 4. SDXL (stability: stable-diffusion-xl)
         providers = [
             ("cloudcode", "cloudcode_gemini31", lambda **kw: self._generate_with_cloudcode(model="gemini-3.1-flash-image", **kw), "gemini-3.1-flash-image"),
             ("cloudcode", "cloudcode_gemini3", lambda **kw: self._generate_with_cloudcode(model="gemini-3-pro-image", **kw), "gemini-3-pro-image"),
             ("cloudflare", "cloudflare_schnell", lambda **kw: self._generate_with_cloudflare(model="@cf/black-forest-labs/flux-1-schnell", **kw), "@cf/black-forest-labs/flux-1-schnell"),
             ("cloudflare", "cloudflare_klein", lambda **kw: self._generate_with_cloudflare(model="@cf/black-forest-labs/flux-2-klein-4b", reference_image_data=reference_image_data, **kw), "@cf/black-forest-labs/flux-2-klein-4b"),
             ("pollinations", "pollinations", self._generate_with_pollinations, "flux"),
-            ("huggingface", "huggingface", self._generate_with_huggingface, "sdxl"),
-            ("stability", "stability", self._generate_with_stability, "stable-diffusion-xl"),
+            ("stability", "stability", self._generate_with_stability, settings.STABILITY_IMAGE_MODEL),
         ]
         
         # Nếu yêu cầu mô hình hoặc nhà cung cấp cụ thể, đưa nó lên đầu danh sách thử
         target = model or preferred_provider
+        target = {"stable-diffusion-xl": settings.STABILITY_IMAGE_MODEL}.get(target, target)
+        if model and target not in ("auto", "auto-image"):
+            provider_only = True
         from app.services.infrastructure.ai_providers.cloudflare import CLOUDFLARE_IMAGE_MODELS
         if target in CLOUDFLARE_IMAGE_MODELS:
             provider_only = True
@@ -118,7 +119,7 @@ class ImageGenerationService:
             elif target != "@cf/black-forest-labs/flux-2-klein-4b":
                 return ImageGenerationResult(success=False, images=[], prompt=prompt, model=str(target),
                                              provider="none", error="Native reference editing requires FLUX.2 Klein")
-        if target in ("together", "flux-schnell", "stable-diffusion", "gemini-2.0-flash-img", "imagen-3") or preferred_provider == "together":
+        if target in ("together", "flux-schnell", "stable-diffusion", "sdxl", "stabilityai/stable-diffusion-xl-base-1.0", "gemini-2.0-flash-img", "imagen-3") or preferred_provider in ("together", "huggingface"):
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt, model=str(target),
                 provider="none", error="Requested image provider is no longer supported",
@@ -136,10 +137,7 @@ class ImageGenerationService:
                 probe = await get_provider_probe(str(user_id), "cloudflare")
                 if probe.status == "listed":
                     offered_cloudflare_models = probe.model_ids & CLOUDFLARE_IMAGE_MODELS.keys()
-                for provider, upstream in (
-                    ("huggingface", settings.HUGGINGFACE_IMAGE_MODEL),
-                    ("stability", settings.STABILITY_IMAGE_MODEL),
-                ):
+                for provider, upstream in (("stability", settings.STABILITY_IMAGE_MODEL),):
                     probe = await get_provider_probe(str(user_id), provider)
                     if probe.status == "key_verified" and upstream in probe.model_ids:
                         offered_image_providers.add(provider)
@@ -187,6 +185,17 @@ class ImageGenerationService:
                     height=height,
                     negative_prompt=negative_prompt,
                 )
+                if provider_name in ("cloudflare", "stability"):
+                    from app.services.infrastructure.ai_providers.manager import current_user_id
+                    from app.services.infrastructure.ai_providers.provider_availability import (
+                        classify_model_runtime_error,
+                        record_model_runtime_status,
+                    )
+
+                    user_id = current_user_id.get()
+                    observed_status = "available" if result.success else classify_model_runtime_error(result.error or "")
+                    if user_id and observed_status:
+                        await record_model_runtime_status(user_id, provider_name, model_id, observed_status)
                 
                 if result.success:
                     result.processing_time_ms = int((time.time() - start_time) * 1000)
@@ -284,54 +293,6 @@ class ImageGenerationService:
             )
     
     # =========================================================================
-    # NHÀ CUNG CẤP 3: Hugging Face (SDXL) - GÓI MIỄN PHÍ
-    # =========================================================================
-    async def _generate_with_huggingface(
-        self,
-        prompt: str,
-        width: int,
-        height: int,
-        negative_prompt: Optional[str] = None,
-    ) -> ImageGenerationResult:
-        """
-        Hugging Face Inference API - Stable Diffusion XL.
-        Có gói MIỄN PHÍ. Lấy token: https://huggingface.co/settings/tokens
-        """
-        api_key = self.key_manager.get_key("huggingface")
-        
-        if not api_key:
-            return ImageGenerationResult(
-                success=False, images=[], prompt=prompt,
-                model="SDXL", provider="huggingface",
-                error="No Hugging Face token. Get free at https://huggingface.co/settings/tokens",
-            )
-        
-        try:
-            from huggingface_hub import AsyncInferenceClient
-
-            async with AsyncInferenceClient(
-                provider=settings.HUGGINGFACE_IMAGE_PROVIDER, token=api_key, timeout=120.0,
-            ) as client:
-                image = await client.text_to_image(
-                    prompt, model=settings.HUGGINGFACE_IMAGE_MODEL,
-                    width=width, height=height, negative_prompt=negative_prompt,
-                )
-            buffer = io.BytesIO()
-            image.save(buffer, format="PNG")
-            self.key_manager.mark_success("huggingface", api_key)
-            return ImageGenerationResult(
-                success=True, images=[base64.b64encode(buffer.getvalue()).decode("ascii")],
-                prompt=prompt, model=settings.HUGGINGFACE_IMAGE_MODEL, provider="huggingface",
-            )
-
-        except Exception as e:
-            return ImageGenerationResult(
-                success=False, images=[], prompt=prompt,
-                model="SDXL", provider="huggingface",
-                error=str(e),
-            )
-    
-    # =========================================================================
     # NHÀ CUNG CẤP 4: Cloud Code (Imagen-3) - MIỄN PHÍ QUA TÀI KHOẢN
     # =========================================================================
     async def _generate_with_cloudcode(
@@ -355,7 +316,13 @@ class ImageGenerationService:
                 )
             
             # Thử tạo ảnh gốc với model chỉ định
-            response = await manager.generate_image(prompt=prompt, num_images=1, model=model)
+            divisor = gcd(width, height)
+            response = await manager.generate_image(
+                prompt=prompt,
+                num_images=1,
+                aspect_ratio=f"{width // divisor}:{height // divisor}",
+                model=model,
+            )
             
             if response and response.get("success") and response.get("images"):
                 return ImageGenerationResult(
@@ -398,7 +365,7 @@ class ImageGenerationService:
         if not api_key:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="stable-diffusion-xl", provider="stability",
+                model=settings.STABILITY_IMAGE_MODEL, provider="stability",
                 error="No Stability AI key. Get free at https://platform.stability.ai/",
             )
         
@@ -449,14 +416,14 @@ class ImageGenerationService:
                 
                 return ImageGenerationResult(
                     success=False, images=[], prompt=prompt,
-                    model="stable-diffusion-xl", provider="stability",
+                    model=settings.STABILITY_IMAGE_MODEL, provider="stability",
                     error=error_msg,
                 )
                 
         except Exception as e:
             return ImageGenerationResult(
                 success=False, images=[], prompt=prompt,
-                model="stable-diffusion-xl", provider="stability",
+                model=settings.STABILITY_IMAGE_MODEL, provider="stability",
                 error=str(e),
             )
     

@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { useAuthStore } from '@/lib/authStore';
 import { apiClient, type AIModel, type Citation, type Workspace, type Conversation, type Category, type Document, type ChatStreamOptions, type ChatRuntimeMetadata, type ChatQualityWarning, type StudyToolCall, type WorkspaceImage } from '@/lib/api';
+import { getDisplayModels, getModelDisplayName, getSelectedModel, getSelectedModelName } from '@/lib/modelDisplay';
 import { useMessages } from '@/lib/hooks/useMessages';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { invalidateToolSideEffects, queryClient, QUERY_KEYS } from '@/lib/queryClient';
@@ -136,14 +137,7 @@ function getDisplayCitations(content: string, citations: ReturnType<typeof norma
       modality: item.citationData?.modality,
       locator: item.citationData?.locator,
     }))
-    : citations.reduce<typeof citations>((acc, citation) => {
-      const exists = acc.some((item) =>
-        item.document_title === citation.document_title &&
-        item.page_number === citation.page_number
-      );
-      if (!exists) acc.push(citation);
-      return acc;
-    }, []);
+    : [];
 
   return { parsedCitations, displayCitations };
 }
@@ -697,8 +691,11 @@ export default function Chat() {
 
   useEffect(() => {
     if (!modelsLoaded || selectedModel === 'auto') return;
-    if (!models.some((model) => model.id === selectedModel && model.available)) {
+    const canonical = getSelectedModel(selectedModel, models);
+    if (!canonical?.available) {
       setSelectedModel('auto');
+    } else if (canonical.id !== selectedModel) {
+      setSelectedModel(canonical.id);
     }
   }, [models, modelsLoaded, selectedModel]);
 
@@ -1669,7 +1666,7 @@ export default function Chat() {
 
   const filteredModelsForSelect = useMemo(() => {
     if (!Array.isArray(models)) return [];
-    return models.filter((model) => {
+    return getDisplayModels(models).filter((model) => {
       if (isImageGenMode) {
         return model.type === 'image';
       } else {
@@ -2292,11 +2289,11 @@ export default function Chat() {
                 <span className="font-normal truncate max-w-[120px] sm:max-w-[150px] block" title={
                   selectedModel === 'auto'
                     ? (t.chat?.modelAuto || 'Tự động (Auto)')
-                    : models.find(m => m.id === selectedModel)?.name || selectedModel
+                    : getSelectedModelName(selectedModel, models)
                 }>
                   {selectedModel === 'auto'
                     ? (t.chat?.modelAuto || 'Tự động (Auto)')
-                    : models.find(m => m.id === selectedModel)?.name || selectedModel
+                    : getSelectedModelName(selectedModel, models)
                   }
                 </span>
                 <ChevronDown className="h-3 w-3 opacity-60 flex-shrink-0" />
@@ -2336,9 +2333,9 @@ export default function Chat() {
                             }`}
                         >
                           <div className="flex flex-col items-start text-left min-w-0">
-                            <span className="font-medium text-sm leading-normal truncate max-w-[170px]" title={model.name}>{model.name}</span>
+                            <span className="font-medium text-sm leading-normal truncate max-w-[170px]" title={getModelDisplayName(model)}>{getModelDisplayName(model)}</span>
                             <span className="text-[10px] text-muted-foreground uppercase leading-none mt-0.5">{model.provider}</span>
-                            {model.isAlias && <span className="max-w-[170px] truncate text-[10px] text-muted-foreground" title={model.upstreamId}>{t.aiConfig.modelAliasTarget}: {model.upstreamId}</span>}
+                            <span className="max-w-[190px] whitespace-normal break-all text-[10px] text-muted-foreground">{model.upstreamId}</span>
                           </div>
                           {model.quota !== undefined && (
                             <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{model.quota}%</span>
@@ -2362,8 +2359,8 @@ export default function Chat() {
                                 }`}
                             >
                               <span className="min-w-0 text-left">
-                                <span className="block max-w-[170px] truncate font-medium text-sm" title={model.name}>{model.name}</span>
-                                {model.isAlias && <span className="block max-w-[170px] truncate text-[10px] text-muted-foreground" title={model.upstreamId}>{t.aiConfig.modelAliasTarget}: {model.upstreamId}</span>}
+                                <span className="block max-w-[170px] truncate font-medium text-sm" title={getModelDisplayName(model)}>{getModelDisplayName(model)}</span>
+                                <span className="block max-w-[190px] whitespace-normal break-all text-[10px] text-muted-foreground">{model.upstreamId}</span>
                               </span>
                               {model.quota !== undefined && (
                                 <span className="text-xs text-muted-foreground ml-2 flex-shrink-0">{model.quota}%</span>
@@ -2495,13 +2492,15 @@ export default function Chat() {
 
                         {/* Display generated images */}
                         {msg.isImageResponse && msg.images && msg.images.length > 0 && (
-                          <div className="mt-3 grid gap-2">
+                          <div className="mt-3 grid w-full min-w-0 gap-3">
                             {msg.images.map((img, idx) => {
                               const fullImgUrl = img.startsWith('data:') || img.startsWith('http') ? img : `data:image/png;base64,${img}`;
                               return (
-                                <div
+                                <button
+                                  type="button"
                                   key={idx}
-                                  className="overflow-hidden rounded-lg cursor-pointer"
+                                  className="block w-full min-w-0 cursor-zoom-in overflow-hidden rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  aria-label={`Generated image ${idx + 1}`}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setLightboxUrl(fullImgUrl);
@@ -2510,9 +2509,9 @@ export default function Chat() {
                                   <img
                                     src={fullImgUrl}
                                     alt={`Generated image ${idx + 1}`}
-                                    className="max-w-full max-h-48 object-contain hover:opacity-85 transition-opacity"
+                                    className="block h-auto w-full rounded-lg object-contain transition-opacity hover:opacity-85"
                                   />
-                                </div>
+                                </button>
                               );
                             })}
                           </div>

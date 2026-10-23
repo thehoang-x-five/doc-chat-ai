@@ -89,6 +89,34 @@ def test_gap_diagnosis_is_distinct_from_action_ranking():
     assert ranking.algorithm_version == engine.version
 
 
+def test_short_time_limit_is_respected_even_without_reliable_history():
+    engine = LearningDecisionEngine()
+    decision = engine.rank(_profile(), goal="Tôi chỉ có 5 phút, nên học gì tiếp?")
+    assert decision.primary_action.estimated_minutes == 5
+
+
+def test_specific_topic_does_not_expand_to_unrelated_weak_concepts():
+    weak = LearnerConceptState(concept_key="biology", title="Biology", mastery=0.1,
+                               confidence=0.8, attempts=5, source_ids=[uuid4()])
+    calculus = LearnerConceptState(concept_key="calculus", title="Calculus", mastery=0.7,
+                                  confidence=0.8, attempts=5, source_ids=[uuid4()])
+    result = LearningDecisionEngine().rank(_profile(weak, calculus),
+                                          goal="What should I learn next about calculus?")
+    assert result.primary_action.concept_key == "calculus"
+    assert all(item.concept_key != "biology" for item in result.alternatives)
+
+
+@pytest.mark.parametrize("goal", [
+    "Based on my quiz score and progress, identify my weak topic and what to learn next.",
+    "Lập kế hoạch học tiếp theo từ kết quả của tôi",
+    "What should I learn next?",
+])
+def test_general_progress_questions_keep_the_assessed_profile(goal):
+    assessed = LearnerConceptState(concept_key="calculus", title="Calculus", mastery=.2,
+                                   confidence=.8, attempts=5, source_ids=[uuid4()])
+    assert LearningDecisionEngine().rank(_profile(assessed), goal=goal).primary_action.concept_key == "calculus"
+
+
 def test_low_evidence_profile_uses_localized_diagnostic_instead_of_personalized_plan():
     source_id = uuid4()
     profile = _profile(
@@ -567,6 +595,12 @@ async def test_quiz_and_flashcard_observations_update_scoped_mastery(
         assert mastery.attempts_count == 2
         assert mastery.mastery == pytest.approx(0.7)
         assert set(mastery.source_summary_json["source_types"]) == {"quiz", "flashcard"}
+        for _ in range(2):
+            profile = await LearnerProfileService(db_session).load(user_id=user_id, workspace_id=workspace_id)
+            concept = next(c for c in profile.concepts if c.concept_key == "gradient-descent")
+            assert concept.mastery == pytest.approx(0.6)
+        await db_session.refresh(mastery)
+        assert mastery.mastery == pytest.approx(0.7)
     finally:
         await db_session.rollback()
         await db_session.execute(delete(LearningObservation).where(

@@ -16,14 +16,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
     get_cloudcode_manager,
     GoogleOAuth,
-    CloudCodeAccount,
     current_cloudcode_account_ids,
+    current_cloudcode_user,
+    RETIRED_CLOUDCODE_MODEL_IDS,
 )
 from app.db.session import get_db
 from app.api.deps import get_current_user
 from app.db.models import User
 from app.services.infrastructure.ai_providers.user_scope import (
     visible_cloudcode_accounts as _visible_cloudcode_accounts,
+    can_use_cloudcode_account,
+    cloudcode_account_permissions,
 )
 
 router = APIRouter(prefix="/cloudcode", tags=["Cloud Code"])
@@ -95,10 +98,13 @@ async def _oauth_delete(session_id: str) -> None:
     await client.delete(_oauth_key(session_id))
 
 
-def _account_in_linked_group(account: CloudCodeAccount, owner_ids: set[str], emails: set[str]) -> bool:
-    owner_id = str(getattr(account, "owner_id", "") or "")
-    email = str(account.email or "").lower()
-    return owner_id in owner_ids or email in emails
+async def _change_account_access(manager, account_id: str, user: User, action: str) -> None:
+    try:
+        await manager.change_account_access(account_id, user, action)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Account not found")
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
 
 
 def _require_cloudcode_admin(user: User) -> None:
@@ -155,6 +161,9 @@ class AccountResponse(BaseModel):
     last_used: Optional[str] = None
     isOwn: Optional[bool] = None
     isDefault: Optional[bool] = None
+    canRevokeSharing: bool = False
+    disconnectScope: str = "link"
+    requiresReconnect: bool = False
     quotas: Optional[dict] = None
     models: Optional[List[dict]] = None  # Full list of models with quota
 
@@ -203,6 +212,9 @@ async def start_oauth(request: Request, user: User = Depends(get_current_user)):
     Creates a local callback server and returns auth URL.
     """
     
+    if not GoogleOAuth.is_configured():
+        raise HTTPException(status_code=503, detail="Google OAuth client is not configured on this server")
+
     session_id = secrets.token_urlsafe(32)
     
     try:
@@ -218,6 +230,7 @@ async def start_oauth(request: Request, user: User = Depends(get_current_user)):
         await _oauth_set(session_id, {
             "redirect_uri": redirect_uri,
             "user_id": str(user.id),
+            "google_id": getattr(user, "google_id", None),
             "completed": False,
             "success": None,
             "error": None,
@@ -273,10 +286,9 @@ async def browser_oauth_callback(
         account = await manager.add_account_from_oauth(
             code=code,
             redirect_uri=session["redirect_uri"],
+            owner_id=session["user_id"],
+            actor_google_id=session.get("google_id"),
         )
-        if not getattr(account, "owner_id", None):
-            account.owner_id = session["user_id"]
-        await manager._save_account(account, update_fields={"owner_id"})
 
         session["completed"] = True
         session["success"] = True
@@ -375,7 +387,7 @@ async def _process_oauth_callback(session_id: str):
         logger.info(f"[{session_id[:8]}] Waiting for OAuth code...")
         # Wait for authorization code (max 5 minutes)
         code = await wait_for_oauth_code(session_id, timeout=300.0)
-        logger.info(f"[{session_id[:8]}] Received OAuth code: {code[:20]}...")
+        logger.info(f"[{session_id[:8]}] Received OAuth code")
         
         # Exchange code for tokens and add account
         manager = get_cloudcode_manager()
@@ -383,12 +395,11 @@ async def _process_oauth_callback(session_id: str):
         account = await manager.add_account_from_oauth(
             code=code,
             redirect_uri=session["redirect_uri"],
+            owner_id=session["user_id"],
+            actor_google_id=session.get("google_id"),
         )
         logger.info(f"[{session_id[:8]}] Account added: {account.email}")
         
-        # Set owner
-        account.owner_id = session["user_id"]
-        await manager._save_account(account, update_fields={"owner_id"})
         
         # Mark session as completed
         session["completed"] = True
@@ -475,11 +486,14 @@ async def get_oauth_url(
     After authentication, Google will redirect back to your redirect_uri
     with an authorization code.
     """
+    if not GoogleOAuth.is_configured():
+        raise HTTPException(status_code=503, detail="Google OAuth client is not configured on this server")
     import secrets
     state = secrets.token_urlsafe(16)
     await _oauth_set(state, {
         "redirect_uri": redirect_uri,
         "user_id": str(user.id),
+        "google_id": getattr(user, "google_id", None),
         "completed": False,
         "success": None,
         "error": None,
@@ -510,10 +524,9 @@ async def oauth_callback(
         account = await manager.add_account_from_oauth(
             code=request.code,
             redirect_uri=session["redirect_uri"],
+            owner_id=str(user.id),
+            actor_google_id=getattr(user, "google_id", None),
         )
-        if not getattr(account, "owner_id", None):
-            account.owner_id = str(user.id)
-        await manager._save_account(account, update_fields={"owner_id"})
         await _oauth_delete(request.state or "")
         
         return AccountResponse(
@@ -526,6 +539,8 @@ async def oauth_callback(
         )
     except HTTPException:
         raise
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -548,10 +563,9 @@ async def add_account_from_refresh_token(
         account = await manager.add_account_from_refresh_token(
             email=request.email,
             refresh_token=request.refresh_token,
+            owner_id=str(user.id),
+            actor_google_id=getattr(user, "google_id", None),
         )
-        if not getattr(account, "owner_id", None):
-            account.owner_id = str(user.id)
-        await manager._save_account(account, update_fields={"owner_id"})
         
         return AccountResponse(
             id=account.id,
@@ -561,6 +575,10 @@ async def add_account_from_refresh_token(
             total_failures=account.total_failures,
             last_used=account.last_used.isoformat() if account.last_used else None,
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to add account: {e}")
 
@@ -574,16 +592,11 @@ async def list_accounts(
     manager = get_cloudcode_manager()
     accounts = manager.list_accounts()
     
-    user_id = str(user.id)
     visible_accounts, _, _ = await _visible_cloudcode_accounts(accounts, user, db)
     
     result = []
     for a in visible_accounts:
-        # Check if account belongs to current user
-        is_own = (
-            getattr(a, 'owner_id', None) == user_id
-            or str(a.email or "").lower() == str(user.email or "").lower()
-        )
+        permissions = cloudcode_account_permissions(a, user)
         # Get quotas (summary for card display)
         quotas = {
             "claude": 0,
@@ -596,6 +609,8 @@ async def list_accounts(
         
         if hasattr(a, 'quotas') and a.quotas:
             for model_name, model_quota in a.quotas.items():
+                if model_name in RETIRED_CLOUDCODE_MODEL_IDS:
+                    continue
                 name = model_name.lower()
                 pct = a.get_model_quota(model_name)
                 reset_time = model_quota.reset_time if hasattr(model_quota, 'reset_time') else None
@@ -626,8 +641,7 @@ async def list_accounts(
             total_requests=a.total_requests,
             total_failures=a.total_failures,
             last_used=a.last_used.isoformat() if a.last_used else None,
-            isOwn=is_own,
-            isDefault=getattr(a, 'is_default', False),
+            **permissions,
             quotas=quotas,
             models=models_list,
         ))
@@ -646,17 +660,16 @@ async def add_account(
         account = await manager.add_account_from_refresh_token(
             email=request.email,
             refresh_token=request.refresh_token,
+            owner_id=str(user.id),
+            actor_google_id=getattr(user, "google_id", None),
         )
-        
-        # Keep the first owner to preserve account-link graphs; set owner for unclaimed accounts.
-        if not getattr(account, "owner_id", None):
-            account.owner_id = str(user.id)
-        await manager._save_account(account, update_fields={"owner_id"})
         
         # Get quotas from account
         quotas = {"claude": 0, "gemini": 0, "geminiImage": 0}
         if account.quotas:
             for model_name, model_quota in account.quotas.items():
+                if model_name in RETIRED_CLOUDCODE_MODEL_IDS:
+                    continue
                 name_lower = model_name.lower()
                 pct = account.get_model_quota(model_name)
                 if 'claude' in name_lower:
@@ -674,10 +687,13 @@ async def add_account(
             total_requests=account.total_requests,
             total_failures=account.total_failures,
             last_used=account.last_used.isoformat() if account.last_used else None,
-            isOwn=True,
-            isDefault=False,
+            **cloudcode_account_permissions(account, user),
             quotas=quotas,
         )
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to add account: {e}")
 
@@ -691,20 +707,16 @@ async def remove_account(
     """Remove a Cloud Code account."""
     manager = get_cloudcode_manager()
     
-    # Check ownership (admin can delete any)
-    accounts = manager.list_accounts()
-    account = next((a for a in accounts if a.id == account_id), None)
-    if not account:
-        raise HTTPException(status_code=404, detail="Account not found")
-    if user.role_global != "ADMIN":
-        _, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
-        if not _account_in_linked_group(account, owner_ids, emails):
-            raise HTTPException(status_code=403, detail="Cannot delete account outside your linked Google accounts")
-    
-    if not manager.remove_account(account_id):
-        raise HTTPException(status_code=404, detail="Account not found")
+    await _change_account_access(manager, account_id, user, "disconnect")
     
     return {"message": "Account removed successfully"}
+
+
+@router.post("/accounts/{account_id}/revoke-sharing")
+async def revoke_account_sharing(account_id: str, user: User = Depends(get_current_user)):
+    """The verified Google owner can revoke the adding user's direct grant."""
+    await _change_account_access(get_cloudcode_manager(), account_id, user, "revoke-sharing")
+    return {"message": "Shared access revoked"}
 
 
 @router.post("/accounts/{account_id}/default")
@@ -715,20 +727,7 @@ async def set_default_account(
 ):
     """Set an account as default for the current user."""
     manager = get_cloudcode_manager()
-    accounts = manager.list_accounts()
-    
-    account = next((a for a in accounts if a.id == account_id), None)
-    if not account:
-        raise HTTPException(status_code=404, detail="Account not found")
-    
-    visible_accounts, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
-    if user.role_global != "ADMIN" and not _account_in_linked_group(account, owner_ids, emails):
-        raise HTTPException(status_code=403, detail="Cannot set account outside your linked Google accounts as default")
-    
-    # Accounts are file-backed, so persist the default flag to disk.
-    for a in visible_accounts:
-        a.is_default = (a.id == account_id)
-        await manager._save_account(a, update_fields={"is_default"})
+    await _change_account_access(manager, account_id, user, "default")
     
     return {"message": "Default account updated"}
 
@@ -745,10 +744,8 @@ async def refresh_account(
     account = next((a for a in accounts if a.id == account_id), None)
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
-    if user.role_global != "ADMIN":
-        _, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
-        if not _account_in_linked_group(account, owner_ids, emails):
-            raise HTTPException(status_code=403, detail="Cannot refresh account outside your linked Google accounts")
+    if not can_use_cloudcode_account(account, user):
+        raise HTTPException(status_code=403, detail="Cloud Code account access denied")
     
     try:
         refreshed = await manager.refresh_account_quota(account_id)
@@ -776,20 +773,14 @@ async def get_account_details(
         raise HTTPException(status_code=404, detail="Account not found")
     
     # Check ownership (admin can view any)
-    is_admin = user.role_global == "ADMIN"
-    _, owner_ids, emails = await _visible_cloudcode_accounts(accounts, user, db)
-    is_own = (
-        getattr(account, 'owner_id', None) == str(user.id)
-        or str(account.email or "").lower() == str(user.email or "").lower()
-    )
-    if not is_admin and not _account_in_linked_group(account, owner_ids, emails):
-        raise HTTPException(status_code=403, detail="Cannot view account outside your linked Google accounts")
+    if not can_use_cloudcode_account(account, user):
+        raise HTTPException(status_code=403, detail="Cloud Code account access denied")
     
     # Calculate success rate
     total = account.total_requests or 0
     failures = account.total_failures or 0
     successful = max(0, total - failures)
-    success_rate = (successful / total * 100) if total > 0 else 100.0
+    success_rate = (successful / total * 100) if total > 0 else None
     
     # Get quotas (summary)
     quotas = {"claude": 0, "gemini": 0, "geminiImage": 0}
@@ -799,6 +790,8 @@ async def get_account_details(
     
     if hasattr(account, 'quotas') and account.quotas:
         for model_name, model_quota in account.quotas.items():
+            if model_name in RETIRED_CLOUDCODE_MODEL_IDS:
+                continue
             name_lower = model_name.lower()
             pct = account.get_model_quota(model_name)
             reset_time = model_quota.reset_time if hasattr(model_quota, 'reset_time') else None
@@ -836,15 +829,14 @@ async def get_account_details(
         "models": models_list,
         "totalRequests": total,
         "totalFailures": failures,
-        "successRate": round(success_rate, 1),
+        "successRate": round(success_rate, 1) if success_rate is not None else None,
         "avgLatencyMs": avg_latency,
         "lastError": last_error,
         "lastUsed": account.last_used.isoformat() if account.last_used else None,
         "createdAt": created_at.isoformat() if created_at else None,
         "dailyRequests": daily_requests,
         "weeklyRequests": weekly_requests,
-        "isDefault": getattr(account, 'is_default', False),
-        "isOwn": is_own,
+        **cloudcode_account_permissions(account, user),
     }
 
 
@@ -903,30 +895,32 @@ async def get_statistics(
     
     for account in accounts:
         if hasattr(account, 'quotas') and account.quotas:
-            claude_pct = 0
-            gemini_pct = 0
-            gemini_image_pct = 0
+            claude_pct = None
+            gemini_pct = None
+            gemini_image_pct = None
             
             for model_name, model_quota in account.quotas.items():
+                if model_name in RETIRED_CLOUDCODE_MODEL_IDS:
+                    continue
                 name_lower = model_name.lower()
                 pct = account.get_model_quota(model_name)
                 
                 if 'claude' in name_lower:
-                    claude_pct = max(claude_pct, pct)
+                    claude_pct = max(claude_pct or 0, pct)
                 elif 'image' in name_lower:
-                    gemini_image_pct = max(gemini_image_pct, pct)
+                    gemini_image_pct = max(gemini_image_pct or 0, pct)
                 elif 'gemini' in name_lower:
-                    gemini_pct = max(gemini_pct, pct)
+                    gemini_pct = max(gemini_pct or 0, pct)
             
-            if claude_pct > 0:
+            if claude_pct is not None:
                 claude_quotas.append(claude_pct)
-            if gemini_pct > 0:
+            if gemini_pct is not None:
                 gemini_quotas.append(gemini_pct)
-            if gemini_image_pct > 0:
+            if gemini_image_pct is not None:
                 gemini_image_quotas.append(gemini_image_pct)
             
             # Count low quota accounts (< 20% on any main model)
-            if claude_pct < 20 or gemini_pct < 20:
+            if (claude_pct is not None and claude_pct < 20) or (gemini_pct is not None and gemini_pct < 20):
                 low_quota_count += 1
     
     avg_claude = sum(claude_quotas) / len(claude_quotas) if claude_quotas else 0
@@ -972,6 +966,7 @@ async def generate_content(
         )
     
     account_scope_token = current_cloudcode_account_ids.set(frozenset(account.id for account in accounts))
+    principal_token = current_cloudcode_user.set(user)
     try:
         response = await manager.generate(
             messages=[{"role": "user", "content": request.prompt}],
@@ -982,6 +977,7 @@ async def generate_content(
         )
     finally:
         current_cloudcode_account_ids.reset(account_scope_token)
+        current_cloudcode_user.reset(principal_token)
     
     return GenerateResponse(
         success=response.success,
@@ -1014,21 +1010,6 @@ async def list_available_models(
             "name": "Claude 4.6 Opus (Thinking)",
             "description": "Current extended-reasoning Claude route",
             "type": "claude",
-        },
-        "gemini-3-flash-agent": {
-            "name": "Gemini 3.5 Flash High",
-            "description": "Upstream route for the high Flash tier",
-            "type": "gemini",
-        },
-        "gemini-3.5-flash-low": {
-            "name": "Gemini 3.5 Flash Medium",
-            "description": "Upstream route for the medium Flash tier",
-            "type": "gemini",
-        },
-        "gemini-3.5-flash-extra-low": {
-            "name": "Gemini 3.5 Flash Low",
-            "description": "Upstream route for the low Flash tier",
-            "type": "gemini",
         },
         "gemini-pro-agent": {
             "name": "Gemini 3.1 Pro High",

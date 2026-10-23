@@ -117,12 +117,6 @@ def render_narration_frame(
 
     with Image.open(io.BytesIO(image_bytes)) as source:
         image = ImageOps.fit(source.convert("RGB"), SIZE, method=Image.Resampling.LANCZOS)
-    overlay = Image.new("RGBA", SIZE, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    draw.rectangle((0, 0, 1280, 83), fill=(12, 26, 35, 225))
-    draw.rectangle((0, 486, 1280, 720), fill=(12, 26, 35, 225))
-    draw.text((48, 24), f"{scene_index + 1:02d}  {str(scene.get('title') or '')[:65]}",
-              font=_font(30), fill="#ffffff")
-    _write(draw, narration, x=48, y=509, width=1180,
-           font=_font(31), fill="#ffffff", line_height=43, max_lines=4)
-    return _encode(Image.alpha_composite(image.convert("RGBA"), overlay))
+    # Authored AI images already contain the scene's visual explanation.
+    # Keep them unobscured, matching the preview; narration is carried by audio.
+    return _encode(image)

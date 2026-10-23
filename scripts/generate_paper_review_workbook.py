@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
-from openpyxl.formatting.rule import CellIsRule, FormulaRule
+from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import Table, TableStyleInfo
@@ -198,6 +198,7 @@ MODEL_COMPARISON = [
 DATASETS = [
     ("D1", "MultiModalQA", "Hỏi đáp đa phương thức", "Văn bản, bảng, ảnh", "29.918 câu hỏi", "Official train/dev/test", "Đáp án, supporting context và modality", "Exact Match, F1, Recall@k", "https://github.com/allenai/multimodalqa", "Kiểm tra điều khoản phát hành trong repository", "Benchmark chính cho truy xuất và trả lời đa phương thức"),
     ("D2", "RAGTruth", "Phát hiện ảo giác trong RAG", "Context văn bản và câu trả lời sinh", "17.790 câu trả lời; 14.289 hallucination spans", "Official train/test; tách development từ train bằng seed cố định", "Nhãn ảo giác mức câu và word span", "Precision, Recall, F1", "https://github.com/ParticleMedia/RAGTruth", "MIT cho code; xác minh điều khoản dữ liệu trước công bố", "Benchmark chính cho Critic và hallucination detection"),
+    ("D3", "Cognitive Tutor example (pyBKT)", "Ước lượng trạng thái học từ lịch sử", "Tương tác người học, kỹ năng, đúng/sai, thứ tự", "16.857 tương tác; 587 người học; 12 kỹ năng", "Split nhóm người học bằng hash seed 20261023: 352 train / 117 dev / 118 test; không phải split official", "Correct First Attempt của bước tiếp theo; không có nhãn hành động học tối ưu", "AUC, Brier score, log loss, accuracy; bootstrap theo người học", "https://github.com/CAHLR/pyBKT-examples/tree/fc592907f41dfa0e71742ed1d24f1f6df08e1ad1/data", "Không phân phối lại CSV trước khi xác minh điều khoản nguồn DataShop/KDD Cup", "Bổ sung cho quyết định học tập; không chứng minh learning gain. 32 tình huống policy riêng là AI-authored dev, không phải gold chuyên gia"),
 ]
 
 
@@ -205,11 +206,13 @@ EXPERIMENTS = [
     ("E01", "B0", "Direct LLM", "Không retrieval", "Không", "D1", "RQ1", "Answer EM/F1, latency"),
     ("E02", "B1", "BM25 + LLM", "Sparse top-k", "Không", "D1", "RQ1", "Recall@k, Answer F1, latency"),
     ("E03", "B2", "Vector RAG", "Dense top-k", "Không", "D1", "RQ1", "Recall@k, Answer F1, latency"),
-    ("E04", "B3", "Current Hybrid RAG", "BM25 + vector + graph/rerank trên text đại diện", "Quality pipeline hiện tại", "D1", "RQ1", "Answer F1, Citation F1, latency/cost"),
+    ("E04", "B3", "Current Hybrid RAG", "BM25 + vector + graph + chỉ mục ảnh/bảng native", "Quality pipeline hiện tại", "D1", "RQ1", "Answer F1, Citation F1, latency/cost"),
     ("E05", "B4", "Corrective/Self-reflective RAG", "Retrieve + correction", "Self/corrective", "D1,D2", "RQ1,RQ2", "Hallucination F1, false refusal, latency"),
     ("E06", "B5", "MAIN-RAG reproduction", "Retrieve + agent filtering", "Pre-generation filtering", "D1", "RQ1,RQ2", "Answer/citation metrics, consistency, latency/cost"),
     ("E07", "P0", "Coordinator + Evidence", "Agent-selected retrieval", "Citation contract", "D1", "RQ1,RQ2", "Task completion, retrieval/citation metrics"),
     ("E08", "P1", "Evidence-Critic Multi-Agent", "Evidence Agent", "Critic + bounded re-plan", "D1,D2", "RQ1,RQ2", "Answer/citation/hallucination metrics, latency/cost"),
+    ("E09", "Learner replay", "Global/skill prior, last response, empirical, Beta, logistic history", "Chỉ prefix trước câu trả lời; fit train, group split theo người học", "Không dùng đáp án hiện tại để tạo feature", "D3", "RQ3 - trạng thái học", "AUC, Brier, log loss; không đo learning gain"),
+    ("E10", "Decision policy", "Weakest-only, due-first, Agent/tool, LLM cố định", "32 tình huống đặc tả development, không phải nhãn chuyên gia", "Chủ đề, evidence, thời gian, phê duyệt", "Spec-32", "RQ3 - ràng buộc quyết định", "Constraint compliance, lỗi provider, latency; không suy ra hiệu quả sư phạm"),
 ]
 
 
@@ -320,7 +323,7 @@ def build_overview(wb: Workbook) -> None:
         ("Paper đọc rộng", "=COUNTA('01_60_Papers'!A2:A200)", 60, "=IF(B12>=C12,\"Đạt\",\"Thiếu\")", "Đếm metadata paper", "Tối thiểu 60"),
         ("Paper chọn đọc chi tiết", "=COUNTIF('01_60_Papers'!N2:N200,\"Có\")", 15, "=IF(B13=C13,\"Đạt\",\"Kiểm tra\")", "Cột Chọn 15", "Có phân tích tại sheet 02"),
         ("Mô hình đối sánh", "=COUNTIF('01_60_Papers'!O2:O200,\"Có\")", 5, "=IF(B14=C14,\"Đạt\",\"Kiểm tra\")", "Cột Chọn 5", "1 trước 2020, 3 trong 2020-2024, 1 trong 2024-2025"),
-        ("Dataset thực nghiệm", "=COUNTA('04_Datasets'!A2:A100)", 2, "=IF(B15=C15,\"Đạt\",\"Kiểm tra\")", "Đếm datasets", "MultiModalQA và RAGTruth"),
+        ("Dataset thực nghiệm", "=COUNTA('04_Datasets'!A2:A100)", 2, "=IF(B15>=C15,\"Đạt\",\"Kiểm tra\")", "Đếm datasets, tối thiểu 2", "Hai bộ chính và một bộ lịch sử học bổ sung; không đồng nghĩa đã hoàn tất mọi benchmark"),
     ]
     for item in kpi_rows:
         ws.append(item)
@@ -472,7 +475,7 @@ def validate_workbook(path: Path) -> None:
     assert workbook["01_60_Papers"].max_row - 1 == 60
     assert workbook["02_15_Doc_chi_tiet"].max_row - 1 == 15
     assert workbook["03_5_Mo_hinh_doi_sanh"].max_row - 1 == 5
-    assert workbook["04_Datasets"].max_row - 1 == 2
+    assert workbook["04_Datasets"].max_row - 1 == 3
     paper_sheet = workbook["01_60_Papers"]
     headers = [cell.value for cell in paper_sheet[1]]
     assert "Trạng thái" not in headers

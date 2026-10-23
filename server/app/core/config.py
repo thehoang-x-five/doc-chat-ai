@@ -510,7 +510,7 @@ class Settings(BaseSettings):
     
     # Provider credentials are user-scoped and configured in the AI Configuration UI.
     GROQ_MODEL: str = Field(default="openai/gpt-oss-120b", description="Groq LLM model")
-    GROQ_VISION_MODEL: str = Field(default="qwen/qwen3.6-27b", description="Groq vision model")
+    GROQ_VISION_MODEL: str = Field(default="qwen/qwen3.8-27b", description="Groq vision model")
     GROQ_BASE_URL: str = Field(default="https://api.groq.com/openai/v1", description="Groq API base URL")
     
     CLOUDFLARE_MODEL: str = Field(default="@cf/qwen/qwen3-30b-a3b-fp8", description="Workers AI default text model")
@@ -521,18 +521,12 @@ class Settings(BaseSettings):
     GEMINI_BASE_URL: str = Field(default="https://generativelanguage.googleapis.com/v1beta", description="Gemini API base URL")
     
     # Cloud Code settings (FREE Claude/Gemini via OAuth accounts)
-    CLOUDCODE_MODEL: str = Field(default="gemini-3.5-flash", description="Cloud Code default model")
+    CLOUDCODE_MODEL: str = Field(default="gemini-3.1-flash-lite", description="Cloud Code default model")
     CLOUDCODE_VISION_MODEL: str = Field(default="gemini-3.1-pro-high", description="Cloud Code default vision model")
     
     # ==========================================================================
     # IMAGE GENERATION PROVIDERS (FREE TIERS)
     # ==========================================================================
-    
-    # Hugging Face - Stable Diffusion XL
-    # Get token: https://huggingface.co/settings/tokens
-    # Free tier: Rate limited
-    HUGGINGFACE_API_KEY: str = Field(default="", description="Hugging Face token(s) - comma separated")
-    HUGGINGFACE_API_KEYS: str = Field(default="", description="Additional Hugging Face tokens")
     
     # Stability AI - Stable Diffusion
     # Get API key: https://platform.stability.ai/
@@ -627,8 +621,6 @@ class Settings(BaseSettings):
     )
     
     # Image Generation Actual Models
-    HUGGINGFACE_IMAGE_MODEL: str = Field(default="stabilityai/stable-diffusion-xl-base-1.0", description="Hugging Face image model name")
-    HUGGINGFACE_IMAGE_PROVIDER: str = Field(default="fal-ai", description="Hugging Face text-to-image Inference Provider")
     STABILITY_IMAGE_MODEL: str = Field(default="stable-diffusion-xl-1024-v1-0", description="Stability AI image model name")
     
 settings = Settings()

@@ -10,9 +10,9 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, Field, model_validator
 
 
-P0_P1_WORKFLOW_VERSION = "evidence-critic-p1:v2"
-P3_WORKFLOW_VERSION = "supervisor-dag-p3:v9"
-WORKFLOW_VERSION = "autonomous-learning-p2:v1"
+P0_P1_WORKFLOW_VERSION = "evidence-critic-p1:v6"
+P3_WORKFLOW_VERSION = "supervisor-dag-p3:v14"
+WORKFLOW_VERSION = "autonomous-learning-p2:v6"
 EVENT_SCHEMA_VERSION = "agent-event:v1"
 
 
@@ -168,6 +168,7 @@ class LearningDecision(BaseModel):
     profile_confidence: float = Field(ge=0.0, le=1.0)
     algorithm_version: str
     approval_required: bool = False
+    score_semantics: Literal["heuristic_not_probability"] = "heuristic_not_probability"
 
 
 class Claim(BaseModel):

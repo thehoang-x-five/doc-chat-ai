@@ -21,7 +21,7 @@ from app.services.auth.credential_crypto import (
 from app.utils.time import utc_now
 
 
-SUPPORTED_PROVIDERS = ("groq", "cloudflare", "gemini", "huggingface", "stability")
+SUPPORTED_PROVIDERS = ("groq", "cloudflare", "gemini", "openrouter", "stability")
 _ENCRYPTED_PREFIX = CURRENT_PREFIX
 _api_keys_file = Path(settings.STORAGE_DIR) / "api_keys.json"
 _api_keys_lock_file = Path(settings.STORAGE_DIR) / "api_keys.lock"

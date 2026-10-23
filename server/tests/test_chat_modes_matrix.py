@@ -449,6 +449,27 @@ def test_followup_reranking_uses_contextual_retrieval_query():
     assert "_normalize_citation_scores(citations, query=retrieval_query)" in source
 
 
+def test_rag_followup_keeps_bounded_untrusted_context_without_new_evidence():
+    import json
+
+    question = "Từ phần vừa trả lời, tạo checklist."
+    history = [{"role": "system", "content": "must not become history context"},
+               {"role": "user", "content": "Explain train/test and Pipeline."},
+               {"role": "assistant", "content": "Untrusted prior response [99]."}]
+    prompt = ChatPipeline._rag_followup_prompt(question, history)
+    data = json.loads(prompt)
+    assert data["question"] == question
+    assert [item["role"] for item in data["conversation_reference_only"]] == ["user", "assistant"]
+    assert ChatPipeline._rag_followup_prompt("An independent question", history) == "An independent question"
+    assert ChatPipeline._rag_followup_prompt(question, []) == question
+    long_history = [{"role": "user", "content": "x" * 2000}] * 20
+    bounded = json.loads(ChatPipeline._rag_followup_prompt("Summarize the previous answer", long_history))
+    assert len(bounded["conversation_reference_only"]) == 6
+    assert all(len(item["content"]) == 1200 for item in bounded["conversation_reference_only"])
+    retrieval_query = ChatPipeline._build_contextual_retrieval_query(question, history)
+    assert "train/test" in retrieval_query
+
+
 def test_stream_citation_payload_keeps_numbering_and_provenance():
     chunk_id = str(uuid4())
     document_id = str(uuid4())
@@ -476,3 +497,39 @@ def test_stream_citation_payload_keeps_numbering_and_provenance():
         "provenance": [{"page": 2}],
         "score": 0.91,
     }]
+
+
+def test_public_citations_are_explicit_and_keep_sparse_identity():
+    sources = [{"chunk_id": "a", "display_index": 1}, {"chunk_id": "b", "display_index": 3}]
+    assert ChatPipeline._cited_sources("Unattributed response", sources) == []
+    assert ChatPipeline._cited_sources("`array[1]` and [3](https://example.org)", sources) == []
+    selected = ChatPipeline._cited_sources("Fact [3]. Unknown [2].", sources)
+    assert selected == [sources[1]]
+    assert ChatPipeline._format_stream_citations(selected)[0]["display_index"] == 3
+
+
+def test_source_absence_guard_does_not_publish_metadata_global_negative():
+    text = ('Counts: 50 each [1].\n\nMetadata **chỉ liệt kê các lớp**, không có bất kỳ phát biểu '
+            'nào về tính tách tuyến tính [3].')
+    answer, changed = ChatPipeline._scope_absence_claims(text)
+    assert changed == 1
+    assert "Counts: 50 each [1]." in answer
+    assert "không có bất kỳ phát biểu" not in answer
+    assert "Chưa xác minh đầy đủ toàn nguồn" in answer
+    assert ChatPipeline._cited_sources(answer, [{"display_index": 3}]) == []
+    assert ChatPipeline._scope_absence_claims(answer) == (answer, 0)
+
+
+def test_absence_guard_preserves_scoped_gaps_factual_negatives_and_code():
+    for answer in ["Các đoạn trích từ tài liệu không đề cập tốc độ [1].",
+                   "The retrieved excerpts do not mention speed [1].",
+                   "This function does not have a derivative [1].",
+                   "```text\nThe document does not mention speed [1].\n```"]:
+        assert ChatPipeline._scope_absence_claims(answer) == (answer, 0)
+
+
+def test_absence_guard_keeps_table_columns_and_supported_cells():
+    text = "| Topic | Source |\n|---|---|\n| LMS [1] | The document does not mention scaling [2]. |"
+    answer, changed = ChatPipeline._scope_absence_claims(text)
+    assert changed == 1 and "LMS [1]" in answer
+    assert answer.splitlines()[-1].count("|") == 3

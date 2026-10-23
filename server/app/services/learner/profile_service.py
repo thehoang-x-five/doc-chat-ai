@@ -54,6 +54,12 @@ class LearnerProfileService:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    @staticmethod
+    def estimate_mastery(mean_score: float, attempts: int) -> float:
+        """Beta(1, 1) observation smoothing, not a calibrated mastery probability."""
+        count = max(0, attempts)
+        return round((max(0.0, min(1.0, mean_score)) * count + 1.0) / (count + 2.0), 4)
+
     async def load(self, *, user_id: UUID, workspace_id: UUID) -> LearnerProfile:
         mastery_rows = list(
             (
@@ -199,6 +205,7 @@ class LearnerProfileService:
         }
 
         grouped: dict[str, list[LearningSignal]] = defaultdict(list)
+        canonical_keys = set(concepts)
         for signal in signals:
             grouped[signal.concept_key].append(signal)
         for key, items in grouped.items():
@@ -243,6 +250,9 @@ class LearnerProfileService:
             )
 
         confidence = 0.0
+        for key, concept in concepts.items():
+            if key in canonical_keys:
+                concept.mastery = self.estimate_mastery(concept.mastery, concept.attempts)
         if concepts:
             confidence = sum(item.confidence for item in concepts.values()) / len(concepts)
         return LearnerProfile(

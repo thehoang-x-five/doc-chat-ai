@@ -1209,6 +1209,7 @@ async def test_provider_usage_survives_asyncio_wait_for_context_boundary() -> No
 
 @pytest.mark.asyncio
 async def test_google_callback_exchanges_one_time_code_without_tokens_in_url(monkeypatch) -> None:
+    import hashlib
     from fastapi import HTTPException, Response
     from starlette.requests import Request
 
@@ -1239,7 +1240,10 @@ async def test_google_callback_exchanges_one_time_code_without_tokens_in_url(mon
         name=user.full_name,
         picture=None,
         refresh_token=None,
+        email_verified=True,
     )
+    browser_nonce = "browser-session-secret-" + "x" * 32
+    browser_nonce_hash = hashlib.sha256(browser_nonce.encode()).hexdigest()
     exchange_store: dict[str, dict] = {}
 
     async def store_code(code: str, payload: dict) -> None:
@@ -1249,7 +1253,9 @@ async def test_google_callback_exchanges_one_time_code_without_tokens_in_url(mon
         return exchange_store.pop(code, None)
 
     monkeypatch.setattr(
-        auth, "_consume_google_auth_state", AsyncMock(return_value={"redirect_uri": "http://test/callback"})
+        auth, "_consume_google_auth_state", AsyncMock(return_value={
+            "redirect_uri": "http://test/callback", "browser_nonce_hash": browser_nonce_hash,
+        })
     )
     monkeypatch.setattr(auth.GoogleOAuth, "exchange_code", AsyncMock(return_value=google_token))
     monkeypatch.setattr(
@@ -1282,18 +1288,173 @@ async def test_google_callback_exchanges_one_time_code_without_tokens_in_url(mon
     assert "refresh_token" not in query
     assert "secret-" not in location
     one_time_code = query["code"][0]
+    assert exchange_store[one_time_code]["browser_nonce_hash"] == browser_nonce_hash
+
+    mismatched_code = "wrong-browser-" + "x" * 32
+    exchange_store[mismatched_code] = dict(exchange_store[one_time_code])
+    with pytest.raises(HTTPException) as wrong_browser:
+        await auth.exchange_google_login(
+            auth.OAuthExchangeRequest(code=mismatched_code, browser_nonce="y" * 32), Response()
+        )
+    assert wrong_browser.value.status_code == 400
 
     response = Response()
     result = await auth.exchange_google_login(
-        auth.OAuthExchangeRequest(code=one_time_code), response
+        auth.OAuthExchangeRequest(code=one_time_code, browser_nonce=browser_nonce), response
     )
     assert result["access_token"] == "secret-access-token"
     assert "refresh_token=secret-refresh-token" in response.headers["set-cookie"]
     with pytest.raises(HTTPException) as replay:
         await auth.exchange_google_login(
-            auth.OAuthExchangeRequest(code=one_time_code), Response()
+            auth.OAuthExchangeRequest(code=one_time_code, browser_nonce=browser_nonce), Response()
         )
     assert replay.value.status_code == 400
+
+    matching_legacy = SimpleNamespace(email=user.email.upper(), owner_id=None)
+    unrelated_legacy = SimpleNamespace(email="someone-else@example.test", owner_id=None)
+    manager = SimpleNamespace(
+        list_accounts=MagicMock(return_value=[matching_legacy, unrelated_legacy]),
+        add_account_from_google_token=AsyncMock(),
+        _save_account=AsyncMock(),
+    )
+    monkeypatch.setattr(auth, "get_cloudcode_manager", lambda: manager)
+    google_token.refresh_token = "cloudcode-refresh-token"
+    await auth.google_callback(
+        request, code="another-google-code", state="another-valid-state",
+        error=None, error_description=None, db=SimpleNamespace(commit=AsyncMock()),
+    )
+    assert matching_legacy.owner_id is None
+    assert unrelated_legacy.owner_id is None
+    manager._save_account.assert_not_awaited()
+    manager.add_account_from_google_token.assert_awaited_once_with(
+        token=google_token, name=google_token.name,
+        owner_id=str(user.id), actor_google_id=user.google_id,
+    )
+
+
+@pytest.mark.asyncio
+async def test_google_login_stores_tab_nonce_without_forcing_repeat_consent(monkeypatch) -> None:
+    from starlette.requests import Request
+    from app.api.v1 import auth
+
+    stored = AsyncMock()
+    monkeypatch.setattr(auth, "_store_google_auth_state", stored)
+    monkeypatch.setattr(auth.GoogleOAuth, "is_configured", staticmethod(lambda: True))
+    request = Request({
+        "type": "http", "scheme": "http", "server": ("127.0.0.1", 8000),
+        "path": "/api/v1/auth/google/login", "headers": [],
+        "client": ("127.0.0.1", 1),
+    })
+    redirect = await auth.google_login(request, browser_nonce_hash="a" * 64)
+    query = parse_qs(urlparse(redirect.headers["location"]).query)
+    assert "prompt" not in query
+    assert stored.await_args.args[0] == query["state"][0]
+    assert stored.await_args.args[2] == "a" * 64
+
+
+@pytest.mark.asyncio
+async def test_google_login_rejects_missing_oauth_client_before_creating_state(monkeypatch) -> None:
+    from starlette.requests import Request
+    from app.api.v1 import auth
+
+    stored = AsyncMock()
+    monkeypatch.setattr(auth, "_store_google_auth_state", stored)
+    monkeypatch.setattr(auth.GoogleOAuth, "is_configured", staticmethod(lambda: False))
+    request = Request({
+        "type": "http", "scheme": "http", "server": ("127.0.0.1", 8000),
+        "path": "/api/v1/auth/google/login", "headers": [],
+        "client": ("127.0.0.1", 1),
+    })
+
+    redirect = await auth.google_login(request, browser_nonce_hash="a" * 64)
+
+    assert redirect.headers["location"].endswith("/login?google_error=google_not_configured")
+    stored.assert_not_awaited()
+
+
+def test_google_oauth_configuration_requires_client_id_and_secret(monkeypatch) -> None:
+    from app.services.infrastructure.ai_providers import cloudcode_provider_service as provider
+
+    monkeypatch.setattr(provider, "GOOGLE_CLIENT_ID", None)
+    monkeypatch.setattr(provider, "GOOGLE_CLIENT_SECRET", None)
+    assert not provider.GoogleOAuth.is_configured()
+
+    monkeypatch.setattr(provider, "GOOGLE_CLIENT_ID", "example.apps.googleusercontent.com")
+    assert not provider.GoogleOAuth.is_configured()
+
+    monkeypatch.setattr(provider, "GOOGLE_CLIENT_SECRET", "test-secret")
+    assert provider.GoogleOAuth.is_configured()
+
+    monkeypatch.setattr(provider, "GOOGLE_CLIENT_ID", "invalid-client-id")
+    assert not provider.GoogleOAuth.is_configured()
+
+
+@pytest.mark.asyncio
+async def test_cloudcode_oauth_rejects_missing_google_client(monkeypatch) -> None:
+    from fastapi import HTTPException
+    from app.api.v1 import cloudcode
+
+    monkeypatch.setattr(cloudcode.GoogleOAuth, "is_configured", staticmethod(lambda: False))
+    user = SimpleNamespace(id=uuid4())
+
+    with pytest.raises(HTTPException) as start_error:
+        await cloudcode.start_oauth(SimpleNamespace(base_url="http://127.0.0.1:8000/"), user)
+    assert start_error.value.status_code == 503
+
+    with pytest.raises(HTTPException) as url_error:
+        await cloudcode.get_oauth_url("http://127.0.0.1:8000/callback", user)
+    assert url_error.value.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_google_login_requires_verified_identity_and_rejects_conflicting_link() -> None:
+    from app.services.auth.auth_service import AuthService, InvalidCredentialsError
+
+    session = SimpleNamespace(execute=AsyncMock())
+    service = AuthService(session)
+    with pytest.raises(InvalidCredentialsError):
+        await service.login_with_google({
+            "id": "google-id", "email": "user@example.test", "email_verified": False,
+        })
+    with pytest.raises(InvalidCredentialsError):
+        await service.login_with_google({
+            "email": "user@example.test", "email_verified": True,
+        })
+    session.execute.assert_not_awaited()
+
+    linked_elsewhere = SimpleNamespace(is_active=True, google_id="different-google-id")
+    session.execute.side_effect = [
+        SimpleNamespace(scalar_one_or_none=lambda: None),
+        SimpleNamespace(scalar_one_or_none=lambda: linked_elsewhere),
+    ]
+    with pytest.raises(InvalidCredentialsError):
+        await service.login_with_google({
+            "id": "google-id", "email": "user@example.test", "email_verified": True,
+        })
+
+
+@pytest.mark.asyncio
+async def test_google_cloudcode_link_cannot_replace_another_owners_token() -> None:
+    from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
+        CloudCodeProviderManager, GoogleToken,
+    )
+
+    manager = CloudCodeProviderManager.__new__(CloudCodeProviderManager)
+    old_token = object()
+    existing = SimpleNamespace(
+        id="existing", email="user@example.test", owner_id="other-user", token=old_token,
+    )
+    manager._accounts = {"existing": existing}
+    manager._refresh_local_accounts_from_disk = MagicMock()
+    manager._client = SimpleNamespace(fetch_project_id=AsyncMock())
+    token = GoogleToken(
+        access_token="new-access", refresh_token="new-refresh",
+        expires_in=3600, expiry_timestamp=0, email="USER@example.test",
+    )
+    with pytest.raises(PermissionError):
+        await manager.add_account_from_google_token(token, owner_id="new-user")
+    assert existing.token is old_token
+    manager._client.fetch_project_id.assert_not_awaited()
 
 
 def test_retired_cloudcode_model_does_not_disable_other_models() -> None:

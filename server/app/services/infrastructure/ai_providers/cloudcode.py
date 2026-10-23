@@ -164,8 +164,7 @@ class CloudCodeProvider(BaseAIProvider):
         await self._ensure_initialized()
         
         if not self._manager or not self._manager.list_accounts():
-            yield "" # Or raise exception, but generator usually just stops
-            return
+            raise ProviderException("No Cloud Code accounts available")
         
         requested_model = model
         use_auto_routing = not requested_model or requested_model == "auto"

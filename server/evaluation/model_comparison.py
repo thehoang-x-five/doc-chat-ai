@@ -55,7 +55,10 @@ async def compare(args: argparse.Namespace) -> Path:
     if len(models) < 2 or any(model.casefold() == "auto" for model in models):
         raise ValueError("Select at least two distinct explicit model IDs, not auto")
     dataset = Path(args.dataset).resolve()
-    cases = _validated_cases(dataset, args.split, allow_test=args.allow_test, configurations=[args.configuration])
+    cases = _validated_cases(
+        dataset, args.split, allow_test=args.allow_test, configurations=[args.configuration],
+        expected_checksum=getattr(args, "expected_dataset_sha256", None),
+    )
     if len(cases) < args.min_samples:
         raise ValueError(f"Selected split has {len(cases)} cases; at least {args.min_samples} are required before calling models")
     expected_ids = {case.case_id for case in cases}
@@ -71,6 +74,7 @@ async def compare(args: argparse.Namespace) -> Path:
                 model=model, top_k=args.top_k, seed=args.seed,
                 output_dir=str(model_dir), allow_test=args.allow_test,
                 allow_run_errors=False,
+                expected_dataset_sha256=getattr(args, "expected_dataset_sha256", None),
             ))
             results.append(summarize_run(run_dir, model=model, configuration=args.configuration, expected_ids=expected_ids, min_samples=args.min_samples))
         except Exception as exc:
@@ -105,6 +109,7 @@ def main() -> None:
     parser.add_argument("--configuration", choices=CONFIGURATIONS, default="B3")
     parser.add_argument("--split", choices=("train", "dev", "test"), default="dev")
     parser.add_argument("--allow-test", action="store_true")
+    parser.add_argument("--expected-dataset-sha256", help="Reviewed JSONL SHA-256; mandatory for test split")
     parser.add_argument("--min-samples", type=int, default=30)
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--seed", type=int, default=20260914)

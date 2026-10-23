@@ -16,8 +16,8 @@ from app.services.agentic.contracts import (
 
 
 class LearningDecisionEngine:
-    version = "learning-decision-ranker:v8"
-    diagnostic_version = "learning-gap-diagnostic:v7"
+    version = "learning-decision-ranker:v10"
+    diagnostic_version = "learning-gap-diagnostic:v9"
     min_reliable_attempts = 2
     min_reliable_confidence = 0.4
 
@@ -37,9 +37,13 @@ class LearningDecisionEngine:
     )
 
     @staticmethod
-    def _minutes(profile: LearnerProfile, default: int = 25) -> int:
+    def _minutes(profile: LearnerProfile, default: int = 25, goal: str = "") -> int:
         values = [goal.available_minutes_per_day for goal in profile.goals if goal.available_minutes_per_day]
-        return max(10, min(180, values[0] if values else default))
+        limits = [int(value) for value in re.findall(
+            r"\b(\d{1,3})\s*(?:minutes?|mins?|phut)\b",
+            LearningDecisionEngine._normalize(goal),
+        ) if int(value) > 0]
+        return max(1, min(180, min([*values, *limits]) if values or limits else default))
 
     @staticmethod
     def _difficulty(concept: LearnerConceptState) -> str:
@@ -84,8 +88,12 @@ class LearningDecisionEngine:
         goal: str,
     ) -> list[LearnerConceptState]:
         normalized_goal = cls._normalize(goal)
-        if cls._GENERAL_LEARNER_REQUEST.search(normalized_goal) and len(goal) <= 180:
-            return list(profile.concepts)
+        explicit_topic = re.search(
+            r"\b(?:(?:about|on|for) (?!(?:what|my|me|our|your)\b)|"
+            r"ve (?!tien do\b|ket qua\b|diem\b|toi\b)|chu de (?!toi\b|yeu\b|nao\b))",
+            normalized_goal,
+        )
+        general_request = cls._GENERAL_LEARNER_REQUEST.search(normalized_goal) and len(goal) <= 180
         goal_tokens = set(re.findall(r"[a-z0-9]+", normalized_goal))
         relevant: list[LearnerConceptState] = []
         for concept in profile.concepts:
@@ -122,7 +130,9 @@ class LearningDecisionEngine:
                 or any(len(token) >= 6 for token in overlap)
             ):
                 relevant.append(concept)
-        return relevant
+        if relevant or explicit_topic or not general_request:
+            return relevant
+        return list(profile.concepts)
 
     @classmethod
     def has_reliable_profile_for_goal(
@@ -135,8 +145,8 @@ class LearningDecisionEngine:
             for concept in cls._concepts_relevant_to_goal(profile, goal)
         )
 
-    def rank(self, profile: LearnerProfile, *, goal: str) -> LearningDecision:
-        minutes = self._minutes(profile)
+    def rank(self, profile: LearnerProfile, *, goal: str, as_of: datetime | None = None) -> LearningDecision:
+        minutes = self._minutes(profile, goal=goal)
         normalized_goal = self._normalize(goal)
         vietnamese = self._is_vietnamese(goal)
         wants_plan = bool(self._PLAN_REQUEST.search(normalized_goal))
@@ -144,7 +154,7 @@ class LearningDecisionEngine:
         if not self.has_reliable_profile_for_goal(profile, goal):
             return self.diagnose(profile, goal=goal)
 
-        now = datetime.now(timezone.utc)
+        now = as_of or datetime.now(timezone.utc)
         topic_concepts = [
             concept
             for concept in self._concepts_relevant_to_goal(profile, goal)
@@ -242,7 +252,7 @@ class LearningDecisionEngine:
 
     def diagnose(self, profile: LearnerProfile, *, goal: str) -> LearningDecision:
         """Select an assessment action from profile coverage, not action priority."""
-        minutes = min(20, self._minutes(profile))
+        minutes = min(20, self._minutes(profile, goal=goal))
         vietnamese = self._is_vietnamese(goal)
         target = min(
             self._concepts_relevant_to_goal(profile, goal),

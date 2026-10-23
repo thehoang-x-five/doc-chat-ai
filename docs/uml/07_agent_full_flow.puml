@@ -21,6 +21,16 @@ approval_mode and top_k;
 and rate limits the request;
 :ChatPipeline acquires processing lock before
 saving a new USER message;
+note right
+  23/10 decision follow-up: P0/P1 v6, P2 v6, P3 v14; Critic v9.
+  Factual citations must all match verified evidence
+  for that claim. Remove unverified extra markers.
+  Redact insufficient/unverifiable factual table rows;
+  omit contradicted rows. Evidence labels are shared
+  by retrieved images and text, not separate Source IDs.
+  Reject unfinished Markdown rows and do not flatten
+  a truncated draft into a publishable partial answer.
+end note
 :Run existing empty-document, dedup, guardrail,
 PII and intent/mode checks;
 note right
@@ -106,9 +116,9 @@ end note
 agent/prompt/tool versions, prompt hashes,
 retrieval config hash, requested model and commit SHA;
 note right
-  P0/P1: evidence-critic-p1:v2.
-  P2: autonomous-learning-p2:v1.
-  P3: supervisor-dag-p3:v9.
+  P0/P1: evidence-critic-p1:v4.
+  P2: autonomous-learning-p2:v3.
+  P3: supervisor-dag-p3:v11.
   No chain-of-thought is stored.
   approval_mode=manual forces every verified learning
   action through HumanApproval. approval_mode=auto
@@ -222,7 +232,7 @@ get_learner_profile:v1;
 LearningObservation (latest 200), active LearningGoal,
 and legacy StudyQuizSet.meta_json.attempts;
   :Aggregate concept scores with Beta(1,1)
-smoothing when canonical mastery is absent;
+smoothing for canonical and legacy observations;
   if (profile tool fails?) then (yes)
     if (P3 has valid document Evidence?) then (yes)
       :Complete learner step as degraded with error code;
@@ -242,6 +252,10 @@ smoothing when canonical mastery is absent;
     endif
     :LearningDecisionEngine ranks gap,
 uncertainty and due-review priority;
+    :Enforce the tightest goal/request minute limit,
+including sessions shorter than ten minutes;
+    :Keep an explicit topic from expanding
+to unrelated weak concepts;
     if (no reliable assessed concept?) then (yes)
       :Choose a localized diagnostic quiz;
       :Do not infer a personalized study plan from
@@ -323,6 +337,16 @@ and optional learning decision to provider;
     :Request JSON atomic items with claim_type
 (factual/recommendation/limitation/procedural),
 status, evidence_indices, confidence and action;
+    note right
+Critic v8 retains v6 nonempty cited answers
+below three words: column names, labels and numbers.
+Each requires individual supported verification;
+summary-only confirmation cannot pass the gate.
+Document-wide absence is factual, not an exempt
+limitation. Scope evidence gaps to retrieved excerpts.
+Refusing to assert global absence is a limitation,
+not a positive assertion that the document lacks it.
+    end note
     :Put action and bounded revised_answer before claims;
     :Parse strict JSON, scan provider wrappers,
 then repair syntax and validate typed fields;

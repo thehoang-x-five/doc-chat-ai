@@ -51,6 +51,13 @@ def test_gemini_agent_uses_small_valid_thinking_budget_for_bounded_output():
     }
 
 
+@pytest.mark.parametrize("model", ["gemini-3.8-flash-high", "gemini-3.7-flash-high"])
+def test_small_gemini_json_request_does_not_leave_thinking_dynamic(model):
+    config = _build_generation_config(model, max_tokens=1000, temperature=0.2)
+    assert config["maxOutputTokens"] == 1000
+    assert config["thinkingConfig"] == {"includeThoughts": False, "thinkingBudget": 256}
+
+
 def test_generation_config_never_exceeds_model_output_limit():
     model = "claude-opus-4-6-thinking"
     config = _build_generation_config(model, max_tokens=999999, temperature=0.1)
@@ -78,7 +85,8 @@ def test_study_source_data_cannot_route_text_artifact_to_image_model():
 
 def test_catalog_exposes_direct_quota_routes_without_using_image_as_text_fallback():
     listed = {model["id"] for model in CLOUDCODE_MODELS}
-    assert {"gemini-pro-agent", "gemini-3-flash-agent", "gemini-3.5-flash-extra-low"} <= listed
+    assert {"gemini-pro-agent", "gemini-3.1-flash-lite"} <= listed
+    assert not {"gemini-3-flash-agent", "gemini-3.5-flash-extra-low"} & listed
     manager = CloudCodeProviderManager.__new__(CloudCodeProviderManager)
     manager._retired_models = set()
     account = SimpleNamespace(

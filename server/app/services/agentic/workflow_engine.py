@@ -26,7 +26,11 @@ from app.services.agentic.adapters.retrieval_tools import (
 )
 from app.services.agentic.adapters.learner_tools import register_learner_tools
 from app.services.agentic.budget import BudgetExceeded, BudgetTracker, estimate_generation_cost
-from app.services.agentic.citation_markers import citation_indices, strip_citation_markers
+from app.services.agentic.citation_markers import (
+    citation_indices,
+    remap_citation_markers,
+    strip_citation_markers,
+)
 from app.services.agentic.contracts import (
     AgentAction,
     ClaimVerification,
@@ -389,7 +393,7 @@ class AgenticWorkflowExecution:
             locator = item.locator.model_dump(exclude_none=True)
             excerpt = item.excerpt[:3000]
             parts.append(
-                f"[Source {index}] evidence_id={item.id}\n"
+                f"[Evidence {index}] evidence_id={item.id}\n"
                 f"Title: {item.title or 'Untitled'}\n"
                 f"Modality: {item.modality}\n"
                 f"Locator: {json.dumps(locator, ensure_ascii=False)}\n"
@@ -438,8 +442,8 @@ class AgenticWorkflowExecution:
                     {
                         "type": "text",
                         "text": (
-                            f"The next retrieved image is Source {source_index} "
-                            f"(Evidence {source_index}): {title}"
+                            f"The next retrieved image is Evidence {source_index}; "
+                            f"cite it as [{source_index}]: {title}"
                         ),
                     },
                     {
@@ -497,7 +501,7 @@ class AgenticWorkflowExecution:
         ) + (1024 * len(visual_parts))
         tracker = self._tracker
         tracker.consume_tokens(input_tokens=input_tokens)
-        output_limit = tracker.remaining_output_tokens(1800)
+        output_limit = tracker.remaining_output_tokens(3200)
         tracker.ensure_cost_capacity(estimate_generation_cost(input_tokens, output_limit))
         manager = get_ai_provider_manager()
         user_content: str | list[dict] = prompt
@@ -673,7 +677,7 @@ class AgenticWorkflowExecution:
                     verified is None
                     or verified.status.value != "supported"
                     or not expected.evidence_ids
-                    or not set(verified.evidence_ids).intersection(expected.evidence_ids)
+                    or not set(expected.evidence_ids).issubset(verified.evidence_ids)
                 ):
                     return False
                 has_supported_factual_claim = True
@@ -710,7 +714,7 @@ class AgenticWorkflowExecution:
         evidence: list[Evidence],
         verification: VerificationResult,
     ) -> str | None:
-        """Add missing inline citations without rewriting the LLM's prose."""
+        """Keep only verified citations and add missing support without rewriting prose."""
         if not draft or verification.decision_issues:
             return None
         evidence_index = {item.id: index for index, item in enumerate(evidence, start=1)}
@@ -742,9 +746,13 @@ class AgenticWorkflowExecution:
             )
             if not indices:
                 return None
-            existing = citation_indices(expected.text)
-            if not existing.intersection(indices):
-                markers = " ".join(f"[{index}]" for index in indices)
+            replacement = remap_citation_markers(replacement, {index: index for index in indices})
+            replacement = re.sub(r"[ \t]+([.,!?;:])", r"\1", replacement)
+            replacement = re.sub(r"[ \t]{2,}", " ", replacement)
+            existing = citation_indices(replacement)
+            missing = [index for index in indices if index not in existing]
+            if missing:
+                markers = " ".join(f"[{index}]" for index in missing)
                 if replacement.rstrip().endswith("|"):
                     replacement = f"{replacement.rstrip()[:-1].rstrip()} {markers} |"
                 elif replacement.endswith((".", "!", "?", ",", ";", ":")):
@@ -892,6 +900,9 @@ class AgenticWorkflowExecution:
             row = raw_line.strip()
             if not row.startswith("|"):
                 break
+            if not row.endswith("|") or len(re.split(r"(?<!\\)\|", row)[1:-1]) != column_count:
+                # Never turn an unfinished provider row into verified content.
+                continue
             row_claims = [
                 claim
                 for claim in verification.claims
@@ -903,9 +914,13 @@ class AgenticWorkflowExecution:
             factual = [
                 claim for claim in row_claims if claim.claim_type == ClaimKind.FACTUAL
             ]
-            if any(claim.status.value == "contradicted" for claim in factual):
+            if any(claim.status == VerificationStatus.CONTRADICTED for claim in row_claims):
                 continue
-            if any(claim.status.value == "insufficient" for claim in factual):
+            if any(
+                claim.status != VerificationStatus.SUPPORTED
+                or not set(claim.evidence_ids).intersection(evidence_index)
+                for claim in factual
+            ):
                 cells = [cell.strip() for cell in row.strip("|").split("|")]
                 first_cell = cells[0] if cells and cells[0] else "Nội dung"
                 limitation = (
@@ -928,6 +943,32 @@ class AgenticWorkflowExecution:
             )
             if factual and not indices:
                 continue
+            # Validate each factual span independently; a citation supporting
+            # another clause in the same row cannot authorize this span.
+            cursor = 0
+            repaired_row = []
+            for claim in row_claims:
+                if claim.claim_type != ClaimKind.FACTUAL:
+                    continue
+                position = row.find(claim.claim_text, cursor)
+                if position < 0:
+                    return None
+                repaired_row.append(row[cursor:position])
+                allowed = {
+                    evidence_index[item]: evidence_index[item]
+                    for item in claim.evidence_ids if item in evidence_index
+                }
+                text = remap_citation_markers(claim.claim_text, allowed)
+                text = re.sub(r"[ \t]+([.,!?;:])", r"\1", text)
+                text = re.sub(r"[ \t]{2,}", " ", text)
+                missing_claim = sorted(set(allowed) - citation_indices(text))
+                if missing_claim:
+                    markers = " ".join(f"[{index}]" for index in missing_claim)
+                    text = f"{text.rstrip()} {markers}"
+                repaired_row.append(text)
+                cursor = position + len(claim.claim_text)
+            repaired_row.append(row[cursor:])
+            row = "".join(repaired_row)
             missing = [index for index in indices if f"[{index}]" not in row]
             if missing:
                 markers = " ".join(f"[{index}]" for index in missing)
@@ -1039,6 +1080,8 @@ class AgenticWorkflowExecution:
         verification: VerificationResult,
     ) -> str | None:
         """Return an answer that can already be published without another LLM call."""
+        if not self._answer_structure_complete(draft):
+            return None
         if verification.action == VerificationAction.ACCEPT:
             if self._claim_citation_contract_ok(draft, evidence, verification):
                 return draft
@@ -1112,7 +1155,11 @@ class AgenticWorkflowExecution:
             )
 
         original_rows = table_rows(original)
-        if original_rows:
+        original_complete = cls._answer_structure_complete(original) and (
+            not question
+            or cls._answer_matches_question_shape(question, original, allow_partial=False)
+        )
+        if original_rows and original_complete:
             revised_rows = table_rows(revised)
             if revised_rows < max(1, (original_rows + 1) // 2):
                 return False
@@ -1126,6 +1173,19 @@ class AgenticWorkflowExecution:
             return False
         if value.count("```") % 2 or value.count("**") % 2:
             return False
+
+        lines = value.splitlines()
+        separator = re.compile(r"\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?")
+        for index in range(len(lines) - 1):
+            if not lines[index].strip().startswith("|") or not separator.fullmatch(lines[index + 1].strip()):
+                continue
+            columns = len(re.split(r"(?<!\\)\|", lines[index].strip())[1:-1])
+            for row in lines[index + 2:]:
+                row = row.strip()
+                if not row.startswith("|"):
+                    break
+                if not row.endswith("|") or len(re.split(r"(?<!\\)\|", row)[1:-1]) != columns:
+                    return False
 
         pairs = {")": "(", "]": "[", "}": "{"}
         opening = set(pairs.values())
@@ -1927,14 +1987,42 @@ class AgenticWorkflowExecution:
                     ):
                         last_safe_state = (draft, list(evidence), verification)
 
-                    while verification.action in {
-                        VerificationAction.RETRIEVE_MORE,
-                        VerificationAction.REVISE,
-                    } or self._mixed_verification_needs_revision(verification):
-                        if (
-                            self._mixed_verification_needs_revision(verification)
-                            and self._tracker.usage.replans >= 1
-                        ):
+                    while True:
+                        needs_revision = self._mixed_verification_needs_revision(verification) or (
+                            not verification.decision_issues
+                            and not self._verified_answer_candidate(
+                                draft=draft, evidence=evidence, verification=verification
+                            )
+                            and (
+                                (
+                                    verification.action == VerificationAction.ACCEPT
+                                    and any(
+                                        claim.claim_type == ClaimKind.FACTUAL
+                                        and claim.status == VerificationStatus.SUPPORTED
+                                        and claim.evidence_ids
+                                        for claim in verification.claims
+                                    )
+                                )
+                                or (
+                                    verification.action == VerificationAction.REFUSE
+                                    and verification.claims
+                                    and all(
+                                        claim.claim_type == ClaimKind.LIMITATION
+                                        for claim in verification.claims
+                                    )
+                                )
+                            )
+                            and not any(
+                                claim.status == VerificationStatus.CONTRADICTED
+                                for claim in verification.claims
+                            )
+                        )
+                        if verification.action not in {
+                            VerificationAction.RETRIEVE_MORE,
+                            VerificationAction.REVISE,
+                        } and not needs_revision:
+                            break
+                        if needs_revision and self._tracker.usage.replans >= 1:
                             break
                         if self._tracker.usage.replans >= self.budget.max_replans:
                             verification = verification.model_copy(
@@ -1965,7 +2053,7 @@ class AgenticWorkflowExecution:
                             break
                         revision_path = (
                             verification.action == VerificationAction.REVISE
-                            or self._mixed_verification_needs_revision(verification)
+                            or needs_revision
                         )
                         required_steps = 2 if revision_path else 3
                         if self._tracker.usage.steps + required_steps > self.budget.max_steps:
@@ -2014,8 +2102,10 @@ class AgenticWorkflowExecution:
                                     "Rewrite the complete answer in the format requested by the user. "
                                     "Remove the unsupported factual claims listed below or explicitly "
                                     "label the missing information as a limitation. Preserve valid "
-                                    "Markdown tables and all supported inline citations. Do not add new "
-                                    "facts. Unsupported claims:\n- "
+                                    "Markdown tables and all supported inline citations. Complete any "
+                                    "truncated sections using only the supplied evidence. Address each "
+                                    "supported sub-part rather than replacing it with a generic refusal. "
+                                    "Do not add unsupported facts. Unsupported claims:\n- "
                                     + "\n- ".join(unsupported)
                                 )
                                 try:
@@ -2327,6 +2417,35 @@ class AgenticWorkflowExecution:
                                 },
                             )
 
+                    # A rewrite containing only limitations does not revoke
+                    # earlier verified facts. Never fall back over a contradiction
+                    # or a learning-decision policy failure.
+                    if (
+                        last_safe_state
+                        and verification.claims
+                        and not verification.decision_issues
+                        and all(
+                            claim.claim_type == ClaimKind.LIMITATION
+                            and claim.status != VerificationStatus.CONTRADICTED
+                            for claim in verification.claims
+                        )
+                        and not self._verified_answer_candidate(
+                            draft=draft, evidence=evidence, verification=verification
+                        )
+                    ):
+                        draft, evidence, verification = last_safe_state
+                        learning_decision = None
+                        if self.context.workflow_variant == WorkflowVariant.P3:
+                            await repository.merge_checkpoint(
+                                self.context.run_id,
+                                phase="verification_ready",
+                                payload={
+                                    "draft": draft,
+                                    "verification": verification.model_dump(mode="json"),
+                                    "fallback_reason": "limitation_only_revision_after_verified_result",
+                                },
+                            )
+
                     if (
                         verification.action == VerificationAction.ACCEPT
                         and self._claim_citation_contract_ok(draft, evidence, verification)
@@ -2348,12 +2467,12 @@ class AgenticWorkflowExecution:
                                 question=self.question,
                                 evidence=evidence,
                                 verification=verification,
-                            ) or self._build_verified_partial_answer(
+                            ) or (self._build_verified_partial_answer(
                                 question=self.question,
                                 evidence=evidence,
                                 verification=verification,
                                 include_procedural=False,
-                            )
+                            ) if self._answer_structure_complete(draft) else None)
                             if partial_answer and self._verified_partial_contract_ok(
                                 partial_answer, evidence, verification
                             ):

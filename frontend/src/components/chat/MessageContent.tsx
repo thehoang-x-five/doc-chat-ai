@@ -39,6 +39,8 @@ SyntaxHighlighter.registerLanguage('tsx', tsx);
 SyntaxHighlighter.registerLanguage('typescript', typescript);
 SyntaxHighlighter.registerLanguage('ts', typescript);
 
+const INLINE_BREAK_TOKEN = '\uE000';
+
 interface MessageContentProps {
   content: string;
   citations?: Citation[];
@@ -87,6 +89,7 @@ function CitationGroup({ citations, onCitationClick }: CitationGroupProps) {
 function normalizeLatex(text: string): string {
   return text
     .replace(/\n?\s*💡\s*\*?Một số thông tin có thể cần kiểm chứng thêm\.\*?/g, '')
+    .replace(/(?:<br\s*\/?>|&lt;br\s*\/?&gt;)/gi, INLINE_BREAK_TOKEN)
     .replace(/\\\((.+?)\\\)/g, (_, expr) => `$${expr}$`)
     .replace(/\\\[(.+?)\\\]/gs, (_, expr) => `$$${expr}$$`);
 }
@@ -251,12 +254,18 @@ function processTextWithCitations(
   if (typeof children !== 'string') return children;
 
   const parts: any[] = [];
-  const citationPattern = /\[\s*\d+\s*\](?:[ \t]*\[\s*\d+\s*\])*/g;
+  const inlineTokenPattern = /\uE000|\[\s*\d+\s*\](?:[ \t]*\[\s*\d+\s*\])*/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
-  while ((match = citationPattern.exec(children)) !== null) {
+  while ((match = inlineTokenPattern.exec(children)) !== null) {
     if (match.index > lastIndex) parts.push(children.substring(lastIndex, match.index));
+
+    if (match[0] === INLINE_BREAK_TOKEN) {
+      parts.push(<br key={`line-break-${match.index}`} />);
+      lastIndex = match.index + match[0].length;
+      continue;
+    }
 
     const citationNumbers = Array.from(
       match[0].matchAll(/\[\s*(\d+)\s*\]/g),

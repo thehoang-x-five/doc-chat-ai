@@ -231,6 +231,10 @@ class StudyArtifactQualityService:
             failures.append("Artifact renderer payload is missing.")
 
         marker_groups = cls.REQUIRED_MARKER_GROUPS.get(artifact_type, ())
+        if artifact_type == "annotated_reading" and len(re.findall(r"^>\s*\S", content, re.MULTILINE)) >= 2:
+            # The canonical prompt uses blockquotes, not a literal "excerpt" label.
+            # The renderer contract still requires two excerpts with annotations.
+            marker_groups = tuple(group for group in marker_groups if group != ("trich", "excerpt", "quote"))
         matched_groups = [
             aliases
             for aliases in marker_groups
@@ -316,8 +320,8 @@ class StudyArtifactQualityService:
                 failures.append("Study plan must contain at least three structured study days.")
                 score = 0.35
             elif any(int(day.get("duration_minutes") or 0) <= 0 for day in days):
-                warnings.append("One or more study days do not have a valid duration.")
-                score = min(score, 0.7)
+                failures.append("Every study day must have a positive numeric duration.")
+                score = 0.35
         elif artifact_type == "exam_outline":
             outline = payload.get("exam_outline") or {}
             topics = outline.get("topics") or []

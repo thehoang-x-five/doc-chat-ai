@@ -6,10 +6,10 @@ import asyncio
 from datetime import datetime, timezone
 import re
 from urllib.parse import quote
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db, resolve_workspace_id
@@ -50,7 +50,7 @@ from app.services.infrastructure.ai_providers.base_provider import (
     RateLimitException,
 )
 from app.services.study.study_practice_service import StudyPracticeService
-from app.services.study.study_artifact_export_service import StudyArtifactExportService
+from app.services.study.study_artifact_export_service import LESSON_VIDEO_EXPORT_VERSION, StudyArtifactExportService
 from app.services.study.study_ai_scope import study_user_ai_scope
 from app.services.study.study_transformation_service import (
     StudyRunCapacityError,
@@ -75,15 +75,18 @@ def _artifact_export_status(artifact: StudyArtifact) -> StudyArtifactExportStatu
     asset = dict(meta.get("export_assets") or {}).get(extension)
     job = dict(meta.get("export_jobs") or {}).get(extension) or {}
     ready = isinstance(asset, dict) and bool(asset.get("key"))
+    stale_video = extension == "mp4" and ready and asset.get("policy_version") != LESSON_VIDEO_EXPORT_VERSION
+    if stale_video:
+        ready = False
     raw_status = str(job.get("status") or "queued")
     job_status = raw_status if raw_status in {"queued", "processing", "completed", "failed"} else "failed"
     return StudyArtifactExportStatusResponse(
         artifact_id=artifact.id,
         extension=extension,
-        status="completed" if ready else job_status,
-        progress=100 if ready else int(job.get("progress") or 0),
-        stage="completed" if ready else str(job.get("stage") or "queued"),
-        error=None if ready else job.get("error"),
+        status="failed" if stale_video else "completed" if ready else job_status,
+        progress=0 if stale_video else 100 if ready else int(job.get("progress") or 0),
+        stage="regenerate_video" if stale_video else "completed" if ready else str(job.get("stage") or "queued"),
+        error="Regenerate lesson images and export with the current media checks." if stale_video else None if ready else job.get("error"),
         download_ready=ready,
     )
 
@@ -710,6 +713,8 @@ async def download_artifact(
     meta = dict(artifact.meta_json or {})
     export_assets = dict(meta.get("export_assets") or {})
     cached_asset = export_assets.get(expected_extension)
+    if expected_extension == "mp4" and isinstance(cached_asset, dict) and cached_asset.get("policy_version") != LESSON_VIDEO_EXPORT_VERSION:
+        cached_asset = None
     if isinstance(cached_asset, dict) and cached_asset.get("key"):
         try:
             data = await asyncio.to_thread(service.store.download, cached_asset["key"])
@@ -774,7 +779,7 @@ async def prepare_artifact_export(
         select(StudyArtifact).where(
             StudyArtifact.id == artifact_id,
             StudyArtifact.created_by == current_user.id,
-        ).with_for_update()
+        ).with_for_update().execution_options(populate_existing=True)
     )
     artifact = result.scalar_one_or_none()
     if not artifact:
@@ -792,54 +797,98 @@ async def prepare_artifact_export(
             download_ready=True,
         )
 
-    current_status = _artifact_export_status(artifact)
-    existing_job = dict((artifact.meta_json or {}).get("export_jobs") or {}).get(extension)
-    if current_status.download_ready or (
-        isinstance(existing_job, dict) and current_status.status in {"queued", "processing"}
-    ):
-        return current_status
+    from app.queue.tasks.study import (
+        EXPORT_QUEUE_LEASE_SECONDS,
+        EXPORT_RENDER_LEASE_SECONDS,
+        _export_lock_key,
+        render_study_artifact_export,
+    )
 
+    now = datetime.now(timezone.utc)
     meta = dict(artifact.meta_json or {})
     jobs = dict(meta.get("export_jobs") or {})
     previous = dict(jobs.get(extension) or {})
+    assets = dict(meta.get("export_assets") or {})
+    cached_asset = assets.get(extension)
+    if extension == "mp4" and isinstance(cached_asset, dict) and cached_asset.get("policy_version") != LESSON_VIDEO_EXPORT_VERSION:
+        assets.pop(extension, None)
+        meta["export_assets"] = assets
+        cached_asset = None
+    if isinstance(cached_asset, dict) and cached_asset.get("key"):
+        service = StudyArtifactExportService()
+        if await asyncio.to_thread(service.store.exists, cached_asset["key"]):
+            return _artifact_export_status(artifact)
+        assets.pop(extension, None)
+        meta["export_assets"] = assets
+
+    if previous.get("status") in {"queued", "processing"}:
+        lease_seconds = (
+            EXPORT_QUEUE_LEASE_SECONDS if previous["status"] == "queued"
+            else EXPORT_RENDER_LEASE_SECONDS
+        )
+        try:
+            updated_at = datetime.fromisoformat(previous["updated_at"])
+            age = (now - updated_at).total_seconds()
+        except (KeyError, TypeError, ValueError):
+            age = lease_seconds
+        if 0 <= age < lease_seconds:
+            artifact.meta_json = meta
+            await db.commit()
+            return _artifact_export_status(artifact)
+
+    # The worker holds the same lock throughout rendering, even beyond its lease.
+    acquired = await db.scalar(
+        text("SELECT pg_try_advisory_xact_lock(:lock_key)"),
+        {"lock_key": _export_lock_key(artifact.id)},
+    )
+    if not acquired:
+        artifact.meta_json = meta
+        await db.commit()
+        return _artifact_export_status(artifact)
+
+    task_id = str(uuid4())
     jobs[extension] = {
         "status": "queued",
         "progress": 0,
         "stage": "queued",
         "error": None,
         "attempt": int(previous.get("attempt") or 0) + 1,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": now.isoformat(),
+        "task_id": task_id,
     }
     meta["export_jobs"] = jobs
     artifact.meta_json = meta
     await db.commit()
 
-    from app.queue.tasks.study import render_study_artifact_export
-
     try:
-        task = render_study_artifact_export.apply_async(
+        render_study_artifact_export.apply_async(
             args=[str(artifact.id), str(current_user.id)],
             queue="study",
+            task_id=task_id,
         )
     except Exception as exc:
+        # Publish can race a worker or another recovery request. Never clobber it.
+        await db.refresh(artifact, with_for_update=True)
         meta = dict(artifact.meta_json or {})
         jobs = dict(meta.get("export_jobs") or {})
-        jobs[extension] = {
-            **dict(jobs.get(extension) or {}),
-            "status": "failed",
-            "stage": "failed",
-            "error": "Could not enqueue the media export.",
-        }
-        meta["export_jobs"] = jobs
-        artifact.meta_json = meta
+        current_job = dict(jobs.get(extension) or {})
+        if (
+            current_job.get("task_id") == task_id
+            and current_job.get("status") == "queued"
+            and current_job.get("stage") == "queued"
+        ):
+            jobs[extension] = {
+                **current_job,
+                "status": "failed",
+                "stage": "failed",
+                "error": "Could not enqueue the media export.",
+            }
+            meta["export_jobs"] = jobs
+            artifact.meta_json = meta
         await db.commit()
         raise HTTPException(status_code=503, detail="Could not enqueue the media export") from exc
-    meta = dict(artifact.meta_json or {})
-    jobs = dict(meta.get("export_jobs") or {})
-    jobs[extension] = {**dict(jobs.get(extension) or {}), "task_id": task.id}
-    meta["export_jobs"] = jobs
-    artifact.meta_json = meta
-    await db.commit()
+    # No post-publish metadata write: a fast worker may already have completed.
+    await db.refresh(artifact)
     return _artifact_export_status(artifact)
 
 
@@ -1034,7 +1083,7 @@ async def get_artifact_visual(
     return Response(
         content=image_bytes,
         media_type=asset.get("content_type") or "image/png",
-        headers={"Cache-Control": "private, max-age=3600"},
+        headers={"Cache-Control": "private, no-store"},
     )
 
 
@@ -1102,7 +1151,7 @@ async def get_artifact_shot(
     except Exception as exc:
         raise HTTPException(status_code=404, detail="Lesson shot is unavailable") from exc
     return Response(content=image_bytes, media_type=asset.get("content_type") or "image/png",
-                    headers={"Cache-Control": "private, max-age=3600"})
+                    headers={"Cache-Control": "private, no-store"})
 
 
 @router.patch("/artifacts/{artifact_id}/progress", response_model=StudyArtifactResponse)

@@ -1,11 +1,13 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from datetime import timedelta
 
 import httpx
 import pytest
 
 from app.api.v1 import models
 from app.services.infrastructure.ai_providers import provider_availability as availability
+from app.utils.time import utc_now
 
 
 @pytest.mark.asyncio
@@ -112,12 +114,61 @@ def test_model_info_keeps_legacy_boolean_and_reason():
 
 def test_cloudcode_alias_publishes_exact_upstream_route():
     item = models._model_info(
-        {"id": "gemini-3.5-flash-low", "name": "Flash Low", "type": "text", "priority": 1},
+        {"id": "gemini-3.1-pro-high", "name": "Pro High", "type": "thinking", "priority": 1},
         "cloudcode", True,
     )
-    assert item.display_id == "gemini-3.5-flash-low"
-    assert item.upstream_id == "gemini-3.5-flash-extra-low"
+    assert item.display_id == "gemini-3.1-pro-high"
+    assert item.upstream_id == "gemini-pro-agent"
     assert item.is_alias
+
+
+@pytest.mark.asyncio
+async def test_catalog_publishes_direct_image_ids_and_measured_capacity(monkeypatch):
+    from app.api.v1 import cloudcode
+    from app.services.infrastructure.ai_providers import cloudcode_provider_service
+
+    monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
+    monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
+
+    async def probe(provider, _user, *, refresh=False):
+        del refresh
+        if provider == "stability":
+            return {availability.settings.STABILITY_IMAGE_MODEL}, "key_verified"
+        if provider == "groq":
+            return {"openai/gpt-oss-120b"}, "listed"
+        return set(), "missing_key"
+
+    async def capacity(_user_id, provider, *, refresh=False):
+        del refresh
+        return availability.ProviderCapacity(25.0, "daily_requests") if provider == "groq" else availability.ProviderCapacity(remaining_credits=7.5)
+
+    monkeypatch.setattr(models, "_provider_model_probe", probe)
+    monkeypatch.setattr(models, "get_provider_capacity", capacity)
+    response = await models.list_all_models(SimpleNamespace(id="user"), None)
+    stability = next(row for row in response.models if row.provider == "stability")
+    groq = next(row for row in response.models if row.provider == "groq")
+    assert stability.id == stability.upstream_id == availability.settings.STABILITY_IMAGE_MODEL
+    assert not stability.is_alias and stability.remaining_credits == 7.5 and stability.quota is None
+    assert groq.quota == 25.0 and groq.quota_kind == "daily_requests"
+
+
+@pytest.mark.asyncio
+async def test_capacity_failure_does_not_hide_models(monkeypatch):
+    from app.api.v1 import cloudcode
+    from app.services.infrastructure.ai_providers import cloudcode_provider_service
+
+    monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
+    monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
+
+    async def probe(provider, _user, *, refresh=False):
+        del refresh
+        return ({"openai/gpt-oss-120b"}, "listed") if provider == "groq" else (set(), "missing_key")
+
+    monkeypatch.setattr(models, "_provider_model_probe", probe)
+    monkeypatch.setattr(models, "get_provider_capacity", AsyncMock(side_effect=RuntimeError("analytics unavailable")))
+    response = await models.list_all_models(SimpleNamespace(id="user"), None)
+    groq = next(row for row in response.models if row.provider == "groq")
+    assert groq.available and groq.quota is None and groq.quota_kind is None
 
 
 @pytest.mark.asyncio
@@ -127,20 +178,58 @@ async def test_alias_quota_and_recent_access_are_checked_on_upstream(monkeypatch
 
     account = SimpleNamespace(
         is_available=True,
-        quotas={"gemini-3.5-flash-extra-low": SimpleNamespace()},
-        get_model_quota=lambda model: 80 if model == "gemini-3.5-flash-extra-low" else 0,
-        has_quota_for_model=lambda model: model == "gemini-3.5-flash-extra-low",
-        has_recent_model_success=lambda model: model == "gemini-3.5-flash-extra-low",
+        quotas={"gemini-pro-agent": SimpleNamespace()},
+        get_model_quota=lambda model: 80 if model == "gemini-pro-agent" else 0,
+        has_quota_for_model=lambda model: model == "gemini-pro-agent",
+        has_recent_model_success=lambda model: model == "gemini-pro-agent",
     )
     monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: [account]))
     monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([account], set(), set())))
     monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(return_value=(set(), "missing_key")))
     monkeypatch.setattr(models, "_has_provider_key", lambda *_: False)
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
-    alias = next(item for item in response.models if item.id == "gemini-3.5-flash-low")
+    alias = next(item for item in response.models if item.id == "gemini-3.1-pro-high")
     assert alias.available and alias.quota == 80
     assert alias.access_status == "verified_recently"
-    assert alias.upstream_id == "gemini-3.5-flash-extra-low"
+    assert alias.upstream_id == "gemini-pro-agent"
+
+
+@pytest.mark.asyncio
+async def test_retired_cloudcode_route_is_not_reported_as_exhausted_quota(monkeypatch):
+    from app.api.v1 import cloudcode
+    from app.services.infrastructure.ai_providers import cloudcode_provider_service
+
+    upstream = "gemini-3.1-flash-lite"
+    account = SimpleNamespace(
+        is_available=True,
+        quotas={upstream: SimpleNamespace()},
+        model_usage={upstream: {
+            "last_error_code": "model_unavailable",
+            "last_failure_at": utc_now().isoformat(),
+        }},
+        get_model_quota=lambda _model: 0,
+        has_quota_for_model=lambda _model: False,
+    )
+    monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: [account]))
+    monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([account], set(), set())))
+    monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(return_value=(set(), "missing_key")))
+    monkeypatch.setattr(models, "_has_provider_key", lambda *_: False)
+
+    response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
+    item = next(model for model in response.models if model.id == upstream)
+    assert not item.available
+    assert item.availability_status == "upstream_unavailable"
+
+    account.model_usage[upstream]["last_success_at"] = (utc_now() + timedelta(seconds=1)).isoformat()
+    response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
+    item = next(model for model in response.models if model.id == upstream)
+    assert item.availability_status == "no_quota"
+
+    account.model_usage[upstream].pop("last_success_at")
+    account.model_usage[upstream]["last_failure_at"] = (utc_now() - timedelta(days=31)).isoformat()
+    response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
+    item = next(model for model in response.models if model.id == upstream)
+    assert item.availability_status == "no_quota"
 
 
 @pytest.mark.asyncio
@@ -197,7 +286,7 @@ async def test_reported_cloudcode_flash_quota_is_listed_as_available(monkeypatch
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
     item = next(model for model in response.models if model.id == quota_id)
     assert item.available
-    assert item.availability_status == "available"
+    assert item.availability_status == "listed_unverified"
     assert item.quota == 75
 
 
@@ -211,7 +300,7 @@ async def test_reported_cloudcode_flash_quota_is_listed_as_available(monkeypatch
         (True, {"other-model": 100}, None),
         (True, {"claude-sonnet-4-6": 5}, "no_quota"),
         (True, {"claude-sonnet-4-6": 0}, "no_quota"),
-        (True, {"claude-sonnet-4-6": 100}, "available"),
+        (True, {"claude-sonnet-4-6": 100}, "listed_unverified"),
     ],
 )
 async def test_cloudcode_catalog_explains_availability(monkeypatch, account_available, quota, expected):
@@ -236,7 +325,7 @@ async def test_cloudcode_catalog_explains_availability(monkeypatch, account_avai
         return
     assert item is not None
     assert item.availability_status == expected
-    assert item.available == (expected == "available")
+    assert item.available == (expected in ("available", "listed_unverified"))
     if expected == "no_quota":
         assert item.quota == quota["claude-sonnet-4-6"]
 
@@ -249,13 +338,44 @@ async def test_image_key_validation_is_shared_with_catalog(monkeypatch):
     monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
     monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
     monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(
-        side_effect=lambda provider, _user, refresh=False: ({availability.settings.HUGGINGFACE_IMAGE_MODEL}, "key_verified") if provider == "huggingface" else (set(), "missing_key")
+        side_effect=lambda provider, _user, refresh=False: ({"openrouter/free"}, "listed") if provider == "openrouter" else (set(), "missing_key")
     ))
     response = await models.list_all_models(SimpleNamespace(id="user-1"), None, refresh=False)
-    item = next(model for model in response.models if model.id == "sdxl")
+    item = next(model for model in response.models if model.id == "openrouter/free")
     assert item.available
-    assert item.availability_status == "key_verified"
-    assert not any(model.provider == "together" for model in response.models)
+    assert item.availability_status == "listed_unverified"
+    assert not any(model.provider in ("together", "huggingface") for model in response.models)
+
+
+@pytest.mark.asyncio
+async def test_catalog_uses_generation_outcome_per_model(monkeypatch):
+    from app.api.v1 import cloudcode
+    from app.services.infrastructure.ai_providers import cloudcode_provider_service
+
+    monkeypatch.setattr(cloudcode_provider_service, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: []))
+    monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([], set(), set())))
+    monkeypatch.setattr(models, "_provider_model_probe", AsyncMock(
+        side_effect=lambda provider, _user, refresh=False: (
+            {"gemini-3.1-pro-preview", "gemini-3.6-flash"}, "listed"
+        ) if provider == "gemini" else (
+            {"openrouter/free"}, "listed"
+        ) if provider == "openrouter" else (set(), "missing_key")
+    ))
+
+    async def observation(_user, provider, model):
+        return {
+            ("gemini", "gemini-3.6-flash"): "available",
+            ("openrouter", "openrouter/free"): "rate_limited",
+        }.get((provider, model))
+
+    monkeypatch.setattr(models, "get_model_runtime_status", observation)
+    response = await models.list_all_models(SimpleNamespace(id="user-1"), None)
+    by_id = {item.id: item for item in response.models}
+    assert "gemini-3.1-pro-preview" not in by_id
+    assert by_id["gemini-3.6-flash"].available
+    assert by_id["gemini-3.6-flash"].availability_status == "available"
+    assert not by_id["openrouter/free"].available
+    assert by_id["openrouter/free"].availability_status == "rate_limited"
 
 
 @pytest.mark.asyncio
@@ -393,10 +513,10 @@ async def test_configured_key_keeps_supported_model_when_probe_is_inconclusive(m
 
 
 def test_cloudcode_catalog_requires_reported_supported_upstream_ids():
-    account = SimpleNamespace(quotas={"gemini-3.5-flash-extra-low": SimpleNamespace()})
+    account = SimpleNamespace(quotas={"gemini-pro-agent": SimpleNamespace()})
     names = {item["id"] for item in models._cloudcode_catalog_for_accounts([account])}
-    assert "gemini-3.5-flash-extra-low" in names
-    assert "gemini-3.5-flash-low" in names
+    assert "gemini-pro-agent" in names
+    assert "gemini-3.1-pro-high" in names
     assert "claude-opus-5-5-high" not in names
     claude_only = SimpleNamespace(quotas={"claude-opus-5-5-low": SimpleNamespace()})
     assert "claude-opus-5-5-low" not in {
@@ -406,12 +526,42 @@ def test_cloudcode_catalog_requires_reported_supported_upstream_ids():
     assert "gemini-3.8-flash-medium" in {
         item["id"] for item in models._cloudcode_catalog_for_accounts([direct_only])
     }
-    alias_only = SimpleNamespace(quotas={"gemini-3.5-flash-low": SimpleNamespace()})
-    assert "gemini-3.5-flash-low" not in {
-        item["id"] for item in models._cloudcode_catalog_for_accounts([alias_only])
-    }
-    retired_only = SimpleNamespace(quotas={"gemini-2.5-pro": SimpleNamespace()})
-    assert "gemini-2.5-pro" not in {
+    retired_only = SimpleNamespace(quotas={"gemini-3-flash-agent": SimpleNamespace(), "gemini-3.5-flash-low": SimpleNamespace(), "gemini-3.5-flash-extra-low": SimpleNamespace()})
+    assert not {
         item["id"] for item in models._cloudcode_catalog_for_accounts([retired_only])
     }
+    unsupported_only = SimpleNamespace(quotas={"gemini-2.5-pro": SimpleNamespace()})
+    assert "gemini-2.5-pro" not in {
+        item["id"] for item in models._cloudcode_catalog_for_accounts([unsupported_only])
+    }
     assert models._cloudcode_catalog_for_accounts([]) == []
+
+
+@pytest.mark.asyncio
+async def test_cloudcode_account_list_hides_retired_quota_rows(monkeypatch):
+    from app.api.v1 import cloudcode
+
+    account = SimpleNamespace(
+        id="account-1",
+        email="user@example.test",
+        name="Test account",
+        owner_id="user-1",
+        is_available=True,
+        is_default=False,
+        total_requests=0,
+        total_failures=0,
+        last_used=None,
+        quotas={
+            "gemini-3-flash-agent": SimpleNamespace(reset_time=None),
+            "gemini-3.5-flash-medium": SimpleNamespace(reset_time=None),
+            "gemini-3.1-flash-lite": SimpleNamespace(reset_time=None),
+        },
+        get_model_quota=lambda _model: 80,
+    )
+    monkeypatch.setattr(cloudcode, "get_cloudcode_manager", lambda: SimpleNamespace(list_accounts=lambda: [account]))
+    monkeypatch.setattr(cloudcode, "_visible_cloudcode_accounts", AsyncMock(return_value=([account], set(), set())))
+
+    result = await cloudcode.list_accounts(SimpleNamespace(id="user-1", email="user@example.test"), None)
+
+    assert [item["name"] for item in result[0].models] == ["gemini-3.1-flash-lite"]
+    assert result[0].quotas["gemini"] == 80

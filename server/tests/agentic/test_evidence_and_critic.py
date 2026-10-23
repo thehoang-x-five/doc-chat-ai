@@ -350,6 +350,50 @@ def test_claim_catalog_keeps_question_mark_inside_markdown_table_row():
     assert claims[0].evidence_ids == [evidence[0].id]
 
 
+@pytest.mark.parametrize("item", ["`sepal_length_cm`", "Iris setosa", "150"])
+def test_claim_catalog_keeps_short_cited_answers(item):
+    evidence = [_evidence("sepal_length_cm; Iris setosa; 150")]
+    claims = CriticVerificationAgent.draft_claims(f"- {item} [1]", evidence)
+
+    assert len(claims) == 1
+    assert claims[0].text == f"{item} [1]"
+    assert claims[0].claim_type == ClaimKind.FACTUAL
+    assert claims[0].evidence_ids == [evidence[0].id]
+
+
+@pytest.mark.parametrize("status", ["supported", "contradicted", None])
+def test_short_cited_answers_still_require_claim_level_support(status):
+    evidence = [_evidence("Columns: sepal_length_cm, sepal_width_cm")]
+    draft = "Columns:\n- `sepal_length_cm` [1]\n- `sepal_width_cm` [1]"
+    expected = CriticVerificationAgent.draft_claims(draft, evidence)
+    assert len(expected) == 2
+    payload = {"action": "accept", "claims": [
+        {"claim_id": claim.id, "status": "supported", "evidence_indices": [1]}
+        for claim in expected
+    ]}
+    if status is None:
+        payload["claims"].pop()
+    else:
+        payload["claims"][-1]["status"] = status
+    result = CriticVerificationAgent._parse_result(payload, evidence, expected)
+
+    assert (result.action == VerificationAction.ACCEPT) is (status == "supported")
+
+
+def test_short_citation_without_text_or_valid_source_cannot_pass():
+    evidence = [_evidence("Columns: sepal_length_cm")]
+    assert CriticVerificationAgent.draft_claims("- [1]\n- ---", evidence) == []
+    expected = CriticVerificationAgent.draft_claims("- `invented_column` [99]", evidence)
+    assert len(expected) == 1
+    assert expected[0].evidence_ids == []
+    result = CriticVerificationAgent._parse_result({
+        "action": "accept", "claims": [{
+            "claim_id": expected[0].id, "status": "supported", "evidence_indices": [99],
+        }],
+    }, evidence, expected)
+    assert result.action != VerificationAction.ACCEPT
+
+
 def test_compound_citation_markers_map_to_every_evidence_item():
     evidence = [_evidence(f"Source {index}") for index in range(1, 6)]
     draft = "Kết luận được tổng hợp từ nhiều nguồn [1, 2; 4-5]."
@@ -408,9 +452,9 @@ def test_claim_catalog_treats_source_policy_and_future_personalization_as_limita
 @pytest.mark.parametrize(
     "text",
     [
-        "Nguồn hiện có không chứa mô tả chi tiết về SVM hay Decision Tree.",
-        "Không có benchmark độ chính xác giữa bốn mô hình trên Iris.",
-        "Không nguồn nào cung cấp kết quả accuracy so sánh bốn mô hình.",
+        "Các đoạn truy xuất hiện có chưa cung cấp đủ mô tả chi tiết về SVM hay Decision Tree.",
+        "Các đoạn được truy xuất chưa cung cấp benchmark độ chính xác giữa bốn mô hình trên Iris.",
+        "Trong các đoạn được truy xuất, chưa đủ thông tin accuracy so sánh bốn mô hình.",
         "Mọi khẳng định ưu nhược điểm sẽ là tự suy, không có nguồn xác nhận.",
         "Không có thông tin nào khác được tìm thấy trong các tài liệu này.",
     ],
@@ -424,11 +468,73 @@ def test_claim_catalog_treats_runtime_source_gap_phrases_as_limitations(text):
     assert claim.claim_type == ClaimKind.LIMITATION
 
 
+@pytest.mark.parametrize("text", [
+    "Học liệu hiện tại hoàn toàn không cung cấp dữ liệu về thuật toán SVM.",
+    "Tài liệu không đề cập đến kỹ thuật feature scaling [1].",
+    "Tài liệu scaling không nhắc tới bất kỳ thuật toán tối ưu nào [1].",
+    "The entire document does not mention stochastic gradient descent [1].",
+    "None of the documents discuss feature scaling [1].",
+    "Nguồn hiện có không chứa mô tả chi tiết về SVM hay Decision Tree.",
+    "Không có benchmark độ chính xác giữa bốn mô hình trên Iris.",
+    "Không nguồn nào cung cấp kết quả accuracy so sánh bốn mô hình.",
+    "Không có bất kỳ bằng chứng nào trong hai tài liệu chỉ ra mối liên hệ này.",
+])
+def test_document_wide_absence_is_a_factual_claim_not_an_exempt_limitation(text):
+    assert CriticVerificationAgent._infer_claim_type(text) == ClaimKind.FACTUAL
+    evidence = [_evidence("Stochastic gradient descent appears in the document.")]
+    expected = CriticVerificationAgent.draft_claims(text, evidence)
+    result = CriticVerificationAgent._parse_result({
+        "action": "accept", "claims": [{
+            "claim_id": expected[0].id, "status": "insufficient", "evidence_indices": [],
+        }],
+    }, evidence, expected)
+    assert result.action != VerificationAction.ACCEPT
+
+
+@pytest.mark.parametrize("text", [
+    "Các đoạn được truy xuất chưa cung cấp đủ thông tin về SVM.",
+    "Trong các đoạn truy hồi, chưa đủ bằng chứng để so sánh các mô hình.",
+    "The retrieved excerpts do not mention this topic.",
+])
+def test_scoped_retrieval_gaps_remain_limitations(text):
+    assert CriticVerificationAgent._infer_claim_type(text) == ClaimKind.LIMITATION
+
+
+def test_vietnamese_excerpt_gap_does_not_claim_global_document_absence():
+    assert CriticVerificationAgent._infer_claim_type(
+        "Các đoạn trích không cung cấp bằng chứng về mối liên hệ này."
+    ) == ClaimKind.LIMITATION
+    assert CriticVerificationAgent._infer_claim_type(
+        "Các đoạn trích cho thấy scaling không đảm bảo đường mức hình tròn [1]."
+    ) == ClaimKind.FACTUAL
+
+
+def test_scoped_evidence_reference_does_not_exempt_a_negative_scientific_fact():
+    assert CriticVerificationAgent._infer_claim_type(
+        "The retrieved excerpts show that scaling does not guarantee spherical contours [1]."
+    ) == ClaimKind.FACTUAL
+
+
+@pytest.mark.parametrize("text", [
+    "Các đoạn trích không phải audit toàn diện, chứ không thể khẳng định toàn bộ tài liệu hoàn toàn không đề cập mối liên hệ này.",
+    "We cannot assert that the entire document does not mention feature scaling.",
+    "Không thể kết luận tài liệu không có thông tin này từ các đoạn được truy xuất.",
+])
+def test_refusing_to_assert_global_absence_is_itself_a_limitation(text):
+    assert CriticVerificationAgent._infer_claim_type(text) == ClaimKind.LIMITATION
+
+
+def test_visual_identification_policy_is_a_recommendation_not_a_source_fact():
+    assert CriticVerificationAgent._infer_claim_type(
+        "Không nên suy luận tên địa điểm chỉ từ hình dáng kiến trúc."
+    ) == ClaimKind.RECOMMENDATION
+
+
 @pytest.mark.parametrize(
     "text",
     [
         "| SVM | Không có thông tin để đánh giá. |",
-        "Không có bất kỳ bằng chứng nào trong hai tài liệu chỉ ra mối liên hệ này.",
+        "Trong các đoạn được truy xuất, chưa đủ bằng chứng chỉ ra mối liên hệ này.",
         "Không thể đưa ra đánh giá cụ thể hơn từ học liệu hiện tại.",
         "Mọi kết luận về tương tác đều vượt quá giới hạn của học liệu hiện tại.",
     ],
@@ -518,7 +624,7 @@ def test_critic_accepts_when_typed_factual_contract_is_fully_supported(provider_
             ],
             "action": provider_action,
             "confidence": 0.95,
-            "revised_answer": "A cosmetic rewrite that must not trigger another pass.",
+            "revised_answer": None,
             "follow_up_queries": ["unnecessary query"],
         },
         [_evidence("Ground truth is present.")],
@@ -527,7 +633,8 @@ def test_critic_accepts_when_typed_factual_contract_is_fully_supported(provider_
     assert result.action == VerificationAction.ACCEPT
 
 
-def test_critic_treats_accept_with_revised_answer_as_revision():
+@pytest.mark.parametrize("provider_action", ["accept", "revise"])
+def test_critic_treats_explicit_revised_answer_as_revision(provider_action):
     evidence = [_evidence("Ground truth is present.")]
     result = CriticVerificationAgent._parse_result(
         {
@@ -541,7 +648,7 @@ def test_critic_treats_accept_with_revised_answer_as_revision():
                     "evidence_indices": [1],
                 }
             ],
-            "action": "accept",
+            "action": provider_action,
             "confidence": 0.95,
             "revised_answer": "Ground truth is present [1].",
         },
@@ -550,6 +657,74 @@ def test_critic_treats_accept_with_revised_answer_as_revision():
 
     assert result.action == VerificationAction.REVISE
     assert result.revised_answer == "Ground truth is present [1]."
+
+
+@pytest.mark.parametrize("provider_action", ["accept", "refuse"])
+def test_critic_never_accepts_a_cited_limitation_as_a_factual_answer(provider_action):
+    evidence = [_evidence("Alpha is supported by the source.")]
+    draft = "I cannot determine the answer from the available evidence [1]."
+    expected = CriticVerificationAgent.draft_claims(draft, evidence)
+    result = CriticVerificationAgent._parse_result(
+        {
+            "action": provider_action,
+            "claims": [{
+                "claim_id": expected[0].id,
+                "status": "supported",
+                "confidence": 0.95,
+                "evidence_indices": [1],
+            }],
+        },
+        evidence,
+        expected_claims=expected,
+    )
+
+    assert expected[0].claim_type == ClaimKind.LIMITATION
+    assert result.action == VerificationAction.REFUSE
+
+
+@pytest.mark.parametrize("supported", [True, False])
+def test_mixed_table_row_keeps_its_facts_under_the_critic_gate(supported):
+    evidence = [_evidence("The dataset contains 240 records.")]
+    draft = "| Dataset | 240 records [1] | Not enough evidence for accuracy |"
+    expected = CriticVerificationAgent.draft_claims(draft, evidence)
+    assert len(expected) == 1
+    assert expected[0].claim_type == ClaimKind.FACTUAL
+    result = CriticVerificationAgent._parse_result(
+        {"action": "accept", "claims": [{
+            "claim_id": expected[0].id, "claim_type": "limitation",
+            "status": "supported" if supported else "insufficient", "evidence_indices": [1],
+        }]}, evidence, expected_claims=expected,
+    )
+    assert result.claims[0].claim_type == ClaimKind.FACTUAL
+    assert (result.action == VerificationAction.ACCEPT) is supported
+
+
+def test_table_containing_only_cited_limitations_is_not_a_factual_answer():
+    row = "| Dataset | Not enough evidence [1] | Insufficient evidence [1] |"
+    assert CriticVerificationAgent._infer_claim_type(row) == ClaimKind.LIMITATION
+
+
+@pytest.mark.parametrize("provider_action", ["revise", "retrieve_more"])
+def test_critic_keeps_bounded_recovery_for_limitation_only_draft(provider_action):
+    evidence = [_evidence("Alpha is supported by the source.")]
+    draft = "I cannot determine the answer from the available evidence [1]."
+    expected = CriticVerificationAgent.draft_claims(draft, evidence)
+    result = CriticVerificationAgent._parse_result(
+        {
+            "action": provider_action,
+            "claims": [{
+                "claim_id": expected[0].id,
+                "status": "supported",
+                "evidence_indices": [1],
+            }],
+            "revised_answer": "Alpha is supported by the source [1].",
+            "follow_up_queries": ["Alpha source details"],
+        },
+        evidence,
+        expected_claims=expected,
+    )
+
+    assert result.action == VerificationAction(provider_action)
 
 
 def test_critic_extracts_json_after_provider_preamble_and_wrapper_object():
@@ -946,8 +1121,8 @@ def test_missing_source_definition_is_a_limitation_and_preserves_table_shape():
         "| Thuật ngữ | Định nghĩa | Giới hạn |\n"
         "|---|---|---|\n"
         "| Gradient Descent | Phương pháp tối ưu lặp [1]. | Có bằng chứng trực tiếp. |\n"
-        "| Momentum | Không có định nghĩa trong các nguồn được cung cấp. | "
-        "Nguồn không đề cập ví dụ. |"
+        "| Momentum | Các đoạn truy xuất chưa cung cấp đủ định nghĩa. | "
+        "Các đoạn truy xuất chưa đề cập ví dụ. |"
     )
     expected = CriticVerificationAgent.draft_claims(draft, evidence)
 
@@ -1002,6 +1177,79 @@ def test_missing_source_definition_is_a_limitation_and_preserves_table_shape():
     )
     assert "|---|---|---|" in repaired
     assert repaired.count("\n|") == 3
+
+
+@pytest.mark.parametrize("table", [False, True])
+def test_citation_release_removes_unverified_extras_even_when_one_source_matches(table):
+    evidence = [_evidence("Alpha is supported."), _evidence("Unrelated beta source.")]
+    draft = "Alpha is supported [1] [2]."
+    if table:
+        draft = "| Term | Definition |\n|---|---|\n| Alpha | Alpha is supported [1] [2]. |"
+    expected = CriticVerificationAgent.draft_claims(draft, evidence)
+    result = CriticVerificationAgent._parse_result({
+        "action": "accept", "claims": [{
+            "claim_id": claim.id, "status": "supported", "evidence_indices": [1],
+        } for claim in expected],
+    }, evidence, expected)
+    execution = object.__new__(AgenticWorkflowExecution)
+    assert not execution._claim_citation_contract_ok(draft, evidence, result)
+    repaired = execution._repair_verified_citations(draft, evidence, result)
+    assert repaired is not None
+    assert "[2]" not in repaired
+    assert "[1]" in repaired
+    assert execution._claim_citation_contract_ok(repaired, evidence, result)
+    if table:
+        rebuilt = execution._build_verified_table_partial(
+            draft=draft, question="Compare in a table", evidence=evidence, verification=result,
+        )
+        assert rebuilt is not None and "[2]" not in rebuilt
+
+
+@pytest.mark.parametrize("unsafe_status", ["insufficient", "unverifiable", "contradicted"])
+def test_table_partial_does_not_release_an_unverified_clause_in_a_supported_row(unsafe_status):
+    evidence = [_evidence("Alpha is supported.")]
+    draft = (
+        "| Term | Definition |\n|---|---|\n"
+        "| Alpha | Alpha is supported [1]. Invented claim always holds [1]. |"
+    )
+    expected = CriticVerificationAgent.draft_claims(draft, evidence)
+    assert len(expected) == 2
+    result = CriticVerificationAgent._parse_result({
+        "action": "refuse", "claims": [
+            {"claim_id": expected[0].id, "status": "supported", "evidence_indices": [1]},
+            {"claim_id": expected[1].id, "status": unsafe_status, "evidence_indices": []},
+        ],
+    }, evidence, expected)
+    rebuilt = AgenticWorkflowExecution._build_verified_table_partial(
+        draft=draft, question="Compare in a table", evidence=evidence, verification=result,
+    )
+    assert rebuilt is None or "Invented claim" not in rebuilt
+
+
+@pytest.mark.parametrize("ending", ["an incomplete sentence", "an incomplete sentence [1]"])
+def test_table_release_rejects_truncated_rows_even_when_critic_marks_supported(ending):
+    draft = "| Topic | Evidence |\n|---|---|\n| Alpha | " + ending
+    evidence = [_evidence("Alpha is supported.")]
+    expected = CriticVerificationAgent.draft_claims(draft, evidence)
+    result = CriticVerificationAgent._parse_result({
+        "action": "accept", "claims": [
+            {"claim_id": claim.id, "status": "supported", "evidence_indices": [1]}
+            for claim in expected
+        ],
+    }, evidence, expected)
+    assert not AgenticWorkflowExecution._answer_structure_complete(draft)
+    assert AgenticWorkflowExecution._build_verified_table_partial(
+        draft=draft, question="Compare in a table", evidence=evidence, verification=result,
+    ) is None
+    execution = object.__new__(AgenticWorkflowExecution)
+    execution.question = "Compare in a table"
+    assert execution._verified_answer_candidate(draft=draft, evidence=evidence, verification=result) is None
+
+
+def test_table_release_accepts_escaped_pipes_and_closed_rows():
+    assert AgenticWorkflowExecution._answer_structure_complete(
+        "| Topic | Evidence |\n|---|---|\n| Alpha | A \\| B is supported [1]. |"
+    )
 
 
 def test_verified_table_partial_redacts_only_the_unsafe_row():
@@ -1146,6 +1394,24 @@ def test_release_integrity_gate_rejects_truncated_answers(answer):
 def test_release_integrity_gate_accepts_balanced_cited_answer():
     assert AgenticWorkflowExecution._answer_structure_complete(
         "A complete statement (with context) is supported [1]."
+    )
+
+
+def test_revision_can_replace_an_incomplete_unrequested_table_with_complete_prose():
+    question = (
+        "Summarize the relationship between the optimization lecture and the preprocessing source. "
+        "Separate each source's supported findings from the missing evidence and limitations. "
+        "Every factual statement must be cited, using only the selected learning materials."
+    )
+    truncated = "| Source | Findings |\n|---|---|\n| Lecture | The algorithm updates $\\theta"
+    revised = (
+        "The lecture describes an iterative optimization algorithm [1].\n"
+        "The preprocessing source lists a feature transformer [2].\n"
+        "I cannot determine an effect on convergence from the supplied evidence."
+    )
+
+    assert AgenticWorkflowExecution._revision_preserves_structure(
+        truncated, revised, question
     )
 
 

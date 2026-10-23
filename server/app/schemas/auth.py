@@ -104,6 +104,7 @@ class OAuthExchangeRequest(BaseModel):
     """One-time browser code exchanged for application tokens."""
 
     code: str = Field(..., min_length=32, max_length=256)
+    browser_nonce: str = Field(..., min_length=32, max_length=128)
 
 
 class RegisterResponse(BaseModel):

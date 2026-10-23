@@ -1,5 +1,11 @@
 # Báo cáo nâng cấp kiến trúc AI đa tác tử bốn Agent
 
+**Bổ sung 23/10:** Quyết định học tập đã có replay trên lịch sử Cognitive Tutor
+và đối sánh Agent/tool với LLM cố định trên tình huống đặc tả, ghi tại
+[protocol quyết định](./research/LEARNING_DECISION_PROTOCOL.md). Ranker v9/
+diagnostic v8, profile Beta(1,1), P2 v6/P3 v14 là runtime mới hơn snapshot bên
+dưới. Phép đo trạng thái học và tuân thủ policy chưa chứng minh learning gain.
+
 Ngày cập nhật: 2026-09-28
 
 Đây là snapshot kiến trúc và kiểm thử tại ngày trên. Source head hiện tại và các gate chưa xác minh lại được ghi ở [báo cáo 04/10](reports/CURRENT_PRODUCT_STATUS_2026_10_04.md).
@@ -146,7 +152,7 @@ P3 plan không chỉ được validate. `DagScheduler` dùng các level đã val
 
 Với edit/reprocess, `AgenticResultFinalizer` chỉ flush assistant message, citations và terminal run trong transaction đang staging. API chỉ commit khi đã nhận kết quả thành công, đồng thời cập nhật USER mục tiêu, xóa nhánh cũ, công bố assistant mới và terminal outbox. Rollback hoặc process chết trước commit giữ nguyên nhánh cũ; stale edit run không được recovery worker công bố về sau.
 
-Run provenance dùng `evidence-critic-p1:v2` cho P0/P1, `autonomous-learning-p2:v1` cho P2 và `supervisor-dag-p3:v9` cho P3, để các lần thực thi có thể đối sánh theo đúng workflow.
+Run provenance dùng `evidence-critic-p1:v4` cho P0/P1, `autonomous-learning-p2:v3` cho P2 và `supervisor-dag-p3:v11` cho P3. Draft v7 yêu cầu viết đầy đủ thuật ngữ trước khi viết tắt; mỗi draft được tối đa 3200 token và không vượt ngân sách tổng còn lại. Critic không coi một câu chỉ nêu giới hạn là câu trả lời factual đã được xác minh. Draft cụt hoặc chỉ từ chối được sửa trong ngân sách và phải kiểm chứng lại; phần factual đã xác minh có thể được khôi phục khi revision chỉ còn giới hạn, trừ khi có mâu thuẫn hoặc lỗi policy.
 
 ## 7. Frontend
 

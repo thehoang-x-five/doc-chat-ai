@@ -5,6 +5,7 @@ reproducible benchmark; catalog priorities are routing hints, not scores.
 """
 import asyncio
 import os
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -15,10 +16,28 @@ from app.api.deps import get_current_user_optional
 from app.services.auth.user_api_key_store import get_user_api_key
 from app.db.models import User
 from app.db.session import get_db
-from app.services.infrastructure.ai_providers.provider_availability import PROVIDER_PROBE_CACHE, get_provider_probe
+from app.services.infrastructure.ai_providers.provider_availability import PROVIDER_PROBE_CACHE, get_provider_probe, get_provider_capacity, get_model_runtime_status
 from app.services.infrastructure.ai_providers.cloudflare import CLOUDFLARE_MODELS, CLOUDFLARE_IMAGE_MODELS
+from app.services.infrastructure.ai_providers.openrouter import FREE_MODEL
 
 router = APIRouter(prefix="/models", tags=["Models"])
+
+
+def _recent_retired_model_failure(account: object, model: str) -> bool:
+    usage = (getattr(account, "model_usage", None) or {}).get(model) or {}
+    if usage.get("last_error_code") != "model_unavailable":
+        return False
+    try:
+        failed_at = datetime.fromisoformat(usage["last_failure_at"])
+        succeeded_at = datetime.fromisoformat(usage["last_success_at"]) if usage.get("last_success_at") else None
+    except (KeyError, TypeError, ValueError):
+        return False
+    if failed_at.tzinfo is None:
+        failed_at = failed_at.replace(tzinfo=timezone.utc)
+    if succeeded_at is not None and succeeded_at.tzinfo is None:
+        succeeded_at = succeeded_at.replace(tzinfo=timezone.utc)
+    age = datetime.now(timezone.utc) - failed_at
+    return timedelta(0) <= age < timedelta(days=30) and (succeeded_at is None or failed_at > succeeded_at)
 
 
 class ModelInfo(BaseModel):
@@ -37,6 +56,8 @@ class ModelInfo(BaseModel):
     access_status: str = Field("not_applicable", description="CloudCode: verified_recently, unverified or temporarily_denied; quota alone does not verify callable access")
     catalog_source: str = Field("supported_catalog", description="supported_catalog or account_reported; support does not imply account access")
     quota: Optional[float] = Field(None, description="Quota percentage, when provider exposes it")
+    quota_kind: Optional[str] = Field(None, description="model_quota, daily_requests or free_allowance; null when no reliable percentage is available")
+    remaining_credits: Optional[float] = Field(None, description="Provider-reported credit balance when no percentage denominator exists")
     description: Optional[str] = Field(None, description="Model description")
     recommended_for: List[str] = Field(default_factory=list, description="Primary recommended use cases")
 
@@ -57,22 +78,6 @@ CLOUDCODE_MODELS = [
         "priority": 2,
         "description": "Direct upstream route; shares quota with Gemini 3.1 Pro High.",
         "recommended_for": ["long context", "document reasoning"],
-    },
-    {
-        "id": "gemini-3-flash-agent",
-        "name": "Gemini Flash Agent (CloudCode)",
-        "type": "thinking",
-        "priority": 3,
-        "description": "Direct upstream route; shares quota with Gemini 3.5 Flash High.",
-        "recommended_for": ["analysis", "complex study content"],
-    },
-    {
-        "id": "gemini-3.5-flash-extra-low",
-        "name": "Gemini 3.5 Flash Extra Low (CloudCode)",
-        "type": "thinking",
-        "priority": 8,
-        "description": "Direct upstream route; shares quota with the Flash Low alias.",
-        "recommended_for": ["short answers", "routine chat"],
     },
     {
         "id": "claude-opus-4-6-thinking",
@@ -99,36 +104,12 @@ CLOUDCODE_MODELS = [
         "recommended_for": ["long context", "document reasoning", "multimodal analysis"],
     },
     {
-        "id": "gemini-3.5-flash-high",
-        "name": "Gemini 3.5 Flash High",
-        "type": "thinking",
-        "priority": 3,
-        "description": "High-effort Flash route for complex but responsive tasks.",
-        "recommended_for": ["analysis", "research synthesis", "complex study content"],
-    },
-    {
         "id": "gemini-3.1-pro-low",
         "name": "Gemini 3.1 Pro Low",
         "type": "thinking",
         "priority": 4,
         "description": "Lower-effort Pro route for efficient document reasoning.",
         "recommended_for": ["document Q&A", "analysis", "structured extraction"],
-    },
-    {
-        "id": "gemini-3.5-flash-medium",
-        "name": "Gemini 3.5 Flash Medium",
-        "type": "thinking",
-        "priority": 5,
-        "description": "Balanced Flash route for daily learning workflows.",
-        "recommended_for": ["summaries", "transformations", "general chat"],
-    },
-    {
-        "id": "gemini-3.5-flash-low",
-        "name": "Gemini 3.5 Flash Low",
-        "type": "thinking",
-        "priority": 6,
-        "description": "Fast Flash route for routine learning tasks.",
-        "recommended_for": ["fast answers", "short summaries", "routine chat"],
     },
     {
         "id": "gemini-3.1-flash-lite",
@@ -162,21 +143,18 @@ def _cloudcode_catalog_for_accounts(accounts: list) -> list[dict]:
 
 
 OTHER_MODELS = [
+    {
+        "id": FREE_MODEL, "name": "OpenRouter Free", "provider": "openrouter",
+        "type": "text", "priority": 24,
+        "description": "Free text router; the upstream free model may vary per request.",
+        "recommended_for": ["chat", "document Q&A"],
+    },
     *[{
         "id": model_id, "name": name, "provider": "cloudflare",
         "type": "text" if "llama" in model_id else "thinking", "priority": 20 + index,
         "description": "Account-scoped Cloudflare Workers AI text generation.",
         "recommended_for": ["chat", "coding", "document Q&A"],
     } for index, (model_id, name) in enumerate(CLOUDFLARE_MODELS.items())],
-    {
-        "id": "gemini-3.1-pro-preview",
-        "name": "Gemini 3.1 Pro",
-        "provider": "gemini",
-        "type": "text",
-        "priority": 21,
-        "description": "Current Google Gemini Pro route via API.",
-        "recommended_for": ["long context", "document Q&A"],
-    },
     {
         "id": "gemini-3.6-flash",
         "name": "Gemini 3.6 Flash",
@@ -211,15 +189,6 @@ IMAGE_GEN_MODELS = [
         "priority": 50,
         "description": "Current Cloud Code image generation route.",
         "recommended_for": ["image generation", "reference-image editing"],
-    },
-    {
-        "id": "sdxl",
-        "name": "Stable Diffusion XL",
-        "provider": "huggingface",
-        "type": "image",
-        "priority": 53,
-        "description": "Image generation model with free-tier limits.",
-        "recommended_for": ["image generation", "study visuals"],
     },
     {
         "id": "flux",
@@ -263,15 +232,13 @@ async def _provider_model_ids(provider: str, user: Optional[User]) -> set[str]:
     return models
 
 
-def _model_info(model_def: dict, provider: str, available: bool, quota: Optional[float] = None, *, status: Optional[str] = None, access_status: str = "not_applicable") -> ModelInfo:
+def _model_info(model_def: dict, provider: str, available: bool, quota: Optional[float] = None, *, status: Optional[str] = None, access_status: str = "not_applicable", quota_kind: Optional[str] = None, remaining_credits: Optional[float] = None) -> ModelInfo:
     from app.core.config import settings
     from app.services.infrastructure.ai_providers.cloudcode_provider_service import cloudcode_upstream_id
 
     display_id = model_def["id"]
     if provider == "cloudcode":
         upstream_id = cloudcode_upstream_id(display_id)
-    elif provider == "huggingface":
-        upstream_id = settings.HUGGINGFACE_IMAGE_MODEL
     elif provider == "stability":
         upstream_id = settings.STABILITY_IMAGE_MODEL
     else:
@@ -290,6 +257,8 @@ def _model_info(model_def: dict, provider: str, available: bool, quota: Optional
         access_status=access_status,
         catalog_source=model_def.get("catalog_source", "supported_catalog"),
         quota=quota,
+        quota_kind=quota_kind or ("model_quota" if provider == "cloudcode" and quota is not None else None),
+        remaining_credits=remaining_credits,
         description=model_def.get("description"),
         recommended_for=list(model_def.get("recommended_for", [])),
     )
@@ -349,6 +318,8 @@ async def list_all_models(
                 status = "check_failed"
             elif blocked:
                 status = "model_access_denied"
+            elif any(_recent_retired_model_failure(account, upstream_id) for account in active_accounts):
+                status = "upstream_unavailable"
             elif any(upstream_id in account.quotas for account in active_accounts):
                 status = "no_quota"
             else:
@@ -359,6 +330,8 @@ async def list_all_models(
                 callable(check := getattr(account, "has_recent_model_success", None)) and check(upstream_id)
                 for account in active_accounts
             )
+            if accounts and not verified:
+                status = "listed_unverified"
             models.append(_model_info(
                 {**model_def, "catalog_source": "account_reported" if reported else "supported_catalog"}, "cloudcode", accounts > 0, quota if observed else None,
                 status=status, access_status="temporarily_denied" if status == "model_access_denied" else "verified_recently" if verified else "unverified",
@@ -368,25 +341,47 @@ async def list_all_models(
         models.clear()
 
     provider_models = dict(zip(
-        ("cloudflare", "gemini", "groq", "huggingface", "stability"),
-        await asyncio.gather(*(_provider_model_probe(provider, user, refresh=refresh) for provider in ("cloudflare", "gemini", "groq", "huggingface", "stability"))),
+        ("cloudflare", "gemini", "groq", "openrouter", "stability"),
+        await asyncio.gather(*(_provider_model_probe(provider, user, refresh=refresh) for provider in ("cloudflare", "gemini", "groq", "openrouter", "stability"))),
     ))
+    provider_capacity = {}
+    if user:
+        capacity_providers = sorted(provider for provider, (ids, _) in provider_models.items() if ids and provider in ("cloudflare", "groq", "stability"))
+        if capacity_providers:
+            capacities = await asyncio.gather(
+                *(get_provider_capacity(str(user.id), provider, refresh=refresh) for provider in capacity_providers),
+                return_exceptions=True,
+            )
+            provider_capacity = {
+                provider: capacity for provider, capacity in zip(capacity_providers, capacities)
+                if not isinstance(capacity, BaseException)
+            }
     for model_def in OTHER_MODELS:
         provider = model_def["provider"]
         listed_ids, probe_status = provider_models[provider]
         if model_def["id"] not in listed_ids:
             continue
         available = probe_status == "listed"
-        status = "available" if available else probe_status if probe_status in ("no_quota", "check_failed", "missing_key", "invalid_key") else "model_not_listed"
+        status = "listed_unverified" if available else probe_status if probe_status in ("no_quota", "check_failed", "missing_key", "invalid_key") else "model_not_listed"
+        if available and user:
+            observed = await get_model_runtime_status(str(user.id), provider, model_def["id"])
+            if observed:
+                status = observed
+                available = observed == "available"
         verified = provider == "cloudcode" and any(
             account.is_available
             and callable(check := getattr(account, "has_recent_model_success", None))
             and check(model_def["id"])
             for account in visible_accounts
         )
+        capacity = provider_capacity.get(provider)
         models.append(_model_info(
-            {**model_def, "catalog_source": "provider_reported" if model_def["id"] in listed_ids else "supported_catalog"}, provider, available, None, status=status,
+            {**model_def, "catalog_source": "provider_reported" if model_def["id"] in listed_ids else "supported_catalog"}, provider, available,
+            status=status,
             access_status=("verified_recently" if verified else "unverified") if provider == "cloudcode" else "not_applicable",
+            quota_kind=capacity.kind if capacity else None,
+            remaining_credits=capacity.remaining_credits if capacity else None,
+            quota=capacity.percentage if capacity else None,
         ))
 
     for model_def in IMAGE_GEN_MODELS:
@@ -400,7 +395,7 @@ async def list_all_models(
                 continue
             available = status == "listed"
             status = "available" if available else status
-        elif provider in ("huggingface", "stability"):
+        elif provider == "stability":
             listed_ids, status = provider_models[provider]
             if _model_info(model_def, provider, False).upstream_id not in listed_ids:
                 continue
@@ -428,14 +423,33 @@ async def list_all_models(
                 status = "model_not_listed"
         elif provider == "gemini":
             listed_ids, probe_status = provider_models["gemini"]
-            available = model_def["id"] in listed_ids
+            available = probe_status == "listed" and model_def["id"] in listed_ids
             status = "available" if available else "model_not_listed" if probe_status == "listed" else probe_status
 
-        quota = quota_lookup.get(model_def["id"]) if provider == "cloudcode" else None
+        capacity = provider_capacity.get(provider)
+        quota = quota_lookup.get(model_def["id"]) if provider == "cloudcode" else capacity.percentage if capacity else None
         source = "account_reported" if provider == "cloudcode" and any(
             model_def["id"] in (account.quotas or {}) for account in visible_accounts
         ) else "provider_reported" if provider == "cloudflare" else "supported_catalog"
-        models.append(_model_info({**model_def, "catalog_source": source}, provider, available, quota, status=status))
+        published = {**model_def, "catalog_source": source}
+        if provider == "stability":
+            published["id"] = _model_info(model_def, provider, available).upstream_id
+        if available and provider != "cloudcode" and user:
+            observed = await get_model_runtime_status(str(user.id), provider, published["id"])
+            status = observed or "listed_unverified"
+            available = observed not in ("rate_limited", "no_quota", "payment_required", "upstream_unavailable")
+        elif available and provider == "cloudcode":
+            verified = any(
+                callable(check := getattr(account, "has_recent_model_success", None)) and check(model_def["id"])
+                for account in active_accounts
+            )
+            if not verified:
+                status = "listed_unverified"
+        models.append(_model_info(
+            published, provider, available, quota, status=status,
+            quota_kind=capacity.kind if capacity else None,
+            remaining_credits=capacity.remaining_credits if capacity else None,
+        ))
 
     models.sort(key=lambda m: m.priority)
     return ModelsListResponse(models=models, total=len(models))

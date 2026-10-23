@@ -1,19 +1,33 @@
 # TheDocAI Documentation
 
+Trang `/login` có cột giới thiệu gọn theo luồng lưu học liệu, hỏi có nguồn, tạo bài ôn và duyệt bộ nhớ cá nhân. Khung đăng nhập bên phải chỉ giữ các thao tác đăng nhập Google/email, quên mật khẩu và đăng ký; không hiển thị thêm ghi chú CloudCode hoặc quyền học liệu ở dưới form. Trang bỏ checkbox "Ghi nhớ đăng nhập" từng không điều khiển phiên và cho phép cuộn form trên mobile. Chủ đề sáng/tối được lưu cùng tùy chọn giao diện của ứng dụng. Google consent vẫn thể hiện các scope thực tế trước khi người dùng đồng ý.
+
 Chuông thông báo hiện phản ánh kết quả Study Job, trạng thái xử lý tài liệu và đề xuất Agent cần duyệt. Nhắc ôn tập là lựa chọn riêng trên thiết bị, mặc định tắt; ứng dụng chỉ kiểm tra sau 18:00 khi đang mở, không gửi push/email khi đóng trình duyệt. Xem [API](./API_REFERENCE.md) và [flow operations](./uml/10_operations_analytics_full_flow.puml) để biết điều kiện tạo, chống trùng và quyền truy cập.
 
 Thư mục này chỉ giữ tài liệu hiện hành hoặc tài liệu nghiên cứu còn được sử dụng.
 Source code và migration vẫn là nguồn quyết định khi tài liệu có sai khác.
 
-**Đối chiếu source gần nhất:** 04/10/2026. Xem [trạng thái hiện tại](./reports/CURRENT_PRODUCT_STATUS_2026_10_04.md)
-để phân biệt chức năng đã có, bằng chứng đã chạy và các gate còn mở. Bộ 10 PlantUML
-và inventory được rà theo source/migration tại mốc này.
+**Bản tổng hợp mới nhất:** [Chốt sản phẩm và thực nghiệm 23/10/2026](./reports/SUBMISSION_STATUS_2026_10_23.md).
+Kết quả regression, browser và nghiên cứu được tách riêng; dùng bản này cùng
+[tuần 9](./reports/WEEK_09_RESEARCH_PROGRESS_REPORT.md) khi chuẩn bị báo cáo.
+
+**Audit tổng thể có ngày:** [04/10/2026](./reports/CURRENT_PRODUCT_STATUS_2026_10_04.md).
+Các thay đổi và lượt kiểm mới hơn được ghi trong [bàn giao 21/10](./reports/FINAL_HANDOFF_2026_10_21.md);
+không coi audit 04/10 là trạng thái mới nhất. Inventory và các flow bị ảnh hưởng
+được đồng bộ khi sửa code; giới hạn kiểm chứng được ghi riêng theo từng lượt.
 Báo cáo tuần và báo cáo smoke test là snapshot có ngày, không thay thế trạng thái hiện hành.
 [Lượt Chat E2E 07/10](./reports/CHAT_E2E_RECHECK_2026_10_07.md) đạt 12/12 ca trên workspace tái sử dụng; không thay thế phép kiểm tra upload mới hoặc benchmark khóa.
+[Sửa lỗi 19/10](./reports/FULL_FLOW_FIX_REPORT_2026_10_19.md) ghi Chat 12/12, MP3 export thực tế và các giới hạn còn lại của Study/video; không thay thế audit tổng thể hoặc kiểm thử đủ 55 tiêu chí.
+[Sửa video 21/10](./reports/LESSON_VIDEO_FIX_2026_10_21.md) đối chiếu visual plan, chốt ảnh không chữ và thời lượng MP4 thực; phân biệt test fixture với provider/TTS thật.
+[Nâng chất lượng hình video 21/10](./reports/LESSON_VISUAL_DIRECTION_2026_10_21.md) mô tả storyboard/bố cục/phong cách mới và phạm vi kiểm ba ảnh thật; không gộp với kết quả MP4 của phiên bản trước.
+[Khung hình explainer 21/10](./reports/LESSON_EXPLAINER_FRAMES_2026_10_21.md) là hướng hiện tại sau khi chốt mẫu: minh họa flat, tiêu đề/nhãn trích nguồn và font Unicode, thay thử nghiệm hình 3D trước đó.
+[Nghiệm thu sản phẩm 20/10](./reports/PRODUCT_ACCEPTANCE_RECHECK_2026_10_20.md) ghi riêng upload mới, Chat trước/sau sửa, browser có đăng nhập thật, Study và file media thực. Các lượt retry không được cộng thành 55/55; benchmark nghiên cứu được hoãn.
+[Kiểm tra bàn giao 21/10](./reports/FINAL_HANDOFF_2026_10_21.md) tổng hợp lượt chạy mới, sửa công cụ chấm/provenance và phiếu kiểm tra độc lập; không phải chứng nhận toàn bộ sản phẩm hoặc kết quả benchmark chính thức.
+[Rà soát AI 21/10](./reports/AI_ASSISTED_REVIEW_2026_10_21.md) ghi đánh giá nguồn riêng cho 32 mẫu và các sửa đổi sau đó. Phiếu người thật vẫn chưa được chấm; nhãn AI không hoàn thành gate đánh giá độc lập.
 
 Trang `/settings` gộp hồ sơ, hoạt động gần đây, ngôn ngữ UI, giao diện sáng/tối lưu ở trình duyệt, đổi mật khẩu qua OTP và kiểm tra kết nối API. Trang dùng toàn bộ chiều rộng vùng nội dung và cuộn theo trang; hai tab và nút làm mới nằm bên phải cùng hàng tiêu đề. Bố cục desktop xếp hai cột độc lập, cân chiều cao theo cột dài hơn và phân bổ phần chênh lệch vào form bảo mật để không hở dưới khung này; không ép toàn trang giãn theo viewport. Cột trái có hồ sơ rồi bảo mật/đổi mật khẩu; cột phải có trạng thái hệ thống, giao diện rồi các mục quản lý. Trong form bảo mật, ô OTP, nút gửi mã và nút đổi mật khẩu nằm cùng hàng khi đủ chỗ và tự xuống hàng trên màn hình hẹp. Dải hướng dẫn cuối trang nêu cách xử lý sự cố OTP, đổi mật khẩu và kết nối/AI bằng cả tiếng Việt và tiếng Anh; không có trang Trợ giúp riêng. Màn hình nhỏ xếp các panel theo chiều dọc. Panel “Tổng quan học tập” đã bỏ. Cấu hình model và học liệu vẫn nằm ở trang chuyên trách; các điều khiển OCR không lưu đã được gỡ. Trang Tài khoản và Trợ giúp độc lập đã bỏ; `/account` và `/help` cũ chuyển về `/settings`.
 
-Trong khung Bảo mật, người dùng có thể đổi mật khẩu bằng mật khẩu hiện tại hoặc đặt lại qua OTP email; tài khoản tạo qua Google mặc định mở chế độ đặt lại. OTP chỉ báo gửi thành công khi Redis lưu mã khả dụng, nếu không API trả 503. Khi đăng xuất chủ động mà server chưa xác nhận thu hồi phiên, token trên thiết bị vẫn bị xóa và trang đăng nhập hiển thị cảnh báo tương ứng.
+Trong khung Bảo mật, hai chế độ nằm bên phải tiêu đề. Ô mật khẩu hiện tại luôn hiển thị: bắt buộc và được xác minh khi chọn Đổi mật khẩu; có nhãn "tùy chọn" và không được dùng để xác minh khi chọn Đặt qua email (chế độ này chỉ dùng OTP email). Tài khoản tạo qua Google mặc định mở chế độ đặt qua email. OTP chỉ báo gửi thành công khi Redis lưu mã khả dụng, nếu không API trả 503. Khi đăng xuất chủ động mà server chưa xác nhận thu hồi phiên, token trên thiết bị vẫn bị xóa và trang đăng nhập hiển thị cảnh báo tương ứng.
 
 Tab hoạt động lấy tối đa 20 bản ghi gần đây từ `/api/v1/auth/recent-activity`: lần đăng nhập cuối, thời điểm `WorkspaceUser.joined_at`, thông báo nhận và tài liệu/bài tập/tin nhắn của chính người dùng trong workspace còn quyền truy cập. Nó không tải toàn bộ nội dung quiz/flashcard và không giả ngày tạo workspace là ngày tham gia. Đây không phải audit log bất biến hoặc lịch sử đầy đủ sau khi dữ liệu bị xóa. `/api/health` chỉ phản ánh API còn đáp ứng; `/api/v1/health/ready` kiểm tra các phụ thuộc runtime và báo riêng evaluation tùy chọn. Sau khi đổi mật khẩu thành công, trình duyệt xóa phiên và chuyển về đăng nhập; refresh session bị thu hồi khiến access JWT gắn với phiên đó bị từ chối ngay.
 
@@ -23,6 +37,7 @@ Tab hoạt động lấy tối đa 20 bản ghi gần đây từ `/api/v1/auth/r
 |---|---|
 | [Cài đặt](./INSTALLATION.md) | Docker, môi trường phát triển và cấu hình |
 | [API](./API_REFERENCE.md) | Contract API chính; schema đầy đủ ở Swagger/OpenAPI |
+| [Kiến trúc Auto model router](./AUTO_MODEL_ROUTER_ARCHITECTURE.md) | Hai tầng chọn provider/model; OpenRouter Free cho chat text, Cloudflare/CloudCode cho ảnh; Hugging Face SDXL đã gỡ |
 | [Inventory](./CODEBASE_INVENTORY.md) | Danh mục backend/frontend được sinh từ source |
 | [Kiến trúc hệ thống](./SYSTEM_ARCHITECTURE_DIAGRAM.md) | Thành phần runtime và ranh giới hệ thống |
 | [ERD](./ERD_DIAGRAM.md) | Mô hình PostgreSQL hiện hành |
@@ -34,6 +49,7 @@ Tab hoạt động lấy tối đa 20 bản ghi gần đây từ `/api/v1/auth/r
 | [Kế hoạch test Chat](./MANUAL_CHAT_TEST_PLAN.md) | Tin nhắn, hướng dẫn và kỳ vọng regression |
 | [Protocol nghiên cứu](./RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md) | Bài toán, baseline, dataset, metric và thực nghiệm |
 | [Quy trình benchmark công khai](../server/evaluation/README.md) | Chuẩn bị MultiModalQA/RAGTruth, manifest và lệnh chạy pilot |
+| [Kiểm tra mù tuần cuối](./research/BLIND_REVIEW_GUIDE_2026_10_21.md) | Phiếu người thứ hai chấm câu trả lời và nguồn; tách key/nhãn model khỏi biểu mẫu |
 
 ## Sơ đồ chuẩn
 
@@ -76,7 +92,7 @@ dùng để khẳng định trạng thái runtime nếu chưa đối chiếu sou
 
 ## Khoảng trống runtime đã xác nhận
 
-- Google OAuth state lưu Redis TTL và consume đúng một lần; callback chỉ redirect mã đổi ngắn hạn, frontend gọi `/auth/google/exchange` để nhận session. Application token không nằm trong URL; callback qua replica khác hoặc restart API không phụ thuộc RAM process.
+- Google OAuth state lưu Redis TTL và consume đúng một lần; mã đổi ngắn hạn còn bị ràng buộc với verifier trong tab bắt đầu đăng nhập. Frontend gọi `/auth/google/exchange` để nhận session. Application token không nằm trong URL; callback qua replica khác hoặc restart API không phụ thuộc RAM process. Login yêu cầu email Google đã xác minh, không tự ghép email đang thuộc Google ID khác. Google consent vẫn xin scope CloudCode để liên kết account AI; trải nghiệm Google thật cần được kiểm tra trên domain triển khai.
 - Standalone Search và nhóm AI usage/cost Analytics kiểm tra `WorkspaceUser` trước cache/query; chi tiết chunk cũng được ràng buộc workspace.
 - Monitoring dashboard yêu cầu admin; feedback kiểm tra user/message/conversation/workspace và summary yêu cầu admin; voice yêu cầu JWT. Feedback collector vẫn dùng storage trong RAM nên chưa phải nguồn telemetry bền vững.
 - Upload kiểm tra chữ ký nội dung, archive bomb/macro/executable và hỗ trợ ClamAV. Production bắt buộc `MALWARE_SCAN_MODE=required`; môi trường dev mặc định tắt scanner.

@@ -1,5 +1,11 @@
 # Ma tran kiem thu 55 tieu chi - 05/10/2026
 
+> Historical snapshot. Follow-up fixes and scoped live evidence for 19/10 are in [FULL_FLOW_FIX_REPORT_2026_10_19.md](FULL_FLOW_FIX_REPORT_2026_10_19.md). Neither report establishes a complete 55/55 pass; do not replace the dated results below with totals from separate retries.
+
+> New product acceptance evidence: [20/10 recheck](PRODUCT_ACCEPTANCE_RECHECK_2026_10_20.md). The historical results below remain unchanged.
+
+> Latest scoped evidence: [23/10 submission status](SUBMISSION_STATUS_2026_10_23.md). Backend regression, browser checks, live Chat cases and dataset measurements are reported separately; none silently changes this historical matrix to 55/55.
+
 Day la ket qua tren Docker local va workspace test `vân iu dấu` (`102c76de-21cb-4ecb-afd4-4d1d7ed3fdaf`), khong phai chung nhan product 100%. Du lieu test duoc giu lai de xem trong UI. `LIVE` nghia la nhanh duoc neu da chay qua API that; `AUTO` chi co contract/unit/integration test; `FAIL` la live gap; `CHUA` la chua co phep do du tin cay. Cac muc ghi `LIVE mot phan` khong dai dien cho moi bien the cua tieu chi.
 
 ## Chung cu chinh

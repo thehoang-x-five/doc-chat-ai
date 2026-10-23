@@ -3,9 +3,26 @@
 Đây là bộ sơ đồ source-of-truth ở mức flow. Mỗi miền chỉ có một file chi tiết;
 không duy trì thêm overview hoặc target diagram trùng nội dung.
 
-Đối chiếu source gần nhất: 14/10/2026 cho Flow 03 (probe xác thực/số dư dùng chung cho key và catalog, nguồn model rõ ràng, gỡ Together AI, CloudCode Daily -> Sandbox -> Prod, fallback và SSE error). Các flow khác giữ mốc đối chiếu 04/10/2026 khi contract không đổi. Kết quả test và gate còn mở nằm tại [báo cáo trạng thái](../reports/CURRENT_PRODUCT_STATUS_2026_10_04.md).
+Đối chiếu source gần nhất: 19/10/2026 cho Flow 02/03 (CloudCode grant trực tiếp và Google ID đã xác minh, gỡ liên kết/thu hồi chia sẻ, chặn relink stale và mặc định riêng từng user; giữ các contract probe key/catalog, fallback và SSE). Các flow khác giữ mốc đối chiếu riêng khi contract không đổi. Kết quả test và gate còn mở nằm tại [báo cáo trạng thái](../reports/CURRENT_PRODUCT_STATUS_2026_10_04.md) và [báo cáo sửa ngày 19/10](../reports/FULL_FLOW_FIX_REPORT_2026_10_19.md).
 
 ## Thứ tự đọc
+
+Ngày 20/10 cập nhật Flow 06 (RAG-only follow-up chỉ nhận lịch sử JSON giới hạn để
+giải tham chiếu), Flow 09 (review podcast theo phân đoạn, chốt OCR ảnh và pacing
+audio đo thực), Flow 10 (memory stats dùng user.id thật). Bằng chứng và giới hạn ở
+[kiểm tra nghiệm thu 20/10](../reports/PRODUCT_ACCEPTANCE_RECHECK_2026_10_20.md).
+
+Ngày 21/10 cập nhật Flow 09: batch visual plan theo revision, image policy v2,
+giới hạn segment theo audio đo được, chốt duration/sync sau concat và version cache MP4.
+Kết quả kiểm nằm ở [sửa video 21/10](../reports/LESSON_VIDEO_FIX_2026_10_21.md).
+Flow 09 còn ghi storyboard v2 (description/composition/purpose), art direction v1,
+ngân sách theo số shot và cache phong cách; xem [ảnh minh họa mới](../reports/LESSON_VISUAL_DIRECTION_2026_10_21.md)
+để phân biệt ba ảnh live với kiểm MP4 đầy đủ.
+Sau khi chốt mẫu explainer, Flow 09 chuyển sang storyboard v8 và renderer chữ
+Unicode sau OCR; ảnh 3D trong báo cáo trước là snapshot lịch sử, không phải style
+hiện tại. Xem [khung hình explainer](../reports/LESSON_EXPLAINER_FRAMES_2026_10_21.md).
+Ngày 23/10 bổ sung headline/takeaway IDs và ánh xạ label quote ngắn về nguồn, cùng no-store khi
+tải ảnh sau regeneration. Các kết quả test/live được tách theo revision.
 
 | # | File | Nội dung sở hữu | Source chính |
 |---|---|---|---|

@@ -43,6 +43,7 @@ import {
   type StudySourceChunk,
   type StudyTransformationRun,
 } from '@/lib/api';
+import { getDisplayModels, getModelDisplayName, getSelectedModel, getSelectedModelName } from '@/lib/modelDisplay';
 import type { AppOutletContext } from '@/App';
 import { useI18n } from '@/lib/i18n';
 import { QUERY_KEYS, queryClient, WORKSPACE_DATA_CHANGED_EVENT } from '@/lib/queryClient';
@@ -66,6 +67,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Dialog, DialogPortal, DialogOverlay, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Content as DialogContent } from '@radix-ui/react-dialog';
 import {
   Tooltip,
   TooltipContent,
@@ -690,10 +693,10 @@ export default function Transformations() {
   const selectedModelLabel =
     selectedModel === 'auto'
       ? tx.autoModel
-      : models.find((model) => model.id === selectedModel)?.name || selectedModel;
+      : getSelectedModelName(selectedModel, models);
   const groupedModels = useMemo(
     () =>
-      models.reduce<Record<string, AIModel[]>>((groups, model) => {
+      getDisplayModels(models).reduce<Record<string, AIModel[]>>((groups, model) => {
         (groups[model.provider] ||= []).push(model);
         return groups;
       }, {}),
@@ -824,15 +827,6 @@ export default function Transformations() {
     void loadInitialDataRef.current(workspaceId, true);
   }, [workspaceId]);
 
-  useEffect(() => {
-    if (!studyModalOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setStudyModalOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [studyModalOpen]);
-
   const loadInitialData = async (requestedWorkspaceId: string, forceRefresh = false) => {
     const cacheKey = QUERY_KEYS.transformations(requestedWorkspaceId);
     const cached = queryClient.getQueryData<TransformationsBootstrap>(cacheKey);
@@ -855,9 +849,7 @@ export default function Transformations() {
       );
       setModels(textModels);
       setSelectedModel((currentModel) =>
-        currentModel === 'auto' || textModels.some((model) => model.id === currentModel)
-          ? currentModel
-          : 'auto'
+        currentModel === 'auto' ? currentModel : getSelectedModel(currentModel, textModels)?.id ?? 'auto'
       );
       setSelectedDocumentIds((prev) => {
         return prev.filter((id) => docs.some((doc) => doc.id === id));
@@ -2302,12 +2294,8 @@ export default function Transformations() {
                                     }`}
                                   >
                                     <span className="min-w-0">
-                                      <span className="block truncate font-medium">{model.name}</span>
-                                      {model.isAlias && (
-                                        <span className="block truncate text-xs font-normal text-muted-foreground" title={model.upstreamId}>
-                                          {t.aiConfig.modelAliasTarget}: {model.upstreamId}
-                                        </span>
-                                      )}
+                                      <span className="block truncate font-medium">{getModelDisplayName(model)}</span>
+                                      <span className="block whitespace-normal break-all text-xs font-normal text-muted-foreground">{model.upstreamId}</span>
                                       {!model.available && (
                                         <span className="block text-xs font-normal text-muted-foreground">
                                           {tx.practice.unavailable}
@@ -2592,43 +2580,43 @@ export default function Transformations() {
       </div>
 
       {studyModalOpen && selectedOutput && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
-          onClick={() => setStudyModalOpen(false)}
-        >
-          <div
-            className="flex max-h-[90vh] w-full max-w-6xl min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-primary">{tx.learnNow}</p>
-                <h2 className="truncate text-lg font-bold">{selectedOutput.title}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {formatDate(selectedOutput.createdAt)} · {configById.get(selectedOutput.type)?.title}
-                  {selectedOutput.meta?.model_used || selectedOutput.meta?.modelUsed
-                    ? ` · ${selectedOutput.meta?.model_used || selectedOutput.meta?.modelUsed}`
-                    : ''}
-                  {selectedOutput.sourceChunks.length ? ` · ${selectedOutput.sourceChunks.length} ${tx.dynamic.sourceUnit}` : ''}
-                </p>
+        <Dialog open={studyModalOpen} onOpenChange={setStudyModalOpen}>
+          <DialogPortal>
+            <DialogOverlay className="bg-black/55 backdrop-blur-sm" />
+            <DialogContent
+              aria-modal="true"
+              className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-6xl min-h-0 -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
+            >
+              <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary">{tx.learnNow}</p>
+                  <DialogTitle className="truncate text-lg font-bold">{selectedOutput.title}</DialogTitle>
+                  <DialogDescription className="text-sm text-muted-foreground">
+                    {formatDate(selectedOutput.createdAt)} · {configById.get(selectedOutput.type)?.title}
+                    {selectedOutput.meta?.model_used || selectedOutput.meta?.modelUsed
+                      ? ` · ${selectedOutput.meta?.model_used || selectedOutput.meta?.modelUsed}`
+                      : ''}
+                    {selectedOutput.sourceChunks.length ? ` · ${selectedOutput.sourceChunks.length} ${tx.dynamic.sourceUnit}` : ''}
+                  </DialogDescription>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {renderStudyHeaderActions(selectedOutput)}
+                  <button
+                    type="button"
+                    onClick={() => setStudyModalOpen(false)}
+                    className="rounded-lg border border-border px-2.5 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-muted"
+                    aria-label={tx.closeViewer}
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {renderStudyHeaderActions(selectedOutput)}
-                <button
-                  type="button"
-                  onClick={() => setStudyModalOpen(false)}
-                  className="rounded-lg border border-border px-2.5 py-1.5 text-sm font-semibold text-muted-foreground transition hover:bg-muted"
-                  aria-label={tx.closeViewer}
-                >
-                  ×
-                </button>
+              <div className={`scrollbar-thin min-h-0 overflow-y-auto p-4 ${selectedOutput.type === 'five_min_lesson' ? 'flex-initial' : 'flex-1'}`}>
+                {renderOutputContent(selectedOutput)}
               </div>
-            </div>
-            <div className={`scrollbar-thin min-h-0 overflow-y-auto p-4 ${selectedOutput.type === 'five_min_lesson' ? 'flex-initial' : 'flex-1'}`}>
-              {renderOutputContent(selectedOutput)}
-            </div>
-          </div>
-        </div>
+            </DialogContent>
+          </DialogPortal>
+        </Dialog>
       )}
 
       <AlertDialog open={bulkResultDeleteOpen} onOpenChange={setBulkResultDeleteOpen}>

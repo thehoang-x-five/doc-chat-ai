@@ -39,28 +39,46 @@ if (Authentication action?) then (Password / OTP)
   endif
 
 elseif (Google login)
-  :Redirect to GET /auth/google/login;
-  |#E8F5E9|FastAPI - auth.py / oauth.py|
-  :Create OAuth state and backend callback URL;
+  :Create random browser nonce in sessionStorage;
+  :Redirect to GET /auth/google/login
+  with SHA-256(browser nonce);
+  |#E8F5E9|FastAPI - auth.py|
+  if (Google OAuth client ID/secret configured?) then (no)
+    :Redirect to /login?google_error=google_not_configured;
+    :Do not create OAuth state or redirect to Google;
+    stop
+  endif
+  :Create OAuth state with nonce hash and callback URL;
+  :Login request does not force repeat consent;
   note right
     Google OAuth state is stored in Redis with a 10-minute TTL.
     The callback atomically validates and consumes it once, so
     restart, multiple API replicas and replay do not depend on RAM.
   end note
   |#F3E5F5|Google OAuth|
-  :User grants identity scope;
+  :User grants identity and CloudCode scopes;
   :Return authorization code + state;
   |#E8F5E9|FastAPI|
   :Atomically consume state, exchange code and load Google profile;
+  :Require verified email and Google ID;
+  :Reject existing email linked to another Google ID;
   :AuthService.login_with_google creates or resolves user;
+  :If refresh token exists, link CloudCode with verified Google subject;
+  note right
+    Preserve the adding user's direct grant.
+    No email-only claim or transitive account access.
+    Legacy missing subjects require reconnection.
+  end note
+  :Never claim unrelated legacy accounts or overwrite another owner;
   :Issue token pair server-side;
   :Store one-time exchange code in Redis (TTL 90s);
   :Redirect to frontend /auth/callback?code=...;
   |#E3F2FD|Frontend - AuthCallback|
   :Remove code from URL before network exchange;
-  :POST /auth/google/exchange with code;
+  :POST /auth/google/exchange with code and browser nonce;
   |#E8F5E9|FastAPI|
-  :Atomically consume code, return session and set HttpOnly refresh cookie;
+  :Atomically consume code and compare nonce hash in constant time;
+  :Return session and set HttpOnly refresh cookie;
 endif
 
 |#E3F2FD|Frontend - ProtectedRoute / App|

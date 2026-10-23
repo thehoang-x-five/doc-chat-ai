@@ -1,5 +1,15 @@
 # Ma trận chế độ Chat
 
+## Bổ sung ngày 23/10: attribution và quyết định
+
+Cache policy v10; P2 v6/P3 v14, Critic v9 không đổi. Standard RAG lọc nguồn theo
+marker thật trước SSE và lúc lưu, giữ số gốc khi reload. UI không tự chèn citation
+theo từ trùng, không lấy mọi nguồn truy hồi khi câu trả lời không dẫn nguồn;
+không đổi ba chính sách nguồn. Phủ định toàn tài liệu trong tuyến Standard RAG
+được thu hẹp thành limitation nếu chưa có kiểm coverage toàn nguồn. Điểm quyết
+định là heuristic, không phải xác suất; ranker tôn trọng phút/chủ đề và profile
+được làm trơn. Xem [bổ sung thực nghiệm quyết định](./research/LEARNING_DECISION_PROTOCOL.md).
+
 ## Hai khái niệm không được trộn lẫn
 
 - `chat_mode` quyết định nguồn tri thức và policy của một lượt chat: `rag_only`, `hybrid`, `llm_only`.
@@ -7,7 +17,24 @@
 
 Mode được lưu theo request/message, không khóa ở conversation-level. Người dùng có thể đổi mode giữa các lượt trong cùng conversation.
 
+Mốc coverage 21/10 (được các bổ sung 23/10 bên dưới cập nhật): RAG prompts không được coi các đoạn truy hồi
+là audit toàn tài liệu, tự gán tên cho một lớp chưa xác định hoặc định vị ảnh chỉ
+do giống hình. Ở tuyến Agent, Critic v8 giữ kiểm tra phủ định toàn nguồn của v7,
+nhưng không nhầm lời từ chối khẳng định phủ định đó với chính phủ định factual;
+gap trong các đoạn truy hồi vẫn là limitation. Draft/Critic
+prompts v8 và Chat cache policy v7 ghi nhận bản sửa. Đây là contract và regression,
+không phải bảo đảm mọi đầu ra LLM đã đúng hoặc benchmark đã đạt.
+
 ## Chế độ thường
+
+Bổ sung chốt cấu trúc: workflow P0/P1 v6, P2 v5, P3 v13 và cache v9 không cho
+xuất hàng Markdown thiếu dấu đóng/cột hoặc biến draft bị cắt thành partial prose.
+Không đổi Critic v9 theo kết quả test dataset, không đổi ba chính sách nguồn UI.
+
+Cập nhật 23/10: Critic v9 nhận diện gap trong "các đoạn trích"; workflow chỉ
+giữ citation đã được xác minh cho chính mệnh đề đó, loại marker thừa và ẩn hàng
+bảng factual chưa xác minh được. Context ảnh dùng cùng số Evidence với text.
+Cache policy v8; không đổi ba mode hoặc SSE contract.
 
 | Input | RAG-only | Hybrid | LLM-only |
 |---|---|---|---|
@@ -51,7 +78,7 @@ Image generation chỉ chạy khi `image_generation_mode=true`. Intent tạo ả
 | Greeting/conversational bypass | Greeting và social/system chitchat có `direct_response` được trả trực tiếp vì không chứa factual claim; conversational knowledge không bypass policy tài liệu | Có thể direct | Greeting direct; conversational dùng Direct LLM branch |
 | Document tools | Có, internal only; ACL workspace + source scope bắt buộc | Có, internal only; ACL workspace + source scope bắt buộc | Bỏ qua toàn bộ tool layer |
 | Utility/external tools | Không trong chat policy hiện tại | Không trong chat policy hiện tại | Không |
-| Recent history | Chỉ dùng để viết lại truy vấn/giải tham chiếu; không đưa vào prompt trả lời cuối | Có | Có |
+| Recent history | Giải tham chiếu truy vấn; với câu nối tiếp rõ như “phần vừa trả lời”/“previous answer”, tối đa 6 lượt × 1200 ký tự được đưa vào JSON `conversation_reference_only`, không là bằng chứng. Vẫn chỉ dẫn nguồn tài liệu hiện tại | Có | Có |
 | Rolling summary | Chỉ dùng để viết lại truy vấn/giải tham chiếu; không đưa vào prompt trả lời cuối | Có | Có, chỉ giữ continuity |
 | Memori/graph | Không đưa vào factual answer hoặc prompt sinh câu trả lời cuối | Có thể tham gia context; conversational recall chỉ dùng fact/graph đã duyệt và có timeout ngắn | Không làm nguồn factual |
 | Document retrieval | Bắt buộc cho document factual answer; có text/visual/table và temporal-text theo intent | Khi intent/query cần; weighted RRF hợp nhất text vector, PostgreSQL FTS (`bm25` compatibility channel), graph, visual và table; prompt trung tính vẫn khám phá ảnh/bảng | Không |
@@ -71,6 +98,7 @@ Image generation chỉ chạy khi `image_generation_mode=true`. Intent tạo ả
 8. Một lượt hỗ trợ tối đa bốn Study artifact; mỗi tool call có outcome và thời gian riêng để partial failure vẫn hiển thị đúng. Với Edit, `Job` được flush trong cùng branch transaction và chỉ dispatch sau commit; rollback không để lại artifact. Metadata dispatch trên `Job` là durable outbox, backend reconciler retry khi broker/process gián đoạn và worker giữ run-level advisory lock để delivery trùng không chạy song song.
 9. `rag_only` và `llm_only` loại trừ nhau; backend trả `422` nếu cùng bật.
 10. Memory/Memori và cache recall đều được scope bằng `user_id + workspace_id`; thành viên dùng chung workspace không thể đọc bundle cache của nhau. Cache recall là một bundle nguyên tử gồm history memory, semantic Memori và graph context để không mất từng phần khi cache hit.
+11. CloudCode scope trong Chat, image và worker dùng grant `owner_id` trực tiếp hoặc Google ID đã xác minh trùng user, không mở rộng qua email/tài khoản khác. Mỗi lần chọn account kiểm tra lại grant trên file; thu hồi chia sẻ chặn lần thử tiếp theo nhưng không hủy request đã gửi upstream. Người thêm chỉ gỡ liên kết riêng; chủ Google có thể thu hồi chia sẻ hoặc ngắt credential.
 11. `top_k` (`1..20`) giới hạn evidence sau rerank; retrieval có thể lấy tập ứng viên lớn hơn nhưng không được trả vượt giới hạn đã yêu cầu.
 12. Processing lock có TTL 900 giây để phủ lượt RAG dài và luôn được xóa trong `finally`; request trùng đang chạy trả `DUPLICATE_IN_FLIGHT` trước khi tạo message.
 13. Sau mọi phản hồi thành công không bị safety chặn, rolling summary, auto-title và trích xuất memory candidate được đưa vào queue. Safety-blocked input không được gửi tiếp qua background task. Worker đặt cả user API-key scope và CloudCode account scope; fact hội thoại chỉ trở thành candidate chờ duyệt.
@@ -107,7 +135,7 @@ Trong Chat, câu trả lời giải thích ngắn gọn cơ sở đề xuất tr
 | Step lease/heartbeat | Persistence hỗ trợ | Persistence hỗ trợ | Persistence hỗ trợ | Runtime acquire, heartbeat và release cho từng attempt |
 | Run recovery lease | Không | Không | Không | CAS `resume_queued -> running`, token + expiry + heartbeat; delivery trùng thoát mà không chạy workflow |
 | Durable recovery | Không; stale run fail | Không; stale run fail | Không; stale run fail | Có giới hạn cho non-edit: `result_ready` restore trực tiếp, phase sớm hơn replay với ID/key ổn định |
-| Workflow version | `evidence-critic-p1:v2` | `evidence-critic-p1:v2` | `autonomous-learning-p2:v1` | `supervisor-dag-p3:v9` |
+| Workflow version | `evidence-critic-p1:v4` | `evidence-critic-p1:v4` | `autonomous-learning-p2:v3` | `supervisor-dag-p3:v11` |
 | Mục đích | Baseline evidence | Verification baseline | Learning baseline | Product runtime |
 
 Re-plan bị giới hạn bởi step/tool/token, deadline tổng và chi phí ước tính theo rate cấu hình. Đây là budget guard, không phải billing chính xác từ provider. OCR, ASR, retrieval, reranking, graph search, quiz, flashcard và TTS vẫn là Tool/Service.
@@ -137,9 +165,17 @@ Re-plan bị giới hạn bởi step/tool/token, deadline tổng và chi phí ư
 
 ## Phạm vi regression bắt buộc
 
-Model Auto trong CloudCode là policy tier `fast/balanced/capable` theo tác vụ và độ khó,
-không phải điểm benchmark hay giá tiền. Chỉ model còn quota trong account được cấp
-quyền cho user mới được chọn; retry không lặp lại cặp model/account đã thử.
+Model Auto trong CloudCode phân tích tác vụ/độ khó bằng rule; khi general/writing
+hoặc tín hiệu code/tài liệu bị lẫn có thể dùng semantic router local đã nạp sẵn
+(giới hạn 1 giây, ngưỡng cao hơn khi rule đã gán task). Rule nhận tín hiệu toán,
+code và tài liệu bằng tiếng Việt/Anh sau chuẩn hóa dấu. Các cặp model/account đủ quyền,
+quota và giới hạn output được chấm bằng mức phù hợp cấu hình, latency/tỷ lệ thành công
+đã đo; đây không phải điểm benchmark chất lượng. Cost của mọi model CloudCode là
+trung tính vì chưa có giá đáng tin. Retry không lặp lại cặp đã thử, tối đa 12 lần
+kể cả khi caller yêu cầu nhiều hơn; chuỗi Auto provider có deadline cứng 90 giây
+cho completion hoặc đến token đầu tiên của stream. Sau token đầu, deadline này không
+cắt câu trả lời và không đổi model/provider. CloudCode đứng trước BYOK theo
+chính sách tránh chi phí API; chọn model thủ công vẫn nghiêm ngặt.
 API công bố `display_id`, `upstream_id`, `is_alias`; quota được đối chiếu với
 `upstream_id`. `access_status=verified_recently` chỉ xuất hiện sau lần gọi thành
 công trong 24 giờ; quota dương không chứng minh quyền gọi. Auto chuẩn hóa alias
@@ -167,8 +203,9 @@ về upstream thực và ưu tiên task `general/coding/math/document/writing/vi
 | Cloudflare Auto và SSE | Sau CloudCode, trước Gemini/Groq; Qwen mặc định, GLM cho fast/docs, GPT-OSS cho capable theo task profile sẵn có; Llama 3.1 fallback, Llama 3.3 70B đã gỡ. Chỉ chọn text ID hỗ trợ được nguồn công bố; không suy diễn quota từ model list. Rotate token khi HTTP 401/403/402/429 trước output; lỗi/truncated stream sau token không replay. GPT hỗ trợ reasoning effort low/medium/high; không hiển thị reasoning delta. |
 | Cloudflare ảnh | FLUX.1 Schnell JSON, chỉ ảnh vuông; FLUX.2 Klein multipart và một binary reference dưới 512x512. Model ảnh không lọt vào text Auto. Catalog/mode picker/Study dùng cùng source-backed IDs; manual pinned, Image Auto chỉ dùng nguồn được báo. Chat đính kèm ảnh với Klein selected gửi reference thật; các nhánh Auto/CloudCode cũ giữ vision-analysis flow. |
 | Đồng bộ key/model | `/apikeys`, key test và `/models` dùng chung probe theo user và fingerprint key. UI dùng chung 5 nhãn Sẵn sàng/Chưa cấu hình/Hết quota-số dư/Không khả dụng/Chưa xác minh ở badge và toast; không thêm trạng thái quyền gọi riêng cho CloudCode. Xác thực thành công nhưng hết tiền vẫn hiện Hết quota/số dư (`isValid=true`, `status=no_quota` trong API). Timeout giữ Chưa xác minh, không vô hiệu key. |
-| Model tạo ảnh bằng key | Hugging Face yêu cầu mapping `text-to-image` đang live cho provider cấu hình và dùng Inference Providers SDK. Stability yêu cầu engine SDXL trong `/engines/list` và kiểm tra số dư. `key_verified` cho phép thử gọi, chưa khẳng định generation thành công; thiếu upstream thì không có row và Image Auto không dispatch. Together AI đã bị gỡ khỏi cấu hình, catalog và fallback. |
+| Model tạo ảnh bằng key | Stability yêu cầu engine SDXL trong `/engines/list` và kiểm tra số dư. Cloudflare FLUX dùng key cá nhân; CloudCode dùng account OAuth. OpenRouter Free chỉ chat text; Hugging Face image đã gỡ. |
 | Nguồn catalog | Chỉ tạo row từ upstream account/API được công bố hoặc adapter ảnh đã cấu hình. Model thiếu trong nguồn không được tạo ở backend. Model được báo nhưng hết quota/số dư hoặc account tạm ngưng vẫn hiện. Timeout chỉ giữ các ID đã được chính bộ key đó công bố trước đó. |
+| Hiển thị model/quota (2026-10-16) | UI bỏ hậu tố tên nhà cung cấp trong ngoặc và hiện upstream ID trực tiếp. Stability công bố ID thật; lựa chọn thủ công chỉ gọi model đó, alias đã lưu vẫn tương thích. CloudCode hiển thị quota theo model; Groq hiện % lượt/ngày khi có header; Cloudflare hiện % hạn mức Neurons miễn phí dùng chung khi đọc được Analytics; Stability hiện credits còn lại. `no_quota`/Groq 0% ghi "Hết quota"; Cloudflare 0% ghi "Hết hạn mức miễn phí" vì gói trả phí có thể gọi tiếp. Nếu chưa đo được số còn lại, chỉ model/nguồn có free tier đã đối chiếu mới ghi "Có mức dùng miễn phí"; model khác ghi "Theo hạn mức tài khoản". Không suy diễn 100% hoặc mặc định mọi model đều miễn phí. |
 | Vision/Image Generation | Đi flow chuyên biệt; không bị Supervisor chiếm route. |
 | Document/Study command | Đi Function Calling/Study durable outbox; không tạo P3 run. New message dispatch sau Job commit; Edit dispatch sau branch commit. |
 | Edit/reprocess | Staged và atomic trên cache/guardrail/sanitizer lẫn P3; mọi concurrent Send/Edit writer thứ hai nhận `409`; `FAILED/ERROR/disconnect` giữ nhánh cũ và không để lại Study Job; chỉ `SAVED + DONE` sau branch CAS mới publish replacement. |
@@ -180,11 +217,15 @@ về upstream thực và ưu tiên task `general/coding/math/document/writing/vi
 
 ## Ma trận kiểm chứng sau nâng cấp
 
+Provider hiện tại: OpenRouter chỉ cung cấp `openrouter/free` cho chat text với key cá nhân và giới hạn lượt gọi; không có route tạo ảnh miễn phí được công bố. Hugging Face SDXL đã bị gỡ khỏi cấu hình, catalog và image fallback. Cloudflare/CloudCode/Stability giữ nguyên vai trò tạo ảnh. Các hàng Hugging Face phía trên phản ánh phiên bản trước khi thay provider.
+
 | Gate | Phạm vi | Kết quả |
 |---|---|---|
-| Cloudflare five-model replacement (2026-10-14, mới nhất) | Gỡ Llama 3.3 70B; Qwen/GPT/GLM text + Schnell/Klein image; native reference, source gate, manual strict, GPT effort | Full backend 931 passed (1 FAISS warning), 24 regression mới; build/TypeScript/scoped lint/Ruff pass. Live completion/SSE cả 3 text và ảnh thật cả 2 FLUX thành công; Klein dùng binary reference. UI mock desktop/mobile pass. Xem [báo cáo và giới hạn](reports/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md); không phải quality benchmark hay full Chat persistence E2E cho từng model. |
+| Auto semantic/scoring (2026-10-17) | Rule + semantic router local có giới hạn thời gian; fit cấu hình, latency/reliability đo theo account/model; lọc quota/quyền/output; log quyết định chọn và retry tối đa 12 cặp/90 giây | 163 backend test liên quan provider/model pass, 5 warning cleanup async stream; Ruff pass; Docker backend healthy, `/api/health` 200. Chưa chạy full suite, chưa benchmark chất lượng, chưa nối feedback người dùng hoặc live E2E mọi model. CloudCode vẫn ưu tiên trước BYOK. |
+| Auto deadline/semantic mở rộng (2026-10-17) | Chặn cứng 12 lần CloudCode, deadline Auto provider 90 giây tới completion/token đầu; semantic local xét writing và code/tài liệu lẫn; manual và stream sau token không bị ngắt bởi deadline trước-output; cancellation non-stream được ghi vào telemetry | 194/194 backend provider/model test pass trên host; 6 cảnh báo cleanup async HTTP mock. Ruff scoped pass, UML 03 qua PlantUML syntax; chưa chạy full suite hoặc live E2E mọi account. Fit vẫn là prior cấu hình, chưa chấm xuyên provider/giá thật/TTFT-p95. |
+| Cloudflare five-model replacement (2026-10-14) | Gỡ Llama 3.3 70B; Qwen/GPT/GLM text + Schnell/Klein image; native reference, source gate, manual strict, GPT effort | Full backend 931 passed (1 FAISS warning), 24 regression mới; build/TypeScript/scoped lint/Ruff pass. Live completion/SSE cả 3 text và ảnh thật cả 2 FLUX thành công; Klein dùng binary reference. UI mock desktop/mobile pass. Xem [báo cáo và giới hạn](reports/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md); không phải quality benchmark hay full Chat persistence E2E cho từng model. |
 | Shared provider UI states (2026-10-14) | Một mapping 5 trạng thái cho model/key/toast, không badge quyền gọi riêng CloudCode; giữ raw API và routing không đổi | `npm run test:provider-status`: 25 passed; backend model/provider/Cloudflare regression: 82 passed; build/TypeScript/scoped ESLint pass. Playwright mock: desktop vi/en và mobile vi có đủ 5 nhãn, badge/toast đồng bộ, không JS error hoặc tràn ngang. Không gửi generation probe. |
-| Cloudflare thay DeepSeek (2026-10-14, mới nhất) | Account ID + token mã hóa riêng và đọc nguyên tử; source-backed Llama catalog; manual strict, Auto chỉ chọn route được báo; native SSE/token rotation; token phụ 403 không vô hiệu hóa token hợp lệ; HyDE timeout 10 giây | Full backend mới nhất `906 passed, 1 FAISS warning`; regression Cloudflare cuối `33 passed`; nhóm provider/model/HyDE trước đó `94 passed`; build/TypeScript/scoped lint/Ruff pass. UI mock desktop/mobile xác nhận payload/refresh, không JS error hoặc tràn ngang. Runtime user probe: 19 model, không DeepSeek; Cloudflare `missing_key`. Chưa live-generation Cloudflare vì chưa cấu hình credential. Các gate cũ bên dưới là snapshot lịch sử. |
+| Cloudflare thay DeepSeek (2026-10-14) | Account ID + token mã hóa riêng và đọc nguyên tử; source-backed Llama catalog; manual strict, Auto chỉ chọn route được báo; native SSE/token rotation; token phụ 403 không vô hiệu hóa token hợp lệ; HyDE timeout 10 giây | Full backend tại mốc đó `906 passed, 1 FAISS warning`; regression Cloudflare `33 passed`; nhóm provider/model/HyDE `94 passed`; build/TypeScript/scoped lint/Ruff pass. UI mock desktop/mobile xác nhận payload/refresh, không JS error hoặc tràn ngang. Runtime user probe: 19 model, không DeepSeek; Cloudflare `missing_key`. Chưa live-generation Cloudflare tại mốc đó vì chưa cấu hình credential. Các gate cũ bên dưới là snapshot lịch sử. |
 | Source-backed catalog (2026-10-14) | Xóa mapping/spec/priority speculative và legacy; catalog chỉ từ nguồn đã kết nối; quota 0 vẫn hiện; timeout không sinh lại model tĩnh; image Auto kiểm tra upstream | Full backend `882 passed, 1 FAISS warning`; regression sau recreate `101 passed`; frontend build/TypeScript pass. Sau reload cấu hình, probe read-only của user kiểm tra trả 21 model (3 image), không `model_not_listed`; DeepSeek `no_quota`, HF/Stability `key_verified`. Không phải kiểm thử generation mọi model hoặc sinh ảnh có tính phí. |
 | CloudCode Auto Router (2026-10-12) | Three task tiers; account scope/quota; alternate model on pre-token 5xx; strict manual model; RAG context in separate system prompt; no catalog quality score | Full backend suite `805 passed, 1 FAISS warning` via `docker compose exec -T backend pytest -q`; focused CloudCode suite `47 passed`; frontend lint/build pass. Upstream live probe returned 403 subscription despite positive quota, so cross-account live generation is not verified. |
 | CloudCode quota/catalog reconciliation (2026-10-12) | Gemini 3.5 Flash Lite and 3.6 Flash reported quota IDs appear as direct routes; 3.7/3.8 tiered is not expanded into unreported variants; additional supported IDs appear only if a visible account reports them | Focused CloudCode/model tests `49 passed`; full backend suite `807 passed, 1 FAISS warning`. API availability is derived from the authenticated user's visible accounts; an absent quota ID is not a model quality judgment. |

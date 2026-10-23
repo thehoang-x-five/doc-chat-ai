@@ -1,6 +1,6 @@
 @startuml ai_model_management_full_flow
 !theme plain
-title TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-10-14)
+title TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-10-17)
 
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
@@ -36,12 +36,18 @@ end fork
 :Remove Llama 3.3 70B; probe Qwen3 30B, GPT-OSS 20B, GLM-4.7 Flash,
 FLUX.1 Schnell, FLUX.2 Klein 4B and Llama 3.1 8B fallback;
 :Bind probe cache and validity CAS to user/token/account;
+:Treat key/model-list success as connection validity,
+not proof of generation quota;
+:Read short-lived user/model/credential-scoped Redis
+generation outcome for BYOK model badges;
+:Use listed_unverified until a real call succeeds;
+:Reflect 429/402/retired outcome only on that model;
 :Auto picks only reported supported routes; manual model is strict;
 :Cloudflare text Auto reuses task profile (GLM fast/docs, GPT capable, Qwen default);
 :Keep FLUX in the image-only adapter (JSON Schnell / multipart Klein);
 :GPT reasoning effort low/medium/high; do not publish reasoning deltas;
-:Check HF live text-to-image provider mapping and Stability engine list;
-:Replace retired SD 1.6 with reported SDXL; HF uses Inference Providers SDK;
+:Verify OpenRouter free text route using key and model listing;
+:Check Stability engine list for supported image routes;
 note right
   Cloudflare uses native OpenAI-compatible completion/SSE.
   Rotate tokens on HTTP 401/403/402/429 before output only.
@@ -57,7 +63,10 @@ end note
 capabilities, availability and quota metadata;
 :Return display_id, upstream_id, is_alias,
 availability_status, access_status and catalog_source per model;
+:Return quota_kind / remaining_credits only from measured provider data;
 :Check CloudCode quota by upstream ID only;
+:Distinguish recent persisted MODEL_UNAVAILABLE from zero quota
+when no visible account can call that upstream ID;
 :Mark access verified_recently only after a successful
 call in an authorized account within 24 hours;
 :On refresh=true bypass provider-list cache;
@@ -70,11 +79,13 @@ note right
   /cloudcode/accounts exposes raw upstream quota IDs.
   /models builds rows from observed upstream quota,
   including aliases whose exact upstream was reported
-  (gemini-pro-agent, gemini-3-flash-agent,
-  gemini-3.5-flash-extra-low, Gemini 3.6 Flash variants,
+  (gemini-pro-agent, gemini-3.1-flash-lite,
+  Gemini 3.6 Flash variants,
   Gemini 3.7/3.8 Flash tiered). Tiered quota does not
   imply separate low/medium/high variants. Some aliases share one quota;
   Claude 5.5 and GPT-to-Gemini substitutions are removed.
+  Retired Flash Agent / Gemini 3.5 Flash Low routes
+  and aliases are omitted even if old quota data contains them.
   Aliases sharing quota are not independent capacity.
   Chat filters by text/thinking
   or image mode. Transformations selects a text/thinking model
@@ -84,18 +95,45 @@ end note
 |#E3F2FD|AIConfig.tsx|
 :Render one configuration page with provider keys,
 CloudCode accounts and available model catalog;
+note right
+  CloudCode access: direct owner_id or matching verified Google ID.
+  Email never expands access to other accounts. Admin sees all.
+  Adding user can unlink only their grant.
+  Google owner can revoke sharing or disconnect the credential.
+  Defaults are private to each user; missing subjects need reconnect.
+  API and worker scopes recheck grants before each account selection.
+end note
 :List available models first, then all unavailable routes;
 :Show no model score or grading label;
-:Map detailed API reasons to five shared display states:
-Ready / Not configured / Quota or balance exhausted /
-Unavailable / Not verified;
-:Reuse mapping for model badges, credential badges and save/test toasts;
+:Map detailed API reasons to five shared display states;
+note right
+  Ready after a real call; Not configured; Limited;
+  Unavailable; Not verified.
+end note
+:Credential badge says Connection valid after list/auth probe;
+:Model badge distinguishes unverified, limited and unsupported;
+:After key/account mutation, invalidate and await fresh
+/models and /apikeys queries before presenting final state;
 :Use stacked panels on small screens; collapse sidebar initially on mobile;
 :Show quota metadata without a separate CloudCode verification badge;
+:Show exact upstream ID below the name; omit redundant provider suffix;
 note right
-  Hugging Face and Stability show key_verified after authentication.
+  OpenRouter Free requires personal key verification (/key)
+  plus /models listing openrouter/free at zero text prices.
+  Hugging Face SDXL is no longer an image provider.
+  Stability shows key_verified after authentication.
   Stability shows no_quota when the checked balance is empty.
-  Cloudflare model listing does not verify remaining daily allocation.
+  Stability publishes its configured engine ID directly; old aliases remain accepted.
+  Manual image selection stays on the selected upstream route.
+  CloudCode shows model quota, Groq shows requests/day percentage
+  only with rate-limit headers, Cloudflare shows shared free
+  Neurons percentage only with account Analytics access.
+  Stability shows credits, not a made-up percentage.
+  Unmeasured eligible free-tier routes show "Free tier available",
+  not a remaining percentage. Gemini 3.1 Pro Preview is not free via API.
+  Other routes show "Account limits apply"; no_quota and
+  Groq 0% show "Quota exhausted". Cloudflare 0% shows
+  "Free allowance exhausted" because paid calls may continue.
   Key validity remains true when authentication succeeds but funds are empty.
   Catalog source identifies account/provider reports or configured image adapters.
   Together AI is removed from configuration, catalog and image fallback.
@@ -109,13 +147,15 @@ if (Manage API keys?) then (Save many)
   :Merge new keys first and deduplicate;
   :Encrypt with versioned CREDENTIAL_ENCRYPTION_KEY;
   :Acquire interprocess store lock and atomically replace file;
+  |#E3F2FD|AIConfig.tsx|
+  :Show saved key immediately as unverified;
   :POST /apikeys/{provider}/test;
   |#F3E5F5|Provider API|
   :Run shared bounded authentication, model-list and balance probes;
   |#FCE4EC|API key store|
   :Persist validity only if saved keys still match tested keys;
   |#E3F2FD|AIConfig.tsx|
-  :Refresh key metadata and model availability;
+  :Show test result immediately; refresh key/model data in background;
 elseif (Test key)
   :POST /apikeys/{provider}/test;
   :Show authentication and capacity result; refresh keys and models together;
@@ -123,7 +163,7 @@ elseif (Delete key)
   :Open destructive confirmation popover;
   :DELETE /apikeys/{provider};
   :Remove encrypted user credential under process lock;
-  :Invalidate model/key queries;
+  :Remove key from UI immediately; invalidate model/key queries;
 endif
 
 if (Connect CloudCode account?) then (OAuth)
@@ -136,12 +176,19 @@ if (Connect CloudCode account?) then (OAuth)
   |#E8F5E9|cloudcode.py|
   :Atomically claim OAuth state once;
   :Exchange code and fetch Google profile;
+  :Require verified Google identity and bind the adding user;
   :Resolve cloudaicompanionProject via loadCodeAssist;
   :Fail onboarding if no project ID; never store cloudcode-default;
   :Fetch initial catalog/quota via fetchAvailableModels;
   |#FFF3E0|CloudCodeProviderManager|
   :Encrypt refresh token; merge duplicate identity/account;
   :Acquire interprocess account-file lock;
+  :Recheck grant and identity before storing credentials;
+  note right
+    Revocation/disconnect during relink fences stale writes.
+    Old refresh tokens cannot reclaim revoked grants;
+    fresh Google sharing consent is required.
+  end note
   :Write unique temp file then atomic replace;
   :Mark default account when appropriate;
   |#E3F2FD|AIConfig.tsx|
@@ -152,7 +199,8 @@ if (Connect CloudCode account?) then (OAuth)
   :Render fresh account list as soon as it arrives,
   without waiting for model/API-key requests;
 elseif (Account action)
-  :Refresh quota, set default, inspect details or delete account;
+  :Refresh quota, set private default, inspect details,
+  unlink own grant or revoke shared access;
   |#FFF3E0|CloudCodeProviderManager|
   :Verify account belongs to current user scope;
   :Refresh access token when near expiry;
@@ -167,6 +215,8 @@ elseif (Account action)
     endif
   endif
   :Return account details without raw token;
+  :Report success rate only after a recorded request;
+  :Count daily/weekly requests in UTC and include zero-quota models in averages;
 endif
 
 partition "Runtime model selection" #E0F2FE {
@@ -179,21 +229,36 @@ partition "Runtime model selection" #E0F2FE {
     :Study retries via Auto only for model-retired or quota/429 errors;
   else (Auto text)
     :Classify task and coarse difficulty with deterministic rules;
-    :Promote short proof, root-cause debug and cross-source
-    comparison to capable; keep simple greetings fast;
-    :Choose fast/balanced/capable tier and task preferences;
+    :Refine ambiguous tasks with warmed local semantic router (1s);
+    note right
+      General/writing and mixed code/document are eligible.
+      A rule-assigned task needs higher confidence.
+      Preserve capable difficulty on a semantic correction.
+    end note
+    :Promote short proof, root-cause debug and cross-source comparisons to capable;
+    :Keep simple greetings fast;
+    :Build eligible upstream candidates from supported routes;
     :Normalize candidate aliases to actual upstream IDs;
     :Never select an image-generation route for a text request;
-    :Exclude disabled, cooling-down, unhealthy or quota-empty accounts;
+    :Exclude disabled, cooling-down, access-denied or quota-empty accounts;
+    :Filter known output-token capability;
   endif
-  :For CloudCode text Auto, choose an eligible scoped account/model;
-  :For equal candidate, prefer measured latency after 3 successful samples;
-  :On retry exclude attempted pairs and prefer an untried model;
+  :CloudCode Auto scores each eligible scoped account/model:
+  configured task fit + observed latency + observed reliability;
+  :Cost is neutral within CloudCode; no benchmark quality claim;
+  :Record selection reason, upstream ID and attempt metrics;
+  :On retry exclude attempted pairs; hard cap 12 attempts;
+  :AIProviderManager hard deadline 90s until completion/first token;
+  :After first token, finish same stream or report interruption;
+  :Keep CloudCode ahead of BYOK providers to avoid paid calls;
   :For CloudCode explicit requests, keep the requested model;
+  :Treat an empty pre-token stream as failure; Auto may try next provider;
   note right
     CloudCode models from the newer upstream catalog
     are selectable only when a visible account reports quota.
     Missing quota fractions never imply 100% availability.
+    Groq Vision defaults to qwen/qwen3.8-27b;
+    qwen/qwen3.6-27b is retired for this account tier.
     Reported Gemini 3.7-3.8 routes do not prove live access or response quality.
     New direct IDs resolve to CloudCode in AIProviderManager.
     HTTP 5xx does not persist a zero quota.
@@ -248,7 +313,31 @@ partition "Runtime model selection" #E0F2FE {
 
 partition "Operational refresh" #DCFCE7 {
   :Periodic health checks update process-shared provider state;
-  :Refresh-all endpoint updates CloudCode project IDs and quotas;
+  |#E3F2FD|AIConfig.tsx|
+  :User clicks page refresh;
+  |#E8F5E9|FastAPI model/config APIs|
+  :POST /cloudcode/accounts/refresh-all updates visible
+  account projects and per-model quotas;
+  :GET /models?refresh=true bypasses provider probe cache;
+  :GET /apikeys?refresh=true rechecks configured keys;
+  :GET /cloudcode/accounts reloads account summaries;
+  note right
+    BYOK model badges combine the provider's model listing
+    with recent generation outcomes until their bounded TTL ends.
+    Refresh does not generate a test response from every model;
+    listing or valid credentials alone do not prove callable access.
+  end note
+  if (CloudCode quota refresh fails?) then (yes)
+    :Still run catalog, key and account requests;
+  endif
+  |#E3F2FD|AIConfig.tsx|
+  if (Account quota dialog is open?) then (yes)
+    :GET /cloudcode/accounts/{id}/details after refresh;
+    :Replace per-model percentages and reset times;
+  endif
+  :Report full success only when every requested
+  refresh succeeded; show partial/error otherwise;
+  |#E8F5E9|FastAPI model/config APIs|
   :GET /providers/stats and /cloudcode/statistics expose
   aggregate health/usage without secrets;
 }

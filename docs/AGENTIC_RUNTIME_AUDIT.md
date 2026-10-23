@@ -1,12 +1,74 @@
 # P0-P3 Agentic Runtime Implementation Audit
 
-Historical audit through 2026-09-28. For the latest source review (2026-10-04), see [current product status](reports/CURRENT_PRODUCT_STATUS_2026_10_04.md). This document records executable code and dated test evidence, not experiment results.
+Dated runtime history with superseding source corrections through 2026-10-23.
+The [23/10 submission report](reports/SUBMISSION_STATUS_2026_10_23.md) records
+latest measured outcomes; the [04/10 source audit](reports/CURRENT_PRODUCT_STATUS_2026_10_04.md)
+is historical. This document records executable code and dated test evidence,
+not proof of research superiority.
 
 The dated sections below are an audit history. Later sections supersede earlier runtime and
 test-count statements. The canonical current flows are `uml/06_chat_full_flow.puml` and
 `uml/07_agent_full_flow.puml`; unresolved cross-system gaps are indexed in `README.md`.
 
+## Runtime correction 18-19/10/2026
+
+Final 23/10 follow-up: P0/P1 v6, P2 v5, P3 v13 and cache v9 reject an unfinished
+Markdown row even if the Critic labels its text supported. Incomplete drafts
+cannot be flattened into a publishable partial answer. Critic v9 is unchanged
+after the held-out component evaluation; its metric is not assigned to later
+workflow versions. See the submission report for separate regression/retries.
+
+Superseding correction 23/10: P0/P1 v5, P2 v4, P3 v12, Critic v9 and cache
+policy v8. Factual release requires all cited evidence IDs to be verified for
+the same claim, not merely one matching ID. Repair removes unverified extra
+markers. Partial tables redact unverifiable as well as insufficient factual
+rows; contradicted rows are omitted. Vietnamese "cac doan trich" gaps remain
+limitations, without exempting negative scientific facts. Evidence/vision
+labels use one shared evidence number. Regression and live outcomes are
+recorded separately in `reports/FINAL_HANDOFF_2026_10_21.md`.
+
+Versions at the 18-19/10 checkpoint were P0/P1 `evidence-critic-p1:v4`, P2 `autonomous-learning-p2:v3`,
+and P3 `supervisor-dag-p3:v11`. Draft prompt is `agentic-draft:v7`; Critic agent is v5.
+Mixed table rows with cited facts remain factual even when another cell states
+an evidence limitation. The factual gate still requires supported original
+evidence; a table containing only limitations is not a factual answer.
+The per-draft allowance is capped at 3200 tokens instead of 1800, still limited
+by the remaining global output/cost/time budget. This addresses truncated
+Vietnamese synthesis; it does not bypass re-verification or increase run limits.
+Limitation-only output cannot satisfy the supported-factual gate. An incomplete draft
+or premature refusal can use a bounded revision and mandatory re-verification.
+A limitation-only rewrite may restore an earlier verified partial answer only when
+the later result contains no contradiction or decision-policy failure. Tests cover
+budget exhaustion and rejection of unsupported revisions. Live verification is
+tracked separately in the dated fix report; historical scores below are unchanged.
+
 ## Audit matrix
+
+### Source coverage correction 21/10/2026
+
+Follow-up 23/10: Critic/registry v8 retain the v7 guard but classify "cannot
+assert that the entire document lacks X" as a limitation. This prevents the
+safe coverage disclaimer itself from being rejected as a global absence claim.
+A methodological instruction not to infer a site name is a recommendation,
+not an external source fact. Historical scores and v7 API runs remain separate.
+
+Critic v7 and its registry treat document-wide absence assertions as factual,
+not evidence-exempt limitations; retrieved-excerpt gaps remain limitations.
+Draft/Critic prompts v8 require scoped coverage and explicit evidence for named
+class/location attribution. Chat cache policy v7 invalidates old response-policy
+keys. The source-only AI assessment in `reports/AI_ASSISTED_REVIEW_2026_10_21.md`
+is not independent human validation, and its labels do not replace dataset gold.
+
+### Short-answer correction 21/10/2026
+
+Critic agent/registry v6 retain nonempty cited column names, labels and numeric
+answers below three words in the deterministic claim catalog. Previously the
+Iris column-name list produced an empty catalog and a refusal despite available
+table evidence. Each retained item still requires supported verification and
+valid evidence. A summary saying "verified" is insufficient, and missing,
+contradicted or out-of-range references cannot pass. Historical pilot scores
+above/below are not relabeled as v6 results; current checks are recorded in
+`reports/FINAL_HANDOFF_2026_10_21.md`.
 
 | Configuration or requirement | Status | Executable path |
 |---|---|---|
@@ -89,7 +151,7 @@ Verification của lượt hardening đầu đạt **52/52** Agentic tests và *
 | Cross-user memory cache | Every cache key includes authenticated user ID and conversation invalidation supports scoped and legacy cleanup. |
 | Cross-user/PII memory extraction | Message/trigger/dedup queries require the authenticated author; each message is PII-redacted before provider use and extraction fails closed on redaction failure. |
 | Retrieval fallback escapes selected documents | pgvector fallback, PostgreSQL FTS (the `bm25` compatibility channel), vector, native assets and final hybrid results retain the document whitelist. |
-| RAG-only uses non-document facts | Standard RAG-only excludes history, Memory, Memori and graph from generation context; Agent RAG-only accepts only scored canonical document chunks and disables learner decisions/attachment evidence. |
+| RAG-only uses non-document facts | Standard RAG-only excludes Memory/Memori/graph as evidence. Explicit previous-answer follow-ups receive bounded untrusted dialogue JSON for reference/structure only; factual claims still require current canonical sources and current citation numbers. Agent RAG-only accepts only scored canonical document chunks and disables learner decisions/attachment evidence. |
 | Reindex availability/citation loss | Retrieval selects the latest version that actually has chunks; reindex keeps the prior published version available; published versions are immutable and Celery redelivery reuses their stable chunk IDs. |
 | Queue dispatch leaves `QUEUED` jobs | OCR/index/enrichment dispatch failures terminalize the child job; initial OCR dispatch marks its job `ERROR` and preserves an existing published document version. |
 | Agent loses context/attachments | User-authored recent conversation turns are context-only inputs, not evidence. Complex Hybrid image requests run bounded visual analysis and create typed image Evidence without persisting raw image data; simple image and image-generation requests retain the established flow. |

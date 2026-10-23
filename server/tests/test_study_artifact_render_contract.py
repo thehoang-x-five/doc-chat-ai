@@ -1,3 +1,5 @@
+"""Discoverable regression tests for persisted artifact renderer contracts."""
+
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -181,6 +183,81 @@ def test_study_plan_separates_source_answers_from_progress_tasks():
         "C2: Data understanding.",
     ]
     assert StudyPracticeService._split_checklist_items("- • [ ] • --") == []
+
+
+def test_english_study_plan_preserves_days_duration_and_reference_answers():
+    plan = StudyPracticeService._build_render_payload("study_plan", "Study plan", """## Day 1 - Retrieval
+**Objective:** Explain retrieval.
+**Duration:** 30 minutes
+**Content:**
+- [ ] Read the source.
+**Practice:**
+- [ ] Draw the workflow.
+**Self-check:**
+- [ ] What is retrieved?
+**Reference answers from source:**
+- Relevant source passages.
+**Deliverable:**
+- [ ] One note.
+
+## Day 2 - Verification
+**Objective:** Check grounding.
+**Duration:** 45 minutes
+**Content:**
+- [ ] Review the evidence.
+**Practice:**
+- [ ] Match claims to sources.
+**Self-check:**
+- [ ] Is the answer supported?
+**Deliverable:**
+- [ ] A checked answer.
+""")
+    schedule = plan["study_schedule"]
+    assert schedule["total_minutes"] == 75
+    assert len(schedule["days"]) == 2
+    first = schedule["days"][0]
+    assert first["objective"] == "Explain retrieval."
+    assert first["duration_minutes"] == 30
+    assert [task["kind"] for task in first["tasks"]] == ["learn", "practice", "check", "reference", "deliverable"]
+    assert first["tasks"][2]["text"] == "What is retrieved?"
+    assert first["tasks"][3]["text"] == "Relevant source passages."
+    assert first["tasks"][4]["label"] == "Deliverable"
+
+
+def test_plan_normalization_preserves_facts_and_accepts_equivalent_markdown():
+    content = """### Day 1 - Ridge regression
+**Objective**: Read the 47-house example.
+**Duration**: 30 minutes
+**Content**:
+- [ ] Read page 1 with feature_names.
+**Practice**:
+- [ ] Explain the example.
+**Self-check**:
+- [ ] What are the features?
+**Deliverable**:
+- [ ] One note.
+"""
+    normalized = StudyPracticeService._normalize_artifact_markdown("study_plan", content)
+    assert "47-house" in normalized
+    assert "page 1 with feature_names" in normalized
+    assert normalized.startswith("## Day 1 - Ridge regression")
+    payload = StudyPracticeService._build_render_payload("study_plan", "Plan", normalized)
+    assert payload["study_schedule"]["total_minutes"] == 30
+    assert len(payload["study_schedule"]["days"][0]["tasks"]) == 4
+    assert "**Duration:** 30 minutes" in normalized
+
+
+def test_english_plan_prompt_provides_exact_parser_shape():
+    from app.services.study.study_practice_service import ARTIFACT_FORMAT_GUIDANCE_EN
+
+    prompt = StudyPracticeService._build_system_prompt(
+        artifact_type="study_plan", output_language="en",
+        format_guidance=ARTIFACT_FORMAT_GUIDANCE_EN["study_plan"],
+    )
+    assert "PARSER-COMPATIBLE MARKDOWN SHAPE" in prompt
+    assert "## Day 1 - " in prompt
+    assert "**Duration:** 30 minutes" in prompt
+    assert "honor the requested numeric" in prompt
 
 
 def test_canvas_payload_creates_columns():

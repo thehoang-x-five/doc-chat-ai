@@ -1,10 +1,20 @@
 from evaluation.public_dataset_pilot import (
+    _candidate_image_paths,
     _binary_metrics,
     _bm25_scores,
     _rank,
     _rrf,
     _weighted_rrf,
 )
+
+
+def test_candidate_images_resolve_only_known_paths_without_recursive_scan(tmp_path, monkeypatch):
+    (tmp_path / "final_dataset_images").mkdir()
+    (tmp_path / "final_dataset_images" / "image.jpg").write_bytes(b"image")
+    monkeypatch.setattr(type(tmp_path), "rglob", lambda *_: (_ for _ in ()).throw(AssertionError("recursive scan")))
+    found = _candidate_image_paths(tmp_path, ["image.jpg", "missing.jpg"])
+    assert list(found) == ["image.jpg"]
+    assert found["image.jpg"].read_bytes() == b"image"
 
 
 def test_bm25_retrieval_ranks_matching_document_first():

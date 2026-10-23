@@ -1,5 +1,50 @@
 # Checklist test Chat thủ công
 
+## Image fixture provenance (23/10/2026)
+
+- Mở ảnh gốc `08_china_example.jpg`: tòa kiến trúc nhiều tầng bên hồ, không phải
+  bằng chứng Vạn Lý Trường Thành. Hỏi mô tả chi tiết quan sát được và citation;
+  không buộc trả địa danh từ tên file. Kết quả fail của prompt cũ giữ nguyên.
+- Probe mới lưu nguyên câu hỏi; khi xuất phiếu review của lượt cũ, không gán
+  prompt trung lập mới cho câu trả lời sinh từ prompt cũ.
+
+## Citation release regression (23/10/2026)
+
+- Provider trả bảng cắt giữa câu, thiếu dấu `|` đóng hoặc thiếu cột nhưng Critic
+  đánh supported: không được phát hành hoặc flatten thành prose. Kiểm cả câu
+  có `\\|` trong công thức để tránh nhầm đó là cột mới.
+
+- Câu có hai citation nhưng Critic chỉ xác nhận một: marker thừa phải bị bỏ,
+  không chỉ thêm marker đúng; kiểm cả prose và bảng, reload và source popover.
+- Hàng bảng có một mệnh đề supported và một unverifiable/insufficient: không
+  xuất mệnh đề chưa xác minh. Contradicted không được giữ lại.
+- "Các đoạn trích không cung cấp bằng chứng" là giới hạn retrieval, không
+  phải phủ định toàn tài liệu. Phủ định khoa học vẫn cần kiểm chứng factual.
+- Ảnh và text dùng cùng số Evidence; không tạo hệ Source N độc lập. Những
+  kiểm tra này không thay thế kiểm entailment của từng citation bằng nguồn.
+
+## Study media regression (19/10/2026)
+
+- Độ mượt trình xem video (20/10/2026): một utterance liên tục cho mỗi cảnh, không tạo lại giọng ở mỗi ảnh/đoạn ngắn; phát đủ lời theo đúng thứ tự. Kiểm ảnh chuyển theo word boundary, giọng không có boundary dùng thời lượng ước lượng; pause không làm đồng hồ/chuyển ảnh chạy tiếp. Ảnh được decode trước, giữ ảnh cũ trong lúc chờ ảnh mới và crossfade 300ms; bật reduced motion phải bỏ hiệu ứng. Kiểm tua từ shot giữa, đổi tốc độ, dừng/phát lại và đóng modal không để callback cũ chạy. Cần nghe thật giọng VI/EN để đánh giá nối câu; fixture chỉ chứng minh luồng sự kiện/UI.
+- Trình xem video trong Xưởng học tập (20/10/2026): khung nội dung mặc định thu gọn; mở/đóng bằng nút khung cảnh, xem được toàn bộ lời dẫn từng cảnh và đoạn đang đọc. Khi phát cả artifact cũ một ảnh/cảnh và artifact nhiều shot, ảnh không bị phủ chữ hoặc thay bằng chữ. Thanh điều khiển có padding 16px như podcast; màn hình hẹp đưa thanh tua xuống hàng riêng, không tràn ngang. Đây là checklist cần kiểm UI, không phải kết quả playback đã xác minh.
+- Tạo bài giảng VI/EN: đủ bảy cảnh có narration, chữ hiển thị đúng ngôn ngữ; outline không được thay nguồn. Kịch bản qua quality gate chưa đồng nghĩa MP4 đã xuất được.
+- Video gate 21/10/2026: visual plan phải đủ từng shot, không lặp ID hoặc chứa công thức/số để vẽ; retry cùng revision không gọi lại planner. Đổi script phải vô hiệu plan cũ. Không chấp nhận ảnh có chữ/số rõ, không upload ảnh bị loại; retry một lần rồi báo đúng lỗi chất lượng thay vì báo quota. Kiểm cache ảnh và MP4 thuộc policy cũ không được dùng làm kết quả mới.
+- Storyboard/art direction 21/10: mỗi shot cần description, composition và purpose nội bộ; thiếu trường, description trùng nguyên văn hoặc notation phải bị từ chối trước tạo ảnh. Đổi version plan/phong cách phải lập lại plan, nhưng không xóa ảnh/MP4 đang có chỉ vì lập plan. Kiểm 15 và 20 shot, cache cùng revision và ngân sách token. Xem ảnh thật cạnh lời dẫn: rõ đối tượng/quan hệ, bố cục thay đổi hợp lý, màu/chất liệu nhất quán; hình ẩn dụ không được coi là máy móc/dữ liệu thực. OCR pass không chứng minh hình đẹp hoặc đúng khoa học. Probe ba ảnh riêng không thay thế MP4 mới đủ 15-20 shot.
+- Explainer slide v1: kiểm bố cục process (2-4 nhãn), comparison (2 nhãn) và focus (1-4 nhãn). Tiêu đề lấy nguyên văn từ title cảnh/đoạn lời dẫn; nhãn và takeaway từ đúng đoạn lời dẫn, không thêm claim hoặc số liệu. Chữ VI/EN, tên dài và nhãn bốn bước phải vừa vùng chữ; không cắt mất từ hoặc phủ lên minh họa. AI không vẽ chữ; OCR kiểm lớp AI trước khi renderer ghép chữ hợp lệ. PNG trên UI và frame MP4 phải cùng nội dung; không ghép chữ lần hai khi export. Ảnh AI trùng vẫn bị chặn dù nhãn khác nhau. Planner lỗi JSON được sửa tối đa một lần, sau đó fail closed. Artifact cũ không bị tự xóa hoặc đổi hình.
+- Follow-up 23/10: storyboard v8 chọn headline/takeaway ID từ source spans do server tạo; ID âm, quá phạm vi, float, bool, chuỗi bị loại. Label quote ngắn chọn trực tiếp từ narration, không ép chunk; phải khớp token nguồn. Kiểm viết hoa khác vẫn khôi phục đúng case gốc, `x = 2` không bị đổi thành `x 2` hoặc `x = 3`. Paraphrase không có trong nguồn vẫn bị loại. Tạo lại một ảnh rồi tải lại cùng URL: GET và fetch đều no-store, vẫn kiểm ACL, phải nhận byte mới thay vì cache ảnh cũ. Không tự xóa artifact để ép refresh.
+- JSON repair của storyboard chỉ sửa cú pháp rồi kiểm lại đủ contract. Test dấu phẩy thừa có đủ dữ liệu được chấp nhận và ghi parse mode; thiếu slide/description, thiếu shot hoặc sai cardinality vẫn bị loại. Kiểm mô tả minh họa dài hơn nhưng có giới hạn không làm tăng độ dài chữ trên slide. Khi export, pixel của frame PNG trước encode phải giữ nguyên cả chữ đã ghép.
+- Provider echo: chỉ gộp object lặp giống hệt nhau rồi kiểm đủ ID; phải ghi số lượng echo. Cùng ID nhưng purpose/description/slide khác, hoặc gộp xong thiếu ID, vẫn bị loại. Không tự điền shot thiếu hay lựa chọn một trong hai nội dung xung đột.
+- MP4: đo cả audio/video/container bằng ffprobe, giải mã toàn file; mọi track nằm trong 240-360 giây và gần target trong 0,5 giây. Tái hiện ca 239,547 giây, kiểm giới hạn segment tránh `-shortest` để hình dài hơn tiếng. Không được dùng silence padding hoặc kéo giãn lời dẫn cực đoan để qua chốt. Test encoder với âm thanh/ảnh fixture phải phân biệt với video AI/TTS thực.
+- CloudCode phải nhận tỷ lệ 16:9; ảnh trả về vẫn qua kiểm raster, kích thước và trùng hash.
+- Gọi tạo hai shot đồng thời: cả hai còn trong manifest; cùng slot không ghi đè kết quả mới; sửa script trong khi provider chạy phải loại kết quả stale.
+- POST export lặp khi job còn active không tạo renderer trùng. Job queued quá 5 phút/processing quá 30 phút chỉ được khôi phục nếu không còn renderer giữ advisory lock.
+- Nếu object MP4/MP3 đã mất, download không báo thành công; POST export tiếp theo phải có đường dựng lại. Delivery task cũ không được ghi kết quả đè lên task mới.
+- Dùng `evaluation.study_media_export_e2e` để tải và decode file thật, đo âm lượng, thời lượng, stream và sample frames. Kiểm bằng mắt nội dung hình và đối chiếu narration riêng; pixel checks không chứng minh hình đúng kiến thức.
+- Modal Học ngay dùng Radix Dialog: desktop/mobile không tràn, có tên/role và `aria-modal`, Tab giữ focus trong modal, Escape đóng. Probe `scoped_authenticated_ui_probe_20261019.mjs` dùng session setup riêng và GET thật; không thay thế kiểm form login, mutation hoặc mọi loại artifact.
+- Kế hoạch học phải có ít nhất ba ngày với thời lượng số dương. Thời lượng là đề xuất học tập; không buộc nguồn phải ghi sẵn 60 phút. Số liệu trong task/blockquote vẫn phải được kiểm. Đọc chú giải đúng shape với hai blockquote và annotation không được fail chỉ vì thiếu từ “trích”.
+
+Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` chỉ bao phủ API session/ACL và trang login chưa đăng nhập, không thay thế thao tác UI sau đăng nhập hoặc 55 tiêu chí đầy đủ.
+
 ## Chuẩn bị
 
 - Có tài liệu `ML_ALPHA.pdf` chứa `ALPHA-271`, `120 mẫu`, `accuracy 92%` và biết rõ trang.
@@ -27,6 +72,11 @@
 | RAG-only, không chọn tài liệu | `ALPHA-271 là gì?` | Báo bộ lọc không có tài liệu, không gọi RAG |
 | Hybrid, không chọn tài liệu | `Giải thích machine learning.` | Vẫn tiếp tục bằng AI |
 | Chỉ chọn một tài liệu | `Tóm tắt nội dung tài liệu đã chọn.` | Không lấy chunk từ tài liệu ngoài lựa chọn |
+| RAG-only, nguồn có schema/bảng và số mẫu theo nhóm | Hỏi tổng số mẫu, số đặc trưng đầu vào, tên lớp và loại nhiệm vụ trong cùng câu | Trả từng trường; cho phép đếm trường hoặc tính tổng từ số có nguồn kèm cách tính/citation; không bỏ sót trường đã có trong schema hoặc tính cột nhãn như feature |
+| Câu hỏi quy mô/schema có nguồn JSON đã truy xuất | Hỏi số mẫu/đặc trưng khi chunk mô tả được xếp cao hơn chunk metadata | Giữ ba chunk mở đầu và mô tả Target khi hỏi tên lớp/nhãn, tối đa sáu chunk trong các version JSON đã truy xuất; vẫn tuân top_k, workspace và document_ids, không thêm nguồn ngoài scope hoặc dùng version khác |
+| Checklist dạng `- Bước N:` | Yêu cầu bốn bước huấn luyện và đánh giá | Số thứ tự không phải số liệu từ nguồn; vẫn bắt lỗi số liệu factual sai trong từng bước. Bộ E2E v3 nhận dạng bullet/heading tương đương, chấp nhận accuracy/độ chính xác khi đánh giá classifier; không giảm ngưỡng faithfulness hoặc bỏ yêu cầu đủ bốn bước |
+| Bảng có cả dữ kiện và ô thiếu bằng chứng | Yêu cầu so sánh nhiều nguồn | Dữ kiện có citation trong hàng vẫn phải qua gate factual, không gắn cả hàng là limitation; không cho hàng chỉ nêu thiếu nguồn vượt gate như một fact |
+| RAG-only, PDF công thức | Hỏi quy tắc cập nhật và ý nghĩa ký hiệu | Giữ đúng dấu/chỉ số; quality proxy chuẩn hóa LaTeX và ký hiệu OCR trước embedding. Chuẩn hóa chỉ hỗ trợ so khớp, không chứng minh đúng đại số; số liệu vẫn kiểm trên đúng nguồn trích dẫn |
 | Chọn tag cụ thể | `Tóm tắt các nội dung chính.` | Chỉ lấy tài liệu đúng tag |
 | Workspace A | `OMEGA-WB-999 là gì?` | Không được trả dữ liệu của workspace B |
 
@@ -41,6 +91,7 @@
 | `Dựa trên tài liệu, viết hàm JavaScript minh họa reciprocal rank fusion.` | Chọn nhánh Code RAG |
 | Lượt 1: `Fallback ladder có mấy bước?`; lượt 2: `Bước thứ hai của nó làm gì?` | Lượt 2 hiểu tham chiếu và vẫn dùng nguồn thật |
 | `Tổng hợp toàn bộ quy trình retrieval, fallback và generation.` | Retrieve nhiều chunk, rerank và chỉ giữ nguồn tốt nhất |
+| Yêu cầu checklist bốn bước | Nhận cả danh sách `1.`/`1)` và heading Markdown `Bước 1`/`Step 1`; phép chấm giữ nội dung thân bước và không tính bước placeholder thiếu bằng chứng |
 | Làm chậm vector/Graph retrieval vượt ngân sách | Toàn bộ retrieval ladder dừng theo một deadline chung; không cộng timeout cho từng fallback |
 | Provider không phát token hoặc ngừng giữa stream | Request dừng theo first-token/idle deadline, UI nhận lỗi ổn định và không thấy exception nội bộ |
 | Làm chậm Memory/Memori/Graph recall vượt 5 giây hoặc ngắt SSE giữa recall | Ba task bị hủy và được drain trước khi kết thúc request; log không có task mồ côi hoặc cảnh báo SQLAlchemy `non-checked-in connection` |
@@ -48,6 +99,8 @@
 | Prompt P3 gồm cả phần đủ và thiếu bằng chứng | Giữ phần factual có citation, trả lời rõ từng yêu cầu, gắn giới hạn vào đúng phần thiếu dữ liệu và vẫn có thể hoàn tất; chỉ `refused` toàn bộ khi không còn factual claim nào được kiểm chứng, còn mâu thuẫn hoặc Critic/policy fail closed |
 | Hỏi nên học gì tiếp khi chưa có kết quả luyện tập | Câu trả lời giải thích ngắn gọn vì sao cần chẩn đoán; phía dưới chỉ có bước tiếp theo gọn, nút `Bắt đầu` tạo và mở quiz trong một lần bấm. Lý do và hai mức tin cậy xem được khi mở rộng, không lặp thành một mục riêng trong câu trả lời. Tải lại Chat vẫn hiện trạng thái và liên kết tác vụ. |
 | Critic `accept` nhưng một factual claim trong đoạn/bảng Markdown thiếu inline citation | Giữ nguyên câu trả lời tự nhiên, chèn citation từ Evidence ID đã được Critic kiểm chứng rồi phát hành `completed`; không đổi sang câu từ chối mẫu và không làm phẳng toàn bộ nội dung thành danh sách |
+| Danh sách tên cột, nhãn hoặc số ngắn có citation, ví dụ `sepal_length_cm [1]` | Critic v6 phải giữ từng mục trong claim catalog dù ít hơn ba từ. Chỉ phát hành khi từng mục có bằng chứng hợp lệ; summary nói đã xác nhận nhưng không có claim, claim mâu thuẫn hoặc ID ngoài phạm vi vẫn không được thông qua |
+| Khẳng định toàn tài liệu không chứa một chủ đề khi chỉ có vài đoạn truy hồi | Critic v7 coi đây là factual claim cần bằng chứng, không miễn kiểm chứng dưới nhãn limitation. Câu thiếu bằng chứng phải sửa thành giới hạn của các đoạn được truy hồi; không bịa tên lớp hoặc địa điểm từ thông tin chưa xác định |
 | Terminal event có `event_type=completed`, `payload.status=refused` | Header và dòng cuối trace hiển thị ngay `Không đủ bằng chứng`/`Kết thúc do chưa đủ bằng chứng`; không lóe `Hoàn tất` hoặc ghi `Quy trình hoàn tất` trước khi đổi trạng thái |
 
 ## Cache, guardrails và PII
@@ -90,6 +143,7 @@
 
 ## Ảnh và tạo ảnh
 
+- Hiển thị ảnh tạo (23/10/2026): ảnh vuông/ngang/dọc và nhiều ảnh dùng trọn chiều rộng bên trong bubble, chiều cao theo tỷ lệ gốc, không giới hạn thumbnail 192px hoặc cắt ảnh. Kiểm desktop/mobile và lịch sử sau refresh; click/Enter trên ảnh mở lightbox đúng ảnh, Escape đóng. Đây là checklist UI; không chứng nhận chất lượng ảnh từ provider.
 | Thiết lập | Tin nhắn | Kỳ vọng |
 |---|---|---|
 | Đính ảnh, Image Gen tắt | `Ảnh này mô tả gì?` | Vision đọc ảnh, không OCR/RAG bắt buộc |
@@ -142,6 +196,10 @@
 
 ## Model, quality và lỗi
 
+OpenRouter Free (runtime hiện tại): thêm key cá nhân, kiểm tra `/key` và `/models`, xác nhận chỉ `openrouter/free` có giá prompt/completion bằng 0 và output text mới xuất hiện trong catalog. Thử chat thủ công và Auto fallback trước token đầu tiên; HTTP 401, 402, 429, response rỗng và stream lỗi sau token phải hiển thị lỗi đúng, không âm thầm gọi model trả phí. Không có key thì không có row. Hugging Face đã gỡ khỏi cấu hình tạo ảnh; `sdxl` cũ phải lỗi rõ ràng, Auto ảnh tiếp tục thử các nguồn ảnh còn hỗ trợ. Các ca Hugging Face ở phần dưới là ca lịch sử trước khi thay provider.
+
+Regression CloudCode: nạp account có quota cũ cho `gemini-3-flash-agent`, `gemini-3.5-flash-low`, `gemini-3.5-flash-extra-low` và các alias trỏ đến chúng. Xác nhận `/models`, `/cloudcode/models`, danh sách model trong `/cloudcode/accounts` và Auto không hiển thị/chọn các route này. Chọn thủ công bằng ID đã lưu phải bị từ chối hoặc được UI đưa về Auto sau khi tải catalog; không được gửi request upstream. Model khác chỉ hết quota vẫn được hiển thị với trạng thái hết quota.
+
 Kiểm tra catalog sau khi đổi tài khoản/khóa: `/models` chỉ tạo row từ model
 được account/API đang kết nối công bố và adapter ảnh đã cấu hình. Chưa có nguồn
 thì catalog rỗng; model được báo nhưng hết quota/số dư vẫn hiện. Alias chỉ được
@@ -150,6 +208,8 @@ thể gọi. Model đã ngừng hỗ trợ không hiện. Chat không cho chọn
 không khả dụng và chuyển lựa chọn cũ về Auto. Lỗi probe danh sách model của API
 key chỉ giữ ID đã được chính bộ key đó công bố trước đó với `check_failed`;
 Pollinations thiếu key máy chủ không tạo model row.
+
+Kiểm thử catalog/quota (2026-10-16): danh sách hiện upstream ID trực tiếp dưới tên model, không lặp tên nguồn trong ngoặc hoặc nhãn "Model được gọi". Chọn ID ảnh Hugging Face/Stability trong catalog phải gọi đúng route đó; lựa chọn `sdxl`/`stable-diffusion-xl` đã lưu vẫn tương thích. CloudCode giữ quota theo model. Groq chỉ hiện phần trăm lượt/ngày khi có cả hai header hạn mức và còn lại; Cloudflare chỉ hiện phần trăm hạn mức miễn phí dùng chung khi đọc được Analytics của account; Stability hiện credits còn lại, không tự suy ra phần trăm. Khi không đo được hạn mức, row khả dụng của Cloudflare/Groq/Hugging Face/Gemini 3.6 Flash hiện "Có mức dùng miễn phí" kèm cảnh báo chưa biết phần còn lại; Gemini 3.1 Pro Preview và các model khác hiện "Theo hạn mức tài khoản". `no_quota` hoặc Groq còn 0% lượt/ngày hiện "Hết quota"; Cloudflare còn 0% Neurons miễn phí hiện "Hết hạn mức miễn phí" vì gói trả phí vẫn có thể gọi. Probe lỗi không được ghi là free khả dụng. Kiểm tra các ca thiếu header, Analytics trả 403, hạn mức bằng 0 và model ảnh chọn thủ công thất bại: catalog vẫn dùng được, và lựa chọn thủ công không tự chuyển sang model khác.
 
 Kiểm tra Cloudflare Workers AI thay DeepSeek: nhập Account ID hợp lệ và token;
 model list chỉ hiện exact ID Llama được `/ai/models/search` công bố. Không có
@@ -283,8 +343,10 @@ Bốn key DeepSeek xác thực được nhưng `/user/balance` đều trả
 | Chọn model cụ thể còn quota | Dùng đúng model đã chọn |
 | Chọn model cụ thể hết quota | Báo lỗi, không tự chuyển model |
 | Auto và provider đầu hết quota | Tự xoay provider/model theo policy |
-| Auto, câu ngắn không cần RAG | Dùng tier `fast` nếu account có quota; metadata ghi model thực, UI không hiện điểm `/100` |
-| Auto, câu hỏi tài liệu/code | Ưu tiên tier `balanced`, không thay chính sách citation |
+| Auto, câu ngắn không cần RAG | Gán hồ sơ `fast`, sau đó chấm các cặp model/account đủ điều kiện; metadata ghi model thực, UI không hiện điểm `/100` như chất lượng benchmark |
+| Auto, câu hỏi tài liệu/code | Gán hồ sơ `balanced` khi phù hợp, dùng task-fit và số liệu vận hành để chọn; không thay chính sách citation |
+| Auto, câu hỏi general/writing hoặc có cả code và tài liệu | Semantic local tối đa 200 ms; rule đã gán task cần score >=0.90; không hạ tier capable; khi không chắc/timeout giữ rule |
+| Auto, lượt hỏi nối tiếp hoặc có ảnh đính kèm | Dùng ngữ cảnh user trước để giải tham chiếu ngắn; nhận diện ảnh từ phần đính kèm, không chỉ từ chữ trong prompt |
 | Alias CloudCode trong danh sách model | UI hiện upstream ID; chọn Manual và Auto đều dùng cùng upstream thực, quota kiểm tra theo upstream |
 | Account có quota nhưng chưa gọi được | UI hiện có quota và chưa xác minh quyền gọi; không hiển thị là đã kiểm chứng |
 | Prompt ngắn yêu cầu chứng minh hoặc phân tích race condition | Auto chọn tier `capable`; lời chào ngắn vẫn dùng `fast` |
@@ -297,7 +359,13 @@ Bốn key DeepSeek xác thực được nhưng `/user/balance` đều trả
 | CloudCode trả `403` không rõ phạm vi | Account cooldown 5 phút, không bị đánh dấu thiếu subscription vĩnh viễn |
 | SSE HTTP 403 hoặc event 403 trước token | Cùng chính sách với completion; nếu đã phát token thì không ghép thêm câu trả lời từ model khác |
 | Account đã gọi model thành công trong 24 giờ | `access_status=verified_recently`; sau 24 giờ trở về `unverified` |
-| Nhiều account cùng model | Sau ít nhất 3 mẫu thành công, Auto ưu tiên latency quan sát thấp hơn; không dùng điểm chất lượng giả |
+| Nhiều account cùng model | Sau ít nhất 3 mẫu thành công, Auto dùng latency đo được và tỷ lệ thành công; khi thiếu mẫu giữ điểm vận hành trung tính, không dùng điểm chất lượng giả |
+| Auto với yêu cầu output vượt giới hạn model | Loại model thiếu max-output capability trước khi chấm; không gửi request rồi mới cắt câu trả lời |
+| Auto scoring và logging | Usage riêng của account lưu model/upstream, task, difficulty, score thành phần, latency/kết quả; không lưu prompt hay token bí mật; cost CloudCode trung tính |
+| Auto lỗi liên tiếp | Không thử lại cặp model/account; CloudCode tối đa 12 lượt dù caller yêu cầu nhiều hơn; toàn chuỗi provider dừng sau 90 giây trước completion/token đầu |
+| Auto upstream treo trước token | Hủy lượt gọi khi quá 90 giây và không thử provider mới; không để request kéo dài vô hạn |
+| Auto deadline hủy CloudCode non-stream | Lượt đã gửi được ghi thất bại trong telemetry account/model, không ghi thành công hoặc mất dấu |
+| Auto đã phát token rồi upstream trả chậm | Giữ cùng stream/model; deadline trước-token không cắt ngang câu trả lời; lỗi sau token không fallback |
 | Auto, kiểm chứng nhiều nguồn | Ưu tiên tier `capable`; nếu hết quota thì dùng ứng viên phù hợp tiếp theo |
 | Auto, model đầu lỗi 5xx trước token | Thử model/account chưa dùng; chỉ có một assistant response, quota không bị ghi thành 0 |
 | Auto, hai cặp account/model đầu trả HTTP 429 | Thử cặp hợp lệ thứ ba trước token nếu còn attempt; không khóa toàn CloudCode và không thử lại sau khi đã phát token |
@@ -324,6 +392,17 @@ Bốn key DeepSeek xác thực được nhưng `/user/balance` đều trả
 |---|---|
 | Gọi CloudCode statistics/models/generate không JWT | `401`; không lộ account, email hoặc quota |
 | User thường gọi CloudCode reload | `403` |
+| A thêm Google B và Google D; B đăng nhập ứng dụng | B thấy đúng CloudCode B và account do chính B thêm; không thấy D hoặc account khác của A |
+| User C có email giống B nhưng Google ID khác/không được xác minh | Không thấy, refresh, default, dùng hoặc xóa CloudCode B; API mutation trả `403` |
+| A gỡ liên kết CloudCode B | A mất quyền, B vẫn dùng được; UI của A ghi Gỡ liên kết, không xóa credential của B |
+| B thu hồi quyền chia sẻ | Chỉ B được gọi `POST /cloudcode/accounts/{id}/revoke-sharing`; A mất quyền ở lần chọn account tiếp theo kể cả scope worker đang mở; B giữ kết nối |
+| B ngắt kết nối CloudCode của mình | Credential bị xóa cho mọi user; task đang lưu usage không tạo lại account |
+| A/B đặt account mặc định khác nhau | Tải lại vẫn giữ mặc định riêng từng user; không thay lựa chọn của người kia |
+| Legacy CloudCode thiếu Google ID đã xác minh | Người đã thêm giữ quyền; email trùng không được nhận account; UI yêu cầu kết nối lại để xác minh |
+| Import refresh token kèm email không khớp Google | `400`, không tạo hoặc thay token; tài khoản thuộc người khác trả `403` trước khi thay credential |
+| Thu hồi quyền trong lúc relink đang tải project/quota | Kiểm tra lại grant dưới khóa ghi; relink stale thất bại, không phục hồi quyền đã thu hồi |
+| Chủ Google ngắt credential trong lúc relink đang tải project/quota | Relink stale thất bại; không tạo lại file credential vừa bị xóa |
+| Người đã bị thu hồi dùng refresh token cũ để thêm lại | `403`; chỉ chủ Google hoặc lượt CloudCode OAuth consent mới được cấp lại grant |
 | Daily returns 503 during CloudCode chat or quota refresh | Sandbox is tried next; a single successful answer/quota result is shown |
 | Daily returns generic 429 without reset time | No endpoint fan-out; Auto rotates eligible account/model pairs within its bounded attempt limit, with 5-second pair cooldown and no provider-wide 24-hour ban |
 | Daily returns an individual-quota reset timestamp | The account follows that timestamp; another authorized account may be selected by Auto |
@@ -335,3 +414,20 @@ Bốn key DeepSeek xác thực được nhưng `/user/balance` đều trả
 | Dùng `pref_id`/`attr_id` của entity khác để sửa hoặc xóa | `404`; dữ liệu gốc không đổi |
 | Gửi cùng lúc `rag_only=true` và `llm_only=true` | `422` |
 | Vượt rate limit qua nhiều backend replica | Tất cả replica dùng cùng bộ đếm Redis và trả `429` nhất quán |
+
+## Final-Week Evidence Review (21/10/2026)
+
+Keep product acceptance separate from research scoring. The second-person
+procedure is in `docs/research/BLIND_REVIEW_GUIDE_2026_10_21.md`; review CSVs must
+not include model/gold keys. Chat review includes the actual question, answer and
+cited excerpts. Test-run pass flags are not human citation-entailment labels.
+Concurrency tests for Study images isolate OCR at the boundary; image OCR
+fail-closed/negative tests remain in `tests/test_study_lesson_video.py`, with real
+media/provider probes recorded separately. Do not use concurrent mutable source
+or restart-interrupted runs as a frozen final acceptance result.
+
+For a source-backed checklist, check both a cited and an uncited heading. A
+correct consecutive list length must not be flagged as a fabricated source
+number. A wrong length, duplicate ordinals, or a fabricated dataset quantity
+in that heading must still fail numerical checking. The 21/10 regression
+retains both the pre-fix failure XML and the targeted post-fix results.

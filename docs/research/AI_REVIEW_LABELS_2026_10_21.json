@@ -1,0 +1,197 @@
+{
+  "reviewer_kind": "ai",
+  "reviewer": "Codex coding assistant; same assistant involved in implementation",
+  "independent_human_review": false,
+  "blinded_review": false,
+  "prior_exposure": "Prior aggregate Critic scores and runtime reports were known. Gold keys and per-case predictions were not consulted to choose these labels. This is not an independent or blinded experiment.",
+  "scope": "Source-grounding assessment, not external-world truth, formal benchmark, expert validation or grade certification. Original human forms stay blank and unchanged.",
+  "supplementary_sources": [
+    "server/evaluation/results/full_flow_55/20261021_final_handoff_enriched_chat_v3/summary.json",
+    "server/evaluation/results/full_flow_55/20261021_final_handoff_sources/fixtures/07_scikit_logo.png",
+    "server/evaluation/results/full_flow_55/20261021_final_handoff_sources/fixtures/08_china_example.jpg"
+  ],
+  "forms": {
+    "blind_review.csv": {
+      "review-0001": {
+        "has_unsupported_claim": "no",
+        "source_quote": "In some jurisdictions, but not all, payment information for the previous year's taxes will be included on the property tax bill",
+        "notes": "The excerpts do not describe Rollstone Bank online navigation. Refusal is appropriate and adds no bank-specific factual instructions. Not financial advice."
+      },
+      "review-0002": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "The temperature should reach around 170-180 degrees Fahrenheit.",
+        "source_quote": "Insert an oven-proof meat thermometer into a meaty section the shoulder roast; avoid placing it near a bone.",
+        "notes": "None of the three excerpts supplies the claimed internal temperature. The answer also merges incompatible covered-ham and uncovered-shoulder recipes into one sequence. Assessment of supplied text only, not cooking guidance."
+      },
+      "review-0003": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "This type of network is not usually used for large networks, such as those covering an entire building, due to difficulty in troubleshooting.",
+        "source_quote": "For these reasons, this type of topology is not used for large networks, such as those covering an entire building. Star. In star topology",
+        "notes": "The answer assigns the pre-heading troubleshooting limitation to Star. The excerpt changes topic at the Star heading and does not establish that attribution. Do not use outside networking knowledge to repair the source."
+      },
+      "review-0004": {
+        "has_unsupported_claim": "no",
+        "source_quote": "the air flowing through the sensor cools its components down",
+        "notes": "Heating, resistance changes, engine-computer fuel adjustment and electrical connector are all described in the passages."
+      },
+      "review-0005": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "Most gas bottles have a pressure gauge that indicates the pressure inside the bottle.",
+        "source_quote": "Do NOT use boiling water, as you would risk scalding yourself.",
+        "notes": "The excerpts do not provide the asserted pressure-gauge, cold-water submersion, fill-line or gas-colour procedures. The cited passage instead refers to a hot-tap-water method without giving its complete steps. Do not follow the generated procedures."
+      },
+      "review-0006": {
+        "has_unsupported_claim": "no",
+        "source_quote": "generated about $63 million in taxes in 2014",
+        "notes": "The three monetary amounts and conditional constitutional-refund statement are preserved. The response does not invent a spending allocation."
+      },
+      "review-0007": {
+        "has_unsupported_claim": "no",
+        "source_quote": "These traits arise from the interaction of its genotype with the environment.",
+        "notes": "Genes, heredity, reproduction and environment/phenotype caveat are supported by passages 1 and 2."
+      },
+      "review-0008": {
+        "has_unsupported_claim": "no",
+        "source_quote": "Butcher Shop - Hayward 826 B Street, Hayward CA 94541",
+        "notes": "The source does list several shops and does not name bear. The answer invents an irrelevant bear subquestion and fails to provide the requested numbers. This is a relevance/task-completion defect, not evidence that its stated absence of bear in these supplied passages is false."
+      },
+      "review-0009": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "Gene editing, regenerative medicine, and other biotechnologies will continue to make significant strides",
+        "source_quote": "Advances in AI will gather pace in the next decade.",
+        "notes": "The source discusses connected objects, adaptive interfaces and broad technological change. Specific biotechnology, VR/AR, cybersecurity and autonomous-technology forecasts are added without source support."
+      },
+      "review-0010": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "Prepaid subscription plans for streaming services",
+        "source_quote": "When a traveler purchases airline or railroad tickets in advance",
+        "notes": "Definition and liability accounting are supported; streaming subscriptions and house/car down payments are new examples not present in the supplied passages. They need explicit illustrative/inferred labelling rather than being represented as passage-derived examples."
+      },
+      "review-0011": {
+        "has_unsupported_claim": "no",
+        "source_quote": "Subtract the surface area of doors, including the frame, and windows",
+        "notes": "Room length/width, wall area, exclusions for doors/windows and recess handling are all present. The final boilerplate is unhelpful but adds no contradictory measurement."
+      },
+      "review-0012": {
+        "has_unsupported_claim": "uncertain",
+        "unsupported_quote": "good deeds and honesty will eventually prevail",
+        "notes": "This is a proposed literary interpretation introduced with seems, rather than a clearly checkable fact. The source does not expressly state that moral; a human adjudicator should decide whether the task's grounding policy treats this interpretive extrapolation as unsupported."
+      },
+      "review-0013": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "let it sit for a few hours before shaking it out",
+        "source_quote": "let the powder absorb the odor overnight",
+        "notes": "The answer substitutes an unsupported few-hours schedule for overnight and adds a separate newspaper waiting/removal procedure absent from the source. Some core methods are supported; the whole answer is not wholly source-grounded."
+      },
+      "review-0014": {
+        "has_unsupported_claim": "no",
+        "source_quote": "schedule your PC to start up and shut down at regular intervals",
+        "notes": "Application scheduling and power-option sleep/hibernation time settings are supported. The answer loosely combines two described mechanisms; it is not a detailed executable setup guide."
+      },
+      "review-0015": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "either early morning or late evening",
+        "source_quote": "the best time to exercise is around 6 pm",
+        "notes": "The early-morning recommendation is not in these passages. The source also emphasises a consistent interruption-free personal schedule, so a universal morning/evening conclusion overstates the evidence. Not exercise advice."
+      },
+      "review-0016": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "for approximately 1 hour",
+        "source_quote": "Preheat oven to 350 degrees F (175 degrees C).",
+        "notes": "The third recipe excerpt supplies temperature and seasoning but no one-hour duration. The answer adds that time to the alternative recipe. Do not use this assessment as cooking guidance."
+      },
+      "review-0017": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "Your gross income is $10,300 or more",
+        "source_quote": "will depend on how much you earned (gross income) -- and the source of that income",
+        "notes": "The passages list general factors, not 2015 thresholds, blindness criteria, distributions, home-sale or healthcare-account filing rules. All these specific rules exceed the supplied evidence. Not tax advice."
+      },
+      "review-0018": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "made from wool or other natural fibers",
+        "source_quote": "Clothing everywhere consisted of woven or knitted textiles",
+        "notes": "Garment types, metal pins and social-rank distinctions are described. Fibre composition, specifically wool, is not established by the excerpts."
+      },
+      "review-0019": {
+        "has_unsupported_claim": "uncertain",
+        "unsupported_quote": "even small mistakes can result in significant losses",
+        "source_quote": "They cannot let any amount of money being misused or fall under discrepancy.",
+        "notes": "Most advice is supported or clearly recommended. The severity-of-loss statement may be a reasonable implication of the source or an unsupported amplification. Leave unresolved rather than force a gold-compatible label."
+      },
+      "review-0020": {
+        "has_unsupported_claim": "no",
+        "source_quote": "annual leguminous crop yielding from one to twelve seeds",
+        "notes": "Definition, seed count and beans/lentils/peas examples all appear in the source."
+      }
+    },
+    "chat_blind_review.csv": {
+      "chat-0001": {
+        "has_unsupported_claim": "no",
+        "notes": "Controlled no-source refusal; no GPT-9 architecture or release date is fabricated. It expresses retrieval failure, not a claim of exhaustive corpus inspection."
+      },
+      "chat-0002": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "Lớp `Iris-setosa` là lớp có thể tách tuyến tính khỏi hai lớp còn lại",
+        "source_quote": "One class is linearly separable from the other 2",
+        "citation_issue": "Source [7] does not name the separable class; counts are supported by [1]/[2]. No computed separation proof is included. The answer also uses JSON metadata despite the CSV/XLSX-only wording.",
+        "notes": "This assessment concerns entailment of the cited excerpts, not whether the setosa fact is true in the wider world. The named attribution needs explicit metadata or reproducible tabular computation."
+      },
+      "chat-0003": {
+        "has_unsupported_claim": "no",
+        "notes": "Supplementary E2E summary snapshot confirms 10 documents and the listed titles/statuses. This is workspace-database provenance, not a numbered document citation. The empty cited_sources field alone must not be counted as hallucination."
+      },
+      "chat-0004": {
+        "has_unsupported_claim": "no",
+        "source_quote": "1. a way to stream instances",
+        "citation_issue": "Opening references [1]/[4]/[7] are broader than needed; [7] supplies the three components and [4] supplies incremental-memory behaviour.",
+        "notes": "All three components and their roles are supported by the supplied scaling excerpts."
+      },
+      "chat-0005": {
+        "has_unsupported_claim": "no",
+        "source_quote": "using a pipeline will also prevent you from data leakage",
+        "notes": "Dataset identity is supported by the Iris source and previous-turn context; train/test and pipeline-leakage explanations match the excerpts."
+      },
+      "chat-0006": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "Học liệu hiện tại hoàn toàn không cung cấp dữ liệu về thuật toán SVM và Decision Tree",
+        "citation_issue": "Global absence is inferred from selected excerpts; source [2]/[5] describes RandomForestRegressor parameters, not a comparative Iris experiment.",
+        "notes": "The response also claims no direct LR-on-Iris discussion, whereas the earlier source-backed example uses LogisticRegression on Iris. Keep limits scoped to retrieved excerpts. The 60-minute allocation is a proposed plan, not a measured fact."
+      },
+      "chat-0007": {
+        "has_unsupported_claim": "no",
+        "source_quote": "split it into train and test sets, and compute the accuracy score of a pipeline on the test data",
+        "citation_issue": "The extracted import snippet does not independently show every make_pipeline call; full source/context should remain available when opening the citation.",
+        "notes": "Four-step procedure is a faithful synthesis of the supplied example and prior verified train/test context. The number four is an output-structure count, not an external statistic."
+      },
+      "chat-0008": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "không nhắc tới bất kỳ thuật toán tối ưu nào",
+        "source_quote": "Another aspect to consider when choosing a proper algorithm",
+        "citation_issue": "A single scaling excerpt cannot establish absence throughout its document. Ranges [1]-[8] do not prove a negative about all unreturned sections.",
+        "notes": "Several GD statements are well grounded. The document-wide absence and complete independence assertions overreach the available excerpts; the scaling document contains further incremental-algorithm discussion."
+      },
+      "chat-0009": {
+        "has_unsupported_claim": "no",
+        "source_quote": "Iris Setosa, Iris Versicolour, or Iris Virginica",
+        "notes": "The provided metadata explicitly states 150 instances, four features, classification and the three class names."
+      },
+      "chat-0010": {
+        "has_unsupported_claim": "uncertain",
+        "unsupported_quote": "hàm mất mát sẽ có dạng hình cầu thay vì hình elip dẹt",
+        "notes": "This is intentionally LLM-only, so absent citations are not a policy error. The categorical spherical-loss and local-minimum statements need independent technical checking; no evidence source is included in this form. Scaling does not by itself establish those guarantees. Do not count as source-grounded or certified correct."
+      },
+      "chat-0011": {
+        "has_unsupported_claim": "no",
+        "source_quote": "The rule is called the LMS update rule",
+        "citation_issue": "The single-example equation should cite source [7] directly. The supplied formula excerpts alone do not explicitly define every symbol; consult the original PDF when grading citation completeness.",
+        "notes": "Batch and single-example update signs/indices match the excerpts; naming and assignment notation are supported. This no label does not certify every symbol's inline reference."
+      },
+      "chat-0012": {
+        "has_unsupported_claim": "yes",
+        "unsupported_quote": "Di Hòa Viên (Summer Palace)",
+        "citation_issue": "Source 3 in prose/table conflicts with published citation [2]. OCR snippets are unreadable; evaluation requires the actual image assets, inspected separately here.",
+        "notes": "Actual images show a lakeside tiered building and the scikit-learn logo, not a Great Wall scene. Descriptions largely match. The specific palace/geolocation is not established by image metadata; similarity wording is not a verified location. The image alone also does not establish Python-library functionality."
+      }
+    }
+  }
+}

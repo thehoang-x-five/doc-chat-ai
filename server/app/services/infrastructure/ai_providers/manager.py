@@ -8,6 +8,7 @@ from contextvars import ContextVar
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, AsyncGenerator
+import anyio
 from app.services.infrastructure.ai_providers.base_provider import (
     BaseAIProvider,
     ProviderException,
@@ -17,6 +18,7 @@ from app.services.infrastructure.ai_providers.base_provider import (
 from app.services.infrastructure.ai_providers.config_loader import AIProviderConfigLoader
 from app.services.infrastructure.ai_providers.groq import GroqProvider
 from app.services.infrastructure.ai_providers.cloudflare import CloudflareProvider, CLOUDFLARE_MODELS, cloudflare_base_url
+from app.services.infrastructure.ai_providers.openrouter import OpenRouterProvider, FREE_MODEL
 from app.services.infrastructure.ai_providers.gemini import GeminiProvider
 from app.services.infrastructure.ai_providers.cloudcode import CloudCodeProvider
 from app.models.enums import ProviderConfig, ProviderStatus, EnhancementResult, ProviderName
@@ -59,17 +61,36 @@ TEXT_PROVIDER_NAMES = {
     ProviderName.GROQ,
     ProviderName.CLOUDFLARE,
     ProviderName.GEMINI,
+    ProviderName.OPENROUTER,
 }
 USER_CONFIGURED_PROVIDER_NAMES = {
     ProviderName.GROQ,
     ProviderName.CLOUDFLARE,
     ProviderName.GEMINI,
+    ProviderName.OPENROUTER,
 }
 USER_PROVIDER_PRIORITY = (
     ProviderName.CLOUDFLARE,
     ProviderName.GEMINI,
     ProviderName.GROQ,
+    ProviderName.OPENROUTER,
 )
+AUTO_PROVIDER_DEADLINE_SECONDS = 90.0
+
+
+async def _record_observed_model_result(provider_name, model, user_id, error=None):
+    if provider_name not in USER_CONFIGURED_PROVIDER_NAMES or not model or not user_id:
+        return
+    from app.services.infrastructure.ai_providers.provider_availability import (
+        classify_model_runtime_error,
+        record_model_runtime_status,
+    )
+
+    status = classify_model_runtime_error(error) if error is not None else "available"
+    if status is None and isinstance(error, QuotaExceededException):
+        status = "no_quota"
+    if status is not None:
+        await record_model_runtime_status(str(user_id), provider_name.value, model, status)
 
 
 def normalize_requested_model(model: Optional[str]) -> Optional[str]:
@@ -196,6 +217,8 @@ class AIProviderManager:
                     model=config.model,
                     vision_model=config.vision_model
                 )
+            elif config.name == ProviderName.OPENROUTER:
+                return OpenRouterProvider(api_key=config.api_key)
             else:
                 logger.error(f"Unknown provider type: {config.name}")
                 return None
@@ -219,12 +242,14 @@ class AIProviderManager:
             return settings.CLOUDFLARE_MODEL
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-3.6-flash"
+        elif provider_name == ProviderName.OPENROUTER:
+            return FREE_MODEL
         return ""
 
     def _get_default_vision_model(self, provider_name: str) -> Optional[str]:
         from app.core.config import settings
         if provider_name == ProviderName.GROQ:
-            return settings.GROQ_VISION_MODEL if hasattr(settings, 'GROQ_VISION_MODEL') else "qwen/qwen3.6-27b"
+            return settings.GROQ_VISION_MODEL if hasattr(settings, 'GROQ_VISION_MODEL') else "qwen/qwen3.8-27b"
         elif provider_name == ProviderName.GEMINI:
             return settings.GEMINI_MODEL if hasattr(settings, 'GEMINI_MODEL') else "gemini-3.6-flash"
         return None
@@ -453,16 +478,20 @@ class AIProviderManager:
         Raises:
             QuotaExceededException: If the specific provider has exceeded quota
         """
+        from app.services.infrastructure.ai_providers.cloudcode_provider_service import RETIRED_CLOUDCODE_MODEL_IDS
+
+        if model_id in RETIRED_CLOUDCODE_MODEL_IDS:
+            return None
         model_map = {
             **{model: ProviderName.CLOUDFLARE for model in CLOUDFLARE_MODELS},
-            "gemini-3.1-pro-preview": ProviderName.GEMINI,
             "gemini-3.6-flash": ProviderName.GEMINI,
             "openai/gpt-oss-120b": ProviderName.GROQ,
-            "qwen/qwen3.6-27b": ProviderName.GROQ,
+            "qwen/qwen3.8-27b": ProviderName.GROQ,
+            FREE_MODEL: ProviderName.OPENROUTER,
         }
 
         # Check direct provider match (if model_id is actually provider name)
-        if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.CLOUDFLARE, ProviderName.GEMINI]:
+        if model_id in [ProviderName.CLOUDCODE, ProviderName.GROQ, ProviderName.CLOUDFLARE, ProviderName.GEMINI, ProviderName.OPENROUTER]:
              provider_name = model_id
         else:
             # Check mapping
@@ -536,8 +565,16 @@ class AIProviderManager:
             Tuple of (generated_text, provider_name, model_name)
         """
         model = normalize_requested_model(model)
+        auto_deadline = time.monotonic() + AUTO_PROVIDER_DEADLINE_SECONDS if model is None else None
         # Check provider health periodically
-        await self._periodic_health_check()
+        if auto_deadline is None:
+            await self._periodic_health_check()
+        else:
+            try:
+                with anyio.fail_after(max(0, auto_deadline - time.monotonic())):
+                    await self._periodic_health_check()
+            except TimeoutError as exc:
+                raise ProviderException("Auto provider deadline exceeded before output") from exc
         
         available_providers = []
         strict_mode = False
@@ -570,8 +607,12 @@ class AIProviderManager:
         last_error = None
         
         for provider_name in available_providers:
+            if auto_deadline is not None and time.monotonic() >= auto_deadline:
+                last_error = "Auto provider deadline exceeded before output"
+                break
             provider = None
             is_temp = False
+            target_model = model
             try:
                 provider, is_temp = self._get_provider_for_request(provider_name, user_id=user_id)
                 if not provider:
@@ -582,7 +623,11 @@ class AIProviderManager:
                     None if provider_name == ProviderName.CLOUDCODE else provider.model
                 )
                 if provider_name == ProviderName.CLOUDFLARE:
-                    target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
+                    if auto_deadline is None:
+                        target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
+                    else:
+                        with anyio.fail_after(max(0, auto_deadline - time.monotonic())):
+                            target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
                 
                 logger.debug(f"Attempting completion with {provider_name} (model: {target_model})")
 
@@ -591,7 +636,11 @@ class AIProviderManager:
                 # reported runtime selection can be captured without staleness.
                 current_model_used.set(None)
                 reset_generation_usage()
-                response = await provider.chat_completion(messages, model=target_model, **kwargs)
+                if auto_deadline is None:
+                    response = await provider.chat_completion(messages, model=target_model, **kwargs)
+                else:
+                    with anyio.fail_after(max(0, auto_deadline - time.monotonic())):
+                        response = await provider.chat_completion(messages, model=target_model, **kwargs)
                 
                 if not response:
                     raise ProviderException("Empty response from provider")
@@ -607,10 +656,14 @@ class AIProviderManager:
                     or "auto"
                 )
                 current_model_used.set(resolved_model)
+                await _record_observed_model_result(
+                    provider_name, target_model or resolved_model, user_id or current_user_id.get()
+                )
                     
                 return response, provider_name, resolved_model
                 
             except QuotaExceededException as e:
+                await _record_observed_model_result(provider_name, target_model, user_id or current_user_id.get(), e)
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
                 # A strict request can exhaust one model/account pool while
                 # other CloudCode models remain usable. Do not poison the
@@ -623,12 +676,15 @@ class AIProviderManager:
                 continue
 
             except Exception as e:
+                await _record_observed_model_result(provider_name, target_model, user_id or current_user_id.get(), e)
                 logger.warning(f"Provider {provider_name} failed: {e}")
-                if not is_temp:
+                if not is_temp and not strict_mode and provider_name != ProviderName.CLOUDCODE:
                     self._mark_provider_error(provider_name, str(e))
-                last_error = str(e)
+                last_error = "Auto provider deadline exceeded before output" if isinstance(e, TimeoutError) else str(e)
                 if strict_mode:
                     raise e
+                if auto_deadline is not None and time.monotonic() >= auto_deadline:
+                    break
                 continue
             finally:
                 if is_temp and provider:
@@ -656,8 +712,16 @@ class AIProviderManager:
             Generated text chunks
         """
         model = normalize_requested_model(model)
+        auto_deadline = time.monotonic() + AUTO_PROVIDER_DEADLINE_SECONDS if model is None else None
         # Check provider health periodically
-        await self._periodic_health_check()
+        if auto_deadline is None:
+            await self._periodic_health_check()
+        else:
+            try:
+                with anyio.fail_after(max(0, auto_deadline - time.monotonic())):
+                    await self._periodic_health_check()
+            except TimeoutError as exc:
+                raise ProviderException("Auto provider deadline exceeded before output") from exc
         
         available_providers = []
         strict_mode = False
@@ -690,9 +754,13 @@ class AIProviderManager:
         last_error = None
         
         for provider_name in available_providers:
+            if auto_deadline is not None and time.monotonic() >= auto_deadline:
+                last_error = "Auto provider deadline exceeded before output"
+                break
             provider = None
             is_temp = False
             stream_started = False
+            target_model = model
             try:
                 provider, is_temp = self._get_provider_for_request(provider_name, user_id=user_id)
                 if not provider:
@@ -701,50 +769,78 @@ class AIProviderManager:
                     None if provider_name == ProviderName.CLOUDCODE else provider.model
                 )
                 if provider_name == ProviderName.CLOUDFLARE:
-                    target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
+                    if auto_deadline is None:
+                        target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
+                    else:
+                        with anyio.fail_after(max(0, auto_deadline - time.monotonic())):
+                            target_model = await _select_cloudflare_model(model, user_id or current_user_id.get(), messages)
                 current_provider_used.set(str(provider_name))
                 current_model_used.set(target_model or getattr(provider, "model", None) or "auto")
                 
                 logger.debug(f"Attempting stream with {provider_name} (model: {target_model})")
                 
                 try:
-                    async for chunk in provider.stream_chat_completion(messages, model=target_model, **kwargs):
-                        stream_started = True
-                        yield chunk
+                    stream = provider.stream_chat_completion(messages, model=target_model, **kwargs)
+                    try:
+                        while True:
+                            try:
+                                if stream_started or auto_deadline is None:
+                                    chunk = await anext(stream)
+                                else:
+                                    with anyio.fail_after(max(0, auto_deadline - time.monotonic())):
+                                        chunk = await anext(stream)
+                            except StopAsyncIteration:
+                                break
+                            if chunk:
+                                stream_started = True
+                                yield chunk
+                    finally:
+                        if hasattr(stream, "aclose"):
+                            await stream.aclose()
                 finally:
                     if is_temp and provider:
                         await provider.close()
                 
                 if stream_started:
+                    await _record_observed_model_result(
+                        provider_name, target_model or current_model_used.get(), user_id or current_user_id.get()
+                    )
                     # Success - cache this provider if not strict
                     if not strict_mode:
                         self.cached_provider = provider_name
                     return
+                last_error = f"{provider_name} returned an empty stream"
                 
             except QuotaExceededException as e:
+                await _record_observed_model_result(provider_name, target_model, user_id or current_user_id.get(), e)
                 logger.warning(f"Provider {provider_name} quota exceeded: {e}")
-                if not is_temp and provider_name != ProviderName.CLOUDCODE:
+                if not is_temp and not strict_mode and provider_name != ProviderName.CLOUDCODE:
                     self._mark_provider_quota_exceeded(provider_name, str(e))
-                last_error = str(e)
+                last_error = "Auto provider deadline exceeded before output" if isinstance(e, TimeoutError) else str(e)
                 if stream_started:
                     raise ProviderException(
                         "Provider stream was interrupted after output started; retry the request"
                     ) from e
                 if strict_mode:
                     raise e
+                if auto_deadline is not None and time.monotonic() >= auto_deadline:
+                    break
                 continue
 
             except Exception as e:
+                await _record_observed_model_result(provider_name, target_model, user_id or current_user_id.get(), e)
                 logger.warning(f"Provider {provider_name} failed: {e}")
-                if not is_temp:
+                if not is_temp and not strict_mode and provider_name != ProviderName.CLOUDCODE:
                     self._mark_provider_error(provider_name, str(e))
-                last_error = str(e)
+                last_error = "Auto provider deadline exceeded before output" if isinstance(e, TimeoutError) else str(e)
                 if stream_started:
                     raise ProviderException(
                         "Provider stream was interrupted after output started; retry the request"
                     ) from e
                 if strict_mode:
                     raise e
+                if auto_deadline is not None and time.monotonic() >= auto_deadline:
+                    break
                 continue
         
         logger.error(f"All providers failed for streaming. Last error: {last_error}")

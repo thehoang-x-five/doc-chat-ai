@@ -31,7 +31,7 @@ class GroqProvider(BaseAIProvider):
             api_key: Groq API key(s) - comma-separated for multiple keys
             base_url: Groq API base URL
             model: Default model (e.g., openai/gpt-oss-120b)
-            vision_model: Vision model (e.g., qwen/qwen3.6-27b)
+            vision_model: Vision model (e.g., qwen/qwen3.8-27b)
         """
         super().__init__(api_key, base_url, model, vision_model)
         

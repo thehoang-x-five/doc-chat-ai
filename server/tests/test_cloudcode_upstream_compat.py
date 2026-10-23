@@ -36,6 +36,8 @@ def _token():
         expiry_timestamp=4_102_444_800,
         email="test@example.com",
         project_id="test-project",
+        google_id="test-google-subject",
+        email_verified=True,
     )
 
 
@@ -183,7 +185,18 @@ async def test_relink_existing_account_repairs_project_without_losing_owner(tmp_
     })
     manager._client.generate_content = AsyncMock(return_value=CloudCodeResponse(success=True, content="OK"))
 
-    linked = await manager.add_account_from_google_token(_token(), owner_id="different-owner")
+    with pytest.raises(PermissionError, match="belongs to another user"):
+        await manager.add_account_from_google_token(_token(), owner_id="different-owner")
+    manager._client.fetch_project_id.assert_not_awaited()
+    manager._client.fetch_quota.assert_not_awaited()
+    reloaded = CloudCodeProviderManager(tmp_path)
+    await reloaded.load_accounts()
+    unchanged = reloaded.list_accounts()[0]
+    assert unchanged.owner_id == "original-owner"
+    assert unchanged.token.project_id == "cloudcode-default"
+    await reloaded.close()
+
+    linked = await manager.add_account_from_google_token(_token(), owner_id="original-owner")
     assert linked.token.project_id == "real-project"
     assert linked.owner_id == "original-owner"
     assert not linked.is_forbidden

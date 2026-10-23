@@ -1,9 +1,11 @@
 import hashlib
 import asyncio
+import json
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import delete, select, update
 
 from app.db.models import (
@@ -11,6 +13,9 @@ from app.db.models import (
     AgentRun,
     AgentStep,
     AgentToolCall,
+    Chunk,
+    Document,
+    DocumentVersion,
     HumanApproval,
     Message,
     MessageRole,
@@ -31,12 +36,28 @@ from app.services.agentic.contracts import (
     WorkflowVariant,
 )
 from app.services.agentic.tool_registry import ToolDefinition
-from app.services.agentic.budget import BudgetExceeded
+from app.services.agentic.budget import BudgetExceeded, BudgetTracker
 from app.services.agentic.workflow_engine import AgenticWorkflowExecution
 from app.services.agentic.persistence import AgentRunRepository
 from app.services.agentic.finalizer import AgenticResultFinalizer
 from app.services.agents.coordinator_agent import CoordinatorAgent
 from app.services.learner.decision_engine import LearningDecisionEngine
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("available", [600, 5000])
+async def test_draft_allowance_preserves_the_global_output_budget(monkeypatch, available):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+
+    provider = SimpleNamespace(generate_completion=AsyncMock(return_value=("Supported answer.", "fake", "fake")))
+    monkeypatch.setattr("app.services.agentic.workflow_engine.get_ai_provider_manager", lambda: provider)
+    context = ExecutionContext(user_id=uuid4(), workspace_id=uuid4(), conversation_id=uuid4(), chat_mode="rag_only")
+    budget = RunBudget(max_output_tokens=available)
+    execution = AgenticWorkflowExecution(None, context=context, question="Summarize", budget=budget, top_k=3)
+    execution._tracker = BudgetTracker(budget)
+    await execution._draft([])
+    assert provider.generate_completion.await_args.kwargs["max_tokens"] == min(3200, available)
 
 
 @pytest.mark.parametrize("terminal_status", ["failed", "cancelled"])
@@ -826,6 +847,197 @@ async def test_mixed_refusal_is_rewritten_and_reverified_without_flattening_tabl
         assert provider.calls == 4
         assert execution.result.usage["replans"] == 1
         assert any(event.event_type == "replanned" for event in events)
+        assert events[-1].event_type == "completed"
+    finally:
+        await db_session.rollback()
+        await db_session.execute(delete(AgentRun).where(AgentRun.id == context.run_id))
+        await db_session.commit()
+
+
+@pytest_asyncio.fixture
+async def selected_document_evidence(db_session, workspace_id):
+    evidence = []
+    for title, excerpt in [
+        ("Selected lecture.pdf", "Gradient descent starts from an initial guess and iteratively updates parameters."),
+        ("Selected preprocessing.docx", "Preprocessing transformers include MaxAbsScaler."),
+    ]:
+        document = Document(
+            id=uuid4(), workspace_id=workspace_id, title=title,
+            doc_type=title.rsplit(".", 1)[-1], source="upload", status="READY",
+        )
+        db_session.add(document)
+        await db_session.flush()
+        version = DocumentVersion(
+            id=uuid4(), document_id=document.id, version=1,
+            original_file_key=f"test-agentic/{document.id}/{title}",
+        )
+        db_session.add(version)
+        await db_session.flush()
+        chunk = Chunk(id=uuid4(), document_version_id=version.id, chunk_index=0, content=excerpt)
+        db_session.add(chunk)
+        await db_session.flush()
+        evidence.append(Evidence(
+            document_id=document.id, chunk_id=chunk.id, title=title, excerpt=excerpt,
+            content_hash=hashlib.sha256(excerpt.encode()).hexdigest(),
+            locator=EvidenceLocator(page_start=1), retrieval_score=0.9,
+            access_scope=f"workspace:{workspace_id}",
+            tool_name="search_multimodal_evidence", tool_version="v2",
+        ))
+    try:
+        yield evidence
+    finally:
+        await db_session.rollback()
+        await db_session.execute(delete(Document).where(Document.id.in_([item.document_id for item in evidence])))
+        await db_session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("initial_action", ["revise", "accept"])
+@pytest.mark.parametrize("outcome", ["supported", "unverified", "no_replans"])
+@pytest.mark.parametrize("initial_draft", ["truncated", "limitation"])
+async def test_p3_incomplete_or_limitation_only_draft_uses_bounded_reverified_revision(
+    monkeypatch, db_session, workspace_id, user_id, conversation_id,
+    initial_action, outcome, initial_draft, selected_document_evidence,
+):
+    question = (
+        "Using only the selected PDF and DOCX, summarize the relationship between gradient descent "
+        "in the lecture and feature scaling in the preprocessing source. Separate the supported "
+        "findings of each source, missing evidence, and limitations. Cite every factual statement."
+    )
+    truncated = (
+        "| Source | Findings |\n|---|---|\n"
+        "| Lecture | Gradient descent updates the parameters $\\theta"
+    )
+    first_draft = (
+        truncated if initial_draft == "truncated"
+        else "I cannot determine the answer from the selected learning materials [1]."
+    )
+    revised = (
+        "Gradient descent starts from an initial guess and iteratively updates parameters [1].\n"
+        "The scaling source lists MaxAbsScaler for preprocessing [2].\n"
+        "I cannot determine the effect of feature scaling on convergence from this evidence."
+    )
+
+    def register_sources(registry, _session):
+        async def handler(context, tool_input):
+            assert set(context.document_ids) == {item.document_id for item in selected_document_evidence}
+            return ToolResult(success=True, evidence=selected_document_evidence)
+
+        registry.register(ToolDefinition(
+            name="search_multimodal_evidence", version="v2", risk="read_only",
+            timeout_seconds=5, input_schema={}, output_schema={}, handler=handler,
+        ))
+
+    class Provider:
+        def __init__(self):
+            self.calls = 0
+
+        async def generate_completion(self, messages, **kwargs):
+            self.calls += 1
+            if self.calls == 1 or (initial_action == "accept" and self.calls == 3):
+                assert "full technical term on first mention" in messages[0]["content"]
+                return (first_draft if self.calls == 1 else revised), "fake", "fake-draft"
+            if self.calls == 2:
+                payload = {
+                    "action": initial_action,
+                    "claims": [{"claim_id": "c1", "status": "supported", "evidence_indices": [1]}],
+                    "summary": "The draft is truncated; complete the supported source comparison.",
+                    "revised_answer": revised if initial_action == "revise" else None,
+                }
+            else:
+                payload = {
+                    "action": "accept" if outcome == "supported" else "refuse",
+                    "claims": [
+                        {"claim_id": f"c{index}", "status": "supported" if outcome == "supported" else "insufficient",
+                         "evidence_indices": [index] if index < 3 else []}
+                        for index in range(1, 4)
+                    ],
+                }
+            return json.dumps(payload), "fake", "fake-critic"
+
+    provider = Provider()
+    monkeypatch.setattr("app.services.agentic.workflow_engine.register_retrieval_tools", register_sources)
+    monkeypatch.setattr("app.services.agentic.workflow_engine.get_ai_provider_manager", lambda: provider)
+    monkeypatch.setattr("app.services.agents.critic_agent.get_ai_provider_manager", lambda: provider)
+    context = ExecutionContext(
+        user_id=user_id, workspace_id=workspace_id, conversation_id=conversation_id,
+        chat_mode="rag_only", workflow_variant=WorkflowVariant.P3,
+        document_ids=[item.document_id for item in selected_document_evidence],
+    )
+    execution = AgenticWorkflowExecution(
+        db_session, context=context, question=question,
+        budget=RunBudget(max_replans=0 if outcome == "no_replans" else 1, timeout_seconds=30),
+        top_k=3, trace_id=f"truncated-draft-{uuid4()}",
+    )
+    try:
+        events = [event async for event in execution.stream()]
+        result = execution.result
+        assert result is not None
+        assert result.status == ("completed" if outcome == "supported" else "refused")
+        assert result.usage["replans"] == (0 if outcome == "no_replans" else 1)
+        assert result.usage["tool_calls"] == 1
+        assert provider.calls == (2 if outcome == "no_replans" else 3 if initial_action == "revise" else 4)
+        assert sum(event.event_type == "verification" for event in events) == (1 if outcome == "no_replans" else 2)
+        if outcome == "supported":
+            assert "Gradient descent" in result.answer
+            assert "MaxAbsScaler" in result.answer
+            assert "cannot determine" in result.answer
+            assert "[1]" in result.answer and "[2]" in result.answer
+        else:
+            assert "[1]" not in result.answer
+        assert events[-1].event_type == "completed"
+    finally:
+        await db_session.rollback()
+        await db_session.execute(delete(AgentRun).where(AgentRun.id == context.run_id))
+        await db_session.commit()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("limitation_status", ["supported", "contradicted"])
+async def test_p3_limitation_only_rewrite_preserves_verified_partial_unless_contradicted(
+    monkeypatch, db_session, workspace_id, user_id, conversation_id, limitation_status,
+):
+    class Provider(_MixedRefusalProvider):
+        async def generate_completion(self, *args, **kwargs):
+            if self.calls < 2:
+                return await super().generate_completion(*args, **kwargs)
+            self.calls += 1
+            if self.calls == 3:
+                return "I cannot determine the answer from the available evidence [1].", "fake", "fake-draft"
+            return json.dumps({
+                "action": "accept", "claims": [{
+                    "claim_id": "c1", "status": limitation_status, "evidence_indices": [1],
+                }],
+            }), "fake", "fake-critic"
+
+    provider = Provider()
+    monkeypatch.setattr("app.services.agentic.workflow_engine.register_retrieval_tools", _register_fake_retrieval)
+    monkeypatch.setattr("app.services.agentic.workflow_engine.get_ai_provider_manager", lambda: provider)
+    monkeypatch.setattr("app.services.agents.critic_agent.get_ai_provider_manager", lambda: provider)
+    context = ExecutionContext(
+        user_id=user_id, workspace_id=workspace_id, conversation_id=conversation_id,
+        chat_mode="hybrid", workflow_variant=WorkflowVariant.P3,
+    )
+    execution = AgenticWorkflowExecution(
+        db_session, context=context, question="Compare Alpha and Beta using the selected sources.",
+        budget=RunBudget(max_replans=1, timeout_seconds=30),
+        top_k=3, trace_id=f"limitation-rewrite-{uuid4()}",
+    )
+    try:
+        events = [event async for event in execution.stream()]
+        result = execution.result
+        assert result is not None
+        assert provider.calls == 4
+        assert result.usage["replans"] == 1
+        if limitation_status == "supported":
+            assert result.status == "completed"
+            assert "Alpha is supported [1]" in result.answer
+            assert "Beta always wins" not in result.answer
+            run = await db_session.get(AgentRun, context.run_id)
+            assert run.state_json["fallback_reason"] == "limitation_only_revision_after_verified_result"
+        else:
+            assert result.status == "refused"
+        assert result.learning_decision is None
         assert events[-1].event_type == "completed"
     finally:
         await db_session.rollback()
@@ -1738,12 +1950,14 @@ async def test_stale_run_reconciliation_closes_steps_and_emits_failure(
         run = await db_session.get(AgentRun, context.run_id)
         events = list((await db_session.execute(
             select(WorkflowOutbox).where(WorkflowOutbox.run_id == context.run_id)
+            .order_by(WorkflowOutbox.sequence)
         )).scalars().all())
 
         assert run.status == "failed"
         assert run.error_code == "AGENT_PROCESS_INTERRUPTED"
         assert step.status == "failed"
         assert step.lease_owner is None and step.lease_token is None
+        assert [event.sequence for event in events] == sorted(event.sequence for event in events)
         assert events[-1].event_type == "failed"
         assert events[-1].payload_json["retryable"] is True
     finally:

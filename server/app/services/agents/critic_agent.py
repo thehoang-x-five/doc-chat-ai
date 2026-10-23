@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 
 
 class CriticVerificationAgent:
-    version = "critic-verification:v3"
+    version = "critic-verification:v9"
 
     def __init__(self, budget: BudgetTracker):
         self.budget = budget
@@ -150,12 +150,65 @@ class CriticVerificationAgent:
 
     @staticmethod
     def _infer_claim_type(text: str) -> ClaimKind:
+        if text.strip().startswith("|") and text.strip().endswith("|"):
+            cells = re.split(r"(?<!\\)\|", text.strip())[1:-1]
+            if any(
+                citation_indices(cell)
+                and CriticVerificationAgent._infer_claim_type(cell) == ClaimKind.FACTUAL
+                for cell in cells
+            ):
+                # A missing value in another column cannot exempt this row's
+                # cited factual assertions from evidence verification.
+                return ClaimKind.FACTUAL
         normalized = re.sub(r"[*_`>#|]", " ", (text or "").casefold())
         normalized = re.sub(r"\s+", " ", normalized).strip()
         policy_text = unicodedata.normalize(
             "NFKD",
             normalized.replace("đ", "d").replace("–", "-").replace("—", "-"),
         ).encode("ascii", "ignore").decode("ascii")
+        if re.search(
+            r"\b(?:khong the|chua the)\s+(?:khang dinh|ket luan)\b|"
+            r"\b(?:cannot|can't)\s+(?:assert|conclude|claim)\b",
+            policy_text,
+        ):
+            return ClaimKind.LIMITATION
+        if re.match(
+            r"^(?:khong nen|dung|do not|avoid)\s+"
+            r"(?:suy luan|khang dinh|xac dinh|infer|claim|identify)\b",
+            policy_text,
+        ):
+            return ClaimKind.RECOMMENDATION
+        scoped_gap = bool(re.search(
+            r"\b(?:doan|trich doan|nguon|bang chung)\b[^.!?]{0,80}"
+            r"\b(?:truy xuat|truy hoi|duoc truy xuat|duoc cung cap)\b|"
+            r"\b(?:retrieved|supplied|provided)\s+(?:excerpts?|snippets?|passages?)\b|"
+            r"\b(?:cac\s+)?doan trich\b|"
+            r"\b(?:duoc tim thay|have not found|could not find)\b",
+            policy_text,
+        ))
+        absence = bool(re.search(
+            r"\b(?:nguon|tai lieu|hoc lieu)\b[^.!?]{0,90}\b(?:khong|chua)\b"
+            r"[^.!?]{0,35}\b(?:co|cung cap|de cap|nhac|neu|mo ta|chua)\b|"
+            r"\bkhong nguon nao\b|\bkhong co benchmark\b|"
+            r"\bkhong co(?:\s+bat ky)?\s+bang chung\b[^.!?]{0,50}\btrong\b"
+            r"[^.!?]{0,40}\btai lieu\b|"
+            r"\b(?:documents?|sources?|materials?)\b[^.!?]{0,80}"
+            r"\b(?:does? not|never|contains? no|lacks?)\b|"
+            r"\bnone of the (?:documents|sources|materials)\b",
+            policy_text,
+        ))
+        # A statement about an entire source is a verifiable factual claim,
+        # not a retrieval limitation exempt from the factual evidence gate.
+        if absence and not scoped_gap:
+            return ClaimKind.FACTUAL
+        if scoped_gap and re.search(
+            r"\b(?:khong|chua)\s+(?:cung cap|de cap|nhac|neu|du|co thong tin|co bang chung)\b|"
+            r"\b(?:excerpts?|snippets?|passages?)\s+(?:do not|does not)\s+"
+            r"(?:mention|provide|contain|establish|describe)\b|"
+            r"\b(?:have not found|could not find|duoc tim thay)\b",
+            policy_text,
+        ):
+            return ClaimKind.LIMITATION
         if re.match(
             r"^(?:phut|minutes?)\s*\d+\s*[-\u2013\u2014-]\s*\d+\b",
             policy_text,
@@ -299,7 +352,10 @@ class CriticVerificationAgent:
                 plain = strip_citation_markers(part).strip()
                 plain = re.sub(r"\s+([.,!?;:])", r"\1", plain)
                 plain = re.sub(r"\s+", " ", plain)
-                if len(re.findall(r"\w+", plain, flags=re.UNICODE)) < 3:
+                word_count = len(re.findall(r"\w+", plain, flags=re.UNICODE))
+                # Column names, labels and numeric answers can be one-word facts.
+                # Keep cited short content under the same per-claim source gate.
+                if not word_count or (word_count < 3 and not citation_indices(part)):
                     continue
                 evidence_ids = []
                 for index in sorted(citation_indices(part)):
@@ -421,9 +477,12 @@ class CriticVerificationAgent:
             claim.status == VerificationStatus.CONTRADICTED for claim in claims
         )
         supported_grounded = any(
-            claim.status == VerificationStatus.SUPPORTED and claim.evidence_ids
+            claim.claim_type in {ClaimKind.FACTUAL, ClaimKind.RECOMMENDATION}
+            and claim.status == VerificationStatus.SUPPORTED
+            and claim.evidence_ids
             for claim in claims
         )
+        revised = str(payload.get("revised_answer") or "").strip() or None
         if action == VerificationAction.ACCEPT and (
             not claims or unsupported_factual or contradicted or not supported_grounded
         ):
@@ -433,13 +492,13 @@ class CriticVerificationAgent:
             and supported_grounded
             and not unsupported_factual
             and not contradicted
+            and not (action == VerificationAction.REVISE and revised)
         ):
             # The typed claim contract is authoritative. Providers sometimes
-            # request a cosmetic revision even after marking every factual
-            # claim as grounded; accepting here avoids a needless second LLM
-            # pass and prevents those responses from becoming false positives
-            # in the hallucination gate. Learning-decision policy is checked
-            # separately below and can still fail closed.
+            # request more evidence even after marking every factual claim as
+            # grounded. An explicit revision must still be re-verified: the
+            # supported catalog may describe only a truncated draft fragment.
+            # Learning-decision policy is checked separately below.
             action = VerificationAction.ACCEPT
 
         follow_up = [
@@ -449,7 +508,6 @@ class CriticVerificationAgent:
             )
             if str(item).strip()
         ][:3]
-        revised = str(payload.get("revised_answer") or "").strip() or None
         if requested_action == VerificationAction.ACCEPT.value and revised:
             # ACCEPT means the current draft is publishable as-is. Providers
             # occasionally return ACCEPT while also supplying a materially

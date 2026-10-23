@@ -191,8 +191,8 @@ class AuthService:
         full_name = google_info.get("name")
         avatar_url = google_info.get("picture")
 
-        if not email:
-            raise InvalidCredentialsError("Google không trả về email hợp lệ")
+        if not google_id or not email or google_info.get("email_verified") is not True:
+            raise InvalidCredentialsError("Google không trả về danh tính và email đã xác minh")
 
         user = None
         if google_id:
@@ -211,6 +211,8 @@ class AuthService:
         if user:
             if getattr(user, "is_active", True) is False:
                 raise InvalidCredentialsError("Tài khoản đã bị khóa")
+            if user.google_id and user.google_id != google_id:
+                raise InvalidCredentialsError("Email đã liên kết với một tài khoản Google khác")
             if google_id and not user.google_id:
                 user.google_id = google_id
             if full_name and not user.full_name:

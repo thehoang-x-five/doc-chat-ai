@@ -80,6 +80,41 @@ def _git_commit() -> str:
         return "working-tree"
 
 
+def _source_fingerprint(root: Path | None = None) -> str:
+    root = root or Path(__file__).resolve().parents[1]
+    digest = hashlib.sha256()
+    paths = [*sorted((root / "app").rglob("*.py")), root / "evaluation" / "runner.py"]
+    for path in paths:
+        digest.update(str(path.relative_to(root)).encode("utf-8"))
+        digest.update(bytes.fromhex(_sha256(path)))
+    return digest.hexdigest()
+
+
+def _workflow_version(configuration: str) -> str:
+    from app.services.agentic.contracts import (
+        P0_P1_WORKFLOW_VERSION, P3_WORKFLOW_VERSION, WORKFLOW_VERSION,
+    )
+
+    return {
+        "P0": P0_P1_WORKFLOW_VERSION, "P1": P0_P1_WORKFLOW_VERSION,
+        "P2": WORKFLOW_VERSION, "P3": P3_WORKFLOW_VERSION,
+    }.get(configuration, "baseline:v1")
+
+
+def _agentic_budget():
+    from app.core.config import settings
+    from app.services.agentic.contracts import RunBudget
+
+    return RunBudget(
+        max_steps=settings.AGENTIC_MAX_STEPS,
+        max_replans=settings.AGENTIC_MAX_REPLANS,
+        max_tool_calls=settings.AGENTIC_MAX_TOOL_CALLS,
+        max_input_tokens=settings.AGENTIC_MAX_INPUT_TOKENS,
+        max_output_tokens=settings.AGENTIC_MAX_OUTPUT_TOKENS,
+        timeout_seconds=settings.AGENTIC_TIMEOUT_SECONDS,
+    )
+
+
 def _load_cases(path: Path, split: str) -> list[BenchmarkCase]:
     cases = []
     with path.open("r", encoding="utf-8") as handle:
@@ -101,12 +136,20 @@ def _validated_cases(
     *,
     allow_test: bool = False,
     configurations: list[str] | None = None,
+    expected_checksum: str | None = None,
 ) -> list[BenchmarkCase]:
+    if split == "test" and not allow_test:
+        raise ValueError("Test split is locked. Pass --allow-test only for a pre-registered final run.")
+    if split == "test" and not expected_checksum:
+        raise ValueError("Test split requires --expected-dataset-sha256 from the reviewed dataset manifest.")
+    if expected_checksum is not None:
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", expected_checksum):
+            raise ValueError("Expected dataset SHA-256 must contain exactly 64 hexadecimal characters")
+        if _sha256(path) != expected_checksum.lower():
+            raise ValueError("Dataset checksum does not match the reviewed snapshot")
     cases = _load_cases(path, split)
     if not cases:
         raise ValueError(f"No {split!r} cases found in {path}")
-    if split == "test" and not allow_test:
-        raise ValueError("Test split is locked. Pass --allow-test only for a pre-registered final run.")
 
     case_ids = [case.case_id for case in cases]
     duplicate_ids = sorted({case_id for case_id in case_ids if case_ids.count(case_id) > 1})
@@ -316,6 +359,8 @@ async def _generate_baseline(
                 use_vector=configuration == "B2",
                 use_bm25=configuration == "B1",
                 use_hyde=False,
+                use_visual=False,
+                use_table=False,
             )
             context = ExecutionContext(
                 user_id=case.user_id,
@@ -374,7 +419,7 @@ async def _run_agentic(
     top_k: int,
 ) -> BenchmarkPrediction:
     from app.db.session import AsyncSessionLocal
-    from app.services.agentic.contracts import ExecutionContext, RunBudget, WorkflowVariant
+    from app.services.agentic.contracts import ExecutionContext, WorkflowVariant
     from app.services.agentic.workflow_engine import AgenticWorkflowExecution, select_cited_evidence
     from app.services.infrastructure.ai_providers.cloudcode_provider_service import (
         current_cloudcode_account_ids,
@@ -406,7 +451,7 @@ async def _run_agentic(
                 session,
                 context=context,
                 question=case.question,
-                budget=RunBudget(),
+                budget=_agentic_budget(),
                 top_k=top_k,
                 trace_id=f"eval-{case.case_id}",
             )
@@ -439,18 +484,22 @@ async def _run_agentic(
 
 async def run(args) -> Path:
     dataset_path = Path(args.dataset).resolve()
+    if args.split == "test" and (not args.model or args.model.casefold() == "auto"):
+        raise ValueError("Final test runs require an explicit model ID, not Auto")
     configurations = list(CONFIGURATIONS) if args.configuration == "all" else [args.configuration]
     cases = _validated_cases(
         dataset_path,
         args.split,
         allow_test=args.allow_test,
         configurations=configurations,
+        expected_checksum=getattr(args, "expected_dataset_sha256", None),
     )
     from app.services.agentic.prompts import CRITIC_SYSTEM_PROMPT, DRAFT_SYSTEM_PROMPT
 
     random.seed(args.seed)
     output_dir = Path(args.output_dir) / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     output_dir.mkdir(parents=True, exist_ok=False)
+    source_at_start = _source_fingerprint()
 
     all_predictions: list[BenchmarkPrediction] = []
     for configuration in configurations:
@@ -461,6 +510,9 @@ async def run(args) -> Path:
             "seed": args.seed,
             "split": args.split,
             "allow_run_errors": args.allow_run_errors,
+            "expected_dataset_sha256": getattr(args, "expected_dataset_sha256", None),
+            "agentic_run_budget": _agentic_budget().model_dump(mode="json")
+            if configuration in AGENTIC_CONFIGURATIONS else None,
         }
         config_hash = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
         provenance = EvaluationRunProvenance(
@@ -471,12 +523,7 @@ async def run(args) -> Path:
             configuration=configuration,
             seed=args.seed,
             model_requested=args.model,
-            workflow_version={
-                "P0": "evidence-critic-p1:v2",
-                "P1": "evidence-critic-p1:v2",
-                "P2": "autonomous-learning-p2:v1",
-                "P3": "supervisor-dag-p3:v9",
-            }.get(configuration, "baseline:v1"),
+            workflow_version=_workflow_version(configuration),
             tool_versions={"hybrid_retriever": "current", "search_multimodal_evidence": "v1"},
             retrieval_version="hybrid-retrieval:v1",
             prompt_hashes={
@@ -486,7 +533,11 @@ async def run(args) -> Path:
             config=config,
             config_hash=config_hash,
             commit_hash=_git_commit(),
-            environment={"python": platform.python_version(), "platform": platform.platform()},
+            environment={
+                "python": platform.python_version(), "platform": platform.platform(),
+                "application_runner_sha256": source_at_start,
+                "corpus_index_frozen": False,
+            },
         )
         predictions = []
         for case in cases:
@@ -529,9 +580,16 @@ async def run(args) -> Path:
         for item in all_predictions:
             writer.writerow({name: getattr(item, name) for name in writer.fieldnames})
     failed_predictions = [item for item in all_predictions if item.error_code]
+    source_unchanged = source_at_start == _source_fingerprint()
+    model_honored = not args.model or args.model.casefold() == "auto" or all(
+        item.model == args.model for item in all_predictions if not item.error_code
+    )
     (output_dir / "run_manifest.json").write_text(
         json.dumps({
-            "valid": not failed_predictions,
+            "valid": not failed_predictions and source_unchanged and model_honored,
+            "runtime_source_unchanged": source_unchanged,
+            "requested_model_honored": model_honored,
+            "scientific_benchmark_certified": False,
             "prediction_count": len(all_predictions),
             "error_count": len(failed_predictions),
             "failed_cases": [
@@ -546,6 +604,8 @@ async def run(args) -> Path:
             f"Evaluation completed with {len(failed_predictions)} failed prediction(s). "
             f"Diagnostic outputs: {output_dir}"
         )
+    if not source_unchanged or not model_honored:
+        raise RuntimeError(f"Evaluation source/model changed; diagnostic outputs: {output_dir}")
     return output_dir
 
 
@@ -559,6 +619,7 @@ def parse_args():
     parser.add_argument("--seed", type=int, default=20260914)
     parser.add_argument("--output-dir", default="evaluation/results")
     parser.add_argument("--allow-test", action="store_true")
+    parser.add_argument("--expected-dataset-sha256", help="Reviewed JSONL SHA-256; mandatory for test split")
     parser.add_argument(
         "--allow-run-errors",
         action="store_true",
@@ -580,6 +641,7 @@ if __name__ == "__main__":
                 Path(arguments.dataset).resolve(),
                 arguments.split,
                 allow_test=arguments.allow_test,
+                expected_checksum=arguments.expected_dataset_sha256,
                 configurations=(
                     list(CONFIGURATIONS)
                     if arguments.configuration == "all"

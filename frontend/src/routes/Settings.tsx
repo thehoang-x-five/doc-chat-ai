@@ -245,19 +245,19 @@ const Settings = () => {
 
               {user && (
                 <section aria-labelledby="settings-security" className="overflow-hidden rounded-lg border border-border bg-card lg:flex lg:flex-1 lg:flex-col">
-                  <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary"><KeyRound className="h-4 w-4" /></span>
                     <h2 id="settings-security" className="text-sm font-semibold">{t.settings.security}</h2>
-                  </div>
-                  <div className="flex flex-wrap gap-1 border-b border-border/70 px-3 py-2 lg:px-4" role="group" aria-label={t.settings.security}>
-                    {(['change', 'reset'] as const).map((mode) => (
-                      <button key={mode} type="button" aria-pressed={passwordMode === mode} onClick={() => { setSelectedPasswordMode(mode); setOtp(''); setCurrentPassword(''); }} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${passwordMode === mode ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
-                        {mode === 'change' ? t.settings.changePassword : t.settings.resetByEmail}
-                      </button>
-                    ))}
+                    <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1" role="group" aria-label={t.settings.security}>
+                      {(['change', 'reset'] as const).map((mode) => (
+                        <button key={mode} type="button" aria-pressed={passwordMode === mode} onClick={() => { setSelectedPasswordMode(mode); setOtp(''); setCurrentPassword(''); }} className={`rounded-md px-2 py-1.5 text-xs font-medium transition-colors sm:px-3 ${passwordMode === mode ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>
+                          {mode === 'change' ? t.settings.changePassword : t.settings.resetByEmail}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <form onSubmit={submitPassword} className="grid gap-2.5 p-3 sm:grid-cols-2 lg:flex-1 lg:content-between lg:gap-3 lg:p-4">
-                    {passwordMode === 'change' && <label className="block text-xs font-medium sm:col-span-2">{t.settings.currentPassword}<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className={inputClass} /></label>}
+                    <label className="block text-xs font-medium sm:col-span-2">{t.settings.currentPassword}{passwordMode === 'reset' && <span className="ml-1 text-muted-foreground">({t.settings.optional})</span>}<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className={inputClass} /></label>
                     <label className="block text-xs font-medium">{t.settings.newPassword}<input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className={inputClass} /></label>
                     <label className="block text-xs font-medium">{t.settings.confirmPassword}<input type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className={inputClass} /></label>
                     <div className="sm:col-span-2">

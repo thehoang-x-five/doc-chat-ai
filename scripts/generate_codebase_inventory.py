@@ -61,7 +61,7 @@ SECTION_NOTES: dict[str, list[str]] = {
         "- **Runtime contract:** quiz attempts and flashcard reviews append scoped LearningObservation rows and update a transaction-locked LearnerMastery snapshot.",
     ],
     "server/evaluation/runner.py": [
-        "- **Purpose:** runs B0-B3, P0 and P1 on the same locked JSONL split and writes predictions, metrics and reproducibility provenance.",
+        "- **Purpose:** runs B0-B3/P0-P3 on the same locked JSONL split and writes predictions, metrics and reproducibility provenance; support is not evidence of scientific superiority.",
     ],
     "server/app/services/conversation/parallel_memory_executor.py": [
         "- **Runtime note:** optional heavy imports are offloaded so recall timeouts cannot block the async event loop.",
@@ -223,6 +223,12 @@ def build_inventory() -> str:
         "### scripts/generate_paper_review_workbook.py",
         "- Generates and validates `docs/reports/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx` from reviewable source metadata.",
         "",
+        "### scripts/export_submission_report.py",
+        "- Exports parsed Markdown to DOCX with native headings and tables; functions: `inline`, `export`.",
+        "",
+        "### scripts/plot_submission_evidence.py",
+        "- Plots saved component and local-smoke measurements with explicit sample scope; functions: `save`, `plot`.",
+        "",
         f"## Backend (Python) - {len(python_files)} files",
         "",
     ]
@@ -257,11 +263,22 @@ def build_inventory() -> str:
             lines.append("- No explicit named export detected.")
         lines.append("")
 
+    node_probes = sorted((ROOT / "server" / "evaluation").glob("*.mjs"), key=relative)
+    lines.extend([f"## Node evaluation probes - {len(node_probes)} files", ""])
+    for path in node_probes:
+        functions = re.findall(r"^(?:async )?function\s+(\w+)\s*\(", path.read_text(encoding="utf-8"), re.MULTILINE)
+        lines.append(f"### {relative(path)}")
+        if functions:
+            lines.append("- **Top-level functions:** " + ", ".join(f"`{name}`" for name in functions))
+        else:
+            lines.append("- Executable Node probe; no top-level function declaration detected.")
+        lines.append("")
+
     lines.extend(
         [
             "## Inventory scope",
             "",
-            "- Includes Python files under `server/` and TypeScript/JavaScript files under `frontend/src/`.",
+            "- Includes Python files under `server/`, TypeScript/JavaScript files under `frontend/src/` and Node `.mjs` probes directly under `server/evaluation/`.",
             "- Excludes virtual environments, caches, generated bundles, object storage and dependencies.",
             "- Runtime behavior must still be verified in source; this file is an index, not architecture documentation.",
             "",
