@@ -1,0 +1,1 @@
+Synthetic source used only by browser API doubles. This is not a research dataset or a real uploaded user document.

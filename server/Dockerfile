@@ -84,6 +84,10 @@ RUN mkdir -p storage logs && \
 # Expose port
 EXPOSE 8000
 
+# Direct deployments must not implicitly trust loopback forwarding headers.
+# Reverse-proxy deployments can explicitly override the trusted IP allowlist.
+ENV FORWARDED_ALLOW_IPS=""
+
 # Health check
 HEALTHCHECK --interval=30s --timeout=30s --start-period=40s --retries=3 \
     CMD curl -f http://localhost:8000/api/health || exit 1

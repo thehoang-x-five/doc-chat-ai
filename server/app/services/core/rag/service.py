@@ -73,6 +73,7 @@ class RAGService:
     _instance: Optional["RAGService"] = None
     _lock: asyncio.Lock = asyncio.Lock()
     _initialized: bool = False
+    _FINALIZE_TIMEOUT_SECONDS = 5.0
 
     def __new__(cls) -> "RAGService":
         if cls._instance is None:
@@ -308,7 +309,7 @@ class RAGService:
         kwargs["retriever"] = retriever_wrapper
         
         # 2. Determine Pattern Service
-        target_pattern_key = "hybrid_rag" # Default
+        target_pattern_key = "hybrid"  # Registry key created by initialize_patterns.
         
         if pattern != "auto":
              # Normalize pattern name logic (copied from query)
@@ -438,10 +439,10 @@ class RAGService:
                     shutdown = getattr(getattr(function, "func", None), "shutdown", None)
                 if callable(shutdown):
                     try:
-                        await shutdown()
+                        await asyncio.wait_for(shutdown(), timeout=RAGService._FINALIZE_TIMEOUT_SECONDS)
                     except Exception as exc:
                         logger.warning("Failed to stop LightRAG %s workers: %s", function_name, exc)
-        await pipeline.finalize_storages()
+        await asyncio.wait_for(pipeline.finalize_storages(), timeout=RAGService._FINALIZE_TIMEOUT_SECONDS)
 
     async def _get_workspace_graph_pipeline(self, workspace_id: Any) -> Any:
         """Get or initialize an LRU-cached, isolated LightRAG pipeline."""

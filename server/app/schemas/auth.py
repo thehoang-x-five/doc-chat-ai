@@ -5,55 +5,65 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 # =============================================================================
 # REQUEST SCHEMAS
 # =============================================================================
 
-class RegisterRequest(BaseModel):
+class EmailRequest(BaseModel):
+    """Canonical mailbox identity shared by authentication requests."""
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def canonical_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class RegisterRequest(EmailRequest):
     """User registration request."""
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=64)
     full_name: Optional[str] = Field(None, max_length=255)
 
 
-class LoginRequest(BaseModel):
+class LoginRequest(EmailRequest):
     """User login request."""
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=1, max_length=1024)
 
 
 class RefreshRequest(BaseModel):
     """Token refresh request."""
-    refresh_token: str
+    refresh_token: str = Field(..., min_length=1, max_length=512)
 
 
-class OTPRequestRequest(BaseModel):
+class OTPRequestRequest(EmailRequest):
     """OTP request."""
     email: EmailStr
     intent_id: str = Field(..., pattern="^(password_reset|email_verify|password_change)$")
 
 
-class OTPVerifyRequest(BaseModel):
+class OTPVerifyRequest(EmailRequest):
     """OTP verification request."""
     email: EmailStr
-    intent_id: str
-    otp: str = Field(..., min_length=6, max_length=6)
+    intent_id: str = Field(..., pattern="^(password_reset|email_verify|password_change)$")
+    otp: str = Field(..., pattern=r"^[0-9]{6}$")
 
 
-class ForgotPasswordRequest(BaseModel):
+class ForgotPasswordRequest(EmailRequest):
     """Password reset request."""
     email: EmailStr
-    otp: str = Field(..., min_length=6, max_length=6)
+    otp: str = Field(..., pattern=r"^[0-9]{6}$")
     new_password: str = Field(..., min_length=8, max_length=64)
 
 
 class ChangePasswordRequest(BaseModel):
     """Password change request."""
-    otp: str = Field(..., min_length=6, max_length=6)
-    current_password: str
+    otp: str = Field(..., pattern=r"^[0-9]{6}$")
+    current_password: str = Field(..., min_length=1, max_length=1024)
     new_password: str = Field(..., min_length=8, max_length=64)
 
 

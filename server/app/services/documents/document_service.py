@@ -498,7 +498,24 @@ class DocumentService:
                 "Hãy upload file audio hoặc thêm liên kết YouTube để lấy transcript."
             )
 
-        is_youtube = (parsed_url.hostname or "").lower().endswith(("youtube.com", "youtu.be"))
+        from app.services.documents.source_extraction_service import (
+            SourceExtractionError,
+            SourceExtractionService,
+        )
+
+        extractor = SourceExtractionService()
+        try:
+            await asyncio.wait_for(
+                asyncio.to_thread(extractor._validate_public_http_url, url), timeout=5.0,
+            )
+        except SourceExtractionError as exc:
+            raise InvalidFileError(str(exc)) from exc
+        except asyncio.TimeoutError as exc:
+            raise DocumentServiceError("Source address validation timed out") from exc
+
+        # Validate before DB/object/job creation; the worker still rechecks the
+        # target and every redirect at fetch time (DNS may have changed).
+        is_youtube = extractor._is_youtube_url(url)
         normalized_source_type = "youtube" if is_youtube else "web"
 
         source_title = (title or parsed_url.netloc or url).strip()
@@ -804,6 +821,22 @@ class DocumentService:
         if search:
             query = query.where(Document.title.ilike(f"%{search}%"))
         return int(await self.session.scalar(query) or 0)
+
+    async def rename(self, document_id: UUID, user_id: UUID, title: str) -> None:
+        """Rename the display title without altering blobs, chunks or versions."""
+        document = await self.get(document_id, user_id)
+        if not await self.workspace_service.check_permission(document.workspace_id, user_id, "write"):
+            raise PermissionDeniedError("Workspace write permission required")
+        result = await self.session.execute(
+            select(Document).where(Document.id == document_id).with_for_update()
+        )
+        document = result.scalar_one_or_none()
+        if not document:
+            raise DocumentNotFoundError("Document not found")
+        if not await self.workspace_service.check_permission(document.workspace_id, user_id, "write"):
+            raise PermissionDeniedError("Workspace write permission required")
+        document.title = title
+        await self.session.commit()
 
     async def delete(
         self,

@@ -1,0 +1,17 @@
+@startuml
+!theme plain
+left to right direction
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+skinparam nodesep 22
+skinparam ranksep 35
+title TheDocAI - Agent
+actor "Người dùng có quyền" as A1
+rectangle "TheDocAI - phạm vi chức năng" {
+  usecase "UC-021\nTheo dõi tiến trình và kiểm chứng đa tác\ntử" as UC_021
+  usecase "UC-022\nPhê duyệt hành động học tập do Agent đề\nxuất" as UC_022
+}
+A1 -- UC_021
+A1 -- UC_022
+@enduml

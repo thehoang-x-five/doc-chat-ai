@@ -9,7 +9,7 @@ from typing import Optional, Tuple
 
 from jose import jwt, JWTError
 from passlib.context import CryptContext
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.core.config import settings
 
@@ -157,7 +157,7 @@ def verify_access_token(token: str) -> Optional[TokenPayload]:
         if payload.get("type") != "access":
             return None
         return TokenPayload(**payload)
-    except JWTError:
+    except (JWTError, ValidationError, ValueError, TypeError, OverflowError):
         return None
 
 

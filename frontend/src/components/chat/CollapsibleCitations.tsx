@@ -40,7 +40,7 @@ export function CollapsibleCitations({ citations, label, onCitationClick, iconOn
         </button>
       </PopoverTrigger>
 
-      <PopoverContent className="w-[360px] p-0" align="start" sideOffset={8}>
+      <PopoverContent className="w-[360px] max-w-[calc(100vw-1rem)] p-0" align="start" sideOffset={8}>
         <div className="border-b border-border px-3 py-1.5">
           <p className="text-xs font-semibold text-foreground">{displayLabel}</p>
           <p className="text-xs text-muted-foreground">{citations.length} {t.chat.retrievedSources.toLowerCase()}</p>

@@ -1,6 +1,65 @@
 # TheDocAI API Reference
 
-## Bổ sung quyết định và citation ngày 23/10
+## Lịch và việc học cá nhân (04/11/2026)
+
+Các URL dưới `/api/v1/learning/planner` yêu cầu phiên đăng nhập còn hiệu lực
+và `workspace_id` còn membership. Dữ liệu chỉ của chính người đăng nhập,
+kể cả khi nhiều người cùng workspace; không nhận `user_id` từ client.
+
+| Method | URL | Hợp đồng |
+|---|---|---|
+| GET | `/tasks` | `archived`, `limit` 1..200, `offset`; trả `items,total` thật |
+| POST | `/tasks` | `id` UUID chống tạo trùng; title, notes, status, due_date, archived, link_kind/link_id |
+| PUT | `/tasks/{id}` | Toàn bộ trường ghi + `version`; stale trả 409 |
+| DELETE | `/tasks/{id}` | `version`; trả 204, không xóa bài luyện được liên kết |
+| GET | `/calendar` | `start,end` có offset, `tzid`; cửa sổ tối đa 93 ngày; events + hạn việc/mục tiêu/lịch ôn thật |
+| POST | `/events` | `id`,title,notes,start,end,tzid,all_day,rrule,reminders,task_id |
+| PUT | `/events/{id}` | Body ghi + version; scope=`series` hoặc `occurrence` + occurrence_key |
+| DELETE | `/events/{id}` | version + scope/key; xóa chuỗi cascade các ngoại lệ |
+| GET | `/export` | Cùng cửa sổ lịch; JSON `filename,content` chứa ICS của các buổi trong khoảng đang xem |
+| POST | `/reminders` | Tạo thông báo từ các mốc nhắc đã được người dùng cấu hình, khóa trùng bền vững |
+
+Status việc: `todo/doing/done`. Link chỉ tới bài/goal/hội thoại của chính user
+trong kho; không tạo điểm năng lực. Event ngày dùng end-exclusive, event giờ
+dùng ISO instant. Lặp DAILY/WEEKLY/MONTHLY, tùy INTERVAL/COUNT/UNTIL; phạm vi
+năm 2000..2100, thời lượng tối đa 31 ngày, nhắc trước 0..10080 phút. Đổi cả
+chuỗi đặt lại ngoại lệ; GET trả series_start/end để editor giữ gốc chuỗi.
+Nhắc chỉ hoạt động khi ứng dụng đang mở/visible, không phải email/push nền.
+Migration bổ sung: `learning_planner_v1`. Phụ lục Word cũ chưa gồm 10 thao tác này.
+
+## Tiến độ học cá nhân bổ sung 04/11
+
+- `GET /api/v1/study/learner-profile?workspace_id=...`: hồ sơ mà tác tử học tập
+  đang dùng, chỉ của người đăng nhập trong workspace còn quyền truy cập.
+- `GET /api/v1/study/artifact-summaries?workspace_id=...&limit=100&offset=0`:
+  thêm `learning_progress`, `progress_updated_at`, `study_status`, tổng thật
+  và phân trang ổn định. Không tải thân bài hoặc metadata xuất media.
+- `PATCH /api/v1/study/artifacts/{id}/progress`: `progress` giữ hợp đồng cũ;
+  có thể chỉ gửi `study_status: "completed" | "in_progress"` để tự xác nhận
+  đã học/học lại, không xóa câu trả lời, không tạo điểm năng lực. Owner + ACL
+  và row lock vẫn bắt buộc. Không cần migration.
+- `POST /api/v1/notifications/review-reminder?timezone_name=...`: giữ URL cũ,
+  mở rộng nhắc thẻ đến lịch ôn, mục tiêu gần hạn/quá hạn gần đây và bài làm dở.
+  Khi bật nhắc trên client và sau 18 giờ địa phương, tối đa một mục mỗi loại
+  mỗi ngày; còn mục cùng loại chưa đọc thì không tạo thêm. Có lọc membership.
+  Đây là thông báo trong ứng dụng đang mở, không phải lịch gửi email/push nền.
+
+Thay đổi UI nằm ở `fe/`; `frontend/` chỉ cập nhật mô tả công tắc nhắc học để
+phù hợp backend dùng chung. Bản frontend cũ chưa có màn luyện tập artifact mới.
+
+**Bảng Word đầy đủ:** [238 thao tác / 203 URL](specifications/API_TABLES_FULL_VI.docx),
+có URL, mô tả, xác thực, request/response và phụ lục schema; đối chiếu source
+và OpenAPI ngày 26/10/2026. [54 Use Case chi tiết](specifications/USE_CASE_SPECIFICATIONS_VI.docx)
+ánh xạ mọi thao tác vào nghiệp vụ. [Phạm vi và cách tái sinh](specifications/README.md)
+ghi rõ các route OAuth legacy/RAG compatibility chưa hoàn thiện, không xem
+việc có trong bảng là đã nghiệm thu hoặc đã test E2E.
+
+Đối chiếu bổ sung 26/10: learner ranker hiện là v11/diagnostic v9, confidence
+tổng và concept liên quan phải >= 0,4 với hai quan sát có nguồn; Chat cache v11.
+Quiz chấm ordered answers tại server; Study dùng prompt v13/source review v8/
+storyboard v11. Contract chi tiết trong mục Study và [ma trận source](DOCUMENTATION_STATUS.md).
+
+## Bổ sung lịch sử quyết định và citation ngày 23/10
 
 - `LearningDecision.score_semantics="heuristic_not_probability"` là field bổ sung
   tương thích JSON cũ; UI hiển thị điểm `/100`, không gọi là xác suất thành công.
@@ -22,7 +81,24 @@ Tài liệu này mô tả contract và các entry point chính. Danh sách endpo
 
 Base path mặc định là `/api/v1`, ngoại trừ compatibility RAG router tại `/api/rag`.
 
+## Bổ sung đổi tên nguồn (03/11/2026)
+
+`PATCH /api/v1/documents/{document_id}/title` nhận JSON `{"title":"Tên nguồn"}`,
+trả `204`. Tên được trim, từ 1 đến 255 ký tự, không chứa control characters;
+field ngoài `title` bị từ chối (`422`). Cần đọc được tài liệu và quyền ghi trong
+workspace (`OWNER`/`EDITOR`); không có quyền trả `403`, tài liệu không tồn tại
+trả `404`. Service khóa hàng tài liệu, kiểm lại quyền trước khi cập nhật và chỉ
+đổi `Document.title`, không thay ID, blob key, version hoặc chunk/embedding.
+Đây là endpoint cộng thêm sau bảng 238 thao tác lịch sử phía trên; không sửa
+manuscript/evidence cũ để coi chúng đã kiểm endpoint mới. Cần reload process BE
+để nạp route; UI fixture pass không phải xác nhận triển khai thực tế.
+
 ## Authentication
+
+Frontend authenticated requests share a single refresh operation. A late 401
+for the previous access token reuses the already refreshed token instead of
+rotating again and invalidating concurrent retries. Both ordinary and streaming
+requests follow this rule; retrying a 204 response does not attempt JSON parsing.
 
 Endpoint được bảo vệ nhận JWT access token:
 
@@ -44,7 +120,7 @@ Các flow auth chính:
 | `POST` | `/api/v1/auth/change-password` | Đổi mật khẩu |
 | `GET` | `/api/v1/auth/me` | Lấy người dùng hiện tại |
 | `GET` | `/api/v1/auth/recent-activity?limit=20` | Hoạt động gần đây của người đang đăng nhập (1..50 mục) |
-| `GET` | `/api/v1/auth/google/login?browser_nonce_hash=<sha256>` | Bắt đầu Google OAuth từ tab trình duyệt |
+| `GET` | `/api/v1/auth/google/login?browser_nonce_hash=<sha256>&frontend_origin=<origin>` | Bắt đầu Google OAuth từ tab; origin phải thuộc allowlist cấu hình |
 | `GET` | `/api/v1/auth/google/callback` | Backend nhận Google code/state, tạo mã đổi một lần và redirect frontend |
 | `POST` | `/api/v1/auth/google/exchange` | Body `{code,browser_nonce}`; đổi mã một lần lấy session nếu verifier khớp; đặt refresh cookie HttpOnly |
 
@@ -57,6 +133,103 @@ Google OAuth state lưu Redis trong 600 giây và được consume nguyên tử.
 `GET /api/v1/auth/recent-activity` trả `{items, limit}` với mỗi item có `id`, `type`, `occurred_at`, `title?`, `detail?`. API ghép các bản ghi hiện còn của chính user: lần đăng nhập gần nhất, `workspace_users.joined_at`, thông báo nhận, tài liệu/quiz/flashcard do user tạo và tin nhắn USER do user gửi trong workspace còn quyền truy cập. Mỗi nguồn được giới hạn trước khi sắp xếp toàn cục theo `occurred_at`. Đây là dòng thời gian gần đây, **không** phải audit log bất biến hoặc lịch sử đầy đủ của thao tác đã xóa, đổi mật khẩu hay các lần đăng nhập cũ.
 
 OTP request requires a reachable Redis store. If Redis is unavailable before or during the request, `/auth/otp/request` returns HTTP 503 and does not report that an email was sent. Redis failures while verifying or consuming OTP also return 503. Settings offers two password flows: `password_change` requires the current password; `password_reset` uses email OTP and `/auth/forgot-password`, including for Google-created accounts without a known local password. Both revoke all existing sessions after a successful password update. On an explicit sign-out, the browser clears local credentials even if `/auth/logout` fails, then shows a warning on the login page that server revocation was not confirmed.
+
+OTP delivery acquires a Redis lease per normalized mailbox across intents. A
+concurrent request returns 429 while SMTP is pending, rather than claiming that
+an unsent code was delivered. Lease release checks ownership; cancellation waits
+for the socket send to finish before releasing it. SMTP runs outside the event
+loop, with a configurable socket timeout (`SMTP_TIMEOUT_SECONDS`, default 15).
+`SMTP_ENABLE_SSL=true` means STARTTLS on port 587 and implicit TLS on port 465;
+authenticated plaintext SMTP is rejected. Messages have UTF-8 parts, Date and
+Message-ID. SMTP acceptance is not inbox delivery; recipient confirmation is
+still required. Logs contain error type/status, not OTP, credential or recipient.
+Only Gmail's displayed `aaaa bbbb cccc dddd` app-password grouping is normalized
+to the unbroken value; other SMTP passwords are preserved. Configure a valid
+App Password, not an account password or sample value.
+
+OTP verification, attempt counting and final consumption are one atomic Redis
+operation. Successful verification stores the code's email/intent-bound hash,
+not a generic `verified=1` flag. The password request must still supply that
+same code; wrong-code attempts are limited even after verification. Direct
+consumption and verify-then-consume both work exactly once, preserving the
+original expiry. Delivery-pending requests cannot verify a not-yet-sent code.
+Old unbound markers are rejected and must be replaced with a new OTP request.
+
+Authentication requests normalize email whitespace/case in both schemas and
+service lookups. Existing case-variant rows are looked up case-insensitively;
+this does not merge historical duplicate accounts. New passwords have 8..64
+characters; login accepts existing passwords up to 1024 characters. OTP input
+must contain exactly six ASCII digits and an allowed intent. Invalid signed
+JWT claim types are rejected rather than becoming server errors.
+An unknown email still performs a dummy password-hash verification, reducing
+the obvious missing-user timing fast path; this is not a constant-time network
+guarantee. Session audit IPs use the ASGI peer, not a separate raw-XFF parser.
+
+Password authentication routes use atomic Redis counters per action and client
+IP in fixed 60-second windows: register/login 10, refresh 30, OTP request 3,
+OTP verify 20, forgot/change password 5. Raw `X-Forwarded-For` is not used by
+the application guard; configure trusted proxies correctly at the ASGI server.
+Docker/Compose default `FORWARDED_ALLOW_IPS` to empty, including loopback;
+an actual reverse proxy requires an explicit trusted-IP list, not `*`.
+Redis failure returns 503 before credentials or SMTP are processed. HTTP errors
+preserve protocol headers, including `Retry-After` and `WWW-Authenticate`.
+These limits are independent of Chat streaming limits and do not cover Google
+OAuth routes. Form submissions have an in-flight guard; text selection and
+cursor editing use native browser behavior, not forced cursor positioning.
+Explicit logout failure notifies an already-mounted login page as well as
+persisting a one-time session-storage warning, avoiding a redirect timing race.
+
+Settings profile reloads are fenced by request order, starting user ID and access
+token. Late responses or errors from a replaced/cleared session cannot restore a
+user or overwrite persisted auth. Settings re-fetches on user changes and clears
+password/OTP drafts, activities and workspace data before displaying that user.
+Partial panel failure is visible and the refresh command retries without a page
+reload. `/api/health` has an eight-second client timeout in `checkHealth()`; the
+Settings status is API liveness only, never an AI provider-readiness assertion.
+
+## Google Return Safety
+
+OAuth start accepts optional `frontend_origin` and validates it against exact
+`FRONTEND_URL`/configured CORS origins. Arbitrary hosts, credentials, paths,
+queries, fragments and malformed URLs are rejected before state creation.
+The selected origin is stored with the nonce hash: success and known-state
+failures return there. `localhost` and `127.0.0.1` have separate tab storage;
+legacy clients/states fall back to `FRONTEND_URL`. Cancellation consumes state.
+Unknown state cannot select a return origin. The login page does not auto-enter
+the dashboard with old auth when `google_error` is present. Missing callback
+verifier or failed exchange clears API/store-local tokens, not remote sessions
+by pretending logout succeeded. Request logs redact query values; rejection
+logs contain only a failure stage. Browser doubles are not real Google consent.
+
+Unified Chat supports source-derived transformations (explanation, summary, practice
+and plans), not just literal lookup. Natural follow-up connectors resolve the
+topic from bounded untrusted dialogue before retrieval/reranking. Source facts
+still require current citations; suggested scheduling is labelled as a proposal,
+not a source claim or learner assessment. Cache policy v12-unified-chat invalidates older
+answers. Since 02/11/2026 only the hybrid flow remains; ACL/evidence gates remain mandatory.
+
+## Workspace Membership
+
+Admin role and activation changes are serialized with a PostgreSQL transaction
+advisory lock. The waiting caller's active ADMIN role is rechecked before a
+write. Only active admins count toward last-admin protection, including when
+two admins simultaneously demote or disable each other. These destructive
+invariant regressions run on owned rows in an isolated database, never against
+the deployment's only real admin.
+
+Workspace settings and member management remain OWNER-only; EDITOR/VIEWER
+cannot add/remove members, change roles, rename or delete a workspace through
+direct API calls. Add-member email is normalized for whitespace/case. Concurrent
+duplicate inserts use the PostgreSQL membership primary key and return one 201
+and one controlled 409 instead of a server error. Changing the role of a valid
+user who is not a member returns 404. The owner cannot remove/demote themselves
+or leave through this API; ownership transfer is a separate admin operation.
+Administrative transfers and normal workspace/member mutations lock the same
+workspace row before reading permissions. Membership objects are refreshed after
+waiting, preventing simultaneous transfers from retaining two OWNER memberships
+or an old owner from completing a settings write after losing ownership.
+These checks do not imply all streaming jobs stop instantly after membership
+revocation or that signed download URLs become immediately invalid.
 
 ## Chat SSE
 
@@ -76,13 +249,11 @@ Request tối thiểu:
   "workspace_id": "<uuid>",
   "conversation_id": "<uuid>",
   "top_k": 5,
-  "rag_only": false,
-  "llm_only": false,
   "image_generation_mode": false
 }
 ```
 
-Các field tùy chọn gồm `document_ids`, `model`, `has_image`, `image_data`, `image_mime_type`, `execution_mode`, `agent_variant`, `max_agent_steps`, `max_replans` và `approval_mode`. `execution_mode` nhận `auto|fast|rag|multi_agent`; `agent_variant` nhận `p0|p1|p2|p3` và mặc định là `p3`. P2/P3 chỉ gọi Learning Decision Agent khi policy xác định yêu cầu cần learner state; `max_agent_steps` cho hai variant này phải từ 4 trở lên nếu được truyền. `approval_mode=manual` buộc learning action đã kiểm chứng phải chờ người dùng duyệt; `auto` dùng policy theo loại action. `top_k` nhận giá trị `1..20` và được truyền xuyên suốt retrieval/rerank. Request có đồng thời `rag_only=true` và `llm_only=true` bị từ chối bằng `422`.
+Các field tùy chọn gồm `document_ids`, `model`, `has_image`, `image_data`, `image_mime_type`, `execution_mode`, `agent_variant`, `max_agent_steps`, `max_replans` và `approval_mode`. `execution_mode` nhận `auto|fast|rag|multi_agent`; `agent_variant` nhận `p0|p1|p2|p3` và mặc định là `p3`. P2/P3 chỉ gọi Learning Decision Agent khi policy xác định yêu cầu cần learner state; `max_agent_steps` cho hai variant này phải từ 4 trở lên nếu được truyền. `approval_mode=manual` buộc learning action đã kiểm chứng phải chờ người dùng duyệt; `auto` dùng policy theo loại action. `top_k` nhận giá trị `1..20` và được truyền xuyên suốt retrieval/rerank. Schema không còn `rag_only`/`llm_only`; bất kỳ request nào gửi field đã bỏ, kể cả `false`, đều nhận `422` trên Stream, buffered Send và Edit. `execution_mode` vẫn chọn Fast/RAG/Agent trong một luồng Chat thống nhất.
 
 `image_data` chỉ chấp nhận base64 hợp lệ của JPEG, PNG, WebP hoặc GIF. Backend kiểm tra MIME khai báo khớp data URL và chữ ký file, đồng thời giới hạn kích thước decoded bằng `CHAT_MAX_IMAGE_BYTES` (mặc định 10 MiB); vi phạm trả `422` trước khi gọi provider.
 
@@ -104,9 +275,24 @@ Trace P0-P3 yêu cầu JWT, chủ sở hữu run và membership workspace còn h
 
 Trace chỉ lưu summary có cấu trúc, evidence, quyết định, timing và error; không lưu hoặc trả chain-of-thought. Assistant message, citation rows, learning recommendation/approval, terminal AgentRun và đúng một outbox event `completed` hoặc `failed` được commit trong cùng transaction; `AgentRun.response_message_id` liên kết run với câu trả lời đã lưu. Outbox được phát theo sequence của từng run vào Redis stream `agent-workflow-events:v1`; event hết retry cascade các successor pending sang `dead_letter`. P3 khởi chạy trong request nhưng stale non-edit run có bounded Celery recovery. Worker phải CAS-claim tokenized run lease trước khi restore `result_ready` hoặc replay bằng stable Evidence/operation IDs; delivery trùng không chạy workflow. Không resume giữa token và client disconnect vẫn cancel.
 
+Tool Registry kiểm JSON schema đầu vào trước handler và schema `result.data` khi thành công. Sai schema trả `TOOL_INPUT_INVALID` hoặc `TOOL_OUTPUT_INVALID`, không trả nguyên input hay exception trong lỗi. Cache thành công tách theo run/user/workspace/Chat mode/nguồn đã chọn; các lời gọi cùng key được khóa trong tiến trình. Kết quả lỗi không bị cache vĩnh viễn. Đây là bảo vệ local, không thay thế ACL trong tool adapter, lease worker hoặc idempotency bền vững cho side effect.
+
 Multi-Agent P2 phân biệt ba phạm vi evidence nội bộ: `selected_documents`, `all_documents` và `learner_only`. API vẫn nhận `document_ids` như trước; backend xác định và lưu phạm vi trong AgentRun để audit, không chuyển `None` (toàn bộ kho) thành danh sách rỗng.
 
 Trong kết quả Multi-Agent, mảng citation công khai chỉ chứa evidence thực sự được câu trả lời cuối tham chiếu bằng `[n]`. Finalizer ánh xạ lại marker và `display_index` liên tiếp từ 1 theo danh sách nguồn được xuất bản; frontend dùng field này thay vì tự suy vị trí hoặc loại citation theo score. Việc chọn nguồn thuộc backend quality/citation gate. Citation có chunk được lưu trong bảng quan hệ; toàn bộ mảng công khai đồng thời được lưu ở `message_metadata.agent_citations`, nên evidence URL/graph/multimodal không có chunk vẫn được khôi phục khi reload hoặc lazy-load. Response citation có thể có `chunk_id=null` và giữ `evidence_id`, `modality`, `locator`, `display_index`; modal nguồn hiển thị URL và timestamp khi locator cung cấp. Toàn bộ evidence đã truy xuất vẫn được giữ trong Agent Run để audit provenance, nhưng không bị trình bày nhầm như tài liệu đã được trích dẫn.
+
+Frontend đọc citation legacy có tên file phải giữ cả extension khi so khớp tên
+đã chuẩn hóa NFC/chữ hoa-thường. `Syllabus.pdf` không thay cho `Syllabus.docx`;
+nhãn thiếu extension chỉ dùng khi không mơ hồ giữa nhiều tên file. Parser vẫn
+hỗ trợ nhóm/range/semicolon có giới hạn; đây là identity contract, không phải
+kiểm chứng ngữ nghĩa rằng nội dung nguồn hỗ trợ mọi claim.
+
+Standard RAG ghi `quality.citation_alignment.version=citation-alignment:v2`
+khi chạy monitor Việt-Anh. Monitor ánh xạ theo `display_index` được khai báo,
+không theo vị trí mảng; chỉ bỏ số thứ tự cột bảng khi parser xác nhận đủ `1..N`.
+Chỉ tiêu đề ngay trước bảng có nhãn đề xuất/gợi ý được bỏ đúng số đếm khớp bảng.
+Số liệu khác và yêu cầu từ nguồn vẫn phải được kiểm; điểm này là semantic proxy,
+không phải kết luận entailment hoặc điểm faithfulness của benchmark.
 
 Edit/reprocess dùng:
 
@@ -153,6 +339,19 @@ Upload file hỗ trợ audio nhưng không nhận video đầu vào. `upload-url
 trang Web và YouTube; YouTube được xử lý như nguồn transcript, không phải luồng
 hiểu hình ảnh video. Video cũ vẫn có thể xem nhưng endpoint `reindex` từ chối
 xử lý lại.
+Knowledge Base loại đủ chín đuôi video khỏi file picker và từ chối trước POST;
+API trả 415 nếu ép gửi. Lỗi validation đã thông báo theo file không nhận thêm
+toast tổng kết trùng; file rỗng có thông báo riêng theo ngôn ngữ giao diện.
+
+`upload-url` kiểm tra URL công khai trước khi tạo object, Document hoặc Job:
+chặn loopback/private/link-local, userinfo và cổng không được phép. DNS preflight
+giới hạn 5 giây; timeout trả lỗi, không nhận vào hàng đợi. Sau đó API lưu nguồn
+chờ xử lý; worker mới tải/trích xuất, kiểm lại đích và từng redirect để không
+tin riêng kết quả DNS ban đầu. Phân loại YouTube dùng ranh giới hostname,
+không nhận domain giả chỉ vì kết thúc bằng chuỗi `youtube.com`.
+FE cũng dùng URL parser, HTTP(S) và ranh giới hostname chính xác/subdomain để
+gửi `source_type`; `evilyoutube.com` hoặc `notyoutu.be` là web, không là YouTube.
+Phân loại FE không thay kiểm quyền, URL public, DNS và redirect ở backend.
 
 Hai flow upload file đều so checksum trong workspace. Nội dung đã tồn tại trả
 `409 Conflict`, xóa placeholder/object mới và không dispatch thêm OCR job.
@@ -203,7 +402,28 @@ the request carries the document IDs explicitly selected from that list. The
 backend still validates every document against the authenticated workspace.
 Without a source selection, retrieval uses the permitted workspace scope.
 
+All `/api/v1/categories` endpoints enforce current workspace membership.
+Owner/editor/viewer may list categories; create/update/delete, refresh summary,
+auto-categorize and assign/unassign require owner/editor. A global admin has no
+implicit membership bypass on this normal API. Document/category workspace IDs
+must match for assignment, including when the caller belongs to both workspaces.
+Category counts and summary inputs also filter document workspace IDs. Legacy
+foreign category assignments may be cleared, but do not trigger foreign summary
+refresh. These runtime checks do not replace browser acceptance of category UI.
+
 ## Study artifacts
+
+**Storage authorization, 25/10:** `POST /study/artifacts` rejects client metadata
+containing `export_assets`, `export_jobs`, `visual_assets` or `visual_shots` with
+HTTP 422 before inserting a row. These fields are server-managed. Every cached
+export/image read, renderer read and referenced-object deletion independently
+requires a canonical key under `study-artifacts/{creator_id}/{artifact_id}/`.
+Traversal, backslashes, empty path components and foreign namespaces are denied,
+including unsafe metadata persisted before the fix. Invalid export references
+are not advertised as download-ready; Markdown can regenerate its own export.
+Historical two-account failing controls are preserved in the
+[acceptance report](reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md).
+Artifact-row ACL and object authorization remain separate checks.
 
 Các transformation dùng API `/api/v1/study` và lưu kết quả vào PostgreSQL:
 
@@ -229,6 +449,49 @@ Các transformation dùng API `/api/v1/study` và lưu kết quả vào PostgreS
 | `PATCH` | `/api/v1/study/flashcards/{deck_id}/cards/{card_id}` | Lưu trạng thái ôn với `idempotency_key`; cập nhật cả card JSON và `LearnerMastery.next_review_at` |
 | `POST` | `/api/v1/study/outputs/notebook` | Lưu output vào sổ tay học tập |
 
+Study run idempotency (source update 01/11): the same scoped key must identify
+the same request payload. Changing instruction, model, source, task type, count
+or output language returns HTTP 422 without replacing the existing job or
+dispatching new work. Only `parent_trace_id` is excluded as retry correlation.
+The original pre-snapshot request fingerprint is retained in job metadata, so
+retrying an implicit all-ready selection uses its original document snapshot,
+not newly added sources. Replays still validate that those sources are ready.
+Legacy rows without a fingerprint require a match against their stored config;
+an ambiguous legacy retry is rejected rather than silently reinterpreted.
+Source edits and isolated tests do not certify that serving workers reloaded it.
+
+Notebook save locks and refreshes the owned artifact/quiz/deck row before reading
+`notebook_saved`. The note and saved marker commit in one transaction; concurrent
+repeats return `already_saved=true` without creating another note. Progress writes
+also lock/refresh before merging metadata. Enrichment publication follows commit;
+this response is not a guarantee that asynchronous enrichment has finished.
+
+For Auto lesson images, one bounded correction may edit the actual failed raw
+image using the caller's Cloudflare reference-image route. The original image
+hash/provider/OCR failure is retained in `quality_repair`; the corrected image
+must pass the unchanged OCR gate and `lesson-reference-fidelity:v1`: normalized
+mean RGB difference <=0.08 and layout hash distance <=0.12 from the actual input.
+Both appearance measures must pass; these are conservative heuristics, not
+semantic or source verification. Repaired assets without this attestation cannot
+be reused, counted ready or exported under `lesson-image-text:v3`.
+Explicit model selections stay pinned. A single
+passing image does not certify complete video generation or an MP4 export.
+
+Quiz attempt requires `answers`, an ordered array of integer option indices or
+`null` for an unanswered question, plus `idempotency_key` (8-100 characters).
+The backend grades against the locked, refreshed `questions_json`; `null` earns
+zero. Wrong count, invalid option, boolean/string/float indices, missing answers
+or a malformed stored key return HTTP 422 without score/history/observation writes.
+Legacy `score`/`total` fields may accompany answers but never determine the grade;
+summary-only requests now return 422. Deploy the matching frontend/API together.
+Quiz attempts and flashcard review/reset refresh the ORM row after acquiring
+the write lock, so a waiting request cannot overwrite a newer best score or
+review count with a previously loaded snapshot. Unchanged retries are idempotent;
+reusing an attempt key for different answers returns 422. New attempt and
+observation metadata retain the answer vector and `server-quiz-grading:v1`.
+Historical summary-only rows are not rewritten or retroactively certified.
+This is self-study grading, not proctoring: users can inspect the supplied answer key.
+
 `POST /api/v1/study/runs` nhận thêm `output_language` (`vi`/`en`). Với `mock_exam`, client truyền `multiple_choice_count` và `essay_count`; với `summary`, client truyền `summary_level` (`short`/`standard`/`detailed`). Đây đều là trường có kiểu nên backend không dựa vào prompt tự do để xác định contract. System contract theo artifact được backend quản lý, còn `instruction` chỉ là tùy chỉnh cấp người dùng.
 
 Khi trả `mock_exam` qua API artifact, `render_payload` được tách lại từ `content_markdown` gốc để đáp án cũ giữ đúng Markdown nhấn mạnh và không gộp nhầm tiêu đề phần tiếp theo vào lời giải. Không ghi đè bản gốc trong DB.
@@ -237,32 +500,87 @@ Trong Xưởng học tập, `output_language` được chọn riêng cho từng 
 
 Retry run chỉ chấp nhận `ERROR` và attempt còn lại; backend đặt `QUEUED/retry_queued`, xóa Celery task ID cũ và ghi dispatch `pending` trước khi enqueue. Với model Study đã ngừng hỗ trợ, generation thử lại tối đa một lần qua Auto routing; lỗi khác không bị che. Bài giảng 5 phút có structural fallback bám nguồn sau một lượt correction không đạt; vẫn phải qua quality gate. Scene ảnh lỗi không bị tính vào `visual_count`; `visual_status` là `ready`, `partial` hoặc `unavailable`. API tạo lại ảnh đơn lẻ trả `429` cho quota/rate-limit từ provider.
 
-Contract hiện tại `study-artifact-v12` kế thừa hướng dẫn độ dài podcast của v11. FAQ phải chọn câu hỏi có cả đáp án, giải thích và ví dụ được nguồn hỗ trợ; excerpt không chứng minh điều toàn tài liệu không có. Sổ tay/đề cương phải dành chỗ cho đủ mục cuối, không thay bằng lịch học. Đây là hướng dẫn generation, không nới quality gate hoặc chứng minh mọi lượt sẽ đạt.
+Dịch nguồn trong fallback kiểm nguyên văn từng số và số lần xuất hiện, cho phép
+đổi thứ tự mệnh đề nhưng không đổi số liệu. Đoạn dịch sai số, quá ngắn hoặc sai
+ngôn ngữ dùng chung tối đa một lần sửa riêng cho mỗi đoạn, với marker duy nhất
+cho từng literal số. Không thêm một retry cho từng loại lỗi. Chỉ khôi phục số khi đủ mỗi marker
+đúng một lần, rồi kiểm lại tập số, ngôn ngữ/độ dài và kiểm chứng nguồn gốc như cũ.
+Thiếu/trùng marker hoặc thêm số vẫn chặn. Metadata `source_translation_repairs`
+lưu chỉ số đoạn, method `literal-number-markers:v1` khi chỉ sai số hoặc
+`passage-contract:v1` kèm reasons cho lỗi độ dài/ngôn ngữ, và provider/model thực;
+không thay thế bằng chứng ngữ nghĩa hoặc đánh giá độc lập.
+
+Fallback lời dẫn dùng heuristic `narrative-prose:v2` để không đọc OCR trục số,
+bảng thô hoặc nhãn sơ đồ ngắn thành đoạn văn. Các chunk gốc vẫn giữ nguyên để
+kiểm chứng; `narration_source_filter` ghi ID/reason bị loại khỏi lời dẫn, không
+phải xóa bằng chứng. Đuôi câu thiếu dấu kết thúc được bỏ khỏi lời dẫn với reason
+`incomplete_sentence_tail`, không nối sang chunk khác để đoán phần thiếu.
+Ghép bảy đoạn từ câu hoàn chỉnh, mỗi đoạn ít nhất 80 từ, trong cùng giới hạn
+22000 ký tự nguồn; không cắt cứng mỗi 80 từ qua giữa công thức/câu.
+`narration_source_passages` ghi `complete-sentences:v1`, số câu nguồn và độ dài
+các đoạn sau dịch. Phần văn xuôi còn lại vẫn phải đủ bảy đoạn, đúng ngôn ngữ và
+qua kiểm chứng nguồn; thiếu dữ kiện thì từ chối, không thêm câu để đủ thời lượng.
+Heuristic này chỉ chọn lời dẫn fallback: ít nhất 12 token, ít nhất 8 token chứa
+ba chữ cái liên tiếp và tỷ lệ token như vậy >=35%; cần 40 token hoặc dấu kết
+câu sau từ, không nhận block bắt đầu bằng `|`. Đây không phải bộ sửa OCR hay
+phân loại ngữ nghĩa; có thể bỏ qua đoạn nhiều công thức, nhưng không xóa nguồn.
+Đề cương có khoảng số chủ đề rõ trong prompt đã lưu (ví dụ `5-10 chủ đề` hoặc
+`5 to 10 topics`) bị FAIL/correction nếu nằm ngoài khoảng, thay vì DONE với ba
+chủ đề. Đây không phải bộ hiểu mọi ràng buộc bằng ngôn ngữ tự nhiên.
+
+Contract hiện tại `study-artifact-v13` kế thừa hướng dẫn podcast của v11 và FAQ/coverage của v12, bổ sung comparison JSON bên dưới. FAQ phải chọn câu hỏi có cả đáp án, giải thích và ví dụ được nguồn hỗ trợ; excerpt không chứng minh điều toàn tài liệu không có. Sổ tay/đề cương phải dành chỗ cho đủ mục cuối, không thay bằng lịch học. Đây là hướng dẫn generation, không nới quality gate hoặc chứng minh mọi lượt sẽ đạt.
 
 Với podcast 5-7 phút, prompt nhắm 900-1250 tiếng Việt hoặc 700-950 từ Anh, 24-36 lượt thoại; đây chỉ là heuristic, không là gate thời lượng MP3. Video vẫn sinh dàn ý và bảy cảnh qua tám request JSON, tối đa 1000 output token/request; mỗi cảnh dự kiến 40 giây. Prompt cảnh yêu cầu 115-135 tiếng Việt tách bằng khoảng trắng, hoặc 85-105 từ tiếng Anh. Các số này là ước lượng kịch bản, không phải bằng chứng thời lượng media thực. Mỗi cảnh nhận nguyên nguồn đã chọn; dàn ý không phải bằng chứng. `generation_calls` ghi provider/model từng bước; thiếu cảnh hoặc provider lỗi không thành kịch bản hoàn chỉnh.
 
 Review nguồn `original-source-review:v6` kiểm toàn cảnh video hoặc toàn phân đoạn podcast, giữ mọi lời thoại và chữ ngoài schema. Prompt lần đầu và lần sửa cùng yêu cầu mảng object `source_index` dạng số nguyên, không chép đoạn nguồn vào JSON. Adapter chuẩn hóa ID số nguyên đơn lẻ trong mảng evidence thành object tương đương rồi kiểm phạm vi; không ép chuỗi, boolean hoặc null thành ID. Server ánh xạ ID hợp lệ về nguyên văn; không đổi verdict unsupported thành supported. Quote từ phản hồi cũ chỉ được chấp nhận nếu khớp nguồn thật. Chỉ dòng thời lượng dự kiến chính xác của cảnh là metadata trình bày. Batch và retry giữ nguyên ranh giới unit; một khẳng định thiếu nguồn làm cả unit fail. Lời thoại khác chỉ giúp giải tham chiếu, không là bằng chứng. Mọi unit cần verdict. Unsupported, thiếu coverage và số liệu sai vẫn chặn output. Các Markdown renderer của học ngay hỗ trợ GFM và toán KaTeX với `trust: false`.
 
-Review hiện tại là `original-source-review:v6`: kế thừa adapter v5, gom đề cương theo toàn chủ đề để giữ ngữ cảnh nhãn/bullet. Không bỏ dòng hoặc số liệu, không tăng ngân sách ký tự/số unit; thiếu bằng chứng trong một chủ đề vẫn làm unit đó fail. Ưu tiên, trọng số và hoạt động ôn là phân bổ học tập đề xuất, không phải thông tin về đề thi chính thức.
+Review từ 26/10 là `original-source-review:v8`, kế thừa v6/v7 và thêm flashcard: mỗi cặp front/back là một unit đầy đủ, kiểm bằng nguồn gốc khi lexical overlap thấp. Lịch học gom theo toàn ngày để không vượt số unit do từng dòng checklist; vẫn giữ mọi dòng nội dung và số liệu, giới hạn ký tự không tăng. Không bỏ câu hỏi hoặc đổi verdict để qua gate. Đề cương vẫn gom theo toàn chủ đề; ưu tiên/trọng số/hoạt động là phân bổ học tập đề xuất, không phải thông tin về đề thi chính thức.
+
+Prompt `study-artifact-v13` dựng bảng comparison từ JSON đã kiểm: 3-8 tiêu chí khác nhau, mỗi hàng đủ số cột nguồn, đủ ba phần tổng hợp. Tên/thứ tự nguồn do server lấy từ document đã chọn, không do model tự đặt. Markdown escape dấu pipe được parser giữ như nội dung ô, không tạo cột mới. Nội dung vẫn qua gate semantic/numeric bình thường. Các lời gọi verifier/storyboard JSON nội bộ được bọc trong Study text envelope trước routing; từ render/draw trong dữ liệu không thể chuyển sang model ảnh.
+
+So sánh nguồn yêu cầu ít nhất hai document ID khác nhau, đã kiểm quyền và có nội dung đọc được. Một ID lặp không đủ; từ chối trước khi tạo Job/gọi model. Generation dùng lấy chunk cân bằng giữa nguồn thay vì chỉ lấy top hybrid của một file. Unicode được chuẩn hóa NFC; nhãn speaker có dấu hai chấm trong/ngoài bold và heading ngày bold được chuẩn hóa tương đương. Podcast giữ các dòng tiếp của lời thoại, không tự tạo hai người nói từ những đoạn văn độc thoại.
+
+Các request Gemini non-lite có output budget không quá 8192 token đặt thinking budget tường minh; không để suy luận động làm cạn phần trả lời có cấu trúc. Tổng maxOutputTokens vẫn giữ giới hạn caller. Model có thinking budget hiệu chuẩn và request đủ lớn vẫn dùng policy riêng.
 
 Khi xuất MP4, frame đã lưu của từng shot được giữ nguyên, không phủ thêm toàn bộ lời dẫn lên hình; lời dẫn nằm ở audio. Shot mới có tiêu đề/nhãn được ghép sẵn bằng renderer, shot cũ chỉ có minh họa vẫn xem/xuất như trước. Nút tải chỉ trả file media sau background export hoàn tất. Trạng thái script DONE không chứng minh MP4 đúng thời lượng hoặc chất lượng hình ảnh.
 
-Cập nhật video 21/10/2026: worker lập một batch mô tả hình ảnh bám từng đoạn lời dẫn,
+Cập nhật video 26/10/2026: worker lập các batch tối đa năm shot bám từng đoạn lời dẫn,
 lưu theo revision của script, không gửi nguyên tiêu đề/lời dẫn/công thức sang model ảnh.
-Storyboard hiện dùng `lesson-visual-plan:v8` + `lesson-explainer-art:v1`: mỗi shot có
+Storyboard hiện dùng `lesson-visual-plan:v14` + `lesson-explainer-art:v1`: mỗi shot có
 `description`, `composition`, `purpose` nội bộ và `slide`. Slide chọn bố cục
 `process`, `comparison` hoặc `focus`, gồm headline, 1-4 labels và takeaway.
 Backend tạo sẵn các đoạn trích có giới hạn. Headline/takeaway chọn ID số nguyên
-theo mảng `slide_text`; không nhận ID chuỗi/boolean/ngoài phạm vi. Labels là cụm từ
-ngắn trích từ narration: backend khớp chuỗi token, không phân biệt hoa/thường rồi
+theo mảng `slide_text`; không nhận ID chuỗi/boolean/ngoài phạm vi. Planner chọn
+`label_ids` từ tối đa 32 `slide_text.label_choices` nguyên văn, không viết lại nhãn.
+Mô tả ảnh/bố cục không được yêu cầu bề mặt có nhãn, công thức hoặc bảng chú giải
+có chữ, kể cả khi không ghi nội dung chữ cụ thể. Validator chặn trước model ảnh,
+bao gồm biểu thức viết bằng lời như `y equals zero`; công thức nguyên văn chỉ
+do renderer xử lý. Ví dụ gợi ý dùng thẻ trống thay bảng dữ liệu có thể sinh chữ.
+feedback chỉ rõ shot/trường/cụm từ bị từ chối. Correction nhận lại các shot sai
+qua `previous_invalid_shots` dưới dạng dữ liệu không tin cậy, không gửi lại phần
+đã đạt. `purpose` là metadata nội bộ, không gửi sang model ảnh.
+Ví dụ JSON dùng một layout hợp lệ (`focus`, một nhãn); lỗi layout ghi rõ shot,
+số nhãn bắt buộc và số thực tế. Không tự đổi layout để hợp thức hóa output sai.
+Giữ nguyên một correction/batch và gate OCR raw art sau sinh/edit.
+Chia shot dùng `sentence-boundaries:v1`: ưu tiên hết câu, rồi mệnh đề khi đủ
+ranh giới; thiếu dấu câu thì chia cân bằng như legacy. Không đổi/trùng/mất từ.
+Version tham gia revision storyboard để không tái dùng plan lệch đoạn lời dẫn;
+export vẫn từ chối ảnh có narration không khớp. Không coi heuristic dấu câu là
+bảo đảm đã hiểu nghĩa hoặc khôi phục công thức OCR bị thiếu.
+Các quote dạng chuỗi cũ vẫn kiểm nghiêm ngặt: backend khớp chuỗi token, không phân biệt hoa/thường rồi
 khôi phục nguyên văn từ nguồn. Không bỏ dấu hoặc xóa toán tử để ép khớp; paraphrase
-và số liệu không có trong nguồn bị từ chối. Nhãn không bị ép theo chunk cắt sẵn;
+và số liệu không có trong nguồn bị từ chối. Nhãn legacy không bị ép theo chunk cắt sẵn;
 headline/takeaway có tối đa 32 lựa chọn nguồn mỗi mảng để giới hạn context planner.
 Backend lưu headline/labels/takeaway đã ánh xạ dạng chuỗi để render.
 Headline lấy từ title cảnh hoặc đúng đoạn narration; labels và
 takeaway chỉ từ đoạn narration đó. Không cho LaTeX/dollar/backtick markup; số và
 biểu thức Unicode thường có trong nguồn được dựng bằng font, không giao AI vẽ.
 Nhãn không phải đoạn trích hợp lệ bị từ chối, không tự sinh nội dung thay thế.
+Nếu batch thiếu/sai một số shot, correction chỉ nhận các ID thiếu/sai; các shot
+đã qua kiểm giữ trong RAM. Sau correction, toàn batch được kiểm lại đủ ID và
+trùng mô tả; không công bố prefix hoặc suy nội dung cho shot thiếu. Vẫn tối đa
+một correction/batch, comparison đúng hai nhãn, process hai đến bốn, focus một
+đến bốn. Nếu lỗi xuyên batch thì yêu cầu lại cả batch, không tự đổi layout.
 Chỉ description/composition và kiểu/số nhóm bố cục được gửi sang model ảnh;
 không gửi chữ slide để AI vẽ. Planner được sửa JSON/contract tối đa một lần.
 Parser thử JSON chuẩn trước, rồi `json_repair` sẵn có để sửa cú pháp; sau sửa vẫn
@@ -271,7 +589,9 @@ Bản echo trùng ID chỉ được gộp khi toàn bộ object giống hệt; g
 `identical_duplicates_ignored`. ID trùng nhưng nội dung khác hoặc thiếu shot vẫn lỗi.
 Mô tả nội bộ giới hạn 80-1200 ký tự, composition 30-400, purpose 30-300; các giới
 hạn chữ hiển thị trên slide vẫn riêng và không được tăng theo mô tả minh họa.
-Ngân sách output `min(14000, max(8192, shot_count * 700))`; cache xét cả version
+Ngân sách output 5000 token/request, tối đa một correction mỗi batch. Chỉ lưu plan
+khi đủ mọi ID toàn video và không trùng mô tả giữa các batch; batch cuối lỗi không
+publish prefix đã đạt. Metadata ghi từng batch/model/attempt. Cache xét cả version
 phong cách và revision. Prompt hash v5 bao gồm slide spec và renderer version.
 Ảnh minh họa flat qua OCR trước; renderer `lesson-explainer:v1` mới ghép chữ bằng
 font Unicode thành PNG 1280x720. PNG đó được dùng chung cho UI và MP4, không có
@@ -283,10 +603,10 @@ Job bài giảng mới dùng luồng 15-20 shot này; artifact legacy một ản
 giữ nhánh cũ, không tự migrate hoặc đổi hình chỉ vì triển khai renderer mới.
 GET visual/shot trả `Cache-Control: private, no-store`; frontend cũng fetch
 `cache: 'no-store'` vì cùng URL có thể trỏ đến frame mới sau regeneration.
-Lớp minh họa AI phải qua `lesson-image-text:v2`; ảnh thuộc policy OCR cũ cần tạo lại trước khi export.
+Lớp minh họa AI phải qua `lesson-image-text:v3`; ảnh thuộc policy cũ cần tạo lại trước khi export.
 Chốt OCR phát hiện chữ rõ/số và một số biểu thức, không phải kiểm chứng nội dung khoa học.
 Quota, ảnh bị chốt chất lượng loại và lỗi provider có thông báo riêng; retry giữ checkpoint.
-MP4 dùng policy `lesson-mp4:v2`: đo cả hình/tiếng/container, kiểm 240-360 giây và sai lệch
+MP4 dùng policy `lesson-mp4:v3`: bắt buộc policy ảnh hiện hành, đo cả hình/tiếng/container, kiểm 240-360 giây và sai lệch
 tối đa 0,5 giây so với target. Chỉnh tốc độ lời dẫn giới hạn 0,8-1,2; không chèn khoảng lặng.
 Cache MP4 cũ không được báo download-ready; GET download trả 409 cho tới khi export mới đạt.
 
@@ -299,7 +619,7 @@ audio nằm ngoài khoảng yêu cầu, về biên gần nhất. Nếu cần đi
 hạn này, export lỗi và yêu cầu tạo lại lời thoại, không kéo giãn cực đoan. File
 export cũ đã cache không tự bị xóa hay render lại; kiểm bản mới cần export mới.
 
-Lớp AI của shot mới dùng OCR policy `lesson-image-text:v2` và Tesseract `eng+vie` (timeout
+Lớp AI của shot mới dùng OCR policy `lesson-image-text:v3` và Tesseract `eng+vie` (timeout
 30 giây, một thread) trước khi ghép chữ và upload. Cổng kiểm chặn mật độ chữ cao, từ rõ và
 token số/công thức; thử tạo lại có giới hạn với phản hồi cấm lettering, vẫn lỗi
 trả `422`, không lưu ảnh bị loại. Engine không khả dụng thì fail closed. Asset lưu
@@ -317,6 +637,11 @@ Study Auto phân loại theo `user_preferences` trong JSON task envelope hợp l
 ## Memory review API
 
 Các sự kiện do AI trích từ hội thoại không trở thành bộ nhớ dài hạn ngay. Worker chỉ ghi ứng viên vào `memori_pending_facts`; ứng viên không tham gia recall hoặc knowledge graph cho đến khi người dùng duyệt.
+
+`POST /api/v1/memori/recall` defaults a missing `entity_id` to the authenticated
+caller, never to all workspace members or the conversation creator. An explicit
+entity still uses the router's personal/admin policy. A supplied conversation
+must exist in the requested workspace and not be deleted; mismatch returns 404.
 
 | Method | Path | Mục đích |
 |---|---|---|
@@ -473,7 +798,7 @@ Các endpoint CloudCode account/quota/model/generation yêu cầu JWT và chỉ 
 
 Sau khi `GET /cloudcode/oauth/status/{session_id}` trả `completed=true, success=true` kèm account, AIConfig hiển thị account đó ngay, hủy truy vấn danh sách account cũ rồi tải lại danh sách và model catalog. Lưu/xóa/test API key, xóa account và đặt tài khoản mặc định cũng cập nhật UI ngay sau khi mutation thành công; trạng thái xác minh và model list được đối chiếu tiếp với backend. Mỗi danh sách được render ngay khi request riêng hoàn tất, không chờ provider chậm nhất; refresh/account actions hủy các truy vấn cũ trước khi tải lại để tránh response cũ ghi đè. Các con số trên page đếm model có thể chọn, tổng account hiển thị và số provider có key đã xác minh/tổng provider đã cấu hình; không đo số model đã gọi thành công. Chi tiết account trả `successRate=null` nếu chưa có lượt gọi, không tự gán 100%; số lượt hôm nay/tuần này tính theo UTC. Endpoint `/cloudcode/statistics` đưa cả quota 0% vào trung bình khi account có model cùng loại, và không tính account thiếu hẳn loại model đó là quota thấp. Đây là cập nhật UI; callback chỉ báo thành công sau khi account đã được lưu.
 
-Chat chỉ gọi internal document tools trong RAG-only/Hybrid. Sau guardrail và PII redaction, router luật chạy trước IntentDetector; câu lệnh tool rõ ràng vì vậy không chờ lần phân loại LLM dư thừa. Router từ chối câu hỏi giải thích/phủ định, hỗ trợ tối đa bốn Study artifact trong một lượt và lưu outcome, thời gian, arguments cùng result trong `message_metadata.tool_calls`. Nhiều Study outcome được batch presenter kết hợp thành một phản hồi gồm một câu mở đầu, danh sách kết quả, một liên kết theo dõi và thông báo lỗi từng phần nếu có; không nối lặp câu trả lời của từng tool. Tìm tên và nội dung học liệu hỗ trợ tiếng Việt có/không dấu, dấu phân cách trong filename và acronym nhiều từ. Metadata tool trả câu tự nhiên theo ngôn ngữ người dùng cùng `result.evidence={kind,workspace_id,observed_at,citation_policy=database_provenance}`; frontend hiển thị provenance này bằng popover nguồn Kho học liệu. Metadata DB không được giả làm numbered chunk citation. Hai context tool trả canonical chunk citations; pipeline giữ nguyên thứ tự evidence và bỏ qua memory/Graph retrieval, pattern planning, query rewrite và reranker. Câu trả lời context vẫn qua một lượt LLM, output quality, lưu citation và lưu tool trace. Document tool có outer timeout 8 giây và timeout từng lệnh 7 giây.
+Chat thống nhất chỉ gọi internal document tools; tạo ảnh bỏ qua document/Study tool layer. Sau guardrail và PII redaction, router luật chạy trước IntentDetector; câu lệnh tool rõ ràng vì vậy không chờ lần phân loại LLM dư thừa. Router từ chối câu hỏi giải thích/phủ định, hỗ trợ tối đa bốn Study artifact trong một lượt và lưu outcome, thời gian, arguments cùng result trong `message_metadata.tool_calls`. Nhiều Study outcome được batch presenter kết hợp thành một phản hồi gồm một câu mở đầu, danh sách kết quả, một liên kết theo dõi và thông báo lỗi từng phần nếu có; không nối lặp câu trả lời của từng tool. Tìm tên và nội dung học liệu hỗ trợ tiếng Việt có/không dấu, dấu phân cách trong filename và acronym nhiều từ. Metadata tool trả câu tự nhiên theo ngôn ngữ người dùng cùng `result.evidence={kind,workspace_id,observed_at,citation_policy=database_provenance}`; frontend hiển thị provenance này bằng popover nguồn Kho học liệu. Metadata DB không được giả làm numbered chunk citation. Hai context tool trả canonical chunk citations; pipeline giữ nguyên thứ tự evidence và bỏ qua memory/Graph retrieval, pattern planning, query rewrite và reranker. Câu trả lời context vẫn qua một lượt LLM, output quality, lưu citation và lưu tool trace. Document tool có outer timeout 8 giây và timeout từng lệnh 7 giây.
 
 Các API quản trị workspace theo tài khoản nằm dưới `/api/v1/admin`:
 
@@ -488,6 +813,13 @@ Các API quản trị workspace theo tài khoản nằm dưới `/api/v1/admin`:
 | `POST` | `/api/v1/workspaces/{workspace_id}/leave` | Thành viên hiện tại rời workspace; owner phải chuyển quyền hoặc xóa |
 
 ## Error contract
+
+Administrator avatar uploads must decode as a complete JPEG/PNG/WebP, be at most
+5 MB and contain at most 16 million pixels before storage/profile changes.
+Magic bytes alone are not sufficient. Dashboard/Analytics suppress derived
+metrics when a required data section fails and offer localized retry, rather
+than displaying fallback zeroes as measurements. Knowledge Base distinguishes
+load failure from a genuinely empty library and ignores stale request results.
 
 FastAPI trả mã HTTP phù hợp cho lỗi request/auth/access. SSE có thể đã trả HTTP `200` trước khi lỗi runtime xuất hiện; trong trường hợp đó lỗi được gửi bằng event `error`. Frontend phải hiển thị thông báo từ payload thay vì chỉ dựa vào status HTTP. Lỗi nội bộ chỉ được ghi đầy đủ trong server log; response chat không trả raw exception cho client.
 

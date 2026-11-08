@@ -1,0 +1,43 @@
+@startuml report_04_ingestion
+!theme plain
+title 04. Nạp nguồn: tiếp nhận, trích xuất, chuẩn hóa
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+start
+:Nhận file / presigned / URL / YouTube\nhoặc text dán thành Markdown;
+:Kiểm JWT, quyền workspace / category,\nsize, MIME / magic, mã độc, file rỗng;
+if (URL riêng / video upload / file nguy hiểm?) then (Có)
+  :Từ chối trước khi tạo nguồn / Job;
+  stop
+endif
+:MinIO lưu bản gốc; checksum chống trùng workspace;
+:Commit Document + Version + Job OCR;\nbroker lỗi thì dispatcher cứu Job đã lưu;
+:Worker kiểm version hiện hành / hủy / xóa;\nURL kiểm lại từng redirect lúc tải;
+switch (Chọn một parser?)
+case (Text)
+  :Đọc TXT / MD /\nCSV / HTML;
+case (Audio)
+  :FFmpeg 16 kHz mono;\nGroq Whisper hoặc\nfaster-whisper;\ngiữ timestamp;
+case (Ảnh / PDF scan)
+  :Tesseract Best trước;\nPP-OCRv5 dự phòng;\nmode=structure dùng\nPPStructureV3;
+case (PDF số / Office)
+  :Docling + sub-OCR;\nOffice giữ cấu trúc\nvà vị trí ảnh / bảng;
+endswitch
+:DocumentCleaner chuẩn Unicode / loại nhiễu;\nđối soát text thiếu, giữ thứ tự đọc;
+:Canonical schema v2: block, trang, bbox,\nsection, timestamp, parser thực tế;
+if (Chất lượng và độ phủ đạt?) then (Không)
+  :Job ERROR, Document FAILED; không xuất bản;
+  stop
+endif
+:Lưu text.txt, content.md, structured.json;\nảnh riêng giữ tham chiếu pixel gốc;
+:Commit rồi dispatch index / enrichment;\nhai nhánh xem hình 11 / 12;
+stop
+legend bottom
+YouTube lấy transcript; không có native audio / video embedding.
+Video upload mới bị chặn; nguồn media cũ có chính sách riêng.
+Không còn /process legacy đi vòng pipeline.
+endlegend
+@enduml
+

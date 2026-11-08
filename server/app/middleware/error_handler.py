@@ -112,6 +112,7 @@ def create_error_response(
     message: str,
     details: Optional[Dict[str, Any]] = None,
     include_trace: bool = False,
+    headers: Optional[Dict[str, str]] = None,
 ) -> JSONResponse:
     """Create standardized error response."""
     correlation_id = get_correlation_id()
@@ -133,7 +134,7 @@ def create_error_response(
     if include_trace:
         content["error"]["trace"] = traceback.format_exc()
     
-    return JSONResponse(status_code=status_code, content=content)
+    return JSONResponse(status_code=status_code, content=content, headers=headers)
 
 
 def setup_error_handlers(app: FastAPI, debug: bool = False):
@@ -199,6 +200,7 @@ def setup_error_handlers(app: FastAPI, debug: bool = False):
                 message=public_messages.get(
                     exc.status_code, "A server error occurred"
                 ),
+                headers=exc.headers,
             )
         
         detail = exc.detail
@@ -218,6 +220,7 @@ def setup_error_handlers(app: FastAPI, debug: bool = False):
             error_code=error_code,
             message=message,
             details=details,
+            headers=exc.headers,
         )
     
     @app.exception_handler(RequestValidationError)

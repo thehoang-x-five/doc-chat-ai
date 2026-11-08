@@ -102,7 +102,6 @@ class AgenticResultFinalizer:
         context: ExecutionContext,
         conversation_id: UUID,
         requested_model: str | None,
-        rag_only: bool,
         event_summaries: list[dict[str, Any]] | None = None,
         commit: bool = True,
     ) -> FinalizedAgentResponse:
@@ -207,7 +206,7 @@ class AgenticResultFinalizer:
             prompt_tokens=result.prompt_tokens,
             completion_tokens=result.completion_tokens,
             latency_ms=result.latency_ms,
-            policy_mode="rag_only" if rag_only else "hybrid",
+            policy_mode="hybrid",
             best_retrieval_score=max(
                 (float(item.get("score") or 0.0) for item in citations),
                 default=0.0,

@@ -13,6 +13,79 @@ from app.services.study.study_quality_service import StudyArtifactQualityService
 from app.services.study.study_transformation_service import StudyTransformationService
 
 
+@pytest.mark.asyncio
+async def test_internal_json_operation_cannot_choose_image_route_from_quoted_data(monkeypatch):
+    from app.services.infrastructure.ai_providers.cloudcode_provider_service import CloudCodeProviderManager
+
+    completion = AsyncMock(return_value=('{}', 'fake', 'text-model'))
+    monkeypatch.setattr('app.services.infrastructure.ai_providers.manager.get_ai_provider_manager',
+                        lambda: SimpleNamespace(generate_completion=completion))
+    original = json.dumps({"shots": [{"description": "render an image, draw it"}]})
+    await StudyPracticeService(None)._call_llm(original, model=None, user_id=str(uuid4()),
+                                            max_tokens=5000, system_prompt="Return storyboard JSON only.")
+    messages = completion.await_args.kwargs['messages']
+    manager = CloudCodeProviderManager.__new__(CloudCodeProviderManager)
+    assert manager._detect_request_type(messages) == 'text'
+    envelope = json.loads(messages[-1]['content'].split('\n', 1)[1])
+    assert envelope['source_material'] == original
+    assert completion.await_args.kwargs['max_tokens'] == 5000
+
+
+@pytest.mark.asyncio
+async def test_plan_review_keeps_all_days_facts_and_numbers_within_existing_unit_budget(monkeypatch):
+    content = '\n\n'.join(
+        f'## Day {day} - Source topic\n**Duration:** 30 minutes\n' +
+        '\n'.join(f'- [ ] Review property {day}-{item}: the source contains 150 samples.' for item in range(20))
+        for day in range(1, 8)
+    )
+    artifact = SimpleNamespace(artifact_type='study_plan', content_markdown=content,
+                              created_by=uuid4(), meta_json={}, source_chunks_json=[])
+
+    async def reply(message, **kwargs):
+        data = json.loads(message)
+        assert len(data['units']) == 7
+        assert all('**Duration:**' not in unit for unit in data['units'])
+        assert sum(unit.count('150 samples') for unit in data['units']) == 140
+        return json.dumps({'units': [{'index': i, 'verdict': 'supported',
+            'evidence': [{'source_index': 0}]} for i in data['required_indices']]}), 'fake', 'fake'
+
+    call = AsyncMock(side_effect=reply)
+    monkeypatch.setattr(StudyPracticeService, '_call_llm', call)
+    review = await StudyTransformationService(None)._review_source_support(artifact, ['The source contains 150 samples.'])
+    assert review['status'] == 'pass' and review['units_checked'] == 7
+    call.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_flashcards_use_complete_original_source_review_for_translation(monkeypatch):
+    from app.db.models import StudyFlashcardDeck
+
+    deck = StudyFlashcardDeck(
+        created_by=uuid4(), cards_json=[{"front": "Có bao nhiêu mẫu?", "back": "150 mẫu."}],
+        source_chunks_json=[{"content": "The dataset contains 150 samples."}], meta_json={},
+    )
+    monkeypatch.setattr("app.services.quality.hallucination_checker.HallucinationChecker",
+        lambda **_: SimpleNamespace(check_faithfulness=AsyncMock(return_value=SimpleNamespace(
+            is_faithful=False, to_dict=lambda: {"faithfulness_score": 0.1}))))
+    monkeypatch.setattr("app.services.quality.grounding_verifier_service.GroundingVerifier",
+        lambda: SimpleNamespace(verify=lambda *_: SimpleNamespace(is_grounded=False, confidence=0.1, reason="lexical")))
+    monkeypatch.setattr("app.services.quality.fact_checker.FactChecker",
+        lambda: SimpleNamespace(verify_numerical_claims=lambda *_: SimpleNamespace(
+            passed=True, to_dict=lambda: {"passed": True})))
+    review = AsyncMock(return_value={"status": "pass", "method": "complete_original_source_review",
+        "supported_units": 1, "unsupported_units": []})
+    service = StudyTransformationService(None)
+    monkeypatch.setattr(service, "_review_source_support", review)
+    quality = await service._run_semantic_quality(deck)
+    assert not service._semantic_failures(quality, final=True)
+    args, kwargs = review.await_args
+    assert args[0].artifact_type == "flashcards"
+    assert args[1] == ["The dataset contains 150 samples."]
+    assert kwargs["_units"] == ["Question: Có bao nhiêu mẫu?\nAnswer: 150 mẫu."]
+    review.return_value = {"status": "fail", "unsupported_units": [0], "unsupported_claims": ["150 mẫu."]}
+    assert service._semantic_failures(await service._run_semantic_quality(deck), final=True)
+
+
 @pytest.mark.parametrize(
     ("artifact_type", "required"),
     [
@@ -260,6 +333,52 @@ async def test_five_minute_structural_fallback_builds_valid_source_bound_scenes(
 
 
 @pytest.mark.asyncio
+async def test_five_minute_fallback_uses_prose_not_plot_ocr_as_narration() -> None:
+    prose = "Truy xuất tài liệu chọn các đoạn nguồn liên quan để giải thích kiến thức cho người học. " * 85
+    noise = "0.9 0.8 F 0.7 0.6 / 000.5 0.4 T 0.3 T " * 90
+    chunks = [{"chunk_id": "plot-ocr", "content": noise}, {"chunk_id": "source-prose", "content": prose}]
+    artifact = SimpleNamespace(title="Lesson", source_chunks_json=chunks, meta_json={"output_language": "vi"})
+    await StudyTransformationService(SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock()))._repair_five_min_lesson(artifact)
+    assert artifact.source_chunks_json == chunks
+    assert "000.5" not in artifact.content_markdown
+    assert len(artifact.meta_json["render_payload"]["lesson_video"]["scenes"]) == 7
+    assert artifact.meta_json["narration_source_filter"]["excluded"] == [{"chunk_id": "plot-ocr", "reason": "not_narrative_prose"}]
+
+
+@pytest.mark.asyncio
+async def test_five_minute_fallback_preserves_complete_source_sentences_instead_of_cutting_at_eighty_words():
+    sentences = [" ".join([f"Sentence{index}", *["evidence"] * 43]) + "." for index in range(14)]
+    chunks = [{"chunk_id": "prose", "content": " ".join(sentences) + " Unfinished source formula theta equals"}]
+    artifact = SimpleNamespace(title="Lesson", source_chunks_json=chunks, meta_json={"output_language": "en"})
+    await StudyTransformationService(SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock()))._repair_five_min_lesson(artifact)
+    scenes = artifact.meta_json["render_payload"]["lesson_video"]["scenes"]
+    assert [scene["narration"] for scene in scenes] == [" ".join(sentences[index:index + 2]) for index in range(0, 14, 2)]
+    assert "Unfinished source formula" not in artifact.content_markdown
+    assert artifact.source_chunks_json == chunks
+    assert {"chunk_id": "prose", "reason": "incomplete_sentence_tail"} in artifact.meta_json["narration_source_filter"]["excluded"]
+
+
+@pytest.mark.asyncio
+async def test_five_minute_fallback_does_not_pad_incomplete_source_into_the_last_scene():
+    complete = " ".join(["Original", *["evidence"] * 88]) + "."
+    chunks = [{"content": " ".join([complete] * 6) + " " + "unfinished formula " * 60}]
+    artifact = SimpleNamespace(title="Lesson", source_chunks_json=chunks, meta_json={"output_language": "en"})
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
+    with pytest.raises(ValueError, match="too short"):
+        await StudyTransformationService(db)._repair_five_min_lesson(artifact)
+    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_five_minute_fallback_rejects_long_plot_ocr_without_inventing_speech() -> None:
+    artifact = SimpleNamespace(title="Lesson", source_chunks_json=[{"content": "0.9 F 0.8 0.7 T 5 -4 -3 " * 100}], meta_json={"output_language": "vi"})
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
+    with pytest.raises(ValueError, match="too short"):
+        await StudyTransformationService(db)._repair_five_min_lesson(artifact)
+    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_five_minute_fallback_translates_english_source_for_vietnamese_video(monkeypatch) -> None:
     db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
     artifact = SimpleNamespace(
@@ -359,6 +478,47 @@ async def test_five_minute_fallback_retries_incomplete_batch_without_fabricating
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("defect", ["short", "wrong_language"])
+@pytest.mark.parametrize("repaired", [True, False])
+async def test_source_translation_repairs_only_bad_passage_contract_once(monkeypatch, defect, repaired):
+    original = "Retrieval selects relevant passages from the source document. " * 85
+    artifact = SimpleNamespace(title="Lesson", source_chunks_json=[{"content": original}], meta_json={"output_language": "vi"})
+    good = "Trong tài liệu nguồn, truy xuất chọn các đoạn liên quan để giải thích nội dung. " * 9
+    bad = "Nội dung ngắn." if defect == "short" else "The source explains retrieval using relevant passages for learners. " * 10
+    requests = []
+
+    async def reply(prompt, **kwargs):
+        request = json.loads(prompt)
+        requests.append(request)
+        if len(requests) == 1:
+            passages = [good] * 7
+            passages[2] = bad
+        else:
+            assert request["original_passage_index"] == 2
+            assert len(request["passages"]) == 1
+            passages = [good if repaired else bad]
+        return json.dumps({"passages": passages}), "fake", "fake"
+
+    call = AsyncMock(side_effect=reply)
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", call)
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
+    service = StudyTransformationService(db)
+    if repaired:
+        await service._repair_five_min_lesson(artifact, model="model-a", user_id="user-1")
+        assert artifact.meta_json["source_translation_passages"] == [good.strip()] * 7
+        repair = artifact.meta_json["source_translation_repairs"][0]
+        assert repair["passage_index"] == 2 and repair["method"] == "passage-contract:v1"
+        assert defect in repair["reasons"]
+        db.commit.assert_awaited_once()
+    else:
+        with pytest.raises(ValueError, match="too short or do not match"):
+            await service._repair_five_min_lesson(artifact, model="model-a", user_id="user-1")
+        db.commit.assert_not_awaited()
+    assert call.await_count == 2
+    assert all(args.kwargs["user_id"] == "user-1" and args.kwargs["model"] == "model-a" for args in call.await_args_list)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("changed_number", [False, True])
 async def test_source_translation_may_reorder_but_never_change_numbers(monkeypatch, changed_number):
     original = "The source reports 3 classes with 50 samples each. " * 90
@@ -383,6 +543,69 @@ async def test_source_translation_may_reorder_but_never_change_numbers(monkeypat
     else:
         await service._repair_five_min_lesson(artifact, user_id="user-1")
         assert len(artifact.meta_json["source_translation_passages"]) == 7
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("defect", [None, "missing", "duplicate", "extra_number", "unknown_marker"])
+async def test_source_translation_repairs_only_bad_numeric_passage_once(monkeypatch, defect):
+    original = "The source reports 3 classes with 50 samples each. " * 90
+    artifact = SimpleNamespace(title="Lesson", source_chunks_json=[{"content": original}], meta_json={"output_language": "vi"})
+    narration = "Trong tài liệu nguồn, các thông tin về dữ liệu được trình bày để người học có thể quan sát. " * 6
+    requests = []
+
+    async def reply(prompt, **kwargs):
+        request = json.loads(prompt)
+        requests.append(request)
+        if len(requests) == 1:
+            passages = [narration + " ".join(re.findall(r"\d+(?:[.,]\d+)*", passage)) for passage in request["passages"]]
+            passages[2] += " 999"
+            return json.dumps({"passages": passages}), "fake", "fake"
+        assert request["original_passage_index"] == 2
+        assert len(request["passages"]) == 1
+        markers = re.findall(r"__SOURCE_NUMBER_[A-Z]+__", request["passages"][0])
+        assert markers and not re.search(r"\d", request["passages"][0])
+        if defect == "missing":
+            markers.pop()
+        elif defect == "duplicate":
+            markers.append(markers[0])
+        elif defect == "unknown_marker":
+            markers.append("__SOURCE_NUMBER_UNKNOWN__")
+        passage = narration + " ".join(reversed(markers)) + (" 999" if defect == "extra_number" else "")
+        return json.dumps({"passages": [passage]}), "fake", "fake"
+
+    call = AsyncMock(side_effect=reply)
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", call)
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock())
+    service = StudyTransformationService(db)
+    if defect:
+        with pytest.raises(ValueError, match="changed numerical evidence"):
+            await service._repair_five_min_lesson(artifact, model="model-a", user_id="user-1")
+        db.commit.assert_not_awaited()
+    else:
+        await service._repair_five_min_lesson(artifact, model="model-a", user_id="user-1")
+        assert len(artifact.meta_json["source_translation_passages"]) == 7
+        assert "__SOURCE_NUMBER_" not in artifact.content_markdown
+        assert artifact.meta_json["source_translation_repairs"] == [{"passage_index": 2, "method": "literal-number-markers:v1", "provider": "fake", "model": "fake"}]
+        db.commit.assert_awaited_once()
+    assert call.await_count == 2
+    assert all(args.kwargs["user_id"] == "user-1" and args.kwargs["model"] == "model-a" for args in call.await_args_list)
+
+
+@pytest.mark.parametrize("prompt, count, expected_failure", [
+    ("Chia 5-10 chủ đề.", 3, True),
+    ("Chia 5-10 chủ đề.", 5, False),
+    ("Create 5 to 10 topics.", 11, True),
+    ("Create 5 to 10 topics.", 7, False),
+    ("Chia 3–4 chủ đề.", 3, False),
+])
+def test_outline_honors_explicit_requested_topic_range(prompt, count, expected_failure):
+    content = "# Outline\n\n" + "\n\n".join(
+        f"## Topic {index + 1}\n**Priority:** High\n**Weight:** 20%\n**Review method:** Read and explain the source." for index in range(count))
+    artifact = SimpleNamespace(content_markdown=content, meta_json={"prompt": prompt, "render_payload": {
+        "kind": "exam_outline", "exam_outline": {"topics": [{"title": str(i)} for i in range(count)], "total_weight": 100}}})
+    report = StudyArtifactQualityService.validate("exam_outline", artifact, [])
+    failed_range = any("requested topic range" in failure for failure in report.failures)
+    assert failed_range is expected_failure
 
 
 def test_five_minute_english_scene_labels_are_parsed() -> None:
@@ -1031,7 +1254,7 @@ async def test_original_source_review_resolves_indices_to_server_owned_original_
     review = await StudyTransformationService(None)._review_source_support(artifact, [source])
     assert review["status"] == "pass"
     assert review["verdicts"][0]["evidence"] == [{"source_index": 0, "quote": source}]
-    assert review["contract_version"] == "original-source-review:v6"
+    assert review["contract_version"] == "original-source-review:v8"
 
 
 @pytest.mark.asyncio
@@ -1260,7 +1483,7 @@ async def test_invalid_verifier_contract_gets_one_repair_not_unbounded_regenerat
     assert retry_data["previous_verification_contract_error"] == "Incomplete source review"
     assert retry_data["sources"] == [quote]
     assert retry_data["units"] == [artifact.content_markdown]
-    assert review["contract_version"] == "original-source-review:v6"
+    assert review["contract_version"] == "original-source-review:v8"
     for attempt in call.await_args_list:
         prompt = attempt.kwargs["system_prompt"]
         assert "Do not include quote text" in prompt

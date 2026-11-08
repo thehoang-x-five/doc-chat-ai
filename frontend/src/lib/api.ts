@@ -218,7 +218,7 @@ export interface Message {
   contextStats?: { memory_tokens: number; chunk_tokens: number; total_tokens: number };
   paragraphCitations?: Record<string, number[]>;
   messageMetadata?: Record<string, any>;
-  mode?: 'rag_only' | 'hybrid' | 'llm_only';
+  mode?: string;
   quality?: Record<string, any>;
   qualityWarnings?: any[];
   images?: string[];
@@ -295,7 +295,7 @@ export interface ChatRuntimeMetadata {
   quality_warnings?: ChatQualityWarning[];
   images?: string[];
   is_image_response?: boolean;
-  mode?: 'rag_only' | 'hybrid' | 'llm_only';
+  mode?: string;
   image_generation_mode?: boolean;
   cache?: { hit?: boolean; [key: string]: unknown };
   tool_calls?: StudyToolCall[];
@@ -413,8 +413,6 @@ export interface ChatStreamOptions {
   idempotencyKey?: string;
   model?: string;
   documentIds?: string[];
-  ragOnly?: boolean;
-  llmOnly?: boolean;
   workspaceId?: string;
   hasImage?: boolean;
   imageData?: string;
@@ -748,10 +746,11 @@ class ApiClient {
   }
 
   public getGoogleLoginUrl(browserNonceHash: string): string {
-    return `${this.baseUrl}/api/v1/auth/google/login?browser_nonce_hash=${encodeURIComponent(browserNonceHash)}`;
+    const params = new URLSearchParams({ browser_nonce_hash: browserNonceHash, frontend_origin: window.location.origin });
+    return `${this.baseUrl}/api/v1/auth/google/login?${params}`;
   }
 
-  private clearTokens() {
+  public clearTokens() {
     this.accessToken = null;
     this.refreshToken = null;
     localStorage.removeItem('accessToken');
@@ -769,6 +768,7 @@ class ApiClient {
    * This is required for streaming requests, which do not use request().
    */
   private async fetchWithAuthRetry(input: RequestInfo | URL, options: RequestInit): Promise<Response> {
+    const sentAccessToken = this.accessToken;
     const execute = () => {
       const headers = new Headers(options.headers);
       if (this.accessToken) {
@@ -782,7 +782,7 @@ class ApiClient {
     let response = await execute();
     if (response.status !== 401) return response;
 
-    if (this.refreshToken && await this.refreshAccessToken()) {
+    if (await this.refreshAfterUnauthorized(sentAccessToken)) {
       try {
         await response.body?.cancel();
       } catch {
@@ -812,6 +812,7 @@ class ApiClient {
     if (requireAuth && this.accessToken) {
       headers['Authorization'] = `Bearer ${this.accessToken}`;
     }
+    const sentAccessToken = this.accessToken;
 
     // Create abort controller for timeout
     const controller = new AbortController();
@@ -829,7 +830,7 @@ class ApiClient {
         const isRefreshCall = endpoint.includes('/auth/refresh');
 
         if (!isRefreshCall && this.refreshToken) {
-          const refreshed = await this.refreshAccessToken();
+          const refreshed = await this.refreshAfterUnauthorized(sentAccessToken);
           if (refreshed) {
             headers['Authorization'] = `Bearer ${this.accessToken}`;
             const retryOptions = endpoint === '/api/v1/auth/logout'
@@ -842,6 +843,9 @@ class ApiClient {
             });
             if (!retryResponse.ok) {
               throw await this.parseError(retryResponse);
+            }
+            if (retryResponse.status === 204 || retryResponse.headers.get('content-length') === '0') {
+              return undefined as T;
             }
             return retryResponse.json();
           }
@@ -941,23 +945,28 @@ class ApiClient {
   }
 
   async completeOAuthLogin(code: string, browserNonce: string): Promise<User> {
-    const data = await this.request<{
-      access_token: string;
-      refresh_token: string;
-      token_type: string;
-      expires_in: number;
-      user: any;
-    }>(
-      '/api/v1/auth/google/exchange',
-      { method: 'POST', body: JSON.stringify({ code, browser_nonce: browserNonce }) }
-    );
-    this.saveTokens({
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token,
-      tokenType: data.token_type,
-      expiresIn: data.expires_in,
-    });
-    return this.normalizeUser(data.user);
+    try {
+      const data = await this.request<{
+        access_token: string;
+        refresh_token: string;
+        token_type: string;
+        expires_in: number;
+        user: any;
+      }>(
+        '/api/v1/auth/google/exchange',
+        { method: 'POST', body: JSON.stringify({ code, browser_nonce: browserNonce }) }
+      );
+      this.saveTokens({
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        tokenType: data.token_type,
+        expiresIn: data.expires_in,
+      });
+      return this.normalizeUser(data.user);
+    } catch (error) {
+      this.clearTokens();
+      throw error;
+    }
   }
 
   async logout(): Promise<void> {
@@ -969,6 +978,12 @@ class ApiClient {
     } finally {
       this.clearTokens();
     }
+  }
+
+  private async refreshAfterUnauthorized(sentAccessToken: string | null): Promise<boolean> {
+    // A delayed 401 for an old token must not rotate the newly refreshed session.
+    if (this.accessToken && this.accessToken !== sentAccessToken) return true;
+    return Boolean(this.refreshToken) && this.refreshAccessToken();
   }
 
   private async refreshAccessToken(): Promise<boolean> {
@@ -1882,7 +1897,7 @@ class ApiClient {
       createdAt: data.created_at || data.createdAt,
       createdBy: data.created_by || data.createdBy,
       attachedImage: data.attached_image || data.attachedImage,
-      // Add model and latency info for CitationNote display
+      // Preserve model and latency metadata for saved assistant messages.
       model: data.model,
       latencyMs: data.latency_ms || data.latencyMs,
       tokenUsage: data.prompt_tokens || data.completion_tokens ? {
@@ -1975,8 +1990,6 @@ class ApiClient {
         conversation_id: conversationId,
         model: options.model,
         document_ids: options.documentIds,
-        rag_only: options.ragOnly,
-        llm_only: options.llmOnly,
         has_image: options.hasImage || !!options.imageData,
         image_data: options.imageData,
         image_mime_type: options.imageMimeType || 'image/jpeg',
@@ -2017,8 +2030,6 @@ class ApiClient {
         content,
         model: options.model,
         document_ids: options.documentIds,
-        rag_only: options.ragOnly,
-        llm_only: options.llmOnly,
         has_image: options.hasImage || !!options.imageData,
         image_data: options.imageData,
         image_mime_type: options.imageMimeType || 'image/jpeg',
@@ -2408,16 +2419,14 @@ class ApiClient {
 
   async recordStudyQuizAttempt(
     quizId: string,
-    score: number,
-    total: number,
+    answers: Array<number | null>,
     durationSeconds?: number,
     idempotencyKey: string = crypto.randomUUID(),
   ): Promise<StudyQuizSet> {
     const data = await this.request<any>(`/api/v1/study/quizzes/${quizId}/attempt`, {
       method: 'PATCH',
       body: JSON.stringify({
-        score,
-        total,
+        answers,
         duration_seconds: durationSeconds,
         idempotency_key: idempotencyKey,
       }),
@@ -3002,7 +3011,7 @@ class ApiClient {
   }
 
   async checkHealth(): Promise<{ ok: boolean; version: string; parserDefault: string; enableRag: boolean; aiProviders?: any; cloudCode?: any }> {
-    const response = await fetch(`${this.baseUrl}/api/health`);
+    const response = await fetch(`${this.baseUrl}/api/health`, { signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error(`Health check failed: HTTP ${response.status}`);
     return response.json();
   }

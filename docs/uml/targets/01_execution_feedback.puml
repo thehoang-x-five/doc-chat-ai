@@ -1,0 +1,56 @@
+@startuml
+!theme plain
+title ĐỀ XUẤT: lượt thực thi và feedback bền vững
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 85
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "rag_execution_traces" as rag_execution_traces #FFF1CF {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  user_id : UUID [FK]
+  conversation_id : UUID [FK] ?
+  request_message_id : UUID [FK] ?
+  response_message_id : UUID [FK] ?
+  agent_run_id : UUID [FK] ?
+  trace_key : str
+  request_kind : str
+  .. +9 cột trong target_schema_dictionary.md ..
+}
+entity "pattern_feedback" as pattern_feedback #FFF1CF {
+  id : UUID [PK]
+  pattern_used : str [FK]
+  workspace_id : UUID [FK]
+  execution_id : UUID [FK]
+  created_by : UUID [FK]
+  trace_id : str
+  query_text : TEXT
+  .. +10 cột trong target_schema_dictionary.md ..
+}
+entity "rag_pattern_catalog" as rag_pattern_catalog #FFF1CF {
+  pattern_key : str [PK]
+  kind : str
+  description : TEXT ?
+  .. +1 cột trong target_schema_dictionary.md ..
+}
+rag_execution_traces ||..o{ pattern_feedback : execution_id\nworkspace_id
+rag_pattern_catalog ||..o{ pattern_feedback : pattern_used
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem target_schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+TARGET / CHƯA TRIỂN KHAI - không phải schema hiện hành.
+Nét liền: FK hiện có. Nét chấm: FK đề xuất.
+Nền vàng: bảng mới hoặc cần thay đổi.
+Thiết kế chỉ cho RAG pattern, không chấm model Auto.
+endlegend
+@enduml

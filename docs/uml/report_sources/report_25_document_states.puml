@@ -1,0 +1,49 @@
+@startuml report_25_document_states
+!theme plain
+title 25. Vòng đời học liệu và xuất bản phiên bản
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+hide empty description
+state "NEW\nĐã tiếp nhận" as NEW
+state "INDEXING\nOCR / index / enrichment" as INDEXING
+state "READY_BASIC\nText đã dùng được" as BASIC
+state "READY_ENRICHED\nGraph đã xác minh" as ENRICHED
+state "FAILED\nKhông xuất bản bản lỗi" as FAILED
+state "CANCELED\nĐã hủy" as CANCELED
+state "DELETED\nĐã xóa" as DELETED
+state "ARCHIVED\nẨn khỏi nguồn chọn thông thường" as ARCHIVED
+[*] --> NEW : admission hợp lệ
+NEW --> INDEXING : Job đã commit
+INDEXING --> BASIC : index đạt / non-strict / Graph chưa ready
+INDEXING --> ENRICHED : text và Graph sẵn sàng
+BASIC --> ENRICHED : enrichment / retry thành công
+INDEXING --> FAILED : thất bại cuối theo policy
+INDEXING --> CANCELED : hủy
+NEW --> DELETED : xóa
+BASIC --> DELETED : xóa
+ENRICHED --> DELETED : xóa
+BASIC --> ARCHIVED : archive
+ENRICHED --> ARCHIVED : archive
+ARCHIVED --> BASIC : restore() đặt READY_BASIC
+ARCHIVED --> DELETED : xóa
+FAILED --> INDEXING : reindex được phép
+BASIC --> INDEXING : reindex tạo version mới
+ENRICHED --> INDEXING : reindex tạo version mới
+CANCELED --> DELETED : xóa
+FAILED --> DELETED : xóa
+DELETED --> [*]
+note right of INDEXING
+Strict có thể chờ Graph ở 95%.
+Truy xuất giữ version có Chunk đã xuất bản trước đó.
+Worker cũ không được ghi đè version mới.
+end note
+legend bottom
+Archive là status ARCHIVED thật trong DB; restore hiện đặt READY_BASIC.
+UPLOADING ở presigned và READY tương thích không phải hai bước bắt buộc của mọi upload.
+Graph non-strict lỗi giữ text BASIC; không suy mọi lỗi enrichment làm FAILED.
+Đây là chuyển trạng thái chính, không liệt kê mọi UPDATE nội bộ.
+endlegend
+@enduml
+

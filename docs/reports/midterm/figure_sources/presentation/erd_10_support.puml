@@ -1,0 +1,45 @@
+@startuml
+!theme plain
+title ERD: Trích xuất và thống kê pattern
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "extraction_templates" as extraction_templates #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+}
+entity "extraction_results" as extraction_results #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  template_id : UUID [FK]
+  document_id : UUID [FK]
+  created_by : UUID [FK] ?
+}
+entity "pattern_feedback" as pattern_feedback #EAF3F8 {
+  id : UUID [PK]
+}
+entity "pattern_metrics" as pattern_metrics #EAF3F8 {
+  id : UUID [PK]
+}
+entity "routing_adjustments" as routing_adjustments #EAF3F8 {
+  id : UUID [PK]
+}
+entity "meta_pattern_usage" as meta_pattern_usage #EAF3F8 {
+  id : UUID [PK]
+}
+extraction_templates ||--o{ extraction_results
+legend bottom
+PK: khóa chính | FK: khóa ngoại | UQ: duy nhất | ?: cho phép NULL
+Thuộc tính và quan hệ liên miền được trình bày trong các bảng thiết kế.
+endlegend
+@enduml

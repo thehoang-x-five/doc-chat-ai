@@ -6,6 +6,7 @@ import { QUERY_KEYS, queryClient, WORKSPACE_DATA_CHANGED_EVENT } from '@/lib/que
 import type { AppOutletContext } from '@/App';
 import DocumentViewer, { FILE_INPUT_ACCEPT } from '@/components/common/DocumentViewer';
 import { getFileExtension, validateFile, type FileValidationErrorCode } from '@/utils/file';
+import { isYoutubeUrl } from '@/utils/sourceUrls';
 
 // Upload progress state
 interface UploadState {
@@ -47,15 +48,6 @@ const isDirectMediaUrl = (value: string) => {
   }
 };
 
-const isYoutubeUrl = (value: string) => {
-  try {
-    const host = new URL(value).hostname.toLowerCase();
-    return host.endsWith('youtube.com') || host.endsWith('youtu.be');
-  } catch {
-    return false;
-  }
-};
-
 const isProcessingDocumentStatus = (status?: string) => (
   status === 'NEW' || status === 'INDEXING' || status === 'processing'
 );
@@ -85,6 +77,8 @@ export default function KnowledgeBase() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const dataRequestRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState(() => sessionStorage.getItem('kb-search') || '');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() => (
@@ -286,11 +280,16 @@ export default function KnowledgeBase() {
 
   const loadData = useCallback(async (silent = false) => {
     if (!workspaceId) return;
+    const requestId = ++dataRequestRef.current;
 
     try {
       const includeArchived = viewMode === 'archived';
       const cachedDocs = queryClient.getQueryData<Document[]>(QUERY_KEYS.documents(workspaceId, includeArchived));
       if (cachedDocs) setDocuments(cachedDocs);
+      else if (!silent) {
+        setDocuments([]);
+        setCategories([]);
+      }
       if (!silent && !cachedDocs) setIsLoading(true);
       const [docs, cats] = await Promise.all([
         apiClient.getDocuments(workspaceId, {
@@ -298,8 +297,10 @@ export default function KnowledgeBase() {
         }),
         apiClient.getCategories(workspaceId),
       ]);
+      if (requestId !== dataRequestRef.current) return;
       setDocuments(docs);
       setCategories(cats);
+      setLoadFailed(false);
       queryClient.setQueryData(QUERY_KEYS.documents(workspaceId, includeArchived), docs);
 
       // Track processing documents with their info
@@ -340,9 +341,11 @@ export default function KnowledgeBase() {
       setHasBackgroundDocumentWork(backgroundWorkPending);
 
     } catch (error) {
+      if (requestId !== dataRequestRef.current) return;
+      setLoadFailed(true);
       console.error('Failed to load data:', error);
     } finally {
-      if (!silent) setIsLoading(false);
+      if (requestId === dataRequestRef.current) setIsLoading(false);
     }
   }, [workspaceId, viewMode, pushToast, t]);
 
@@ -584,17 +587,16 @@ export default function KnowledgeBase() {
 
     const fileArray = Array.from(files);
     const validFiles: File[] = [];
-    let skippedCount = 0;
+    let emptyCount = 0;
 
     for (const file of fileArray) {
       if (file.size <= 0) {
-        skippedCount++;
+        emptyCount++;
         continue;
       }
 
       const validation = validateFile(file);
       if (validation.valid === false) {
-        skippedCount++;
         const validationMessages: Record<FileValidationErrorCode, string> = {
           video_not_supported: t.kb?.videoUploadUnsupported
             || 'Không hỗ trợ tải lên video. Hãy tải tệp âm thanh hoặc thêm liên kết YouTube.',
@@ -608,10 +610,10 @@ export default function KnowledgeBase() {
       validFiles.push(file);
     }
 
-    if (skippedCount > 0) {
+    if (emptyCount > 0) {
       pushToast({
         type: 'info',
-        message: `${skippedCount} file(s) skipped due to empty/invalid type/size`,
+        message: `${emptyCount} ${t.kb.emptyFileSkipped}`,
       });
     }
 
@@ -1069,9 +1071,9 @@ export default function KnowledgeBase() {
   const uncategorizedCount = tabDocuments.filter(d => !d.categoryId).length;
 
   return (
-    <div className="flex h-[calc(100vh-88px)] gap-2 overflow-hidden">
+    <div className="flex min-h-[calc(100vh-88px)] min-w-0 flex-col gap-2 md:h-[calc(100vh-88px)] md:min-h-0 md:flex-row md:overflow-hidden">
       {/* Categories Sidebar */}
-      <div className="w-60 flex flex-col gap-2">
+      <div className="flex max-h-56 w-full shrink-0 flex-col gap-2 md:max-h-none md:w-60">
         {/* Categories Header */}
         <div className="flex items-center justify-between rounded-xl border border-border bg-card/50 p-2">
           <h2 className="font-semibold">{t.kb?.categories || 'Categories'}</h2>
@@ -1254,9 +1256,15 @@ export default function KnowledgeBase() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col gap-2 overflow-hidden">
+      <div data-testid="knowledge-main" className="flex min-h-96 min-w-0 flex-1 flex-col gap-2 md:min-h-0 md:overflow-hidden">
+        {loadFailed && (
+          <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+            <span>{t.kb.loadFailed}</span>
+            <button type="button" onClick={() => void loadData()} disabled={isLoading} className="text-primary disabled:opacity-60">{t.common.retry}</button>
+          </div>
+        )}
         {/* Header Section */}
-        <div className="flex items-center justify-between flex-shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-bold">{t.kb?.title || 'Learning Library'}</h1>
             <p className="text-xs text-muted-foreground">
@@ -1669,13 +1677,13 @@ export default function KnowledgeBase() {
         {/* Documents Panel: filters + list share one frame */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card/50">
           {/* Search Bar + Sort + Archive Toggle + Downloads */}
-          <div className="flex flex-shrink-0 items-center gap-2 border-b border-border bg-card p-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card p-2">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.kb?.searchPlaceholder || 'Search study materials...'}
-              className="flex-1 rounded-lg border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none"
+              className="min-w-0 basis-full rounded-lg border border-border bg-background px-4 py-2 text-sm focus:border-primary focus:outline-none md:flex-1 md:basis-0"
             />
 
             {/* Sort Dropdown */}
@@ -1888,7 +1896,7 @@ export default function KnowledgeBase() {
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
               </div>
-            ) : filteredDocuments.length === 0 ? (
+            ) : loadFailed && filteredDocuments.length === 0 ? null : filteredDocuments.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-card/50 p-12 text-center">
                 <svg className="mx-auto h-12 w-12 text-muted-foreground opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />

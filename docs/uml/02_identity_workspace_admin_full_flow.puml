@@ -1,6 +1,7 @@
 @startuml identity_workspace_admin_full_flow
 !theme plain
-title TheDocAI - Identity, Workspace, Account and Admin Full Flow (Reviewed 2026-10-08)
+scale max 3800*3800
+title TheDocAI - Identity, Workspace, Account and Admin Full Flow (Reviewed 2026-10-24)
 
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
@@ -13,25 +14,58 @@ skinparam activity {
 |#E3F2FD|Frontend - Login / Settings / Users|
 start
 :Open login, account, workspace switcher or admin users page;
+note right
+  Native text selection/cursor editing in identity forms.
+  Registration/login have an in-flight submission guard.
+  New password fields mirror server 8..64 character bounds.
+end note
 
 if (Authentication action?) then (Password / OTP)
   :Submit register, login, OTP, forgot-password,
   change-password, refresh or logout request;
   |#E8F5E9|FastAPI - auth.py|
-  :Validate request, client IP and rate limits;
+  :Canonicalize email whitespace/case and validate typed input;
+  :Atomically apply per-action/IP Redis counters (60s window);
+  note right
+    Login/register 10, refresh 30, OTP request 3,
+    OTP verify 20, forgot/change password 5 per minute.
+    Ignore raw XFF; Docker defaults forwarded-IP trust to empty.
+    Real reverse proxies require an explicit trusted IP allowlist.
+    Redis unavailable -> 503, never bypass the guard.
+    Over limit -> 429 with preserved Retry-After header.
+    OAuth routes retain their own flow below.
+  end note
   :AuthService normalizes email and checks account state;
   if (OTP required?) then (yes)
+    :Acquire mailbox-scoped Redis delivery lease;
+    :Reject concurrent delivery with 429, fail closed on Redis failure;
     :Store OTP, attempts, cooldown and verified marker
     in Redis with bounded TTL;
-    :Send OTP through configured email channel;
+    :Send OTP in thread with bounded SMTP socket timeout;
+    :Use STARTTLS on 587 or implicit TLS on 465;
+    :Keep delivery ownership through client cancellation;
+    :Release lease with owner check after send completes;
+    note right
+      SMTP acceptance is not inbox delivery.
+      Logs exclude recipient, credentials and OTP.
+    end note
     if (OTP invalid or exhausted?) then (yes)
       :Return generic authentication error;
       stop
     endif
+    :Atomically verify hash, attempts and original expiry in Redis;
+    :Keep code-bound proof for final password request;
+    :Require same email + intent + OTP to consume proof once;
+    note right
+      A generic verified marker cannot authorize reset.
+      Concurrent verify/consume cannot succeed twice.
+      Pending SMTP delivery does not authorize verification.
+    end note
   endif
   :Hash/verify password and rotate access + refresh token pair;
   :Bind access JWT sid to the persisted refresh-token row ID;
   :Verify active same-user session on every authenticated request;
+  :Reject malformed JWT claims without a server error;
   :Lock refresh-token row during rotation to reject concurrent replay;
   :Persist hashed refresh-token record and audit metadata;
   if (Password reset/change?) then (yes)
@@ -41,14 +75,15 @@ if (Authentication action?) then (Password / OTP)
 elseif (Google login)
   :Create random browser nonce in sessionStorage;
   :Redirect to GET /auth/google/login
-  with SHA-256(browser nonce);
+  with SHA-256(browser nonce) and current frontend origin;
   |#E8F5E9|FastAPI - auth.py|
+  :Validate exact origin against configured frontend/CORS allowlist;
   if (Google OAuth client ID/secret configured?) then (no)
     :Redirect to /login?google_error=google_not_configured;
     :Do not create OAuth state or redirect to Google;
     stop
   endif
-  :Create OAuth state with nonce hash and callback URL;
+  :Create OAuth state with nonce hash, callback URL and frontend origin;
   :Login request does not force repeat consent;
   note right
     Google OAuth state is stored in Redis with a 10-minute TTL.
@@ -72,20 +107,35 @@ elseif (Google login)
   :Never claim unrelated legacy accounts or overwrite another owner;
   :Issue token pair server-side;
   :Store one-time exchange code in Redis (TTL 90s);
-  :Redirect to frontend /auth/callback?code=...;
+  :Redirect to state-bound frontend origin /auth/callback?code=...;
   |#E3F2FD|Frontend - AuthCallback|
   :Remove code from URL before network exchange;
+  if (Missing browser verifier?) then (yes)
+    :Clear local API/store auth and show retry;
+    stop
+  endif
   :POST /auth/google/exchange with code and browser nonce;
+  if (Exchange failed?) then (yes)
+    :Clear local API/store auth and show retry;
+    stop
+  endif
   |#E8F5E9|FastAPI|
   :Atomically consume code and compare nonce hash in constant time;
   :Return session and set HttpOnly refresh cookie;
+  note right
+    Failed Google returns on /login do not auto-redirect
+    an existing session; explicit retry remains available.
+    Request logs never store OAuth query values.
+  end note
 endif
 
 |#E3F2FD|Frontend - ProtectedRoute / App|
 :Store session through auth context;
 :GET /auth/me and load accessible workspaces;
 if (Access token expired?) then (yes)
-  :POST /auth/refresh once;
+  :Share one in-flight POST /auth/refresh;
+  :Late 401 for the previous token retries the current token
+  instead of rotating the already refreshed session again;
   if (Refresh revoked/expired?) then (yes)
     :Clear local session and return to /login;
     stop
@@ -98,11 +148,21 @@ partition "Workspace member flow" #E0F2FE {
   if (Create/update/delete/leave/member action?) then (yes)
     |#E8F5E9|FastAPI - workspaces.py|
     :Require JWT and load Workspace + WorkspaceUser;
-    :Apply owner/editor/viewer permission matrix;
+    :For mutations, lock the workspace row;
+    :Refresh membership and apply owner/editor/viewer permission matrix;
     if (Forbidden or last-owner invariant fails?) then (yes)
       :Return 403/409 without mutation;
     else (allowed)
       :Create/update/delete workspace or membership;
+      note right
+        Member email lookup canonicalizes whitespace/case.
+        Unique membership insert arbitrates concurrent adds:
+        one succeeds; duplicate returns 409, not DB/500.
+        Updating a missing member returns typed 404.
+        Admin transfer and normal mutations share the row lock.
+        Concurrent transfers retain one owner; a stale owner
+        cannot mutate settings after transfer commits.
+      end note
       :Commit PostgreSQL transaction;
       :Return sanitized workspace/member DTO;
     endif
@@ -120,7 +180,9 @@ partition "Profile and personal settings" #E8F5E9 {
   within current workspace memberships;
   :Bound each source, sort by occurred_at and return top 20;
   |#E3F2FD|Settings.tsx|
-  :Ignore stale profile responses;
+  :Fence profile reload by request sequence, starting user and token;
+  :Ignore obsolete success/error after user change or local logout;
+  :On user change clear password/OTP drafts and old profile panels;
   :Render profile details and personal controls in the first tab;
   :Show typed recent events in the second tab;
   note right
@@ -133,7 +195,7 @@ partition "Profile and personal settings" #E8F5E9 {
   :Choose light or dark theme, persist in localStorage
   and apply document root dark class;
   :GET /api/health on mount or manual refresh
-  (API liveness only, not provider or DB readiness);
+  (8-second client timeout; API liveness only, not provider or DB readiness);
   if (Change password?) then (yes)
     :POST /auth/otp/request with password_change intent;
     :POST /auth/change-password with current password,
@@ -164,6 +226,10 @@ partition "Profile and personal settings" #E8F5E9 {
   :Clear local auth and return to /login;
   :If revocation was not confirmed, show a warning on /login;
   note right
+    Session-storage warning also emits an in-page event, so
+    a login page mounted before the network failure still shows it.
+  end note
+  note right
     /account and /help bookmarks redirect to /settings.
     The standalone Account and Help pages were removed.
   end note
@@ -175,6 +241,8 @@ partition "Admin user and workspace flow" #FFF3E0 {
   |#FCE4EC|FastAPI - admin.py|
   :Require active ADMIN role on every endpoint;
   if (User action?) then (yes)
+    :For role/activation writes, acquire global transaction advisory lock;
+    :Refresh caller and require still-active ADMIN role;
     :Create/update/deactivate user, change role,
     reset password or revoke sessions;
     if (Would remove final active admin?) then (yes)
@@ -183,7 +251,8 @@ partition "Admin user and workspace flow" #FFF3E0 {
       :Persist user change and revoke tokens when required;
     endif
   elseif (Avatar action)
-    :AdminAvatarService validates magic bytes, MIME and size;
+    :AdminAvatarService validates magic bytes, MIME, size,
+    pixel count, image structure and full pixel decoding;
     :Write/delete avatar in object storage;
   elseif (Workspace administration)
     :AdminWorkspaceService loads owner + memberships;

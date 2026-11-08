@@ -54,6 +54,9 @@ services:
       - PYTHONUNBUFFERED=1
       - HOST=0.0.0.0
       - PORT=8000
+      # Directly published API: no implicit trust of client-supplied XFF.
+      # Set only explicit reverse-proxy IPs in the shell/root Compose .env.
+      - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-}
       # This compose file mounts source code and runs the Vite dev server, so
       # its safe default is development. Production deployments must set
       # APP_ENV=prod and provide MALWARE_SCAN_MODE=required + ClamAV explicitly.

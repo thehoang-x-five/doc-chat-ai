@@ -1,0 +1,28 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 21
+skinparam shadowing false
+start
+:Lượt Chat thành công, không bị chặn\nngười gửi được xác thực;
+if (Có tín hiệu nhớ lâu dài?) then (Có)
+  :Queue trích xuất đúng scope người gửi\nhash cửa sổ + khóa chống lặp;
+  :Chuẩn hóa ứng viên\nMemoriPendingFact, chưa được recall;
+  :Người dùng xem và quyết định;
+  if (Chấp thuận?) then (Có)
+    :Khóa ứng viên, thêm fact có nguồn\nxóa ứng viên trong giao dịch;
+    :Sau lưu: queue enrichment\nembedding + triple + liên kết fact;
+    :Kiểm đủ vector và provenance\nkhông coi enqueue là đã enrichment xong;
+  else (Từ chối)
+    :Xóa ứng viên, không đưa vào chỉ mục;
+  endif
+else (Không)
+  :Không gọi trích xuất bộ nhớ;
+endif
+:Làm mới cache liên quan đúng chủ thể\nkể cả conversation chỉ tham gia;
+stop
+legend bottom
+Fact nhập tay / notebook có luồng riêng.
+Enqueue không đồng nghĩa enrichment đã hoàn tất.
+endlegend
+@enduml

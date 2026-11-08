@@ -1,0 +1,73 @@
+{
+  "status": "TARGET / ĐỀ XUẤT - CHƯA TRIỂN KHAI",
+  "base_schema_sha256": "08222fb3c9a0de117aa7f70cbf99eed6140312d88944b53ba6b3929452e55d0c",
+  "proposal_sha256": "5b0c6a35c5e7bee36bc2235bf29707fee2482ce1b27d45df504838aedb0340a5",
+  "current_tables": 57,
+  "target_tables": 60,
+  "current_fk": 105,
+  "proposed_fk": 22,
+  "target_fk": 127,
+  "rows": [
+    {
+      "name": "rag_telemetry_target_full",
+      "width": 10190,
+      "height": 5889,
+      "source_sha256": "e2c634ef674d3973eff8f0d31610681e9e6d155e1f98731435a9e21b01f871ae",
+      "png_sha256": "63e4db9da1c24d7d71b4c23d47236f9d59c10dec16b94fd20b69c8270fa2f8a7",
+      "metrics": {
+        "width": 8104.0,
+        "height": 4683.0,
+        "text_labels": 718,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      }
+    },
+    {
+      "name": "01_execution_feedback",
+      "width": 1436,
+      "height": 2240,
+      "source_sha256": "ca6ae6f5a78f43922f4c9f72fff067b49f9c3d5df4b63609558070545a73978f",
+      "png_sha256": "33c0d552c871087ccfaac18003d9408a639d1c92d7197b44dc6513309669305f",
+      "metrics": {
+        "width": 718.0,
+        "height": 1120.0,
+        "text_labels": 37,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      }
+    },
+    {
+      "name": "02_metrics_routing",
+      "width": 1060,
+      "height": 2554,
+      "source_sha256": "98c36d17608e5a71f0f89fdfcd61a727796403162968b5f4babe6e34b08955d1",
+      "png_sha256": "ecd709ccc6cfc8631bc2532ceaf45c091888d31ed7ff23432fa899ef7b68b608",
+      "metrics": {
+        "width": 530.0,
+        "height": 1277.0,
+        "text_labels": 35,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      }
+    },
+    {
+      "name": "03_meta_pattern",
+      "width": 1054,
+      "height": 2624,
+      "source_sha256": "3af2195672d89ec191664921d27dc7404b7bb7572030103b754e5088918ba4c7",
+      "png_sha256": "9e993a24136069c7fd9ee73b774634c507d24f9423d9de79d920594ebe4fc1e6",
+      "metrics": {
+        "width": 527.0,
+        "height": 1312.0,
+        "text_labels": 36,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      }
+    }
+  ],
+  "scope": "Design only. No ORM, migration, database or runtime changes."
+}

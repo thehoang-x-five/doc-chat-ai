@@ -1,6 +1,5 @@
 """
-Unit and Integration Tests for Chat Modes Matrix and Policies.
-Verifies RAG-only, Hybrid, and LLM-only modes, as well as tool, image, cache, and metadata policies.
+Unified chat regression: tools, image opt-in, cache, evidence and metadata.
 """
 import inspect
 from unittest.mock import MagicMock
@@ -8,50 +7,30 @@ from uuid import uuid4
 
 import pytest
 
-from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
+from app.services.conversation.chat_pipeline import ChatPipeline
 
 
 @pytest.mark.asyncio
-async def test_llm_only_skips_tool_layer():
-    """Verify that in LLM-only mode, the tool calling layer is bypassed entirely."""
+async def test_tools_are_available_except_during_image_generation():
     assert ChatPipeline._should_run_tools(
-        llm_only=True,
-        image_generation_mode=False,
-    ) is False
-    assert ChatPipeline._should_run_tools(
-        llm_only=False,
         image_generation_mode=True,
     ) is False
     assert ChatPipeline._should_run_tools(
-        llm_only=False,
         image_generation_mode=False,
     ) is True
 
 
 @pytest.mark.asyncio
-async def test_rag_only_blocks_image_generation(db_session, conversation_id, workspace_id, user_id):
-    """Verify that RAG-only mode blocks image generation even if image_generation_mode is True."""
-    pipeline = ChatPipeline(db_session)
-    
-    events = []
-    async for event in pipeline.stream_response(
-        query="Hãy vẽ một bức ảnh phi hành gia trên mặt trăng",
-        workspace_id=workspace_id,
-        conversation_id=conversation_id,
-        rag_only=True,
-        llm_only=False,
-        image_generation_mode=True,
-        request_user_id=user_id,
-    ):
-        events.append(event)
-        
-    # Standard behavior: RAG-only does not support image generation, so it should block or return warning
-    # Let's check that no image attachment or generation was attempted
-    has_image = any(
-        isinstance(e.data, dict) and e.data.get("attached_image")
-        for e in events if e.type == StreamEventType.TOKEN
-    )
-    assert not has_image, "RAG-only must not generate images"
+async def test_chat_has_one_execution_policy():
+    from app.schemas.chat import ChatStreamRequest, MessageCreate
+
+    for schema in (ChatStreamRequest, MessageCreate):
+        assert schema.model_config["extra"] == "forbid"
+        assert "rag_only" not in schema.model_fields
+        assert "llm_only" not in schema.model_fields
+    for function in (ChatPipeline.stream_response, ChatPipeline._stream_with_context):
+        assert "rag_only" not in inspect.signature(function).parameters
+        assert "llm_only" not in inspect.signature(function).parameters
 
 
 @pytest.mark.asyncio
@@ -63,8 +42,6 @@ async def test_cache_key_does_not_contain_raw_query(db_session):
     cache_query = pipeline._build_dedup_cache_query(
         query="This is a secret query containing PII",
         conversation_id=conv_id,
-        rag_only=True,
-        llm_only=False,
         has_image=False,
         image_generation_mode=False,
         image_hash="",
@@ -76,8 +53,7 @@ async def test_cache_key_does_not_contain_raw_query(db_session):
     assert "secret" not in cache_query, "Cache key must not contain raw query text"
     assert "query_hash" in cache_query or "[query_hash=" in cache_query, "Cache key must contain query hash"
     assert f"[conversation_id={conv_id}]" in cache_query, "Cache key must include conversation_id"
-    assert "[rag_only=True]" in cache_query, "Cache key must include rag_only"
-    assert "[llm_only=False]" in cache_query, "Cache key must include llm_only"
+    assert "[policy=policy:v12-unified-chat]" in cache_query
 
 
 @pytest.mark.asyncio
@@ -103,7 +79,7 @@ def test_output_phone_safety_does_not_redact_thousand_separated_amounts():
     assert any(item["type"] == "pii_leak" for item in warnings)
 
 
-def test_rag_only_rejects_synthetic_graph_source():
+def test_retrieval_rejects_synthetic_graph_source():
     """A generated Graph-RAG answer is not a persisted document citation."""
     pipeline = ChatPipeline(MagicMock())
 
@@ -424,22 +400,19 @@ def test_rag_citations_are_published_before_post_stream_quality_checks():
     assert citation_format < citation_event < quality_wait
 
 
-def test_rag_only_refuses_after_final_citation_filter_before_prompt_build():
+def test_final_citation_filter_runs_before_prompt_build():
     source = inspect.getsource(ChatPipeline._stream_with_context)
 
     final_filter = source.index(
         "citations = self._normalize_citation_scores(citations, query=retrieval_query)"
     )
-    refusal_gate = source.index(
-        "if rag_only and not citations:",
-        final_filter,
-    )
     prompt_build = source.index(
         "rag_system_prompt, _user_prompt = pb.build_rag_prompt(",
-        refusal_gate,
+        final_filter,
     )
 
-    assert final_filter < refusal_gate < prompt_build
+    assert final_filter < prompt_build
+    assert "allow_general_knowledge=True" in source
 
 
 def test_followup_reranking_uses_contextual_retrieval_query():
@@ -468,6 +441,39 @@ def test_rag_followup_keeps_bounded_untrusted_context_without_new_evidence():
     assert all(len(item["content"]) == 1200 for item in bounded["conversation_reference_only"])
     retrieval_query = ChatPipeline._build_contextual_retrieval_query(question, history)
     assert "train/test" in retrieval_query
+
+
+@pytest.mark.parametrize("question", [
+    "vậy bạn có thể lên plan học tập k",
+    "Vậy tóm tắt ngắn lại giúp tôi",
+    "Thế thì giải thích dễ hiểu hơn",
+    "Then can you make a study plan?",
+    "Make a plan for this topic",
+])
+def test_natural_followup_resolves_topic_without_promoting_old_answer(question):
+    import json
+
+    history = [{"role": "user", "content": "scikits.learn là gì"},
+        {"role": "assistant", "content": "Old unverified claim [99]."}]
+    prompt = ChatPipeline._rag_followup_prompt(question, history)
+    assert json.loads(prompt)["question"] == question
+    source = inspect.getsource(ChatPipeline._stream_with_context)
+    assert 'self._rag_followup_prompt(query, history_dicts) != query' in source
+    contextualized = ChatPipeline._build_contextual_retrieval_query(question, history)
+    assert contextualized.startswith("Câu hỏi hiện tại cần tra cứu: " + question)
+    assert "scikits.learn" in contextualized
+    assert "chưa được xác minh" in contextualized
+    assert ChatPipeline._rag_followup_prompt(question, []) == question
+
+
+@pytest.mark.parametrize("language", ["vi", "en"])
+def test_document_only_allows_grounded_transformation_not_external_facts(language):
+    from app.services.generation.prompt_builder import PromptBuilder
+
+    prompt, _ = PromptBuilder(language).build_rag_prompt("plan", "source", allow_general_knowledge=False)
+    assert "chuyển đổi nội dung" in prompt if language == "vi" else "transformation" in prompt
+    assert "gợi ý có thể điều chỉnh" in prompt if language == "vi" else "adjustable suggestions" in prompt
+    assert "Chỉ sử dụng thông tin từ ngữ cảnh" in prompt if language == "vi" else "Only use information from the provided context" in prompt
 
 
 def test_stream_citation_payload_keeps_numbering_and_provenance():

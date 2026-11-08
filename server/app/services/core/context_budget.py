@@ -84,7 +84,7 @@ class ContextBudgetManager:
         logger.debug(f"Memory đã cấp: {used_memory} tokens ({len(selected_memory)} facts)")
         
         # Ưu tiên 2: Chunks (60%, max 4000)
-        chunk_budget = min(4000, int((self.max_tokens - 500) * 0.6))
+        chunk_budget = min(budget, 4000, max(0, int((self.max_tokens - 500) * 0.6)))
         selected_chunks = self._select_within_budget(
             retrieved_chunks, chunk_budget
         )

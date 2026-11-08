@@ -1,6 +1,6 @@
 """Atomic, idempotent in-app notifications for durable user work."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import NAMESPACE_URL, UUID, uuid5
 from zoneinfo import ZoneInfo
 
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import (
     Document, DocumentVersion, HumanApproval, Job, JobStatus, JobType, LearnerMastery,
-    Notification, WorkspaceUser,
+    Notification, WorkspaceUser, LearningGoal, StudyArtifact, StudyFlashcardDeck,
 )
 
 
@@ -157,6 +157,87 @@ async def create_review_reminder(session: AsyncSession, user_id: UUID, timezone_
         key=f"review:{local_now.date().isoformat()}", recipient=user_id,
         title="Đến giờ ôn tập",
         message=f"Có {due_count} nội dung đến hạn ôn. Mở Xưởng học tập để bắt đầu.",
-        kind="study_review", severity="info", action_url="/transformations?tab=flashcards",
+        kind="study_review", severity="info", action_url="/analytics?focus=review",
     ))
     return bool(result.rowcount)
+
+
+def _card_due(card: object, now: datetime) -> bool:
+    if not isinstance(card, dict):
+        return False
+    raw = card.get("next_review_at")
+    if not raw:
+        return card.get("status") == "review"
+    try:
+        due = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+        return (due if due.tzinfo else due.replace(tzinfo=timezone.utc)) <= now
+    except ValueError:
+        return False
+
+
+async def create_learning_reminders(session: AsyncSession, user_id: UUID, timezone_name: str) -> bool:
+    """Opt-in evening inbox digest; never infer grades from completion."""
+    local_now = datetime.now(ZoneInfo(timezone_name))
+    if local_now.hour < 18:
+        return False
+    created = await create_review_reminder(session, user_id, timezone_name)
+    now = datetime.now(timezone.utc)
+    day = local_now.date().isoformat()
+    membership = select(WorkspaceUser.workspace_id).where(WorkspaceUser.user_id == user_id)
+
+    async def notify(kind: str, title: str, message: str, url: str) -> bool:
+        unread = await session.scalar(select(Notification.id).where(
+            Notification.recipient_user_id == user_id, Notification.type == kind,
+            Notification.is_read.is_(False),
+        ).limit(1))
+        if unread is not None:
+            return False
+        result = await session.execute(_insert_notification(
+            key=f"{kind}:{day}", recipient=user_id, title=title, message=message,
+            kind=kind, severity="info", action_url=url,
+        ))
+        return bool(result.rowcount)
+
+    decks = (await session.scalars(select(StudyFlashcardDeck).where(
+        StudyFlashcardDeck.created_by == user_id,
+        StudyFlashcardDeck.workspace_id.in_(membership),
+    ).order_by(StudyFlashcardDeck.updated_at.desc().nullslast(), StudyFlashcardDeck.id).limit(100))).all()
+    for deck in decks:
+        if any(_card_due(card, now) for card in deck.cards_json or []):
+            created = await notify("study_review", "Thẻ ghi nhớ đến lịch ôn",
+                "Có thẻ cần ôn lại. Tiếp tục luyện tập theo lịch của bạn.",
+                f"/analytics?workspace_id={deck.workspace_id}&view=practice&type=flashcards&deck={deck.id}") or created
+            break
+
+    goal = await session.scalar(select(LearningGoal).where(
+        LearningGoal.user_id == user_id, LearningGoal.workspace_id.in_(membership),
+        LearningGoal.status == "active", LearningGoal.target_at >= now - timedelta(days=7),
+        LearningGoal.target_at <= now + timedelta(days=3),
+    ).order_by(LearningGoal.target_at, LearningGoal.id).limit(1))
+    if goal is not None:
+        created = await notify("learning_goal", "Xem lại mục tiêu học tập",
+            "Một mục tiêu đang gần hạn hoặc vừa quá hạn. Kiểm tra tiến độ và điều chỉnh nếu cần.",
+            f"/analytics?workspace_id={goal.workspace_id}&view=profile") or created
+
+    activities = (await session.scalars(select(StudyArtifact).where(
+        StudyArtifact.created_by == user_id, StudyArtifact.workspace_id.in_(membership),
+        StudyArtifact.updated_at >= now - timedelta(days=30),
+        StudyArtifact.updated_at <= now - timedelta(days=1),
+        StudyArtifact.meta_json["learning_progress"].is_not(None),
+    ).order_by(StudyArtifact.updated_at.desc(), StudyArtifact.id).limit(100))).all()
+    for artifact in activities:
+        meta = artifact.meta_json or {}
+        progress = meta.get("learning_progress")
+        status = meta.get("study_status") or {}
+        if not isinstance(progress, dict) or not progress or progress.get("submitted") is True or (isinstance(status, dict) and status.get("status") == "completed"):
+            continue
+        has_response = isinstance(progress.get("response"), str) and bool(progress["response"].strip())
+        has_items = any(isinstance(progress.get(key), dict) and any(
+            value is True or (isinstance(value, str) and value.strip()) for value in progress[key].values()
+        ) for key in ("answers", "completed_tasks", "mastered_topics", "checked_criteria"))
+        if has_response or has_items:
+            created = await notify("learning_continue", "Tiếp tục bài học đang làm",
+                "Một bài học còn tiến độ chưa hoàn tất. Mở lại để tiếp tục từ phần đã lưu.",
+                f"/analytics?workspace_id={artifact.workspace_id}&view=practice&type={artifact.artifact_type}&artifact={artifact.id}") or created
+            break
+    return created

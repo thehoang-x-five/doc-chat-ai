@@ -10,5 +10,9 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 coverage
+*.tsbuildinfo
+.pytest_cache
+.ruff_cache
+.deepeval
 .vscode
 .idea

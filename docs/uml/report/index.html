@@ -1,0 +1,346 @@
+<!doctype html><html lang='vi'><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>TheDocAI - Sơ đồ tiếng Việt cho báo cáo</title>
+<style>body{font:16px system-ui;margin:24px;color:#17202a;max-width:1200px;overflow-wrap:anywhere}img{max-width:100%;height:auto}section{border-top:1px solid #ccc;padding:20px 0}a{color:#1262a1}p{line-height:1.6}</style>
+<h1>TheDocAI - Sơ đồ kiến trúc tiếng Việt</h1>
+<p>28 hình theo miền / góc nhìn; PNG 300 dpi để chèn báo cáo, SVG/PDF để phóng to. Không lược bỏ bản kỹ thuật gốc.</p>
+<p><a href='report_figures.pdf'>PDF A4</a> | <a href='report_figures_vi.docx'>Bản Word tiếng Việt</a> | <a href='coverage.md'>Đối chiếu phạm vi / source</a> | <a href='schema_dictionary.md'>Từ điển schema</a></p>
+<p><a href='DIAGRAM_TYPES.md'>Rà soát loại sơ đồ: đã có và giới hạn còn lại</a></p>
+<p><strong>Phân biệt:</strong> bốn bảng telemetry trong ERD hiện chưa có caller DB. <a href='../targets/README.md'>ERD mục tiêu để triển khai</a> | <a href='../targets/rag_telemetry_target_full.png'>Ảnh toàn bộ TARGET</a>. Đây là đề xuất, chưa có trong runtime.</p>
+<p>Tên bảng, cột và định danh code giữ nguyên. ERD plate giữ PK/FK và hai cột nghiệp vụ; mọi cột / quan hệ nằm trong ERD toàn bộ và từ điển. Bản trình bày không khẳng định bao phủ mọi nhánh runtime.</p>
+<section id='erd-toan-bo'><h2>ERD toàn bộ trong một ảnh</h2>
+<p>57 bảng, mọi cột và 105 FK khai báo. Ảnh lớn để nhìn / zoom tổng thể, không phải một trang A4 có chữ đọc rõ.</p>
+<p><a href='posters/erd_all_tables.png'>Mở ảnh PNG gốc</a> | <a href='svg/erd_all_tables.svg'>SVG phóng to</a> | <a href='pdf/erd_all_tables.pdf'>PDF vector</a></p>
+<a href='posters/erd_all_tables.png'><img width='8427' height='7121' src='posters/erd_all_tables.png' alt='Toàn bộ ERD: 57 bảng và 105 khóa ngoại'></a></section>
+<nav aria-label='Mục lục sơ đồ'><h2>Mục lục</h2><ol>
+<li><a href='#report_01_architecture'>01. Kiến trúc tổng thể TheDocAI</a></li>
+<li><a href='#report_02_chat'>02. Chat: tiếp nhận, bảo vệ và phân tuyến</a></li>
+<li><a href='#report_03_agent'>03. Agent P3: kế hoạch và thu thập bằng chứng</a></li>
+<li><a href='#report_04_ingestion'>04. Nạp nguồn: tiếp nhận, trích xuất, chuẩn hóa</a></li>
+<li><a href='#report_05_study'>05. Study: tác vụ bền vững và sinh học liệu</a></li>
+<li><a href='#report_06_model_router'>06. Chọn model: thủ công, Auto và dự phòng</a></li>
+<li><a href='#report_07_edit'>07. Edit: thay nhánh nguyên tử và rollback</a></li>
+<li><a href='#report_08_chat_modes'>08. Chat thống nhất: công cụ, vision và tạo ảnh</a></li>
+<li><a href='#report_09_verification'>09. Agent: kiểm chứng và phát hành đáp án an toàn</a></li>
+<li><a href='#report_10_recovery'>10. Agent: phục hồi, outbox và phê duyệt</a></li>
+<li><a href='#report_11_index'>11. Index: Chunk, embedding và tài sản đa phương thức</a></li>
+<li><a href='#report_12_graph'>12. Graph: staging, fence và vòng đời nguồn</a></li>
+<li><a href='#report_13_practice'>13. Học liệu: luyện tập, tiến độ và quản lý</a></li>
+<li><a href='#report_14_media'>14. Media: ảnh minh họa, âm thanh và video</a></li>
+<li><a href='#report_15_catalog'>15. Cấu hình AI: kết nối, catalog và trạng thái</a></li>
+<li><a href='#report_16_retrieval'>16. RAG: đa kênh, trích dẫn và kiểm chất lượng</a></li>
+<li><a href='#report_17_memory'>17. Bộ nhớ: recall, phê duyệt và graph cá nhân</a></li>
+<li><a href='#report_18_identity'>18. Danh tính, phiên và phân quyền workspace</a></li>
+<li><a href='#report_19_operations'>19. Thống kê, thông báo và vận hành</a></li>
+<li><a href='#report_20_services'>20. Thành phần dịch vụ và ranh giới lưu trữ</a></li>
+<li><a href='#report_21_use_cases'>21. Ca sử dụng và tác nhân</a></li>
+<li><a href='#report_22_deployment'>22. Triển khai theo docker-compose hiện tại</a></li>
+<li><a href='#report_23_sequence_chat'>23. Trình tự Chat P3 mới và công bố nguyên tử</a></li>
+<li><a href='#report_24_sequence_upload'>24. Trình tự nạp học liệu và hai nhánh xử lý</a></li>
+<li><a href='#report_25_document_states'>25. Vòng đời học liệu và xuất bản phiên bản</a></li>
+<li><a href='#report_26_agent_states'>26. Vòng đời AgentRun và trạng thái phê duyệt</a></li>
+<li><a href='#report_27_study_states'>27. Vòng đời Study Job, kết quả và export</a></li>
+<li><a href='#report_28_agent_classes'>28. Lớp lõi Agent và hợp đồng dữ liệu</a></li>
+</ol></nav>
+<section id='report_01_architecture'><h2>01. Kiến trúc tổng thể TheDocAI</h2><p><a href='svg/report_01_architecture.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_01_architecture.pdf'>PDF vector</a></p>
+<p>Giao diện và API; Chat / RAG / Agent; Study / Memori; Lưu trữ và worker. <a href='../01_system_architecture_full.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_01_architecture.png'><img width='3509' height='2480' loading='lazy' src='figures/report_01_architecture.png' alt='report_01_architecture'></a>
+</section>
+<section id='report_02_chat'><h2>02. Chat: tiếp nhận, bảo vệ và phân tuyến</h2><p><a href='svg/report_02_chat.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_02_chat.pdf'>PDF vector</a></p>
+<p>ACL / khóa Send-Edit; Chống trùng / cache; Guardrail / PII; Router / SSE / cleanup. <a href='../06_chat_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_02_chat.png'><img width='2480' height='3509' loading='lazy' src='figures/report_02_chat.png' alt='report_02_chat'></a>
+</section>
+<section id='report_03_agent'><h2>03. Agent P3: kế hoạch và thu thập bằng chứng</h2><p><a href='svg/report_03_agent.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_03_agent.pdf'>PDF vector</a></p>
+<p>Context / budget / registry; Typed DAG / lease; Evidence và learner; Merge / draft / checkpoint. <a href='../07_agent_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_03_agent.png'><img width='2480' height='3509' loading='lazy' src='figures/report_03_agent.png' alt='report_03_agent'></a>
+</section>
+<section id='report_04_ingestion'><h2>04. Nạp nguồn: tiếp nhận, trích xuất, chuẩn hóa</h2><p><a href='svg/report_04_ingestion.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_04_ingestion.pdf'>PDF vector</a></p>
+<p>Multipart / presigned / URL; Validation / checksum / Job; Parser / OCR / ASR; Canonical / quality / dispatch. <a href='../04_knowledge_ingestion_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_04_ingestion.png'><img width='2480' height='3509' loading='lazy' src='figures/report_04_ingestion.png' alt='report_04_ingestion'></a>
+</section>
+<section id='report_05_study'><h2>05. Study: tác vụ bền vững và sinh học liệu</h2><p><a href='svg/report_05_study.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_05_study.pdf'>PDF vector</a></p>
+<p>16 loại / cấu hình / scope; Job idempotency; Retrieval / generation / review; Persist / checkpoint / UI. <a href='../09_study_tasks_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_05_study.png'><img width='2480' height='3509' loading='lazy' src='figures/report_05_study.png' alt='report_05_study'></a>
+</section>
+<section id='report_06_model_router'><h2>06. Chọn model: thủ công, Auto và dự phòng</h2><p><a href='svg/report_06_model_router.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_06_model_router.pdf'>PDF vector</a></p>
+<p>Manual mapping; Classifier / filter; Score / quota / deadline; Fallback / stream / log. <a href='../03_ai_model_management_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_06_model_router.png'><img width='2480' height='3509' loading='lazy' src='figures/report_06_model_router.png' alt='report_06_model_router'></a>
+</section>
+<section id='report_07_edit'><h2>07. Edit: thay nhánh nguyên tử và rollback</h2><p><a href='svg/report_07_edit.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_07_edit.pdf'>PDF vector</a></p>
+<p>Khóa chung Send-Edit; History trước target / staging; Terminal / CAS / rollback; Atomic commit / side effects. <a href='../06_chat_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_07_edit.png'><img width='2480' height='3509' loading='lazy' src='figures/report_07_edit.png' alt='report_07_edit'></a>
+</section>
+<section id='report_08_chat_modes'><h2>08. Chat thống nhất: công cụ, vision và tạo ảnh</h2><p><a href='svg/report_08_chat_modes.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_08_chat_modes.pdf'>PDF vector</a></p>
+<p>Ảnh chat / image flag; Intent / metadata / context / Study; Luồng kết hợp thống nhất; Persistence / citation. <a href='../06_chat_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_08_chat_modes.png'><img width='3509' height='2480' loading='lazy' src='figures/report_08_chat_modes.png' alt='report_08_chat_modes'></a>
+</section>
+<section id='report_09_verification'><h2>09. Agent: kiểm chứng và phát hành đáp án an toàn</h2><p><a href='svg/report_09_verification.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_09_verification.pdf'>PDF vector</a></p>
+<p>Atomic claims / typed Critic; Replan có giới hạn; Full / partial / refusal; Atomic finalizer. <a href='../07_agent_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_09_verification.png'><img width='2480' height='3509' loading='lazy' src='figures/report_09_verification.png' alt='report_09_verification'></a>
+</section>
+<section id='report_10_recovery'><h2>10. Agent: phục hồi, outbox và phê duyệt</h2><p><a href='svg/report_10_recovery.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_10_recovery.pdf'>PDF vector</a></p>
+<p>Checkpoint / run lease / replay; Outbox sequence / dead letter; UI trace; Approval / Study idempotency. <a href='../07_agent_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_10_recovery.png'><img width='2480' height='3509' loading='lazy' src='figures/report_10_recovery.png' alt='report_10_recovery'></a>
+</section>
+<section id='report_11_index'><h2>11. Index: Chunk, embedding và tài sản đa phương thức</h2><p><a href='svg/report_11_index.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_11_index.pdf'>PDF vector</a></p>
+<p>Version lock / idempotency; Chunking / token gate; Text / native index riêng; Capability / publication. <a href='../04_knowledge_ingestion_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_11_index.png'><img width='2480' height='3509' loading='lazy' src='figures/report_11_index.png' alt='report_11_index'></a>
+</section>
+<section id='report_12_graph'><h2>12. Graph: staging, fence và vòng đời nguồn</h2><p><a href='svg/report_12_graph.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_12_graph.pdf'>PDF vector</a></p>
+<p>Source identity / staging; Publication fence / locks; Verify / retire / cleanup; Retry / reindex / delete. <a href='../04_knowledge_ingestion_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_12_graph.png'><img width='2480' height='3509' loading='lazy' src='figures/report_12_graph.png' alt='report_12_graph'></a>
+</section>
+<section id='report_13_practice'><h2>13. Học liệu: luyện tập, tiến độ và quản lý</h2><p><a href='svg/report_13_practice.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_13_practice.pdf'>PDF vector</a></p>
+<p>Hydration / workspace; Server grading / idempotency; Flashcard schedule / progress; Export / notebook / lifecycle. <a href='../09_study_tasks_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_13_practice.png'><img width='2480' height='3509' loading='lazy' src='figures/report_13_practice.png' alt='report_13_practice'></a>
+</section>
+<section id='report_14_media'><h2>14. Media: ảnh minh họa, âm thanh và video</h2><p><a href='svg/report_14_media.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_14_media.pdf'>PDF vector</a></p>
+<p>Storyboard / image policy; Preview khác export; Task lease / object ACL; TTS / duration / publish. <a href='../09_study_tasks_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_14_media.png'><img width='2480' height='3509' loading='lazy' src='figures/report_14_media.png' alt='report_14_media'></a>
+</section>
+<section id='report_15_catalog'><h2>15. Cấu hình AI: kết nối, catalog và trạng thái</h2><p><a href='svg/report_15_catalog.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_15_catalog.pdf'>PDF vector</a></p>
+<p>Keys / OAuth / scope; Catalog / mapping; Quota khác access; UI invalidation. <a href='../03_ai_model_management_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_15_catalog.png'><img width='2480' height='3509' loading='lazy' src='figures/report_15_catalog.png' alt='report_15_catalog'></a>
+</section>
+<section id='report_16_retrieval'><h2>16. RAG: đa kênh, trích dẫn và kiểm chất lượng</h2><p><a href='svg/report_16_retrieval.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_16_retrieval.pdf'>PDF vector</a></p>
+<p>ACL / plan / CoRAL; Vector / FTS / Graph / native; Fallback / pattern / citation; Generate / QA / persistence. <a href='../05_retrieval_rag_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_16_retrieval.png'><img width='2480' height='3509' loading='lazy' src='figures/report_16_retrieval.png' alt='report_16_retrieval'></a>
+</section>
+<section id='report_17_memory'><h2>17. Bộ nhớ: recall, phê duyệt và graph cá nhân</h2><p><a href='svg/report_17_memory.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_17_memory.pdf'>PDF vector</a></p>
+<p>Owner / membership; Recall 3 nhánh + summary; Pending approval / enrichment; Evidence links / invalidation. <a href='../08_memory_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_17_memory.png'><img width='2480' height='3509' loading='lazy' src='figures/report_17_memory.png' alt='report_17_memory'></a>
+</section>
+<section id='report_18_identity'><h2>18. Danh tính, phiên và phân quyền workspace</h2><p><a href='svg/report_18_identity.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_18_identity.pdf'>PDF vector</a></p>
+<p>Password / OTP / OAuth; Session / refresh rotation; Workspace / owner invariants; Admin / UI. <a href='../02_identity_workspace_admin_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_18_identity.png'><img width='2480' height='3509' loading='lazy' src='figures/report_18_identity.png' alt='report_18_identity'></a>
+</section>
+<section id='report_19_operations'><h2>19. Thống kê, thông báo và vận hành</h2><p><a href='svg/report_19_operations.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_19_operations.pdf'>PDF vector</a></p>
+<p>Analytics / errors; Monitoring / feedback; Notifications / reminders; Readiness / reconciler / shutdown. <a href='../10_operations_analytics_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_19_operations.png'><img width='3509' height='2480' loading='lazy' src='figures/report_19_operations.png' alt='report_19_operations'></a>
+</section>
+<section id='report_20_services'><h2>20. Thành phần dịch vụ và ranh giới lưu trữ</h2><p><a href='svg/report_20_services.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_20_services.pdf'>PDF vector</a></p>
+<p>Điều phối; Retrieval / memory; AI / quality; State / stores. <a href='../01_system_architecture_full.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_20_services.png'><img width='3509' height='2480' loading='lazy' src='figures/report_20_services.png' alt='report_20_services'></a>
+</section>
+<section id='report_21_use_cases'><h2>21. Ca sử dụng và tác nhân</h2><p><a href='svg/report_21_use_cases.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_21_use_cases.pdf'>PDF vector</a></p>
+<p>Người dùng / quản trị; Chức năng sản phẩm; Dịch vụ ngoài; Ranh giới quyền. <a href='../01_system_architecture_full.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_21_use_cases.png'><img width='2480' height='3509' loading='lazy' src='figures/report_21_use_cases.png' alt='report_21_use_cases'></a>
+</section>
+<section id='report_22_deployment'><h2>22. Triển khai theo docker-compose hiện tại</h2><p><a href='svg/report_22_deployment.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_22_deployment.pdf'>PDF vector</a></p>
+<p>Containers / network; API và sáu worker; Storage / broker / cache; Dev khác production. <a href='../01_system_architecture_full.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_22_deployment.png'><img width='3509' height='2480' loading='lazy' src='figures/report_22_deployment.png' alt='report_22_deployment'></a>
+</section>
+<section id='report_23_sequence_chat'><h2>23. Trình tự Chat P3 mới và công bố nguyên tử</h2><p><a href='svg/report_23_sequence_chat.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_23_sequence_chat.pdf'>PDF vector</a></p>
+<p>HTTP / SSE; Workflow / provider; Atomic finalizer; Failed khác refused. <a href='../07_agent_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_23_sequence_chat.png'><img width='2480' height='3509' loading='lazy' src='figures/report_23_sequence_chat.png' alt='report_23_sequence_chat'></a>
+</section>
+<section id='report_24_sequence_upload'><h2>24. Trình tự nạp học liệu và hai nhánh xử lý</h2><p><a href='svg/report_24_sequence_upload.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_24_sequence_upload.pdf'>PDF vector</a></p>
+<p>Admission / commit / dispatch; OCR / canonical; Index và graph song song; Polling / publication. <a href='../04_knowledge_ingestion_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_24_sequence_upload.png'><img width='2480' height='3509' loading='lazy' src='figures/report_24_sequence_upload.png' alt='report_24_sequence_upload'></a>
+</section>
+<section id='report_25_document_states'><h2>25. Vòng đời học liệu và xuất bản phiên bản</h2><p><a href='svg/report_25_document_states.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_25_document_states.pdf'>PDF vector</a></p>
+<p>Document status; Basic / enriched / strict; Failure / cancel / delete; Version khác archive. <a href='../04_knowledge_ingestion_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_25_document_states.png'><img width='3509' height='2480' loading='lazy' src='figures/report_25_document_states.png' alt='report_25_document_states'></a>
+</section>
+<section id='report_26_agent_states'><h2>26. Vòng đời AgentRun và trạng thái phê duyệt</h2><p><a href='svg/report_26_agent_states.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_26_agent_states.pdf'>PDF vector</a></p>
+<p>running / resume_queued; completed / refused / failed / cancelled; Lease / checkpoint; Approval riêng. <a href='../07_agent_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_26_agent_states.png'><img width='3509' height='2480' loading='lazy' src='figures/report_26_agent_states.png' alt='report_26_agent_states'></a>
+</section>
+<section id='report_27_study_states'><h2>27. Vòng đời Study Job, kết quả và export</h2><p><a href='svg/report_27_study_states.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_27_study_states.pdf'>PDF vector</a></p>
+<p>Durable Job; Cancel / retry / checkpoint; DONE khác media completed; Export lease. <a href='../09_study_tasks_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_27_study_states.png'><img width='3509' height='2480' loading='lazy' src='figures/report_27_study_states.png' alt='report_27_study_states'></a>
+</section>
+<section id='report_28_agent_classes'><h2>28. Lớp lõi Agent và hợp đồng dữ liệu</h2><p><a href='svg/report_28_agent_classes.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/report_28_agent_classes.pdf'>PDF vector</a></p>
+<p>Registry / plan / scheduler; Bốn Agent; Evidence / decision / verification; Không tạo base class giả. <a href='../07_agent_full_flow.puml'>Flow kỹ thuật gốc</a></p>
+<a href='figures/report_28_agent_classes.png'><img width='3509' height='2480' loading='lazy' src='figures/report_28_agent_classes.png' alt='report_28_agent_classes'></a>
+</section>
+<section id='plate_01_identity_1'><h2>Danh tính và quyền workspace / 1</h2><p><a href='svg/plate_01_identity_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_01_identity_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_01_identity_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_01_identity_1.png' alt='plate_01_identity_1'></a>
+</section>
+<section id='plate_01_identity_2'><h2>Danh tính và quyền workspace / 2</h2><p><a href='svg/plate_01_identity_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_01_identity_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_01_identity_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_01_identity_2.png' alt='plate_01_identity_2'></a>
+</section>
+<section id='plate_02_knowledge_1'><h2>Học liệu, phiên bản và neo trích dẫn / 1</h2><p><a href='svg/plate_02_knowledge_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_02_knowledge_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_02_knowledge_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_02_knowledge_1.png' alt='plate_02_knowledge_1'></a>
+</section>
+<section id='plate_02_knowledge_2'><h2>Học liệu, phiên bản và neo trích dẫn / 2</h2><p><a href='svg/plate_02_knowledge_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_02_knowledge_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_02_knowledge_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_02_knowledge_2.png' alt='plate_02_knowledge_2'></a>
+</section>
+<section id='plate_03_multimodal_1'><h2>Chỉ mục đa phương thức và xuất bản Graph / 1</h2><p><a href='svg/plate_03_multimodal_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_03_multimodal_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_03_multimodal_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_03_multimodal_1.png' alt='plate_03_multimodal_1'></a>
+</section>
+<section id='plate_03_multimodal_2'><h2>Chỉ mục đa phương thức và xuất bản Graph / 2</h2><p><a href='svg/plate_03_multimodal_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_03_multimodal_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_03_multimodal_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_03_multimodal_2.png' alt='plate_03_multimodal_2'></a>
+</section>
+<section id='plate_04_conversation_1'><h2>Hội thoại, thông điệp và trích dẫn / 1</h2><p><a href='svg/plate_04_conversation_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_04_conversation_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_04_conversation_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_04_conversation_1.png' alt='plate_04_conversation_1'></a>
+</section>
+<section id='plate_04_conversation_2'><h2>Hội thoại, thông điệp và trích dẫn / 2</h2><p><a href='svg/plate_04_conversation_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_04_conversation_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_04_conversation_2.png'><img width='3509' height='2480' loading='lazy' src='figures/plate_04_conversation_2.png' alt='plate_04_conversation_2'></a>
+</section>
+<section id='plate_05_agent_1'><h2>Agent, trạng thái và dấu vết bền vững / 1</h2><p><a href='svg/plate_05_agent_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_05_agent_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_05_agent_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_05_agent_1.png' alt='plate_05_agent_1'></a>
+</section>
+<section id='plate_05_agent_2'><h2>Agent, trạng thái và dấu vết bền vững / 2</h2><p><a href='svg/plate_05_agent_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_05_agent_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_05_agent_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_05_agent_2.png' alt='plate_05_agent_2'></a>
+</section>
+<section id='plate_05_agent_3'><h2>Agent, trạng thái và dấu vết bền vững / 3</h2><p><a href='svg/plate_05_agent_3.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_05_agent_3.pdf'>PDF vector</a></p>
+<a href='figures/plate_05_agent_3.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_05_agent_3.png' alt='plate_05_agent_3'></a>
+</section>
+<section id='plate_06_learning_1'><h2>Hồ sơ người học và quyết định / 1</h2><p><a href='svg/plate_06_learning_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_06_learning_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_06_learning_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_06_learning_1.png' alt='plate_06_learning_1'></a>
+</section>
+<section id='plate_06_learning_2'><h2>Hồ sơ người học và quyết định / 2</h2><p><a href='svg/plate_06_learning_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_06_learning_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_06_learning_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_06_learning_2.png' alt='plate_06_learning_2'></a>
+</section>
+<section id='plate_07_study_1'><h2>Tác vụ học tập và sử dụng AI / 1</h2><p><a href='svg/plate_07_study_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_07_study_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_07_study_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_07_study_1.png' alt='plate_07_study_1'></a>
+</section>
+<section id='plate_07_study_2'><h2>Tác vụ học tập và sử dụng AI / 2</h2><p><a href='svg/plate_07_study_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_07_study_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_07_study_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_07_study_2.png' alt='plate_07_study_2'></a>
+</section>
+<section id='plate_08_memory_1'><h2>Bộ nhớ cá nhân và bằng chứng đồ thị / 1</h2><p><a href='svg/plate_08_memory_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_08_memory_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_08_memory_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_08_memory_1.png' alt='plate_08_memory_1'></a>
+</section>
+<section id='plate_08_memory_2'><h2>Bộ nhớ cá nhân và bằng chứng đồ thị / 2</h2><p><a href='svg/plate_08_memory_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_08_memory_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_08_memory_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_08_memory_2.png' alt='plate_08_memory_2'></a>
+</section>
+<section id='plate_08_memory_3'><h2>Bộ nhớ cá nhân và bằng chứng đồ thị / 3</h2><p><a href='svg/plate_08_memory_3.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_08_memory_3.pdf'>PDF vector</a></p>
+<a href='figures/plate_08_memory_3.png'><img width='3509' height='2480' loading='lazy' src='figures/plate_08_memory_3.png' alt='plate_08_memory_3'></a>
+</section>
+<section id='plate_09_memory_runtime_1'><h2>Phiên và bản ghi xử lý bộ nhớ / 1</h2><p><a href='svg/plate_09_memory_runtime_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_09_memory_runtime_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_09_memory_runtime_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_09_memory_runtime_1.png' alt='plate_09_memory_runtime_1'></a>
+</section>
+<section id='plate_09_memory_runtime_2'><h2>Phiên và bản ghi xử lý bộ nhớ / 2</h2><p><a href='svg/plate_09_memory_runtime_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_09_memory_runtime_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_09_memory_runtime_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_09_memory_runtime_2.png' alt='plate_09_memory_runtime_2'></a>
+</section>
+<section id='plate_10_support_1'><h2>Trích xuất và thống kê pattern / 1</h2><p><a href='svg/plate_10_support_1.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_10_support_1.pdf'>PDF vector</a></p>
+<a href='figures/plate_10_support_1.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_10_support_1.png' alt='plate_10_support_1'></a>
+</section>
+<section id='plate_10_support_2'><h2>Trích xuất và thống kê pattern / 2</h2><p><a href='svg/plate_10_support_2.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/plate_10_support_2.pdf'>PDF vector</a></p>
+<a href='figures/plate_10_support_2.png'><img width='2480' height='3509' loading='lazy' src='figures/plate_10_support_2.png' alt='plate_10_support_2'></a>
+</section>
+<section id='01_system_architecture_full'><h2>TheDocAI System Architecture (Current - ChatPipeline + P0/P1/P2/P3)</h2><p><a href='svg/01_system_architecture_full.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/01_system_architecture_full.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='02_identity_workspace_admin_full_flow'><h2>TheDocAI - Identity, Workspace, Account and Admin Full Flow (Reviewed 2026-10-24)</h2><p><a href='svg/02_identity_workspace_admin_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/02_identity_workspace_admin_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='03_ai_model_management_full_flow'><h2>TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-10-17)</h2><p><a href='svg/03_ai_model_management_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/03_ai_model_management_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='04_knowledge_ingestion_full_flow'><h2>Knowledge Base and Ingestion Full Flow</h2><p><a href='svg/04_knowledge_ingestion_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/04_knowledge_ingestion_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='05_retrieval_rag_full_flow'><h2>Retrieval, Progressive Search and Evidence-first RAG Full Flow</h2><p><a href='svg/05_retrieval_rag_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/05_retrieval_rag_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='06_chat_full_flow'><h2>TheDocAI — Chat Flow (Chat thống nhất — 2026-11-02)</h2><p><a href='svg/06_chat_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/06_chat_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='07_agent_full_flow'><h2>TheDocAI - Current Four-Agent Chat Runtime (P0/P1/P2/P3, 2026-09-28)</h2><p><a href='svg/07_agent_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/07_agent_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='08_memory_full_flow'><h2>Memory, Study Notebook and Personal Knowledge Graph - Full Runtime Flow</h2><p><a href='svg/08_memory_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/08_memory_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='09_study_tasks_full_flow'><h2>TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Source Review 2026-10-26)</h2><p><a href='svg/09_study_tasks_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/09_study_tasks_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='10_operations_analytics_full_flow'><h2>TheDocAI - Analytics, Feedback, Notification and Operations Full Flow (Current, 2026-09-28)</h2><p><a href='svg/10_operations_analytics_full_flow.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/10_operations_analytics_full_flow.pdf'>PDF vector</a></p>
+<p>Bản kỹ thuật gốc, giữ nguyên ngôn ngữ / chi tiết nguồn; không phải hình A4 tiếng Việt ở trên.</p>
+</section>
+<section id='erd_01_identity'><h2>Danh tính và quyền workspace</h2><p><a href='svg/erd_01_identity.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_01_identity.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_02_knowledge'><h2>Học liệu, phiên bản và neo trích dẫn</h2><p><a href='svg/erd_02_knowledge.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_02_knowledge.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_03_multimodal'><h2>Chỉ mục đa phương thức và xuất bản Graph</h2><p><a href='svg/erd_03_multimodal.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_03_multimodal.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_04_conversation'><h2>Hội thoại, thông điệp và trích dẫn</h2><p><a href='svg/erd_04_conversation.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_04_conversation.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_05_agent'><h2>Agent, trạng thái và dấu vết bền vững</h2><p><a href='svg/erd_05_agent.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_05_agent.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_06_learning'><h2>Hồ sơ người học và quyết định</h2><p><a href='svg/erd_06_learning.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_06_learning.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_07_study'><h2>Tác vụ học tập và sử dụng AI</h2><p><a href='svg/erd_07_study.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_07_study.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_08_memory'><h2>Bộ nhớ cá nhân và bằng chứng đồ thị</h2><p><a href='svg/erd_08_memory.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_08_memory.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_09_memory_runtime'><h2>Phiên và bản ghi xử lý bộ nhớ</h2><p><a href='svg/erd_09_memory_runtime.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_09_memory_runtime.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_10_support'><h2>Trích xuất và thống kê pattern</h2><p><a href='svg/erd_10_support.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_10_support.pdf'>PDF vector</a></p>
+</section>
+<section id='erd_all_tables'><h2>TheDocAI - toàn bộ lược đồ ORM</h2><p><a href='svg/erd_all_tables.svg'>SVG đầy đủ của hình</a>
+ | <a href='pdf/erd_all_tables.pdf'>PDF vector</a></p>
+</section>
+</html>

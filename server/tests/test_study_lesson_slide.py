@@ -63,6 +63,19 @@ def test_slide_labels_are_matched_from_narration_not_forced_to_presegmented_chun
     assert resolved["labels"] == ["Dữ liệu", "mô hình"]
 
 
+def test_slide_label_ids_select_only_server_owned_contiguous_narration():
+    options = slide_text_candidates(SPEECH, "Học tăng dần")
+    assert options["label_choices"] and all(item in SPEECH and len(item) <= 64 for item in options["label_choices"])
+    resolved = resolve_slide_spec({"layout": "focus", "headline": 0, "label_ids": [0], "takeaway": 0}, SPEECH, "Học tăng dần")
+    assert resolved["labels"] == [options["label_choices"][0]]
+
+
+@pytest.mark.parametrize("indexes", [[-1], [999], [True], ["0"], [0.0], [], [0, 0]])
+def test_slide_label_ids_reject_invalid_or_duplicate_references(indexes):
+    with pytest.raises(ValueError):
+        resolve_slide_spec({"layout": "focus", "headline": 0, "label_ids": indexes, "takeaway": 0}, SPEECH, "Học tăng dần")
+
+
 def test_slide_source_options_are_bounded_for_a_long_narration():
     text = " ".join(f"word{index}" for index in range(400))
     options = slide_text_candidates(text, "Long source")

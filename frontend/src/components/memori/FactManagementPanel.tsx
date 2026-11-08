@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useMemori } from '@/hooks/useMemori';
 import { useI18n } from '@/lib/i18n';
 import { useOutletContext } from 'react-router-dom';
@@ -74,6 +75,8 @@ export function FactManagementPanel({
   const [editingFact, setEditingFact] = useState<MemoriFact | null>(null);
   const [editContent, setEditContent] = useState('');
   const [isSavingNote, setIsSavingNote] = useState(false);
+  const noteEditorRef = useRef<HTMLTextAreaElement>(null);
+  const noteTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [importanceDrafts, setImportanceDrafts] = useState<Record<number, number>>({});
   const [savingImportanceIds, setSavingImportanceIds] = useState<Set<number>>(new Set());
   const savingImportanceRef = useRef<Set<number>>(new Set());
@@ -120,18 +123,6 @@ export function FactManagementPanel({
       return next.size === current.size ? current : next;
     });
   }, [facts]);
-
-  useEffect(() => {
-    if (!editingFact) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isSavingNote) {
-        setEditingFact(null);
-        setEditContent('');
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingFact, isSavingNote]);
 
   useEffect(() => {
     if (!workspaceId || !entityId) return;
@@ -301,7 +292,8 @@ export function FactManagementPanel({
     }
   };
 
-  const openStudyNote = (fact: MemoriFact) => {
+  const openStudyNote = (fact: MemoriFact, trigger: HTMLButtonElement) => {
+    noteTriggerRef.current = trigger;
     setEditingFact(fact);
     setEditContent(fact.content);
   };
@@ -328,7 +320,7 @@ export function FactManagementPanel({
       pushToast({
         type: 'success',
         title: t.memory?.studyNoteSaved || 'Study note saved',
-        message: t.memory?.studyNoteSavedDescription || 'The content and search index have been updated.',
+        message: t.memory?.studyNoteSavedDescription || 'The content is saved. The search index is being updated.',
       });
       setEditingFact(null);
       setEditContent('');
@@ -597,7 +589,7 @@ export function FactManagementPanel({
                         {fact.memoryType === 'study' && (
                           <button
                             type="button"
-                            onClick={() => openStudyNote(fact)}
+                            onClick={(event) => openStudyNote(fact, event.currentTarget)}
                             disabled={loading || isSavingImportance}
                             className="rounded-md p-1.5 text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-40"
                             title={t.memory?.openStudyNote || 'Open notebook'}
@@ -706,30 +698,32 @@ export function FactManagementPanel({
       </div>
 
       {editingFact && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6 backdrop-blur-[2px]"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeStudyNote();
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="study-note-editor-title"
-            className="flex max-h-[86vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
+        <Dialog open onOpenChange={(open) => { if (!open) closeStudyNote(); }}>
+          <DialogContent
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              noteEditorRef.current?.focus();
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              noteTriggerRef.current?.focus();
+            }}
+            onEscapeKeyDown={(event) => { if (isSavingNote) event.preventDefault(); }}
+            onPointerDownOutside={(event) => { if (isSavingNote) event.preventDefault(); }}
+            className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-2xl [&>button:last-child]:hidden"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-border bg-primary/[0.04] px-5 py-4">
+            <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border bg-primary/[0.04] px-5 py-3">
               <div className="flex min-w-0 items-start gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <NotebookPen className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <h2 id="study-note-editor-title" className="text-base font-semibold text-foreground">
+                  <DialogTitle className="text-base font-semibold leading-6 tracking-normal text-foreground">
                     {t.memory?.editStudyNote || 'Edit study note'}
-                  </h2>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
+                  </DialogTitle>
+                  <DialogDescription className="mt-0.5 text-sm text-muted-foreground">
                     {t.memory?.editStudyNoteDescription || 'Add, remove, or reorganize the note content.'}
-                  </p>
+                  </DialogDescription>
                 </div>
               </div>
               <button
@@ -743,22 +737,22 @@ export function FactManagementPanel({
               </button>
             </header>
 
-            <div className="flex min-h-0 flex-1 flex-col p-5">
+            <div className="flex h-[min(60dvh,520px)] min-h-0 flex-col p-4">
               <textarea
-                autoFocus
+                ref={noteEditorRef}
                 value={editContent}
                 onChange={(event) => setEditContent(event.target.value)}
                 placeholder={t.memory?.editStudyNotePlaceholder || 'Enter study note content...'}
                 disabled={isSavingNote}
-                className="min-h-[320px] flex-1 resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm leading-6 text-foreground outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/10 disabled:cursor-wait disabled:opacity-60"
+                className="min-h-0 flex-1 resize-none overflow-y-auto rounded-lg border border-border bg-background px-4 py-3 text-sm leading-6 text-foreground outline-none transition focus:border-primary/60 focus:ring-2 focus:ring-primary/10 disabled:cursor-wait disabled:opacity-60"
               />
-              <div className="mt-2 text-right text-xs text-muted-foreground">
+              <div className="mt-2 shrink-0 text-right text-xs text-muted-foreground">
                 {editContent.length.toLocaleString(language === 'vi' ? 'vi-VN' : 'en-US')}{' '}
                 {t.memory?.characterCount || 'characters'}
               </div>
             </div>
 
-            <footer className="flex items-center justify-end gap-2 border-t border-border bg-muted/20 px-5 py-3">
+            <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-muted/20 px-5 py-3">
               <button
                 type="button"
                 onClick={closeStudyNote}
@@ -777,8 +771,8 @@ export function FactManagementPanel({
                 {t.memory?.saveStudyNote || 'Save note'}
               </button>
             </footer>
-          </section>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       <AlertDialog open={bulkFactDeleteOpen} onOpenChange={setBulkFactDeleteOpen}>

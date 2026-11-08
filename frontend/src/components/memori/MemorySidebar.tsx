@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Brain, RefreshCw } from 'lucide-react';
 import { useMemori } from '@/hooks/useMemori';
 import { useI18n } from '@/lib/i18n';
-import type { MemoriFact, MemoryType } from '@/types/memori';
+import type { MemoryType } from '@/types/memori';
 
 interface MemorySidebarProps {
   workspaceId?: string;

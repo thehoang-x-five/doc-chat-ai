@@ -5,7 +5,6 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import 'katex/dist/katex.min.css';
 import {
-  AudioLines,
   ArrowRight,
   Brain,
   BookOpenCheck,
@@ -14,7 +13,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   Clock3,
   Eye,
   EyeOff,
@@ -23,20 +21,14 @@ import {
   GraduationCap,
   Highlighter,
   Lightbulb,
-  ListChecks,
   LoaderCircle,
-  Maximize2,
-  Mic,
-  Minimize2,
   PanelRightClose,
   PanelRightOpen,
   Pause,
   Play,
   RotateCcw,
   Save,
-  Sparkles,
   Square,
-  Tv,
   User,
   Volume2,
   ZoomIn,
@@ -2460,7 +2452,7 @@ function ExamOutlineView({ content, payload, initialProgress, onProgress }: Pick
                             {items.map((item, itemIndex) => (
                               <li key={`${label}-${itemIndex}`} className="flex gap-2 leading-relaxed">
                                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/70" />
-                                <span>{item}</span>
+                                {inlineMarkdown(item, 'min-w-0 break-words [&_.katex]:text-[1em]')}
                               </li>
                             ))}
                           </ul>

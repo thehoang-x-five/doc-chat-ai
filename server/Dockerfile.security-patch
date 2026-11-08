@@ -1,0 +1,17 @@
+# Bounded patch release over an explicitly selected, locally verified CPU image.
+# Fresh installations still use Dockerfile. Record BASE_IMAGE's digest in the
+# release receipt; never use this helper to conceal a failed dependency check.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+WORKDIR /app
+COPY requirements-extra.txt /tmp/thedocai-requirements-extra.txt
+RUN pip install --no-cache-dir -r /tmp/thedocai-requirements-extra.txt && \
+    pip check && \
+    python -c "import torch; assert torch.version.cuda is None, torch.version.cuda"
+
+# COPY overlays do not remove modules retired since the base image was built.
+# Clean only image code directories; never runtime storage or mounted volumes.
+RUN rm -rf /app/app /app/tests /app/evaluation /app/scripts /app/alembic /app/config
+COPY . .
+ENV FORWARDED_ALLOW_IPS=""

@@ -1,5 +1,6 @@
 @startuml retrieval_rag_full_flow
 !theme plain
+scale max 3800*3800
 title Retrieval, Progressive Search and Evidence-first RAG Full Flow
 skinparam backgroundColor #FFFFFF
 skinparam linetype ortho
@@ -57,6 +58,12 @@ partition "1. Plan (no retrieval, no LLM)" #E8EAF6 {
     :Use adaptive_rag fallback;
   endif
   :Build immutable RAGExecutionPlan;
+  note right
+    Legacy Semantic Highlight probes local NLTK resources only;
+    missing resources use the sentence-splitting fallback.
+    No nltk.download is permitted during query initialization.
+    The separate legacy stream resolves registry key "hybrid".
+  end note
 }
 
 partition "2. Shared retrieval" #E8F5E9 {
@@ -64,6 +71,8 @@ partition "2. Shared retrieval" #E8F5E9 {
   :HybridRetriever.retrieve(top_k=20,
   workspace_id, document_ids) [shared 60s ladder budget];
   fork
+    :Seed hash-verified offline tokenizer before constructing LightRAG;
+    :No implicit tokenizer HTTP download on the application event loop;
     :Workspace-scoped LightRAG/Neo4j search
     via aquery_data() [45s response budget];
   fork again
@@ -154,7 +163,7 @@ partition "5. Final answer path" #FFF3E0 {
     Synthetic/missing Graph chunk IDs are unnumbered
     context only. They never enter the citation FK contract.
   end note
-  :RAG-only refuses if no canonical citation remains;
+  :No canonical citation means no fabricated source marker;
   :Cross-encoder rerank top-20 -> top-5;
   :Revalidate final chunks and assign
   backend display_index 1..N;

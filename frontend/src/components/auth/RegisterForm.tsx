@@ -8,11 +8,10 @@ import { translateErrorMessage } from '@/utils/error';
 interface RegisterFormProps {
   isDark?: boolean;
   onSwitchToLogin?: () => void;
-  moveCursorToEnd?: (event: React.SyntheticEvent<HTMLInputElement>) => void;
   pushToast: (toast: any) => void;
 }
 
-export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCursorToEnd, pushToast }: RegisterFormProps) {
+export default function RegisterForm({ isDark = true, onSwitchToLogin, pushToast }: RegisterFormProps) {
   const { t, language } = useI18n();
   const { register, isAuthenticated, bootstrapped, error, clearError } = useAuth();
   const bootstrap = useAuthStore((s) => s.bootstrap);
@@ -27,11 +26,8 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [localError, setLocalError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const submissionPending = useRef(false);
   const copy = t.auth;
-
-  const keepCursorAtEnd = (event: React.SyntheticEvent<HTMLInputElement>) => {
-    moveCursorToEnd?.(event);
-  };
 
   useEffect(() => {
     if (!bootstrapped) {
@@ -68,6 +64,7 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submissionPending.current) return;
     setLocalError('');
     clearError();
 
@@ -81,12 +78,14 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
       return;
     }
 
+    submissionPending.current = true;
     setIsLoading(true);
     try {
       await register(email, password, name);
     } catch (err) {
       // Handled by global useAuth error state
     } finally {
+      submissionPending.current = false;
       setIsLoading(false);
     }
   };
@@ -96,8 +95,8 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
     ? 'border-white/[0.07] bg-white/[0.03] text-slate-100 focus-within:border-indigo-300/40'
     : 'border-slate-200 bg-slate-50/80 text-slate-900 focus-within:border-indigo-400/60';
   const inputClass = isDark
-    ? 'placeholder:text-slate-600 selection:bg-transparent selection:text-inherit'
-    : 'placeholder:text-slate-400 selection:bg-transparent selection:text-inherit';
+    ? 'placeholder:text-slate-600'
+    : 'placeholder:text-slate-400';
   const iconClass = isDark ? 'text-slate-500' : 'text-slate-400';
   const iconButtonClass = isDark
     ? 'text-slate-500 hover:bg-white/10 hover:text-slate-200'
@@ -119,9 +118,6 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              onFocus={keepCursorAtEnd}
-              onMouseUp={keepCursorAtEnd}
-              onSelect={keepCursorAtEnd}
               tabIndex={1}
               className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
               placeholder={copy.namePlaceholder}
@@ -140,9 +136,6 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              onFocus={keepCursorAtEnd}
-              onMouseUp={keepCursorAtEnd}
-              onSelect={keepCursorAtEnd}
               tabIndex={2}
               className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
               placeholder="you@example.com"
@@ -158,11 +151,10 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
               required
+              minLength={8}
+              maxLength={64}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onFocus={keepCursorAtEnd}
-              onMouseUp={keepCursorAtEnd}
-              onSelect={keepCursorAtEnd}
               tabIndex={3}
               className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
               placeholder="••••••••"
@@ -187,11 +179,10 @@ export default function RegisterForm({ isDark = true, onSwitchToLogin, moveCurso
               type={showConfirmPassword ? 'text' : 'password'}
               autoComplete="new-password"
               required
+              minLength={8}
+              maxLength={64}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              onFocus={keepCursorAtEnd}
-              onMouseUp={keepCursorAtEnd}
-              onSelect={keepCursorAtEnd}
               tabIndex={5}
               className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
               placeholder="••••••••"

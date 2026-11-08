@@ -50,8 +50,11 @@ from app.services.infrastructure.ai_providers.base_provider import (
     RateLimitException,
 )
 from app.services.study.study_practice_service import StudyPracticeService
+from app.services.agentic.contracts import LearnerProfile
+from app.services.learner.profile_service import LearnerProfileService
 from app.services.study.study_artifact_export_service import LESSON_VIDEO_EXPORT_VERSION, StudyArtifactExportService
 from app.services.study.study_ai_scope import study_user_ai_scope
+from app.services.study.study_asset_policy import SERVER_ASSET_FIELDS, owns_artifact_asset
 from app.services.study.study_transformation_service import (
     StudyRunCapacityError,
     StudyTransformationService,
@@ -74,7 +77,8 @@ def _artifact_export_status(artifact: StudyArtifact) -> StudyArtifactExportStatu
     meta = dict(artifact.meta_json or {})
     asset = dict(meta.get("export_assets") or {}).get(extension)
     job = dict(meta.get("export_jobs") or {}).get(extension) or {}
-    ready = isinstance(asset, dict) and bool(asset.get("key"))
+    ready = isinstance(asset, dict) and owns_artifact_asset(artifact, asset.get("key"))
+    invalid_asset = isinstance(asset, dict) and not ready
     stale_video = extension == "mp4" and ready and asset.get("policy_version") != LESSON_VIDEO_EXPORT_VERSION
     if stale_video:
         ready = False
@@ -83,10 +87,10 @@ def _artifact_export_status(artifact: StudyArtifact) -> StudyArtifactExportStatu
     return StudyArtifactExportStatusResponse(
         artifact_id=artifact.id,
         extension=extension,
-        status="failed" if stale_video else "completed" if ready else job_status,
-        progress=0 if stale_video else 100 if ready else int(job.get("progress") or 0),
-        stage="regenerate_video" if stale_video else "completed" if ready else str(job.get("stage") or "queued"),
-        error="Regenerate lesson images and export with the current media checks." if stale_video else None if ready else job.get("error"),
+        status="failed" if stale_video or invalid_asset else "completed" if ready else job_status,
+        progress=0 if stale_video or invalid_asset else 100 if ready else int(job.get("progress") or 0),
+        stage="regenerate_export" if invalid_asset else "regenerate_video" if stale_video else "completed" if ready else str(job.get("stage") or "queued"),
+        error="Regenerate the artifact export." if invalid_asset else "Regenerate lesson images and export with the current media checks." if stale_video else None if ready else job.get("error"),
         download_ready=ready,
     )
 
@@ -452,6 +456,20 @@ async def ai_edit_study_text(
     )
 
 
+@router.get("/learner-profile", response_model=LearnerProfile)
+async def get_learner_profile(
+    workspace_id: str = Query("default"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return the same personal evidence profile used by the learning agent."""
+    actual_workspace_id = await resolve_workspace_id(workspace_id, current_user, db)
+    await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    return await LearnerProfileService(db).load(
+        user_id=current_user.id, workspace_id=actual_workspace_id,
+    )
+
+
 @router.get("/artifacts", response_model=StudyArtifactListResponse)
 async def list_artifacts(
     workspace_id: str = Query("default"),
@@ -478,6 +496,7 @@ async def list_artifacts(
 async def list_artifact_summaries(
     workspace_id: str = Query("default"),
     limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -497,13 +516,22 @@ async def list_artifact_summaries(
             StudyArtifact.title,
             StudyArtifact.created_at,
             StudyArtifact.updated_at,
+            StudyArtifact.meta_json["learning_progress"].label("learning_progress"),
+            StudyArtifact.meta_json["progress_updated_at"].label("progress_updated_at"),
+            StudyArtifact.meta_json["study_status"].label("study_status"),
         )
         .where(*filters)
-        .order_by(func.coalesce(StudyArtifact.updated_at, StudyArtifact.created_at).desc())
+        .order_by(func.coalesce(StudyArtifact.updated_at, StudyArtifact.created_at).desc(), StudyArtifact.id)
+        .offset(offset)
         .limit(limit)
     )
     return StudyArtifactSummaryListResponse(
-        items=[StudyArtifactSummary(**row._mapping) for row in result.all()],
+        items=[StudyArtifactSummary(**{
+            **row._mapping,
+            "learning_progress": row.learning_progress if isinstance(row.learning_progress, dict) else {},
+            "study_status": row.study_status if isinstance(row.study_status, dict) else {},
+            "progress_updated_at": row.progress_updated_at if isinstance(row.progress_updated_at, str) else None,
+        }) for row in result.all()],
         total=int(total or 0),
     )
 
@@ -549,6 +577,8 @@ async def create_artifact(
 ):
     actual_workspace_id = await resolve_workspace_id(payload.workspace_id, current_user, db)
     await _ensure_workspace_access(db, current_user.id, actual_workspace_id)
+    if SERVER_ASSET_FIELDS.intersection(payload.meta or {}):
+        raise HTTPException(status_code=422, detail="Asset references and render jobs are server-managed")
     artifact = StudyArtifact(
         workspace_id=actual_workspace_id,
         created_by=current_user.id,
@@ -680,7 +710,7 @@ async def _delete_artifact_with_visuals(
         shot_assets = [asset for scene in visual_shots.values() for asset in (scene or [])]
         for asset in [*visual_assets.values(), *shot_assets, *export_assets.values()]:
             key = asset.get("key") if isinstance(asset, dict) else None
-            if key:
+            if owns_artifact_asset(artifact, key):
                 try:
                     store.delete(key)
                 except Exception:
@@ -713,6 +743,8 @@ async def download_artifact(
     meta = dict(artifact.meta_json or {})
     export_assets = dict(meta.get("export_assets") or {})
     cached_asset = export_assets.get(expected_extension)
+    if not isinstance(cached_asset, dict) or not owns_artifact_asset(artifact, cached_asset.get("key")):
+        cached_asset = None
     if expected_extension == "mp4" and isinstance(cached_asset, dict) and cached_asset.get("policy_version") != LESSON_VIDEO_EXPORT_VERSION:
         cached_asset = None
     if isinstance(cached_asset, dict) and cached_asset.get("key"):
@@ -810,6 +842,10 @@ async def prepare_artifact_export(
     previous = dict(jobs.get(extension) or {})
     assets = dict(meta.get("export_assets") or {})
     cached_asset = assets.get(extension)
+    if not isinstance(cached_asset, dict) or not owns_artifact_asset(artifact, cached_asset.get("key")):
+        assets.pop(extension, None)
+        meta["export_assets"] = assets
+        cached_asset = None
     if extension == "mp4" and isinstance(cached_asset, dict) and cached_asset.get("policy_version") != LESSON_VIDEO_EXPORT_VERSION:
         assets.pop(extension, None)
         meta["export_assets"] = assets
@@ -982,7 +1018,7 @@ async def _generate_and_persist_artifact_visual(
     ObjectStore().upload(key, image_bytes, content_type)
     visual_assets = dict(meta.get("visual_assets") or {})
     previous_asset = visual_assets.get(str(scene_index))
-    if isinstance(previous_asset, dict) and previous_asset.get("key") != key:
+    if isinstance(previous_asset, dict) and owns_artifact_asset(artifact, previous_asset.get("key")) and previous_asset.get("key") != key:
         try:
             ObjectStore().delete(previous_asset["key"])
         except Exception:
@@ -1007,7 +1043,7 @@ async def _generate_and_persist_artifact_visual(
     ]
     artifact.meta_json = meta
     await db.commit()
-    if isinstance(previous_export, dict) and previous_export.get("key"):
+    if isinstance(previous_export, dict) and owns_artifact_asset(artifact, previous_export.get("key")):
         try:
             ObjectStore().delete(previous_export["key"])
         except Exception:
@@ -1071,7 +1107,7 @@ async def get_artifact_visual(
         raise HTTPException(status_code=404, detail="Study artifact not found")
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
     asset = dict((artifact.meta_json or {}).get("visual_assets") or {}).get(str(scene_index))
-    if not isinstance(asset, dict) or not asset.get("key"):
+    if not isinstance(asset, dict) or not owns_artifact_asset(artifact, asset.get("key")):
         raise HTTPException(status_code=404, detail="Lesson scene illustration not found")
 
     from app.storage.object_store import ObjectStore
@@ -1142,7 +1178,7 @@ async def get_artifact_shot(
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
     shots = dict((artifact.meta_json or {}).get("visual_shots") or {}).get(str(scene_index)) or []
     asset = shots[shot_index] if 0 <= shot_index < len(shots) else None
-    if not isinstance(asset, dict) or not asset.get("key"):
+    if not isinstance(asset, dict) or not owns_artifact_asset(artifact, asset.get("key")):
         raise HTTPException(status_code=404, detail="Lesson shot not found")
     from app.storage.object_store import ObjectStore
 
@@ -1165,15 +1201,20 @@ async def update_artifact_progress(
         select(StudyArtifact).where(
             StudyArtifact.id == artifact_id,
             StudyArtifact.created_by == current_user.id,
-        )
+        ).with_for_update().execution_options(populate_existing=True)
     )
     artifact = result.scalar_one_or_none()
     if not artifact:
         raise HTTPException(status_code=404, detail="Study artifact not found")
     await _ensure_workspace_access(db, current_user.id, artifact.workspace_id)
     meta = dict(artifact.meta_json or {})
-    meta["learning_progress"] = payload.progress
-    meta["progress_updated_at"] = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(timezone.utc).isoformat()
+    if "progress" in payload.model_fields_set:
+        meta["learning_progress"] = payload.progress
+        meta["progress_updated_at"] = now
+    if payload.study_status is not None:
+        # Self-reported completion is not a graded LearningObservation.
+        meta["study_status"] = {"status": payload.study_status, "updated_at": now}
     artifact.meta_json = meta
     await db.commit()
     await db.refresh(artifact)
@@ -1194,12 +1235,13 @@ async def save_output_to_notebook(
         "flashcards": StudyFlashcardDeck,
     }
     output_model = model_by_kind[payload.output_kind]
+    # Lock the saved marker and note creation together, including stale identity maps.
     result = await db.execute(
         select(output_model).where(
             output_model.id == payload.output_id,
             output_model.workspace_id == actual_workspace_id,
             output_model.created_by == current_user.id,
-        )
+        ).with_for_update().execution_options(populate_existing=True)
     )
     output = result.scalar_one_or_none()
     if not output:
@@ -1263,13 +1305,15 @@ async def record_quiz_attempt(
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz not found")
     await _ensure_workspace_access(db, current_user.id, quiz.workspace_id)
-    quiz = await service.record_quiz_attempt(
-        quiz,
-        payload.score,
-        payload.total,
-        payload.idempotency_key,
-        payload.duration_seconds,
-    )
+    try:
+        quiz = await service.record_quiz_attempt(
+            quiz,
+            payload.answers,
+            payload.idempotency_key,
+            payload.duration_seconds,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _quiz_response(quiz)
 
 

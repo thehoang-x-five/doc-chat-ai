@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     smtp_host: str = Field(default="smtp.gmail.com", description="SMTP host")
     smtp_port: int = Field(default=587, description="SMTP port")
     smtp_enable_ssl: bool = Field(default=True, description="Enable SSL for SMTP")
+    smtp_timeout_seconds: float = Field(default=15.0, gt=0, le=60, description="SMTP socket timeout")
     smtp_user: str = Field(default="", description="SMTP username")
     smtp_password: str = Field(default="", description="SMTP password (app password)")
     smtp_from: str = Field(default="", description="From email address")

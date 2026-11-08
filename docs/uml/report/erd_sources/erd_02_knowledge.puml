@@ -1,0 +1,68 @@
+@startuml
+!theme plain
+title Học liệu, phiên bản và neo trích dẫn
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "document_categories" as document_categories #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  name : str
+  slug : str
+  .. +9 cột trong schema_dictionary.md ..
+}
+entity "documents" as documents #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  category_id : UUID [FK] ?
+  created_by : UUID [FK] ?
+  title : str
+  doc_type : str
+  .. +9 cột trong schema_dictionary.md ..
+}
+entity "document_versions" as document_versions #EAF3F8 {
+  id : UUID [PK]
+  document_id : UUID [FK]
+  version : INTEGER
+  original_file_key : str
+  .. +11 cột trong schema_dictionary.md ..
+}
+entity "chunks" as chunks #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  chunk_index : INTEGER
+  content : TEXT ?
+  .. +18 cột trong schema_dictionary.md ..
+}
+entity "graph_chunk_mappings" as graph_chunk_mappings #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  document_id : UUID [FK]
+  document_version_id : UUID [FK]
+  chunk_id : UUID [FK]
+  lightrag_chunk_id : str
+  source_path : str ?
+  .. +3 cột trong schema_dictionary.md ..
+}
+document_versions ||--o{ chunks : document_version_id
+documents ||--o{ document_versions : document_id
+document_categories |o--o{ documents : category_id
+chunks ||--o{ graph_chunk_mappings : chunk_id
+documents ||--o{ graph_chunk_mappings : document_id
+document_versions ||--o{ graph_chunk_mappings : document_version_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

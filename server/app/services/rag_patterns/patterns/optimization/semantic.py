@@ -20,7 +20,6 @@ except ImportError:
     tiktoken = None
 
 try:
-    import nltk
     from nltk.tokenize import sent_tokenize
     NLTK_AVAILABLE = True
 except ImportError:
@@ -77,18 +76,13 @@ class SentenceSplitter:
     
     def __init__(self, language: str = "multilingual"):
         self.language = language.lower()
-        self.use_nltk = NLTK_AVAILABLE
-        if NLTK_AVAILABLE and self.language in ["en", "multilingual"]:
+        self.use_nltk = NLTK_AVAILABLE and self.language in {"en", "multilingual"}
+        if self.use_nltk:
             try:
-                nltk.data.find('tokenizers/punkt')
-            except LookupError:
-                try:
-                    nltk.download('punkt', quiet=True)
-                except Exception as exc:
-                    logger.warning("Failed to download NLTK punkt: %s; using regex sentence splitting", exc)
-                    self.use_nltk = False
+                # Probe the installed NLTK version's local resources only.
+                sent_tokenize("Local resource readiness check.")
             except Exception as exc:
-                logger.warning("Failed to load NLTK punkt: %s; using regex sentence splitting", exc)
+                logger.debug("Local NLTK sentence tokenizer unavailable (%s); using regex splitting", type(exc).__name__)
                 self.use_nltk = False
 
     def split(self, text: str, chunk_id: int = 0) -> list[Sentence]:
@@ -125,7 +119,12 @@ class SentenceSplitter:
 
     def _split_with_regex(self, text: str) -> list[str]:
         text = self._preprocess_text(text)
-        sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', text)
+        sentences, start = [], 0
+        for boundary in re.finditer(r'(?<=[.!?])\s+', text):
+            if boundary.end() < len(text) and text[boundary.end()].isupper():
+                sentences.append(text[start:boundary.start()])
+                start = boundary.end()
+        sentences.append(text[start:])
         return [s.strip() for s in sentences if s.strip()]
 
     def _preprocess_text(self, text: str) -> str:
@@ -220,7 +219,9 @@ class ContextCompressor:
             logger.warning("tiktoken is not available; using heuristic token counting")
             return
         try:
-            self.encoding = tiktoken.get_encoding(tokenizer)
+            from app.services.core.tokenizer_cache import load_encoding
+
+            self.encoding = load_encoding(tokenizer)
         except Exception as exc:
             logger.warning("Failed to load tiktoken encoding %s: %s; using heuristic token counting", tokenizer, exc)
 

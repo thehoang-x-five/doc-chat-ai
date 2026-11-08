@@ -1,0 +1,50 @@
+@startuml
+!theme plain
+title Agent, trạng thái và dấu vết bền vững / 2
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "agent_evidence" as agent_evidence #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  document_id : UUID [FK] ?
+  chunk_id : UUID [FK] ?
+  source_type : str
+  modality : str
+  .. +12 cột trong schema_dictionary.md ..
+}
+entity "agent_decisions" as agent_decisions #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  step_id : UUID [FK] ?
+  decision_type : str
+  options_json : JSONB
+  .. +8 cột trong schema_dictionary.md ..
+}
+entity "human_approvals" as human_approvals #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK]
+  decision_id : UUID [FK]
+  resolved_by : UUID [FK] ?
+  execution_job_id : UUID [FK] ?
+  requested_action : TEXT
+  status : str
+  .. +3 cột trong schema_dictionary.md ..
+}
+agent_decisions ||--o{ human_approvals : decision_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

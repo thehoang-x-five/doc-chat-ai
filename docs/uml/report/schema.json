@@ -1,0 +1,7403 @@
+{
+  "tables": {
+    "agent_decisions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_runs.id"
+          ]
+        },
+        {
+          "name": "step_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "agent_steps.id"
+          ]
+        },
+        {
+          "name": "decision_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "options_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "selected_option",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "rationale_summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "evidence_ids",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "approval_required",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": true,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "idempotency_key"
+        ]
+      ]
+    },
+    "agent_evidence": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_runs.id"
+          ]
+        },
+        {
+          "name": "source_type",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "modality",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "documents.id"
+          ]
+        },
+        {
+          "name": "chunk_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "chunks.id"
+          ]
+        },
+        {
+          "name": "artifact_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "excerpt",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "locator_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "retrieval_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "rerank_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "provenance_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "access_scope",
+          "type": "VARCHAR(160)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "tool_name",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "tool_version",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "agent_runs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "conversation_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "conversations.id"
+          ]
+        },
+        {
+          "name": "request_message_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "messages.id"
+          ]
+        },
+        {
+          "name": "response_message_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "messages.id"
+          ]
+        },
+        {
+          "name": "goal",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "route",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "variant",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workflow_version",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "state_version",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "event_sequence",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "state_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "plan_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "budget_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "provenance_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "trace_id",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "error_code",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "recovery_lease_owner",
+          "type": "VARCHAR(160)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "recovery_lease_token",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "recovery_lease_expires_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "recovery_heartbeat_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "response_message_id"
+        ]
+      ]
+    },
+    "agent_steps": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_runs.id"
+          ]
+        },
+        {
+          "name": "step_key",
+          "type": "VARCHAR(160)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "sequence",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "agent",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "objective",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "attempt",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "input_summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "output_summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "provider_used",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "model_used",
+          "type": "VARCHAR(160)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "input_tokens",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "output_tokens",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "cost_usd",
+          "type": "NUMERIC(12, 6)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "retry_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "lease_owner",
+          "type": "VARCHAR(160)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "lease_token",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "lease_expires_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "heartbeat_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "error_code",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "started_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "attempt",
+          "run_id",
+          "step_key"
+        ]
+      ]
+    },
+    "agent_tool_calls": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_runs.id"
+          ]
+        },
+        {
+          "name": "step_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_steps.id"
+          ]
+        },
+        {
+          "name": "tool_name",
+          "type": "VARCHAR(120)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "tool_version",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "risk",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "normalized_input_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "input_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "output_summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "latency_ms",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "input_tokens",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "output_tokens",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "cost_usd",
+          "type": "NUMERIC(12, 6)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": false,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "error_code",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "completed_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "idempotency_key"
+        ]
+      ]
+    },
+    "ai_usage": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "job_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "jobs.id"
+          ]
+        },
+        {
+          "name": "message_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "messages.id"
+          ]
+        },
+        {
+          "name": "provider",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "model",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "tokens_in",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "tokens_out",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "cost_usd",
+          "type": "NUMERIC(12, 6)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "chunk_embeddings": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "chunk_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "chunks.id"
+          ]
+        },
+        {
+          "name": "embedding_model_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "embedding_models.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "embedding",
+          "type": "VECTOR(768)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "chunk_id",
+          "embedding_model_id"
+        ]
+      ]
+    },
+    "chunks": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_version_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "document_versions.id"
+          ]
+        },
+        {
+          "name": "chunk_index",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "token_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "page_start",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "page_end",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "bbox_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "section_title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "section_path",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "timestamp_start",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "timestamp_end",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "parser",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_metadata",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "chunk_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "entities",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "topics",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "summary",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "importance_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "embedding",
+          "type": "VECTOR(768)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "chunk_index",
+          "document_version_id"
+        ]
+      ]
+    },
+    "citations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "message_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "messages.id"
+          ]
+        },
+        {
+          "name": "chunk_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "chunks.id"
+          ]
+        },
+        {
+          "name": "score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "position",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "quote",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "page",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "conversation_summaries": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "conversation_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "conversations.id"
+          ]
+        },
+        {
+          "name": "summary_text",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "messages_summarized",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "parent_version",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_latest",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "summary_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "token_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "meta_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "conversation_id",
+          "version"
+        ]
+      ]
+    },
+    "conversations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "deleted_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_pinned",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_archived",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "note",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "document_categories": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "slug",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "keywords",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "icon",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "color",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "display_order",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_auto_generated",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "slug",
+          "workspace_id"
+        ]
+      ]
+    },
+    "document_index_capabilities": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_version_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "document_versions.id"
+          ]
+        },
+        {
+          "name": "capability",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "model_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "item_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "error_code",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "details_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "capability",
+          "document_version_id"
+        ]
+      ]
+    },
+    "document_versions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "documents.id"
+          ]
+        },
+        {
+          "name": "version",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "original_file_key",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "mime_type",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "size_bytes",
+          "type": "BIGINT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "checksum_sha256",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "parser",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "parse_method",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "language_detected",
+          "type": "VARCHAR(10)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "page_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "extracted_text_key",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "extracted_md_key",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "structured_json_key",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "document_id",
+          "version"
+        ]
+      ]
+    },
+    "documents": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "category_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "document_categories.id"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "doc_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_checksum_sha256",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "processing_progress",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "processing_step",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "main_headings",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "embedding_models": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "provider",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "dimension",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_default",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "config_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "name"
+        ]
+      ]
+    },
+    "extraction_results": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "template_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "extraction_templates.id"
+          ]
+        },
+        {
+          "name": "document_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "documents.id"
+          ]
+        },
+        {
+          "name": "fields_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "overall_confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "fields_extracted",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "fields_failed",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "fields_need_review",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "extraction_templates": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(200)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "fields_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "function_calls": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "message_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "messages.id"
+          ]
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "function_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "arguments",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "result",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "execution_time_ms",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "graph_chunk_mappings": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "document_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "documents.id"
+          ]
+        },
+        {
+          "name": "document_version_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "document_versions.id"
+          ]
+        },
+        {
+          "name": "chunk_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "chunks.id"
+          ]
+        },
+        {
+          "name": "lightrag_chunk_id",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_path",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "match_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "lightrag_chunk_id",
+          "workspace_id"
+        ]
+      ]
+    },
+    "human_approvals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_runs.id"
+          ]
+        },
+        {
+          "name": "decision_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_decisions.id"
+          ]
+        },
+        {
+          "name": "requested_action",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "resolved_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "execution_job_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "jobs.id"
+          ]
+        },
+        {
+          "name": "comment",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "requested_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "resolved_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "jobs": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "document_version_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "document_versions.id"
+          ]
+        },
+        {
+          "name": "type",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "progress",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "step",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "error_message",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "config_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "result_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "runtime_metadata_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "celery_task_id",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "attempt",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "max_attempts",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "started_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "finished_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "created_by",
+          "idempotency_key",
+          "workspace_id"
+        ]
+      ]
+    },
+    "learner_mastery": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "concept_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "learning_concepts.id"
+          ]
+        },
+        {
+          "name": "mastery",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "attempts_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "correct_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "last_observed_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "next_review_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "algorithm_version",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_summary_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "concept_id",
+          "user_id",
+          "workspace_id"
+        ]
+      ]
+    },
+    "learning_concepts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "concept_key",
+          "type": "VARCHAR(160)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "concept_key",
+          "workspace_id"
+        ]
+      ]
+    },
+    "learning_goals": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "target_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "available_minutes_per_day",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "constraints_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "learning_observations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "concept_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "learning_concepts.id"
+          ]
+        },
+        {
+          "name": "source_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "idempotency_key",
+          "type": "VARCHAR(180)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "weight",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "evidence_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "observed_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_conversation_messages": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "conversation_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_conversations.id"
+          ]
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "message_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_conversations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "session_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_sessions.id"
+          ]
+        },
+        {
+          "name": "conversation_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "conversations.id"
+          ]
+        },
+        {
+          "name": "summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_entities": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "external_id",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "external_id",
+          "workspace_id"
+        ]
+      ]
+    },
+    "memori_entity_attributes": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "entity_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_entities.id"
+          ]
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "attribute_key",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "attribute_value",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "importance_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_entity_facts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "entity_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_entities.id"
+          ]
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_vi",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_en",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_language",
+          "type": "VARCHAR(10)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_embedding",
+          "type": "BLOB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "conversation_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "conversations.id"
+          ]
+        },
+        {
+          "name": "memory_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "importance_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_pinned",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "importance_before_pin",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "last_accessed_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_entity_preferences": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "entity_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_entities.id"
+          ]
+        },
+        {
+          "name": "category",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "preference_key",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "preference_value",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "importance_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_fact_graph_links": {
+      "columns": [
+        {
+          "name": "fact_id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_entity_facts.id"
+          ]
+        },
+        {
+          "name": "graph_id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_knowledge_graph.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "fact_id",
+        "graph_id"
+      ],
+      "unique_keys": []
+    },
+    "memori_knowledge_graph": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "entity_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_entities.id"
+          ]
+        },
+        {
+          "name": "subject_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "subject_type",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "predicate",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "object_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "object_type",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "conversation_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "conversations.id"
+          ]
+        },
+        {
+          "name": "memory_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "valid_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "invalid_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "expired_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_pending_facts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "entity_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_entities.id"
+          ]
+        },
+        {
+          "name": "conversation_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "conversations.id"
+          ]
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_vi",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_en",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_language",
+          "type": "VARCHAR(10)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "importance_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "content_hash",
+          "entity_id"
+        ]
+      ]
+    },
+    "memori_process_attributes": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "process_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "memori_processes.id"
+          ]
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "memori_processes": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "external_id",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "external_id"
+        ]
+      ]
+    },
+    "memori_sessions": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "INTEGER",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "uuid",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "entity_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "memori_entities.id"
+          ]
+        },
+        {
+          "name": "process_id",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "memori_processes.id"
+          ]
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "last_activity_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "uuid"
+        ]
+      ]
+    },
+    "messages": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "conversation_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "conversations.id"
+          ]
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "provider",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "model",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "prompt_tokens",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "completion_tokens",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "latency_ms",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "policy_mode",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "best_retrieval_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "fallback_used",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "attached_image",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "metadata",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "meta_pattern_usage": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "trace_id",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "meta_pattern_id",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "query_text",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "patterns_executed",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "success",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "total_latency_ms",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "total_cost",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "node_metrics_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "multimodal_asset_embeddings": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "asset_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "multimodal_assets.id"
+          ]
+        },
+        {
+          "name": "model_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "native_dimension",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "storage_dimension",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "embedding",
+          "type": "VECTOR(768)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "asset_id",
+          "model_name"
+        ]
+      ]
+    },
+    "multimodal_assets": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_version_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "document_versions.id"
+          ]
+        },
+        {
+          "name": "parent_chunk_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "chunks.id"
+          ]
+        },
+        {
+          "name": "asset_key",
+          "type": "VARCHAR(160)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "modality",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "object_key",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "mime_type",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "search_text",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "locator_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_metadata",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_hash",
+          "type": "VARCHAR(64)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "asset_key",
+          "document_version_id"
+        ]
+      ]
+    },
+    "notifications": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "recipient_user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "sender_user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "message",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "severity",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "action_url",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_read",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "read_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "pattern_feedback": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "trace_id",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "query_text",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "pattern_used",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "query_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "feedback_type",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "rating",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "comment",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "issue_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "response_text",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "edited_response",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "metadata_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "pattern_metrics": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "pattern_name",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "query_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "avg_latency_ms",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "p50_latency_ms",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "p95_latency_ms",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "p99_latency_ms",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "avg_confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "success_rate",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "avg_cost",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "total_cost",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "sample_size",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "time_window_start",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "time_window_end",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "pattern_name",
+          "query_type",
+          "time_window_start"
+        ]
+      ]
+    },
+    "refresh_tokens": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "token_hash",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "expires_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "revoked_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "ip_address",
+          "type": "VARCHAR(45)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "routing_adjustments": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "adjustment_id",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "pattern_name",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "query_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "old_priority",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "new_priority",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "test_percentage",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "test_start_date",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "test_end_date",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "test_results_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "adjustment_id"
+        ]
+      ]
+    },
+    "study_artifacts": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "artifact_type",
+          "type": "VARCHAR(80)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content_markdown",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_mode",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_ids",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_chunks_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "meta_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "study_flashcard_decks": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_mode",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_ids",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "cards_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_chunks_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "meta_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "study_quiz_sets": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_mode",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "document_ids",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "questions_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "source_chunks_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "best_score",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "last_score",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "last_total",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "meta_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "study_recommendations": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "agent_runs.id"
+          ]
+        },
+        {
+          "name": "decision_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "agent_decisions.id"
+          ]
+        },
+        {
+          "name": "user_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "action_type",
+          "type": "VARCHAR(60)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "rationale_summary",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "confidence",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "priority_score",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "expected_benefit",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "estimated_minutes",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "difficulty",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "evidence_ids",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "alternatives_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "approval_required",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "algorithm_version",
+          "type": "VARCHAR(100)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "summaries": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "document_ids",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "audience",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "format",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "language",
+          "type": "VARCHAR(10)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "content",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "citations_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "word_count",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "focus_topics",
+          "type": "ARRAY",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    },
+    "users": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "password_hash",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "full_name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "google_id",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": true,
+          "unique": true,
+          "fk": []
+        },
+        {
+          "name": "avatar_url",
+          "type": "VARCHAR(500)",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "role_global",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "is_active",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "email_verified_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_by",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "last_login_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": [
+        [
+          "email"
+        ],
+        [
+          "google_id"
+        ]
+      ]
+    },
+    "workflow_outbox": {
+      "columns": [
+        {
+          "name": "event_id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "aggregate_type",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "aggregate_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "run_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "agent_runs.id"
+          ]
+        },
+        {
+          "name": "step_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "agent_steps.id"
+          ]
+        },
+        {
+          "name": "event_type",
+          "type": "VARCHAR(60)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "schema_version",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "sequence",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "payload_json",
+          "type": "JSONB",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(30)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "attempts",
+          "type": "INTEGER",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "available_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "published_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "event_id"
+      ],
+      "unique_keys": [
+        [
+          "run_id",
+          "sequence"
+        ]
+      ]
+    },
+    "workspace_graph_publications": {
+      "columns": [
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "publishing_job_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": [
+            "jobs.id"
+          ]
+        },
+        {
+          "name": "last_error",
+          "type": "TEXT",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "started_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": true,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "updated_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "workspace_id"
+      ],
+      "unique_keys": []
+    },
+    "workspace_users": {
+      "columns": [
+        {
+          "name": "workspace_id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "workspaces.id"
+          ]
+        },
+        {
+          "name": "user_id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "role",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "joined_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "workspace_id",
+        "user_id"
+      ],
+      "unique_keys": []
+    },
+    "workspaces": {
+      "columns": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "pk": true,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "owner_id",
+          "type": "UUID",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": [
+            "users.id"
+          ]
+        },
+        {
+          "name": "plan",
+          "type": "VARCHAR(50)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "answer_policy",
+          "type": "VARCHAR(20)",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "evidence_threshold",
+          "type": "FLOAT",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "allow_function_calling",
+          "type": "BOOLEAN",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        },
+        {
+          "name": "created_at",
+          "type": "DATETIME",
+          "pk": false,
+          "nullable": false,
+          "unique": false,
+          "fk": []
+        }
+      ],
+      "primary_key": [
+        "id"
+      ],
+      "unique_keys": []
+    }
+  },
+  "foreign_keys": [
+    {
+      "child": "agent_decisions",
+      "columns": [
+        "run_id"
+      ],
+      "parent": "agent_runs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "agent_decisions",
+      "columns": [
+        "step_id"
+      ],
+      "parent": "agent_steps",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "agent_evidence",
+      "columns": [
+        "chunk_id"
+      ],
+      "parent": "chunks",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "agent_evidence",
+      "columns": [
+        "document_id"
+      ],
+      "parent": "documents",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "agent_evidence",
+      "columns": [
+        "run_id"
+      ],
+      "parent": "agent_runs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "agent_runs",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "agent_runs",
+      "columns": [
+        "request_message_id"
+      ],
+      "parent": "messages",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "agent_runs",
+      "columns": [
+        "response_message_id"
+      ],
+      "parent": "messages",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": true,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "agent_runs",
+      "columns": [
+        "user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "agent_runs",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "agent_steps",
+      "columns": [
+        "run_id"
+      ],
+      "parent": "agent_runs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "agent_tool_calls",
+      "columns": [
+        "run_id"
+      ],
+      "parent": "agent_runs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "agent_tool_calls",
+      "columns": [
+        "step_id"
+      ],
+      "parent": "agent_steps",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "ai_usage",
+      "columns": [
+        "job_id"
+      ],
+      "parent": "jobs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "ai_usage",
+      "columns": [
+        "message_id"
+      ],
+      "parent": "messages",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "ai_usage",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "chunk_embeddings",
+      "columns": [
+        "chunk_id"
+      ],
+      "parent": "chunks",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "chunk_embeddings",
+      "columns": [
+        "embedding_model_id"
+      ],
+      "parent": "embedding_models",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": null
+    },
+    {
+      "child": "chunks",
+      "columns": [
+        "document_version_id"
+      ],
+      "parent": "document_versions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "citations",
+      "columns": [
+        "chunk_id"
+      ],
+      "parent": "chunks",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "citations",
+      "columns": [
+        "message_id"
+      ],
+      "parent": "messages",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "conversation_summaries",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "conversations",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": null
+    },
+    {
+      "child": "conversations",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "document_categories",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "document_index_capabilities",
+      "columns": [
+        "document_version_id"
+      ],
+      "parent": "document_versions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "document_versions",
+      "columns": [
+        "document_id"
+      ],
+      "parent": "documents",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "documents",
+      "columns": [
+        "category_id"
+      ],
+      "parent": "document_categories",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "documents",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": null
+    },
+    {
+      "child": "documents",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "extraction_results",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": null
+    },
+    {
+      "child": "extraction_results",
+      "columns": [
+        "document_id"
+      ],
+      "parent": "documents",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "extraction_results",
+      "columns": [
+        "template_id"
+      ],
+      "parent": "extraction_templates",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "extraction_results",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "extraction_templates",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": null
+    },
+    {
+      "child": "extraction_templates",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "function_calls",
+      "columns": [
+        "message_id"
+      ],
+      "parent": "messages",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "function_calls",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "graph_chunk_mappings",
+      "columns": [
+        "chunk_id"
+      ],
+      "parent": "chunks",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "graph_chunk_mappings",
+      "columns": [
+        "document_id"
+      ],
+      "parent": "documents",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "graph_chunk_mappings",
+      "columns": [
+        "document_version_id"
+      ],
+      "parent": "document_versions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "graph_chunk_mappings",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "human_approvals",
+      "columns": [
+        "decision_id"
+      ],
+      "parent": "agent_decisions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "human_approvals",
+      "columns": [
+        "execution_job_id"
+      ],
+      "parent": "jobs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "human_approvals",
+      "columns": [
+        "resolved_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "human_approvals",
+      "columns": [
+        "run_id"
+      ],
+      "parent": "agent_runs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "jobs",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "jobs",
+      "columns": [
+        "document_version_id"
+      ],
+      "parent": "document_versions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "jobs",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learner_mastery",
+      "columns": [
+        "concept_id"
+      ],
+      "parent": "learning_concepts",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learner_mastery",
+      "columns": [
+        "user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learner_mastery",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learning_concepts",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learning_goals",
+      "columns": [
+        "user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learning_goals",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learning_observations",
+      "columns": [
+        "concept_id"
+      ],
+      "parent": "learning_concepts",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "learning_observations",
+      "columns": [
+        "user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "learning_observations",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_conversation_messages",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "memori_conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_conversations",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "memori_conversations",
+      "columns": [
+        "session_id"
+      ],
+      "parent": "memori_sessions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_entities",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_entity_attributes",
+      "columns": [
+        "entity_id"
+      ],
+      "parent": "memori_entities",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_entity_facts",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "memori_entity_facts",
+      "columns": [
+        "entity_id"
+      ],
+      "parent": "memori_entities",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_entity_preferences",
+      "columns": [
+        "entity_id"
+      ],
+      "parent": "memori_entities",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_fact_graph_links",
+      "columns": [
+        "fact_id"
+      ],
+      "parent": "memori_entity_facts",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_fact_graph_links",
+      "columns": [
+        "graph_id"
+      ],
+      "parent": "memori_knowledge_graph",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_knowledge_graph",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "memori_knowledge_graph",
+      "columns": [
+        "entity_id"
+      ],
+      "parent": "memori_entities",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_pending_facts",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_pending_facts",
+      "columns": [
+        "entity_id"
+      ],
+      "parent": "memori_entities",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_process_attributes",
+      "columns": [
+        "process_id"
+      ],
+      "parent": "memori_processes",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_processes",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "memori_sessions",
+      "columns": [
+        "entity_id"
+      ],
+      "parent": "memori_entities",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "memori_sessions",
+      "columns": [
+        "process_id"
+      ],
+      "parent": "memori_processes",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "memori_sessions",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "messages",
+      "columns": [
+        "conversation_id"
+      ],
+      "parent": "conversations",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "messages",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "multimodal_asset_embeddings",
+      "columns": [
+        "asset_id"
+      ],
+      "parent": "multimodal_assets",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "multimodal_assets",
+      "columns": [
+        "document_version_id"
+      ],
+      "parent": "document_versions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "multimodal_assets",
+      "columns": [
+        "parent_chunk_id"
+      ],
+      "parent": "chunks",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "notifications",
+      "columns": [
+        "recipient_user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "notifications",
+      "columns": [
+        "sender_user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "refresh_tokens",
+      "columns": [
+        "user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "study_artifacts",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "study_artifacts",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "study_flashcard_decks",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "study_flashcard_decks",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "study_quiz_sets",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "study_quiz_sets",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "study_recommendations",
+      "columns": [
+        "decision_id"
+      ],
+      "parent": "agent_decisions",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "study_recommendations",
+      "columns": [
+        "run_id"
+      ],
+      "parent": "agent_runs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "study_recommendations",
+      "columns": [
+        "user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "study_recommendations",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "summaries",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": null
+    },
+    {
+      "child": "summaries",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "users",
+      "columns": [
+        "created_by"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "workflow_outbox",
+      "columns": [
+        "run_id"
+      ],
+      "parent": "agent_runs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "workflow_outbox",
+      "columns": [
+        "step_id"
+      ],
+      "parent": "agent_steps",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "workspace_graph_publications",
+      "columns": [
+        "publishing_job_id"
+      ],
+      "parent": "jobs",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": true,
+      "unique_child": false,
+      "ondelete": "SET NULL"
+    },
+    {
+      "child": "workspace_graph_publications",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": true,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "workspace_users",
+      "columns": [
+        "user_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "workspace_users",
+      "columns": [
+        "workspace_id"
+      ],
+      "parent": "workspaces",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": "CASCADE"
+    },
+    {
+      "child": "workspaces",
+      "columns": [
+        "owner_id"
+      ],
+      "parent": "users",
+      "target_columns": [
+        "id"
+      ],
+      "nullable": false,
+      "unique_child": false,
+      "ondelete": null
+    }
+  ]
+}

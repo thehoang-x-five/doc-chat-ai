@@ -15,7 +15,6 @@ import {
 import {
   Activity,
   ArrowDownRight,
-  ArrowRight,
   ArrowUpRight,
   BookOpenCheck,
   Brain,
@@ -466,13 +465,20 @@ const Analytics = () => {
         </div>
       </header>
 
+      {(analyticsQuery.isError || Boolean(data?.failedSections.length)) && (
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+          <span>{a.partialData}</span>
+          <button type="button" onClick={() => void analyticsQuery.refetch()} disabled={analyticsQuery.isFetching} className="text-primary disabled:opacity-60">{t.common.retry}</button>
+        </div>
+      )}
+      {!analyticsQuery.isError && !data?.failedSections.length && <>
       <section className="grid min-w-0 shrink-0 gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label={a.keyMetrics}>
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <div key={kpi.label} className="min-w-0 overflow-hidden rounded-md border border-border bg-card p-2.5">
               <div className="flex min-w-0 items-start justify-between gap-2">
-                <div className="min-w-0"><p className="truncate text-sm text-muted-foreground">{kpi.label}</p><p className="mt-0.5 truncate text-xl font-bold tabular-nums">{kpi.value}</p><p className="truncate text-xs text-muted-foreground">{kpi.detail}</p></div>
+                <div className="min-w-0"><p className="truncate text-sm text-muted-foreground">{kpi.label}</p><p className="mt-0.5 truncate text-xl font-bold tabular-nums">{data?.failedSections.length ? '--' : kpi.value}</p><p className="truncate text-xs text-muted-foreground">{data?.failedSections.length ? '--' : kpi.detail}</p></div>
                 <Icon className={`h-4 w-4 shrink-0 ${kpi.tone}`} />
               </div>
             </div>
@@ -493,7 +499,7 @@ const Analytics = () => {
             </div>
             <div className="mt-2 min-h-0 flex-1">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={trendData} margin={{ top: 6, right: 0, left: -24, bottom: 0 }}>
+                <ComposedChart data={data?.failedSections.length ? [] : trendData} margin={{ top: 6, right: 0, left: -24, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                   <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
                   <YAxis yAxisId="count" allowDecimals={false} tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} axisLine={false} tickLine={false} />
@@ -509,10 +515,10 @@ const Analytics = () => {
 
           <div className="grid min-h-0 min-w-0 gap-2 overflow-hidden md:grid-cols-2">
             <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-border bg-card p-3">
-              <div className="flex shrink-0 items-center justify-between gap-3"><h2 className="text-sm font-semibold">{a.assessment}</h2><span className="rounded-full bg-primary/10 px-2 py-0.5 text-sm font-semibold text-primary">{studyScore}/100</span></div>
+              <div className="flex shrink-0 items-center justify-between gap-3"><h2 className="text-sm font-semibold">{a.assessment}</h2><span className="rounded-full bg-primary/10 px-2 py-0.5 text-sm font-semibold text-primary">{data?.failedSections.length ? '--' : `${studyScore}/100`}</span></div>
               <div className="mt-2 flex items-center gap-3 border-b border-border pb-2">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10"><BookOpenCheck className="h-4 w-4 text-primary" /></span>
-                <div className="min-w-0"><p className="truncate text-sm font-semibold">{assessment}</p><p className="truncate text-xs text-muted-foreground">{a.scoreFormula}</p></div>
+                <div className="min-w-0"><p className="truncate text-sm font-semibold">{data?.failedSections.length ? '--' : assessment}</p><p className="truncate text-xs text-muted-foreground">{a.scoreFormula}</p></div>
               </div>
               <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto pt-2 text-sm">
                 {strongestQuiz && <button type="button" onClick={() => { setReviewMode('quiz'); setRequestedQuizId(strongestQuiz.quiz.id); }} className="flex w-full min-w-0 items-center gap-2 py-1.5 text-left hover:text-primary"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" /><span className="min-w-0 flex-1 truncate">{a.strongest}: {strongestQuiz.quiz.title}</span><b>{Math.round(strongestQuiz.average)}%</b></button>}
@@ -554,6 +560,7 @@ const Analytics = () => {
           />
         </aside>
       </div>
+      </>}
     </div>
   );
 };

@@ -1,0 +1,134 @@
+[
+  {
+    "group": "Danh tính",
+    "name": "usecase_01",
+    "use_cases": [
+      "UC-001",
+      "UC-002",
+      "UC-003",
+      "UC-004",
+      "UC-005",
+      "UC-006",
+      "UC-007"
+    ]
+  },
+  {
+    "group": "Workspace",
+    "name": "usecase_02",
+    "use_cases": [
+      "UC-008",
+      "UC-009",
+      "UC-010"
+    ]
+  },
+  {
+    "group": "Học liệu",
+    "name": "usecase_03",
+    "use_cases": [
+      "UC-011",
+      "UC-012",
+      "UC-013",
+      "UC-014",
+      "UC-015",
+      "UC-016"
+    ]
+  },
+  {
+    "group": "Chat",
+    "name": "usecase_04",
+    "use_cases": [
+      "UC-017",
+      "UC-018",
+      "UC-019",
+      "UC-020"
+    ]
+  },
+  {
+    "group": "Agent",
+    "name": "usecase_05",
+    "use_cases": [
+      "UC-021",
+      "UC-022"
+    ]
+  },
+  {
+    "group": "AI và kết nối",
+    "name": "usecase_06",
+    "use_cases": [
+      "UC-023",
+      "UC-024",
+      "UC-025",
+      "UC-026",
+      "UC-027"
+    ]
+  },
+  {
+    "group": "Study",
+    "name": "usecase_07",
+    "use_cases": [
+      "UC-028",
+      "UC-029",
+      "UC-030",
+      "UC-031",
+      "UC-032",
+      "UC-033",
+      "UC-034",
+      "UC-035"
+    ]
+  },
+  {
+    "group": "Bộ nhớ",
+    "name": "usecase_08",
+    "use_cases": [
+      "UC-036",
+      "UC-037",
+      "UC-038",
+      "UC-039",
+      "UC-040"
+    ]
+  },
+  {
+    "group": "Tra cứu",
+    "name": "usecase_09",
+    "use_cases": [
+      "UC-041",
+      "UC-042"
+    ]
+  },
+  {
+    "group": "Quan sát và phản hồi",
+    "name": "usecase_10",
+    "use_cases": [
+      "UC-043",
+      "UC-044",
+      "UC-045",
+      "UC-047",
+      "UC-048"
+    ]
+  },
+  {
+    "group": "Quản trị",
+    "name": "usecase_11",
+    "use_cases": [
+      "UC-046",
+      "UC-051",
+      "UC-052"
+    ]
+  },
+  {
+    "group": "Tiện ích media",
+    "name": "usecase_12",
+    "use_cases": [
+      "UC-049",
+      "UC-050"
+    ]
+  },
+  {
+    "group": "Tương thích legacy",
+    "name": "usecase_13",
+    "use_cases": [
+      "UC-053",
+      "UC-054"
+    ]
+  }
+]

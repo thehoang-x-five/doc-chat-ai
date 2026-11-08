@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 
 class QuizQuestion(BaseModel):
@@ -162,14 +162,23 @@ class SaveStudyOutputToNotebookResponse(BaseModel):
 
 
 class QuizAttemptRequest(BaseModel):
-    score: int = Field(ge=0)
-    total: int = Field(gt=0)
+    answers: list[StrictInt | None] = Field(min_length=1, max_length=100)
+    # Old clients may include summaries, but the server never grades from them.
+    score: Optional[int] = Field(default=None, ge=0)
+    total: Optional[int] = Field(default=None, gt=0)
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=86400)
     idempotency_key: str = Field(min_length=8, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_score(self):
+        if self.score is not None and self.total is not None and self.score > self.total:
+            raise ValueError("Quiz score cannot exceed the total")
+        return self
 
 
 class StudyArtifactProgressRequest(BaseModel):
     progress: dict[str, Any] = Field(default_factory=dict)
+    study_status: Literal["in_progress", "completed"] | None = None
 
 
 class GenerateStudyArtifactVisualRequest(BaseModel):
@@ -272,6 +281,9 @@ class StudyArtifactSummary(BaseModel):
     title: str
     created_at: datetime
     updated_at: Optional[datetime] = None
+    learning_progress: dict[str, Any] = Field(default_factory=dict)
+    progress_updated_at: str | None = None
+    study_status: dict[str, Any] = Field(default_factory=dict)
 
 
 class StudyArtifactSummaryListResponse(BaseModel):

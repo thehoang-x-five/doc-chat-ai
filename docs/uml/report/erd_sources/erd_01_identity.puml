@@ -1,0 +1,64 @@
+@startuml
+!theme plain
+title Danh tính và quyền workspace
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "users" as users #EAF3F8 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+  email : str [UQ]
+  password_hash : str
+  .. +9 cột trong schema_dictionary.md ..
+}
+entity "refresh_tokens" as refresh_tokens #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  token_hash : str
+  expires_at : DATETIME
+  .. +3 cột trong schema_dictionary.md ..
+}
+entity "notifications" as notifications #EAF3F8 {
+  id : UUID [PK]
+  recipient_user_id : UUID [FK]
+  sender_user_id : UUID [FK] ?
+  title : str
+  message : TEXT
+  .. +6 cột trong schema_dictionary.md ..
+}
+entity "workspaces" as workspaces #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+  name : str
+  plan : str
+  .. +4 cột trong schema_dictionary.md ..
+}
+entity "workspace_users" as workspace_users #EAF3F8 {
+  workspace_id : UUID [PK,FK]
+  user_id : UUID [PK,FK]
+  role : str
+  joined_at : DATETIME
+}
+users ||--o{ notifications : recipient_user_id
+users |o--o{ notifications : sender_user_id
+users ||--o{ refresh_tokens : user_id
+users |o--o{ users : created_by
+users ||--o{ workspace_users : user_id
+workspaces ||--o{ workspace_users : workspace_id
+users ||--o{ workspaces : owner_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

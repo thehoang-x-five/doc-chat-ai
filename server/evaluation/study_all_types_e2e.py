@@ -50,6 +50,9 @@ async def run(args: argparse.Namespace) -> Path:
                for kind in artifact_types):
             raise ValueError("Prompt snapshot must contain every requested task")
         instructions_sha256 = hashlib.sha256(raw).hexdigest()
+    comparison_documents = list(dict.fromkeys(args.document_id + getattr(args, "comparison_document_id", [])))
+    if "compare_sources" in artifact_types and len(comparison_documents) < 2:
+        raise ValueError("Comparison requires two different documents; add --comparison-document-id")
     workspace_id = str(UUID(args.workspace_id))
     user_id = UUID(args.user_id)
     headers = {"Authorization": f"Bearer {await _auth(user_id)}"}
@@ -63,6 +66,7 @@ async def run(args: argparse.Namespace) -> Path:
             "run_label": args.run_label, "instruction": args.instruction,
             "model_requested": args.model or "auto", "output_language": args.output_language,
             "instructions_sha256": instructions_sha256,
+            "comparison_document_ids": comparison_documents if "compare_sources" in artifact_types else None,
         }
         if any(previous.get(name) != value for name, value in expected.items()):
             raise ValueError("Resume configuration changed; use a new label and output file")
@@ -84,6 +88,7 @@ async def run(args: argparse.Namespace) -> Path:
                     "document_ids": args.document_id,
                     "instruction": args.instruction,
                     "instructions_sha256": instructions_sha256,
+                    "comparison_document_ids": comparison_documents if "compare_sources" in artifact_types else None,
                     "instructions_by_type": instructions,
                     "model_requested": args.model or "auto",
                     "output_language": args.output_language,
@@ -113,7 +118,7 @@ async def run(args: argparse.Namespace) -> Path:
                     "artifact_type": kind,
                     "title": f"Full55 {kind}",
                     "instruction": instructions[kind] if instructions else args.instruction,
-                    "document_ids": args.document_id,
+                    "document_ids": comparison_documents if kind == "compare_sources" else args.document_id,
                     "model": args.model,
                     "count": 3,
                     "output_language": args.output_language,
@@ -190,6 +195,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace-id", required=True)
     parser.add_argument("--document-id", action="append", required=True)
+    parser.add_argument("--comparison-document-id", action="append", default=[], help="Extra source used only by the comparison task")
     parser.add_argument("--artifact-type", action="append", choices=ARTIFACT_TYPES)
     parser.add_argument("--instruction", default=DEFAULT_INSTRUCTION)
     parser.add_argument("--instructions-file", help="Snapshot of per-task UI prompts; never mix with another resume config")
@@ -205,4 +211,7 @@ def parse_args() -> argparse.Namespace:
 
 
 if __name__ == "__main__":
-    asyncio.run(run(parse_args()))
+    evidence = json.loads(asyncio.run(run(parse_args())).read_text(encoding="utf-8"))
+    raise SystemExit(0 if evidence["source_unchanged"] and all(
+        evidence["results"].get(kind, {}).get("verified") for kind in evidence["artifact_types"]
+    ) else 1)

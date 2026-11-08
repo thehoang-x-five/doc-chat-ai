@@ -52,6 +52,11 @@ class AddMemberRequest(BaseModel):
     email: EmailStr
     role: str = Field(default="VIEWER", pattern="^(EDITOR|VIEWER)$")
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
 
 class UpdateMemberRoleRequest(BaseModel):
     """Update member role request."""

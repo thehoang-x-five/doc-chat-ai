@@ -52,7 +52,7 @@ async def test_draft_allowance_preserves_the_global_output_budget(monkeypatch, a
 
     provider = SimpleNamespace(generate_completion=AsyncMock(return_value=("Supported answer.", "fake", "fake")))
     monkeypatch.setattr("app.services.agentic.workflow_engine.get_ai_provider_manager", lambda: provider)
-    context = ExecutionContext(user_id=uuid4(), workspace_id=uuid4(), conversation_id=uuid4(), chat_mode="rag_only")
+    context = ExecutionContext(user_id=uuid4(), workspace_id=uuid4(), conversation_id=uuid4(), chat_mode="hybrid")
     budget = RunBudget(max_output_tokens=available)
     execution = AgenticWorkflowExecution(None, context=context, question="Summarize", budget=budget, top_k=3)
     execution._tracker = BudgetTracker(budget)
@@ -86,7 +86,6 @@ async def test_finalizer_rejects_non_publishable_terminal_status(
             context=context,
             conversation_id=context.conversation_id,
             requested_model=None,
-            rag_only=False,
         )
 
 
@@ -961,7 +960,7 @@ async def test_p3_incomplete_or_limitation_only_draft_uses_bounded_reverified_re
     monkeypatch.setattr("app.services.agents.critic_agent.get_ai_provider_manager", lambda: provider)
     context = ExecutionContext(
         user_id=user_id, workspace_id=workspace_id, conversation_id=conversation_id,
-        chat_mode="rag_only", workflow_variant=WorkflowVariant.P3,
+        chat_mode="hybrid", workflow_variant=WorkflowVariant.P3,
         document_ids=[item.document_id for item in selected_document_evidence],
     )
     execution = AgenticWorkflowExecution(
@@ -2043,7 +2042,6 @@ async def test_p3_result_checkpoint_resumes_and_finalizes_exactly_once(
             context=context,
             conversation_id=conversation_id,
             requested_model=None,
-            rag_only=False,
             commit=False,
         )
         async with AsyncSessionLocal() as observer:
@@ -2058,7 +2056,6 @@ async def test_p3_result_checkpoint_resumes_and_finalizes_exactly_once(
             context=context,
             conversation_id=conversation_id,
             requested_model=None,
-            rag_only=False,
         )
         response_id = finalized.message.id
         replay = await finalizer.finalize(
@@ -2066,7 +2063,6 @@ async def test_p3_result_checkpoint_resumes_and_finalizes_exactly_once(
             context=context,
             conversation_id=conversation_id,
             requested_model=None,
-            rag_only=False,
         )
         assert replay.already_finalized is True
         assert replay.message.id == response_id

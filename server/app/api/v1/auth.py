@@ -6,7 +6,7 @@ import secrets
 import json
 import hashlib
 from typing import Optional
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, status, Request, Response, Query
 from fastapi.responses import RedirectResponse
@@ -61,6 +61,32 @@ redis.call('DEL', KEYS[1])
 return value
 """
 
+_AUTH_LIMITS = {
+    "login": 10, "register": 10, "refresh": 30,
+    "otp/request": 3, "otp/verify": 20,
+    "forgot-password": 5, "change-password": 5,
+}
+
+
+async def _check_auth_rate_limit(request: Request, redis=Depends(get_redis)) -> None:
+    """Bound authentication attempts across replicas; never trust raw XFF."""
+    if redis is None:
+        raise HTTPException(status_code=503, detail="Authentication protection is temporarily unavailable")
+    action = request.url.path.split("/auth/", 1)[-1].rstrip("/")
+    limit = _AUTH_LIMITS[action]
+    address = request.client.host if request.client else "unknown"
+    key = "auth-rate:" + hashlib.sha256(f"{action}:{address}".encode()).hexdigest()
+    try:
+        count, ttl = await redis.eval(
+            "local n=redis.call('incr',KEYS[1]); "
+            "if n==1 or redis.call('ttl',KEYS[1])<0 then redis.call('expire',KEYS[1],60) end; "
+            "return {n,redis.call('ttl',KEYS[1])}", 1, key,
+        )
+    except RedisError as error:
+        raise HTTPException(status_code=503, detail="Authentication protection is temporarily unavailable") from error
+    if count > limit:
+        raise HTTPException(status_code=429, detail="Too many authentication attempts", headers={"Retry-After": str(max(1, ttl))})
+
 
 def _google_auth_state_key(state: str) -> str:
     return f"oauth:google-login:{state}"
@@ -70,7 +96,7 @@ def _google_exchange_key(code: str) -> str:
     return f"oauth:google-exchange:{code}"
 
 
-async def _store_google_auth_state(state: str, redirect_uri: str, browser_nonce_hash: str) -> None:
+async def _store_google_auth_state(state: str, redirect_uri: str, browser_nonce_hash: str, frontend_origin: Optional[str] = None) -> None:
     from app.services.infrastructure.redis_manager import get_redis as get_shared_redis
 
     client = await get_shared_redis()
@@ -82,7 +108,8 @@ async def _store_google_auth_state(state: str, redirect_uri: str, browser_nonce_
     await client.setex(
         _google_auth_state_key(state),
         _GOOGLE_AUTH_STATE_TTL_SECONDS,
-        json.dumps({"redirect_uri": redirect_uri, "browser_nonce_hash": browser_nonce_hash}),
+        json.dumps({"redirect_uri": redirect_uri, "browser_nonce_hash": browser_nonce_hash,
+                    "frontend_origin": frontend_origin}),
     )
 
 
@@ -131,10 +158,7 @@ async def _consume_google_exchange(code: str) -> Optional[dict]:
 
 
 def get_client_ip(request: Request) -> Optional[str]:
-    """Extract client IP from request."""
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Use the ASGI peer after the server's explicit trusted-proxy policy."""
     return request.client.host if request.client else None
 
 
@@ -145,8 +169,25 @@ def _backend_redirect_uri(request: Request, path: str) -> str:
     return f"{base_url}{path}"
 
 
-def _frontend_auth_redirect(path: str = "/auth/callback", **params) -> str:
-    frontend_url = settings.FRONTEND_URL.rstrip("/")
+def _validated_frontend_origin(value: Optional[str]) -> str:
+    """Only configured exact origins may receive the browser-bound OAuth code."""
+    if value is None:
+        return settings.FRONTEND_URL.rstrip("/")
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Frontend origin is not allowed") from None
+    allowed = {settings.FRONTEND_URL.rstrip("/"), *(item.strip().rstrip("/") for item in settings.CORS_ORIGINS.split(","))}
+    if (parsed.scheme not in {"http", "https"} or not parsed.netloc
+            or parsed.username is not None or parsed.password is not None
+            or parsed.path not in {"", "/"} or parsed.query or parsed.fragment
+            or value.rstrip("/") not in allowed):
+        raise HTTPException(status_code=400, detail="Frontend origin is not allowed")
+    return value.rstrip("/")
+
+
+def _frontend_auth_redirect(path: str = "/auth/callback", *, frontend_origin: Optional[str] = None, **params) -> str:
+    frontend_url = _validated_frontend_origin(frontend_origin)
     query = urlencode({k: v for k, v in params.items() if v is not None})
     return f"{frontend_url}{path}?{query}" if query else f"{frontend_url}{path}"
 
@@ -155,13 +196,15 @@ def _frontend_auth_redirect(path: str = "/auth/callback", **params) -> str:
 async def google_login(
     request: Request,
     browser_nonce_hash: str = Query(..., pattern=r"^[0-9a-f]{64}$"),
+    frontend_origin: Optional[str] = None,
 ):
     """Start Google login flow. Also requests Cloud Code scopes for account linking."""
+    frontend_origin = _validated_frontend_origin(frontend_origin)
     if not GoogleOAuth.is_configured():
-        return RedirectResponse(_frontend_auth_redirect("/login", google_error="google_not_configured"))
+        return RedirectResponse(_frontend_auth_redirect("/login", frontend_origin=frontend_origin, google_error="google_not_configured"))
     state = secrets.token_urlsafe(32)
     redirect_uri = _backend_redirect_uri(request, "/api/v1/auth/google/callback")
-    await _store_google_auth_state(state, redirect_uri, browser_nonce_hash)
+    await _store_google_auth_state(state, redirect_uri, browser_nonce_hash, frontend_origin)
     return RedirectResponse(GoogleOAuth.get_auth_url(redirect_uri, state, prompt=""))
 
 
@@ -175,17 +218,19 @@ async def google_callback(
     db: AsyncSession = Depends(get_db),
 ):
     """Handle Google login callback, issue app JWT, and link Cloud Code account if possible."""
+    session = await _consume_google_auth_state(state) if state else None
+    frontend_origin = session.get("frontend_origin") if session else None
     if error:
         return RedirectResponse(
-            _frontend_auth_redirect("/login", google_error="google_authorization_denied")
+            _frontend_auth_redirect("/login", frontend_origin=frontend_origin, google_error="google_authorization_denied")
         )
     if not code or not state:
         return RedirectResponse(
-            _frontend_auth_redirect("/login", google_error="missing_google_code")
+            _frontend_auth_redirect("/login", frontend_origin=frontend_origin, google_error="missing_google_code")
         )
 
-    session = await _consume_google_auth_state(state)
     if not session or not session.get("browser_nonce_hash"):
+        logger.info("Google login rejected: state_missing_or_expired")
         return RedirectResponse(
             _frontend_auth_redirect("/login", google_error="google_session_expired")
         )
@@ -230,12 +275,13 @@ async def google_callback(
                 "browser_nonce_hash": session["browser_nonce_hash"],
             },
         )
-        return RedirectResponse(_frontend_auth_redirect(code=exchange_code))
+        return RedirectResponse(_frontend_auth_redirect(frontend_origin=frontend_origin, code=exchange_code))
     except InvalidCredentialsError:
-        return RedirectResponse(_frontend_auth_redirect("/login", google_error="invalid_google_credentials"))
+        logger.info("Google login rejected: identity_or_account_not_accepted")
+        return RedirectResponse(_frontend_auth_redirect("/login", frontend_origin=frontend_origin, google_error="invalid_google_credentials"))
     except Exception:
         logger.exception("Google login callback failed")
-        return RedirectResponse(_frontend_auth_redirect("/login", google_error="google_login_failed"))
+        return RedirectResponse(_frontend_auth_redirect("/login", frontend_origin=frontend_origin, google_error="google_login_failed"))
 
 
 @router.post("/google/exchange", response_model=AuthTokenResponse)
@@ -266,7 +312,7 @@ async def exchange_google_login(payload: OAuthExchangeRequest, response: Respons
     return token_payload
 
 
-@router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=RegisterResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(_check_auth_rate_limit)])
 async def register(
     data: RegisterRequest,
     db: AsyncSession = Depends(get_db),
@@ -291,7 +337,7 @@ async def register(
         )
 
 
-@router.post("/login", response_model=AuthTokenResponse)
+@router.post("/login", response_model=AuthTokenResponse, dependencies=[Depends(_check_auth_rate_limit)])
 async def login(
     data: LoginRequest,
     request: Request,
@@ -334,7 +380,7 @@ async def login(
         )
 
 
-@router.post("/refresh", response_model=AuthTokenResponse)
+@router.post("/refresh", response_model=AuthTokenResponse, dependencies=[Depends(_check_auth_rate_limit)])
 async def refresh_token(
     request: Request,
     response: Response,
@@ -415,7 +461,7 @@ async def logout(
     return SuccessResponse(message="Logged out successfully")
 
 
-@router.post("/otp/request", response_model=OTPResponse)
+@router.post("/otp/request", response_model=OTPResponse, dependencies=[Depends(_check_auth_rate_limit)])
 async def request_otp(
     data: OTPRequestRequest,
     db: AsyncSession = Depends(get_db),
@@ -453,7 +499,7 @@ async def request_otp(
     )
 
 
-@router.post("/otp/verify", response_model=OTPVerifyResponse)
+@router.post("/otp/verify", response_model=OTPVerifyResponse, dependencies=[Depends(_check_auth_rate_limit)])
 async def verify_otp(
     data: OTPVerifyRequest,
     db: AsyncSession = Depends(get_db),
@@ -480,7 +526,7 @@ async def verify_otp(
     )
 
 
-@router.post("/forgot-password", response_model=SuccessResponse)
+@router.post("/forgot-password", response_model=SuccessResponse, dependencies=[Depends(_check_auth_rate_limit)])
 async def forgot_password(
     data: ForgotPasswordRequest,
     db: AsyncSession = Depends(get_db),
@@ -511,7 +557,7 @@ async def forgot_password(
         ) from e
 
 
-@router.post("/change-password", response_model=SuccessResponse)
+@router.post("/change-password", response_model=SuccessResponse, dependencies=[Depends(_check_auth_rate_limit)])
 async def change_password(
     data: ChangePasswordRequest,
     current_user: User = Depends(get_current_user),

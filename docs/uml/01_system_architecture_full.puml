@@ -1,5 +1,6 @@
 @startuml system_architecture
 !theme plain
+scale max 3800*3800
 title TheDocAI System Architecture (Current - ChatPipeline + P0/P1/P2/P3)
 skinparam backgroundColor #FFFFFF
 skinparam componentStyle uml2

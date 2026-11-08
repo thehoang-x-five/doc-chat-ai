@@ -15,6 +15,12 @@ from app.services.study.study_visual_service import StudyVisualService
 from app.services.study.study_lesson_shots import narration_parts
 
 
+def verified_asset(key, image_hash):
+    return {"key": key, "image_hash": image_hash, "image_quality": {
+        "version": StudyVisualService.IMAGE_POLICY_VERSION, "passed": True,
+    }}
+
+
 class _Session:
     """Separate identity maps sharing a row and a transaction-scoped row lock."""
 
@@ -68,7 +74,7 @@ class _Harness:
                     ],
                     "shot_counts": [2, 2],
                 }},
-                "visual_shots": {"1": [None, {"key": "untouched", "image_hash": "original"}]},
+                "visual_shots": {"1": [None, verified_asset("untouched", "original")]},
                 "visual_assets": {"legacy": {"key": "legacy"}},
                 "visual_target": 4, "visual_count": 1, "visual_status": "partial",
                 "quality": {"status": "pass"},
@@ -160,7 +166,8 @@ async def test_distinct_shots_merge_fresh_locked_metadata(visuals, second_slot, 
     second = await visuals.start(*second_slot)
     # Other metadata and exports may also complete while generation is in flight.
     visuals.row.meta_json["quality"] = {"status": "reviewed"}
-    visuals.row.meta_json["export_assets"]["mp4"] = {"key": "fresh-video"}
+    video_key = f"study-artifacts/{visuals.row.created_by}/{visuals.row.id}/fresh-video"
+    visuals.row.meta_json["export_assets"]["mp4"] = {"key": video_key}
     visuals.row.meta_json["export_jobs"]["mp4"] = {"status": "completed"}
     if order == "together":
         first[1].release.set()
@@ -173,7 +180,7 @@ async def test_distinct_shots_merge_fresh_locked_metadata(visuals, second_slot, 
     meta = visuals.row.meta_json
     assert meta["visual_shots"]["0"][0]["model"] == "test-model-1"
     assert meta["visual_shots"][str(second_slot[0])][second_slot[1]]["model"] == "test-model-2"
-    assert meta["visual_shots"]["1"][1] == {"key": "untouched", "image_hash": "original"}
+    assert meta["visual_shots"]["1"][1] == verified_asset("untouched", "original")
     assert meta["visual_assets"]["0"] == meta["visual_shots"]["0"][0]
     if second_slot[1] == 0:
         assert meta["visual_assets"]["1"] == meta["visual_shots"]["1"][0]
@@ -182,7 +189,7 @@ async def test_distinct_shots_merge_fresh_locked_metadata(visuals, second_slot, 
     assert meta["quality"] == {"status": "reviewed"}
     assert meta["export_assets"] == {"mp3": {"key": "keep-audio"}}
     assert meta["export_jobs"] == {"mp3": {"status": "completed"}}
-    assert visuals.deleted == ["fresh-video"]
+    assert visuals.deleted == [video_key]
     assert len(visuals.blobs) == 2
     assert all(session.lock_refreshes == 1 for session in visuals.sessions)
     assert not visuals.lock.locked()
@@ -192,8 +199,9 @@ async def test_distinct_shots_merge_fresh_locked_metadata(visuals, second_slot, 
 @pytest.mark.parametrize("force", [False, True])
 @pytest.mark.parametrize("same_image", [False, True])
 async def test_same_slot_reuses_concurrent_winner_without_erasing_others(visuals, force, same_image):
+    replaced_key = f"study-artifacts/{visuals.row.created_by}/{visuals.row.id}/replaced"
     if force:
-        visuals.row.meta_json["visual_shots"]["0"] = [{"key": "replaced", "prompt_hash": "old"}]
+        visuals.row.meta_json["visual_shots"]["0"] = [{"key": replaced_key, "prompt_hash": "old"}]
     first = await visuals.start(0, 0, force=force)
     second = await visuals.start(0, 0, force=force)
     if same_image:
@@ -210,7 +218,7 @@ async def test_same_slot_reuses_concurrent_winner_without_erasing_others(visuals
     assert set(visuals.blobs) == {winner["key"]}
     assert winner["key"] not in visuals.deleted
     assert "winner-video" not in visuals.deleted
-    assert ("replaced" in visuals.deleted) is force
+    assert (replaced_key in visuals.deleted) is force
     assert not visuals.lock.locked()
 
 
@@ -263,7 +271,7 @@ async def test_stale_script_or_plan_rejected_without_mutating_fresh_manifest(vis
 
 @pytest.mark.asyncio
 async def test_concurrent_final_shots_recompute_ready_count(visuals):
-    visuals.row.meta_json["visual_shots"]["1"][0] = {"key": "also-untouched", "image_hash": "another"}
+    visuals.row.meta_json["visual_shots"]["1"][0] = verified_asset("also-untouched", "another")
     first = await visuals.start(0, 0)
     second = await visuals.start(0, 1)
     await visuals.finish(second)
@@ -271,6 +279,21 @@ async def test_concurrent_final_shots_recompute_ready_count(visuals):
     meta = visuals.row.meta_json
     assert (meta["visual_count"], meta["visual_status"]) == (4, "ready")
     assert meta["visual_shots"]["1"][0]["key"] == "also-untouched"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("quality", [None, {"version": "lesson-image-text:v2", "passed": True}])
+async def test_legacy_image_preserved_but_not_counted_ready(visuals, quality):
+    legacy = {"key": "untouched", "image_hash": "original"}
+    if quality is not None:
+        legacy["image_quality"] = quality
+    visuals.row.meta_json["visual_shots"]["1"][1] = deepcopy(legacy)
+    request = await visuals.start(0, 0)
+    await visuals.finish(request)
+    meta = visuals.row.meta_json
+    assert meta["visual_shots"]["1"][1] == legacy
+    assert (meta["visual_count"], meta["visual_status"]) == (1, "partial")
+    assert "untouched" not in visuals.deleted
 
 
 @pytest.mark.asyncio

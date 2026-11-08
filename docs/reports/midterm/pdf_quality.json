@@ -1,0 +1,91 @@
+{
+  "pages": 305,
+  "selected_pages": [
+    {
+      "page": 1,
+      "image": "preview/page_001.png"
+    },
+    {
+      "page": 2,
+      "image": "preview/page_002.png"
+    },
+    {
+      "page": 3,
+      "image": "preview/page_003.png"
+    },
+    {
+      "page": 6,
+      "image": "preview/page_006.png"
+    },
+    {
+      "page": 29,
+      "image": "preview/page_029.png"
+    },
+    {
+      "page": 42,
+      "image": "preview/page_042.png"
+    },
+    {
+      "page": 54,
+      "image": "preview/page_054.png"
+    },
+    {
+      "page": 109,
+      "image": "preview/page_109.png"
+    },
+    {
+      "page": 110,
+      "image": "preview/page_110.png"
+    },
+    {
+      "page": 162,
+      "image": "preview/page_162.png"
+    },
+    {
+      "page": 164,
+      "image": "preview/page_164.png"
+    },
+    {
+      "page": 226,
+      "image": "preview/page_226.png"
+    },
+    {
+      "page": 258,
+      "image": "preview/page_258.png"
+    },
+    {
+      "page": 277,
+      "image": "preview/page_277.png"
+    },
+    {
+      "page": 281,
+      "image": "preview/page_281.png"
+    },
+    {
+      "page": 305,
+      "image": "preview/page_305.png"
+    }
+  ],
+  "locations": {
+    "CHƯƠNG 1.": 29,
+    "CHƯƠNG 3.": 42,
+    "3.8.1.": 54,
+    "CHƯƠNG 4.": 109,
+    "Hình 4.1.": 110,
+    "4.13.1.": 162,
+    "4.13.3.": 164,
+    "CHƯƠNG 5.": 226,
+    "5.9.1.": 258,
+    "CHƯƠNG 6.": 277,
+    "Bảng 6.3.": 281
+  },
+  "fonts": {
+    "TimesNewRomanPSMT / 13.0": 230124,
+    "TimesNewRomanPS-BoldMT / 13.0": 35930,
+    "TimesNewRomanPS-ItalicMT / 13.0": 12971,
+    "TimesNewRomanPS-BoldItal / 14.0": 3400,
+    "TimesNewRomanPS-BoldMT / 14.0": 2463,
+    "TimesNewRomanPS-BoldMT / 16.0": 413
+  },
+  "outside_page_text": []
+}

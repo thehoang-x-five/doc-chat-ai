@@ -1,5 +1,6 @@
 @startuml operations_analytics_full_flow
 !theme plain
+scale max 3800*3800
 title TheDocAI - Analytics, Feedback, Notification and Operations Full Flow (Current, 2026-09-28)
 
 skinparam backgroundColor #FFFFFF
@@ -31,7 +32,9 @@ end fork
 if (One section fails?) then (yes)
   :Return that API error;
   |#E3F2FD|Analytics.tsx|
-  :Keep successful sections and show localized partial-data state;
+  :Show localized unavailable state with retry;
+  :Do not render derived KPI/chart/assessment from
+  incomplete fallback data as if it were a measured zero;
 else (all/partial success)
   :Return typed counters, series and recent activity;
 endif
@@ -39,7 +42,7 @@ endif
 |#E3F2FD|Analytics.tsx|
 :Derive learning KPIs and chart series without mutating source data;
 :Invalidate queries on workspace/data-change events;
-:Render loading, empty, partial and ready states;
+:Render loading, genuine empty, unavailable and ready states;
 
 partition "AI usage and cost API surface" #FEE2E2 {
   |#E8F5E9|analytics.py / AnalyticsService|

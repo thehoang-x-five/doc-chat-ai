@@ -3,12 +3,12 @@ SQLAlchemy models for Hybrid RAG Platform.
 All entities: User, Workspace, Document, Chunk, Job, Conversation, Message, Citation, AIUsage
 """
 import uuid as uuid_module
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
 
 from sqlalchemy import (
-    BigInteger, Boolean, DateTime, Float, ForeignKey,
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey,
     Index, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, func, text as sa_text
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -1183,6 +1183,55 @@ class LearningGoal(Base):
 
     __table_args__ = (
         Index("idx_learning_goals_scope_status", "user_id", "workspace_id", "status"),
+    )
+
+
+class LearningTask(Base):
+    """Personal learning work, independent of provider/generation job status."""
+    __tablename__ = "learning_tasks"
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4)
+    user_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="todo")
+    due_date: Mapped[Optional[date]] = mapped_column(Date)
+    archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    link_kind: Mapped[Optional[str]] = mapped_column(String(30))
+    link_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    __table_args__ = (
+        Index("idx_learning_tasks_scope", "user_id", "workspace_id", "archived", "due_date"),
+        CheckConstraint("status IN ('todo','doing','done')", name="ck_learning_task_status"),
+    )
+
+
+class LearningCalendarEvent(Base):
+    """Timezone-aware study sessions with recurring occurrence exceptions."""
+    __tablename__ = "learning_calendar_events"
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4)
+    user_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    start: Mapped[str] = mapped_column(String(40), nullable=False)
+    end: Mapped[str] = mapped_column(String(40), nullable=False)
+    tzid: Mapped[str] = mapped_column(String(80), nullable=False)
+    all_day: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    rrule: Mapped[Optional[str]] = mapped_column(String(500))
+    excluded_keys: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    reminders: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    task_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("learning_tasks.id", ondelete="SET NULL"))
+    parent_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("learning_calendar_events.id", ondelete="CASCADE"))
+    occurrence_key: Mapped[Optional[str]] = mapped_column(String(40))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    __table_args__ = (
+        Index("idx_learning_calendar_scope", "user_id", "workspace_id"),
+        UniqueConstraint("parent_id", "occurrence_key", name="uq_learning_calendar_override"),
     )
 
 

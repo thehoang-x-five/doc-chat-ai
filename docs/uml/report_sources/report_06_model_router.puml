@@ -1,0 +1,38 @@
+@startuml report_06_model_router
+!theme plain
+title 06. Chọn model: thủ công, Auto và dự phòng
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+start
+:Nhận messages, model và ngân sách output;\nnạp credential / account đúng người dùng;
+if (Model cụ thể?) then (Có)
+  :Ánh xạ đúng provider / upstream_id;\nChat không tự đổi model khác;
+else (Auto)
+  :Manager sắp provider theo chính sách;\nCloudCode trước BYOK, chưa scoring chung;
+  :CloudCode rule local phân task / difficulty;\nsemantic local hiệu chỉnh trường hợp mơ hồ;
+  :Lọc cặp model / account theo quyền, quota,\ncooldown, token và text / vision capability;
+  :Fit theo hồ sơ cấu hình; Speed đo thực tế;\nReliability làm trơn; Cost CloudCode = 1;
+  :w = 0,45 + 0,35 x difficulty;\nScore = w x Fit + (1-w) x E;
+  :E = 0,4 x Speed + 0,4 x Cost + 0,2 x Reliability;
+  :Chọn cặp điểm cao nhất;\nkhông lặp cặp đã thử trong request;
+endif
+:Gọi API trong retry / deadline;\nAuto manager 90s trước output, CloudCode <= 12 lượt;
+if (Lỗi trước token và được fallback?) then (Có)
+  :403 xử lý quyền model / account;\n429 theo cooldown / reset, không khóa cả provider;
+  :Thử ứng viên kế trong budget còn lại;\nStudy explicit chỉ về Auto khi quota / retired;
+else (Không)
+  :Đã stream: giữ model hoặc báo gián đoạn;\nkhông nối nội dung từ model khác;
+endif
+:Ghi model / upstream thực, lý do, usage, latency, lỗi;\noutcome TTL đúng model / credential;
+:finally reset scope request;
+stop
+legend bottom
+Fit là prior, không phải chất lượng benchmark.
+Auto execution, Auto model và Auto ảnh là ba quyết định riêng.
+Model Study chọn cho text, ảnh dùng adapter riêng.
+Catalog / quota / account xem hình 15.
+endlegend
+@enduml
+

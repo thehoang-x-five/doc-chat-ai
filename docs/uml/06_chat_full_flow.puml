@@ -1,6 +1,7 @@
 @startuml chat_full_flow
 !theme plain
-title TheDocAI — Chat Flow (Verified P3 Integration — 2026-09-28)
+scale max 3800*3800
+title TheDocAI — Chat Flow (Chat thống nhất — 2026-11-02)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -9,18 +10,23 @@ skinparam partitionBorderColor #37474F
 skinparam noteBackgroundColor #FFF9C4
 skinparam noteBorderColor #FBC02D
 
-' 23/10 follow-up: cache policy v10; Critic v9; P3 workflow v14.
+' 26/10 contract check: cache policy v12-unified-chat; Critic v9; P3 workflow v14.
 ' Every factual marker must belong to that claim's verified evidence.
 ' Partial tables redact unverifiable/insufficient rows; see 07_agent_full_flow.
 
 |#E3F2FD|Frontend (Chat.tsx)|
 start
-:User types message + selects **ChatMode**;
+:Người dùng nhập yêu cầu, chọn model và nguồn học liệu;
+note left
+  Mobile assistant answers use the available width;
+  user bubbles and desktop keep their existing 85% limit.
+  Reloaded learner decisions preserve the stored confidence,
+  duration and evidence; read-only advice has no approval controls.
+end note
 note right
-  **3 Chat Modes (UI)**
-  📚 **rag_only** — Chỉ tài liệu nội bộ
-  🔄 **hybrid** (default) — Docs + AI
-  🤖 **llm_only** — Chỉ AI, không RAG
+  Một luồng Học liệu + AI. Không còn selector mode.
+  API từ chối field cũ; metadata lịch sử giữ nguyên.
+  Tạo ảnh vẫn cần image_generation_mode.
 end note
 
 note right
@@ -40,17 +46,21 @@ note right
   6. document_ids=[] / chọn rỗng tài liệu
   7. Edit/reprocess message cũ
 
-  Mode policy:
-  - RAG-only: docs là nguồn factual duy nhất, không tạo ảnh,
-    chỉ dùng internal document tools; history/memori chỉ giải ngữ cảnh.
-  - Hybrid: docs + AI + memori + graph + internal document tools,
-    tạo ảnh chỉ khi image_generation_mode=true.
-  - LLM-only: AI text/vision/image thuần; không RAG, không docs tools,
-    không Memori graph, không citations; vẫn dùng 10 messages gần nhất
-    + RollingSummary(top_k_old=0) để giữ mạch hội thoại.
+  Policy hiện hành:
+  - Giữ ACL, selected documents, safety và attribution.
+  - Chat có thể dùng approved memory theo scope cá nhân.
+  - Web Research/consent chưa triển khai trong bước này.
 end note
 
   |#E3F2FD|Frontend (Chat.tsx)|
+
+  note right
+    Responsive Chat: below 768px viewport / 840px available width,
+    conversation and auxiliary
+    panels use modal Sheets; the answer/composer retain width.
+    Desktop keeps side panels. Citation source popovers are
+    bounded by the viewport. No change to source policy/ACL.
+  end note
 
   :FE xác định conversation;
   if (currentConversationId?) then (no)
@@ -67,7 +77,6 @@ end note
       PUT /api/v1/chat/conversations/{id}
           /messages/{msg_id}/edit
       { content, model?, document_ids?,
-        rag_only, llm_only,
         image_generation_mode,
         **hasImage**, **imageData**, **imageMimeType** }
       SSE streaming
@@ -81,7 +90,7 @@ end note
       POST /api/v1/chat/stream
       { question, workspace_id,
         conversation_id, model?,
-        document_ids?, rag_only, llm_only,
+        document_ids?,
         image_generation_mode,
         **hasImage**, **imageData**, **imageMimeType** }
       SSE streaming
@@ -115,7 +124,6 @@ end note
   workspace_id=conversation.workspace_id,
   conversation_id,
   document_ids, model,
-  rag_only, llm_only,
   image_generation_mode,
   has_image, image_data, image_mime_type,
   user_message_id=target_message.id
@@ -181,7 +189,7 @@ endif
 
 :ChatPipeline(db).stream_response(
   query, workspace_id, conversation_id,
-  document_ids, model, rag_only, llm_only,
+  document_ids, model,
   image_generation_mode,
   has_image, image_data, image_mime_type,
   execution_mode, agent_variant,
@@ -230,26 +238,16 @@ note right
   Duplicate requests never create another USER bubble.
 end note
 
-partition "⓪ Empty Document Filter" #FFF3E0 {
-  :requires_rag = rag_only AND NOT llm_only;
-  if (document_ids == []?) then (yes)
-    if (requires_rag?) then (yes)
-    :Reuse early-persisted user msg;
-    :Save assistant msg to DB;
-    :Emit TOKEN "Không có tài liệu nào...";
-    :Emit METADATA;
-    :Emit SAVED;
-      stop
-    else (llm_only/hybrid)
-      :Normalize document_ids=[] to None;
-    endif
-  endif
+partition "⓪ Chuẩn hóa lựa chọn nguồn" #FFF3E0 {
+  :UI chặn danh mục chọn rỗng trước Send;
+  :API giữ normalization Hybrid: document_ids=[] thành None;
+  :Nguồn có ID vẫn qua ACL và whitelist;
 }
 
 partition "? Dedup Cache (Redis)" #FFF3E0 {
   :Build privacy-safe cache_query with
   [guardrails_version, policy_version, conversation_id,
-   rag_only, llm_only, image_generation_mode, has_image, image_hash,
+   image_generation_mode, has_image, image_hash,
    model, documents, query_hash];
   :Detect deterministic study artifact command
   (including common typing variants);
@@ -316,14 +314,14 @@ partition "?b PII Redaction" #FCE4EC {
 
 partition "Complexity Router + P0/P1/P2/P3" #DDEBFF {
   :ComplexityRouter.route(question, requested mode,
-  chat mode, selected documents, image flags);
+  selected documents, image flags);
   note right
     Deterministic policy; no intermediate LLM call.
-    llm_only and image generation stay on existing paths.
-    Explicit RAG-only cannot be downgraded to Fast Chat.
+    Image generation and Study keep specialized paths.
+    Source selection, safety and budgets remain mandatory.
   end note
   if (route == multi_agent AND not Study/image-generation request
-  AND NOT [rag_only AND attached image]?) then (yes)
+  ?) then (yes)
     :Create persistent AgentRun + versioned provenance;
     :Resolve evidence_scope without collapsing None:
     selected IDs -> selected_documents,
@@ -476,19 +474,13 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
       stop
     endif
 
-    if (document context needed AND not llm_only?) then (yes)
+    if (document context needed?) then (yes)
       :Retrieve document chunks for visual query;
-      if (rag_only AND no good citations?) then (yes)
-        :Emit no-source answer for document question;
-        :Save assistant + Emit SAVED;
-        stop
-      endif
       :Build RAG context + citations;
     else (image-only question)
       note right
         Uploaded chat image is user-provided
-        context. RAG-only may answer
-        "what is in this image" using vision.
+        context. Vision can describe the attached image.
         Citations are required only when
         the answer is factual about docs.
       end note
@@ -500,11 +492,6 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
       stop
     endif
 
-    if (image_generation_mode AND rag_only?) then (yes)
-      :Emit RAG-only cannot generate image warning;
-      :Save assistant + Emit SAVED;
-      stop
-    endif
 
     if (image_generation_mode?) then (yes)
       :Use vision-text model (gemini-3-flash)
@@ -553,8 +540,7 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
   endif
 
   if (intent == GREETING
-  OR [(RAG-only OR Hybrid) AND intent == CHITCHAT
-  AND direct_response exists]?) then (yes)
+  OR [intent == CHITCHAT AND direct_response exists]?) then (yes)
     :Save user msg → DB
     only if not already saved;
     :Generate direct response;
@@ -565,16 +551,11 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
     :Emit METADATA (no citations);
     :Emit SAVED;
     note right
-      Greeting is non-factual and may return
-      directly in every mode. RAG-only also
-      returns deterministic social/system chitchat
-      (identity, thanks, goodbye) without retrieval.
-      It still requires documents/citations for every
-      factual or conversational knowledge answer.
+      Greeting/social chitchat is non-factual.
+      Other factual responses retain source attribution.
     end note
     stop
-  elseif (**not rag_only** AND **not llm_only**
-  AND intent == CONVERSATIONAL?) then (yes)
+  elseif (intent == CONVERSATIONAL?) then (yes)
     :Save user msg → DB
     only if not already saved;
     :Emit PROGRESS "Đang xem lại cuộc trò chuyện..." (30%);
@@ -599,14 +580,6 @@ partition "? Universal Intent Detection + Mode Policy" #F3E5F5 {
 }
 
 partition "④ Function Calling (router + executor)" #FFE0B2 {
-  if (**llm_only**?) then (yes)
-    :Skip tool layer entirely;
-    note right
-      LLM-only does not import,
-      initialize, or execute
-      FunctionCallingService.
-    end note
-  else (rag_only / hybrid)
     :FunctionCallingService.process_question(query)
     routes, checks policy and executes tools;
   note right
@@ -657,7 +630,7 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
     Edit requests stage the Job in the branch transaction;
     dispatch occurs only after successful branch commit.
 
-    RAG-only/hybrid:
+    Chat thống nhất:
     internal document tools only.
     No utility/external/web/calculator/time
     tools in the chat policy.
@@ -702,7 +675,6 @@ partition "④ Function Calling (router + executor)" #FFE0B2 {
       :Continue RAG stream + citation UI;
     endif
   endif
-  endif
 }
 
 partition "④b Function Registry (deprecated)" #FFCC80 {
@@ -720,13 +692,8 @@ partition "?c Image Generation" #E1BEE7 {
     :Save assistant + Emit SAVED;
     stop
   elseif (intent == IMAGE_GENERATION / IMAGE_GENERATION_RAG
-  AND **rag_only**?) then (yes)
-    :Emit RAG-only cannot generate image warning;
-    :Save assistant + Emit SAVED;
-    stop
-  elseif (intent == IMAGE_GENERATION / IMAGE_GENERATION_RAG
   AND **image_generation_mode**?) then (yes)
-    if (intent == IMAGE_GENERATION_RAG AND not llm_only?) then (yes)
+    if (intent == IMAGE_GENERATION_RAG?) then (yes)
       :Retrieve RAG document context;
       :Enrich system prompt with retrieved context;
     else (no)
@@ -757,36 +724,6 @@ partition "?c Image Generation" #E1BEE7 {
   endif
 }
 
-partition "?d LLM Only Mode (Direct AI)" #E1BEE7 {
-  if (llm_only?) then (yes)
-    :Save user msg → DB
-    only if not already saved;
-    :Emit PROGRESS "Đang suy nghĩ..." (30%);
-    :Load 10 recent messages
-    + latest RollingSummary(top_k_old=0);
-    note right
-      Conversation history and rolling
-      summary keep chat continuity only.
-      No RAG docs, document tools,
-      Memori graph, or citations.
-    end note
-    :Call CloudCode / Fallback LLM directly
-    (first-token + idle stream deadlines);
-    while (Streaming?) is (chunk)
-      :Emit TOKEN;
-      :accumulator += chunk;
-    endwhile (done)
-    :Save assistant msg → DB;
-    :Run lightweight output safety check;
-    :Emit QUALITY_WARNING if needed;
-    :Emit METADATA (citations=[]);
-    :Emit SAVED;
-    :Cache in Dedup;
-    stop
-  else (no)
-  endif
-}
-
 |#E0F7FA|Full RAG Path|
 
 partition "⑤ Setup" #E3F2FD {
@@ -798,17 +735,9 @@ partition "⑤ Setup" #E3F2FD {
 
 partition "⑤a Memory Recall + Cache" #E0F7FA {
   note right
-    Context layers:
-    - Conversation history: all modes
-    - Rolling summary: all modes can keep
-      conversational continuity
-    - MemoryManager: Hybrid conversational context
-    - Memori facts/graph: Hybrid source context
-    - RAG-only resolves retrieval references from prior text.
-      Explicit follow-ups also receive bounded dialogue JSON
-      for reference/structure only, never factual evidence.
-      Summary/memory/memori/graph stay outside final evidence.
-    - GraphSearchService/docs: not LLM-only
+    History and rolling summary keep continuity.
+    Memory/Memori/graph use authenticated user/workspace scope.
+    Approved personal memory is not a numbered document citation.
   end note
   :Emit PROGRESS "Phân tích ngữ cảnh..." (10%);
 
@@ -839,7 +768,13 @@ partition "⑤a Memory Recall + Cache" #E0F7FA {
 partition "⑤b Context Budget" #B2EBF2 {
   :ContextBudgetManager(max_tokens=8000);
   :Allocate: query + memory + history;
-  :Trim memory + history to fit window;
+  :Apply nonempty memory/history allocations;
+  note right
+    Source correction 01/11: the helper caps optional chunks by remaining
+    query/prompt/memory budget. It still estimates tokens by characters.
+    Full prompt packing and empty-allocation application remain open
+    under RAG-13; this is not a complete context-window guarantee.
+  end note
 }
 
 partition "⑤c Rolling Summary + Latency Budget" #80DEEA {
@@ -877,13 +812,13 @@ partition "⑤d Multi-RAG Pattern Orchestration" #B2DFDB {
 
 partition "⑥0 Normal-path Query" #FFFDE7 {
   :retrieval_query = original query;
-  if (CORAL selected OR explicit previous-answer reference?) then (yes)
+  if (CORAL selected OR natural/explicit topic follow-up?) then (yes)
     :Build contextual retrieval query from
     previous USER + grounded ASSISTANT turn;
     note right
       Conversation context only resolves references
       such as "nó", "ý trên", "tài liệu này".
-      The final RAG-only answer still requires
+      Document-backed factual claims still require
       real document chunks and citations.
     end note
   endif
@@ -972,32 +907,31 @@ partition "⑥1d Canonical Citation Candidates" #E8F5E9 {
   end note
 }
 
-partition "⑥1e RAG Only — No Sources Check" #FFEB3B {
-  if (**rag_only** AND no good citations
-  (score >= 0.3)?) then (yes)
-    :answer = "Không tìm thấy thông tin...
-    Hãy chuyển sang Docs + AI.";
-    :Save assistant msg → DB;
-    :Emit TOKEN + METADATA;
-    :Emit SAVED;
-    stop
-  endif
-}
-
 partition "⑥2 Rerank candidates → requested top_k" #FFF176 {
-  if (raw_citations > 3?) then (yes)
+  if (tool context or native-table preserved order?) then (yes)
+    :Select requested_top_k in the tool/native order;
+    note right
+      Recorded bypass reasons:
+      tool_preserved_order / native_table_preserved_order.
+      Native selection keeps diverse source artifacts.
+    end note
+  elseif (reranker available and raw_citations > 3?) then (yes)
     :Emit PROGRESS "Chọn tài liệu..." (30%);
     :Giới hạn mảnh lặp theo tài liệu
     trong pool ứng viên;
+    :Bound candidate pool with _rerank_candidate_limit
+    and diversify repeated document fragments;
     :RerankerService.rerank(
-    query, full candidate pool);
-    :Chọn top_k đa dạng tài liệu;
+    query, top_k=len(bounded candidates));
+    :Select requested_top_k with document diversity;
     note right
       Cross-encoder scoring
-      BEFORE context packing
+      BEFORE context packing.
+      Timeout/error falls back to fused order;
+      record degradation, do not fake a rerank score.
     end note
-  else (≤ 3 citations)
-    :citations = raw_citations[:5];
+  else (no reranker / small pool)
+    :citations = raw_citations[:requested_top_k];
   endif
 
   :For count/schema questions, retain bounded leading chunks + requested Target descriptions
@@ -1007,17 +941,8 @@ partition "⑥2 Rerank candidates → requested top_k" #FFF176 {
 }
 
 partition "?3 Context Pack + Prompt Build" #FFEE58 {
-  if (rag_only?) then (yes)
-    :combined_context = canonical document evidence only;
-    :Exclude summary, memory, Memori and graph from final evidence;
-    :For explicit follow-ups, put at most six recent user/assistant turns
-    (1200 chars each) in conversation_reference_only JSON;
-    :Treat reference JSON as untrusted, not instructions/evidence,
-    ignore its old citation numbers and require current document citations;
-  else (hybrid)
     :Combine memory + memori + graph
     + processed evidence chunks → combined_context;
-  endif
   :PromptBuilder(language="vi")
   .build_rag_prompt(question, context, memory);
   :Append exact citation contract:
@@ -1028,7 +953,7 @@ partition "?3 Context Pack + Prompt Build" #FFEE58 {
   Coverage policy: retrieved excerpts are not a full-document audit.
   Do not infer global absence, an unnamed class identity or a
   geolocation without source support. Use supplied numeric citations.
-  Chat cache policy v7 prevents reuse under the previous policy key.
+  Chat cache policy v12-unified-chat prevents reuse under previous policy keys.
   end note
 }
 
@@ -1043,10 +968,11 @@ partition "?4 Stream Generate + Light QA" #FFD54F {
       model, user_id, max_tokens=4096);
   endif
   note right
-    The only user-facing generation.
-    Pattern results are evidence decisions,
-    never pre-built answers. Normal RAG does
-    not enter a second retrieval/generation loop.
+    Primary user-facing generation.
+    Evidence-first patterns return evidence decisions,
+    not pre-built answers. A bounded post-quality
+    revision may replace this draft using the same evidence;
+    it does not start another retrieval loop.
   end note
 
   while (Streaming?) is (chunk)
@@ -1088,13 +1014,16 @@ partition "⑦ Hallucination + Grounding + Fact Check" #FCE4EC {
       faithfulness khoa học hay Critic claim-level.
       Explicit sums may derive totals only when the cited source
       confirms group multiplicity and each operand; no arbitrary arithmetic.
+      Alignment v2 resolves explicit display_index, not array position.
+      Parsed table ordinal columns must be consecutive 1..N;
+      only an explicitly suggested heading may omit its matching count.
+      Other quantities and source requirements remain checked.
     end note
   endif
 }
 
 partition "⑦f Corrective Loop (Self-RAG)" #E91E63 {
   if (faithfulness < 0.5
-  AND **not rag_only**
   AND retry_count < 2?) then (yes)
     :Emit PROGRESS "Kiểm tra lại..." (92%);
     :Build revision prompt from the same numbered evidence
@@ -1127,7 +1056,7 @@ partition "⑦c Confidence Scoring" #F8BBD0 {
 partition "⑦d Policy Evaluation" #F48FB1 {
   :PolicyService.evaluate_with_dynamic_thresholds(
     workspace_id, grounding_score, relevance_score);
-  if (Not approved AND **not rag_only**?) then (yes)
+  if (Not approved?) then (yes)
     :Append disclaimer "⚠️ Không đủ thông tin...";
     :Emit TOKEN disclaimer;
   endif
@@ -1285,26 +1214,23 @@ stop
 legend right
   **TheDocAI Chat Pipeline — Verified P3 Integration (2026-09-28)**
   |= Mode |= Endpoint |= Key Behavior |
-  | 🤖 LLM Only | POST /api/v1/chat/stream (llm_only=true) | Direct AI text/vision/image; no RAG/tool/docs/citations; uses recent history + RollingSummary(top_k_old=0) only for continuity |
-  | 📚 RAG Only | POST /api/v1/chat/stream (rag_only=true) | Factual evidence is canonical documents only; explicit follow-ups may include bounded reference-only dialogue JSON; internal document tools only; no image generation |
-  | 🔄 Hybrid | POST /api/v1/chat/stream (rag_only=false,llm_only=false) | Docs + AI + memori + graph + internal tools; complex attached-image requests can produce bounded visual Evidence |
-  | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Simple/RAG-only requests use existing vision flow; complex Hybrid agent flow stores hash/MIME + analysis, never raw base64; generation requires image_generation_mode |
+  | 🔄 Hybrid | POST /api/v1/chat/stream | Docs + AI + memori + graph + internal tools; complex attached-image requests can produce bounded visual Evidence |
+  | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Simple requests use existing vision flow; complex Hybrid agent flow stores hash/MIME + analysis, never raw base64; generation requires image_generation_mode |
   | ✏️ Edit | PUT .../messages/{id}/edit | Send/Edit share one conversation-write lock; stage against history before target; replace branch and staged Study Jobs only after SAVED + DONE |
   | 📚 Conversation list | GET .../workspaces/{id}/conversations | Server returns real total with limit/offset and batched message counts; FE merges every 100-item page and revalidates active/archive caches after delete |
   | ☑ Bulk delete | POST .../conversations/bulk-delete | Select up to 100 visible conversations; validate every workspace ACL; soft-delete once and update both active/archive caches |
-  | 🧹 Removed | /api/v1/chat/direct | Removed from API/FE; LLM-only also uses SSE stream endpoint |
+  | 🧹 Removed | /api/v1/chat/direct | Removed from API/FE; unified Chat uses SSE |
   ----
   |= # |= Stage |= Key Detail |
-  | ⓪ | Empty Doc Filter | document_ids=[] + rag_only only → instant reply; llm_only/hybrid continue |
+  | ⓪ | Source selection | UI rejects empty categories; API [] keeps Hybrid normalization; scoped IDs stay ACL-filtered |
   | ? | Dedup Cache | Privacy-safe key; explicit Study side effects bypass answer cache |
   | ? | Guardrails | 5 rails: jailbreak, topic, injection, SQL, content |
   | ?b | PII Redaction | Before RAG/LLM touches query |
-  | ? | Intent | Universal detection for all modes; mode policy controls allowed action |
-  | ? | Function Calling | Internal document tools + durable Study artifacts; imported/executed only outside llm_only |
+  | ? | Intent | Universal detection; source scope and image opt-in control allowed actions |
+  | ? | Function Calling | Internal document tools + durable Study artifacts; executed outside image-generation requests |
   | ?b | Function Registry | Deprecated in chat; generic wrapper only, no placeholders |
-  | ?c | Image Generation | Requires image_generation_mode; rag_only blocks; llm_only can generate without RAG/tool |
-  | ?d | LLM Only Mode | Direct AI text/vision; image generation only with image_generation_mode; no docs/tool/citations; uses 10 recent messages + latest rolling summary |
-  | ⑤a | Memory Recall | RAG-only explicit follow-ups get bounded reference-only dialogue JSON, not evidence; summary/memory/memori/graph excluded; Hybrid may use them; LLM-only uses recent history/summary only |
+  | ?c | Image Generation | Requires image_generation_mode, preserves requested model/reference |
+  | ⑤a | Memory Recall | Scoped history/summary and approved memory; never fabricate a document citation |
   | ⑤b | Context Budget | max_tokens=8000 |
   | ⑤c | Rolling Summary | Semantic ranked old summaries |
   | ⑤d | Multi-RAG | Evidence-first plan, max 2 of 9 patterns; no retrieval/LLM in planning |
@@ -1312,12 +1238,11 @@ legend right
   | ?1 | Retrieve | Graph context-only (parallel, max 45s) + pgvector + PostgreSQL FTS via RRF under one 60s retrieval budget; ACL scoped |
   | ⑥1b | Fallback Ladder | 3-step: retry → broaden → refuse |
   | ⑥1d | Citation candidates | score >= 0.30 + real PostgreSQL Chunk rows only |
-  | ⑥1e | RAG Only Check | rag_only + no canonical sources → refuse |
-  | ⑥2 | Rerank | Cross-encoder, top-20 → top-5 |
+  | ⑥2 | Rerank | Bounded diversified candidates → requested_top_k; tool/native order bypass; timeout/error keeps fused order |
   | ?3 | Context Pack | PromptBuilder(vi) + exact [Source 1..N] contract |
   | ?4 | Stream Generate | Light QA: secrets + PII + length |
   | ⑦ | Post Quality | Parallel: hallucination + grounding + fact |
-  | ⑦f | Corrective Loop | Re-retrieve if faithfulness < 0.5 |
+  | ⑦f | Corrective Loop | If faithfulness < 0.5 bounded revision on the same numbered evidence; recheck before replacement, no re-retrieval |
   | ⑦c | Confidence | Composite score from all signals |
   | ⑦d | Policy | STRICT/BALANCED/OPEN thresholds |
   | ⑦e | Validation | Second-opinion result check |

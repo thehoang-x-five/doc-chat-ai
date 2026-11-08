@@ -1,116 +1,130 @@
 # TheDocAI Documentation
 
-Trang `/login` có cột giới thiệu gọn theo luồng lưu học liệu, hỏi có nguồn, tạo bài ôn và duyệt bộ nhớ cá nhân. Khung đăng nhập bên phải chỉ giữ các thao tác đăng nhập Google/email, quên mật khẩu và đăng ký; không hiển thị thêm ghi chú CloudCode hoặc quyền học liệu ở dưới form. Trang bỏ checkbox "Ghi nhớ đăng nhập" từng không điều khiển phiên và cho phép cuộn form trên mobile. Chủ đề sáng/tối được lưu cùng tùy chọn giao diện của ứng dụng. Google consent vẫn thể hiện các scope thực tế trước khi người dùng đồng ý.
+Mục lục hiện hành, sắp xếp lại ngày **26/10/2026**. Đọc mô tả source và kết quả
+kiểm chứng riêng: có code hoặc test đạt không đồng nghĩa đã nghiệm thu sản phẩm.
 
-Chuông thông báo hiện phản ánh kết quả Study Job, trạng thái xử lý tài liệu và đề xuất Agent cần duyệt. Nhắc ôn tập là lựa chọn riêng trên thiết bị, mặc định tắt; ứng dụng chỉ kiểm tra sau 18:00 khi đang mở, không gửi push/email khi đóng trình duyệt. Xem [API](./API_REFERENCE.md) và [flow operations](./uml/10_operations_analytics_full_flow.puml) để biết điều kiện tạo, chống trùng và quyền truy cập.
+## Bắt đầu ở đây
 
-Thư mục này chỉ giữ tài liệu hiện hành hoặc tài liệu nghiên cứu còn được sử dụng.
-Source code và migration vẫn là nguồn quyết định khi tài liệu có sai khác.
+**Học cá nhân 04/11:** bản `fe/` đã bỏ dashboard Tiến độ, tách Học tập theo
+DeepTutor thành Bắt đầu học, Sách, Lộ trình, Luyện tập và Đọc học liệu.
+Trang chính chỉ có lối vào, bài đến lịch ôn và hoạt động đã học, không còn
+danh sách 16 tác vụ. Hai thư viện con giữ đủ các viewer; hồ sơ qua popover.
+Tạo Sách/Lộ trình chưa khả dụng, không có dữ liệu giả.
+Backend hành trình/phiên học/đánh giá nối tiếp được bổ sung vào plan chính dưới
+**LEARN-BE-01..11**, chưa triển khai. Xem mục 40–43 trong
+[nhật ký FE](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md)
+và [hợp đồng API bổ sung](API_REFERENCE.md). Tự xác nhận đã học không phải điểm
+năng lực; không tuyên bố học máy hoặc cải thiện học tập đã được thực nghiệm.
 
-**Bản tổng hợp mới nhất:** [Chốt sản phẩm và thực nghiệm 23/10/2026](./reports/SUBMISSION_STATUS_2026_10_23.md).
-**Bổ sung sau snapshot:** [Quyết định học tập và sửa nguồn Chat](./reports/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md)
-có dữ liệu Cognitive Tutor, đối sánh cố định và regression cho ranker v10/cache v10;
-[protocol riêng](./research/LEARNING_DECISION_PROTOCOL.md) phân biệt dự đoán trạng thái,
-tuân thủ ràng buộc và hiệu quả học tập chưa được đo.
-Kết quả regression, browser và nghiên cứu được tách riêng; dùng bản này cùng
-[tuần 9](./reports/WEEK_09_RESEARCH_PROGRESS_REPORT.md) khi chuẩn bị báo cáo.
+### Bảng điều hướng kế hoạch
 
-**Audit tổng thể có ngày:** [04/10/2026](./reports/CURRENT_PRODUCT_STATUS_2026_10_04.md).
-Các thay đổi và lượt kiểm mới hơn được ghi trong [bàn giao 21/10](./reports/FINAL_HANDOFF_2026_10_21.md);
-không coi audit 04/10 là trạng thái mới nhất. Inventory và các flow bị ảnh hưởng
-được đồng bộ khi sửa code; giới hạn kiểm chứng được ghi riêng theo từng lượt.
-Báo cáo tuần và báo cáo smoke test là snapshot có ngày, không thay thế trạng thái hiện hành.
-[Lượt Chat E2E 07/10](./reports/CHAT_E2E_RECHECK_2026_10_07.md) đạt 12/12 ca trên workspace tái sử dụng; không thay thế phép kiểm tra upload mới hoặc benchmark khóa.
-[Sửa lỗi 19/10](./reports/FULL_FLOW_FIX_REPORT_2026_10_19.md) ghi Chat 12/12, MP3 export thực tế và các giới hạn còn lại của Study/video; không thay thế audit tổng thể hoặc kiểm thử đủ 55 tiêu chí.
-[Sửa video 21/10](./reports/LESSON_VIDEO_FIX_2026_10_21.md) đối chiếu visual plan, chốt ảnh không chữ và thời lượng MP4 thực; phân biệt test fixture với provider/TTS thật.
-[Nâng chất lượng hình video 21/10](./reports/LESSON_VISUAL_DIRECTION_2026_10_21.md) mô tả storyboard/bố cục/phong cách mới và phạm vi kiểm ba ảnh thật; không gộp với kết quả MP4 của phiên bản trước.
-[Khung hình explainer 21/10](./reports/LESSON_EXPLAINER_FRAMES_2026_10_21.md) là hướng hiện tại sau khi chốt mẫu: minh họa flat, tiêu đề/nhãn trích nguồn và font Unicode, thay thử nghiệm hình 3D trước đó.
-[Nghiệm thu sản phẩm 20/10](./reports/PRODUCT_ACCEPTANCE_RECHECK_2026_10_20.md) ghi riêng upload mới, Chat trước/sau sửa, browser có đăng nhập thật, Study và file media thực. Các lượt retry không được cộng thành 55/55; benchmark nghiên cứu được hoãn.
-[Kiểm tra bàn giao 21/10](./reports/FINAL_HANDOFF_2026_10_21.md) tổng hợp lượt chạy mới, sửa công cụ chấm/provenance và phiếu kiểm tra độc lập; không phải chứng nhận toàn bộ sản phẩm hoặc kết quả benchmark chính thức.
-[Rà soát AI 21/10](./reports/AI_ASSISTED_REVIEW_2026_10_21.md) ghi đánh giá nguồn riêng cho 32 mẫu và các sửa đổi sau đó. Phiếu người thật vẫn chưa được chấm; nhãn AI không hoàn thành gate đánh giá độc lập.
+Ghim mục này khi làm dự án: plan xây mới, thiết kế và checklist cũ được đặt
+cạnh nhau qua các liên kết dưới đây. Mỗi tài liệu chỉ có **một bản nguồn**;
+không copy checklist sang thư mục mới làm hai bản tiến độ khác nhau.
 
-Trang `/settings` gộp hồ sơ, hoạt động gần đây, ngôn ngữ UI, giao diện sáng/tối lưu ở trình duyệt, đổi mật khẩu qua OTP và kiểm tra kết nối API. Trang dùng toàn bộ chiều rộng vùng nội dung và cuộn theo trang; hai tab và nút làm mới nằm bên phải cùng hàng tiêu đề. Bố cục desktop xếp hai cột độc lập, cân chiều cao theo cột dài hơn và phân bổ phần chênh lệch vào form bảo mật để không hở dưới khung này; không ép toàn trang giãn theo viewport. Cột trái có hồ sơ rồi bảo mật/đổi mật khẩu; cột phải có trạng thái hệ thống, giao diện rồi các mục quản lý. Trong form bảo mật, ô OTP, nút gửi mã và nút đổi mật khẩu nằm cùng hàng khi đủ chỗ và tự xuống hàng trên màn hình hẹp. Dải hướng dẫn cuối trang nêu cách xử lý sự cố OTP, đổi mật khẩu và kết nối/AI bằng cả tiếng Việt và tiếng Anh; không có trang Trợ giúp riêng. Màn hình nhỏ xếp các panel theo chiều dọc. Panel “Tổng quan học tập” đã bỏ. Cấu hình model và học liệu vẫn nằm ở trang chuyên trách; các điều khiển OCR không lưu đã được gỡ. Trang Tài khoản và Trợ giúp độc lập đã bỏ; `/account` và `/help` cũ chuyển về `/settings`.
+| Mở khi cần | Tài liệu nguồn | Trạng thái / cách dùng |
+|---|---|---|
+| **Làm gì tiếp theo** | [Plan triển khai chính](IMPLEMENTATION_PLAN.md) | BUILD/VERIFY và bổ sung 11 việc LEARN-BE; xây trên `fe/` trước, nghiệm thu tổng sau |
+| **Kiến trúc sẽ xây** | [Thiết kế tích hợp năm repo](research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md) | TARGET; giải thích runtime, knowledge, memory và Agent, không phải code đã có |
+| **Checklist 644 mục cũ** | [Plan kiểm chứng 24/10](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md) | Tạm dừng campaign; giữ ID/lịch sử, đối chiếu lại điều kiện sau nâng cấp |
+| **Lỗi và phần thiếu cần giữ** | [Tổng hợp phát hiện giữa kỳ](reports/midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md) | E/P/R/D/A; không bỏ quên khi xây mới hoặc lấy lỗi lịch sử làm lỗi hiện tại |
+| **UI mới đã làm đến đâu** | [FE workspace changelog](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md) | Source/receipt của `fe/`; tách UI đã port khỏi capability BE còn TARGET |
+| **Contract Chat đang dùng** | [Ma trận Chat](chat_modes_matrix.md) và [đợt gỡ mode](reports/acceptance/UNIFIED_CHAT_REMOVAL_2026_11_02.md) | Một Chat thống nhất; không phục hồi hai mode cũ từ tài liệu tham khảo |
+| **Kết quả kiểm lịch sử** | [Campaign nghiệm thu](reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md) | Đọc đúng snapshot; không dùng tổng lịch sử làm tiến độ kiến trúc mới |
 
-Trong khung Bảo mật, hai chế độ nằm bên phải tiêu đề. Ô mật khẩu hiện tại luôn hiển thị: bắt buộc và được xác minh khi chọn Đổi mật khẩu; có nhãn "tùy chọn" và không được dùng để xác minh khi chọn Đặt qua email (chế độ này chỉ dùng OTP email). Tài khoản tạo qua Google mặc định mở chế độ đặt qua email. OTP chỉ báo gửi thành công khi Redis lưu mã khả dụng, nếu không API trả 503. Khi đăng xuất chủ động mà server chưa xác nhận thu hồi phiên, token trên thiết bị vẫn bị xóa và trang đăng nhập hiển thị cảnh báo tương ứng.
+Trình tự thường dùng: **Plan triển khai → Thiết kế → Source → Checklist nghiệm thu**.
+Các hồ sơ ngày cũ giữ nguyên vị trí để không hỏng liên kết, manifest và công cụ
+kiểm chứng. Tài liệu kế hoạch mới phải xuất hiện ở bảng này và dẫn ngược về đây.
 
-Tab hoạt động lấy tối đa 20 bản ghi gần đây từ `/api/v1/auth/recent-activity`: lần đăng nhập cuối, thời điểm `WorkspaceUser.joined_at`, thông báo nhận và tài liệu/bài tập/tin nhắn của chính người dùng trong workspace còn quyền truy cập. Nó không tải toàn bộ nội dung quiz/flashcard và không giả ngày tạo workspace là ngày tham gia. Đây không phải audit log bất biến hoặc lịch sử đầy đủ sau khi dữ liệu bị xóa. `/api/health` chỉ phản ánh API còn đáp ứng; `/api/v1/health/ready` kiểm tra các phụ thuộc runtime và báo riêng evaluation tùy chọn. Sau khi đổi mật khẩu thành công, trình duyệt xóa phiên và chuyển về đăng nhập; refresh session bị thu hồi khiến access JWT gắn với phiên đó bị từ chối ngay.
+**Ưu tiên xây mới, 02/11:** [Plan triển khai revision 2.0](IMPLEMENTATION_PLAN.md)
+là thứ tự làm việc cho Agent cấu hình từ DB và Chat cộng tác trên `fe/`.
+Xây từng lát cắt Agent → Chat → cộng tác → memory/knowledge → đa phương thức →
+learning/research trước; E2E tổng và đối sánh sau tích hợp. Tạm dừng chiến dịch
+644 mã cũ, không coi 210 PASS lịch sử là mức hoàn thành hệ thống mục tiêu.
 
-## Tài liệu vận hành
+**Chat thống nhất, 02/11:** chỉ giữ luồng Học liệu + AI; đã bỏ hai chế độ nguồn
+riêng ở giao diện/API/runtime. Xem [ma trận hiện hành](chat_modes_matrix.md) và
+[báo cáo thay đổi](reports/acceptance/UNIFIED_CHAT_REMOVAL_2026_11_02.md).
+Báo cáo giữa kỳ đang dùng bản V6 tại [mục lục báo cáo](reports/midterm/README.md);
+V5 và các receipt có ngày là snapshot trước thay đổi, không tự cập nhật theo source.
 
-| Tài liệu | Phạm vi |
+**FE workspace song song:** [cách chạy `fe/`](../fe/README.md) và
+[phạm vi/ma trận kiểm chứng](research/reference-repo-reviews/FE_WORKSPACE_IMPLEMENTATION_2026_11_02.md).
+Không thay deployment `frontend/` mặc định hoặc chứng nhận các năng lực TARGET.
+
+**Học liệu 03/11:** `fe/` thay trang Kho bằng cây nhãn/file trong sidebar Chat;
+giữ xóa hàng loạt, tóm tắt danh mục cũ và mở nhiều tab file trong Reader.
+Xem [changelog mục 23 và receipt](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md#23-học-liệu-theo-nhãn-và-mở-nhiều-file-0311).
+
+1. [Trạng thái và ma trận đối chiếu tài liệu](DOCUMENTATION_STATUS.md): contract
+   hiện tại, những sai lệch đã sửa, phạm vi audit và các gate còn mở.
+2. [Cài đặt và vận hành](INSTALLATION.md): Docker, dependency, cấu hình và safety.
+3. [Kiến trúc hệ thống](SYSTEM_ARCHITECTURE_DIAGRAM.md) và [10 flow UML](uml/README.md).
+4. [Báo cáo nghiệm thu và lịch sử](reports/README.md): luôn đọc đúng ngày/phạm vi.
+5. [Báo cáo giữa kỳ Dự án CNTT](reports/midterm/README.md): Word/PDF hai thành viên,
+   theo mẫu trình bày, trọng tâm đa tác tử/đa phương thức/quyết định cá nhân.
+
+## Tài liệu kỹ thuật chuẩn
+
+| Miền | Tài liệu sở hữu |
 |---|---|
-| [Cài đặt](./INSTALLATION.md) | Docker, môi trường phát triển và cấu hình |
-| [API](./API_REFERENCE.md) | Contract API chính; schema đầy đủ ở Swagger/OpenAPI |
-| [Kiến trúc Auto model router](./AUTO_MODEL_ROUTER_ARCHITECTURE.md) | Hai tầng chọn provider/model; OpenRouter Free cho chat text, Cloudflare/CloudCode cho ảnh; Hugging Face SDXL đã gỡ |
-| [Inventory](./CODEBASE_INVENTORY.md) | Danh mục backend/frontend được sinh từ source |
-| [Kiến trúc hệ thống](./SYSTEM_ARCHITECTURE_DIAGRAM.md) | Thành phần runtime và ranh giới hệ thống |
-| [ERD](./ERD_DIAGRAM.md) | Mô hình PostgreSQL hiện hành |
-| [Tiền xử lý tài liệu](./DOCUMENT_PREPROCESSING_PIPELINE.md) | Extract, clean, normalize, structure, text/native image-table index và quality gate |
-| [Ma trận Chat](./chat_modes_matrix.md) | RAG-only, Hybrid, LLM-only, image, Edit và Agentic |
-| [Audit Agentic](./AGENTIC_RUNTIME_AUDIT.md) | P0-P3, kiểm thử, recovery và các gate còn mở |
-| [Kiến trúc bốn Agent](./FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md) | Trách nhiệm Agent, tool boundary và transaction |
-| [Memory/Memori](./MEMORI-FRONTEND-GUIDE.md) | Bộ nhớ dài hạn, sổ tay và knowledge graph |
-| [Kế hoạch test Chat](./MANUAL_CHAT_TEST_PLAN.md) | Tin nhắn, hướng dẫn và kỳ vọng regression |
-| [Protocol nghiên cứu](./RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md) | Bài toán, baseline, dataset, metric và thực nghiệm |
-| [Quy trình benchmark công khai](../server/evaluation/README.md) | Chuẩn bị MultiModalQA/RAGTruth, manifest và lệnh chạy pilot |
-| [Kiểm tra mù tuần cuối](./research/BLIND_REVIEW_GUIDE_2026_10_21.md) | Phiếu người thứ hai chấm câu trả lời và nguồn; tách key/nhãn model khỏi biểu mẫu |
+| API, ACL và request/response | [API Reference](API_REFERENCE.md); [bảng API Word đầy đủ](specifications/API_TABLES_FULL_VI.docx) và [bộ đặc tả](specifications/README.md) |
+| Use Case và đặc tả nghiệp vụ | [54 UC Word](specifications/USE_CASE_SPECIFICATIONS_VI.docx), [Markdown](specifications/USE_CASE_SPECIFICATIONS_VI.md) và [13 sơ đồ tiếng Việt](specifications/diagrams/README.md) |
+| Schema PostgreSQL/migration | [ERD](ERD_DIAGRAM.md) |
+| Upload/OCR/ASR/native image/table | [Preprocessing](DOCUMENT_PREPROCESSING_PIPELINE.md) |
+| Provider/model/key/account/Auto | [Auto Model Router](AUTO_MODEL_ROUTER_ARCHITECTURE.md) |
+| Chat thống nhất/Send/Edit/SSE/citations | [Ma trận Chat](chat_modes_matrix.md) |
+| Bốn Agent/P0-P3/learner/approval | [Kiến trúc Agent](FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md) |
+| Lịch sử hardening/recovery Agent | [Agentic Audit](AGENTIC_RUNTIME_AUDIT.md); các mục có ngày là snapshot |
+| Memory/notebook/graph | [Memori Guide](MEMORI-FRONTEND-GUIDE.md) |
+| Kịch bản kiểm hồi quy | [Manual Chat Test Plan](MANUAL_CHAT_TEST_PLAN.md) |
+| File/class/function hiện có | [Codebase Inventory](CODEBASE_INVENTORY.md), sinh từ source |
+| Bài toán, dataset, baseline và metric | [Protocol nghiên cứu](RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md) |
+| Công cụ và lệnh evaluation | [Evaluation README](../server/evaluation/README.md) |
 
-## Sơ đồ chuẩn
+Study generation/practice/export dùng [API Reference](API_REFERENCE.md#study-artifacts)
+và [Flow 09](uml/09_study_tasks_full_flow.puml), không thêm một kiến trúc Study trùng lặp.
+PNG xem nhanh nằm cùng PUML trong `uml/`; PUML mới là nguồn chỉnh sửa.
 
-- [PlantUML source](./uml/README.md): 10 flow chi tiết, mỗi file sở hữu một miền.
-- [PNG exports](./diagram/README.md): ảnh Agent/Memory hiện không có trong worktree; PlantUML là nguồn để render lại.
+**Hình chèn báo cáo:** [thư viện xem trước](uml/report/index.html),
+[Word tiếng Việt](uml/report/report_figures_vi.docx), [PDF A4](uml/report/report_figures.pdf).
+Bản vector giữ đủ 10 flow; hình chính báo cáo được chia miền và ERD plate để
+không phải thu nhỏ chữ. [Hướng dẫn](uml/report/README.md) phân biệt bản tóm tắt
+với flow/ERD đầy đủ và cách sinh lại.
+Hiện có 28 hình tiếng Việt theo miền / góc nhìn, ERD một ảnh toàn bộ và
+[bảng rà soát loại sơ đồ](uml/report/DIAGRAM_TYPES.md).
+[ERD mục tiêu telemetry](uml/targets/README.md) chỉ là đề xuất để nối bốn bảng
+chưa dùng; không được dùng thay ERD runtime.
 
-| # | Flow đầy đủ |
-|---|---|
-| 01 | [Kiến trúc hệ thống](./uml/01_system_architecture_full.puml) |
-| 02 | [Identity, workspace và admin](./uml/02_identity_workspace_admin_full_flow.puml) |
-| 03 | [Quản lý model, API key và CloudCode](./uml/03_ai_model_management_full_flow.puml) |
-| 04 | [Knowledge Base và ingestion](./uml/04_knowledge_ingestion_full_flow.puml) |
-| 05 | [Search, retrieval và RAG](./uml/05_retrieval_rag_full_flow.puml) |
-| 06 | [Chat toàn bộ chế độ](./uml/06_chat_full_flow.puml) |
-| 07 | [Bốn Agent và ánh xạ source](./uml/07_agent_full_flow.puml) |
-| 08 | [Memory, notebook và graph](./uml/08_memory_full_flow.puml) |
-| 09 | [Tác vụ học tập và Học ngay](./uml/09_study_tasks_full_flow.puml) |
-| 10 | [Analytics, feedback, notification và operations](./uml/10_operations_analytics_full_flow.puml) |
+## Hồ sơ và tham khảo
 
-## Báo cáo
+- [Nghiệm thu hiện hành](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md),
+  [chiến dịch](reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md),
+  [Study follow-up 26/10](reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md).
+- [Tiến độ tuần, báo cáo lịch sử, Word/ZIP/workbook](reports/README.md).
+- [Protocol quyết định, hướng dẫn đánh giá và tài liệu tham khảo](research/README.md).
+- [Kế hoạch FE workspace học tập thống nhất](research/reference-repo-reviews/FRONTEND_UNIFIED_WORKSPACE_PLAN_2026_11_02.md):
+  khảo sát source và lộ trình toàn dự án, **TARGET chưa triển khai**, không thay contract runtime.
+- [Danh mục mọi tệp](DOCUMENTATION_CATALOG.md), gồm cả binary và snapshot.
+- [Ánh xạ đường dẫn/SHA-256 trước và sau bố trí](documentation_manifest.json).
 
-`reports/` chứa báo cáo tiến độ, artifact nghiên cứu và snapshot được phân loại tại
-[reports/README.md](./reports/README.md):
+## Quy tắc duy trì
 
-- [Tuần 4](./reports/WEEK_04_RESEARCH_PROGRESS_REPORT.md)
-- [Tuần 5](./reports/WEEK_05_RESEARCH_PROGRESS_REPORT.md)
-- [Tuần 6](./reports/WEEK_06_RESEARCH_PROGRESS_REPORT.md)
-- [Tuần 7](./reports/WEEK_07_RESEARCH_PROGRESS_REPORT.md)
-- [Tuần 8](./reports/WEEK_08_RESEARCH_PROGRESS_REPORT.md)
-- [E2E và đối sánh cục bộ 06/10](./reports/E2E_COMPARISON_2026_10_06.md)
-- [Trạng thái source và kiểm chứng 04/10](./reports/CURRENT_PRODUCT_STATUS_2026_10_04.md)
-- [Smoke test prompt phức tạp 27/09](./reports/COMPLEX_PROMPT_RUNTIME_AUDIT_2026_09_27.md)
-- [Template báo cáo lịch sử 13/09](./reports/archive/PROJECT_REPORT_TEMPLATE_2026-09-13.docx)
-- [Ma trận paper](./reports/THEDOCAI_PAPER_REVIEW_MATRIX.xlsx)
+- Source, migration và contract thực thi quyết định khi tài liệu khác nhau.
+- Cập nhật tài liệu sở hữu miền và flow tương ứng khi sửa behavior; không chỉ đổi ngày.
+- Báo cáo có ngày giữ nguyên kết quả thất bại/thành công và giới hạn. Retry ghi receipt mới.
+- Không cộng test/subcheck thành mã nghiệm thu; không lấy script DONE thay MP3/MP4.
+- Mẫu Word, ZIP, ảnh và số liệu cũ là snapshot, không tự tái sinh thành kết quả mới.
+- Chạy `python scripts/generate_codebase_inventory.py`, rồi
+  `python scripts/maintain_documentation.py --catalog --check` sau khi cập nhật.
+  Lệnh cuối kiểm file/link nội bộ và bảo toàn hồ sơ, không thay test runtime hay benchmark.
+- Không commit credential, prompt nhạy cảm hoặc artifact dữ liệu cá nhân khi gom tài liệu.
 
-## Research
+Nội dung hai mục lục trước khi rút gọn được giữ trong
+[history](reports/history/DOCUMENTATION_INDEX_2026_10_26.md), không bị xóa.
 
-`research/` chứa ghi chú lý thuyết và tài liệu tham khảo. Các file này không được
-dùng để khẳng định trạng thái runtime nếu chưa đối chiếu source.
+## Cập nhật FE song song
 
-## Khoảng trống runtime đã xác nhận
-
-- Google OAuth state lưu Redis TTL và consume đúng một lần; mã đổi ngắn hạn còn bị ràng buộc với verifier trong tab bắt đầu đăng nhập. Frontend gọi `/auth/google/exchange` để nhận session. Application token không nằm trong URL; callback qua replica khác hoặc restart API không phụ thuộc RAM process. Login yêu cầu email Google đã xác minh, không tự ghép email đang thuộc Google ID khác. Google consent vẫn xin scope CloudCode để liên kết account AI; trải nghiệm Google thật cần được kiểm tra trên domain triển khai.
-- Standalone Search và nhóm AI usage/cost Analytics kiểm tra `WorkspaceUser` trước cache/query; chi tiết chunk cũng được ràng buộc workspace.
-- Monitoring dashboard yêu cầu admin; feedback kiểm tra user/message/conversation/workspace và summary yêu cầu admin; voice yêu cầu JWT. Feedback collector vẫn dùng storage trong RAM nên chưa phải nguồn telemetry bền vững.
-- Upload kiểm tra chữ ký nội dung, archive bomb/macro/executable và hỗ trợ ClamAV. Production bắt buộc `MALWARE_SCAN_MODE=required`; môi trường dev mặc định tắt scanner.
-- Runner đã hỗ trợ B0-B3/P0-P3 nhưng chưa có kết quả test split, expert evaluation hoặc live-provider soak đủ để kết luận P3 tốt hơn baseline.
-- `POST /images/generate` trả ảnh base64 và metadata trong response, chưa lưu vào thư viện ảnh độc lập.
-
-Các mục này là mô tả source hiện tại, không phải tính năng đã đạt chuẩn product. Chi tiết nằm trong flow 02, 05 và 10.
-
-## Quy tắc cập nhật
-
-1. Một miền runtime chỉ có một file PlantUML chi tiết.
-2. Không giữ sơ đồ overview riêng nếu flow đầy đủ đã bao quát nội dung đó.
-3. Mọi tên endpoint, class, worker, queue và transaction phải được đối chiếu source.
-4. Ghi rõ gap đang tồn tại; không biến target nghiên cứu thành tính năng đã hoàn thành.
-5. Khi đổi source quan trọng, cập nhật flow sở hữu miền đó và chạy lại kiểm tra sơ đồ.
-6. Sinh lại inventory bằng `python scripts/generate_codebase_inventory.py`.
-7. Render và kiểm tra PlantUML trước khi commit.
+[Báo cáo tổng hợp Workspace, Sổ tay DeepTutor và Studio trong Chat](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md)
+ghi các thay đổi UI trong `fe/`, URL tương thích và phạm vi kiểm thử. Không
+đồng nhất bản này với `frontend/` đang được triển khai mặc định.

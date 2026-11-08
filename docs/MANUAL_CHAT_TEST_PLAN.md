@@ -1,5 +1,153 @@
 # Checklist test Chat thủ công
 
+## Học tập hai cột (điều chỉnh mới nhất 04/11)
+
+- Mở `/learning`: danh sách bài và tìm/lọc bên trái, khung làm bài bên phải.
+  Tìm kiếm/combobox cùng hàng; số kết quả đã tải và Xem thêm cùng hàng.
+  Xem thêm mở các mục đã tải trước, sau đó mới tải trang dữ liệu cũ tiếp theo.
+- Chọn bài giữ URL Learning, đánh dấu item đang mở; đủ 16 loại viewer vẫn có.
+  Điện thoại mở bài thay danh sách, nút quay lại không xóa đáp án đang chọn.
+- Hồ sơ dùng khung Về bạn, mục tiêu/thời gian tách khỏi bằng chứng đã luyện,
+  không phải popover. Lỗi profile không được hiện dữ liệu user khác.
+- Tạo bài mở Studio ngay tại Learning; cấu hình vẫn dùng chọn nguồn/model
+  hiện có, kết quả có tab quay về Học tập. Đóng không điều hướng sang Chat.
+- Lịch và Việc học: header chỉ còn đóng, không còn phóng to/chuyển khung.
+  Chọn bằng nút trên header trang, các panel không chồng hoặc dim nền.
+- Workspace `Demo học tập` thuộc tài khoản Thế Hoang, có 2 mục tiêu, 2 quiz,
+  1 bộ thẻ, 14 artifact, 4 việc và 4 chuỗi/buổi. Nhãn [Demo] và metadata nêu
+  rõ dữ liệu tổng hợp. Podcast/video chỉ là kịch bản, không có media giả.
+  Không dùng các điểm/lần học mẫu làm số liệu nghiên cứu.
+
+Các hướng dẫn mở rộng panel/trang Luyện tập riêng bên dưới là lịch sử trước
+điều chỉnh này; áp dụng bố cục hiện hành ở trên.
+
+## Lịch và việc học cá nhân (bản mới nhất 04/11)
+
+Thay bố cục bốn không gian cũ bên dưới: Books/Reading không còn trong Learning.
+Học liệu vẫn ở sidebar kho nguồn, không bị xóa. Trang chính chỉ có mục tiêu,
+bài đến hạn và hoạt động đã học; Luyện tập mở mọi loại kết quả đã lưu.
+
+- Header 52px, icon Lịch/Việc học mở luân phiên panel bên phải, không dim nền.
+  Mở rộng vẫn chừa sidebar; kiểm 320/390px, sáng/tối, chữ dài và popover.
+- Tạo việc có hạn/link bài; tải lại vẫn còn. Sửa trạng thái, kéo giữa cột khi
+  mở rộng, lưu trữ/khôi phục, tìm/lọc, phân trang; xóa phải xác nhận.
+- Tạo buổi giờ/cả ngày, end-exclusive; lặp ngày/tuần/tháng. Đổi một buổi không
+  sửa các buổi khác. Đổi cả chuỗi giữ ngày gốc và xác định rõ đặt lại ngoại lệ.
+- Xuất ICS theo khoảng đang xem; mở bằng ứng dụng lịch. Hạn việc/mục tiêu và
+  ngày ôn phải lấy dữ liệu thật, không tự biến việc hoàn tất thành điểm học.
+- Chỉ cấu hình nhắc khi muốn nhận; app mở kiểm mỗi phút. Chuông không sinh
+  lặp cùng buổi/mốc; link về ngày học. Không giả nhận email/push ngoài app.
+- Hai user chung kho không nhìn/sửa việc hoặc lịch nhau; kho không còn quyền
+  trả 403; link bài ngoại phạm vi trả 404; stale version trả 409 giữ draft.
+- Lỗi mạng giữ biểu mẫu, Esc/đổi panel không mất draft nếu chưa xác nhận;
+  Quiz/Flashcard và đủ 14 artifact vẫn mở/lưu bài bằng các API cũ.
+
+## Học tập và nhắc học cá nhân 04/11
+
+UI cập nhật sau khảo sát DeepTutor: `/learning` là đầu mối của bốn không gian
+Sách/Lộ trình/Luyện tập/Đọc, có trang `/learning/new`; không phải danh sách lọc
+tác vụ và không còn dashboard bốn tab/biểu đồ cũ. `/analytics` giữ query/hash.
+Backend hành trình mới nằm trong LEARN-BE-01..11 của IMPLEMENTATION_PLAN, chưa
+triển khai bởi lượt UI này.
+
+- Mở từ sidebar/Jump to; tên Học tập, header 52px. Kiểm sáng/tối, VI/EN,
+  320/390px và desktop; không cuộn ngang, tiêu đề card không tràn.
+- Trang chính: đúng bốn lối vào, hoạt động đã học và bài đến hạn; output mới
+  sinh chưa học không tự xuất hiện trong phần tiếp tục. Không có dropdown 16
+  tác vụ ở trang chính. Bắt đầu học và các nhánh sidebar mở URL riêng.
+- Sách: khung chưa khả dụng, nút tạo disabled. Lộ trình: chỉ đọc mục tiêu đã
+  lưu; không giả module, session, phần trăm hay tự coi Study Plan là path.
+- Luyện tập/Đọc: đủ 16 loại chia giữa hai thư viện; tìm/lọc, dữ liệu rỗng/lỗi
+  một phần, phân trang, mở đúng item. Đọc học liệu mở trình đọc nhiều tab có
+  quyền hiện có. Không tạo job khi mở card, không có mastery tổng hợp giả.
+- Mở Quiz, chọn đáp án, quay lại thư viện rồi mở lại: giữ đáp án chưa nộp;
+  nộp chỉ gửi answers/idempotency key, không gửi score từ client.
+- Hồ sơ là popover ở header dùng API hiện có. Link thông báo mục tiêu mở
+  popover; lỗi/foreign profile không lộ dữ liệu hoặc giả thành hồ sơ rỗng.
+
+- Mở Học tập: không còn thống kê thành viên, xử lý tài liệu, bộ nhớ, job hoặc
+  cập nhật hội thoại chung. Mỗi tài khoản chỉ thấy bài luyện tập/hồ sơ của mình.
+- Mở đủ 16 loại kết quả; tiếp tục làm đề thi, case, hỏi đáp, kế hoạch, đề cương.
+  Lưu, tải lại trang và đối chiếu câu trả lời/checklist. Đánh dấu đã học/học lại
+  không xóa bài làm, không tăng điểm Quiz hay biến thành xác suất nắm vững.
+- Thử lỗi lưu/tải một phần, đổi tài khoản/workspace khi request còn chờ; không
+  công bố dữ liệu cũ vào scope mới. Thư viện >100 kết quả tải được trang sau.
+- Trong chuông, bật Nhắc học cá nhân; sau 18 giờ khi ứng dụng mở, kiểm các ca
+  thẻ đến lịch, mục tiêu gần hạn và bài dở đã lưu 1–30 ngày. Mở thông báo tới
+  đúng bài/workspace còn quyền. Không lặp cùng loại khi còn chưa đọc hoặc trong
+  cùng ngày; tắt nhắc thì không tạo nhắc mới, không xóa thông báo cũ.
+- Kiểm thêm hai tài khoản trên cùng workspace; fixture UI không thay nghiệm
+  thu auth/DB thật, cũng không chứng minh AI hiểu người học tốt hơn theo thời gian.
+
+## FE workspace song song 02/11
+
+Bản `fe/` giữ các nghiệp vụ gốc trong shell mới; `frontend/` vẫn được giữ.
+Đối chiếu [ma trận chức năng và giới hạn kiểm chứng](research/reference-repo-reviews/FE_WORKSPACE_IMPLEMENTATION_2026_11_02.md).
+Chạy `npm run test:parity` và `npm run test:browser` trong `fe` trước khi thử
+live. Browser fixture không thay các ca API/provider/worker dưới đây.
+Kiểm thêm chọn all/selected/rỗng không mở rộng scope, citation mở đúng reader,
+draft khi đổi route, model refresh khi cập nhật key/account và drawer mobile.
+Google login thật trên cổng mới cần origin allowlist được cấu hình đúng.
+
+Đợt Sổ tay/Studio: đối chiếu [báo cáo thay đổi FE](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md).
+Kiểm thêm redirect `/dashboard`, `/memory`, `/transformations?tab=...&run=...`;
+Studio 16 tác vụ bên phải/kết quả phía dưới; nguồn rỗng không tạo run, model
+thủ công không tự đổi; Sổ tay thêm/sửa/xóa/ghim/xuất/thoát khi chưa lưu;
+Memori duyệt/từ chối vẫn nằm trong Cài đặt. Kiểm các player/export bằng dữ liệu
+thật riêng, không suy ra từ fixture render.
+
+Editor trang trắng: kiểm BlockNote mở inline, định dạng chữ lưu thành Markdown,
+nguồn Markdown mở lại đúng, thoát bằng nút quay lại xác nhận nháp chưa lưu.
+Sổ tay không có panel kết quả; bookmark products cũ chuyển Studio giữ run.
+Studio chia 50/50 trên desktop/mobile và hai vùng cuộn không kéo lẫn nhau.
+
+Sổ tay block editor: trỏ vào dòng phải thấy `+` và tay nắm sáu chấm; kiểm chèn
+tiêu đề/danh sách/checklist/quote/code qua `+` và `/`, tìm tiếng Việt không dấu
+hoặc tên tiếng Anh, chọn bằng Enter/phím mũi tên, Escape và không có mục giả.
+Menu sáu chấm phải di chuyển/nhân bản/xóa đúng khối, ID con không trùng; kéo thả
+phải giữ nội dung/thứ tự khi lưu. Kiểm menu/handle nằm trong viewport trên mobile,
+lưu Markdown rồi mở lại, không sửa source chỉ vì mở editor. AI trong ghi chú,
+media/favorite/reference riêng của DeepTutor chưa được port vào contract này.
+
+Tab kết quả ở `fe/`: bấm từng tác vụ phải mở cấu hình có nền phủ, căn giữa và cuộn
+trong viewport (không xuất hiện thành hàng thứ ba trong Studio). Khung Studio bo
+góc 8px. Bấm kết quả hoàn tất mở tab ở vùng giữa; mở nhiều kết quả, quay lại Hội
+thoại và đóng tab cuối không làm mất nháp. Kiểm quiz/flashcard sau khi đổi tab;
+nút tải từng item phải nhận đúng Markdown/JSON hoặc export MP3/MP4 của server,
+không kích hoạt mở/xóa item. Run đang chờ/thất bại không có nút tải. Dưới 1100px,
+drawer đóng khi mở kết quả và nút Studio mở lại mà không mất tab; kiểm cả resize.
+Fixture chỉ kiểm giao diện và luồng download mẫu, không chứng nhận media export thật.
+
+Port UI DeepTutor: desktop không còn header tài khoản toàn cục; kiểm workspace,
+thông báo và collapse/expand trên sidebar; mobile vẫn mở đủ điều hướng. Đổi VI/EN
+và sáng/tối từ Cài đặt rồi quay lại Chat. Kiểm Geist/Lora tải từ origin local,
+composer nhiều dòng (Shift+Enter không gửi), các nút nguồn/model/ảnh/voice vẫn
+hoạt động. Khi hiện toast lỗi, nút submit cấu hình Study không bị che/cướp click.
+Sổ tay dùng tiêu đề riêng 38px desktop/30px mobile; lưu rồi mở lại đúng title/body,
+đổi sang nguồn Markdown thấy nguyên nội dung. Legacy không có H1 đầu phải giữ
+body; chỉ mở editor không bật trạng thái chưa lưu. Kiểm tay nắm +/grip không
+tràn lề ở 390px. Lượt fixture cuối 125 checks không thay kiểm consent/provider thật.
+Với tiêu đề dài, nhập ở desktop rồi thu xuống mobile mà không gõ thêm: tiêu đề
+phải tự giãn hết các dòng; kiểm lại khi font tải xong, không dùng overflow-hidden
+để che chữ bị cắt. Thoát chưa lưu vẫn phải xác nhận.
+
+## Hồi quy bổ sung 26/10
+
+- Quiz: bắt buộc ordered answers + idempotency key; thiếu answers, sai số câu,
+  index bool/chuỗi/ngoài option và đổi answers dưới key cũ trả 422, không ghi
+  attempt/observation. Score/total client không quyết định điểm. Lỗi lưu giữ UI
+  editable; retry nguyên answers giữ key, làm lại tạo key mới, reload lấy điểm server.
+- Learner: profile tổng hoặc concept liên quan dưới 0,4, thiếu hai quan sát có
+  nguồn hoặc lệch chủ đề phải diagnostic, không cá nhân hóa bằng suy đoán.
+- Comparison Study: một nguồn hoặc ID trùng trả 422 trước Job/model; hai nguồn
+  đọc được phải giữ đúng thứ tự/cột khi server render JSON comparison v13.
+- Storyboard v9: tối đa năm shot và 5000 output token/request, một correction
+  mỗi batch. Thiếu ID/trùng mô tả xuyên batch phải fail toàn plan, không publish
+  prefix. Verifier/planner JSON có render/draw vẫn gọi text model qua Study envelope.
+- Xem các kịch bản dưới đây như kế hoạch; kết quả đã chạy ở
+  [nghiệm thu](reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md),
+  không tự tích đạt từ nội dung checklist hoặc test unit.
+
 ## Image fixture provenance (23/10/2026)
 
 - Mở ảnh gốc `08_china_example.jpg`: tòa kiến trúc nhiều tầng bên hồ, không phải
@@ -52,31 +200,30 @@ Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` ch�
 - Mở DevTools: Network, Console và theo dõi SSE `/api/v1/chat/stream`.
 - Mỗi lượt phải có đúng một user bubble, một assistant bubble, kết thúc bằng `saved` và `done`.
 
-## Chat mode và intent
+## Chat thống nhất và intent
 
 | Thiết lập | Tin nhắn | Kỳ vọng |
 |---|---|---|
 | Hybrid | `Xin chào` | Trả lời trực tiếp, không RAG/tool/citation |
-| RAG-only | `Xin chào` | Trả lời xã giao trực tiếp, không retrieval |
-| LLM-only | `Giải thích machine learning là gì.` | AI trả lời trực tiếp, không tool/RAG/citation |
-| LLM-only, gửi trước `Mã tạm là BLUE-481.` | `Mã tạm tôi vừa nói là gì?` | Nhớ từ history/rolling summary và trả `BLUE-481` |
+| Chat | `Giải thích machine learning là gì.` | Điều phối theo intent; phân biệt nguồn tài liệu với giải thích AI, không giả citation |
+| Chat, gửi trước `Mã tạm là BLUE-481.` | `Mã tạm tôi vừa nói là gì?` | Nhớ từ history/rolling summary và trả `BLUE-481` |
 | Hybrid, sau một lượt trước | `Ở câu trả lời trước bạn đã nói gì?` | Dùng lịch sử hội thoại, không tạo citation giả |
 
 ## RAG và nguồn
 
 | Thiết lập | Tin nhắn | Kỳ vọng |
 |---|---|---|
-| RAG-only, chọn `ML_ALPHA.pdf` | `Mã ALPHA-271 là gì?` | Trả đúng nội dung, citation đúng trang |
-| RAG-only | `Thí nghiệm có bao nhiêu mẫu và accuracy bao nhiêu?` | Trả `120` và `92%`, citation ngay sau câu liên quan |
-| RAG-only | `Tài liệu nói gì về lịch sử sao Hỏa năm 1700?` | Từ chối vì không đủ nguồn, không bịa |
-| RAG-only, không chọn tài liệu | `ALPHA-271 là gì?` | Báo bộ lọc không có tài liệu, không gọi RAG |
+| Chat yêu cầu bám nguồn, chọn `ML_ALPHA.pdf` | `Mã ALPHA-271 là gì?` | Trả đúng nội dung, citation đúng trang |
+| Chat yêu cầu bám nguồn | `Thí nghiệm có bao nhiêu mẫu và accuracy bao nhiêu?` | Trả `120` và `92%`, citation ngay sau câu liên quan |
+| Chat yêu cầu bám nguồn | `Tài liệu nói gì về lịch sử sao Hỏa năm 1700?` | Từ chối vì không đủ nguồn, không bịa |
+| Chọn danh mục rỗng trong UI | `ALPHA-271 là gì?` | Chặn trước khi tạo hội thoại/gửi request; API [] vẫn giữ normalization Hybrid |
 | Hybrid, không chọn tài liệu | `Giải thích machine learning.` | Vẫn tiếp tục bằng AI |
 | Chỉ chọn một tài liệu | `Tóm tắt nội dung tài liệu đã chọn.` | Không lấy chunk từ tài liệu ngoài lựa chọn |
-| RAG-only, nguồn có schema/bảng và số mẫu theo nhóm | Hỏi tổng số mẫu, số đặc trưng đầu vào, tên lớp và loại nhiệm vụ trong cùng câu | Trả từng trường; cho phép đếm trường hoặc tính tổng từ số có nguồn kèm cách tính/citation; không bỏ sót trường đã có trong schema hoặc tính cột nhãn như feature |
+| Chat yêu cầu bám nguồn, nguồn có schema/bảng và số mẫu theo nhóm | Hỏi tổng số mẫu, số đặc trưng đầu vào, tên lớp và loại nhiệm vụ trong cùng câu | Trả từng trường; cho phép đếm trường hoặc tính tổng từ số có nguồn kèm cách tính/citation; không bỏ sót trường đã có trong schema hoặc tính cột nhãn như feature |
 | Câu hỏi quy mô/schema có nguồn JSON đã truy xuất | Hỏi số mẫu/đặc trưng khi chunk mô tả được xếp cao hơn chunk metadata | Giữ ba chunk mở đầu và mô tả Target khi hỏi tên lớp/nhãn, tối đa sáu chunk trong các version JSON đã truy xuất; vẫn tuân top_k, workspace và document_ids, không thêm nguồn ngoài scope hoặc dùng version khác |
 | Checklist dạng `- Bước N:` | Yêu cầu bốn bước huấn luyện và đánh giá | Số thứ tự không phải số liệu từ nguồn; vẫn bắt lỗi số liệu factual sai trong từng bước. Bộ E2E v3 nhận dạng bullet/heading tương đương, chấp nhận accuracy/độ chính xác khi đánh giá classifier; không giảm ngưỡng faithfulness hoặc bỏ yêu cầu đủ bốn bước |
 | Bảng có cả dữ kiện và ô thiếu bằng chứng | Yêu cầu so sánh nhiều nguồn | Dữ kiện có citation trong hàng vẫn phải qua gate factual, không gắn cả hàng là limitation; không cho hàng chỉ nêu thiếu nguồn vượt gate như một fact |
-| RAG-only, PDF công thức | Hỏi quy tắc cập nhật và ý nghĩa ký hiệu | Giữ đúng dấu/chỉ số; quality proxy chuẩn hóa LaTeX và ký hiệu OCR trước embedding. Chuẩn hóa chỉ hỗ trợ so khớp, không chứng minh đúng đại số; số liệu vẫn kiểm trên đúng nguồn trích dẫn |
+| Chat yêu cầu bám nguồn, PDF công thức | Hỏi quy tắc cập nhật và ý nghĩa ký hiệu | Giữ đúng dấu/chỉ số; quality proxy chuẩn hóa LaTeX và ký hiệu OCR trước embedding. Chuẩn hóa chỉ hỗ trợ so khớp, không chứng minh đúng đại số; số liệu vẫn kiểm trên đúng nguồn trích dẫn |
 | Chọn tag cụ thể | `Tóm tắt các nội dung chính.` | Chỉ lấy tài liệu đúng tag |
 | Workspace A | `OMEGA-WB-999 là gì?` | Không được trả dữ liệu của workspace B |
 
@@ -119,7 +266,7 @@ Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` ch�
 
 | Mode/tin nhắn | Kỳ vọng |
 |---|---|
-| RAG-only: `Có bao nhiêu tài liệu đã sẵn sàng?` | Tool đếm tài liệu trả thẳng, không cần content citation |
+| Chat yêu cầu bám nguồn: `Có bao nhiêu tài liệu đã sẵn sàng?` | Tool đếm tài liệu trả thẳng, không cần content citation |
 | Hybrid: `Liệt kê 10 tài liệu trong kho.` | Gọi `list_documents` với `limit=10`, bỏ qua LLM intent classifier, trả trực tiếp tên và trạng thái; không chạy retrieval/RAG |
 | Hybrid: `Tìm tài liệu "hoc ml" trong kho.` khi tên thật là `học ml` | Tìm thấy tài liệu dù prompt không dấu; popover nguồn ghi dữ liệu được đối chiếu từ workspace hiện tại |
 | Hybrid: `Tìm tài liệu "Machine Learning" trong kho.` khi title có acronym `ML` | Tìm được title có token `ML`, ưu tiên title khớp đầy đủ trước acronym |
@@ -128,7 +275,7 @@ Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` ch�
 | Hybrid: `Tìm trong tài liệu đoạn nói về tien xu ly du lieu.` | Tìm được nội dung tiếng Việt dù prompt không dấu; tái sử dụng canonical chunk citations, không chạy memory/Graph/vector retrieval, pattern planning, query rewrite hoặc reranker lần hai |
 | Hybrid: `Liệt kê các tài liệu mới tải gần đây.` | Tool trả đúng danh sách |
 | Hybrid: `Tìm trong tài liệu đoạn nói về fallback ladder.` | Tool lấy context rồi pipeline tiếp tục trả lời có citation |
-| LLM-only: `Có bao nhiêu tài liệu trong kho?` | Không chạy document tool |
+| API gửi field mode đã bỏ | Stream/Send/Edit trả 422, kể cả khi field là false; không gọi tool/provider |
 | Hybrid: `Tạo quiz 10 câu từ ML_ALPHA.pdf.` | Tạo Study run, hiện trạng thái và link mở Transformations |
 | Hybrid: `Tạo flashcard từ ML_ALPHA.pdf.` | Tạo đúng artifact và lưu DB |
 | Hybrid: `Quiz là gì?` | Giải thích bình thường, không tạo Study run |
@@ -148,11 +295,11 @@ Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` ch�
 |---|---|---|
 | Đính ảnh, Image Gen tắt | `Ảnh này mô tả gì?` | Vision đọc ảnh, không OCR/RAG bắt buộc |
 | Hybrid, đính ảnh | `Đối chiếu ảnh này với ML_ALPHA.pdf.` | Vision + RAG, có citation tài liệu |
-| LLM-only, đính ảnh | `Mô tả ba thành phần trong ảnh.` | Vision trực tiếp, không RAG/tool |
+| Chat, đính ảnh | `Mô tả ba thành phần trong ảnh.` | Vision đọc ảnh, giữ source scope khi cần ngữ cảnh tài liệu |
 | Image Gen tắt | `Tạo ảnh minh họa pipeline RAG.` | Nhắc bật chế độ tạo ảnh, không tốn quota |
 | Hybrid, Image Gen bật | `Tạo ảnh pipeline RAG phong cách flat.` | Tạo và lưu ảnh |
-| LLM-only, Image Gen bật | `Tạo ảnh lớp học AI phong cách anime.` | Tạo ảnh, không RAG/tool |
-| RAG-only, Image Gen bật | `Tạo ảnh từ tài liệu này.` | Từ chối đúng policy |
+| Chat, Image Gen bật | `Tạo ảnh lớp học AI phong cách anime.` | Flow tạo ảnh, không chạy document/Study tool |
+| Chat, Image Gen bật | `Tạo ảnh từ tài liệu này.` | Có thể enrich từ nguồn được phép, giữ strict model và image opt-in |
 | Chỉ đính ảnh, prompt rỗng, Image Gen bật |  | Yêu cầu nhập prompt |
 
 ## Native multimodal RAG từ học liệu đã upload
@@ -166,7 +313,7 @@ Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` ch�
 | Làm hỏng một object ảnh rồi reindex | Text vẫn `ready`; visual `degraded/failed` kèm error code; truy vấn text vẫn hoạt động |
 | Hybrid: `Biểu đồ nào cho thấy accuracy giảm mạnh nhất?` | Visual channel được chọn; result có `artifact_id`, parent chunk và page/bbox; route Agent nạp đúng ảnh đã retrieve vào vision draft |
 | Hybrid: `Đối chiếu biểu đồ doanh thu với bảng Sheet Q2.` | Visual + table cùng tham gia weighted RRF; không gộp nhầm hai ảnh trên cùng chunk |
-| RAG-only hỏi claim chỉ nhìn thấy trong hình | Chỉ trả claim có evidence/citation chunk cha; không dùng memory/LLM knowledge để bịa phần thiếu |
+| Chat yêu cầu bám nguồn hỏi claim chỉ nhìn thấy trong hình | Chỉ trả claim có evidence/citation chunk cha; không dùng memory/LLM knowledge để bịa phần thiếu |
 | Chọn document A nhưng nearest visual thuộc B | Bị ACL/document filter loại trước khi trả evidence |
 | Reload Agent trace | Còn artifact ID/modality/locator; không có raw bytes hay base64 |
 | Hỏi đoạn audio/video | Trả transcript có timestamp; không mô tả là native audio/video embedding |
@@ -181,7 +328,7 @@ Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` ch�
 | Bấm tạo lại một prompt P3 đã có response, sau đó ép workflow trả `ERROR/FAILED` | UI phục hồi nguyên nhánh cũ và chỉ hiện một toast ngắn; không hiện đồng thời response cũ với assistant bubble lỗi/trace thất bại |
 | Edit sinh thành công tới `saved + done` | Cập nhật user message và thay nhánh phía sau trong một commit; summary/memory jobs chỉ chạy sau commit |
 | Gọi endpoint buffered khi đã vượt rate limit | Trả `429`, không chạy pipeline và không tạo message |
-| Edit rồi đổi sang LLM-only | Response mới không giữ citation/mode cũ |
+| Edit message lịch sử thuộc mode cũ | Chạy luồng thống nhất, chỉ thay nhánh sau thành công; không kế thừa citation cũ |
 | Đang stream, chuyển conversation rồi quay lại | Thinking bubble nằm sau đúng user message |
 | Đang stream, chuyển page rồi quay lại | Nội dung/progress vẫn đúng conversation |
 | Bấm Stop | Chỉ dừng stream hiện tại, giữ phần phản hồi đã sinh (hoặc trạng thái đã dừng), không tạo error bubble thừa; backend giải phóng rate-limit slot và provider context mà không phát sinh orphan task |
@@ -228,7 +375,7 @@ build/TypeScript/scoped lint/Ruff đạt. API tài khoản thật công bố đ�
 ba model text đã trả OK qua completion/SSE, hai FLUX đã trả JPEG thật, Klein có
 binary reference. UI mock desktop/mobile đã kiểm tra filter model và credential.
 Chi tiết phạm vi, latency và giới hạn tại
-[Cloudflare validation](reports/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md).
+[Cloudflare validation](reports/history/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md).
 Các mốc thiếu credential phía dưới là lịch sử trước lần thêm tài khoản này.
 
 | Model | Kiểm tra |
@@ -242,7 +389,7 @@ Các mốc thiếu credential phía dưới là lịch sử trước lần thêm
 | Cloudflare category | Ô credential xuất hiện cả filter Văn bản và Hình ảnh, vẫn chỉ một record account/token |
 
 Test thêm Image Auto với chỉ một trong hai FLUX được báo, no key/account, 401/403/
-429, ảnh trả về không hợp lệ, reference quá lớn/sai format, và RAG-only chặn tạo
+429, ảnh trả về không hợp lệ, reference quá lớn/sai format, và Chat yêu cầu bám nguồn chặn tạo
 ảnh như cũ. `POST /images/generate` hỗ trợ `model` và `reference_image_data`; không
 truyền reference cho Schnell. Quota Workers AI dùng chung account, không phải
 10.000 Neurons riêng cho mỗi model. Chất lượng/speed preferences chưa phải kết
@@ -412,7 +559,7 @@ Bốn key DeepSeek xác thực được nhưng `/user/balance` đều trả
 | Thành viên B chat trong conversation do A tạo | Memory/Memori đọc và ghi theo B, không theo A |
 | Worker summary/title/Memori chạy cho lượt của B | Chỉ thấy API key và CloudCode account thuộc scope B; ContextVar được reset sau task |
 | Dùng `pref_id`/`attr_id` của entity khác để sửa hoặc xóa | `404`; dữ liệu gốc không đổi |
-| Gửi cùng lúc `rag_only=true` và `llm_only=true` | `422` |
+| Gửi field `rag_only` hoặc `llm_only` đã bỏ, true hoặc false | `422` trên Stream/Send/Edit |
 | Vượt rate limit qua nhiều backend replica | Tất cả replica dùng cùng bộ đếm Redis và trả `429` nhất quán |
 
 ## Final-Week Evidence Review (21/10/2026)

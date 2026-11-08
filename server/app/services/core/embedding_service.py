@@ -169,13 +169,15 @@ class EmbeddingService:
         if model_info.provider == "openai":
             try:
                 import tiktoken
+                from app.services.core.tokenizer_cache import load_encoding
 
                 try:
-                    encoding = tiktoken.encoding_for_model(model_info.name)
+                    encoding_name = tiktoken.encoding_name_for_model(model_info.name)
                 except KeyError:
-                    encoding = tiktoken.get_encoding("cl100k_base")
+                    encoding_name = "cl100k_base"
+                encoding = load_encoding(encoding_name)
                 return encoding.encode, encoding.decode, f"{model_info.name}:{encoding.name}"
-            except ImportError:
+            except (ImportError, OSError, ValueError, RuntimeError):
                 logger.warning(
                     "tiktoken is unavailable; using Unicode token fallback for %s",
                     model_info.name,

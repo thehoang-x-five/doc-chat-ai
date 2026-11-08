@@ -3,7 +3,7 @@
 ## Mục tiêu
 
 **Lưu ý 21/10:** Nhóm có một lượt rà soát riêng bằng AI theo yêu cầu, được ghi
-tại `docs/reports/AI_ASSISTED_REVIEW_2026_10_21.md`. Lượt đó không phải nhãn của
+tại `docs/reports/submission/AI_ASSISTED_REVIEW_2026_10_21.md`. Lượt đó không phải nhãn của
 thành viên thứ hai. Không đọc nhãn AI trước nếu vẫn muốn thực hiện chấm mù độc lập;
 hai CSV trong gói ZIP gốc còn để trống và không bị ghi đè.
 

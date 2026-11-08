@@ -6,6 +6,17 @@ import { pathToFileURL } from 'node:url';
 
 const options = new Map();
 for (let i = 2; i < process.argv.length; i += 2) options.set(process.argv[i], process.argv[i + 1]);
+const knowledgeOnly = options.get('--only') === 'knowledge';
+const transformationsOnly = options.get('--only') === 'transformations';
+const readyMatrix = options.get('--matrix') === 'ready';
+const viewports = readyMatrix
+  ? [['desktop', 1440, 900, false], ['tablet', 1024, 768, false], ['mobile', 390, 844, true], ['landscape', 844, 390, true]]
+  : [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]];
+const appearances = readyMatrix
+  ? [['vi', 'light'], ['vi', 'dark'], ['en', 'light'], ['en', 'dark']]
+  : [['en', null]];
+const routes = knowledgeOnly ? ['/knowledge'] : transformationsOnly ? ['/transformations']
+  : ['/', '/chat', '/knowledge', '/transformations', '/memory', '/ai-config', '/analytics', '/settings'];
 const label = options.get('--label') || '20261020_product_account_browser';
 if (!/^[a-zA-Z0-9_-]+$/.test(label)) throw new Error('Invalid evidence label');
 const output = path.resolve('server/evaluation/results/full_flow_55', label);
@@ -18,7 +29,11 @@ const disposableArtifacts = new Set();
 const evidence = {
   started_at: new Date().toISOString(), outcome: 'incomplete', checks: {}, requests: [], views: [],
   page_errors: [], unexpected_http_errors: [], blocked_requests: [],
-  scope: 'Two newly registered disposable accounts; own workspace membership CRUD/revocation; actual browser login, authenticated page reads, theme/language and logout. No existing credentials or workspaces are modified. No OAuth/OTP/provider generation/production scanner claim.',
+  scope: readyMatrix
+    ? 'Real form login; eight main routes across four viewports, VI/EN and light/dark. Owned empty workspace and labelled manual summary fixture. Ready/empty geometry only, not all loading/error/stale states, admin, OAuth, ingestion, AI semantics or Study interaction.'
+    : knowledgeOnly
+    ? 'Focused Knowledge Base layout regression, real form login and owned workspace only; desktop/mobile. No generation, upload, OTP or full-page acceptance claim.'
+    : 'Two newly registered disposable accounts; own workspace membership CRUD/revocation; actual browser login, authenticated page reads, theme/language and logout. No existing credentials or workspaces are modified. No OAuth/OTP/provider generation/production scanner claim.',
 };
 let browser;
 let activePage;
@@ -110,30 +125,32 @@ try {
   const { puppeteer } = await import(pathToFileURL(modulePath).href);
   browser = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
     headless: true, args: ['--disable-background-networking', '--disable-component-update', '--no-first-run', '--disable-sync'] });
-  for (const [device, width, height, mobile] of [['desktop', 1440, 1000, false], ['mobile', 390, 844, true]]) {
+  for (const [device, width, height, mobile] of viewports) {
     const fixtureTitle = `Acceptance ${device} disposable summary`;
-    const fixture = await request(owner, 'POST', '/study/artifacts', {
+    const fixture = knowledgeOnly ? null : await request(owner, 'POST', '/study/artifacts', {
       workspace_id: workspace, artifact_type: 'summary', title: fixtureTitle,
       content_markdown: '# Acceptance summary\n\n**Verified UI fixture**, not AI-generated evidence.\n\n| Topic | Value |\n|---|---|\n| Example | 42 |\n\n$x^2 + y^2 = z^2$',
     });
-    check(`${device}_manual_fixture_created`, fixture.status === 200);
-    if (!fixture.ok) throw new Error('Disposable artifact setup failed');
-    disposableArtifacts.add(fixture.data.id);
+    if (fixture) {
+      check(`${device}_manual_fixture_created`, fixture.status === 200);
+      if (!fixture.ok) throw new Error('Disposable artifact setup failed');
+      disposableArtifacts.add(fixture.data.id);
+    }
     const context = await browser.createBrowserContext();
     const page = await context.newPage();
     activePage = page;
     await page.setViewport({ width, height, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1 });
     await page.evaluateOnNewDocument(() => {
       // Exercise normal auth Storage in an isolated disposable browser context.
-      localStorage.setItem('ocr_ink_language', 'en');
+      if (!localStorage.getItem('ocr_ink_language')) localStorage.setItem('ocr_ink_language', 'en');
     });
     await page.setRequestInterception(true);
     page.on('request', req => {
       const url = new URL(req.url());
       const local = [origin, api, 'http://127.0.0.1:8000'].includes(url.origin);
       const authWrite = req.method() === 'POST' && ['/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/auth/refresh'].includes(url.pathname);
-      const fixtureDelete = req.method() === 'DELETE' && url.pathname === `/api/v1/study/artifacts/${fixture.data.id}`;
-      const fixtureExport = req.method() === 'POST' && url.pathname === `/api/v1/study/artifacts/${fixture.data.id}/export`;
+      const fixtureDelete = fixture && req.method() === 'DELETE' && url.pathname === `/api/v1/study/artifacts/${fixture.data.id}`;
+      const fixtureExport = fixture && req.method() === 'POST' && url.pathname === `/api/v1/study/artifacts/${fixture.data.id}/export`;
       if (['data:', 'blob:'].includes(url.protocol) || local && (['GET', 'OPTIONS'].includes(req.method()) || authWrite || fixtureDelete || fixtureExport)) {
         void req.continue();
       } else {
@@ -162,8 +179,14 @@ try {
     secrets.push(auth.access, auth.refresh);
     check(`${device}_form_login_authenticated`, Boolean(auth.access));
     await page.evaluate(id => localStorage.setItem('currentWorkspaceId', id), workspace);
-    for (const route of ['/', '/chat', '/knowledge', '/transformations', '/memory', '/ai-config', '/analytics', '/settings']) {
-      phase = `${device}_${route.replaceAll('/', '_') || 'home'}`;
+    for (const [locale, theme] of appearances) {
+    await page.evaluate(({ locale, theme }) => {
+      localStorage.setItem('ocr_ink_language', locale);
+      if (theme) localStorage.setItem('theme', theme);
+    }, { locale, theme });
+    for (const route of routes) {
+      const viewId = readyMatrix ? `${device}_${locale}_${theme}` : device;
+      phase = `${viewId}_${route.replaceAll('/', '_') || 'home'}`;
       const response = await page.goto(origin + route, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await page.waitForSelector('header', { timeout: 45000 });
       await page.waitForFunction(() => document.querySelector('main h1, main h2, main h3')
@@ -172,15 +195,48 @@ try {
       const layout = await page.evaluate(() => ({ route: location.pathname, width: innerWidth,
         scroll_width: document.documentElement.scrollWidth, body_characters: document.body.innerText.length,
         login_form_visible: Boolean(document.querySelector('#email') && document.querySelector('#password')),
-        workspace_id: localStorage.getItem('currentWorkspaceId'), headings: document.querySelectorAll('h1,h2,h3').length }));
-      const passed = response.status() === 200 && !layout.login_form_visible && layout.body_characters > 100
-        && layout.scroll_width <= layout.width + 1 && layout.workspace_id === workspace;
-      check(`${device}_route_${route}`, passed);
-      const filename = `${device}_${route.replaceAll('/', '') || 'dashboard'}.png`;
+        workspace_id: localStorage.getItem('currentWorkspaceId'), headings: document.querySelectorAll('h1,h2,h3').length,
+        actual_locale: localStorage.getItem('ocr_ink_language'), dark: document.documentElement.classList.contains('dark') }));
+      // A cached navigation may expose 304 while the actual DOM loads normally.
+      // Authentication, content, geometry and appearance checks still apply.
+      const passed = [200, 304].includes(response.status()) && !layout.login_form_visible && layout.body_characters > 100
+        && layout.scroll_width <= layout.width + 1 && layout.workspace_id === workspace
+        && (!readyMatrix || layout.actual_locale === locale && layout.dark === (theme === 'dark'));
+      if (route === '/knowledge') {
+        const content = await page.$eval('[data-testid="knowledge-main"]', element => {
+          const rect = element.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, top: rect.top, width: rect.width,
+            viewport: innerWidth, visible_height: Math.min(rect.bottom, innerHeight) - Math.max(0, rect.top) };
+        });
+        check(`${viewId}_knowledge_main_not_clipped`, content.width >= 240 && content.left >= 0
+          && content.right <= content.viewport + 1 && content.visible_height >= 120);
+      }
+      if (route === '/transformations') {
+        const tasks = await page.$$eval('[data-testid="study-task-card"]', nodes => nodes.map(node => {
+          const rect = node.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+            width: rect.width, height: rect.height };
+        }));
+        const overlap = tasks.some((a, index) => tasks.slice(index + 1).some(b =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+          && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1));
+        layout.task_cards = tasks;
+        check(`${viewId}_study_tasks_nonoverlapping`, tasks.length > 0 && !overlap
+          && tasks.every(rect => rect.width >= 80 && rect.height >= 72));
+      }
+      check(`${viewId}_route_${route}`, passed);
+      const filename = `${viewId}_${route.replaceAll('/', '') || 'dashboard'}.png`;
       await page.screenshot({ path: path.join(output, filename), fullPage: false });
-      evidence.views.push({ device, requested_route: route, http_status: response.status(), layout,
+      evidence.views.push({ device, locale, theme, requested_route: route, http_status: response.status(), layout,
         screenshot: filename, sha256: createHash('sha256').update(await readFile(path.join(output, filename))).digest('hex'), passed });
       await save();
+    }
+    }
+    if (knowledgeOnly || transformationsOnly || readyMatrix) {
+      const signedOut = await request({ token: auth.access }, 'POST', '/auth/logout');
+      check(`${device}_focused_session_logout`, signedOut.status === 200);
+      await context.close();
+      continue;
     }
     phase = `${device}_study_output_controls`;
     await page.goto(origin + '/transformations', { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -311,7 +367,8 @@ try {
     } catch { check(`account_${index + 1}_api_session_logout`, false); }
   }
   evidence.finished_at = new Date().toISOString();
-  evidence.outcome = Object.values(evidence.checks).every(Boolean) && evidence.views.length === 16 ? 'pass' : 'findings';
+  evidence.outcome = Object.values(evidence.checks).every(Boolean)
+    && evidence.views.length === routes.length * viewports.length * appearances.length ? 'pass' : 'findings';
   await save();
 }
 console.log(JSON.stringify({ outcome: evidence.outcome, checks: evidence.checks, views: evidence.views.length,

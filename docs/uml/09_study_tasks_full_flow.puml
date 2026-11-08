@@ -1,6 +1,7 @@
 @startuml study_tasks_full_flow
 !theme plain
-title TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Reviewed 2026-10-21)
+scale max 3800*3800
+title TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Source Review 2026-10-26)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -187,6 +188,13 @@ partition "F. Auth, tenancy and request contract" #FFEBEE {
 partition "G. Durable idempotent run" #ECEFF1 {
   :Lookup (workspace_id, created_by, idempotency_key);
   if (Existing run?) then (yes)
+    :Compare original request fingerprint,
+    excluding only parent_trace_id correlation;
+    if (Different requested work?) then (yes)
+      :Return 422 without replacing job or enqueue;
+      stop
+    endif
+    :Revalidate the stored source snapshot;
     :Return existing run without duplicate enqueue;
   else (new)
     :Generate trace_id;
@@ -196,7 +204,8 @@ partition "G. Durable idempotent run" #ECEFF1 {
       config_json, runtime events,
       attempt=0, max_attempts=2
     };
-    :Persist origin, parent_trace_id and conversation_id;
+    :Persist origin, parent_trace_id, conversation_id
+    and pre-snapshot request fingerprint;
     :Commit unique idempotency constraint;
     |#D1C4E9|Redis / Celery broker|
     :apply_async(queue=study);
@@ -319,7 +328,7 @@ partition "K. Grounded generation and routing" #FFE0B2 {
       :Keep original source_material in every call;
       :Assemble seven 40-second scenes into Markdown;
       note right
-        study-artifact-v12 retains 8 bounded calls, total requested output <= 8000.
+        study-artifact-v13 retains 8 bounded calls, total requested output <= 8000.
         VI scene prompt: 115-135 whitespace-separated syllables;
         EN scene prompt: 85-105 words. Timing remains an estimate.
         The outline is untrusted task data, never additional evidence.
@@ -432,13 +441,17 @@ partition "M. Mandatory post-generation quality gate" #FCE4EC {
   endswitch
   :Map each output section to best source chunk by token overlap;
   note right
-    Original-source review v6 requests compact source_index objects,
+    Original-source review v8 requests compact source_index objects,
     identically for initial verification and its single repair.
     Canonicalize integer-only evidence entries, then validate index bounds.
     Never coerce strings/bools/null or change unsupported verdicts.
     Outline topics retain every line/number as one complete review unit;
     character/unit budgets are unchanged and unsupported topics still fail.
     Server-owned original passages, complete coverage and reference gates remain.
+    Flashcards review each complete question/answer against original sources.
+    Numeric inconsistency remains blocking; low lexical overlap is not a verdict.
+    Plans retain all factual lines/numbers in complete day units; budgets unchanged.
+    Internal JSON calls use a text envelope, not source-keyword model routing.
   end note
   if (Overlap < threshold?) then (yes)
     :Mark section unsupported;
@@ -490,7 +503,7 @@ partition "M. Mandatory post-generation quality gate" #FCE4EC {
     :Delete invalid persisted output;
     :Clear generated checkpoint;
     :stage=correcting, progress=78;
-    :study-artifact-v12 edits the bounded previous draft as untrusted data,
+    :study-artifact-v13 edits the bounded previous draft as untrusted data,
     using original source_material as the only factual evidence;
     :Add exact failures to internal system repair contract;
     note right
@@ -502,13 +515,21 @@ partition "M. Mandatory post-generation quality gate" #FCE4EC {
     if (Still FAIL?) then (yes)
       if (five_min_lesson?) then (yes)
         :Build source-bound structural fallback only when
-        at least 560 source words support seven 40s scenes;
+        seven complete source passages support seven 40s scenes;
+        :Select readable narration prose, not numeric plot OCR,
+        raw tables or short labels; retain all original evidence;
+        :Pack whole source sentences into seven >=80-word passages,
+        exclude incomplete tails; total source context <=22000 chars;
         if (Source excerpts match output_language?) then (yes)
           :Reuse the source excerpts in that language;
         else (no)
           :Translate seven ordered source excerpts with the
           authenticated user's selected/Auto text model;
           :Treat source as data; preserve passage order and numbers;
+          :For numeric, length or language failures, one shared retry
+          per passage protects each original numeric literal with a marker;
+          :Require every marker exactly once, restore exact literals;
+          :Reject added numbers; keep repair reasons/provider/model;
           :Require seven >=80-word passages in output_language;
           :Reject malformed, short, wrong-language or
           number-changing translations;
@@ -546,14 +567,23 @@ partition "O. Background visual generation" #E1BEE7 {
     :stage=rendering_media, progress=82..96;
     :Distribute STUDY_LESSON_IMAGE_SHOTS illustrated frames
     across scenes (default 15, allowed 15..20);
-    :Split each scene narration into the same shot count;
-    :Plan storyboard in one scoped text-model call:
+    :Split each scene narration into the same shot count,
+    prefer sentences then clauses; preserve every word;
+    :Version narration segmentation in storyboard revision;
+    :Plan storyboard in scoped batches of at most five shots:
     description + composition + purpose + slide spec;
-    :Bound output by shot count (8192..14000 tokens);
+    :Storyboard v14 rejects written-surface / equation instructions
+    including verbal symbolic expressions in description/composition;
+    :Bound each request to 5000 output tokens;
+    :One correction targets missing/invalid shots only,
+    receives rejected drafts as untrusted data and exact matched phrase;
+    :Use valid layout example; report shot/layout/required vs actual labels,
+    never change layout automatically to bypass the gate;
+    :Keep validated entries in RAM, revalidate the merged batch;
     :Parse strict JSON, then syntax repair if needed;
     :Collapse identical echo objects only;
     :Reject conflicting duplicate IDs or missing shots;
-    :Allow at most one correction for JSON/contract failure;
+    :Allow at most one correction per batch for JSON/contract failure;
     :Validate complete unique shot IDs, field bounds,
     text-free notation and non-repeated descriptions;
     :Offer bounded source spans per shot;
@@ -561,7 +591,10 @@ partition "O. Background visual generation" #E1BEE7 {
     :Match short label quotes back to source tokens,
     restore source case and keep operators;
     :Choose process, comparison or focus layout;
-    :Cache visual_plan v8 by script revision
+    :Require complete global coverage and no duplicate descriptions across batches;
+    :Offer bounded verbatim label_choices; planner selects label_ids;
+    :Resolve IDs server-side; reject invalid IDs or duplicate labels;
+    :Cache visual_plan v10 atomically by script revision
     and art-direction version;
     while (Image shot remains?) is (yes)
       :Check cancellation;
@@ -577,7 +610,22 @@ partition "O. Background visual generation" #E1BEE7 {
         :Generate outside the DB row lock;
         :Run bounded Tesseract eng+vie text-density gate;
         :Reject dense lettering, confident words and numeric/formula tokens;
-        :Retry once with OCR correction prompt;
+        if (Auto image and caller owns Cloudflare key?) then (yes)
+          :One native reference-image edit removes lettering
+          from the actual rejected candidate;
+          :Keep original provider/hash/OCR verdict in quality_repair;
+        else (pinned model / no edit credential)
+          :Retry once with OCR correction prompt;
+        endif
+        :Apply the same OCR gate after correction;
+        :Native edit must preserve reference appearance:
+        normalized RGB error <=0.08 AND layout hash distance <=0.12;
+        note right
+          lesson-image-text:v3 requires reference-fidelity:v1 on native edits.
+          Appearance proxies are not semantic or scientific verification.
+          Stale images remain stored but cannot count ready or pass export.
+          MP4 cache lesson-mp4:v3 rejects older cached exports as ready.
+        end note
         :Fail closed on OCR unavailability; never upload a rejected candidate;
         :Check raw illustration hash for duplicates;
         :Compose source-extractive Unicode typography after OCR;
@@ -705,11 +753,29 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
   case (Quiz)
     :Answer four-option questions and submit with
     a client-generated idempotency_key;
+    :Transformations locks duplicate submits and answer edits
+    while the attempt is being saved;
+    :Show result only after successful server acknowledgment;
+    :On save failure keep answers editable and retryable;
+    :Retain the same key for unchanged answers,
+    allocate a new key for a new attempt;
+    note right
+      PATCH requires an ordered answers array and idempotency key.
+      Backend grades the stored question key, not client score/total.
+      null is unanswered and earns zero; summary-only requests fail 422.
+      New attempt/observation metadata stores answers and grading v1.
+      Historical summaries are not rewritten. This is not proctoring.
+    end note
+    :Lock and refresh current quiz row;
+    :Reject wrong answer count, invalid index/type,
+    malformed stored key or changed answers under an old key (422);
+    :Calculate score/total on server and return stored result;
     :PATCH attempt once; append LearningObservation
     and transaction-locked LearnerMastery once;
   case (Flashcards)
     :Flip cards, mark Known/Review,
     send a client-generated idempotency_key;
+    :Lock and refresh current deck row;
     :PATCH review count/schedule once and mirror
     next_review_at into LearnerMastery;
     :Unknown card_id returns HTTP 404;
@@ -803,9 +869,17 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
     when renderer emits durable progress;
   endswitch
   fork
-    :POST /study/outputs/notebook once;
+    :POST /study/outputs/notebook;
+    :Lock and refresh owned output row before notebook_saved check;
     |#B2DFDB|MemoriManager|
     :Store memory_type=study and source_type=study_artifact;
+    :Commit note and notebook_saved together;
+    :Concurrent repeats return already_saved without another note;
+    note right
+      Progress writes also lock/refresh before merging metadata.
+      Enrichment is queued only after the successful commit.
+      Queue publication alone is not a completed enrichment guarantee.
+    end note
   fork again
     :Download quiz/deck JSON;
   fork again
@@ -863,6 +937,16 @@ partition "S. Học ngay and persisted result actions" #FFF3E0 {
       endif
       :GET /study/artifacts/{id}/download when completed;
       :Return authenticated MP3, MP4 or Markdown bytes;
+      note right #E8F5E9
+        Storage authorization, updated 25/10:
+        Manual create rejects client-managed export/visual
+        asset and job metadata with HTTP 422.
+        Read/delete/render validate canonical object keys
+        under study-artifacts/{creator}/{artifact}/.
+        Foreign/traversal keys are denied even in old rows.
+        Row ACL and object authorization are independent.
+        Original failing marker controls remain in evidence.
+      end note
     endif
   fork again
     :Confirm deletion; clean associated ObjectStore assets;
@@ -877,12 +961,15 @@ legend right
   2. One idempotency key cannot create duplicate transformations.
   3. Tenant ACL and owner checks apply to create/get/cancel/retry/delete.
   4. Retrieval is hybrid RRF with a visible balanced fallback.
-  5. Explicit model is strict; Auto rotates on quota/provider failure.
+  5. Explicit Study text model is tried first; quota/429 or retired-model
+     failure alone permits one retry through Auto, with actual model recorded.
   6. Every output passes a type-specific quality gate or one correction.
   7. Unsupported sections are never assigned a false citation.
   8. Five-minute visuals run in the Study worker, outside HTTP latency.
   9. FE restores active/failed runs and prevents overlapping/stale polling.
-  10. Quiz, flashcards and artifacts remain scoped by workspace + creator.
+  10. Quiz, flashcards and artifact rows are scoped by workspace + creator;
+      object read/delete/export additionally validate canonical owner namespaces,
+      including legacy metadata. Keep the earlier failing S1 receipt unchanged.
   11. Chat and Transformations create the same durable run contract.
   12. Generated checkpoints prevent duplicate model calls after worker failure.
   13. Output-unit citation maps and semantic quality are persisted for audit.

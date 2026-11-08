@@ -1,0 +1,2927 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { strToU8, zipSync } from 'fflate';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const output = path.join(root, 'test-results', `workspace-${new Date().toISOString().replaceAll(':', '-')}`);
+await mkdir(output, { recursive: true });
+const origin = process.env.FE_TEST_ORIGIN || 'http://127.0.0.1:5174';
+const modulePath = process.env.PUPPETEER_MODULE || path.join(process.env.LOCALAPPDATA || '', 'npm-cache/_npx/15c61037b1978c83/node_modules/chrome-devtools-mcp/build/src/third_party/index.js');
+const { puppeteer } = await import(pathToFileURL(modulePath).href);
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--disable-background-networking', '--no-first-run', '--disable-sync'] });
+const result = { scope: 'Real browser, explicit in-memory API/SSE doubles; no production authentication, AI call, upload, worker or billing mutation.', checks: [], errors: [], unhandled: [], screenshots: [] };
+const panelsOnly = process.argv.includes('--panels-only');
+const navigationOnly = process.argv.includes('--navigation-only');
+if (navigationOnly) result.scope += ' Focused Studio navigation regression only.';
+const headerPanelsOnly = process.argv.includes('--header-panels-only');
+if (headerPanelsOnly) result.scope += ' Focused nonmodal Chat-header panels regression only.';
+const studyTabsOnly = process.argv.includes('--study-tabs-only');
+const studyViewersOnly = process.argv.includes('--study-viewers-only');
+const notebookStudyOnly = process.argv.includes('--notebook-study-only');
+const notebookOnly = process.argv.includes('--notebook-only') || notebookStudyOnly;
+const notebookPanelOnly = process.argv.includes('--notebook-panel-only');
+const learningDetailOnly = process.argv.includes('--learning-detail-only');
+const learningTabsOnly = process.argv.includes('--learning-tabs-only');
+const learningProfileOnly = process.argv.includes('--learning-profile-only');
+const learningOnly = process.argv.includes('--learning-only') || learningDetailOnly || learningTabsOnly || learningProfileOnly;
+if (learningOnly) result.scope += ' Personal learning progress, all 16 types and existing practice renderers with explicit API doubles; not live DB/provider or evidence of learning gains.';
+if (notebookPanelOnly) result.scope += ' Focused Chat notebook panel, actual BlockNote editing, scoped API doubles; no live semantic-quality or provider acceptance.';
+const memoryLayoutOnly = process.argv.includes('--memory-layout-only');
+const memoryOnly = process.argv.includes('--memory-only') || memoryLayoutOnly;
+if (memoryOnly) result.scope += ' Focused long-term-memory Chat panel with real pointer/keyboard interactions and explicit API doubles; not live extraction/enrichment acceptance.';
+if (notebookOnly) result.scope += ' Focused notebook cards, browser-local appearance, Markdown editing and Study AI-edit doubles; not live provider acceptance.';
+if (studyViewersOnly) result.scope += ' All 16 Study result viewers, layout and representative interactions with synthetic payloads; not live media/provider acceptance.';
+if (studyTabsOnly) result.scope += ' Focused Study tab overflow, custom selects and notebook block selector.';
+const sourceSelectionOnly = process.argv.includes('--source-selection-only');
+if (sourceSelectionOnly) result.scope += ' Focused select-all source layout with long names and many documents.';
+if (panelsOnly) result.scope += ' Focused sidebar/header panels subset, not the complete workspace regression.';
+async function fingerprint() {
+  async function walk(directory) {
+    const entries = await readdir(path.join(root, directory), { withFileTypes: true });
+    const nested = await Promise.all(entries.map(entry => entry.isDirectory() ? walk(`${directory}/${entry.name}`) : [`${directory}/${entry.name}`]));
+    return nested.flat();
+  }
+  const files = [...await walk('src'), 'vite.config.ts', 'package.json', 'package-lock.json', 'scripts/workspace-browser.mjs'].sort();
+  return Object.fromEntries(await Promise.all(files.map(async file => [file, createHash('sha256').update(await readFile(path.join(root, file))).digest('hex')])));
+}
+result.source_before = await fingerprint();
+const uid = '10000000-0000-4000-8000-000000000001';
+const ws = '20000000-0000-4000-8000-000000000001';
+const docId = '30000000-0000-4000-8000-000000000001';
+const convId = '40000000-0000-4000-8000-000000000001';
+const stamp = '2026-11-02T00:00:00Z';
+const workspace = { id: ws, name: 'Không gian kiểm thử FE', owner_id: uid, member_count: 1, created_at: stamp, updated_at: stamp };
+const document = { id: docId, workspace_id: ws, title: 'Hoc-lieu-kiem-thu.txt', mime_type: 'text/plain', status: 'READY_ENRICHED', size: 128, version: 1, created_at: stamp, updated_at: stamp, chunk_count: 1 };
+const sourceDocuments = sourceSelectionOnly ? [document, ...Array.from({ length: 18 }, (_, index) => ({ ...document, id: `32000000-0000-4000-8000-${String(index).padStart(12, '0')}`, title: `Học_liệu_không_có_khoảng_trắng_${'ten_file_rat_dai_'.repeat(18)}${index}.txt` }))] : notebookStudyOnly ? [document, { ...document, id: '33000000-0000-4000-8000-000000000001', title: 'Nguồn đối chiếu thứ hai.txt' }] : [document];
+const conversation = { id: convId, workspace_id: ws, title: 'Hội thoại kiểm thử', created_at: stamp, updated_at: stamp, message_count: 2 };
+const conversationMutations = [];
+const extraConversations = [];
+let failConversationNote = false;
+const citation = { document_id: docId, document_title: document.title, chunk_id: '50000000-0000-4000-8000-000000000001', quote: 'Bằng chứng từ học liệu kiểm thử.', display_index: 1, page: 1, relevance_score: .8 };
+const messages = [{ id: '60000000-0000-4000-8000-000000000001', conversation_id: convId, role: 'user', content: 'Tóm tắt học liệu kiểm thử.', created_at: stamp }, { id: '60000000-0000-4000-8000-000000000002', conversation_id: convId, role: 'assistant', content: 'Nội dung kiểm thử có nguồn [1].', citations: [citation], created_at: stamp, message_metadata: { mode: 'hybrid' } }];
+let streamRequests = [];
+let editRequests = 0;
+const studyRequests = [];
+const noteRequests = [];
+const memoryReads = [];
+const searchReads = [];
+const categoryReads = [];
+const runs = [];
+const facts = [];
+const pendingFacts = [];
+const memoryRequests = [];
+let memoryScenario = 'normal';
+const notebookPanelRequests = [];
+let notebookPanelScenario = 'normal';
+if (notebookPanelOnly) facts.push(...Array.from({ length: 55 }, (_, index) => ({
+  id: 601 + index, content: `# Ghi chú Python ${index + 1}\n\nVòng lặp và xử lý dữ liệu.`, memory_type: 'study', source_type: 'study_note', importance_score: 1, created_at: stamp,
+})));
+if (memoryOnly) {
+  facts.push(...[
+    { id: 101, content: 'Tôi thích học bằng ví dụ Python.', source_type: 'conversation' },
+    { id: 102, content: 'Tôi học 30 phút mỗi buổi tối.', source_type: 'manual' },
+    { id: 103, content: 'Mục tiêu là hiểu đồ thị tri thức.', source_type: 'manual' },
+  ].map(f => ({ ...f, memory_type: 'memory', importance_score: 2, is_pinned: false, created_at: stamp })));
+  pendingFacts.push(...[201, 202].map(id => ({ id, content: `Sự kiện đề xuất từ hội thoại ${id}`, importance_score: 3, conversation_id: convId, created_at: stamp })));
+}
+if (notebookOnly) facts.push(...[
+  { id: 11, content: '# Kế hoạch học tập\n\nĐọc bài giảng và thực hành mỗi ngày.' },
+  { id: 12, content: '# Ghi chú nghiên cứu\n\nNguồn dữ liệu cần được kiểm tra trước khi thực nghiệm.' },
+  { id: 13, content: '# Cuộc trao đổi học tập\n\nCác ý chính đã ghi lại.' },
+].map(note => ({ ...note, memory_type: 'study', source_type: 'study_note', importance_score: 1, created_at: stamp })));
+const noteAiRequests = [];
+const notePatches = [];
+let noteAiScenario = 'success';
+let noteTaskScenario = 'normal';
+const artifactId = '80000000-0000-4000-8000-000000000001';
+const quizId = '80000000-0000-4000-8000-000000000002';
+const deckId = '80000000-0000-4000-8000-000000000003';
+const artifacts = [{ id: artifactId, workspace_id: ws, title: 'Bản tóm tắt kiểm thử', artifact_type: 'summary', content_markdown: '# Kết quả kiểm thử\n\nNội dung tóm tắt từ nguồn fixture.', document_ids: [docId], source_chunks: [], created_at: stamp }];
+if (studyViewersOnly || learningOnly) {
+  const payload = {
+    sections: [{ title: 'Nội dung học liệu', body: 'Đây là dữ liệu kiểm thử giao diện, không phải kết quả nghiên cứu.', items: ['Kiểm tra nguồn', 'Phân tích dữ liệu'] }],
+    columns: [{ id: 'one', title: 'Thu thập', cards: ['Kiểm tra dữ liệu'] }, { id: 'two', title: 'Phân tích', cards: ['Đối chiếu kết quả'] }],
+    nodes: [{ id: 'root', label: 'Học liệu' }, { id: 'branch', parent_id: 'root', label: 'Phân tích' }],
+    annotations: Array.from({ length: 18 }, (_, i) => ({ id: String(i), title: `Đoạn ${i + 1} về phân tích dữ liệu`, excerpt: 'Học từ dữ liệu cần kiểm chứng bằng nguồn rõ ràng.', annotation: 'Kiểm tra nội dung và nguồn.', significance: 'Tránh kết luận thiếu cơ sở.', connection: 'Liên hệ thực nghiệm.', question: 'Vì sao cần kiểm chứng?' })),
+    podcast: { speakers: [{ slot: 0, name: 'Giảng viên', role: 'Giải thích' }, { slot: 1, name: 'Người học', role: 'Đặt câu hỏi' }], turns: Array.from({ length: 24 }, (_, i) => ({ speaker: i % 2, speaker_name: i % 2 ? 'Người học' : 'Giảng viên', segment: `Phân đoạn ${i + 1}`, text: `Nội dung lượt thoại ${i + 1}. ${'Phân tích dữ liệu cần đối chiếu bằng chứng. '.repeat(5)}` })) },
+    study_schedule: { total_minutes: 40, days: [{ title: 'Ngày 1', objective: 'Ôn tập', duration_minutes: 20, tasks: [{ label: 'Đọc', text: 'Đọc học liệu' }] }, { title: 'Ngày 2', objective: 'Thực hành', duration_minutes: 20, tasks: [{ label: 'Quiz', text: 'Tự kiểm tra' }] }] },
+    exam_outline: { total_weight: 100, topics: [{ title: 'Phân tích dữ liệu', priority: 'high', weight_percent: 100, knowledge: 'Đọc dữ liệu', common_errors: 'Thiếu nguồn', mastery_check: 'Giải thích được kết quả' }] },
+    lesson_video: { total_seconds: 60, scenes: Array.from({ length: 3 }, (_, i) => ({ number: i + 1, title: `Cảnh ${i + 1}`, duration_seconds: 20, narration: 'Đây là lời dẫn kiểm thử.', message: 'Kiểm tra minh họa' })) },
+    explanations: [{ question: 'Vì sao cần đối chiếu?', answer: 'Để kiểm chứng kết quả.', hint: 'Xem nguồn.', explanation: 'Mỗi kết luận cần bằng chứng.' }],
+    comparison: { headers: ['Tiêu chí', 'Nguồn A', 'Nguồn B'], rows: [{ criterion: 'Nội dung', values: ['Phân tích', 'Đánh giá'] }] },
+    exam: { duration_minutes: 30, questions: [{ id: 'q1', number: 1, type: 'multiple_choice', title: 'Chọn đáp án có nguồn?', options: [{ key: 'A', text: 'Có bằng chứng' }, { key: 'B', text: 'Không cần bằng chứng' }], correct_option: 'A' }] },
+    case: { context: [{ title: 'Bối cảnh', body: 'Phân tích học liệu.' }], tasks: [{ title: 'Yêu cầu', body: 'Giải thích bằng chứng.' }], hints: [{ title: 'Gợi ý', body: 'Đọc nguồn.' }], rubric: [{ title: 'Đủ bằng chứng', body: 'Có đối chiếu' }] },
+  };
+  artifacts.splice(0, artifacts.length, ...['summary', 'study_guide', 'key_concepts', 'faq', 'compare_sources', 'mind_map', 'audio_script', 'mock_exam', 'study_plan', 'annotated_reading', 'canvas_board', 'case_study', 'exam_outline', 'five_min_lesson'].map((type, i) => ({ ...artifacts[0], id: `82000000-0000-4000-8000-${String(i).padStart(12, '0')}`, title: `Kết quả ${type} với tên dài để kiểm tra bố cục`, artifact_type: type, meta: { render_payload: payload } })));
+}
+if (studyTabsOnly) for (let index = 0; index < 12; index++) artifacts.push({ ...artifacts[0], id: `81000000-0000-4000-8000-${String(index).padStart(12, '0')}`, title: `Kết quả tác vụ có tiêu đề rất dài để kiểm tra bố cục ${index}`, content_markdown: `# Nội dung kết quả ${index}\n\nNguồn fixture dùng kiểm tra tab.` });
+const quizzes = [{ id: quizId, workspace_id: ws, title: 'Quiz kiểm thử', questions: [{ id: 'q1', question: 'Chọn đáp án kiểm thử?', options: ['Đáp án A', 'Đáp án B'], correct_index: 0 }], document_ids: [docId], source_chunks: [], created_at: stamp }];
+const decks = [{ id: deckId, workspace_id: ws, title: 'Thẻ ôn tập kiểm thử', cards: [{ id: 'c1', front: 'Mặt trước kiểm thử', back: 'Mặt sau kiểm thử' }], document_ids: [docId], source_chunks: [], created_at: stamp }];
+const exportRequests = [];
+const downloadRequests = [];
+let learningScenario = 'normal';
+const practiceRequests = [];
+const reminderRequests = [];
+const inboxFixture = learningOnly ? [
+  { id: '91000000-0000-4000-8000-000000000001', type: 'study_review', title: 'Thẻ ghi nhớ đến lịch ôn', action_url: `/analytics?workspace_id=${ws}&view=practice&type=flashcards&deck=${deckId}` },
+  { id: '91000000-0000-4000-8000-000000000002', type: 'learning_goal', title: 'Xem lại mục tiêu học tập', action_url: `/analytics?workspace_id=${ws}&view=profile` },
+  { id: '91000000-0000-4000-8000-000000000003', type: 'learning_continue', title: 'Tiếp tục bài học đang làm', action_url: `/analytics?workspace_id=${ws}&view=practice&type=case_study&artifact=${artifacts.find(item => item.artifact_type === 'case_study').id}` },
+].map(item => ({ ...item, recipient_user_id: uid, message: 'Personal learning reminder fixture.', severity: 'info', is_read: false, created_at: stamp })) : [];
+const check = (name, passed, detail = undefined) => {
+  result.checks.push({ name, passed: Boolean(passed), detail });
+  console.log(`${passed ? 'PASS' : 'FAIL'} ${name}`);
+};
+const scrollTheme = async page => page.evaluate(() => {
+  const root = getComputedStyle(document.documentElement);
+  const probe = document.createElement('pre');
+  probe.style.cssText = 'position:fixed;left:-10000px;top:0;width:80px;height:40px;overflow:auto;';
+  probe.textContent = ('A'.repeat(100) + '\n').repeat(20);
+  document.body.append(probe);
+  probe.style.color = `hsl(${root.getPropertyValue('--scrollbar-thumb')})`;
+  probe.style.backgroundColor = `hsl(${root.getPropertyValue('--scrollbar-track')})`;
+  const expected = `${getComputedStyle(probe).color} ${getComputedStyle(probe).backgroundColor}`;
+  probe.scrollTop = 10; probe.scrollLeft = 10;
+  const codeScrolls = probe.scrollTop > 0 && probe.scrollLeft > 0;
+  const selectors = ['.studio-actions', '.studio-results-scroll', '.chat-scrollbar', '.study-result-tabs'];
+  const regions = selectors.map(selector => document.querySelector(selector)).filter(Boolean);
+  const styles = [...regions, probe].map(el => ({ width: getComputedStyle(el).scrollbarWidth, color: getComputedStyle(el).scrollbarColor }));
+  const value = { scheme: root.colorScheme, expected, codeScrolls, styles, matching: styles.every(style => style.width === 'thin' && style.color === expected) };
+  probe.remove();
+  return value;
+});
+const modelPopoverGeometry = async page => page.$eval('[data-chat-model-popover]', async el => {
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await Promise.all(el.getAnimations({ subtree: true }).filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {})));
+  const box = el.getBoundingClientRect();
+  const points = [[box.left + 8, box.top + 8], [box.right - 8, box.top + 8], [box.left + 8, box.bottom - 8], [box.right - 8, box.bottom - 8]];
+  return { portalled: !el.closest('[data-chat-main]'), fits: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight, uncovered: points.every(([x, y]) => el.contains(document.elementFromPoint(x, y))), width: box.width, height: box.height };
+});
+const plannerWork = [], plannerEvents = [], plannerRequests = [];
+const plannerGoals = [{ id: '92000000-0000-4000-8000-000000000001', workspace_id: ws, title: 'Hiểu phân tích dữ liệu', available_minutes_per_day: 30, target_at: null, created_at: stamp, updated_at: null }];
+let plannerScenario = 'normal';
+let page;
+try {
+  await (async () => {
+  const context = await browser.createBrowserContext();
+  page = await context.newPage();
+  const downloadFolder = path.join(output, 'downloads');
+  await mkdir(downloadFolder, { recursive: true });
+  const cdp = await page.createCDPSession();
+  await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadFolder, browserContextId: context.id });
+  page.on('pageerror', error => result.errors.push(error.message));
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    void (async () => {
+      const url = new URL(request.url());
+      if (url.origin !== origin && !['blob:', 'data:'].includes(url.protocol)) return request.abort();
+      if (!url.pathname.startsWith('/api/')) return request.continue();
+      const endpoint = url.pathname;
+      const method = request.method();
+      const respond = (body, status = 200, contentType = 'application/json') => request.respond({ status, contentType, body: contentType === 'application/json' ? JSON.stringify(body) : body });
+      if (endpoint.startsWith('/api/v1/learning/planner/')) {
+        const payload = request.postData() ? JSON.parse(request.postData()) : null;
+        plannerRequests.push({ endpoint, method, payload, workspace: url.searchParams.get('workspace_id') });
+        if (endpoint.endsWith('/reminders')) return respond({ created: 0 });
+        if (plannerScenario === 'offline') return respond({ detail: 'Planner offline fixture' }, 503);
+        if (endpoint.includes('/goals')) {
+          const id = endpoint.split('/').at(-1), row = plannerGoals.find(item => item.id === id);
+          if (method === 'GET') return row ? respond(row) : respond({ detail: 'Not found' }, 404);
+          if (method === 'POST') { const created = { ...payload, workspace_id: ws, created_at: stamp, updated_at: null }; plannerGoals.push(created); return respond(created, 201); }
+          if (method === 'PUT') { if (plannerScenario === 'conflict') return respond({ detail: 'Goal changed' }, 409); Object.assign(row, payload, { updated_at: '2026-11-04T10:00:00Z' }); return respond(row); }
+        }
+        const rows = endpoint.includes('/tasks') ? plannerWork : plannerEvents;
+        const id = endpoint.split('/').at(-1);
+        if (method === 'POST') { const row = { ...payload, workspace_id: ws, version: 1, created_at: stamp, updated_at: stamp }; rows.push(row); return respond(row, 201); }
+        if (method === 'PUT') {
+          if (plannerScenario === 'conflict') return respond({ detail: 'This item changed. Reload before saving.' }, 409);
+          const row = rows.find(row => row.id === id); Object.assign(row, payload, { version: row.version + 1 }); return respond(row);
+        }
+        if (method === 'DELETE') { rows.splice(rows.findIndex(row => row.id === id), 1); return request.respond({ status: 204 }); }
+        if (endpoint.endsWith('/tasks')) { const items = plannerWork.filter(row => Boolean(row.archived) === (url.searchParams.get('archived') === 'true')); return respond({ items, total: items.length }); }
+        if (endpoint.endsWith('/calendar')) return respond({ events: plannerEvents.map(row => ({ ...row, event_id: row.id, occurrence_key: row.start, series_start: row.start, series_end: row.end })), tasks: plannerWork.filter(row => row.due_date && !row.archived), goals: [], reviews: [], timezone: 'Asia/Bangkok' });
+        if (endpoint.endsWith('/export')) return respond({ filename: 'thedocai-study.ics', content: 'BEGIN:VCALENDAR\\r\\nVERSION:2.0\\r\\nEND:VCALENDAR\\r\\n' });
+        throw new Error('Unhandled planner fixture');
+      }
+      if (notebookPanelOnly && endpoint.startsWith('/api/v1/memori/')) {
+        const payload = request.postData() ? JSON.parse(request.postData()) : null;
+        notebookPanelRequests.push({ endpoint, method, payload, workspace: url.searchParams.get('workspace_id'), type: url.searchParams.get('memory_type'), offset: url.searchParams.get('offset') || '0' });
+        if (notebookPanelScenario === 'error') return respond({ detail: 'Explicit notebook fixture unavailable' }, 503);
+        if (endpoint.endsWith('/recall')) {
+          const scenario = notebookPanelScenario;
+          if (scenario === 'delay') await new Promise(resolve => setTimeout(resolve, 1600));
+          return respond({ facts: payload.query.includes('không tồn tại') ? [] : [facts[51], facts[0], { id: 99999, content: 'LONG_TERM_PRIVATE_NOT_A_NOTE', memory_type: 'memory' }].filter(Boolean).map(f => ({ ...f, similarity: .82 })), query: payload.query, total_found: 3 });
+        }
+        if (endpoint === `/api/v1/memori/facts/${uid}`) {
+          if (method === 'POST') {
+            if (notebookPanelScenario === 'duplicate') return respond([]);
+            const ids = payload.map((item, index) => { const id = 800 + facts.length + index; facts.push({ ...item, id, created_at: stamp }); return id; });
+            return respond(ids);
+          }
+          const offset = Number(url.searchParams.get('offset') || 0);
+          return respond(facts.slice(offset, offset + Number(url.searchParams.get('limit') || 50)));
+        }
+        if (endpoint.includes('/stats/')) return respond({ total_facts: 0, total_triples: 0 });
+        if (endpoint.includes('/knowledge-graph/') || endpoint.includes('/pending-facts/')) return respond([]);
+        result.unhandled.push({ endpoint, method });
+        return respond({ detail: 'Uncovered notebook fixture' }, 404);
+      }
+      if (memoryOnly && endpoint.startsWith('/api/v1/memori/')) {
+        const payload = request.postData() ? JSON.parse(request.postData()) : null;
+        memoryRequests.push({ endpoint, method, payload, workspace: url.searchParams.get('workspace_id'), type: url.searchParams.get('memory_type') });
+        if (memoryScenario === 'error') return respond({ detail: 'Fixture memory unavailable' }, 503);
+        if (endpoint.includes('/pending-facts/')) {
+          const id = Number(endpoint.split('/')[6]);
+          if (method === 'GET') return respond(pendingFacts);
+          const index = pendingFacts.findIndex(f => f.id === id);
+          if (index < 0) return respond({ detail: 'Candidate missing' }, 404);
+          const [candidate] = pendingFacts.splice(index, 1);
+          if (method === 'POST') facts.push({ ...candidate, id: 300 + id, memory_type: 'memory', source_type: 'conversation', importance_score: payload.importance_score });
+          return respond({ success: true });
+        }
+        if (endpoint.includes('/knowledge-graph/')) return respond([
+          { subject_name: 'Người học', subject_type: 'person', predicate: 'prefers', object_name: 'Python', object_type: 'concept' },
+          { subject_name: 'Người học', subject_type: 'person', predicate: 'studies', object_name: 'Đồ thị', object_type: 'concept' },
+          { subject_name: 'Python', subject_type: 'concept', predicate: 'used_for', object_name: 'Phân tích dữ liệu', object_type: 'concept' },
+        ]);
+        if (endpoint.includes('/stats/')) return respond({ total_facts: facts.length, total_triples: 3, memory_facts: facts.length });
+        if (endpoint.endsWith('/recall')) return respond({ facts: facts.filter(f => payload.query !== 'không tồn tại').slice(0, 2).map(f => ({ ...f, similarity: 0.84 })), query: payload.query, total_found: 2 });
+        if (endpoint.endsWith('/bulk-delete')) {
+          const ids = memoryScenario === 'partial' ? payload.fact_ids.slice(0, 1) : payload.fact_ids;
+          for (let i = facts.length - 1; i >= 0; i--) if (ids.includes(facts[i].id)) facts.splice(i, 1);
+          return respond({ deleted_ids: ids, deleted_count: ids.length });
+        }
+        if (/\/facts\/\d+\/(pin|importance)$/.test(endpoint)) {
+          const fact = facts.find(f => f.id === Number(endpoint.split('/').at(-2)));
+          if (!fact) return respond({ detail: 'Fact missing' }, 404);
+          if (endpoint.endsWith('/pin')) fact.is_pinned = url.searchParams.get('pinned') === 'true';
+          else fact.importance_score = Number(url.searchParams.get('importance_score'));
+          return respond({ success: true, fact_id: fact.id, pinned: fact.is_pinned, importance_score: fact.importance_score });
+        }
+        if (/\/facts\/\d+$/.test(endpoint) && method === 'DELETE') {
+          const index = facts.findIndex(f => f.id === Number(endpoint.split('/').at(-1)));
+          if (index >= 0) facts.splice(index, 1);
+          return respond({ success: true });
+        }
+        if (endpoint === `/api/v1/memori/facts/${uid}`) {
+          if (method === 'POST') {
+            const scenario = memoryScenario;
+            if (scenario === 'delay') await new Promise(resolve => setTimeout(resolve, 1500));
+            const ids = payload.map((f, index) => { const id = 900 + facts.length + index; facts.push({ id, ...f, created_at: stamp }); return id; });
+            return respond(ids);
+          }
+          const offset = Number(url.searchParams.get('offset') || 0);
+          return respond(facts.slice(offset, offset + Number(url.searchParams.get('limit') || 50)));
+        }
+        result.unhandled.push({ method, endpoint });
+        return respond({ detail: 'Uncovered memory fixture' }, 404);
+      }
+      if (notebookOnly && endpoint === '/api/v1/study/ai-edit' && method === 'POST') {
+        noteAiRequests.push(JSON.parse(request.postData()));
+        const scenario = noteAiScenario;
+        if (scenario === 'delay') await new Promise(resolve => setTimeout(resolve, 1800));
+        if (scenario === 'error') return respond({ detail: 'Fixture provider unavailable' }, 503);
+        return respond({ edited_text: scenario === 'delay' ? 'Kết quả muộn không được chèn.' : '## Nội dung đề xuất\n\nĐối chiếu kết quả với nguồn trước khi kết luận.', provider: 'fixture', model_used: 'fixture-model', mode: 'insert_after' });
+      }
+      if (studyViewersOnly && /\/study\/artifacts\/[^/]+\/visuals\//.test(endpoint) && method === 'GET') return respond('<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540"><rect width="960" height="540" fill="#204d48"/><rect x="80" y="180" width="220" height="160" rx="8" fill="#77c8b8"/><path d="M320 260H580" stroke="white" stroke-width="6"/><rect x="600" y="180" width="220" height="160" rx="8" fill="#d9bd70"/><text x="480" y="100" text-anchor="middle" fill="white" font-size="30">LAYOUT FIXTURE - NOT GENERATED MEDIA</text></svg>', 200, 'image/svg+xml');
+      if (endpoint.endsWith('/edit') && method === 'PUT') {
+        editRequests++;
+        return respond('event: error\ndata: {"message":"Fixture edit failed; previous branch preserved","code":"FIXTURE_EDIT_ERROR"}\n\nevent: done\ndata: {}\n\n', 200, 'text/event-stream');
+      }
+      if (endpoint === '/api/v1/fixture/session-read') {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return respond({ content: 'Private fixture for the obsolete session' });
+      }
+      if (endpoint === '/api/v1/chat/stream' && method === 'POST') {
+        const payload = JSON.parse(request.postData());
+        streamRequests.push(payload);
+        const saved = `60000000-0000-4000-8000-${String(messages.length + 2).padStart(12, '0')}`;
+        messages.push({ id: crypto.randomUUID(), conversation_id: convId, role: 'user', content: payload.question, created_at: stamp });
+        messages.push({ id: saved, conversation_id: convId, role: 'assistant', content: 'Phản hồi SSE kiểm thử [1].', citations: [citation], created_at: stamp });
+        const events = [ ['token', { content: 'Phản hồi SSE kiểm thử [1].' }], ['citations', { citations: [citation] }], ['metadata', { model: 'fixture-model', citations: [citation] }], ['saved', { message_id: saved, conversation_id: convId }], ['done', { total_time_ms: 100 }] ];
+        return respond(events.map(([event, payload]) => `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`).join(''), 200, 'text/event-stream');
+      }
+      if (endpoint === '/api/v1/study/runs' && method === 'POST') {
+        const payload = JSON.parse(request.postData());
+        studyRequests.push(payload);
+        if (notebookStudyOnly && noteTaskScenario === 'error') return respond({ detail: 'Explicit capacity failure' }, 429);
+        const run = { id: `70000000-0000-4000-8000-${String(runs.length + 1).padStart(12, '0')}`, workspace_id: ws, title: payload.title, artifact_type: payload.artifact_type, status: 'QUEUED', stage: 'queued', progress: 0, created_at: stamp, updated_at: stamp, result: {} };
+        runs.unshift(run);
+        return respond(run);
+      }
+      if (endpoint.startsWith('/api/v1/study/runs/') && method === 'POST') {
+        const run = runs.find(run => endpoint.includes(run.id));
+        if (run && endpoint.endsWith('/cancel')) { run.status = 'CANCELED'; run.stage = 'canceled'; return respond(run); }
+        if (run && endpoint.endsWith('/retry')) { run.status = 'QUEUED'; run.stage = 'queued'; return respond(run); }
+      }
+      if (endpoint === `/api/v1/study/artifacts/${artifactId}/export` && method === 'POST') {
+        exportRequests.push(endpoint);
+        return respond({ artifact_id: artifactId, extension: 'md', status: 'completed', progress: 100, download_ready: true });
+      }
+      if (endpoint === `/api/v1/memori/facts/${uid}` && method === 'POST') {
+        const payload = JSON.parse(request.postData());
+        noteRequests.push(payload);
+        const ids = payload.map(item => { const id = facts.length + 1; facts.push({ id, ...item, created_at: stamp }); return id; });
+        return respond(ids);
+      }
+      if (endpoint === '/api/v1/memori/facts/bulk-delete' && method === 'POST') {
+        const payload = JSON.parse(request.postData());
+        const ids = payload.fact_ids;
+        for (let index = facts.length - 1; index >= 0; index--) if (ids.includes(facts[index].id)) facts.splice(index, 1);
+        return respond({ deleted_ids: ids, deleted_count: ids.length });
+      }
+      if (/\/memori\/facts\/\d+\/(content|importance|pin)$/.test(endpoint)) {
+        const id = Number(endpoint.split('/').at(-2));
+        const note = facts.find(fact => fact.id === id);
+        if (note && endpoint.endsWith('/content')) { note.content = JSON.parse(request.postData()).content; notePatches.push({ id, content: note.content }); return respond({ success: true, fact_id: id, content: note.content }); }
+        if (note && endpoint.endsWith('/importance')) { note.importance_score = Number(url.searchParams.get('importance_score')); return respond({ success: true, fact_id: id, importance_score: note.importance_score }); }
+        if (note && endpoint.endsWith('/pin')) { note.is_pinned = url.searchParams.get('pinned') === 'true'; return respond({ success: true, fact_id: id, pinned: note.is_pinned, importance_score: note.importance_score }); }
+      }
+      if (endpoint === `/api/v1/study/quizzes/${quizId}/attempt` && method === 'PATCH') {
+        const payload = JSON.parse(request.postData());
+        practiceRequests.push({ endpoint, payload });
+        const quiz = quizzes[0];
+        const score = payload.answers[0] === 0 ? 1 : 0;
+        quiz.last_score = score;
+        quiz.last_total = 1;
+        quiz.meta = { attempts: [...(quiz.meta?.attempts || []), { score, total: 1, completed_at: new Date().toISOString() }] };
+        return respond(quiz);
+      }
+      if (endpoint === `/api/v1/study/flashcards/${deckId}/cards/c1` && method === 'PATCH') {
+        const payload = JSON.parse(request.postData());
+        practiceRequests.push({ endpoint, payload });
+        Object.assign(decks[0].cards[0], { status: payload.status, last_reviewed_at: new Date().toISOString(), next_review_at: new Date(Date.now() + 86400000).toISOString() });
+        return respond(decks[0]);
+      }
+      if (endpoint.startsWith('/api/v1/chat/conversations/') && ['PUT', 'DELETE'].includes(method)) {
+        const id = endpoint.split('/')[5];
+        const row = [conversation, ...extraConversations].find(item => item.id === id);
+        const payload = request.postData() ? JSON.parse(request.postData()) : {};
+        conversationMutations.push({ endpoint, method, payload });
+        if (!row) return respond({ detail: 'Fixture conversation missing' }, 404);
+        if (endpoint.endsWith('/pin')) row.is_pinned = url.searchParams.get('is_pinned') === 'true';
+        else if (endpoint.endsWith('/archive')) row.is_archived = url.searchParams.get('is_archived') === 'true';
+        else if (endpoint.endsWith('/note')) {
+          if (failConversationNote) return respond({ detail: 'Explicit note failure fixture' }, 503);
+          row.note = payload.note;
+        } else if (method === 'DELETE') { row.deleted = true; return respond({}); }
+        return respond(row);
+      }
+      if (endpoint === '/api/v1/chat/conversations/bulk-delete' && method === 'POST') {
+        const payload = JSON.parse(request.postData());
+        conversationMutations.push({ endpoint, method, payload });
+        for (const row of extraConversations) if (payload.conversation_ids.includes(row.id)) row.deleted = true;
+        return respond({ deleted_ids: payload.conversation_ids, deleted_count: payload.conversation_ids.length });
+      }
+      if (endpoint === '/api/v1/memori/recall' && method === 'POST') return respond({ facts: [], triples: [], context: '' });
+      if (endpoint === '/api/v1/notifications/review-reminder' && method === 'POST') { reminderRequests.push(url.searchParams.get('timezone_name')); return respond({ created: true }); }
+      if (endpoint === '/api/v1/notifications/read-all' && method === 'PUT') { inboxFixture.forEach(item => { item.is_read = true; }); return respond({ success: true }); }
+      if (endpoint.startsWith('/api/v1/notifications/') && endpoint.endsWith('/read') && method === 'PUT') {
+        const item = inboxFixture.find(item => endpoint.includes(item.id));
+        if (!item) return respond({ detail: 'Notification missing' }, 404);
+        item.is_read = true; return respond(item);
+      }
+      if (endpoint === '/api/v1/search/details' && method === 'POST') { searchReads.push({ endpoint }); return respond([{ id: citation.chunk_id, document_id: docId, document_title: document.title, content: 'Nội dung chunk đầy đủ từ học liệu fixture.', page_start: 1, page_end: 1, created_at: stamp }]); }
+      const changingArtifact = artifacts.find(item => endpoint === `/api/v1/study/artifacts/${item.id}/progress`);
+      if (changingArtifact && method === 'PATCH') {
+        const payload = JSON.parse(request.postData()); practiceRequests.push({ endpoint, payload });
+        if (learningScenario === 'save-error') return respond({ detail: 'Save failed' }, 503);
+        changingArtifact.meta ||= {};
+        if ('progress' in payload) { changingArtifact.meta.learning_progress = payload.progress; changingArtifact.meta.progress_updated_at = new Date().toISOString(); }
+        if (payload.study_status) changingArtifact.meta.study_status = { status: payload.study_status, updated_at: new Date().toISOString() };
+        return respond(changingArtifact);
+      }
+      if (learningTabsOnly && method === 'DELETE' && /^\/api\/v1\/study\/(artifacts|quizzes|flashcards)\/[^/]+$/.test(endpoint)) {
+        practiceRequests.push({ endpoint, method });
+        if (learningScenario === 'delete-error') return respond({ detail: 'Explicit delete failure' }, 503);
+        const collection = endpoint.includes('/artifacts/') ? artifacts : endpoint.includes('/quizzes/') ? quizzes : decks;
+        const index = collection.findIndex(item => endpoint.endsWith('/' + item.id));
+        if (index < 0) return respond({ detail: 'Not found' }, 404);
+        collection.splice(index, 1); return request.respond({ status: 204 });
+      }
+      if (learningTabsOnly && endpoint.endsWith('/export') && method === 'POST') {
+        const item = artifacts.find(item => endpoint.includes(item.id));
+        if (item) { exportRequests.push(endpoint); return respond({ artifact_id: item.id, extension: 'md', status: 'completed', progress: 100, download_ready: true }); }
+      }
+      if (learningTabsOnly && endpoint === '/api/v1/study/outputs/notebook' && method === 'POST') {
+        noteRequests.push(JSON.parse(request.postData()));
+        return respond({ saved: true, already_saved: false });
+      }
+      if (method !== 'GET') {
+        result.unhandled.push({ method, endpoint });
+        return respond({ detail: 'Mutation blocked by frontend fixture harness' }, 503);
+      }
+      if (endpoint === '/api/v1/workspaces') return respond({ workspaces: [workspace], total: 1 });
+      if (endpoint.endsWith('/overview')) return respond({ document_count: 1, ready_document_count: 1, conversation_count: 1, memory_count: 0, artifact_count: 0, member_count: 1 });
+      if (endpoint.endsWith('/members')) return respond({ members: [{ user_id: uid, email: 'fe-fixture@example.invalid', full_name: 'FE Fixture', role: 'OWNER', joined_at: stamp }] });
+      if (endpoint === '/api/v1/documents') return respond({ documents: sourceDocuments, total: sourceDocuments.length });
+      if (endpoint === `/api/v1/documents/${docId}`) return respond(document);
+      if (endpoint.includes(`/documents/${docId}/`) && /download|content|preview/.test(endpoint)) return respond('Bằng chứng từ học liệu kiểm thử.', 200, 'text/plain');
+      if (endpoint.startsWith('/api/v1/categories/')) { categoryReads.push(endpoint); return respond({ categories: [], total: 0 }); }
+      if (endpoint.includes('/conversations/') && endpoint.endsWith('/messages')) return respond({ items: messages, conversation_id: convId });
+      if (endpoint === `/api/v1/chat/conversations/${convId}`) return respond(conversation);
+      if (endpoint.endsWith('/conversations')) {
+        const includeArchived = url.searchParams.get('include_archived') === 'true';
+        const items = [conversation, ...extraConversations].filter(row => !row.deleted && Boolean(row.is_archived) === includeArchived);
+        return respond({ items, total: items.length, limit: 100, offset: 0 });
+      }
+      if (endpoint.endsWith('/citations')) return respond([citation]);
+      if (endpoint.endsWith('/images')) return respond([]);
+      if (endpoint === '/api/v1/search/index') {
+        searchReads.push({ endpoint, workspaceId: url.searchParams.get('workspace_id') });
+        return respond([{ id: citation.chunk_id, document_id: docId, document_title: document.title, snippet: 'Bằng chứng học liệu kiểm thử.', score: .8, page_start: 1, created_at: stamp }]);
+      }
+      if (endpoint === '/api/v1/models') return respond({ models: [{ id: 'fixture-model', name: 'Fixture model', upstream_id: 'fixture-model', provider: 'cloudcode', type: 'text', available: true, availability_status: 'available', quota: 98.7121600007 }, { id: 'disabled-fixture-model', name: 'Unavailable fixture model with a long descriptive name for checking menu wrapping', upstream_id: 'unavailable-fixture-model-with-a-long-upstream-identifier', provider: 'cloudcode', type: 'text', available: false, availability_status: 'missing_key' }], total: 2 });
+      if (endpoint === '/api/v1/cloudcode/accounts') return respond([]);
+      if (/api.?keys/.test(endpoint)) return respond([]);
+      if (endpoint === '/api/v1/admin/users') return respond({ users: [], total: 0, active_count: 0, admin_count: 0 });
+      if (endpoint === '/api/v1/study/runs') return respond({ items: runs, total: runs.length });
+      if (endpoint.startsWith('/api/v1/study/runs/')) return respond(runs.find(run => endpoint.endsWith(run.id)) || {});
+      if (endpoint === '/api/v1/study/artifacts') return respond({ items: artifacts, total: artifacts.length });
+      if (endpoint === '/api/v1/study/learner-profile') return learningScenario === 'profile-error' ? respond({ detail: 'Unavailable profile' }, 503) : respond({
+        user_id: learningScenario === 'foreign-profile' ? 'foreign-user' : uid, workspace_id: ws,
+        concepts: learningScenario === 'analysis-empty' ? [] : [{ concept_key: 'data', title: 'Phân tích dữ liệu', mastery: .4, confidence: .6, attempts: 3, last_observed_at: stamp, source_ids: [quizId] }],
+        goals: plannerGoals.map(item => ({ ...item, target_date: item.target_at })), profile_confidence: .6, generated_at: stamp,
+        context: { window_days: 30, messages_scanned: learningScenario === 'analysis-empty' ? 0 : 12, messages_limit: 100, chat_truncated: false,
+          chat_requests: learningScenario === 'analysis-empty' ? [] : [{ kind: 'step_by_step', preferred: true, message_id: messages[0].id, conversation_id: convId, observed_at: stamp }, { kind: 'examples', preferred: false, message_id: messages[0].id, conversation_id: convId, observed_at: stamp }],
+          recent_activity: learningScenario === 'analysis-empty' ? [] : [{ kind: 'artifact', source_id: artifacts[0].id, title: 'Bài phân tích đã lưu câu trả lời với tên rất dài để kiểm tra co giãn giao diện', observed_at: stamp }] },
+        suggested_step: { action_type: learningScenario === 'analysis-empty' ? 'diagnostic_quiz' : 'review_concept', concept_key: learningScenario === 'analysis-empty' ? null : 'data', topic: learningScenario === 'analysis-empty' ? null : 'Phân tích dữ liệu', estimated_minutes: 20, rationale: 'Synthetic deterministic recommendation from recorded practice.' },
+        quiz_trends: learningScenario === 'analysis-empty' ? [] : [{ quiz_id: quizId, title: 'Quiz kiểm thử', previous_percent: 40, latest_percent: 80, previous_at: '2026-11-01T00:00:00Z', latest_at: stamp }],
+      });
+      if (endpoint === '/api/v1/study/artifact-summaries') {
+        const items = learningScenario === 'empty' ? [] : artifacts.map(({ content_markdown, ...item }) => ({ ...item, learning_progress: item.meta?.learning_progress || {}, progress_updated_at: item.meta?.progress_updated_at, study_status: item.meta?.study_status || {} }));
+        const offset = Number(url.searchParams.get('offset') || 0);
+        return respond({ items: items.slice(offset, offset + Number(url.searchParams.get('limit') || 100)), total: items.length });
+      }
+      if (endpoint === '/api/v1/study/quizzes') return learningScenario === 'partial'
+        ? respond({ detail: 'Explicit unavailable quiz fixture' }, 503)
+        : respond({ items: learningScenario === 'empty' ? [] : quizzes, total: learningScenario === 'empty' ? 0 : quizzes.length });
+      if (endpoint === '/api/v1/study/flashcards') return respond({ items: learningScenario === 'empty' ? [] : decks, total: learningScenario === 'empty' ? 0 : decks.length });
+      if (learningTabsOnly) {
+        const item = [...quizzes, ...decks].find(item => endpoint.endsWith('/' + item.id));
+        if (item) return respond(item);
+        const download = artifacts.find(item => endpoint === `/api/v1/study/artifacts/${item.id}/download`);
+        if (download) { downloadRequests.push(endpoint); return request.respond({ status: 200, contentType: 'text/markdown', headers: { 'Content-Disposition': 'attachment; filename="fixture-summary.md"' }, body: download.content_markdown }); }
+      }
+      if (endpoint === `/api/v1/study/artifacts/${artifactId}/download`) {
+        downloadRequests.push(endpoint);
+        return request.respond({ status: 200, contentType: 'text/markdown', headers: { 'Content-Disposition': 'attachment; filename="fixture-summary.md"' }, body: artifacts[0].content_markdown });
+      }
+      const learningArtifact = artifacts.find(item => endpoint === `/api/v1/study/artifacts/${item.id}` || endpoint === `/api/v1/study/artifacts/${item.id}/progress`);
+      if (learningArtifact && method === 'GET') return respond(learningArtifact);
+      if (endpoint.startsWith('/api/v1/study/')) return respond({ items: [], total: 0 });
+      if (endpoint === `/api/v1/memori/facts/${uid}`) { memoryReads.push(url.searchParams.get('memory_type')); return respond(facts.filter(fact => !url.searchParams.get('memory_type') || fact.memory_type === url.searchParams.get('memory_type'))); }
+      if (endpoint.includes('/memori/')) return respond(endpoint.includes('/stats/') ? {} : []);
+      if (endpoint === '/api/v1/notifications' || endpoint === '/api/v1/notifications/inbox') return respond({ items: inboxFixture, total: inboxFixture.length, unread_count: inboxFixture.filter(item => !item.is_read).length });
+      if (endpoint === '/api/v1/auth/recent-activity') return respond({ items: [] });
+      if (endpoint === '/api/v1/auth/me') return respond({ id: uid, email: 'fe-fixture@example.invalid', full_name: 'FE Fixture', role_global: 'admin', created_at: stamp });
+      if (endpoint.includes('health')) return respond({ ok: true, version: 'fixture', providers: [] });
+      result.unhandled.push({ method, endpoint });
+      return respond({ detail: 'GET not covered by fixture' }, 404);
+    })().catch(error => { result.errors.push(`Harness: ${error.message}`); if (!request.isInterceptResolutionHandled()) void request.abort(); });
+  });
+  await page.setViewport({ width: 1440, height: 960 });
+  await page.goto(origin + '/chat', { waitUntil: 'networkidle2', timeout: 90000 });
+  check('anonymous_chat_requires_login', new URL(page.url()).pathname === '/login');
+  await page.waitForSelector('.workspace-auth input[type=email]');
+  check('login_uses_single_column_workspace_theme', await page.$eval('.workspace-auth', el => {
+    const section = el.querySelector('section');
+    const box = section.getBoundingClientRect();
+    return box.width <= 440 && getComputedStyle(el).backgroundImage === 'none' && el.querySelectorAll('h1').length === 1;
+  }));
+  await page.screenshot({ path: path.join(output, 'login-desktop.png') }); result.screenshots.push('login-desktop.png');
+  await page.setViewport({ width: 390, height: 844 });
+  check('login_form_fits_mobile_without_horizontal_scroll', await page.$eval('.workspace-auth form', el => { const box = el.getBoundingClientRect(); return box.width > 250 && box.left >= 0 && box.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
+  await page.screenshot({ path: path.join(output, 'login-mobile.png') }); result.screenshots.push('login-mobile.png');
+  await page.setViewport({ width: 1440, height: 960 });
+  await page.evaluate(({ uid, ws, convId, stamp }) => {
+    const user = { id: uid, email: 'fe-fixture@example.invalid', name: 'FE Fixture', role: 'admin', createdAt: stamp };
+    localStorage.setItem('accessToken', 'fixture-only-not-a-credential');
+    localStorage.setItem('ocr-ink-auth', JSON.stringify({ user, accessToken: 'fixture-only-not-a-credential' }));
+    localStorage.setItem('currentWorkspaceId', ws);
+    localStorage.setItem(`lastConversationId:${ws}`, convId);
+    localStorage.setItem('ocr_ink_language', 'vi');
+    sessionStorage.setItem(`chat-ui:${ws}`, JSON.stringify({ selectedCategoryIds: ['obsolete-category-fixture'], selectAllDocs: false }));
+  }, { uid, ws, convId, stamp });
+  await page.goto(origin + '/chat', { waitUntil: 'networkidle2', timeout: 90000 });
+  await page.waitForSelector('[data-chat-main]');
+  await page.waitForSelector('[data-conversation-timeline] [data-conversation-id]');
+  const sidebarRoute = async route => {
+    await page.waitForFunction(current => document.querySelector('#workspace-main')?.dataset.route === current, {}, new URL(page.url()).pathname);
+    if (['/settings', '/ai-config', '/users'].includes(route)) {
+      await page.click('.workspace-desktop-navigation [data-workspace-menu]');
+      await page.waitForSelector(`.workspace-utilities a[href="${route}"]`);
+      await page.click(`.workspace-utilities a[href="${route}"]`);
+    } else {
+      if (!await page.$(`.workspace-desktop-navigation a[href="${route}"]`)) await page.locator(route === '/knowledge' ? '[data-sidebar-resources]' : '[data-sidebar-home]').click();
+      await page.waitForSelector(`.workspace-desktop-navigation a[href="${route}"]`);
+      await page.locator(`.workspace-desktop-navigation a[href="${route}"]`).click();
+    }
+  };
+  const setFixtureProfile = async user => page.evaluate(async user => {
+    const suffix = '/src/lib/authStore.ts';
+    const url = performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname === suffix).at(-1)?.name || suffix;
+    const { useAuthStore } = await import(url);
+    useAuthStore.setState({ user });
+  }, user);
+  const originalProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('ocr-ink-auth')).user);
+  if (notebookStudyOnly) {
+    await page.goto(origin + '/notebook', { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-open-note="11"]');
+    await page.locator('[data-open-note="11"]').click(); await page.waitForSelector('[data-note-editor]');
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-study-task]');
+    const types = await page.$$eval('[data-note-study-task]', nodes => nodes.map(el => el.dataset.noteStudyTask));
+    check('notebook_offers_all_16_study_tasks', types.length === 16 && new Set(types).size === 16);
+    const original = facts.find(item => item.id === 11).content;
+    const chooseSetting = async (selector, text) => {
+      await page.locator(selector).click(); await page.waitForSelector('[role=option]');
+      for (const option of await page.$$('[role=option]')) if ((await option.evaluate(el => el.textContent)).trim() === text) { await option.click(); return; }
+      throw new Error(`Missing setting: ${text}`);
+    };
+    for (const type of types) {
+      await page.locator(`[data-note-study-task="${type}"]`).click(); await page.waitForSelector('[data-note-study-config]');
+      check(`notebook_${type}_preloads_full_page`, await page.$eval('[data-note-study-source]', el => el.value.trim()) === original.trim());
+      check(`notebook_${type}_has_model_and_output_language_settings`, Boolean(await page.$('[data-note-study-model]')) && Boolean(await page.$('[data-note-study-language]')));
+      check(`notebook_${type}_uses_full_studio_prompt_template`, await page.$eval('[data-note-study-instruction]', el => el.value.length > 130));
+      if (['quiz', 'flashcards'].includes(type)) check(`notebook_${type}_quantity_uses_full_width`, await page.$eval('[data-note-study-count]', el => Math.abs(el.getBoundingClientRect().width - el.parentElement.getBoundingClientRect().width) < 2));
+      if (type === 'mock_exam') {
+        const setNumber = async (selector, value) => { await page.locator(selector).click(); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.type(String(value)); };
+        await setNumber('[data-note-study-mcq]', 29); await setNumber('[data-note-study-essay]', 5);
+        check('notebook_mock_exam_rejects_total_above_30', await page.$eval('[data-note-study-create]', el => el.disabled));
+        await setNumber('[data-note-study-mcq]', 6); await setNumber('[data-note-study-essay]', 3);
+        check('notebook_exam_has_two_full_width_count_inputs', await page.$$eval('[data-note-study-mcq], [data-note-study-essay]', nodes => nodes.length === 2 && nodes.every(el => Math.abs(el.getBoundingClientRect().width - el.parentElement.getBoundingClientRect().width) < 2)));
+        await page.screenshot({ path: path.join(output, 'notebook-exam-settings.png') }); result.screenshots.push('notebook-exam-settings.png');
+      }
+      if (type === 'study_guide') {
+        await page.locator('[data-note-study-model]').click(); await page.waitForSelector('[role=option]');
+        check('notebook_unavailable_model_cannot_be_selected', await page.$$eval('[role=option]', nodes => nodes.some(el => el.getAttribute('aria-disabled') === 'true' && el.textContent.includes('Unavailable'))));
+        await page.keyboard.press('Escape');
+        await chooseSetting('[data-note-study-model]', 'Fixture model');
+        await chooseSetting('[data-note-study-language]', 'English');
+        await page.screenshot({ path: path.join(output, 'notebook-study-model-language.png') }); result.screenshots.push('notebook-study-model-language.png');
+      }
+      if (type === 'compare_sources') {
+        check('notebook_compare_needs_two_explicit_documents', await page.$eval('[data-note-study-create]', el => el.disabled));
+        for (const checkbox of await page.$$('[data-note-study-config] input[type=checkbox]')) await checkbox.click();
+      }
+      if (type === 'summary') {
+        await chooseSetting('[data-note-study-summary]', 'Chi tiết');
+        check('notebook_summary_detail_changes_template', await page.$eval('[data-note-study-instruction]', el => el.value.includes('7-10')));
+        noteTaskScenario = 'error'; await page.locator('[data-note-study-create]').click(); await page.waitForSelector('[data-note-study-config] [role=alert]');
+        check('notebook_failed_submission_creates_no_fake_card', !await page.$('[data-study-run-card]'));
+        noteTaskScenario = 'normal';
+      }
+      await page.locator('[data-note-study-create]').click(); await page.waitForSelector('[data-note-study-config]', { hidden: true });
+      check(`notebook_${type}_creates_durable_run_not_ai_edit`, studyRequests.at(-1).artifact_type === type && studyRequests.at(-1).source_text.trim() === original.trim() && studyRequests.at(-1).workspace_id === ws);
+    }
+    check('notebook_retry_uses_same_request_id', studyRequests[0].idempotency_key === studyRequests[1].idempotency_key && runs.length === 16);
+    const examRequest = studyRequests.find(item => item.artifact_type === 'mock_exam');
+    check('notebook_exam_payload_keeps_both_counts_and_total', examRequest.count === 9 && examRequest.multiple_choice_count === 6 && examRequest.essay_count === 3);
+    check('notebook_summary_payload_keeps_selected_detail', studyRequests[1].summary_level === 'detailed');
+    check('notebook_auto_and_vietnamese_are_explicit_defaults', studyRequests[1].model === undefined && studyRequests[1].output_language === 'vi');
+    check('notebook_manual_model_and_english_are_sent_and_retained', studyRequests.slice(2).every(item => item.model === 'fixture-model' && item.output_language === 'en'));
+    check('notebook_only_comparison_sends_extra_sources', studyRequests.filter(item => item.artifact_type !== 'compare_sources').every(item => !item.document_ids) && studyRequests.find(item => item.artifact_type === 'compare_sources').document_ids.length === 2);
+    check('notebook_tasks_do_not_edit_or_save_page', facts.find(item => item.id === 11).content === original && notePatches.length === 0 && noteAiRequests.length === 0 && noteRequests.length === 0 && streamRequests.length === 0);
+    for (const run of runs) { run.status = 'DONE'; run.stage = 'completed'; run.progress = 100; run.result = { kind: run.artifact_type === 'quiz' ? 'quiz' : run.artifact_type === 'flashcards' ? 'flashcards' : 'artifact', output_id: run.artifact_type === 'quiz' ? quizId : run.artifact_type === 'flashcards' ? deckId : artifactId }; }
+    runs[0].status = 'ERROR'; runs[1].status = 'CANCELED';
+    await page.waitForFunction(() => document.querySelectorAll('[data-study-run-card][data-run-status=DONE]').length === 14 && document.querySelector('[data-study-run-card][data-run-status=ERROR]') && document.querySelector('[data-study-run-card][data-run-status=CANCELED]'));
+    check('notebook_run_cards_follow_server_terminal_states', Boolean(await page.$('[data-study-run-card][data-run-status=ERROR]')) && Boolean(await page.$('[data-study-run-card][data-run-status=CANCELED]')));
+    await page.locator('[aria-label="Đóng trợ lý"]').click(); await page.waitForSelector('[data-note-companion]', { hidden: true });
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForFunction(() => document.querySelectorAll('[data-study-run-card]').length === 16);
+    check('reopening_companion_restores_page_run_cards_without_recreation', runs.length === 16 && studyRequests.length === 17);
+    await page.evaluate(() => document.documentElement.classList.add('dark')); await page.screenshot({ path: path.join(output, 'notebook-study-cards-dark.png') }); result.screenshots.push('notebook-study-cards-dark.png');
+    for (const width of [390, 320]) {
+      await page.setViewport({ width, height: 844 }); await page.locator('[data-note-study-task=quiz]').click(); await page.waitForSelector('[data-note-study-config]');
+      await page.$eval('[data-note-study-config]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+      const geometry = await page.$eval('[data-note-study-config]', el => { const box = el.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }; });
+      check(`notebook_study_config_fits_${width}`, geometry.left >= 0 && geometry.top >= 0 && geometry.right <= width + .5 && geometry.bottom <= 844 + .5 && geometry.scrollWidth <= geometry.clientWidth, geometry);
+      await page.screenshot({ path: path.join(output, `notebook-study-config-${width}.png`) }); result.screenshots.push(`notebook-study-config-${width}.png`);
+      await page.keyboard.press('Escape');
+      check(`notebook_study_cards_fit_${width}`, await page.$eval('[data-note-companion]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+      await page.screenshot({ path: path.join(output, `notebook-study-${width}.png`) }); result.screenshots.push(`notebook-study-${width}.png`);
+    }
+    await page.setViewport({ width: 1440, height: 960 });
+    const completed = runs.find(run => run.artifact_type === 'quiz');
+    await page.waitForSelector(`[data-study-run-card="${completed.id}"][data-run-status=DONE]`);
+    await page.locator(`[data-study-run-card="${completed.id}"] button`).click();
+    await page.waitForFunction(id => location.pathname === '/learning' && new URLSearchParams(location.search).get('quiz') === id, {}, quizId);
+    check('completed_notebook_card_opens_correct_learning_result', new URL(page.url()).searchParams.get('workspace_id') === ws);
+    check('notebook_study_no_browser_exceptions_or_unhandled_api', result.errors.length === 0 && result.unhandled.length === 0, { errors: result.errors, unhandled: result.unhandled });
+    return;
+  }
+  if (learningOnly) {
+    quizzes[0].meta = { attempts: [{ score: 3, total: 4, percentage: 99, completed_at: stamp }] };
+    Object.assign(decks[0].cards[0], { status: 'review', last_reviewed_at: stamp, next_review_at: stamp });
+    const route = async (search = '', surface = '') => { await page.goto(origin + (surface ? `/learning/${surface}` : '/analytics') + search, { waitUntil: 'networkidle2' }); await page.waitForSelector('.learning-hub:not(:has(.learning-loading))'); };
+    const shot = async name => { await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name); };
+    const showAll = async () => {
+      while (await page.$('[data-learning-show-more]')) await page.locator('[data-learning-show-more]').click();
+    };
+    if (learningProfileOnly) {
+      await route('?view=profile'); await page.waitForSelector('[data-learning-profile-topic]');
+      check('profile_read_view_has_no_duplicate_add_goal_control', !await page.$('.learning-about-you button, [data-learning-add-goal]') && Boolean(await page.$('[data-learning-profile-settings]')));
+      check('profile_evidence_is_compact_without_stacked_stats', !await page.$('[data-learning-profile-topic] dl') && await page.$eval('[data-learning-profile-topic]', el => el.textContent.includes('3 lượt luyện') && el.getBoundingClientRect().height < 145));
+      check('profile_items_have_no_separator_lines_and_smaller_titles', await page.$eval('[data-learning-profile-topic]', el => { const css = getComputedStyle(el); return css.borderTopWidth === '0px' && css.borderBottomWidth === '0px' && parseFloat(getComputedStyle(el.querySelector('h4')).fontSize) < parseFloat(getComputedStyle(document.querySelector('#learning-evidence-title')).fontSize) && css.borderRadius === '6px'; }));
+      check('profile_goal_details_use_compact_rows', await page.$eval('[data-profile-goal]', el => { const row = el.querySelector('dl > div'); return el.getBoundingClientRect().height < 115 && getComputedStyle(row).display === 'flex' && getComputedStyle(el).borderTopWidth === '0px'; }));
+      check('profile_analysis_uses_recorded_topic_not_invented_preferences', await page.$eval('[data-profile-section=analysis]', el => el.textContent.includes('Phân tích dữ liệu') && el.querySelector('[data-profile-assessment=reviewTopic]') && !el.querySelector('[data-profile-assessment=positiveEvidence]')));
+      check('profile_analysis_discloses_activity_sources_and_chat_limit', await page.$eval('[data-profile-analysis-sources]', el => !el.open && el.textContent.includes('12 tin') && el.textContent.includes('30 ngày') && el.textContent.includes('tự khai')));
+      check('profile_analysis_shows_chat_requests_and_latest_rejection', await page.$eval('[data-profile-chat-requests]', el => el.textContent.includes('Từng bước') && el.textContent.includes('Không ưu tiên: Ví dụ minh họa')));
+      check('profile_analysis_has_safe_scoped_chat_and_work_links', await page.$eval('[data-profile-chat-requests] a', (el, values) => el.getAttribute('href') === `/chat?conversation_id=${values.convId}&workspace_id=${values.ws}`, { convId, ws }) && await page.$eval('[data-profile-recent-activity] a', el => el.getAttribute('href').startsWith('/learning?artifact=')));
+      await page.locator('[data-profile-analysis-sources] > summary').click();
+      check('profile_analysis_basis_expands_on_demand', await page.$eval('[data-profile-analysis-sources]', el => el.open));
+      await page.locator('[data-profile-analysis-sources] > summary').click();
+      check('profile_analysis_shows_comparable_quiz_trend_not_global_mastery', await page.$eval('[data-profile-quiz-trend]', el => el.textContent.includes('Hai lượt gần nhất cùng Quiz') && el.textContent.includes('40% → 80%')));
+      check('profile_analysis_next_step_has_topic_and_time', await page.$eval('[data-profile-next-step]', el => el.textContent.includes('Ôn lại kiến thức') && el.textContent.includes('Phân tích dữ liệu') && el.textContent.includes('20 phút')));
+      await page.locator('[data-profile-section=analysis] > summary').click();
+      check('profile_analysis_collapses_by_heading', await page.$eval('[data-profile-section=analysis]', el => !el.open && !el.querySelector('.learning-profile-section-body').checkVisibility()));
+      await page.focus('[data-profile-section=analysis] > summary'); await page.keyboard.press('Enter');
+      check('profile_analysis_reopens_with_keyboard', await page.$eval('[data-profile-section=analysis]', el => el.open && el.querySelector('.learning-profile-section-body').checkVisibility()));
+      check('profile_topic_title_comes_from_recorded_concept', await page.$eval('[data-learning-profile-topic] summary', el => el.textContent === 'Phân tích dữ liệu'));
+      await page.locator('[data-profile-section=about] > summary').click();
+      check('profile_about_heading_collapses_content', await page.$eval('[data-profile-section=about]', el => !el.open && !el.querySelector('.learning-profile-name').checkVisibility()));
+      await page.focus('[data-profile-section=about] > summary'); await page.keyboard.press('Enter');
+      check('profile_about_heading_expands_with_keyboard', await page.$eval('[data-profile-section=about]', el => el.open && el.querySelector('.learning-profile-name').checkVisibility()));
+      await page.locator('[data-learning-profile-topic] > summary').click();
+      check('profile_each_topic_collapses_without_hiding_its_title', await page.$eval('[data-learning-profile-topic]', el => !el.open && el.querySelector('summary').checkVisibility() && !el.querySelector('.learning-profile-topic-body').checkVisibility()));
+      await page.focus('[data-learning-profile-topic] > summary'); await page.keyboard.press('Space');
+      check('profile_each_topic_expands_with_keyboard', await page.$eval('[data-learning-profile-topic]', el => el.open && el.querySelector('.learning-profile-topic-body').checkVisibility()));
+      await page.locator('[data-profile-section=evidence] > summary').click();
+      check('profile_evidence_group_collapses_all_topics', await page.$eval('[data-profile-section=evidence]', el => !el.open && !el.querySelector('[data-learning-profile-topic]').checkVisibility()));
+      await shot('learning-profile-sections-collapsed.png');
+      await page.locator('[data-profile-section=evidence] > summary').click();
+      check('profile_evidence_group_reopens_recorded_details', await page.$eval('[data-learning-profile-topic]', el => el.open && el.querySelector('.learning-profile-topic-body').checkVisibility()));
+      await page.locator('[data-learning-profile-settings]').click(); await page.waitForFunction(() => document.querySelector('[data-goal-title]')?.value === 'Hiểu phân tích dữ liệu');
+      check('profile_settings_load_authorized_goal_not_editable_scores', !await page.$('[data-learning-goal-settings] input[name=mastery]') && plannerRequests.some(item => item.method === 'GET' && item.endpoint.includes('/goals/')));
+      const fill = async (selector, value) => { await page.locator(selector).click(); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.type(value); };
+      await fill('[data-goal-title]', 'Mục tiêu đã điều chỉnh'); await fill('[data-goal-minutes]', '45');
+      plannerScenario = 'conflict'; await page.locator('[data-goal-save]').click(); await page.waitForSelector('[data-learning-goal-settings] [role=alert]');
+      check('profile_conflict_keeps_draft_and_server_value', await page.$eval('[data-goal-title]', el => el.value === 'Mục tiêu đã điều chỉnh') && plannerGoals[0].title === 'Hiểu phân tích dữ liệu');
+      plannerScenario = 'normal'; await page.locator('[data-goal-save]').click(); await page.waitForSelector('[data-learning-goal-settings]', { hidden: true });
+      await page.waitForFunction(() => document.querySelector('.learning-about-you')?.textContent.includes('Mục tiêu đã điều chỉnh'));
+      check('profile_save_uses_versioned_scoped_api', plannerGoals[0].available_minutes_per_day === 45 && plannerRequests.some(item => item.method === 'PUT' && item.payload.revision === stamp && item.workspace === ws));
+      await page.locator('[data-learning-profile-settings]').click(); await page.waitForFunction(() => document.querySelector('[data-goal-title]')?.value === 'Mục tiêu đã điều chỉnh');
+      await fill('[data-goal-title]', 'Bản sửa chưa lưu');
+      page.once('dialog', dialog => dialog.dismiss()); await page.locator('[data-learning-add-goal]').click();
+      check('profile_add_goal_preserves_dirty_edit_when_discard_canceled', await page.$eval('[data-goal-title]', el => el.value === 'Bản sửa chưa lưu'));
+      page.once('dialog', dialog => dialog.accept()); await page.locator('[data-learning-add-goal]').click();
+      await page.waitForFunction(() => document.querySelector('[data-goal-title]')?.value === '');
+      check('profile_add_goal_lives_only_in_settings_and_opens_empty_form', !await page.$('[data-learning-add-goal]') && await page.$eval('[data-learning-goal-settings] h3', el => el.textContent === 'Mục tiêu mới'));
+      await fill('[data-goal-title]', 'Mục tiêu mới từ cấu hình'); await page.locator('[data-goal-save]').click(); await page.waitForSelector('[data-learning-goal-settings]', { hidden: true });
+      await page.waitForFunction(() => document.querySelector('.learning-about-you')?.textContent.includes('Mục tiêu mới từ cấu hình'));
+      check('profile_settings_create_goal_without_replacing_previous_goal', plannerGoals.length === 2 && plannerGoals[0].title === 'Mục tiêu đã điều chỉnh' && plannerGoals[1].title === 'Mục tiêu mới từ cấu hình' && !await page.$('[data-learning-add-goal]'));
+      check('profile_about_lists_every_goal_not_just_selected_one', await page.$$eval('[data-profile-goal] > summary', nodes => nodes.length === 2 && nodes.some(el => el.textContent.includes('Mục tiêu đã điều chỉnh')) && nodes.some(el => el.textContent.includes('Mục tiêu mới từ cấu hình'))));
+      await page.locator('[data-learning-profile-settings]').click(); await page.waitForFunction(() => document.querySelector('[data-goal-title]')?.value === 'Mục tiêu mới từ cấu hình');
+      const chooseGoal = async text => { await page.locator('[data-learning-goal-picker]').click(); await page.waitForSelector('[role=option]'); for (const option of await page.$$('[role=option]')) if ((await option.evaluate(el => el.textContent)).trim() === text) { await option.click(); return; } throw new Error('Missing goal option'); };
+      await fill('[data-goal-title]', 'Bản nháp mục tiêu thứ hai'); page.once('dialog', dialog => dialog.dismiss()); await chooseGoal('Mục tiêu đã điều chỉnh');
+      check('profile_switch_goal_respects_unsaved_draft_cancel', await page.$eval('[data-goal-title]', el => el.value === 'Bản nháp mục tiêu thứ hai'));
+      page.once('dialog', dialog => dialog.accept()); await chooseGoal('Mục tiêu đã điều chỉnh'); await page.waitForFunction(() => document.querySelector('[data-goal-title]')?.value === 'Mục tiêu đã điều chỉnh');
+      check('profile_settings_can_select_and_load_first_goal', await page.$eval('[data-goal-minutes]', el => el.value === '45'));
+      await fill('[data-goal-minutes]', '50'); await page.locator('[data-goal-save]').click(); await page.waitForSelector('[data-learning-goal-settings]', { hidden: true });
+      check('profile_editing_first_goal_keeps_second_unchanged', plannerGoals[0].available_minutes_per_day === 50 && plannerGoals[1].title === 'Mục tiêu mới từ cấu hình' && plannerGoals.length === 2);
+      await route('?view=profile'); await page.waitForSelector('[data-profile-goal]');
+      check('profile_multiple_goals_survive_full_reload', (await page.$$('[data-profile-goal]')).length === 2);
+      await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('learning-profile-compact.png');
+      for (const width of [390, 320]) {
+        await page.setViewport({ width, height: 844 }); await page.locator('[data-learning-profile-settings]').click(); await page.waitForSelector('[data-goal-title]');
+        check(`profile_settings_fit_${width}`, await page.$eval('[data-learning-profile]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+        await shot(`learning-profile-settings-${width}.png`); await page.locator('[data-learning-profile-settings]').click();
+        check(`profile_analysis_fits_${width}`, await page.$eval('[data-profile-section=analysis]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+        await page.$eval('[data-profile-section=analysis]', el => el.scrollIntoView({ block: 'start' })); await shot(`learning-profile-analysis-${width}.png`);
+      }
+      learningScenario = 'analysis-empty'; await route('?view=profile'); await page.waitForSelector('[data-profile-analysis-empty]');
+      check('profile_analysis_cold_start_keeps_goal_separate_from_evidence', !await page.$('[data-profile-assessment]') && await page.$eval('[data-profile-analysis-empty]', el => el.textContent.includes('Chưa đủ kết quả')) && Boolean(await page.$('.learning-about-you dl')));
+      await shot('learning-profile-analysis-empty.png');
+      check('profile_has_no_browser_exceptions_or_unhandled_api', !result.errors.length && !result.unhandled.length, { errors: result.errors, unhandled: result.unhandled });
+      return;
+    }
+    if (learningTabsOnly) {
+      await page.goto(origin + '/chat', { waitUntil: 'networkidle2' });
+      check('chat_header_has_no_studio_launcher', !await page.$('.chat-session-toolbar [data-open-study]'));
+      check('chat_keeps_notebook_memory_search_images', (await page.$$('[data-chat-header-right] button')).length === 5);
+      await route(''); await showAll();
+      const activePanel = '.learning-detail-scroll:not([hidden])';
+      const activeReview = `${activePanel} [data-learning-review]`;
+      const waitActive = async key => { await page.waitForFunction(key => document.querySelector(`[data-learning-tab-panel="${key}"]:not([hidden])`) && new URLSearchParams(location.search).get(key.startsWith('artifact-') ? 'artifact' : key.startsWith('deck-') ? 'deck' : 'quiz') === key.slice(key.indexOf('-') + 1), {}, key); };
+      const open = async kind => {
+        const item = kind === 'quiz' ? quizzes[0] : kind === 'flashcards' ? decks[0] : artifacts.find(item => item.artifact_type === kind);
+        const key = `${kind === 'quiz' ? 'quiz' : kind === 'flashcards' ? 'deck' : 'artifact'}-${item.id}`;
+        await page.locator(`[data-learning-record="${kind}"] .learning-card-open`).click(); await waitActive(key);
+        await page.waitForSelector(`${activePanel} ${['quiz', 'flashcards'].includes(kind) ? '[data-learning-review]' : '.artifact-viewer'}`);
+      };
+      const select = async key => {
+        if (await page.$(`[id="learning-tab-${key}"]`)) await page.locator(`[id="learning-tab-${key}"]`).click();
+        else { await page.locator('[data-study-tabs-overflow]').click(); await page.waitForSelector('[data-study-tabs-menu]'); const title = [...artifacts, ...quizzes, ...decks].find(item => key.endsWith(item.id)).title; for (const button of await page.$$('[data-study-tabs-menu] [role=menuitem]')) if ((await button.evaluate(el => el.textContent)).includes(title)) { await button.click(); break; } }
+        await waitActive(key);
+      };
+      check('list_actions_are_sibling_buttons_not_nested', await page.$eval('[data-learning-record=summary]', el => el.querySelector('[data-learning-item-mark]') && el.querySelector('[data-learning-item-download]') && el.querySelector('[data-learning-item-delete]') && !el.querySelector('button button')));
+      check('quiz_and_cards_have_no_fake_mark_studied', !await page.$('[data-learning-record=quiz] [data-learning-item-mark], [data-learning-record=flashcards] [data-learning-item-mark]'));
+      await open('quiz');
+      await page.waitForFunction(() => document.querySelector('.learning-detail-scroll:not([hidden]) [data-learning-review]')?.textContent.includes('Đáp án A'));
+      for (const button of await page.$$(`${activeReview} button`)) if ((await button.evaluate(el => el.textContent)).includes('Đáp án A')) { await button.click(); break; }
+      await open('flashcards');
+      check('two_activities_open_in_one_header_tab_bar', (await page.$$('[data-learning-tab-panel]')).length === 2 && (await page.$$('[data-learning-detail-header] [role=tablist]')).length === 1);
+      await select(`quiz-${quizId}`);
+      check('switching_tabs_keeps_quiz_answers', await page.$eval(activeReview, el => el.textContent.includes('1/1 đã trả lời')));
+      for (const artifact of artifacts) {
+        await open(artifact.artifact_type);
+        check(`tabs_open_${artifact.artifact_type}_in_shared_pane`, await page.$eval(`${activePanel} [data-learning-artifact]`, (el, id) => el.dataset.learningArtifact === id, artifact.id));
+      }
+      check('all_sixteen_open_without_duplicate_ids', await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map(el => el.id); return document.querySelectorAll('[data-learning-tab-panel]').length === 16 && new Set(ids).size === ids.length; }));
+      check('tabs_header_has_no_duplicate_title_or_actions', !await page.$('[data-learning-detail-header] h2, [data-learning-detail-header] [data-learning-mark-complete], [data-learning-artifact] > header, [data-learning-detail-header] .study-show-studio'));
+      check('overflow_menu_prevents_horizontal_header_scroll', await page.$eval('[data-learning-detail-header]', el => el.getBoundingClientRect().height === 52 && el.scrollWidth <= el.clientWidth) && Boolean(await page.$('[data-study-tabs-overflow]')));
+      await select(`quiz-${quizId}`);
+      check('quiz_draft_survives_opening_all_artifact_types', await page.$eval(activeReview, el => el.textContent.includes('1/1 đã trả lời')));
+      const caseItem = artifacts.find(item => item.artifact_type === 'case_study');
+      await select(`artifact-${caseItem.id}`); await page.type(`${activePanel} textarea`, 'Unsent case analysis retained per tab.');
+      await select(`quiz-${quizId}`); await select(`artifact-${caseItem.id}`);
+      check('artifact_draft_survives_tab_switch', await page.$eval(`${activePanel} textarea`, el => el.value.includes('Unsent case analysis')));
+      await page.locator('.workspace-desktop-navigation a[href="/notebook"]').click(); await page.waitForFunction(() => location.pathname === '/notebook');
+      await page.waitForFunction(() => document.querySelector('[data-learning-runtime]')?.hidden);
+      check('learning_runtime_is_hidden_not_destroyed_on_other_route', await page.$eval('[data-learning-runtime]', el => el.hidden && el.querySelectorAll('[data-learning-tab-panel]').length === 16));
+      await page.locator('.workspace-desktop-navigation a[href="/learning"]').click(); await waitActive(`artifact-${caseItem.id}`);
+      check('returning_to_learning_keeps_tabs_and_unsaved_work', (await page.$$('[data-learning-tab-panel]')).length === 16 && await page.$eval(`${activePanel} textarea`, el => el.value.includes('Unsent case analysis')));
+      await select(`quiz-${quizId}`); check('returning_to_learning_keeps_quiz_answer', await page.$eval(activeReview, el => el.textContent.includes('1/1 đã trả lời')));
+      const podcast = artifacts.find(item => item.artifact_type === 'audio_script'); await select(`artifact-${podcast.id}`);
+      check('podcast_dialogue_heading_matches_player_caption_12px', await page.$$eval(`${activePanel} .artifact-podcast-caption`, nodes => nodes.length === 2 && nodes.every(el => getComputedStyle(el).fontSize === '12px')));
+      await select(`artifact-${caseItem.id}`);
+      const before = await page.$$eval('[data-learning-tab-panel]', nodes => nodes.length);
+      await page.locator('[data-learning-record=case_study] .learning-card-open').click();
+      check('reopening_same_item_does_not_duplicate_tab', (await page.$$('[data-learning-tab-panel]')).length === before);
+      await page.locator(`[data-close-result="artifact-${caseItem.id}"]`).click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-learning-tab-panel]').length === 15);
+      check('closing_active_tab_selects_neighbor_without_deleting', (await page.$$('[data-learning-tab-panel]')).length === 15 && artifacts.includes(caseItem) && practiceRequests.every(item => item.method !== 'DELETE'));
+      await select(`quiz-${quizId}`);
+      await page.locator('[data-learning-record=summary] [data-learning-item-mark]').click();
+      await page.waitForFunction(() => document.querySelector('[data-learning-record=summary] [data-learning-item-mark]')?.getAttribute('aria-pressed') === 'true');
+      check('list_mark_studied_persists_without_changing_active_tab', artifacts[0].meta.study_status.status === 'completed' && new URL(page.url()).searchParams.get('quiz') === quizId);
+      learningScenario = 'save-error'; await page.locator('[data-learning-record=summary] [data-learning-item-mark]').click(); await page.waitForSelector('[data-learning-record=summary] [role=alert]');
+      check('list_failed_mark_keeps_server_status', artifacts[0].meta.study_status.status === 'completed'); learningScenario = 'normal';
+      const downloaded = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/download'));
+      await page.locator('[data-learning-record=summary] [data-learning-item-download]').click(); await downloaded;
+      check('list_download_uses_real_export_api_contract', downloadRequests.some(url => url.includes(artifacts[0].id)) && exportRequests.some(url => url.includes(artifacts[0].id)));
+      await page.locator('[data-learning-record=summary] [data-learning-item-notebook]').click();
+      await page.waitForFunction(() => document.querySelector('[data-learning-record=summary] [data-learning-item-notebook]')?.getAttribute('aria-label') === 'Đã lưu vào Sổ tay');
+      check('list_notebook_save_preserves_output_identity_and_workspace', noteRequests.some(item => item.output_id === artifacts[0].id && item.workspace_id === ws && item.output_kind === 'artifact'));
+      await page.locator('[data-learning-record=flashcards] [data-learning-item-download]').click();
+      await page.waitForFunction(() => !document.querySelector('[data-learning-record=flashcards] [data-learning-item-download]')?.disabled);
+      check('flashcard_json_export_does_not_mark_or_switch_tab', new URL(page.url()).searchParams.get('quiz') === quizId && !await page.$('[data-learning-record=flashcards] [role=alert]'));
+      await page.locator('[data-learning-record=flashcards] [data-learning-item-delete]').click(); await page.waitForSelector('[data-learning-delete-confirm]');
+      check('delete_waits_for_confirmation', decks.length === 1 && !practiceRequests.some(item => item.method === 'DELETE'));
+      await page.keyboard.press('Escape'); check('cancel_delete_keeps_item', decks.length === 1);
+      learningScenario = 'delete-error'; await page.locator('[data-learning-record=flashcards] [data-learning-item-delete]').click(); await page.locator('[data-learning-confirm-delete]').click(); await page.waitForSelector('[data-learning-record=flashcards] [role=alert]');
+      check('failed_delete_keeps_item_and_tab', decks.length === 1 && Boolean(await page.$(`[data-learning-tab-panel="deck-${deckId}"]`)));
+      learningScenario = 'normal'; await page.locator('[data-learning-confirm-delete]').click();
+      await page.waitForFunction(() => !document.querySelector('[data-learning-record=flashcards]'));
+      check('delete_removes_only_target_item_and_tab', decks.length === 0 && !await page.$(`[data-learning-tab-panel="deck-${deckId}"]`) && Boolean(await page.$(`[data-learning-tab-panel="quiz-${quizId}"]`)));
+      await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('learning-multitabs-dark.png');
+      await page.locator('[data-learning-create]').click(); await page.waitForSelector('[data-study-result]');
+      const firstOutput = await page.$eval('[data-study-result] .min-w-0', el => el.textContent);
+      await page.locator('[data-study-result] button.min-w-0').click();
+      await page.waitForFunction(() => document.querySelector('[data-learning-detail-header] [role=tab][aria-selected=true]')?.textContent.includes('Quiz'));
+      check('studio_output_opens_existing_learning_tabs_not_second_viewer', !await page.$('.learning-workspace [data-study-viewer], .learning-workspace .study-center-host') && (await page.$$('[data-learning-detail-header] [role=tablist]')).length === 1, firstOutput);
+      await page.locator('[data-study-dock] button[aria-label="Đóng tác vụ"]').click();
+      await page.locator('[data-learning-notebook]').click(); await page.waitForSelector('[data-learning-notebook-panel] [data-notebook-side-editor] .bn-editor');
+      check('learning_header_opens_new_notebook_page_inline', Boolean(await page.$('[data-learning-notebook-panel] [data-notebook-side-editor]')) && !await page.$('[data-study-dock], [data-learning-profile], [data-learning-planner]'));
+      await page.locator('[data-learning-notebook-panel] button[aria-label="Đóng sổ tay"]').click();
+      check('result_header_has_close_all_without_notebook_export', Boolean(await page.$('[data-learning-close-all]')) && !await page.$('[data-learning-save-selection], [data-learning-detail-header] button[aria-label="Chuyển vào Sổ tay"]'));
+      await page.locator('[data-learning-notebook]').click(); await page.waitForSelector('[data-learning-notebook-panel] [data-notebook-side-editor] .bn-editor');
+      await page.locator('[data-learning-notebook-panel] button[aria-label="Về danh sách, giữ bản nháp"]').click();
+      await page.waitForSelector('[data-learning-notebook-panel] .notebook-side-body');
+      check('learning_notebook_list_has_no_conversation_recall_control', !await page.$('[data-learning-notebook-panel] .notebook-side-auto') && !await page.$eval('[data-learning-notebook-panel]', el => el.textContent.includes('Gợi nhớ theo hội thoại')));
+      await page.locator('[data-learning-notebook-panel] button[aria-label="Đóng sổ tay"]').click();
+      check('notebook_header_action_does_not_auto_save_to_database', noteRequests.filter(item => item.output_kind).length === 1 && noteRequests.every(item => !Array.isArray(item)));
+      for (const width of [390, 320]) {
+        await page.setViewport({ width, height: 844 });
+        check(`tabs_fit_mobile_${width}`, await page.$eval('[data-learning-detail-header]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth && el.getBoundingClientRect().height === 52));
+        check(`only_active_content_visible_mobile_${width}`, await page.$$eval('[data-learning-tab-panel]', nodes => nodes.filter(el => getComputedStyle(el).display !== 'none').length === 1));
+        await shot(`learning-multitabs-${width}.png`);
+      }
+      await page.setViewport({ width: 1440, height: 960 }); await select(`quiz-${quizId}`);
+      await page.focus('[data-learning-detail-header] [role=tab][aria-selected=true]'); await page.keyboard.press('End');
+      await page.waitForFunction(() => document.activeElement === document.querySelector('[data-learning-detail-header] [role=tab][aria-selected=true]'));
+      check('tab_keyboard_selects_last_and_moves_focus', await page.$eval('[data-learning-detail-header] [role=tab][aria-selected=true]', el => document.activeElement === el));
+      const deleteCount = practiceRequests.filter(item => item.method === 'DELETE').length;
+      await page.locator('[data-learning-close-all]').click(); await page.waitForFunction(() => !document.querySelector('[data-learning-tab-panel]'));
+      check('close_all_restores_empty_work_area_without_deleting_outputs', !['quiz', 'artifact', 'deck'].some(key => new URL(page.url()).searchParams.has(key)) && Boolean(await page.$('.learning-work-empty')) && deleteCount === practiceRequests.filter(item => item.method === 'DELETE').length);
+      await page.locator('.workspace-desktop-navigation a[href="/notebook"]').click(); await page.waitForFunction(() => location.pathname === '/notebook');
+      await page.locator('.workspace-desktop-navigation a[href="/learning"]').click(); await page.waitForFunction(() => location.pathname === '/learning');
+      check('closed_tabs_do_not_reappear_on_return', !await page.$('[data-learning-tab-panel]'));
+      await page.evaluate(() => document.documentElement.classList.remove('dark')); await shot('learning-item-actions-light.png');
+      check('tabs_no_browser_exceptions_or_unhandled_api', result.errors.length === 0 && result.unhandled.length === 0, { errors: result.errors, unhandled: result.unhandled });
+      return;
+    }
+    if (learningDetailOnly) {
+      artifacts.forEach(item => { item.source_chunks = [{ chunk_id: citation.chunk_id, document_id: docId, document_title: 'VISIBLE_SOURCE_SECTION_MUST_BE_HIDDEN', content: 'Source evidence retained in the API fixture.', page: 1 }]; });
+      for (const artifact of artifacts) {
+        await route(`?artifact=${artifact.id}`); await page.waitForSelector('[data-learning-artifact] .artifact-viewer');
+        check(`detail_${artifact.artifact_type}_has_one_header_and_top_action`, await page.$eval('[data-learning-detail-header]', (el, title) => el.querySelector('h2').textContent === title && el.getBoundingClientRect().height === 52 && Boolean(el.querySelector('[data-learning-mark-complete]')), artifact.title) && !await page.$('[data-learning-artifact] > header'));
+        check(`detail_${artifact.artifact_type}_hides_source_section_not_source_data`, await page.$eval('[data-learning-artifact]', el => !el.textContent.includes('VISIBLE_SOURCE_SECTION_MUST_BE_HIDDEN')) && artifact.source_chunks.length === 1);
+      }
+      await route(`?quiz=${quizId}`); await page.waitForSelector('.learning-practice:not([hidden]) #learning-review');
+      check('detail_quiz_has_52px_regular_header_without_list_button', await page.$eval('[data-learning-detail-header]', el => el.getBoundingClientRect().height === 52 && getComputedStyle(el.querySelector('h2')).fontSize === '14px' && getComputedStyle(el.querySelector('h2')).fontWeight === '400') && !await page.$eval('[data-learning-back]', el => el.textContent.trim().length > 0));
+      check('detail_quiz_is_centered_in_rounded_frame', await page.$eval('#learning-review', el => { const box = el.getBoundingClientRect(), parent = el.closest('.learning-detail-scroll').getBoundingClientRect(); return getComputedStyle(el).borderRadius === '8px' && getComputedStyle(el).borderTopWidth === '1px' && Math.abs((box.left + box.right) / 2 - (parent.left + parent.right) / 2) <= 2 && box.right <= parent.right; }));
+      check('detail_quiz_generic_heading_is_not_visible', await page.$eval('#learning-review > div:first-child', el => getComputedStyle(el).display === 'none'));
+      await shot('learning-detail-quiz-light.png');
+      await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('learning-detail-quiz-dark.png');
+      const mindMap = artifacts.find(item => item.artifact_type === 'mind_map');
+      await route(`?artifact=${mindMap.id}`); await page.waitForSelector('[data-learning-mark-complete]'); await page.locator('[data-learning-mark-complete]').click(); await page.waitForFunction(() => document.querySelector('[data-learning-mark-complete]')?.getAttribute('aria-pressed') === 'true');
+      check('detail_header_action_still_persists_completion', mindMap.meta.study_status.status === 'completed');
+      await shot('learning-detail-mindmap-header.png');
+      for (const width of [390, 320]) {
+        await page.setViewport({ width, height: 844 }); await route(`?artifact=${mindMap.id}`); await page.waitForSelector('[data-learning-mark-complete]');
+        check(`detail_artifact_header_and_action_fit_mobile_${width}`, await page.$eval('[data-learning-detail-header]', el => { const button = el.querySelector('[data-learning-mark-complete]').getBoundingClientRect(); return el.getBoundingClientRect().height === 52 && el.scrollWidth <= el.clientWidth && button.right <= innerWidth; })); await shot(`learning-detail-artifact-${width}.png`);
+        await page.locator('[data-learning-back]').click(); await page.waitForSelector('[data-learning-exercise-list]', { visible: true }); await page.locator('[data-learning-record=quiz]').click();
+        await page.waitForSelector('.learning-practice:not([hidden]) #learning-review');
+        check(`detail_quiz_fit_mobile_${width}`, await page.$eval('[data-learning-exercise-detail]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)); await shot(`learning-detail-quiz-${width}.png`);
+      }
+      check('detail_no_browser_exceptions_or_unhandled_api', result.errors.length === 0 && result.unhandled.length === 0, { errors: result.errors, unhandled: result.unhandled });
+      return;
+    }
+    await route(''); await showAll();
+    check('legacy_analytics_redirects_to_learning', new URL(page.url()).pathname === '/learning');
+    check('learning_home_has_calendar_work_controls_not_books_reading', Boolean(await page.$('[data-learning-calendar]')) && Boolean(await page.$('[data-learning-tasks]')) && !await page.$('[data-learning-surface], [data-learning-navigation]'));
+    check('learning_home_unifies_activity_list_and_work_area', Boolean(await page.$('[data-learning-exercise-list] .learning-search')) && Boolean(await page.$('[data-learning-exercise-detail]')));
+    check('learning_search_and_type_filter_share_one_row', await page.$eval('.learning-record-toolbar', el => { const a = el.querySelector('.learning-search').getBoundingClientRect(), b = el.querySelector('.learning-type-select').getBoundingClientRect(); return Math.abs(a.top - b.top) < 1 && a.right < b.left && el.scrollWidth <= el.clientWidth; }));
+    check('learning_split_columns_are_side_by_side', await page.$eval('.learning-exercise-layout', el => { const a = el.children[0].getBoundingClientRect(), b = el.children[1].getBoundingClientRect(); return Math.abs(a.top - b.top) < 1 && a.right <= b.left + 1; }));
+    check('learning_hub_replaces_old_dashboard_tabs_and_charts', await page.$eval('.learning-hub', el => !el.querySelector('.learning-tabs, .learning-metrics, .learning-chart') && el.querySelector('h1').textContent === 'Học tập'));
+    check('personal_learning_only_actual_quiz_marks_are_scores', await page.$eval('[data-learning-record=quiz]', el => el.textContent.includes('75%') && !el.textContent.includes('99%')));
+    check('learning_cards_port_horizontal_identity_layout', await page.$eval('.learning-card', el => getComputedStyle(el).borderRadius === '8px' && getComputedStyle(el).flexDirection === 'row' && getComputedStyle(el.querySelector('.learning-card-title')).fontWeight === '400'));
+    await page.evaluate(() => document.querySelector('.learning-body').scrollTop = 0); await shot('learning-hub-light.png');
+    await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('learning-all-types-dark.png');
+    await route('', 'practice'); await showAll();
+    const practiceTypes = await page.$$eval('[data-learning-record]', nodes => nodes.map(node => node.dataset.learningRecord));
+    check('personal_learning_preserves_all_16_types', new Set(practiceTypes).size === 16);
+    check('generated_artifacts_are_not_claimed_as_mastered', await page.$eval('[data-learning-record=summary]', el => el.textContent.includes('Chưa làm bài') && !el.textContent.includes('100%')));
+    await page.locator('.learning-practice-filters button:nth-child(2)').click();
+    check('practice_due_filter_shows_only_due_deck', (await page.$$('[data-learning-record]')).length === 1 && Boolean(await page.$('[data-learning-record=flashcards]')));
+    await page.locator('.learning-practice-filters button:first-child').click();
+    await page.locator('.learning-type-select').click(); await page.waitForSelector('[role=option]');
+    const typeOptions = await page.$$eval('[role=listbox] [role=option]', nodes => nodes.map(node => node.textContent));
+    check('practice_type_filter_covers_all_sixteen_saved_activity_types', typeOptions.length === 17, typeOptions);
+    await page.keyboard.press('Escape');
+    await shot('learning-practice-library.png');
+    for (const artifact of artifacts) {
+      await route(`?view=practice&type=${artifact.artifact_type}&artifact=${artifact.id}`);
+      await page.waitForSelector(`[data-learning-artifact="${artifact.id}"] .artifact-viewer`);
+      check(`learning_opens_exact_${artifact.artifact_type}_viewer`, await page.$eval('[data-learning-detail-header] h2', (el, title) => el.textContent === title, artifact.title));
+    }
+    const caseItem = artifacts.find(item => item.artifact_type === 'case_study');
+    await route(`?view=practice&type=case_study&artifact=${caseItem.id}`); await page.waitForSelector('[data-learning-artifact] textarea');
+    await page.type('[data-learning-artifact] textarea', 'My independent analysis with source evidence.');
+    const saveCase = async () => {
+      const buttons = await page.$$('[data-learning-artifact] button');
+      for (const button of buttons) if ((await button.evaluate(el => el.textContent)).includes('Lưu bài làm')) { await button.click(); return; }
+      throw new Error('Case save missing');
+    };
+    learningScenario = 'save-error'; await saveCase(); await page.waitForSelector('[data-learning-artifact] [role=alert]');
+    check('learning_save_error_keeps_the_typed_case_response', await page.$eval('[data-learning-artifact] textarea', el => el.value.includes('independent analysis')) && !caseItem.meta.learning_progress);
+    learningScenario = 'normal'; await saveCase();
+    await page.waitForFunction(() => !document.querySelector('[data-learning-artifact] [role=alert]'));
+    check('learning_case_saves_to_existing_artifact_progress', caseItem.meta.learning_progress.response.includes('independent analysis'));
+    await page.locator('[data-learning-mark-complete]').click(); await page.waitForFunction(() => document.querySelector('[data-learning-mark-complete]')?.getAttribute('aria-pressed') === 'true');
+    check('learning_manual_confirmation_preserves_saved_response', caseItem.meta.study_status.status === 'completed' && caseItem.meta.learning_progress.response.includes('independent analysis'));
+    await page.reload({ waitUntil: 'networkidle2' }); await page.waitForSelector('[data-learning-artifact] textarea');
+    check('learning_case_response_and_completion_survive_reload', await page.$eval('[data-learning-artifact] textarea', el => el.value.includes('independent analysis')) && await page.$eval('[data-learning-mark-complete]', el => el.getAttribute('aria-pressed') === 'true'));
+    await shot('learning-case-practice.png');
+    await route('?view=profile'); await page.waitForSelector('[data-learning-profile]');
+    check('learning_profile_contains_personal_goal_and_weak_topic', await page.$eval('[data-learning-profile]', el => el.textContent.includes('Hiểu phân tích dữ liệu') && el.textContent.includes('Nên ôn lại') && !el.textContent.includes('100%')));
+    await shot('learning-personal-profile.png');
+    learningScenario = 'foreign-profile'; await page.reload({ waitUntil: 'networkidle2' }); await page.waitForSelector('.learning-data-alert');
+    check('learning_profile_rejects_foreign_principal_data', !await page.$eval('[data-learning-profile]', el => el.textContent.includes('Hiểu phân tích dữ liệu')));
+    learningScenario = 'partial'; await route('', 'practice'); await showAll();
+    check('learning_partial_failure_keeps_other_activity_types', Boolean(await page.$('.learning-data-alert')) && Boolean(await page.$('[data-learning-record=summary]')));
+    check('learning_failed_quiz_data_never_becomes_a_zero_score', !await page.$('[data-learning-record=quiz]') && !await page.$('.learning-metrics'));
+    learningScenario = 'normal';
+    for (const width of [390, 320]) { await page.setViewport({ width, height: 844 }); for (const surface of ['', 'practice']) { await route('', surface); check(`learning_${surface || 'home'}_fits_mobile_${width}`, await page.$eval('.learning-hub', el => document.documentElement.scrollWidth <= innerWidth && el.scrollWidth <= el.clientWidth && el.querySelector('header').getBoundingClientRect().height === 52)); } }
+    await route('');
+    await shot('learning-mobile.png');
+    await route('?view=practice'); await showAll();
+    check('legacy_activity_link_opens_library_without_generic_chat', await page.$eval('[data-learning-exercise-list]', el => el.textContent.includes('case_study') && !el.textContent.includes('Hội thoại kiểm thử')));
+    await route(`?view=practice&type=quiz&quiz=${quizId}`); await page.waitForSelector('#learning-review');
+    const clickReview = async text => { for (const button of await page.$$('#learning-review button')) if ((await button.evaluate(el => el.textContent)).includes(text)) { await button.click(); return; } throw new Error(`Missing review control: ${text}`); };
+    await clickReview('Đáp án A');
+    await page.locator('[data-learning-back]').click();
+    await page.locator('[data-learning-record=quiz]').click();
+    check('learning_back_to_library_preserves_unsent_answer', await page.$eval('#learning-review', el => el.textContent.includes('1/1 đã trả lời')));
+    await clickReview('Chấm điểm');
+    await page.waitForFunction(() => document.querySelector('#learning-review')?.textContent.includes('Kết quả lần làm này'));
+    check('learning_quiz_submits_answers_not_client_scores', practiceRequests.some(item => item.endpoint.endsWith('/attempt') && item.payload.answers[0] === 0 && item.payload.idempotency_key && !('score' in item.payload)));
+    await route(`?view=practice&type=flashcards&deck=${deckId}`); await page.waitForFunction(() => document.querySelector('#learning-review')?.textContent.includes('Mặt trước kiểm thử'));
+    await clickReview('Đã thuộc');
+    await page.waitForFunction(() => document.querySelector('#learning-review')?.textContent.includes('0 cần ôn ngay'));
+    check('learning_cards_still_save_review_schedule', practiceRequests.some(item => item.payload.status === 'known' && item.payload.idempotency_key));
+    await page.setViewport({ width: 1440, height: 960 });
+    const firstArtifacts = artifacts.slice();
+    for (let index = 0; index < 100; index++) artifacts.push({ ...firstArtifacts[0], id: `89000000-0000-4000-8000-${String(index).padStart(12, '0')}`, title: `Older lesson ${index}` });
+    await route('', 'practice');
+    check('learning_large_library_exposes_paging_not_truncated_totals', await page.$eval('.learning-data-note', el => el.textContent.includes('100/114')));
+    check('learning_loaded_count_and_show_more_share_one_row', await page.$eval('.learning-list-footer', el => { const a = el.querySelector('.learning-data-note').getBoundingClientRect(), b = el.querySelector('button').getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 1 && el.scrollWidth <= el.clientWidth; }));
+    await showAll();
+    for (const button of await page.$$('button')) if ((await button.evaluate(el => el.textContent)) === 'Tải bài học cũ hơn') { await button.click(); break; }
+    await page.waitForFunction(() => document.querySelector('.learning-data-note')?.textContent.includes('114/114'));
+    check('learning_loads_next_artifact_page_with_real_offset', true);
+    artifacts.splice(0, artifacts.length, ...firstArtifacts);
+    check('learning_does_not_generate_new_ai_tasks_when_practicing', studyRequests.length === 0 && noteAiRequests.length === 0);
+    learningScenario = 'empty'; await route('');
+    check('learning_empty_home_keeps_planner_controls_without_fake_activity', !await page.$('[data-learning-record]:not([data-learning-record=goal])') && Boolean(await page.$('[data-learning-calendar]')));
+    learningScenario = 'normal'; await page.evaluate(() => localStorage.setItem('ocr_ink_language', 'en')); await route('');
+    check('learning_hub_english_title_and_navigation_match', await page.$eval('.learning-hub h1', el => el.textContent === 'Learning') && Boolean(await page.$('.workspace-desktop-navigation a[href="/learning"]')));
+    await route('', 'practice'); await page.type('.learning-search input', 'no such fixture title');
+    check('learning_search_filters_without_new_generation', !await page.$('[data-learning-record]') && await page.$eval('.learning-empty-inline', el => el.textContent.includes('No matching')));
+    await page.evaluate(() => localStorage.setItem('ocr_ink_language', 'vi')); await route('');
+    await page.locator('.workspace-desktop-navigation .workspace-notification-trigger').click(); await page.waitForSelector('[data-notification-type=learning_goal]');
+    check('learning_notifications_have_distinct_review_goal_continue_icons', Boolean(await page.$('[data-notification-type=study_review] .lucide-clock3')) && Boolean(await page.$('[data-notification-type=learning_goal] .lucide-target')) && Boolean(await page.$('[data-notification-type=learning_continue] .lucide-circle-play')));
+    check('learning_reminders_are_off_until_user_opts_in', reminderRequests.length === 0);
+    await page.evaluate(() => { Date.prototype.getHours = () => 19; });
+    const reminderResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/notifications/review-reminder' && response.status() === 200);
+    await page.locator('[role=switch][aria-label="Nhắc học cá nhân"]').click();
+    await page.waitForFunction(() => localStorage.getItem('thedocai:study-reminders:10000000-0000-4000-8000-000000000001') === '1');
+    await reminderResponse;
+    check('learning_reminders_send_timezone_after_opt_in', reminderRequests.length === 1 && Boolean(reminderRequests[0]));
+    await page.locator('[data-notification-type=learning_goal]').click(); await page.waitForSelector('[data-learning-profile]');
+    check('learning_goal_notification_opens_personal_profile_and_marks_read', new URL(page.url()).searchParams.get('view') === 'profile' && inboxFixture[1].is_read);
+    await page.locator('.workspace-desktop-navigation .workspace-notification-trigger').click(); await page.waitForSelector('[data-notification-type=learning_continue]');
+    await page.locator('[data-notification-type=learning_continue]').click(); await page.waitForSelector('[data-learning-artifact] textarea');
+    check('learning_continue_notification_opens_exact_saved_activity', new URL(page.url()).searchParams.get('artifact') === caseItem.id);
+    await page.locator('.workspace-desktop-navigation .workspace-notification-trigger').click(); await page.waitForSelector('[role=switch]');
+    await page.locator('[role=switch][aria-label="Nhắc học cá nhân"]').click();
+    check('learning_reminder_opt_out_is_preserved', await page.evaluate(() => localStorage.getItem('thedocai:study-reminders:10000000-0000-4000-8000-000000000001') === '0'));
+    await shot('learning-notification-inbox.png');
+    await page.keyboard.press('Escape'); await page.evaluate(() => localStorage.setItem('theme', 'dark')); await route('');
+    const openPlanner = async mode => { await page.locator(`[data-learning-${mode === 'calendar' ? 'calendar' : 'tasks'}]`).click(); await page.waitForSelector(`[data-learning-planner=${mode}]`); };
+    const select = async (label, text) => { await page.locator(`.planner-editor [role=combobox][aria-label="${label}"]`).click(); await page.waitForSelector('[role=option]'); for (const option of await page.$$('[role=option]')) if ((await option.evaluate(el => el.textContent)) === text) { await option.click(); return; } throw new Error('Missing option ' + text); };
+    await openPlanner('tasks'); await page.locator('[data-planner-create]').click(); await page.waitForSelector('[data-planner-title]');
+    await page.type('[data-planner-title]', 'Ôn dữ liệu cá nhân');
+    await page.$eval('.planner-editor input[type=date]', el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '2026-11-04'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.locator('[data-planner-save]').click(); await page.waitForSelector('[data-learning-task]');
+    check('planner_work_is_saved_via_scoped_real_contract', plannerWork[0]?.title === 'Ôn dữ liệu cá nhân' && plannerWork[0]?.due_date === '2026-11-04' && plannerRequests.filter(row => row.method === 'POST' && row.endpoint.endsWith('/tasks')).every(row => row.workspace === ws && row.payload.id));
+    await page.locator('.planner-task-title').click(); await page.waitForSelector('[data-planner-title]');
+    await page.type('[data-planner-title]', ' sửa');
+    plannerScenario = 'conflict'; await page.locator('[data-planner-save]').click(); await page.waitForSelector('.planner-editor [role=alert]');
+    check('planner_conflict_preserves_unsaved_input', await page.$eval('[data-planner-title]', el => el.value.endsWith(' sửa')) && plannerWork[0].version === 1);
+    plannerScenario = 'normal'; await page.locator('[data-planner-save]').click(); await page.waitForSelector('.planner-editor', { hidden: true });
+    await page.locator('.planner-task-title').click(); await select('Trạng thái', 'Đang học'); await page.locator('[data-planner-save]').click(); await page.waitForSelector('.planner-editor', { hidden: true });
+    check('planner_status_uses_versioned_persistence', plannerWork[0].status === 'doing' && plannerWork[0].version === 3);
+    await page.locator('.planner-status-tabs button:nth-child(2)').click();
+    check('planner_header_has_close_only_without_expand_or_mode_switch', await page.$$eval('[data-learning-planner] .planner-header button', nodes => nodes.length === 1));
+    await shot('learning-work-board-dark.png');
+    await page.locator('[data-learning-calendar]').click(); await page.waitForSelector('[data-learning-planner=calendar]');
+    check('planner_panels_are_mutually_exclusive_and_push_chat_style_main', !await page.$('[data-learning-planner=tasks]') && await page.$eval('.learning-workspace', el => el.querySelector('.learning-hub').getBoundingClientRect().right <= el.querySelector('.learning-planner').getBoundingClientRect().left + 1));
+    check('planner_panel_fills_content_height', await page.$eval('[data-learning-planner]', el => Math.abs(el.getBoundingClientRect().bottom - document.querySelector('#workspace-main').getBoundingClientRect().bottom) < 2));
+    await page.locator('[data-planner-create]').click(); await page.type('[data-planner-title]', 'Buổi ôn tập');
+    await select('Lặp lại', 'Mỗi tuần'); await select('Nhắc trong ứng dụng', 'Trước 10 phút');
+    await page.locator('[data-planner-save]').click(); await page.waitForSelector('.planner-editor', { hidden: true });
+    check('planner_event_recurrence_and_explicit_reminder_are_saved', plannerEvents[0]?.rrule === 'FREQ=WEEKLY' && plannerEvents[0]?.reminders[0] === 10);
+    await shot('learning-calendar-dark.png');
+    await page.evaluate(() => document.documentElement.classList.remove('dark')); await shot('learning-calendar-light.png');
+    await page.locator('[data-study-event]').click(); await page.waitForSelector('[data-planner-title]');
+    check('planner_recurring_event_exposes_scope_editor', Boolean(await page.$('.planner-editor [aria-label="Phạm vi thay đổi"]')));
+    await page.locator('.planner-editor button[aria-label="Đóng biểu mẫu"]').click(); await page.waitForSelector('.planner-editor', { hidden: true });
+    const download = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/planner/export'));
+    await page.locator('[aria-label="Xuất buổi học (.ics)"]').click(); await download;
+    check('planner_exports_current_visible_calendar_range', plannerRequests.some(row => row.endpoint.endsWith('/export')));
+    await page.locator('[data-planner-create]').click(); await page.type('[data-planner-title]', 'Unsaved session');
+    await page.keyboard.press('Escape'); await page.waitForSelector('.planner-confirm');
+    check('planner_escape_requires_confirmation_for_unsaved_form', Boolean(await page.$('[data-planner-title]')));
+    await page.locator('.planner-confirm button:last-child').click();
+    await page.locator('[data-planner-save]').click(); await page.waitForSelector('.planner-editor', { hidden: true });
+    plannerScenario = 'offline'; await page.locator('[data-learning-planner] button[aria-label="Làm mới"]').click(); await page.waitForSelector('.planner-error');
+    check('planner_network_error_is_visible_not_fake_empty', Boolean(await page.$('.planner-error')));
+    plannerScenario = 'normal'; await page.locator('[data-learning-planner] button[aria-label="Làm mới"]').click();
+    for (const width of [390, 320]) { await page.setViewport({ width, height: 844 }); await route('?panel=calendar'); check(`planner_calendar_fits_mobile_${width}`, await page.$eval('[data-learning-planner]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth && el.querySelector('header').getBoundingClientRect().height === 52)); await shot(`learning-calendar-mobile-${width}.png`); await route('?panel=tasks'); check(`planner_work_fits_mobile_${width}`, await page.$eval('[data-learning-planner]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)); }
+    await page.setViewport({ width: 1440, height: 960 }); await route('?panel=tasks');
+    await page.locator('.planner-status-tabs button:nth-child(2)').click(); await page.locator('.planner-task-title').click(); await page.waitForSelector('[data-planner-title]');
+    await page.locator('.planner-editor button[aria-label="Xóa"]').click(); await page.waitForSelector('.planner-confirm');
+    check('planner_delete_requires_explicit_confirmation', plannerWork.length === 1);
+    await page.locator('.planner-confirm button:first-of-type').click(); await page.waitForSelector('.planner-editor', { hidden: true });
+    check('planner_work_delete_is_persisted', plannerWork.length === 0);
+    await route('?view=profile');
+    check('learning_profile_is_a_docked_about_you_panel_not_popover', await page.$eval('[data-learning-profile]', el => el.tagName === 'ASIDE' && !el.closest('[data-radix-popper-content-wrapper]') && el.textContent.includes('Về bạn') && el.textContent.includes('Thời gian có thể học')));
+    check('learning_profile_separates_goal_from_observed_evidence', Boolean(await page.$('.learning-about-you dl')) && Boolean(await page.$('.learning-profile-evidence dl')));
+    check('learning_profile_header_matches_chat', await page.$eval('[data-learning-profile] header', el => el.getBoundingClientRect().height === 52 && getComputedStyle(el.querySelector('h2')).fontSize === '14px' && getComputedStyle(el.querySelector('h2')).fontWeight === '400'));
+    await shot('learning-profile-docked-dark.png');
+    await page.locator('[data-learning-create]').click(); await page.waitForSelector('[data-study-dock] [data-study-action=quiz]');
+    check('learning_create_opens_studio_without_navigation_or_profile_overlap', new URL(page.url()).pathname === '/learning' && !await page.$('[data-learning-profile], [data-learning-planner]') && (await page.$$('[data-study-dock] [data-study-action]')).length === 16);
+    check('learning_studio_header_and_width_match_chat', await page.$eval('.learning-studio-dock', el => el.getBoundingClientRect().width === 350 && el.querySelector('header').getBoundingClientRect().height === 52));
+    await shot('learning-studio-inline.png');
+    await page.locator('[data-study-action=quiz]').click(); await page.waitForSelector('[data-study-config]');
+    check('learning_create_uses_existing_study_configuration', Boolean(await page.$('[data-study-model]')) && new URL(page.url()).pathname === '/learning');
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-study-config]', { hidden: true });
+    await page.waitForSelector('[data-study-result] button.min-w-0');
+    await page.locator('[data-study-result] button.min-w-0').click(); await page.waitForSelector('[data-study-viewer]');
+    check('learning_studio_result_opens_in_page_with_learning_return_tab', new URL(page.url()).pathname === '/learning' && await page.$eval('#learning-study-tab', el => el.textContent === 'Học tập' && el.getAttribute('aria-controls') === 'learning-study-panel'));
+    await page.locator('#learning-study-tab').click(); await page.waitForSelector('.learning-content:not([hidden])');
+    check('learning_studio_returns_to_learning_without_losing_tabs', Boolean(await page.$('.study-result-tabs [data-close-result]')));
+    await page.locator('[data-learning-calendar]').click(); await page.waitForSelector('[data-learning-planner=calendar]');
+    check('learning_calendar_closes_studio_without_leaving_page', !await page.$('.learning-studio-dock') && new URL(page.url()).pathname === '/learning');
+    for (const width of [390, 320]) {
+      await page.setViewport({ width, height: 844 }); await route('?view=profile');
+      check(`learning_profile_fits_mobile_${width}`, await page.$eval('[data-learning-profile]', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth && el.querySelector('header').getBoundingClientRect().height === 52));
+      await shot(`learning-profile-mobile-${width}.png`);
+      await route('?study=1'); await page.waitForSelector('[data-study-action=quiz]');
+      check(`learning_studio_fits_mobile_${width}_without_dim_overlay`, await page.$eval('.learning-studio-dock', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth && !document.querySelector('[data-radix-dialog-overlay]')));
+      await shot(`learning-studio-mobile-${width}.png`);
+      await page.locator('[data-study-dock] button[aria-label="Đóng tác vụ"]').click(); await page.waitForSelector('[data-study-dock]', { hidden: true });
+      check(`learning_studio_close_stays_on_learning_${width}`, new URL(page.url()).pathname === '/learning');
+    }
+    check('learning_no_unhandled_browser_errors', result.errors.length === 0, result.errors);
+    check('learning_no_unhandled_api_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (notebookPanelOnly) {
+    const wait = () => new Promise(resolve => setTimeout(resolve, 450));
+    const shot = async name => { await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name); };
+    const fill = async (selector, value) => { await page.locator(selector).click(); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace'); await page.keyboard.type(value); };
+    const editorLayout = async label => {
+      const geometry = await page.$eval('[data-notebook-side-editor]', el => {
+        const title = el.querySelector('[data-note-title]').getBoundingClientRect();
+        const body = el.querySelector('.bn-editor').getBoundingClientRect();
+        const note = el.querySelector('[data-tutor-note]').getBoundingClientRect();
+        return { titleLeft: title.left, bodyLeft: body.left, titleRight: title.right, bodyRight: body.right, left: body.left - note.left, right: note.right - body.right, width: el.clientWidth, scroll: el.scrollWidth };
+      });
+      check(`notebook_${label}_writing_column_is_centered`, Math.abs(geometry.left - geometry.right) <= 1 && Math.abs(geometry.titleLeft - geometry.bodyLeft) <= 1 && Math.abs(geometry.titleRight - geometry.bodyRight) <= 1, geometry);
+      check(`notebook_${label}_long_words_do_not_widen_editor`, geometry.scroll <= geometry.width + 1, geometry);
+      await page.hover('[data-notebook-side-editor] .bn-block-content');
+      await page.waitForSelector('[data-notebook-side-editor] [data-note-add-block]', { visible: true });
+      const handles = await page.$eval('[data-note-block-handles]', el => {
+        const panel = el.closest('[data-notebook-side-editor]').getBoundingClientRect();
+        return [...el.querySelectorAll('button')].every(button => { const r = button.getBoundingClientRect(); return r.left >= panel.left && r.right <= panel.right && r.width >= 24 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === button; });
+      });
+      check(`notebook_${label}_plus_and_grip_are_visible_and_clickable`, handles);
+      await page.locator('[data-note-add-block]').click();
+      await page.waitForSelector('[data-note-insert-menu] [role=option]');
+      check(`notebook_${label}_plus_opens_insert_menu`, Boolean(await page.$('[data-note-insert-menu]')));
+      await page.keyboard.press('Escape'); await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+    };
+    await page.locator('[data-chat-notebook]').click();
+    await page.waitForSelector('[data-notebook-side-note="652"]');
+    check('notebook_header_button_opens_panel_without_leaving_chat', new URL(page.url()).pathname === '/chat' && Boolean(await page.$('[data-chat-panel=notebook]')));
+    check('notebook_recall_tracks_latest_user_message', notebookPanelRequests.some(r => r.endpoint.endsWith('/recall') && r.payload.query === messages[0].content && r.type === 'study'));
+    check('notebook_panel_never_displays_long_term_facts', !await page.$eval('[data-chat-panel=notebook]', el => el.textContent.includes('LONG_TERM_PRIVATE_NOT_A_NOTE')));
+    check('notebook_panel_compact_chrome', await page.$eval('[data-chat-panel=notebook]', el => el.closest('[data-chat-details]').getBoundingClientRect().width === 350 && el.querySelector('header').getBoundingClientRect().height === 52 && getComputedStyle(el.querySelector('h3')).fontSize === '14px'));
+    await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('notebook-panel-recalled-dark.png');
+    await page.evaluate(() => document.documentElement.classList.remove('dark')); await shot('notebook-panel-recalled-light.png');
+    await page.locator('[data-notebook-side-note="652"]').click(); await page.waitForSelector('[data-notebook-side-preview]');
+    check('notebook_read_only_preview_does_not_write', !notebookPanelRequests.some(r => r.method !== 'GET' && !r.endpoint.endsWith('/recall')) && await page.$eval('[data-notebook-side-preview]', el => el.textContent.includes('Python 52')));
+    await page.locator('[aria-label="Về danh sách ghi chú"]').click();
+    await fill('.notebook-side-search input', 'không tồn tại'); await wait();
+    check('notebook_empty_recall_is_explicit', await page.$eval('.notebook-side-empty', el => el.textContent.includes('Không có ghi chú liên quan')));
+    notebookPanelScenario = 'error'; await fill('.notebook-side-search input', 'lỗi truy vấn');
+    await page.waitForSelector('.notebook-side-status[role=alert]');
+    check('notebook_recall_error_not_fake_empty', !await page.$('.notebook-side-empty'));
+    notebookPanelScenario = 'normal'; await page.locator('.notebook-side-status button').click(); await page.waitForSelector('[data-notebook-side-note="652"]');
+    check('notebook_retry_recovers', !await page.$('.notebook-side-status[role=alert]'));
+    await fill('.notebook-side-search input', ''); await page.locator('.notebook-side-auto input').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-notebook-side-note]').length === 50);
+    check('notebook_no_query_lists_saved_not_recalled', await page.$eval('.notebook-side-list-heading', el => el.textContent.includes('Ghi chú đã lưu')));
+    await page.locator('.notebook-side-load').click();
+    await page.waitForFunction(() => document.querySelectorAll('[data-notebook-side-note]').length === 55);
+    check('notebook_load_more_paginates_with_offset', notebookPanelRequests.some(r => r.offset === '50'));
+    await page.locator('[data-answer-to-notebook]').click();
+    await page.waitForSelector('[data-notebook-side-editor] [contenteditable=true]');
+    const answerDraftKey = `thedocai:notebook-chat-draft:v1:${uid}:${ws}`;
+    check('notebook_answer_pencil_opens_exact_unsaved_answer', await page.evaluate(key => sessionStorage.getItem(key), answerDraftKey) === messages[1].content && new URL(page.url()).pathname === '/chat' && !notebookPanelRequests.some(r => r.method === 'POST' && !r.endpoint.endsWith('/recall')));
+    await page.locator('[data-answer-to-notebook]').click(); await page.waitForSelector('[data-notebook-replace-confirm]');
+    check('notebook_answer_never_silently_overwrites_existing_draft', await page.evaluate(key => sessionStorage.getItem(key), answerDraftKey) === messages[1].content);
+    await page.locator('[data-notebook-replace-confirm] button').click();
+    await page.waitForSelector('[data-notebook-replace-confirm]', { hidden: true });
+    check('notebook_keep_draft_cancels_answer_transfer', await page.evaluate(key => sessionStorage.getItem(key), answerDraftKey) === messages[1].content);
+    await fill('[data-notebook-side-editor] [data-note-title]', 'Existing draft');
+    await page.locator('[data-answer-to-notebook]').click(); await page.waitForSelector('[data-notebook-replace-confirm]');
+    await page.locator('[data-notebook-replace-answer]').click(); await page.waitForSelector('[data-notebook-replace-confirm]', { hidden: true });
+    await page.waitForFunction((key, expected) => sessionStorage.getItem(key) === expected, {}, answerDraftKey, messages[1].content);
+    check('notebook_confirmed_transfer_replaces_not_appends_answer', await page.$eval('[data-notebook-side-editor]', el => !el.textContent.includes('Existing draft')));
+    await page.locator('[aria-label="Bỏ bản nháp"]').click(); await page.waitForSelector('.notebook-side-discard');
+    await page.locator('.notebook-side-discard button').click(); await page.waitForFunction(() => !document.querySelector('[data-notebook-side-editor]'));
+    await page.locator('[data-notebook-side-new]').click(); await page.waitForSelector('[data-notebook-side-editor] [contenteditable=true]');
+    check('notebook_new_is_inline_and_unsaved', new URL(page.url()).pathname === '/chat' && await page.$eval('[data-notebook-side-save]', el => el.disabled));
+    await page.type('[data-notebook-side-editor] [data-note-title]', 'Ghi chú ngay trong Chat');
+    await page.locator('[data-notebook-side-editor] [contenteditable=true]').click(); await page.keyboard.type('Nội dung tự viết và lưu khi cần.');
+    await page.keyboard.type(' ' + 'f'.repeat(240));
+    await editorLayout('desktop');
+    await page.locator('[data-notebook-side-editor] .bn-inline-content').click(); await page.keyboard.press('End');
+    await page.keyboard.press('End'); await page.keyboard.press('Enter'); await page.keyboard.type('/');
+    await page.waitForSelector('[data-note-insert-menu] [role=option]');
+    check('notebook_compact_insert_menu_is_portalled_not_clipped', await page.$eval('[data-note-insert-menu]', el => { const r = el.getBoundingClientRect(); return el.dataset.compact === 'true' && !el.closest('[data-notebook-side-editor]') && !el.querySelector('.note-insert-preview') && r.width <= 304 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }));
+    await page.hover('#bn-suggestion-menu-item-2');
+    check('notebook_compact_hover_never_opens_right_preview', !await page.$('.note-insert-preview') && await page.$eval('#bn-suggestion-menu-item-2', el => el.getAttribute('aria-selected') === 'true'));
+    await shot('notebook-panel-insert-menu.png');
+    await page.locator('[data-note-insert-menu] [role=option]').click();
+    await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+    check('notebook_compact_menu_applies_real_block', Boolean(await page.$('[data-notebook-side-editor] [data-content-type=heading]')));
+    await page.waitForFunction(() => !document.querySelector('[data-notebook-side-save]').disabled);
+    await shot('notebook-panel-inline-editor.png');
+    await page.locator('[data-chat-memory]').click(); await page.waitForSelector('[data-chat-panel=memory]');
+    check('notebook_memory_panels_are_exclusive', !await page.$('[data-chat-panel=notebook]'));
+    await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-notebook-side-editor] [contenteditable=true]');
+    check('notebook_draft_survives_panel_switch', await page.$eval('[data-notebook-side-editor]', el => el.textContent.includes('Nội dung tự viết')) && await page.$eval('[data-note-title]', el => el.value.includes('Ghi chú ngay trong Chat')));
+    notebookPanelScenario = 'duplicate'; await page.locator('[data-notebook-side-save]').click(); await page.waitForSelector('.notebook-side-save-error');
+    check('notebook_empty_id_response_keeps_draft', Boolean(await page.$('[data-notebook-side-editor]')) && !await page.$('[data-notebook-side-preview]'));
+    notebookPanelScenario = 'normal'; await page.locator('[data-notebook-side-save]').click(); await page.waitForSelector('[data-notebook-side-preview]');
+    const added = facts.find(f => f.content.includes('Ghi chú ngay trong Chat'));
+    check('notebook_inline_save_uses_study_note_contract', added?.memory_type === 'study' && added.source_type === 'study_note' && added.importance_score === 1 && added.content.includes('Nội dung tự viết'));
+    const draftKey = `thedocai:notebook-chat-draft:v1:${uid}:${ws}`;
+    check('notebook_success_clears_only_submitted_draft', await page.evaluate(key => !sessionStorage.getItem(key), draftKey));
+    await page.locator('[aria-label="Về danh sách ghi chú"]').click();
+    await page.locator('[data-notebook-side-note="652"]').click(); await page.waitForSelector('[data-notebook-side-preview]');
+    facts[51].content = '# Trang được cập nhật mới\n\nNội dung mới trên máy chủ.';
+    await page.locator('[data-notebook-open-page]').click(); await page.waitForSelector('[data-note-page] [data-note-title]');
+    check('notebook_open_page_resolves_exact_fresh_id_beyond_first_page', await page.$eval('[data-note-title]', el => el.value === 'Trang được cập nhật mới'));
+    check('notebook_navigation_and_open_do_not_write_content', !notebookPanelRequests.some(r => r.endpoint.endsWith('/content')));
+    await page.goto(origin + '/chat', { waitUntil: 'networkidle2' }); await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-notebook-side-note="652"]');
+    await page.locator('[data-chat-images]').click(); await page.waitForFunction(() => !document.querySelector('[data-chat-panel=notebook]'));
+    check('notebook_images_panels_are_exclusive', Boolean(await page.$('[data-chat-panel=images]')));
+    await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-chat-panel=notebook]');
+    await page.locator('[data-chat-search]').click(); await page.waitForFunction(() => !document.querySelector('[data-chat-panel=notebook]'));
+    check('notebook_search_panels_are_exclusive', Boolean(await page.$('[data-chat-panel=search]')));
+    await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-chat-panel=notebook]');
+    await page.locator('.chat-session-toolbar [data-open-study]').click(); await page.waitForFunction(() => !document.querySelector('[data-chat-panel=notebook]'));
+    check('notebook_studio_panels_are_exclusive', new URL(page.url()).searchParams.get('study') === '1');
+    await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-chat-panel=notebook]');
+    check('notebook_opening_from_studio_keeps_chat_route_and_closes_studio', new URL(page.url()).searchParams.get('study') !== '1');
+    await page.setViewport({ width: 390, height: 844 }); await wait();
+    if (!await page.$('[data-chat-panel=notebook]')) await page.locator('[data-chat-notebook]').click();
+    await page.$eval('[data-chat-details]', async el => { await Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))); });
+    check('notebook_mobile_panel_fits_without_dimming', await page.$eval('[data-chat-panel=notebook]', el => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth && !document.querySelector('[data-radix-dialog-overlay]'); }));
+    await shot('notebook-panel-mobile.png');
+    await page.locator('[data-notebook-side-new]').click(); await page.waitForSelector('[data-notebook-side-editor] [contenteditable=true]');
+    await page.type('[data-notebook-side-editor] [data-note-title]', 'Bản nháp mobile');
+    await page.locator('[data-notebook-side-editor] [contenteditable=true]').click(); await page.keyboard.type('Ghi chú mobile.');
+    await page.keyboard.type(' ' + 'f'.repeat(240));
+    await editorLayout('mobile');
+    await page.locator('[data-notebook-side-editor] .bn-inline-content').click(); await page.keyboard.press('End');
+    await page.keyboard.press('End'); await page.keyboard.press('Enter'); await page.keyboard.type('/');
+    await page.waitForSelector('[data-note-insert-menu] [role=option]');
+    check('notebook_mobile_compact_insert_menu_fits', await page.$eval('[data-note-insert-menu]', el => { const r = el.getBoundingClientRect(); return r.width <= 304 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top >= 0; }));
+    check('notebook_mobile_compact_has_no_right_preview', !await page.$('.note-insert-preview'));
+    await shot('notebook-panel-mobile-insert-menu.png');
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+    check('notebook_escape_closes_insert_menu_not_mobile_panel', Boolean(await page.$('[data-notebook-side-editor]')));
+    check('notebook_mobile_editor_and_save_fit', await page.$eval('[data-notebook-side-editor]', el => el.scrollWidth <= el.clientWidth + 1) && await page.$eval('[data-notebook-side-save]', el => el.getBoundingClientRect().bottom <= innerHeight));
+    await shot('notebook-panel-mobile-editor.png');
+    await page.locator('[aria-label="Bỏ bản nháp"]').click(); await page.waitForSelector('.notebook-side-discard');
+    check('notebook_discard_requires_confirmation', Boolean(await page.$('[data-notebook-side-editor]')));
+    await page.locator('.notebook-side-discard button').click(); await page.waitForFunction(() => !document.querySelector('[data-notebook-side-editor]'));
+    check('notebook_discard_does_not_persist_note', !facts.some(f => f.content.includes('Bản nháp mobile')));
+    await page.locator('[aria-label="Đóng sổ tay"]').click(); await page.waitForFunction(() => !document.querySelector('[data-chat-panel=notebook]'));
+    check('notebook_close_works', !await page.$('[data-chat-panel=notebook]'));
+    check('notebook_all_requests_have_current_workspace', notebookPanelRequests.every(r => r.workspace === ws));
+    check('notebook_reads_only_study_type_outside_other_panel', notebookPanelRequests.filter(r => r.endpoint.endsWith(`/facts/${uid}`) || r.endpoint.endsWith('/recall')).every(r => r.method === 'POST' && !r.endpoint.endsWith('/recall') || r.type === 'study' || r.type === 'memory'));
+    check('notebook_no_uncaught_browser_errors', result.errors.length === 0, result.errors);
+    check('notebook_no_unhandled_fixture_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (memoryOnly) {
+    const shot = async name => { await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name); };
+    const wait = () => new Promise(resolve => setTimeout(resolve, 450));
+    const fill = async (selector, value) => { await page.locator(selector).click(); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.type(value); };
+    await page.locator('[data-chat-memory]').click();
+    await page.waitForSelector('.memory-recalled');
+    await page.waitForFunction(() => document.querySelector('[data-memory-pending-button]')?.textContent === '2');
+    check('memory_defaults_to_recall_without_tab_bar', !await page.$('[data-chat-panel="memory"] [role=tab]') && !await page.$('[data-memory-graph]') && !await page.$('[data-memory-saved]') && await page.$eval('[data-memory-config]', el => el.getAttribute('aria-pressed') === 'false'));
+    check('memory_pending_is_a_badged_popover_button', !await page.$('[data-memory-pending]') && await page.$eval('[data-memory-pending-button]', el => el.textContent === '2'));
+    await page.locator('.memory-auto input').click(); await page.waitForSelector('[data-memory-recent] [data-memory-fact]');
+    check('memory_without_query_shows_recent_not_fake_recall', (await page.$$('[data-memory-recent] [data-memory-fact]')).length === 3 && !await page.$('[data-memory-recent] .memory-match') && !await page.$('[data-memory-recent] .memory-fact-more'));
+    await page.locator('.memory-auto input').click();
+    await fill('.memory-search input', 'Python'); await page.waitForSelector('.memory-recalled [data-memory-fact]');
+    check('memory_recalled_facts_are_primary_and_uncluttered', !await page.$('.memory-recalled .memory-fact-more') && !await page.$('[data-memory-candidate]'));
+    await page.waitForSelector('[data-memory-query]');
+    check('memory_recall_shows_current_query_without_notebook', await page.$eval('[data-memory-query]', el => el.textContent.includes('Python')) && !await page.$('[data-memory-notebook-recalled]'));
+    check('memory_recall_has_no_interior_horizontal_dividers', await page.$eval('[data-chat-panel=memory]', el => ['.memory-view-heading', '.memory-toolbar', '.memory-query-context', '.memory-recalled'].every(selector => { const style = getComputedStyle(el.querySelector(selector)); return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px'; })));
+    const geometry = await page.$eval('[data-chat-panel="memory"]', el => { const h = el.querySelector('header'), title = h.querySelector('h3'); return { width: el.closest('[data-chat-details]').getBoundingClientRect().width, height: h.getBoundingClientRect().height, font: getComputedStyle(title).fontSize, weight: getComputedStyle(title).fontWeight }; });
+    check('memory_header_52_regular_and_panel_350', geometry.width === 350 && geometry.height === 52 && geometry.font === '14px' && geometry.weight === '400', geometry);
+    await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('memory-recalled-desktop.png');
+    await page.locator('[data-memory-config]').click();
+    await page.waitForSelector('[data-memory-saved] [data-memory-fact="101"]');
+    check('memory_saved_heading_owns_add_and_bulk_delete_without_extra_toolbar', await page.$eval('.memory-saved-heading', el => Boolean(el.querySelector('[aria-label="Thêm sự kiện"]')) && Boolean(el.querySelector('[aria-label="Xóa hàng loạt"]'))) && !await page.$('.memory-config-toolbar'));
+    check('memory_configuration_starts_below_header_without_redundant_title', !await page.$('.memory-view-heading') && await page.$eval('[data-memory-graph]', el => Math.abs(el.getBoundingClientRect().top - document.querySelector('[data-chat-panel=memory] > header').getBoundingClientRect().bottom) < 1));
+    check('memory_stats_live_inside_graph_only', await page.$eval('[data-chat-panel="memory"]', el => el.querySelectorAll('.memory-graph-stats').length === 1 && el.querySelector('[data-memory-graph] .memory-graph-stats').textContent.includes('3 sự kiện')));
+    check('memory_pending_not_in_saved_or_recalled', !await page.$eval('[data-memory-saved]', el => el.textContent.includes('đề xuất')) && !await page.$('[data-memory-pending]'));
+    check('memory_graph_uses_actual_triples', (await page.$$('.memory-node')).length === 4 && (await page.$$('.memory-edge')).length === 3);
+    await page.locator('.memory-node circle').click(); await page.waitForSelector('[data-memory-node-detail]');
+    check('memory_graph_pointer_selects_neighbours', await page.$eval('[data-memory-node-detail]', el => el.textContent.includes('prefers')));
+    await page.locator('[aria-label="Căn lại đồ thị"]').click();
+    await page.focus('.memory-graph-search'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await page.waitForSelector('[data-memory-node-detail]');
+    check('memory_graph_keyboard_inspection', Boolean(await page.$('.memory-node[aria-pressed=true]')));
+    await page.locator('[aria-label="Phóng to"]').click();
+    check('memory_graph_zoom_changes_view', await page.$eval('.memory-graph-canvas > g', el => !el.getAttribute('transform').includes('scale(1)')));
+    await page.locator('[aria-label="Căn lại đồ thị"]').click();
+    await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('memory-dark-desktop.png');
+    await page.evaluate(() => document.documentElement.classList.remove('dark')); await shot('memory-light-desktop.png');
+    await page.locator('[aria-label="Mở rộng đồ thị"]').click();
+    check('memory_graph_expand_stays_inline', await page.$eval('.memory-graph', el => el.classList.contains('is-expanded') && getComputedStyle(el).position !== 'fixed'));
+    await page.locator('[aria-label="Mở rộng đồ thị"]').click();
+    if (memoryLayoutOnly) {
+      await shot('memory-config-compact.png');
+      await page.click('[data-memory-config]'); await page.waitForSelector('.memory-recalled');
+      check('memory_recall_spacing_compact_after_divider_removal', await page.$eval('[data-memory-view=recall]', el => getComputedStyle(el.querySelector('.memory-toolbar')).minHeight === '44px' && getComputedStyle(el.querySelector('.memory-recalled')).paddingTop === '0px'));
+      await shot('memory-recall-compact.png');
+      await page.setViewport({ width: 390, height: 844 });
+      await page.waitForSelector('[data-chat-panel=memory]');
+      await page.$eval('[data-chat-details]', async el => { await Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))); });
+      check('memory_compact_mobile_fits', await page.$eval('[data-chat-panel=memory]', el => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth; }));
+      await shot('memory-recall-compact-mobile.png');
+      check('memory_layout_no_browser_errors', result.errors.length === 0 && result.unhandled.length === 0);
+      return;
+    }
+    await page.locator('[aria-label="Thêm sự kiện"]').click(); await page.waitForSelector('[data-memory-add]');
+    await page.type('[data-memory-add] textarea', 'Tôi học Python vào thứ bảy.');
+    await page.locator('[data-memory-add] button[type=submit]').click();
+    await page.waitForFunction(() => !document.querySelector('[data-memory-add]'));
+    check('memory_manual_add_persists_memory_not_study', facts.some(f => f.content.includes('thứ bảy') && f.memory_type === 'memory' && f.source_type === 'manual'));
+    const more = '[data-memory-saved] [data-memory-fact="101"] .memory-fact-more';
+    await page.locator(more).click(); await page.locator('.memory-popover button').click(); await wait();
+    check('memory_pin_refreshes_actual_saved_row', facts.find(f => f.id === 101).is_pinned && Boolean(await page.$('[data-memory-saved] [data-memory-fact="101"] [aria-label="Đã ghim"]')));
+    await page.locator(more).click();
+    check('memory_pinned_importance_is_disabled', await page.$eval('.memory-popover input[type=range]', el => el.disabled));
+    await page.locator('.memory-popover button').click(); await wait();
+    await page.locator(more).click();
+    await page.focus('.memory-popover input[type=range]'); await page.keyboard.press('ArrowRight');
+    await page.locator('.memory-popover button:nth-of-type(2)').click(); await wait();
+    check('memory_importance_uses_existing_endpoint', facts.find(f => f.id === 101).importance_score === 2.5);
+    await page.locator('[data-memory-pending-button]').click(); await page.waitForSelector('[data-memory-candidate="201"]');
+    await shot('memory-pending-popover.png');
+    await page.locator('[data-memory-candidate="201"] .memory-review-actions button').click();
+    await page.waitForFunction(() => !document.querySelector('[data-memory-candidate="201"]'));
+    check('memory_approve_candidate_becomes_saved', facts.some(f => f.id === 501 && f.source_type === 'conversation'));
+    await page.locator('[data-memory-candidate="202"] .memory-review-actions button:nth-child(2)').click();
+    check('memory_rejection_requires_confirmation', pendingFacts.some(f => f.id === 202));
+    await page.locator('[data-memory-candidate="202"] .memory-review-actions button').click();
+    await page.waitForFunction(() => !document.querySelector('[data-memory-candidate="202"]'));
+    check('memory_rejection_does_not_add_fact', !facts.some(f => f.id === 502));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.memory-popover'));
+    console.log('STEP memory review popover closed');
+    await page.click('[data-memory-config]');
+    await page.waitForSelector('.memory-recalled');
+    console.log('STEP memory recall tab reopened');
+    await fill('.memory-search input', 'Python');
+    await page.waitForSelector('.memory-recalled [data-memory-fact]');
+    check('memory_search_recalls_scoped_memory', memoryRequests.some(r => r.endpoint.endsWith('/recall') && r.payload.query === 'Python' && r.type === 'memory'));
+    await fill('.memory-search input', 'không tồn tại');
+    await wait();
+    check('memory_recall_empty_is_distinct_from_saved', await page.$eval('.memory-recalled', el => el.textContent.includes('Không có sự kiện liên quan')) && facts.length > 0);
+    await fill('.memory-search input', ''); await wait();
+    await page.locator('[data-memory-config]').click();
+    await page.locator('[aria-label="Xóa hàng loạt"]').click();
+    await page.locator('[data-memory-saved] [data-memory-fact="102"] input[type=checkbox]').click();
+    await page.locator('[data-memory-saved] [data-memory-fact="103"] input[type=checkbox]').click();
+    await page.locator('[aria-label="Xóa đã chọn"]').click();
+    check('memory_bulk_delete_lists_only_selected_facts', await page.$eval('.memory-delete-list', el => el.children.length === 2) && facts.some(f => f.id === 102));
+    memoryScenario = 'partial';
+    await page.locator('.memory-popover .memory-command').click(); await wait();
+    check('memory_partial_delete_keeps_failed_selection', !facts.some(f => f.id === 102) && facts.some(f => f.id === 103) && await page.$eval('[data-memory-saved] [data-memory-fact="103"] input', el => el.checked));
+    check('memory_partial_delete_reports_failure', await page.$eval('[data-memory-view=config]', el => el.textContent.includes('1 sự kiện chưa xóa được')));
+    memoryScenario = 'normal'; await page.keyboard.press('Escape');
+    await page.locator('[aria-label="Hủy chọn"]').click();
+    await page.locator('[data-memory-saved] [data-memory-fact="103"] .memory-fact-more').click();
+    await page.locator('.memory-popover button:last-child').click();
+    check('memory_single_delete_is_confirmed', facts.some(f => f.id === 103) && await page.$eval('.memory-popover', el => el.textContent.includes('Xóa sự kiện này?')));
+    await page.locator('.memory-popover button').click(); await wait();
+    check('memory_single_delete_removes_only_requested_fact', !facts.some(f => f.id === 103) && facts.some(f => f.id === 101));
+    await page.locator('[aria-label="Đóng bộ nhớ"]').click();
+    check('memory_close_unmounts_panel', !await page.$('[data-chat-panel="memory"]'));
+    await page.goto(origin + '/settings?section=memory', { waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-chat-panel="memory"]');
+    check('memory_legacy_settings_redirects_to_chat_panel', new URL(page.url()).pathname === '/chat');
+    await sidebarRoute('/settings'); await page.waitForSelector('[data-route="/settings"]');
+    check('memory_settings_tab_removed_and_navigation_not_replayed', !await page.$('[role=tab][data-state][value=memory]') && !await page.$('[data-chat-panel="memory"]'));
+    await page.goto(origin + '/memory', { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-chat-panel="memory"]');
+    check('memory_legacy_page_redirects_to_chat_panel', new URL(page.url()).pathname === '/chat');
+    await page.locator('[data-chat-images]').click();
+    await page.waitForFunction(() => !document.querySelector('[data-chat-panel="memory"]'));
+    check('memory_and_image_panels_mutually_exclusive', !await page.$('[data-chat-panel="memory"]'));
+    await page.locator('[data-chat-memory]').click(); await page.waitForSelector('.memory-recalled');
+    await page.locator('[data-memory-config]').click(); await page.waitForSelector('[data-memory-saved]');
+    memoryScenario = 'error'; await page.locator('[aria-label="Làm mới bộ nhớ"]').click();
+    await page.waitForFunction(() => document.querySelector('.memory-empty[role=alert]'));
+    check('memory_graph_error_explicit_not_fake_empty', await page.$eval('.memory-graph', el => el.textContent.includes('Không tải được')));
+    memoryScenario = 'normal'; await page.locator('[aria-label="Làm mới bộ nhớ"]').click(); await wait();
+    check('memory_error_refresh_recovers', !await page.$('.memory-graph [role=alert]'));
+    check('memory_reads_and_writes_always_have_workspace', memoryRequests.every(r => r.workspace === ws));
+    check('memory_no_notebook_reads_or_content_writes', memoryRequests.every(r => r.type !== 'study' && !r.endpoint.endsWith('/content')));
+    await page.setViewport({ width: 390, height: 844 }); await wait();
+    if (!await page.$('[data-chat-panel="memory"]')) { await page.locator('[data-chat-memory]').click(); await page.waitForSelector('[data-chat-panel="memory"]'); }
+    await page.$eval('[data-chat-details]', async el => { await Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))); });
+    check('memory_mobile_no_overflow_or_dimming', await page.$eval('[data-chat-panel="memory"]', el => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1 && !document.querySelector('[data-radix-dialog-overlay]'); }));
+    await shot('memory-mobile.png');
+    if (!await page.$('[data-memory-view=config]')) await page.locator('[data-memory-config]').click();
+    await page.locator('[aria-label="Thêm sự kiện"]').click();
+    check('memory_mobile_add_popover_fits_viewport', await page.$eval('[data-memory-add]', el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+    await page.keyboard.press('Escape');
+    check('memory_no_uncaught_browser_errors', result.errors.length === 0, result.errors);
+    check('memory_no_unhandled_fixture_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (notebookOnly) {
+    await page.evaluate(({ uid, ws }) => {
+      localStorage.setItem('theme', 'dark');
+      localStorage.setItem(`thedocai:note-appearance:v1:${uid}:${ws}`, JSON.stringify({ 11: { icon: '☕', cover: '#dce9df' } }));
+    }, { uid, ws });
+    await sidebarRoute('/notebook'); await page.waitForSelector('[data-open-note="11"]');
+    const shot = async name => { await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name); };
+    const fits = () => page.evaluate(() => ({ fits: document.documentElement.scrollWidth <= innerWidth + 1, header: document.querySelector('.note-page-topbar, .notebook-shelf-header').getBoundingClientRect().height }));
+    check('notebook_three_cards_with_cover_and_icon', (await page.$$('.notebook-card')).length === 3 && await page.$eval('[data-note-id="11"]', el => el.querySelector('.note-card-icon').textContent === '☕' && Boolean(el.querySelector('.notebook-card-cover'))));
+    check('notebook_shelf_header_is_52px', (await fits()).header === 52);
+    check('notebook_selection_is_hidden_until_delete_clicked', !await page.$('.notebook-card input[type=checkbox]') && await page.$eval('[data-note-bulk-delete]', el => !el.disabled && el.getAttribute('aria-pressed') === 'false'));
+    for (const dark of [true, false]) {
+      await page.evaluate(dark => document.documentElement.classList.toggle('dark', dark), dark);
+      await page.locator('.notebook-search input').click();
+      const searchFocus = () => page.$eval('.notebook-search input', el => {
+        const style = getComputedStyle(el); const field = getComputedStyle(el.parentElement);
+        return { focused: document.activeElement === el, outline: style.outlineStyle, shadow: style.boxShadow, border: field.borderTopWidth, color: field.borderTopColor, restingColor: field.backgroundColor };
+      });
+      const pointer = await searchFocus();
+      check(`notebook_search_single_pointer_focus_${dark ? 'dark' : 'light'}`, pointer.focused && pointer.outline === 'none' && pointer.shadow === 'none' && pointer.border === '1px', pointer);
+      await page.locator('.notebook-toolbar button').click();
+      await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+      const keyboard = await searchFocus();
+      check(`notebook_search_single_keyboard_focus_${dark ? 'dark' : 'light'}`, keyboard.focused && keyboard.outline === 'none' && keyboard.shadow === 'none' && keyboard.border === '1px' && keyboard.color !== 'rgba(0, 0, 0, 0)', keyboard);
+      await shot(`notebook-search-focus-${dark ? 'dark' : 'light'}.png`);
+    }
+    await page.evaluate(() => document.documentElement.classList.add('dark')); await shot('notebook-shelf-dark.png');
+    await page.type('.notebook-search input', 'nghiên cứu');
+    check('notebook_search_filters_card_content', (await page.$$('.notebook-card')).length === 1);
+    await page.locator('.notebook-search input').click(); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace');
+    await page.waitForSelector('[data-open-note="11"]');
+    const original = facts.find(f => f.id === 11).content;
+    await page.locator('[data-open-note="11"]').click(); await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+    check('notebook_opening_page_does_not_write_content', notePatches.length === 0 && !await page.$('[data-save-note]:not(:disabled)'));
+    check('notebook_child_breadcrumb_matches_parent_header', await page.$eval('.note-page-breadcrumb', el => {
+      const title = el.querySelector('[aria-current=page]');
+      return el.textContent.includes('Sổ tay/Kế hoạch học tập') && getComputedStyle(title).fontSize === '14px' && getComputedStyle(title).fontWeight === '400' && el.closest('header').getBoundingClientRect().height === 52;
+    }));
+    check('notebook_child_uses_chat_muted_title_and_visible_header_divider', await page.$eval('.note-page-topbar', el => {
+      const style = getComputedStyle(el); const crumb = el.querySelector('[aria-current=page]');
+      const chat = document.querySelector('.chat-session-title');
+      return style.borderBottomWidth === '1px' && style.borderBottomStyle === 'solid' && style.borderBottomColor !== 'rgba(0, 0, 0, 0)' && chat && getComputedStyle(crumb).color === getComputedStyle(chat).color;
+    }));
+    check('notebook_has_visual_editor_without_properties_or_source_view', !await page.$('.note-page-properties') && !await page.$('[data-note-source]') && !await page.$eval('.note-page-topbar', el => el.textContent.includes('Markdown')));
+    await page.locator('[data-note-page-menu]').click(); await page.waitForSelector('[data-note-export-page]');
+    check('notebook_page_menu_has_download_pin_delete', Boolean(await page.$('[data-note-export-page]')) && Boolean(await page.$('[data-note-pin-page]')) && Boolean(await page.$('[data-note-delete-page]')));
+    await page.$eval('[role=menu]', async el => { await Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))); });
+    await shot('notebook-page-menu.png');
+    await page.locator('[data-note-export-page]').click();
+    let downloaded = '';
+    for (let attempt = 0; attempt < 30; attempt++) {
+      try { downloaded = await readFile(path.join(downloadFolder, 'Kế hoạch học tập.md'), 'utf8'); break; } catch { await new Promise(resolve => setTimeout(resolve, 100)); }
+    }
+    check('page_menu_download_preserves_exact_content_without_saving', downloaded === original && notePatches.length === 0);
+    await page.locator('[data-note-page-menu]').click(); await page.waitForSelector('[data-note-pin-page]');
+    await page.locator('[data-note-pin-page]').click(); await page.waitForSelector('[data-note-pin-page]', { hidden: true });
+    await page.waitForFunction(() => !document.querySelector('[data-note-page-menu]')?.disabled);
+    check('page_menu_pin_keeps_original_content', facts.find(f => f.id === 11).is_pinned === true && facts.find(f => f.id === 11).content === original && notePatches.length === 0);
+    await page.locator('[data-note-icon-picker]').click(); await page.locator('[data-note-icon-option="🧠"]').click(); await page.keyboard.press('Escape');
+    await page.locator('[data-note-cover-picker]').click(); await page.locator('[data-note-cover-option="1"]').click(); await page.keyboard.press('Escape');
+    await page.locator('[data-save-note]').click(); await page.waitForSelector('[data-open-note="11"]');
+    check('appearance_save_keeps_markdown_unchanged', facts.find(f => f.id === 11).content === original && notePatches.length === 0);
+    check('appearance_persists_to_scoped_browser_storage', await page.evaluate(({ uid, ws }) => { const look = JSON.parse(localStorage.getItem(`thedocai:note-appearance:v1:${uid}:${ws}`))['11']; return look.icon === '🧠' && look.cover === '#dbe6f1'; }, { uid, ws }));
+    await page.reload({ waitUntil: 'networkidle2' }); await page.waitForSelector('[data-open-note="11"]');
+    await page.locator('[data-open-note="11"]').click(); await page.waitForSelector('[data-note-title]');
+    check('appearance_restored_on_reopen', await page.$eval('[data-note-icon-picker]', el => el.textContent === '🧠') && await page.$eval('[data-note-cover]', el => getComputedStyle(el).backgroundColor === 'rgb(219, 230, 241)'));
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]');
+    check('notebook_assistant_has_square_full_height_dock', await page.$eval('[data-note-companion]', el => { const r = el.getBoundingClientRect(), page = document.querySelector('[data-note-page]').getBoundingClientRect(), style = getComputedStyle(el); return style.borderRadius === '0px' && style.borderTopWidth === '0px' && style.borderLeftWidth === '1px' && r.width === 350 && Math.abs(r.top - page.top) < 1 && Math.abs(r.bottom - page.bottom) < 1; }));
+    check('notebook_assistant_pushes_page_header_and_matches_height', await page.$eval('[data-note-companion]', el => { const h = document.querySelector('.note-page-topbar').getBoundingClientRect(), side = el.getBoundingClientRect(), toolbar = el.querySelector('header').getBoundingClientRect(); return h.right <= side.left + 1 && h.top === toolbar.top && h.height === toolbar.height && h.height === 52; }));
+    await shot('notebook-editor-assistant-dark.png');
+    await page.locator('[data-note-editor] [contenteditable=true]').click();
+    await page.keyboard.press('Home'); await page.keyboard.down('Shift'); await page.keyboard.press('End'); await page.keyboard.up('Shift');
+    await page.waitForSelector('[data-note-selection]');
+    const assistantButton = async text => { const els = await page.$$('.note-companion-actions > button'); for (const el of els) if ((await el.evaluate(el => el.textContent)).includes(text)) { await el.click(); return; } throw new Error(`Missing ${text}`); };
+    await assistantButton('Giải thích'); await page.waitForSelector('.note-companion-reply-actions');
+    check('assistant_uses_text_only_study_edit_with_workspace_and_selection', noteAiRequests.length === 1 && noteAiRequests[0].workspace_id === ws && noteAiRequests[0].selected_text.includes('Đọc bài giảng') && noteAiRequests[0].mode === 'insert_after');
+    check('assistant_does_not_save_note_or_create_chat_study_job', facts.find(f => f.id === 11).content === original && notePatches.length === 0 && streamRequests.length === 0 && studyRequests.length === 0);
+    check('assistant_does_not_modify_editor_until_acceptance', !await page.$eval('[data-note-editor]', el => el.textContent.includes('Đối chiếu kết quả')));
+    await page.locator('.note-companion-reply-actions button:first-child').click();
+    await page.waitForFunction(() => document.querySelector('[data-note-editor]')?.textContent.includes('Đối chiếu kết quả'));
+    check('accept_inserts_into_real_editor_once', await page.$eval('.note-companion-reply-actions button:first-child', el => el.disabled) && await page.$eval('[data-note-editor]', el => el.textContent.split('Đối chiếu kết quả').length === 2));
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]', { hidden: true });
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]');
+    check('assistant_reopen_does_not_replay_accepted_insertion', await page.$eval('[data-note-editor]', el => el.textContent.split('Đối chiếu kết quả').length === 2));
+    await shot('notebook-editor-suggestion-dark.png');
+    await page.locator('[data-save-note]').click(); await page.waitForSelector('[data-open-note="11"]');
+    check('accepted_proposal_requires_explicit_save', notePatches.length === 1 && facts.find(f => f.id === 11).content.includes('Đối chiếu kết quả'));
+    await page.locator('[data-open-note="11"]').click(); await page.waitForSelector('[data-note-title]');
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]');
+    noteAiScenario = 'error'; await assistantButton('Tóm tắt'); await page.waitForSelector('.note-companion [role=alert]');
+    check('assistant_provider_error_never_becomes_insertable', !await page.$('.note-companion-reply-actions'));
+    await page.locator('[aria-label="Cuộc trao đổi mới"]').click();
+    noteAiScenario = 'delay'; await assistantButton('Viết tiếp');
+    await page.waitForSelector('.note-companion [role=status]');
+    await page.locator('[aria-label="Đóng trợ lý"]').click();
+    await new Promise(resolve => setTimeout(resolve, 2100));
+    check('closing_companion_discards_late_results', !await page.$('[data-note-companion]') && !await page.$eval('[data-note-editor]', el => el.textContent.includes('Kết quả muộn')));
+    noteAiScenario = 'success';
+    await page.locator('[data-note-back]').click(); await page.waitForSelector('[data-new-note]');
+    await page.setViewport({ width: 390, height: 844 });
+    check('mobile_shelf_fits_without_horizontal_scroll', (await fits()).fits); await shot('notebook-shelf-mobile.png');
+    await page.locator('[data-open-note="11"]').click(); await page.waitForSelector('[data-note-title]');
+    check('mobile_editor_has_compact_header_and_fits', (await fits()).fits && (await fits()).header === 52);
+    await page.locator('[data-note-assistant-toggle]').click(); await page.waitForSelector('[data-note-companion]');
+    check('mobile_assistant_fits_without_overlay_dimming', await page.$eval('[data-note-companion]', el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && getComputedStyle(document.body).pointerEvents !== 'none'; }));
+    await shot('notebook-assistant-mobile.png');
+    await page.locator('[aria-label="Đóng trợ lý"]').click(); await page.locator('[data-note-back]').click(); await page.waitForSelector('[data-new-note]');
+    await page.setViewport({ width: 1440, height: 960 }); await page.evaluate(() => { localStorage.setItem('theme', 'light'); document.documentElement.classList.remove('dark'); }); await shot('notebook-shelf-light.png');
+    await page.locator('[data-new-note]').click(); await page.waitForSelector('[data-note-title]');
+    await page.locator('[data-note-title]').fill('Trang mới kiểm thử');
+    await page.type('[data-note-editor] [contenteditable=true]', 'Nội dung mới từ trình soạn thảo.');
+    await page.keyboard.down('Control'); await page.keyboard.press('End'); await page.keyboard.up('Control');
+    await page.keyboard.press('Enter'); await page.keyboard.type('/');
+    await page.waitForSelector('[data-note-insert-menu] [role=option]');
+    const beforeInsertWrites = noteRequests.length + notePatches.length;
+    await page.hover('#bn-suggestion-menu-item-2');
+    await page.waitForFunction(() => document.querySelector('.note-insert-preview strong')?.textContent === 'Tiêu đề 3');
+    check('notebook_insert_preview_follows_pointer_without_click', await page.$eval('#bn-suggestion-menu-item-2', el => el.getAttribute('aria-selected') === 'true'));
+    await shot('notebook-insert-hover-preview.png');
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(() => document.querySelector('.note-insert-preview strong')?.textContent === 'Tiêu đề 2');
+    check('notebook_insert_keyboard_takes_over_after_hover', await page.$eval('#bn-suggestion-menu-item-1', el => el.getAttribute('aria-selected') === 'true'));
+    await page.hover('#bn-suggestion-menu-item-3');
+    await page.keyboard.type('tieu de 2');
+    await page.waitForFunction(() => document.querySelectorAll('[data-note-insert-menu] [role=option]').length === 1);
+    check('notebook_insert_filter_clears_stale_hover_preview', await page.$eval('.note-insert-preview strong', el => el.textContent === 'Tiêu đề 2'));
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+    // Escape retains the typed filter in the draft; remove it before reopening.
+    await page.keyboard.press('Home'); await page.keyboard.down('Shift'); await page.keyboard.press('End'); await page.keyboard.up('Shift'); await page.keyboard.press('Backspace');
+    await page.keyboard.type('/'); await page.waitForSelector('#bn-suggestion-menu-item-3');
+    await page.hover('#bn-suggestion-menu-item-3');
+    await page.waitForFunction(() => document.querySelector('.note-insert-preview strong')?.textContent === 'Trích dẫn');
+    await page.keyboard.press('Enter'); await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+    await page.keyboard.type('HOVER_INSERT_MARKER');
+    check('notebook_insert_enter_inserts_hovered_quote_not_keyboard_default', await page.$eval('[data-note-editor]', el => [...el.querySelectorAll('[data-content-type=quote]')].some(block => block.textContent.includes('HOVER_INSERT_MARKER'))));
+    check('notebook_insert_hover_and_selection_never_auto_save', noteRequests.length + notePatches.length === beforeInsertWrites);
+    await page.locator('[data-note-back]').click(); await page.waitForSelector('[role=alertdialog]');
+    check('unsaved_page_keeps_discard_confirmation', Boolean(await page.$('[role=alertdialog]')));
+    await page.locator('[role=alertdialog] button:first-child').click();
+    await page.waitForSelector('[role=alertdialog]', { hidden: true });
+    await page.locator('[data-save-note]').click(); await page.waitForSelector('[data-new-note]');
+    check('new_page_uses_existing_study_fact_contract', noteRequests.length === 1 && noteRequests[0][0].memory_type === 'study' && noteRequests[0][0].source_type === 'study_note' && noteRequests[0][0].content.includes('# Trang mới kiểm thử'));
+    const fresh = facts.at(-1);
+    await page.locator('[data-note-bulk-delete]').click();
+    check('delete_trigger_enables_checkboxes_without_deleting', (await page.$$('.notebook-card input[type=checkbox]')).length === facts.length && !await page.$('[role=alertdialog]') && await page.$eval('[data-note-bulk-delete]', el => el.disabled));
+    await page.locator(`[data-open-note="${fresh.id}"]`).click();
+    check('selection_mode_card_click_selects_instead_of_opening_editor', !await page.$('[data-note-page]') && Boolean(await page.$(`[data-note-id="${fresh.id}"] input:checked`)));
+    await page.locator('[data-note-cancel-selection]').click();
+    check('cancel_selection_hides_checkboxes_and_clears_selection', !await page.$('.notebook-card input[type=checkbox]') && await page.$eval('[data-note-bulk-delete]', el => el.getAttribute('aria-pressed') === 'false'));
+    await page.locator('[data-note-bulk-delete]').click();
+    check('reenter_selection_has_no_stale_checked_notes', !await page.$('.notebook-card input:checked') && await page.$eval('[data-note-bulk-delete]', el => el.disabled));
+    await page.setViewport({ width: 360, height: 800 });
+    check('mobile_selection_toolbar_stays_on_one_row', await page.$eval('.notebook-toolbar', el => {
+      const controls = [...el.querySelectorAll('button')].map(button => button.getBoundingClientRect());
+      return document.documentElement.scrollWidth <= innerWidth && controls.every(box => Math.abs(box.top - controls[0].top) < 1 && box.right <= innerWidth);
+    }));
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.locator(`[data-note-id="${fresh.id}"] input[type=checkbox]`).click();
+    await shot('notebook-bulk-selection-toolbar.png');
+    const deleteButton = await page.$('[data-note-bulk-delete]');
+    check('bulk_delete_checkbox_still_available', Boolean(await page.$(`[data-note-id="${fresh.id}"] input:checked`)));
+    if (!deleteButton) throw new Error('Bulk delete trigger missing');
+    await deleteButton.click(); await page.waitForSelector('[role=alertdialog]');
+    await page.locator('[role=alertdialog] button:first-child').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
+    check('cancel_delete_keeps_selected_note_and_no_mutation', Boolean(await page.$(`[data-note-id="${fresh.id}"] input:checked`)) && facts.length === 4);
+    await page.locator('[data-note-bulk-delete]').click(); await page.waitForSelector('[role=alertdialog]');
+    await page.locator('[role=alertdialog] button:last-child').click(); await page.waitForSelector(`[data-note-id="${fresh.id}"]`, { hidden: true });
+    check('bulk_delete_only_removes_selected_note', facts.length === 3 && facts.every(note => [11, 12, 13].includes(note.id)));
+    check('successful_delete_exits_selection_mode', !await page.$('.notebook-card input[type=checkbox]') && !await page.$('[data-note-cancel-selection]'));
+    const toolbar = await page.$eval('.notebook-toolbar', el => { const box = el.getBoundingClientRect(); const del = el.querySelector('[data-note-bulk-delete]').getBoundingClientRect(); const download = el.querySelector('button[aria-label*="Xuất"]').getBoundingClientRect(); return { aligned: Math.abs(del.top - download.top) < 1, after: del.left > download.left, noSelectionRow: !el.parentElement.textContent.includes('1 đã chọn') }; });
+    check('bulk_delete_beside_export_without_extra_selection_row', toolbar.aligned && toolbar.after && toolbar.noSelectionRow, toolbar);
+    const fileInput = await page.$('.notebook-shelf-header input[type=file]');
+    await fileInput.uploadFile(path.join(root, 'scripts/fixtures/notebook-import.md'));
+    await page.waitForSelector('[data-note-title]');
+    check('markdown_import_opens_unsaved_editor', await page.$eval('[data-note-title]', el => el.value === 'Trang nhập') && facts.length === 3);
+    await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.$eval('[data-save-note]', el => { window.__noteSaveProbe = []; el.addEventListener('click', () => window.__noteSaveProbe.push({ disabled: el.disabled, text: el.textContent, time: Date.now() })); });
+    await page.locator('[data-save-note]').click(); await page.waitForSelector('[data-new-note]');
+    check('markdown_import_saves_through_existing_api', noteRequests.at(-1)[0].content.includes('Nội dung từ Markdown.'));
+    const wordPath = path.join(output, 'Bài học Word.docx');
+    await writeFile(wordPath, zipSync({
+      '[Content_Types].xml': strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+      '_rels/.rels': strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+      'word/document.xml': strToU8('<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Văn bản Word và số 42.</w:t></w:r></w:p><w:p><w:r><w:t>Dòng thứ hai.</w:t></w:r></w:p></w:body></w:document>'),
+    }));
+    const beforeWord = facts.length;
+    await (await page.$('.notebook-shelf-header input[type=file]')).uploadFile(wordPath);
+    await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+    check('word_import_uses_real_worker_and_opens_unsaved_visual_draft', facts.length === beforeWord && await page.$eval('[data-note-title]', el => el.value === 'Bài học Word') && await page.$eval('[data-note-editor]', el => el.textContent.includes('Văn bản Word và số 42.') && el.textContent.includes('Dòng thứ hai.')));
+    await shot('notebook-word-import.png');
+    await page.locator('[data-save-note]').click(); await page.waitForSelector('[data-new-note]');
+    check('word_import_persists_only_after_save', facts.length === beforeWord + 1 && noteRequests.at(-1)[0].content.includes('Văn bản Word và số 42'));
+    const badWord = path.join(output, 'invalid.docx'); await writeFile(badWord, 'not a Word document');
+    await (await page.$('.notebook-shelf-header input[type=file]')).uploadFile(badWord);
+    await page.waitForFunction(() => !document.querySelector('[data-import-note]')?.disabled);
+    check('invalid_word_keeps_shelf_and_does_not_write', !await page.$('[data-note-page]') && facts.length === beforeWord + 1 && await page.evaluate(() => document.body.textContent.includes('Không thể nhập tệp')));
+    const wordNote = facts.at(-1);
+    await page.locator(`[data-open-note="${wordNote.id}"]`).click(); await page.waitForSelector('[data-note-title]');
+    await page.locator('[data-note-page-menu]').click(); await page.locator('[data-note-delete-page]').click(); await page.waitForSelector('[role=alertdialog]');
+    check('page_menu_delete_asks_before_mutation', facts.some(note => note.id === wordNote.id));
+    await page.locator('[role=alertdialog] button:first-child').click(); await page.waitForSelector('[role=alertdialog]', { hidden: true });
+    check('cancel_page_delete_keeps_visual_editor', Boolean(await page.$('[data-note-editor]')) && facts.some(note => note.id === wordNote.id));
+    await page.locator('[data-note-page-menu]').click(); await page.locator('[data-note-delete-page]').click(); await page.waitForSelector('[role=alertdialog]');
+    await page.locator('[role=alertdialog] button:last-child').click(); await page.waitForSelector('[data-new-note]');
+    check('confirmed_page_delete_closes_editor_and_only_deletes_target', facts.length === beforeWord && !facts.some(note => note.id === wordNote.id));
+    check('no_uncaught_notebook_errors', result.errors.length === 0, result.errors);
+    check('no_unhandled_notebook_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (studyViewersOnly) {
+    await page.setViewport({ width: 1920, height: 1080 });
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-result]');
+    const items = [...artifacts.map(a => ({ id: `artifact-${a.id}`, type: a.artifact_type, title: a.title })), { id: `quiz-${quizId}`, type: 'quiz', title: quizzes[0].title }, { id: `flashcards-${deckId}`, type: 'flashcards', title: decks[0].title }];
+    const measure = () => page.$eval('[data-study-viewer]', el => {
+      const header = el.querySelector('.study-result-header');
+      const title = header.querySelector('h2');
+      const content = el.querySelector('.study-result-content');
+      const body = content.firstElementChild;
+      const rect = content.getBoundingClientRect();
+      const grid = el.querySelector('.artifact-player-grid, .artifact-reading-grid');
+      const panel = el.querySelector('.artifact-dialogue-panel, .artifact-scene-panel, .artifact-reading-index');
+      return { header: header.getBoundingClientRect().height, size: getComputedStyle(title).fontSize, weight: getComputedStyle(title).fontWeight,
+        pageFits: document.documentElement.scrollWidth <= innerWidth + 1, contentFits: content.scrollWidth <= content.clientWidth + 1,
+        bottomGap: el.getBoundingClientRect().bottom - rect.bottom, bodyGap: rect.bottom - parseFloat(getComputedStyle(content).paddingBottom) - body.getBoundingClientRect().bottom,
+        columns: grid && getComputedStyle(grid).gridTemplateColumns,
+        panelGap: grid && panel ? grid.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom : null };
+    });
+    const open = async item => {
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const tab = await page.$(`[role=tab][id="tab-${item.id}"]`);
+      if (tab) await page.locator(`[role=tab][id="tab-${item.id}"]`).click(); else {
+        await page.locator('[data-study-tabs-overflow]').click(); await page.waitForSelector('[data-study-tabs-menu]');
+        await page.locator(`[data-study-tabs-menu] [role=menuitem][title="${item.title}"]`).click();
+        await page.waitForSelector('[data-study-tabs-menu]', { hidden: true });
+      }
+      await page.waitForSelector(`.study-result-content[data-result-type="${item.type}"]`);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    };
+    for (const item of items) {
+      await page.locator(`[data-study-result="${item.id}"] > button:not([aria-label])`).click();
+      await page.waitForSelector(`.study-result-content[data-result-type="${item.type}"]`);
+      const g = await measure();
+      check(`desktop_${item.type}_header_compact_and_content_fills_tab`, g.header === 52 && g.size === '14px' && g.weight === '400' && Math.abs(g.bottomGap) <= 1 && g.bodyGap <= 1, g);
+      check(`desktop_${item.type}_no_outer_horizontal_overflow`, g.pageFits && g.contentFits, g);
+      if (['audio_script', 'five_min_lesson'].includes(item.type)) {
+        const toggle = item.type === 'audio_script' ? '[aria-controls="podcast-dialogue-panel"]' : '[aria-controls="lesson-scene-panel"]';
+        check(`${item.type}_right_panel_defaults_closed`, await page.$eval(toggle, el => el.getAttribute('aria-expanded') === 'false'));
+        await page.locator(toggle).click(); const expanded = await measure();
+        check(`desktop_${item.type}_side_list_reaches_bottom`, Math.abs(expanded.panelGap) <= 1, expanded);
+        await page.locator(toggle).click();
+      }
+      if (item.type === 'annotated_reading') check('desktop_annotated_reading_side_list_reaches_bottom', Math.abs(g.panelGap) <= 1, g);
+      await page.screenshot({ path: path.join(output, `viewer-desktop-${item.type}.png`) }); result.screenshots.push(`viewer-desktop-${item.type}.png`);
+    }
+    await open(items.find(i => i.type === 'audio_script'));
+    await page.locator('[aria-controls="podcast-dialogue-panel"]').click();
+    await page.locator('#podcast-dialogue-panel button:nth-child(2)').click();
+    check('podcast_turn_selection_updates_caption', await page.$eval('.artifact-player-stage', el => el.textContent.includes('Nội dung lượt thoại 2.')));
+    await page.locator('[aria-controls="podcast-dialogue-panel"]').click();
+    check('podcast_panel_toggle_removes_panel_without_empty_column', await page.$eval('#podcast-dialogue-panel', el => getComputedStyle(el).display === 'none'));
+    await page.locator('[aria-controls="podcast-dialogue-panel"]').click();
+    await open(items.find(i => i.type === 'five_min_lesson'));
+    await page.waitForFunction(() => [...document.querySelectorAll('.artifact-video-surface img')].some(img => img.complete && img.naturalWidth > 0));
+    check('video_illustration_loaded_without_crop', await page.$eval('.artifact-video-surface img', el => getComputedStyle(el).objectFit === 'contain' && el.naturalWidth > 0));
+    await page.locator('[aria-label="Cảnh tiếp theo"]').click();
+    check('video_next_scene_updates_seek_position', await page.$eval('[aria-label="Tua bài giảng video"]', el => Number(el.value) === 20));
+    await open(items.find(i => i.type === 'annotated_reading'));
+    await page.locator('.artifact-reading-index button:nth-child(2)').click();
+    check('annotation_selection_updates_passage', await page.$eval('.artifact-reading-passage h2', el => el.textContent.includes('Đoạn 2')));
+    await page.setViewport({ width: 1440, height: 800 });
+    for (const type of ['audio_script', 'five_min_lesson', 'annotated_reading']) {
+      await open(items.find(i => i.type === type)); const g = await measure();
+      check(`medium_${type}_fits_available_pane`, g.contentFits && g.pageFits && g.bodyGap <= 1, g);
+    }
+    await page.setViewport({ width: 390, height: 844 });
+    await page.waitForSelector('.study-mobile-dock', { hidden: true });
+    for (const item of items) {
+      await open(item); const g = await measure();
+      check(`mobile_${item.type}_compact_header_and_no_outer_overflow`, g.header === 52 && g.size === '14px' && g.weight === '400' && g.pageFits && g.contentFits && Math.abs(g.bottomGap) <= 1, g);
+      if (['audio_script', 'five_min_lesson', 'annotated_reading', 'flashcards', 'quiz'].includes(item.type)) { await page.screenshot({ path: path.join(output, `viewer-mobile-${item.type}.png`) }); result.screenshots.push(`viewer-mobile-${item.type}.png`); }
+    }
+    check('all_sixteen_result_types_checked', items.length === 16);
+    check('no_uncaught_viewer_errors', result.errors.length === 0, result.errors);
+    check('no_unhandled_viewer_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (sourceSelectionOnly) {
+    const geometry = async selector => page.$eval(selector, el => ({ width: el.clientWidth, scrollWidth: el.scrollWidth, pageWidth: document.documentElement.clientWidth, pageScrollWidth: document.documentElement.scrollWidth }));
+    const fits = (g) => g.scrollWidth <= g.width + 1 && g.pageScrollWidth <= g.pageWidth + 1;
+    await page.locator('[data-chat-sources]').click(); await page.waitForSelector('.chat-source-popover');
+    await page.locator('.chat-source-popover .source-all').click(); await page.locator('.chat-source-popover .source-all').click();
+    let layout = await geometry('.chat-source-popover .source-list'); check('composer_select_all_sources_has_no_horizontal_overflow', fits(layout), layout);
+    await page.keyboard.press('Escape'); await page.waitForSelector('.chat-source-popover', { hidden: true });
+    await page.locator('[data-sidebar-resources]').click(); await page.waitForSelector('[data-source-library]');
+    await page.locator('.source-select-all input').click(); await page.locator('.source-select-all input').click();
+    layout = await geometry('.library-list'); check('sidebar_select_all_sources_has_no_horizontal_overflow', fits(layout), layout);
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-action="summary"]');
+    await page.locator('[data-study-action="summary"]').click(); await page.waitForSelector('[data-study-config]');
+    await page.locator('[data-study-select-all]').click(); await page.locator('[data-study-select-all]').click();
+    layout = await geometry('[data-study-config]'); check('study_select_all_sources_has_no_horizontal_overflow', fits(layout), layout);
+    check('study_select_all_keeps_all_ready_document_ids', (await page.$$('[data-study-source]:checked')).length === sourceDocuments.length);
+    for (const dark of [false, true]) {
+      await page.evaluate(dark => document.documentElement.classList.toggle('dark', dark), dark);
+      await page.$eval('[data-study-model]', el => el.focus());
+      const ring = await page.$eval('[data-study-model]', el => {
+        const style = getComputedStyle(el);
+        return { focused: el === document.activeElement, shadow: style.getPropertyValue('--tw-ring-shadow'), offset: style.getPropertyValue('--tw-ring-offset-width'), width: el.getBoundingClientRect().width };
+      });
+      check(`combobox_focus_is_one_pixel_without_offset_${dark ? 'dark' : 'light'}`, ring.focused && ring.shadow.includes('1px') && ring.offset.trim() === '0px', ring);
+      await page.screenshot({ path: path.join(output, `focus-${dark ? 'dark' : 'light'}.png`) }); result.screenshots.push(`focus-${dark ? 'dark' : 'light'}.png`);
+    }
+    await page.screenshot({ path: path.join(output, 'study-select-all-desktop.png') }); result.screenshots.push('study-select-all-desktop.png');
+    await page.setViewport({ width: 390, height: 844 });
+    layout = await geometry('[data-study-config]'); check('mobile_study_select_all_sources_has_no_horizontal_overflow', fits(layout), layout);
+    await page.screenshot({ path: path.join(output, 'study-select-all-mobile.png') }); result.screenshots.push('study-select-all-mobile.png');
+    check('no_uncaught_selection_errors', result.errors.length === 0, result.errors);
+    check('no_unhandled_selection_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (studyTabsOnly) {
+    const settled = async selector => page.$eval(selector, async el => { await Promise.all(el.getAnimations({ subtree: true }).filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
+    const option = async (trigger, text) => {
+      await page.locator(trigger).click(); await page.waitForSelector('[role=listbox]'); await settled('[role=listbox]');
+      for (const el of await page.$$('[role=option]')) if ((await el.evaluate(el => el.textContent)).includes(text)) { await el.click(); await page.waitForSelector('[role=listbox]', { hidden: true }); return; }
+      throw new Error(`Missing option ${text}`);
+    };
+    const fit = () => page.$eval('.study-result-tabs', el => ({ fits: el.scrollWidth <= el.clientWidth + 1, left: el.scrollLeft, height: el.parentElement.getBoundingClientRect().height, activeVisible: Boolean(el.querySelector('[aria-selected=true]')) }));
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-action="summary"]');
+    await page.locator('[data-study-action="summary"]').click(); await page.waitForSelector('[data-study-config]'); await settled('[data-study-config]');
+    check('study_configuration_has_custom_comboboxes_not_native_selects', !await page.$('[data-study-config] select') && (await page.$$('[data-study-config] [role=combobox]')).length === 4);
+    await page.locator('[data-study-model]').click(); await page.waitForSelector('[role=listbox]');
+    check('unavailable_model_option_stays_disabled', await page.$$eval('[role=option]', els => els.some(el => el.textContent.includes('Unavailable fixture') && el.getAttribute('aria-disabled') === 'true')));
+    await page.keyboard.press('Escape'); await page.waitForSelector('[role=listbox]', { hidden: true });
+    await option('[data-study-model]', 'Fixture model'); await option('[data-study-language]', 'English');
+    await option('[data-study-summary-level]', 'Chi tiết'); await option('[data-study-category]', 'Chưa có chủ đề');
+    check('custom_selects_update_displayed_values', await page.$eval('[data-study-model]', el => el.textContent.includes('Fixture model')) && await page.$eval('[data-study-language]', el => el.textContent.includes('English')));
+    await page.locator('[data-study-submit]').click(); await page.waitForSelector('[data-study-config]', { hidden: true });
+    check('custom_select_values_reach_actual_run_payload', studyRequests.length === 1 && studyRequests[0].model === 'fixture-model' && studyRequests[0].output_language === 'en' && studyRequests[0].summary_level === 'detailed' && studyRequests[0].document_ids?.[0] === docId, studyRequests[0]);
+    for (const item of artifacts) {
+      await page.locator(`[data-study-result="artifact-${item.id}"] > button`).click();
+      await page.waitForFunction(id => document.querySelector('[data-study-viewer]')?.id === `panel-artifact-${id}`, {}, item.id);
+      const layout = await fit(); check(`opening_result_${item.id.slice(-2)}_does_not_scroll_tabs_horizontally`, layout.fits && layout.left === 0 && layout.height === 52 && layout.activeVisible, layout);
+    }
+    await page.locator('[data-study-tabs-overflow]').click(); await page.waitForSelector('[data-study-tabs-menu]');
+    check('overflow_menu_keeps_every_open_result_accessible', (await page.$$('[data-study-tabs-menu] [role=menuitem]')).length === artifacts.length);
+    await page.locator('[data-study-tabs-menu] [role=menuitem]').click(); await page.waitForSelector('[data-study-tabs-menu]', { hidden: true });
+    await page.waitForSelector(`#tab-artifact-${artifactId}[aria-selected=true]`);
+    check('menu_selection_moves_result_to_visible_tabs', (await fit()).fits);
+    await page.focus(`#tab-artifact-${artifactId}`); await page.keyboard.press('End');
+    check('keyboard_end_reaches_last_result_even_when_overflowed', await page.$eval('.study-result-tabs [aria-selected=true]', el => el.id.endsWith('000000000011')));
+    await page.keyboard.press('Home'); await page.waitForSelector('#study-chat-tab[aria-selected=true]');
+    check('keyboard_home_returns_to_chat', await page.$eval('.study-chat-host', el => !el.hidden));
+    await page.locator('.study-result-tabs .study-result-tab [role=tab]').click();
+    const closingId = await page.$eval('.study-result-tabs [aria-selected=true]', el => el.id.slice(4));
+    await page.locator(`[data-close-result="${closingId}"]`).click();
+    check('closing_selected_result_keeps_other_tabs_and_fitting_layout', !await page.$(`[data-close-result="${closingId}"]`) && (await fit()).fits && Boolean(await page.$('[data-study-viewer]')));
+    await page.screenshot({ path: path.join(output, 'study-tabs-overflow-desktop.png') }); result.screenshots.push('study-tabs-overflow-desktop.png');
+    await page.setViewport({ width: 390, height: 844 });
+    check('mobile_tabs_fit_without_horizontal_scroll', (await fit()).fits && (await fit()).height === 52);
+    await page.locator('[data-study-tabs-overflow]').click(); await page.waitForSelector('[data-study-tabs-menu]'); await settled('[data-study-tabs-menu]');
+    check('mobile_tab_menu_fits_viewport', await page.$eval('[data-study-tabs-menu]', el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
+    await page.screenshot({ path: path.join(output, 'study-tabs-overflow-mobile.png') }); result.screenshots.push('study-tabs-overflow-mobile.png');
+    await page.keyboard.press('Escape');
+    await page.locator('.study-show-studio').click(); await page.waitForSelector('.study-mobile-dock[data-state=open]');
+    await page.locator('[data-study-action="summary"]').click(); await page.waitForSelector('[data-study-config]'); await settled('[data-study-config]');
+    await page.locator('[data-study-language]').click(); await page.waitForSelector('[role=listbox]'); await settled('[role=listbox]');
+    check('mobile_combobox_popup_fits_viewport', await page.$eval('[role=listbox]', el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1; }));
+    await page.screenshot({ path: path.join(output, 'study-select-mobile.png') }); result.screenshots.push('study-select-mobile.png');
+    await page.keyboard.press('Escape'); await page.waitForSelector('[role=listbox]', { hidden: true });
+    check('escape_closes_option_list_without_closing_task_config', Boolean(await page.$('[data-study-config]')));
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-study-config]', { hidden: true });
+    await page.locator('.study-mobile-dock [aria-label="Đóng tác vụ"]').click(); await page.waitForSelector('.study-mobile-dock', { hidden: true });
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.locator('[data-study-dock] [aria-label="Đóng tác vụ"]').click(); await page.waitForSelector('[data-study-dock]', { hidden: true });
+    await sidebarRoute('/notebook'); await page.locator('[data-new-note]').click(); await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+    await page.type('[data-note-editor] [contenteditable=true]', 'Block selector fixture');
+    await page.locator('[data-note-format-toggle]').click(); await page.waitForSelector('.note-format-toolbar');
+    check('notebook_block_selector_is_custom_not_native', !await page.$('.note-format-toolbar select') && Boolean(await page.$('.note-block-select[role=combobox]')));
+    await option('.note-block-select', 'Tiêu đề 2');
+    await page.waitForSelector('[data-note-editor] [data-content-type=heading][data-level="2"]');
+    check('notebook_custom_block_selector_updates_real_editor', await page.$eval('[data-note-editor] [data-content-type=heading][data-level="2"]', el => el.textContent.includes('Block selector fixture')));
+    check('no_uncaught_study_errors', result.errors.length === 0, result.errors);
+    check('no_unhandled_study_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (headerPanelsOnly) {
+    const checkHeaderGroups = async label => {
+      const layout = await page.$eval('.chat-session-toolbar', el => {
+        const right = el.querySelector('[data-chat-header-right]');
+        const breadcrumb = el.querySelector('.chat-location-pill').getBoundingClientRect();
+        const buttons = [...el.querySelectorAll('button')].map(button => button.getBoundingClientRect());
+        return {
+          actionOrder: [...right.querySelectorAll('button')].map(button => button.hasAttribute('data-open-study') ? 'study' : ['images', 'memory', 'search', 'notebook', 'group-info'].find(kind => button.hasAttribute(`data-chat-${kind}`))).join(','),
+          rightCount: right.querySelectorAll('button').length,
+          afterTitle: el.querySelector('.chat-session-title').getBoundingClientRect().right <= right.getBoundingClientRect().left,
+          separated: breadcrumb.right <= right.getBoundingClientRect().left,
+          fits: el.scrollWidth <= el.clientWidth && buttons.every(box => box.left >= 0 && box.right <= innerWidth),
+          height: el.getBoundingClientRect().height,
+        };
+      });
+      check(`${label}_images_memory_search_are_immediately_left_of_studio`, layout.actionOrder === 'images,memory,search,study,notebook,group-info' && layout.afterTitle, layout);
+      check(`${label}_header_groups_fit_one_52px_row`, layout.rightCount === 6 && layout.separated && layout.fits && layout.height === 52, layout);
+    };
+    await checkHeaderGroups('desktop');
+    for (const width of [320, 390]) {
+      await page.setViewport({ width, height: 844 });
+      await checkHeaderGroups(`mobile_${width}`);
+    }
+    await page.screenshot({ path: path.join(output, 'chat-header-actions-mobile.png') }); result.screenshots.push('chat-header-actions-mobile.png');
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.screenshot({ path: path.join(output, 'chat-header-actions-desktop.png') }); result.screenshots.push('chat-header-actions-desktop.png');
+    await page.setViewport({ width: 1440, height: 960 });
+    const settledPanel = async () => {
+      await page.waitForSelector('[data-chat-details]');
+      await page.$eval('[data-chat-details]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+    };
+    const nonmodal = () => page.$eval('[data-chat-details]', el => el.getAttribute('aria-modal') !== 'true' && getComputedStyle(document.body).pointerEvents !== 'none' && !document.querySelector('[data-state=open][class*="bg-black/35"]'));
+    const initialChatWidth = await page.$eval('[data-chat-main]', el => el.getBoundingClientRect().width);
+    const startSwitchTrace = async () => page.evaluate(() => {
+      window.__rightPanelTrace = { samples: [], running: true };
+      const sample = () => {
+        const trace = window.__rightPanelTrace;
+        if (!trace.running) return;
+        trace.samples.push({ panels: document.querySelectorAll('[data-study-dock], .chat-details-dock').length, chatWidth: document.querySelector('[data-chat-main]').getBoundingClientRect().width });
+        requestAnimationFrame(sample);
+      };
+      sample();
+    });
+    const stopSwitchTrace = async name => {
+      const trace = await page.evaluate(async () => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        window.__rightPanelTrace.running = false;
+        const samples = window.__rightPanelTrace.samples;
+        return { samples: samples.length, counts: [...new Set(samples.map(row => row.panels))], widthRange: Math.max(...samples.map(row => row.chatWidth)) - Math.min(...samples.map(row => row.chatWidth)) };
+      });
+      check(name, trace.counts.length === 1 && trace.counts[0] === 1 && trace.widthRange <= 1, trace);
+    };
+    for (const control of ['images', 'memory', 'search']) {
+      await page.locator(`[data-chat-${control}]`).click(); await settledPanel();
+      check(`desktop_${control}_opens_without_dim_or_pointer_lock`, await nonmodal());
+      check(`desktop_${control}_keeps_compact_panel_geometry`, await page.$eval('[data-chat-details]', el => el.getBoundingClientRect().width === 350 && el.querySelector('.chat-panel-header').getBoundingClientRect().height === 52));
+      check(`desktop_${control}_pushes_chat_instead_of_covering_it`, await page.$eval('[data-chat-main]', (el, width) => { const chat = el.getBoundingClientRect(), panel = document.querySelector('[data-chat-details]').getBoundingClientRect(); return chat.width < width && chat.right <= panel.left; }, initialChatWidth));
+      await page.locator('[data-chat-input]').click(); await page.type('[data-chat-input]', ` ${control}`);
+      check(`desktop_chat_remains_editable_with_${control}_panel_open`, Boolean(await page.$('[data-chat-details]')) && await page.$eval('[data-chat-input]', (el, control) => el.value.endsWith(control), control));
+      await page.locator(`[data-chat-${control}]`).click(); await page.waitForSelector('[data-chat-details]', { hidden: true });
+      check(`desktop_${control}_header_button_toggles_closed`, await page.$eval(`[data-chat-${control}]`, el => el.getAttribute('aria-pressed') === 'false'));
+    }
+    await page.locator('[data-chat-memory]').click(); await settledPanel();
+    await page.locator('[data-chat-search]').click(); await settledPanel();
+    check('header_controls_switch_panels_without_outside_dismiss_race', await page.$eval('[data-chat-search]', el => el.getAttribute('aria-pressed') === 'true') && await page.$eval('[data-chat-memory]', el => el.getAttribute('aria-pressed') === 'false'));
+    await page.screenshot({ path: path.join(output, 'chat-header-panel-nonmodal-desktop.png') }); result.screenshots.push('chat-header-panel-nonmodal-desktop.png');
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-chat-details]', { hidden: true });
+    for (const control of ['images', 'memory', 'search']) {
+      await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-dock]');
+      await startSwitchTrace();
+      await page.locator(`[data-chat-${control}]`).click(); await settledPanel(); await page.waitForSelector('[data-study-dock]', { hidden: true });
+      check(`opening_${control}_closes_studio_and_clears_only_its_route_keys`, new URL(page.url()).searchParams.get('study') !== '1' && await page.$$eval('[data-study-dock], .chat-details-dock', els => els.length === 1));
+      await stopSwitchTrace(`studio_to_${control}_has_no_blank_double_panel_or_width_jump`);
+      await startSwitchTrace();
+      await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-dock]'); await page.waitForSelector('[data-chat-details]', { hidden: true });
+      check(`opening_studio_closes_${control}_panel`, await page.$$eval('[data-study-dock], .chat-details-dock', els => els.length === 1));
+      await stopSwitchTrace(`${control}_to_studio_has_no_blank_double_panel_or_width_jump`);
+      await page.locator('[data-study-dock] [aria-label="Đóng tác vụ"]').click(); await page.waitForSelector('[data-study-dock]', { hidden: true });
+    }
+    await page.setViewport({ width: 390, height: 844 });
+    for (const control of ['images', 'memory', 'search']) {
+      await page.locator(`[data-chat-${control}]`).click(); await settledPanel();
+      check(`mobile_${control}_panel_has_no_dim_or_pointer_lock`, await nonmodal());
+      check(`mobile_${control}_panel_remains_full_width`, await page.$eval('[data-chat-details]', el => Math.abs(el.getBoundingClientRect().width - innerWidth) <= 1 && el.querySelector('.chat-panel-header').getBoundingClientRect().height === 52));
+      if (control === 'search') { await page.screenshot({ path: path.join(output, 'chat-header-panel-nonmodal-mobile.png') }); result.screenshots.push('chat-header-panel-nonmodal-mobile.png'); }
+      await page.keyboard.press('Escape'); await page.waitForSelector('[data-chat-details]', { hidden: true });
+    }
+    check('no_uncaught_panel_errors', result.errors.length === 0, result.errors);
+    check('no_unhandled_panel_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  if (navigationOnly) {
+    const settledRoute = async (pathname, study) => {
+      await page.waitForNetworkIdle({ idleTime: 300 });
+      const url = new URL(page.url());
+      check(`navigation_stays_${pathname}_${study ? 'studio' : 'plain'}`, url.pathname === pathname && (url.searchParams.get('study') === '1') === study, url.pathname + url.search);
+      assert.equal(url.pathname, pathname);
+    };
+    result.navigation = [];
+    page.on('framenavigated', frame => { if (frame === page.mainFrame()) result.navigation.push(new URL(frame.url()).pathname + new URL(frame.url()).search); });
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-dock]');
+    await settledRoute('/chat', true);
+    check('studio_launch_consumes_request_and_keeps_source_snapshot', await page.evaluate(({ ws, docId }) => history.state.usr?.studyLaunchRequested === undefined && history.state.usr?.studyLaunch?.workspaceId === ws && history.state.usr?.studyLaunch?.documentIds?.includes(docId), { ws, docId }));
+    await page.locator('[data-study-action="summary"]').click(); await page.waitForSelector('[data-study-submit]');
+    await page.keyboard.press('Escape'); await page.waitForSelector('[data-study-submit]', { hidden: true });
+    await page.locator('[data-chat-notebook]').click(); await page.waitForSelector('[data-chat-panel=notebook]');
+    check('studio_notebook_header_opens_panel_not_page', new URL(page.url()).pathname === '/chat' && !new URL(page.url()).searchParams.has('study'));
+    await page.locator('[aria-label="Mở toàn bộ Sổ tay"]').click(); await page.waitForSelector('[data-notebook]');
+    await settledRoute('/notebook', false);
+    await sidebarRoute('/analytics'); await settledRoute('/analytics', false);
+    check('studio_removed_from_sidebar_on_other_pages', !await page.$('.workspace-navigation [data-open-study]'));
+    await sidebarRoute('/chat'); await settledRoute('/chat', false);
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-dock]');
+    await settledRoute('/chat', true);
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-dock]', { hidden: true });
+    await settledRoute('/chat', false);
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-dock]');
+    await sidebarRoute('/settings'); await settledRoute('/settings', false);
+    await page.goBack({ waitUntil: 'networkidle2' }); await settledRoute('/chat', true);
+    await page.goForward({ waitUntil: 'networkidle2' }); await settledRoute('/settings', false);
+    await page.goto(origin + '/chat?materials=1', { waitUntil: 'networkidle2' });
+    await page.locator('[data-open-study]').click(); await page.waitForSelector('[data-study-dock]');
+    check('opening_studio_preserves_existing_materials_query', new URL(page.url()).searchParams.get('materials') === '1');
+    await page.locator('[data-study-dock] [aria-label="Đóng tác vụ"]').click(); await page.waitForSelector('[data-study-dock]', { hidden: true });
+    check('closing_studio_preserves_materials_query', new URL(page.url()).searchParams.get('materials') === '1');
+    await page.goto(origin + '/chat?study=1', { waitUntil: 'networkidle2' }); await page.waitForSelector('[data-study-dock]');
+    await settledRoute('/chat', true);
+    await page.locator('[data-study-dock] [aria-label="Đóng tác vụ"]').click(); await page.waitForSelector('[data-study-dock]', { hidden: true });
+    await settledRoute('/chat', false);
+    await page.setViewport({ width: 390, height: 844 });
+    check('mobile_chat_header_controls_fit', await page.$eval('.chat-session-toolbar', el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth));
+    await page.locator('.chat-session-toolbar [data-open-study]').click(); await page.waitForSelector('.study-mobile-dock[data-state=open]');
+    await settledRoute('/chat', true);
+    await page.locator('.study-mobile-dock [aria-label="Đóng tác vụ"]').click(); await page.waitForSelector('.study-mobile-dock', { hidden: true });
+    await settledRoute('/chat', false);
+    check('studio_navigation_does_not_repeat_indefinitely', result.navigation.length < 40, { count: result.navigation.length });
+    await page.screenshot({ path: path.join(output, 'studio-navigation-mobile.png') }); result.screenshots.push('studio-navigation-mobile.png');
+    check('no_uncaught_navigation_errors', result.errors.length === 0, result.errors);
+    check('no_unhandled_navigation_requests', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  await page.waitForSelector('[data-sidebar-account] [data-account-name]');
+  check('sidebar_account_shows_real_name_and_global_role', await page.$eval('[data-sidebar-account]', el => el.innerText.includes('FE Fixture') && el.innerText.includes('Quản trị viên')));
+  const workspaceBrand = await page.$eval('.workspace-desktop-navigation [role=combobox]', el => {
+    const logo = el.querySelector('[data-project-logo]');
+    return { label: logo?.getAttribute('aria-label'), width: logo?.getBoundingClientRect().width, font: getComputedStyle(el.querySelector('[data-workspace-name]')).fontSize };
+  });
+  const homeFont = await page.$eval('[data-sidebar-home]', el => getComputedStyle(el).fontSize);
+  check('workspace_picker_logo_and_name_match_home_type_size', workspaceBrand.label === 'TheDocAI' && workspaceBrand.width === 22 && workspaceBrand.font === homeFont && homeFont === '13px', workspaceBrand);
+  check('account_and_compact_new_chat_share_bottom_row', await page.evaluate(() => {
+    const account = document.querySelector('[data-sidebar-account]').getBoundingClientRect();
+    const button = document.querySelector('[data-new-conversation]').getBoundingClientRect();
+    const footer = document.querySelector('[data-sidebar-account]').parentElement.getBoundingClientRect();
+    return account.right <= button.left && Math.abs((account.top + account.bottom) / 2 - (button.top + button.bottom) / 2) <= 1 && button.width === 30 && button.height === 30 && footer.bottom <= innerHeight;
+  }));
+  check('account_footer_matches_chat_header_height', await page.$eval('[data-sidebar-account]', el => el.parentElement.getBoundingClientRect().height === document.querySelector('.chat-session-toolbar').getBoundingClientRect().height && el.parentElement.getBoundingClientRect().height === 52));
+  await setFixtureProfile({ ...originalProfile, avatarUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' });
+  await page.waitForFunction(() => document.querySelector('[data-sidebar-account] img')?.naturalWidth > 0);
+  check('sidebar_avatar_renders_supplied_image', await page.$eval('[data-sidebar-account] img', el => el.naturalWidth > 0 && getComputedStyle(el).objectFit === 'cover'));
+  await setFixtureProfile({ ...originalProfile, name: 'Thành viên kiểm thử có tên rất dài để xác nhận sidebar không tràn khung', avatarUrl: 'data:image/png;base64,broken-fixture' });
+  await page.waitForFunction(() => !document.querySelector('[data-sidebar-account] img') && document.querySelector('[data-sidebar-account]')?.textContent.includes('TV'));
+  check('broken_avatar_has_initials_and_long_account_name_is_contained', await page.$eval('[data-sidebar-account]', el => getComputedStyle(el.querySelector('[data-account-name]')).textOverflow === 'ellipsis' && el.querySelector('[data-account-name]').getBoundingClientRect().right <= el.getBoundingClientRect().right));
+  await setFixtureProfile({ ...originalProfile, role: 'user' });
+  await page.waitForFunction(() => document.querySelector('[data-account-role]')?.textContent === 'Người dùng');
+  check('sidebar_account_does_not_label_normal_user_as_admin', await page.$eval('[data-account-role]', el => el.textContent === 'Người dùng'));
+  await setFixtureProfile(originalProfile);
+  await page.waitForFunction(() => document.querySelector('[data-account-role]')?.textContent === 'Quản trị viên');
+  await page.click('[data-sidebar-account]');
+  await page.waitForFunction(() => location.pathname === '/settings');
+  check('sidebar_account_opens_existing_settings', true);
+  await sidebarRoute('/chat');
+  check('chat_and_original_saved_answer_render', await page.$eval('[data-chat-main]', el => el.innerText.includes('Nội dung kiểm thử có nguồn')));
+  check('studio_book_is_on_chat_header_not_sidebar', Boolean(await page.$('[data-sidebar-home]')) && Boolean(await page.$('.chat-session-toolbar [data-open-study]')) && !await page.$('.workspace-navigation [data-open-study]') && Boolean(await page.$('[data-sidebar-resources]')));
+  check('studio_is_not_a_page_in_primary_navigation', await page.$$eval('.workspace-desktop-navigation .workspace-nav a', nodes => nodes.map(node => node.getAttribute('href')).join(',') === '/chat,/analytics,/notebook'));
+  check('header_group_control_is_reserved_disabled_and_not_studio', await page.$eval('[data-chat-group-info]', el => el.disabled && !el.hasAttribute('data-open-study')));
+  const homeInset = await page.$eval('.workspace-desktop-navigation .workspace-nav', el => el.getBoundingClientRect().top - document.querySelector('[data-sidebar-home]').parentElement.getBoundingClientRect().bottom);
+  await page.click('[data-sidebar-resources]');
+  await page.waitForSelector('.workspace-desktop-navigation .source-document');
+  check('folder_shelf_shows_sources_and_real_manage_link', new URL(page.url()).pathname === '/chat' && Boolean(await page.$('.workspace-desktop-navigation .source-manage[href="/knowledge"]')) && !await page.$('[data-learning-navigation]'));
+  const sourceInset = await page.$eval('.workspace-desktop-navigation .source-section-heading', el => el.getBoundingClientRect().top - document.querySelector('[data-sidebar-home]').parentElement.getBoundingClientRect().bottom);
+  check('resource_shelf_top_gap_matches_home_shelf', Math.abs(sourceInset - homeInset) <= 1, { homeInset, sourceInset });
+  await page.screenshot({ path: path.join(output, 'sidebar-resources-desktop.png') }); result.screenshots.push('sidebar-resources-desktop.png');
+  await page.click('[data-sidebar-home]');
+  await page.waitForSelector('[data-conversation-timeline]');
+  await page.click('[data-workspace-menu]');
+  await page.waitForSelector('.workspace-utilities a[href="/users"]');
+  check('all_three_original_utility_routes_in_compact_menu', (await page.$$('.workspace-utilities a')).length === 3);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.workspace-utilities', { hidden: true });
+  await page.click('[data-sidebar-search]');
+  await page.waitForSelector('[data-jump-to] input', { visible: true });
+  check('sidebar_magnifier_opens_jump_to_not_timeline_filter', !await page.$('[data-conversation-search]') && Boolean(await page.$(`[data-jump-conversation="${convId}"]`)) && Boolean(await page.$(`[data-jump-document="${docId}"]`)));
+  await page.$eval('[data-jump-to]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('jump_to_is_compact_top_centered_not_legacy_padded_dialog', await page.$eval('[data-jump-to]', el => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width === 560 && r.top <= 141 && s.paddingTop === '0px' && s.borderRadius === '8px' && r.left > 0 && r.right < innerWidth; }));
+  await page.type('[data-jump-to] input', 'khong tim thay');
+  check('jump_to_empty_search_is_explicit', await page.$eval('[data-jump-to]', el => el.innerText.includes('Không có kết quả.')));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-jump-to]', { hidden: true });
+  await page.waitForFunction(() => document.activeElement?.hasAttribute('data-sidebar-search'));
+  check('jump_to_escape_restores_magnifier_focus', true);
+  await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control');
+  await page.waitForSelector('[data-jump-to] input');
+  await page.type('[data-jump-to] input', 'tien do hoc tap');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => location.pathname === '/analytics');
+  await page.waitForSelector('[data-jump-to]', { hidden: true });
+  check('jump_to_keyboard_and_unaccented_navigation_work', true);
+  await sidebarRoute('/chat');
+  await page.click('[data-sidebar-search]');
+  await page.waitForSelector('[data-jump-to] input');
+  await page.type('[data-jump-to] input', 'hoi thoai kiem thu');
+  await page.screenshot({ path: path.join(output, 'jump-to-desktop.png') }); result.screenshots.push('jump-to-desktop.png');
+  await page.click(`[data-jump-conversation="${convId}"]`);
+  await page.waitForSelector('[data-jump-to]', { hidden: true });
+  check('jump_to_opens_original_conversation_id', new URL(page.url()).searchParams.get('conversation_id') === convId);
+  await page.click('[data-sidebar-search]');
+  await page.waitForSelector('[data-jump-to] input');
+  await page.type('[data-jump-to] input', 'Hoc-lieu');
+  await page.click(`[data-jump-document="${docId}"]`);
+  await page.waitForSelector('[data-reader-pane]');
+  check('jump_to_source_uses_existing_reader', !await page.$('[data-jump-to]'));
+  await page.click('[data-reader-pane] button[aria-label="Đóng trình đọc"]');
+  await page.waitForSelector('[data-reader-pane]', { hidden: true });
+  await page.click('[data-conversation-search-toggle]');
+  await page.waitForSelector('[data-conversation-search]');
+  await page.type('[data-conversation-search]', 'khong tim thay');
+  check('sidebar_search_filters_real_conversation_index', (await page.$$('[data-conversation-id]')).length === 0);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-conversation-search]', { hidden: true });
+  await page.click('[data-conversation-sort]');
+  await page.waitForSelector('[data-conversation-sort-menu]');
+  check('sidebar_sort_opens_explicit_checked_options', await page.$eval('[data-sort-by="updatedAt"]', el => el.getAttribute('aria-checked') === 'true'));
+  await page.click('[data-sort-by="createdAt"]');
+  await page.waitForSelector('[data-conversation-sort-menu]', { hidden: true });
+  check('sidebar_sort_switches_to_created_time', await page.$eval('[data-conversation-sort]', el => el.title === 'Thời gian tạo'));
+  const sortFixture = await page.evaluate(async workspaceId => {
+    const suffix = '/src/lib/queryClient.ts';
+    const url = performance.getEntriesByType('resource').find(entry => new URL(entry.name).pathname === suffix)?.name || suffix;
+    const { queryClient, QUERY_KEYS } = await import(url);
+    const key = QUERY_KEYS.conversations(workspaceId, false);
+    const original = queryClient.getQueryData(key);
+    const now = Date.now();
+    const a = { id: 'sort-fixture-a', workspaceId, title: 'Sort fixture A', createdAt: new Date(now - 172800000).toISOString(), updatedAt: new Date(now - 1000).toISOString(), messageCount: 0 };
+    const b = { ...a, id: 'sort-fixture-b', title: 'Sort fixture B', createdAt: new Date(now - 3600000).toISOString(), updatedAt: new Date(now - 3600000).toISOString() };
+    queryClient.setQueryData(key, [...original, a, b]);
+    return original;
+  }, ws);
+  await page.waitForSelector('[data-conversation-id="sort-fixture-b"]');
+  const sortOrder = () => page.$$eval('[data-conversation-id]', nodes => nodes.map(el => el.getAttribute('data-conversation-id')));
+  const createdOrder = await sortOrder();
+  await page.click('[data-conversation-sort]');
+  await page.waitForSelector('[data-sort-by="updatedAt"]');
+  await page.click('[data-sort-by="updatedAt"]');
+  await page.waitForSelector('[data-conversation-sort-menu]', { hidden: true });
+  const updatedOrder = await sortOrder();
+  check('sort_changes_actual_row_order_not_just_tooltip', createdOrder.indexOf('sort-fixture-b') < createdOrder.indexOf('sort-fixture-a') && updatedOrder.indexOf('sort-fixture-a') < updatedOrder.indexOf('sort-fixture-b'), { createdOrder, updatedOrder });
+  await page.evaluate(async ({ workspaceId, rows }) => {
+    const suffix = '/src/lib/queryClient.ts';
+    const url = performance.getEntriesByType('resource').find(entry => new URL(entry.name).pathname === suffix)?.name || suffix;
+    const { queryClient, QUERY_KEYS } = await import(url);
+    queryClient.setQueryData(QUERY_KEYS.conversations(workspaceId, false), rows);
+  }, { workspaceId: ws, rows: sortFixture });
+  await page.click('[data-new-conversation]');
+  await page.waitForSelector('[data-chat-main][data-empty=true] [data-chat-starters]');
+  const emptyGeometry = await page.evaluate(() => {
+    const composer = document.querySelector('[data-chat-composer]').getBoundingClientRect();
+    const greeting = document.querySelector('.chat-welcome').getBoundingClientRect();
+    return { top: composer.top, bottom: composer.bottom, greetingBottom: greeting.bottom, width: document.querySelector('.chat-composer-shell').getBoundingClientRect().width, height: innerHeight };
+  });
+  check('empty_chat_greeting_and_composer_centered_like_reference', emptyGeometry.top > 150 && emptyGeometry.top < emptyGeometry.height * .6 && emptyGeometry.bottom < emptyGeometry.height - 100 && emptyGeometry.greetingBottom < emptyGeometry.top && emptyGeometry.width === 768, emptyGeometry);
+  await page.screenshot({ path: path.join(output, 'chat-empty-desktop.png') }); result.screenshots.push('chat-empty-desktop.png');
+  await page.click('[data-chat-starters] button');
+  check('starter_uses_real_chat_draft_without_api_call', streamRequests.length === 0 && await page.$eval('[data-chat-input]', el => el.value.includes('Giải thích')));
+  await page.click('[data-chat-sources]');
+  await page.waitForSelector('.chat-source-popover .source-document');
+  check('composer_has_scoped_source_picker', Boolean(await page.$('.chat-source-popover .source-row input[type=checkbox]')));
+  check('chat_has_one_source_picker_without_legacy_category_filter', !await page.$('[data-chat-files]') && await page.$$eval('.chat-composer-options > button, .chat-composer-options > div > button', nodes => nodes.length === 2) && categoryReads.length === 0);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.chat-source-popover', { hidden: true });
+  await page.click('[data-open-study]');
+  await page.waitForSelector('[data-study-dock] [data-study-action]');
+  check('book_opens_right_studio_not_learning_shelf_or_knowledge', new URL(page.url()).pathname === '/chat' && !await page.$('[data-learning-navigation]') && !await page.$('.workspace-desktop-navigation .source-explorer'));
+  check('header_studio_book_has_active_state_and_tooltip', await page.$eval('[data-open-study]', el => el.getAttribute('aria-expanded') === 'true' && el.getAttribute('aria-label') === 'Tác vụ và kết quả'));
+  await page.screenshot({ path: path.join(output, 'sidebar-studio-desktop.png') }); result.screenshots.push('sidebar-studio-desktop.png');
+  await page.click('[data-chat-model-toggle]');
+  await page.waitForSelector('[data-chat-model-popover]');
+  const desktopModel = await modelPopoverGeometry(page);
+  check('model_popover_is_portalled_fits_and_not_clipped_by_studio', desktopModel.portalled && desktopModel.fits && desktopModel.uncovered, desktopModel);
+  check('model_quota_is_compact_and_unavailable_option_disabled', await page.$eval('[data-chat-model-option="fixture-model"]', el => el.textContent.includes('98,7%') && el.scrollWidth <= el.clientWidth) && await page.$eval('[data-chat-model-option="disabled-fixture-model"]', el => el.disabled && el.scrollWidth <= el.clientWidth));
+  await page.screenshot({ path: path.join(output, 'model-popover-studio-desktop.png') }); result.screenshots.push('model-popover-studio-desktop.png');
+  await page.setViewport({ width: 1180, height: 960 });
+  const narrowModel = await modelPopoverGeometry(page);
+  check('model_popover_stays_inside_narrow_chat_with_studio', narrowModel.fits && narrowModel.uncovered, narrowModel);
+  await page.click('[data-chat-model-option="fixture-model"]');
+  await page.waitForSelector('[data-chat-model-popover]', { hidden: true });
+  check('portalled_model_option_selects_without_outside_click_race', await page.$eval('[data-chat-model-toggle]', el => el.textContent.includes('Fixture model')));
+  await page.setViewport({ width: 1440, height: 960 });
+  await page.click('[data-open-study]');
+  await page.waitForSelector('[data-study-dock]', { hidden: true });
+  await page.click(`[data-conversation-id="${convId}"]`);
+  await page.waitForFunction(() => document.querySelector('[data-chat-main]')?.innerText.includes('Nội dung kiểm thử có nguồn'));
+  check('sidebar_opens_saved_conversation_without_duplicate', await page.$$eval('[data-chat-main] .group', nodes => nodes.length === 2));
+  await page.focus('[data-chat-input]'); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace');
+  check('desktop_global_header_removed', !await page.$('.workspace-topbar') && !await page.$('.workspace-mobile-bar') && await page.$eval('[data-chat-main]', el => el.getBoundingClientRect().top < 24));
+  check('workspace_and_notifications_live_in_sidebar', Boolean(await page.$('.workspace-desktop-navigation [data-workspace-controls] [role=combobox]')) && Boolean(await page.$('.workspace-desktop-navigation [aria-label="Thông báo"]')));
+  await page.click('.workspace-desktop-navigation [role=combobox]');
+  await page.waitForSelector('[cmdk-list]');
+  check('workspace_picker_preserved_after_header_removal', await page.$eval('[cmdk-list]', el => el.innerText.includes('Không gian kiểm thử')));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[cmdk-list]', { hidden: true });
+  await page.click('button[aria-label="Thu gọn điều hướng"]');
+  await page.waitForSelector('.workspace-navigation-rail');
+  check('collapsed_sidebar_remains_keyboard_reachable', (await page.$$('.workspace-navigation-rail a')).length === 5);
+  check('collapsed_sidebar_uses_chat_header_studio_book', !await page.$('.workspace-navigation-rail [data-open-study]') && Boolean(await page.$('.chat-session-toolbar [data-open-study]')));
+  check('collapsed_sidebar_keeps_account_identity_at_bottom', Boolean(await page.$('.workspace-navigation-rail [data-sidebar-account][aria-label*="FE Fixture"]')));
+  await page.click('button[aria-label="Mở điều hướng"]');
+  await page.waitForSelector('.workspace-desktop-navigation');
+  check('chat_model_and_source_controls_moved_to_composer', Boolean(await page.$('.chat-composer-shell [data-chat-model-toggle]')) && !await page.$('.chat-session-toolbar [data-chat-model-toggle]'));
+  await page.evaluate(() => document.fonts.ready);
+  const chatTypography = await page.evaluate(() => ({
+    font: getComputedStyle(document.querySelector('[data-workspace-shell]')).fontFamily,
+    title: getComputedStyle(document.querySelector('.chat-session-title')).fontFamily,
+    titleSize: getComputedStyle(document.querySelector('.chat-session-title')).fontSize,
+    sidebar: document.querySelector('.workspace-desktop-navigation').getBoundingClientRect().width,
+    composerWidth: document.querySelector('.chat-composer-shell').getBoundingClientRect().width,
+    radius: getComputedStyle(document.querySelector('[data-chat-composer]')).borderRadius,
+    fonts: document.fonts.check('14px "Geist Variable"') && document.fonts.check('17px "Lora Variable"'),
+  }));
+  check('workspace_chat_font_and_layout_contract', chatTypography.font.includes('Geist Variable') && chatTypography.title.includes('Geist Variable') && chatTypography.titleSize === '14px' && chatTypography.sidebar === 272 && chatTypography.composerWidth <= 960 && chatTypography.radius === '16px' && chatTypography.fonts, chatTypography);
+  check('composer_has_one_surface_and_context_inside', await page.$eval('[data-chat-composer]', el => Boolean(el.querySelector('.chat-composer-options-host')) && !el.parentElement.querySelector('[class*=composerLowerBar]')));
+  check('workspace_selector_text_is_not_primary_button_white', await page.$eval('.workspace-desktop-navigation [role=combobox]', el => getComputedStyle(el).color !== 'rgb(255, 255, 255)'));
+  check('notification_and_workspace_do_not_overlap', await page.evaluate(() => {
+    const workspace = document.querySelector('.workspace-desktop-navigation [role=combobox]').getBoundingClientRect();
+    const bell = document.querySelector('.workspace-desktop-navigation .workspace-notification-trigger').getBoundingClientRect();
+    return workspace.right <= bell.left + 1 && bell.bottom <= 52;
+  }));
+  await page.type('[data-chat-input]', 'Dòng một');
+  await page.keyboard.down('Shift'); await page.keyboard.press('Enter'); await page.keyboard.up('Shift');
+  await page.keyboard.type('Dòng hai');
+  check('chat_composer_supports_multiline_without_sending', streamRequests.length === 0 && await page.$eval('[data-chat-input]', el => el.value.includes('\n')));
+  await page.focus('[data-chat-input]'); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace');
+  await page.screenshot({ path: path.join(output, 'chat-desktop.png') }); result.screenshots.push('chat-desktop.png');
+  await page.click('[data-sidebar-sources]');
+  await page.waitForSelector('.workspace-desktop-navigation .source-document');
+  await page.click('.workspace-desktop-navigation .source-document');
+  await page.waitForSelector('[data-reader-pane] .embedded-document-viewer');
+  check('document_opens_beside_chat', Boolean(await page.$('[data-chat-main]')) && Boolean(await page.$('[data-reader-pane]')));
+  await page.screenshot({ path: path.join(output, 'reader-desktop.png') }); result.screenshots.push('reader-desktop.png');
+  await page.click('button[aria-label="Đóng trình đọc"]');
+  await page.waitForSelector('[data-reader-pane]', { hidden: true });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.click('[data-chat-main] button[aria-label="Nguồn 1"]');
+  await page.waitForFunction(title => document.querySelector('[data-reader-pane]')?.innerText.includes(title), {}, document.title);
+  check('citation_opens_workspace_reader', true);
+  await page.click('button[aria-label="Đóng trình đọc"]');
+  await page.$eval('[data-chat-input]', (el) => { el.value = ''; el.focus(); });
+  await page.type('[data-chat-input]', 'Câu hỏi kiểm thử mới');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('[data-chat-main]')?.innerText.includes('Phản hồi SSE kiểm thử'));
+  check('send_uses_p3_auto_and_keeps_unified_contract', streamRequests.length === 1 && streamRequests[0].execution_mode === 'auto' && streamRequests[0].agent_variant === 'p3' && !('rag_only' in streamRequests[0]));
+  check('chat_sends_exact_model_selected_from_portal', streamRequests[0]?.model === 'fixture-model');
+  await page.waitForFunction(() => !document.querySelector('[data-chat-input]')?.disabled);
+  await page.click('.workspace-desktop-navigation .source-all');
+  await page.type('[data-chat-input]', 'Không được tự mở rộng nguồn');
+  await page.keyboard.press('Enter');
+  await new Promise(resolve => setTimeout(resolve, 400));
+  check('empty_source_selection_never_sends_or_widens_scope', streamRequests.length === 1);
+  await page.click('.workspace-desktop-navigation .source-row input[type=checkbox]');
+  await page.keyboard.press('Escape');
+  await page.focus('[data-chat-input]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('[data-chat-main] .group').length >= 6);
+  check('selected_source_id_reaches_stream_payload', streamRequests.length === 2 && streamRequests[1].document_ids?.length === 1 && streamRequests[1].document_ids[0] === docId);
+  await page.click('[data-sidebar-home]');
+  await page.waitForSelector(`[data-conversation-menu="${convId}"]`);
+  await page.click(`[data-conversation-menu="${convId}"]`);
+  await page.waitForSelector('[data-conversation-actions]');
+  check('conversation_actions_live_on_sidebar_item_not_old_dialog', !await page.$('[data-chat-conversations]') && await page.$eval('[data-conversation-actions]', el => el.innerText.includes('Ghim') && el.innerText.includes('Lưu trữ') && el.innerText.includes('ghi chú')));
+  await page.screenshot({ path: path.join(output, 'conversation-menu-desktop.png') }); result.screenshots.push('conversation-menu-desktop.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-conversation-actions]', { hidden: true });
+  for (const control of ['images', 'memory', 'search']) {
+    await page.click(`[data-chat-${control}]`);
+    await page.waitForSelector('[role=dialog]');
+    check(`header_${control}_opens_existing_tool_without_old_history`, !await page.$('.conversation-scrollbar') && await page.$eval('[role=dialog]', el => el.innerText.trim().length > 10));
+    await page.$eval('[data-chat-details]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+    check(`header_${control}_panel_matches_studio_chrome`, await page.$eval('[data-chat-details]', el => {
+      const header = el.querySelector('.chat-panel-header'); const title = header.querySelector('h2, h3'); const s = getComputedStyle(el);
+      return el.getBoundingClientRect().width === 350 && header.getBoundingClientRect().height === 52 && getComputedStyle(title).fontSize === '14px' && getComputedStyle(title).fontWeight === '400' && s.borderRadius === '0px' && s.boxShadow === 'none' && s.borderLeftWidth === '1px';
+    }));
+    if (control === 'search') {
+      check('search_toolbar_matches_52px_panel_header', await page.$eval('[data-search-toolbar]', el => el.getBoundingClientRect().height === 52 && el.getBoundingClientRect().height === el.parentElement.querySelector('.chat-panel-header').getBoundingClientRect().height));
+      check('search_modes_and_input_share_one_compact_row', await page.$eval('[data-search-controls]', el => {
+        const mode = el.querySelector('[role=group]').getBoundingClientRect(); const input = el.querySelector('input').getBoundingClientRect();
+        return Math.abs(mode.top - input.top) <= 1 && mode.height === 32 && input.height === 32 && input.right <= mode.left && mode.right <= el.getBoundingClientRect().right + 1 && input.width > 150;
+      }));
+      await page.type('[data-chat-details] input[type=text]', 'kiem thu');
+      await page.waitForSelector('[data-search-result]');
+      await page.click('[data-search-result] > button');
+      check('progressive_search_has_read_without_redundant_context', await page.$eval('[data-search-result]', el => el.querySelectorAll('button').length === 2 && !el.textContent.includes('Ngữ cảnh')));
+      await page.hover('[data-search-result]');
+      await new Promise(resolve => setTimeout(resolve, 180));
+      check('search_result_has_studio_border_hover_without_shadow', await page.$eval('[data-search-result]', el => getComputedStyle(el).borderRadius === '8px' && getComputedStyle(el).borderTopWidth === '1px' && getComputedStyle(el).boxShadow === 'none' && getComputedStyle(el).transitionProperty.includes('border-color')));
+      await page.click('[data-search-result] > div > button');
+      await page.waitForFunction(() => document.querySelector('[data-search-result]')?.textContent.includes('Nội dung chunk đầy đủ'));
+      check('search_read_still_loads_chunk_in_current_workspace', searchReads.some(row => row.workspaceId === ws) && searchReads.some(row => row.endpoint.endsWith('/details')));
+    }
+    await page.screenshot({ path: path.join(output, `chat-panel-${control}-desktop.png`) }); result.screenshots.push(`chat-panel-${control}-desktop.png`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role=dialog]', { hidden: true });
+  }
+  if (panelsOnly) {
+    await page.setViewport({ width: 390, height: 844 });
+    for (const control of ['memory', 'images', 'search']) {
+      await page.click(`[data-chat-${control}]`);
+      await page.waitForSelector('[data-chat-details]');
+      await page.$eval('[data-chat-details]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+      check(`focused_mobile_${control}_matches_studio_width_and_header`, await page.$eval('[data-chat-details]', el => { const r = el.getBoundingClientRect(); return Math.abs(r.width - innerWidth) <= 1 && r.left >= -1 && r.right <= innerWidth + 1 && el.querySelector('.chat-panel-header').getBoundingClientRect().height === 52; }));
+      if (control === 'search') {
+        check('mobile_search_modes_and_input_stay_on_same_row', await page.$eval('[data-search-controls]', el => { const mode = el.querySelector('[role=group]').getBoundingClientRect(); const input = el.querySelector('input').getBoundingClientRect(); return Math.abs(mode.top - input.top) <= 1 && mode.right <= innerWidth && input.right <= mode.left; }));
+        check('mobile_search_toolbar_matches_52px_header', await page.$eval('[data-search-toolbar]', el => el.getBoundingClientRect().height === 52 && el.getBoundingClientRect().height === el.parentElement.querySelector('.chat-panel-header').getBoundingClientRect().height));
+      }
+      await page.screenshot({ path: path.join(output, `chat-panel-${control}-mobile.png`) }); result.screenshots.push(`chat-panel-${control}-mobile.png`);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[data-chat-details]', { hidden: true });
+    }
+    check('no_uncaught_browser_errors', result.errors.length === 0, result.errors);
+    check('no_fixture_requests_escaped_or_were_unhandled', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
+  await page.type('[data-chat-input]', 'SOURCE_NAVIGATION_DRAFT');
+  await page.click('[data-chat-sources]');
+  await page.waitForSelector('.chat-source-popover .source-document');
+  await page.$eval('.chat-source-popover', async el => { await Promise.all(el.getAnimations({ subtree: true }).filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
+  await page.screenshot({ path: path.join(output, 'chat-source-desktop.png') }); result.screenshots.push('chat-source-desktop.png');
+  check('single_source_picker_opens_authorized_workspace_sources', Boolean(await page.$('.chat-source-popover .source-document')));
+  await page.click('.chat-source-popover a[aria-label="Thêm học liệu"]');
+  await page.waitForFunction(() => location.pathname === '/knowledge');
+  await page.waitForSelector('.chat-source-popover', { hidden: true });
+  await page.waitForSelector('.knowledge-categories');
+  check('source_plus_closes_popover_and_keeps_categories_in_knowledge', Boolean(await page.$('.knowledge-categories')));
+  await sidebarRoute('/chat');
+  check('return_to_chat_does_not_reopen_source_popover', !await page.$('.chat-source-popover'));
+  check('source_navigation_preserves_chat_draft', await page.$eval('[data-chat-input]', el => el.value === 'SOURCE_NAVIGATION_DRAFT'));
+  await page.focus('[data-chat-input]'); await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace');
+  await page.click('[data-chat-sources]');
+  await page.waitForSelector('.chat-source-popover .source-manage');
+  await page.click('.chat-source-popover .source-manage');
+  await page.waitForFunction(() => location.pathname === '/knowledge');
+  await page.waitForSelector('.chat-source-popover', { hidden: true });
+  check('manage_sources_link_closes_popover', true);
+  await sidebarRoute('/chat');
+  await page.click('[data-chat-sources]');
+  await page.waitForSelector('.chat-source-popover .source-search input');
+  await page.type('.chat-source-popover .source-search input', 'NO_SOURCE_FIXTURE_MATCH');
+  await page.waitForSelector('.chat-source-popover .source-empty a');
+  await page.click('.chat-source-popover .source-empty a');
+  await page.waitForFunction(() => location.pathname === '/knowledge');
+  await page.waitForSelector('.chat-source-popover', { hidden: true });
+  check('empty_source_link_closes_popover_on_knowledge', true);
+  await sidebarRoute('/chat');
+  await page.click('[data-chat-sources]');
+  await page.waitForSelector('.chat-source-popover');
+  await sidebarRoute('/analytics');
+  await page.waitForFunction(() => location.pathname === '/analytics');
+  await page.waitForSelector('.chat-source-popover', { hidden: true });
+  check('unrelated_navigation_closes_persistent_chat_portal', true);
+  await sidebarRoute('/chat');
+  await page.click('.chat-composer-add > button');
+  await page.waitForFunction(() => [...document.querySelectorAll('.chat-composer-add button')].some(el => el.textContent.includes('Học liệu')));
+  await page.evaluate(() => [...document.querySelectorAll('.chat-composer-add button')].find(el => el.textContent.includes('Học liệu')).click());
+  await page.waitForFunction(() => location.pathname === '/knowledge');
+  check('composer_plus_materials_closes_its_menu_on_navigation', !await page.$('.chat-composer-add .absolute') && !await page.$('.chat-source-popover'));
+  await sidebarRoute('/chat');
+  await page.setViewport({ width: 390, height: 844 });
+  await page.click('[data-chat-sources]');
+  await page.waitForSelector('.chat-source-popover a[aria-label="Thêm học liệu"]');
+  await page.$eval('.chat-source-popover', async el => { await Promise.all(el.getAnimations({ subtree: true }).filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
+  await page.screenshot({ path: path.join(output, 'chat-source-mobile.png') }); result.screenshots.push('chat-source-mobile.png');
+  await page.click('.chat-source-popover a[aria-label="Thêm học liệu"]');
+  await page.waitForFunction(() => location.pathname === '/knowledge');
+  await page.waitForSelector('.chat-source-popover', { hidden: true });
+  check('mobile_source_plus_closes_popover_on_knowledge', true);
+  await page.evaluate(() => { history.pushState({}, '', '/chat'); dispatchEvent(new PopStateEvent('popstate')); });
+  await page.waitForSelector('[data-chat-main]');
+  check('mobile_return_to_chat_keeps_source_popover_closed', !await page.$('.chat-source-popover'));
+  await page.setViewport({ width: 1440, height: 960 });
+  await page.waitForSelector('.workspace-desktop-navigation [data-sidebar-home]');
+  await page.click('.workspace-desktop-navigation [data-sidebar-home]');
+  await page.waitForSelector(`[data-conversation-menu="${convId}"]`);
+  const conversationAction = async label => {
+    await page.click(`[data-conversation-menu="${convId}"]`);
+    await page.waitForSelector('[data-conversation-actions] [role=menuitem]');
+    await page.evaluate(label => [...document.querySelectorAll('[data-conversation-actions] [role=menuitem]')].find(el => el.textContent.includes(label)).click(), label);
+  };
+  await conversationAction('Ghim');
+  await page.waitForFunction(id => document.querySelector(`[data-conversation-row="${id}"] svg.lucide-pin`), {}, convId);
+  check('sidebar_pin_is_persisted_and_grouped', conversation.is_pinned === true);
+  await conversationAction('Bỏ ghim');
+  await page.waitForFunction(id => !document.querySelector(`[data-conversation-row="${id}"] svg.lucide-pin`), {}, convId);
+  await conversationAction('ghi chú');
+  await page.waitForSelector('[role=dialog] textarea');
+  await page.type('[role=dialog] textarea', 'SIDEBAR_NOTE_FIXTURE');
+  failConversationNote = true;
+  await page.click('[data-confirm-conversation-action]');
+  await page.waitForSelector('[role=dialog] [role=alert]');
+  check('sidebar_note_error_keeps_editor_and_original_data', !conversation.note && await page.$eval('[role=dialog] textarea', el => el.value === 'SIDEBAR_NOTE_FIXTURE'));
+  failConversationNote = false;
+  await page.click('[data-confirm-conversation-action]');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  check('sidebar_note_saves_through_existing_api', conversation.note === 'SIDEBAR_NOTE_FIXTURE');
+  await page.screenshot({ path: path.join(output, 'sidebar-conversation-actions.png') }); result.screenshots.push('sidebar-conversation-actions.png');
+  await conversationAction('Lưu trữ');
+  await page.waitForFunction(id => !document.querySelector(`[data-conversation-id="${id}"]`), {}, convId);
+  check('sidebar_archive_removes_active_chat_without_deleting_history', conversation.is_archived === true && messages.length >= 6 && !await page.$('[data-conversation-timeline] [aria-current=page]'));
+  await page.evaluate(() => { history.pushState({}, '', '/settings?section=archived'); dispatchEvent(new PopStateEvent('popstate')); });
+  await page.waitForSelector(`[data-archived=true] [data-conversation-menu="${convId}"]`);
+  await page.click(`[data-archived=true] [data-conversation-menu="${convId}"]`);
+  await page.waitForSelector('[data-conversation-actions]');
+  await page.evaluate(() => [...document.querySelectorAll('[data-conversation-actions] [role=menuitem]')].find(el => el.textContent.includes('Hủy lưu trữ')).click());
+  await page.waitForFunction(id => document.querySelector(`.workspace-desktop-navigation [data-conversation-id="${id}"]`), {}, convId);
+  check('settings_archived_view_can_restore_existing_chat', conversation.is_archived === false);
+  await page.click(`.workspace-desktop-navigation [data-conversation-id="${convId}"]`);
+  await page.waitForSelector('[data-chat-main] [data-edit-message]');
+  await conversationAction('bong bóng');
+  await page.waitForSelector('[data-floating-chat]');
+  check('sidebar_bubble_action_opens_widget_on_chat_page', await page.$eval('[data-floating-chat]', el => el.innerText.includes('Hội thoại kiểm thử')));
+  await page.setViewport({ width: 390, height: 844 });
+  check('floating_chat_fits_mobile_viewport', await page.$eval('[data-floating-chat]', el => { const b = el.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }));
+  await page.click('[data-floating-chat] button[title="Đóng"]');
+  await page.setViewport({ width: 1440, height: 960 });
+  const disposableIds = [2, 3, 4].map(index => `40000000-0000-4000-8000-${String(index).padStart(12, '0')}`);
+  for (const [index, id] of disposableIds.entries()) extraConversations.push({ ...conversation, id, title: `Disposable sidebar fixture ${index + 1}`, note: null, is_archived: false });
+  await page.evaluate(async ws => {
+    const suffix = '/src/lib/queryClient.ts';
+    const url = performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname === suffix).at(-1)?.name || suffix;
+    const { queryClient } = await import(url);
+    await queryClient.invalidateQueries({ queryKey: ['conversations', ws] });
+  }, ws);
+  const deleteDisposable = async id => {
+    await page.click(`[data-conversation-menu="${id}"]`);
+    await page.waitForSelector('[data-conversation-actions]');
+    await page.evaluate(() => [...document.querySelectorAll('[data-conversation-actions] [role=menuitem]')].find(el => el.textContent.includes('Xóa')).click());
+    await page.waitForSelector('[data-confirm-conversation-action]');
+  };
+  await page.waitForSelector(`[data-conversation-menu="${disposableIds[0]}"]`);
+  await deleteDisposable(disposableIds[0]);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-confirm-conversation-action]', { hidden: true });
+  check('sidebar_delete_cancel_performs_no_delete', !extraConversations[0].deleted && !conversationMutations.some(item => item.method === 'DELETE'));
+  await deleteDisposable(disposableIds[0]);
+  await page.click('[data-confirm-conversation-action]');
+  await page.waitForSelector(`[data-conversation-menu="${disposableIds[0]}"]`, { hidden: true });
+  await page.waitForSelector('[data-confirm-conversation-action]', { hidden: true });
+  check('sidebar_single_delete_removes_only_confirmed_chat', extraConversations[0].deleted === true && !conversation.deleted && !extraConversations[1].deleted);
+  await page.click('.workspace-desktop-navigation [data-conversation-select]');
+  for (const id of disposableIds.slice(1)) await page.click(`[data-conversation-row="${id}"] input[type=checkbox]`);
+  await page.click('.workspace-desktop-navigation [data-conversation-bulk-delete]');
+  await page.waitForSelector('[data-confirm-conversation-action]');
+  await page.click('[data-confirm-conversation-action]');
+  await page.waitForSelector('[data-confirm-conversation-action]', { hidden: true });
+  check('sidebar_bulk_delete_keeps_unselected_chat', extraConversations.every(row => row.deleted) && !conversation.deleted && conversationMutations.some(item => item.endpoint.endsWith('/bulk-delete') && item.payload.conversation_ids.length === 2));
+  await page.waitForFunction(() => !document.querySelector('[data-chat-input]')?.disabled);
+  await page.click('[data-edit-message]');
+  await page.waitForSelector('[data-chat-edit-save]');
+  check('original_inline_edit_controls_reachable', Boolean(await page.$('[data-chat-main] textarea')));
+  await page.$eval('[data-chat-main] textarea', el => el.focus());
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+  await page.keyboard.type('EDIT_FIXTURE_MUST_NOT_REPLACE_OLD_BRANCH');
+  await page.click('[data-chat-edit-save]');
+  await page.waitForFunction(() => !document.querySelector('[data-chat-input]')?.disabled);
+  await new Promise(resolve => setTimeout(resolve, 400));
+  check('edit_error_keeps_original_messages_without_duplicate_answer', editRequests === 1 && await page.$eval('[data-chat-main]', el => el.innerText.includes('Tóm tắt học liệu kiểm thử.') && !el.innerText.includes('EDIT_FIXTURE_MUST_NOT_REPLACE_OLD_BRANCH')));
+  await sidebarRoute('/knowledge');
+  await page.waitForFunction(() => location.pathname === '/knowledge');
+  await page.click('[data-open-study]');
+  await page.waitForSelector('[data-study-dock] [data-study-action]');
+  check('sidebar_book_opens_studio_from_another_page', new URL(page.url()).pathname === '/chat');
+  await page.click('[data-open-study]');
+  await page.waitForFunction(() => new URLSearchParams(location.search).get('study') !== '1');
+  check('sidebar_book_toggles_panel_without_a_task_page', !await page.$('.workspace-nav a[href="/chat?study=1"]'));
+  await page.click('[data-open-study]');
+  await page.waitForSelector('[data-study-dock] [data-study-action]');
+  check('studio_beside_chat_not_separate_page', new URL(page.url()).pathname === '/chat' && Boolean(await page.$('[data-chat-main]')));
+  const actions = await page.$$eval('[data-study-actions]', nodes => [...new Set(nodes.flatMap(node => node.dataset.studyActions.split(',')))]);
+  check('all_16_study_actions_have_visible_launchers', actions.length === 16, actions);
+  check('studio_is_compact', await page.$eval('[data-study-dock]', el => el.getBoundingClientRect().width <= 360));
+  check('chat_and_studio_headers_share_52px_height', await page.evaluate(() => ['.chat-session-toolbar', '[data-study-dock] > header'].every(selector => document.querySelector(selector).getBoundingClientRect().height === 52)));
+  await page.click('[data-study-action="summary"]');
+  await page.waitForSelector('[data-study-submit]');
+  await page.$eval('[data-study-config]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('task_config_portalled_centered_and_with_overlay', await page.$eval('[data-study-config]', el => {
+    const b = el.getBoundingClientRect();
+    return !el.closest('.study-chat') && getComputedStyle(el).position === 'fixed' && Math.abs((b.left + b.right) / 2 - innerWidth / 2) < 2 && b.top >= 0 && b.bottom <= innerHeight;
+  }));
+  await page.screenshot({ path: path.join(output, 'studio-config-desktop.png') }); result.screenshots.push('studio-config-desktop.png');
+  check('task_config_in_dialog_not_old_three_column_page', Boolean(await page.$('[role=dialog] [data-study-submit]')) && !await page.$('.study-configuration'));
+  check('study_inherits_chat_source_selection', await page.$eval('[data-study-source]', el => el.checked));
+  await page.locator('[data-study-model]').click(); await page.waitForSelector('[role=listbox]');
+  await page.$$eval('[role=option]', els => els.find(el => el.textContent.includes('Fixture model')).click());
+  await page.click('[data-study-source]');
+  await page.waitForFunction(() => !document.querySelector('[data-study-source]').checked);
+  await page.click('[data-study-submit]');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  check('empty_study_selection_never_broadens_or_creates', studyRequests.length === 0);
+  check('toast_does_not_intercept_task_submit', await page.$eval('[data-study-submit]', el => {
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  }));
+  await page.click('[data-study-source]');
+  await page.waitForFunction(() => document.querySelector('[data-study-source]').checked);
+  const studyCreated = page.waitForRequest(request => request.url().endsWith('/study/runs') && request.method() === 'POST');
+  await page.click('[data-study-submit]');
+  await studyCreated;
+  await page.waitForFunction(() => !document.querySelector('[data-study-submit]'));
+  await page.waitForSelector('[data-study-result^="run-"]');
+  check('study_create_keeps_scoped_sources_and_idempotency', studyRequests.length === 1 && studyRequests[0].document_ids?.[0] === docId && Boolean(studyRequests[0].idempotency_key));
+  check('studio_keeps_manual_model_selection', studyRequests[0].model === 'fixture-model');
+  check('results_below_task_tiles', await page.evaluate(() => document.querySelector('.studio-result-section').getBoundingClientRect().top >= document.querySelector('.studio-actions').getBoundingClientRect().bottom));
+  check('studio_split_into_equal_height_halves', await page.evaluate(() => {
+    const top = document.querySelector('.studio-actions').getBoundingClientRect();
+    const bottom = document.querySelector('.studio-result-section').getBoundingClientRect();
+    return Math.abs(top.height - bottom.height) <= 2 && bottom.top >= top.bottom - 1;
+  }));
+  for (let index = 0; index < 24; index++) runs.push({ ...runs[0], id: `71000000-0000-4000-8000-${String(index).padStart(12, '0')}`, title: `Tác vụ fixture ${index + 1}` });
+  await page.click('.studio-result-section button[aria-label="Làm mới"]');
+  await page.waitForFunction(() => document.querySelectorAll('[data-study-result]').length >= 20);
+  check('studio_halves_scroll_independently', await page.evaluate(() => {
+    const top = document.querySelector('.studio-actions');
+    const bottom = document.querySelector('.studio-results-scroll');
+    top.scrollTop = 150;
+    const actualTop = top.scrollTop;
+    const isolatedTop = top.scrollTop > 0 && bottom.scrollTop === 0;
+    bottom.scrollTop = 200;
+    const isolatedBottom = bottom.scrollTop > 0 && top.scrollTop === actualTop;
+    top.scrollTop = 0; bottom.scrollTop = 0;
+    return isolatedTop && isolatedBottom;
+  }));
+  check('studio_task_and_result_items_have_8px_borders', await page.$$eval('.studio-action, .studio-result', items => items.length >= 16 && items.every(el => getComputedStyle(el).borderRadius === '8px' && getComputedStyle(el).borderTopWidth === '1px')));
+  const lightScroll = await scrollTheme(page);
+  check('all_scroll_regions_and_code_share_light_theme', lightScroll.scheme === 'light' && lightScroll.matching && lightScroll.codeScrolls, lightScroll);
+  const configs = [];
+  for (const action of actions) {
+    await page.click(`[data-study-action="${action}"]`);
+    await page.waitForSelector('[data-study-submit]');
+    const geometry = await page.$eval('[data-study-config]', async el => {
+      await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})));
+      const b = el.getBoundingClientRect();
+      return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight;
+    });
+    configs.push({ action, geometry, model: Boolean(await page.$('[data-study-model]')), sources: Boolean(await page.$('[data-study-source]')) });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role=dialog]', { hidden: true });
+  }
+  check('every_study_action_opens_its_working_config', configs.length === 16 && configs.every(config => config.geometry && config.model && config.sources), configs);
+  check('studio_is_full_height_band_not_floating_card', await page.$eval('[data-study-dock]', el => parseFloat(getComputedStyle(el).borderRadius) === 0 && parseFloat(getComputedStyle(el).borderLeftWidth) === 1 && parseFloat(getComputedStyle(el).borderTopWidth) === 0));
+  check('pending_results_never_offer_download', !await page.$('[data-study-result^="run-"] [data-study-download]'));
+  for (const id of [`artifact-${artifactId}`, `quiz-${quizId}`, `flashcards-${deckId}`]) {
+    await page.$eval(`[data-study-download="${id}"]`, el => el.scrollIntoView({ block: 'center' }));
+    await page.click(`[data-study-download="${id}"]`);
+    await page.waitForFunction(() => !document.querySelector('[data-study-download]:disabled'));
+  }
+  // Chrome writes asynchronously after the UI enables the download button.
+  // Keep the exact three-file/content checks, but wait for completed OS writes.
+  const downloadDeadline = Date.now() + 15000;
+  while (Date.now() < downloadDeadline) {
+    const pendingFiles = await readdir(downloadFolder);
+    if (pendingFiles.length === 3 && pendingFiles.every(file => !file.endsWith('.crdownload'))) break;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  const files = await readdir(downloadFolder);
+  check('row_downloads_deliver_artifact_quiz_and_flashcards', exportRequests.length === 1 && downloadRequests.length === 1 && files.length === 3 && files.filter(file => file.endsWith('.json')).length === 2 && (await readFile(path.join(downloadFolder, 'fixture-summary.md'), 'utf8')).includes('Nội dung tóm tắt'), { files, exports: exportRequests.length, downloads: downloadRequests.length });
+  check('row_download_does_not_open_result_tab', !await page.$('[data-study-viewer]'));
+  await page.type('[data-chat-input]', 'DRAFT_PRESERVED_BY_RESULT_TABS');
+  await page.$eval(`[data-study-result="artifact-${artifactId}"] > button`, el => el.scrollIntoView({ block: 'center' }));
+  await page.click(`[data-study-result="artifact-${artifactId}"] > button`);
+  await page.waitForSelector('[data-study-center] [data-study-viewer]');
+  check('result_opens_in_center_not_right_dock_or_dialog', !await page.$('[data-study-dock] [data-study-viewer]') && !await page.$('[role=dialog]') && await page.$eval('.study-chat-host', el => el.hidden));
+  await page.$eval(`[data-study-result="quiz-${quizId}"] > button`, el => el.scrollIntoView({ block: 'center' }));
+  await page.click(`[data-study-result="quiz-${quizId}"] > button`);
+  await page.waitForFunction(() => document.querySelectorAll('.study-result-tabs [role=tab]').length === 3);
+  check('multiple_result_tabs_keep_quiz_controls', await page.$eval('[data-study-viewer]', el => el.innerText.includes('Chọn đáp án kiểm thử?') && [...el.querySelectorAll('button')].some(button => button.textContent.includes('Đáp án A'))));
+  check('result_viewer_header_is_52px_and_title_contained', await page.$eval('.study-result-header', el => el.getBoundingClientRect().height === 52 && el.querySelector('h2').getBoundingClientRect().right <= el.getBoundingClientRect().right && getComputedStyle(el.querySelector('h2')).textOverflow === 'ellipsis'));
+  await page.evaluate(() => [...document.querySelectorAll('[data-study-viewer] button')].find(button => button.textContent.includes('Đáp án A')).click());
+  await page.click('#study-chat-tab');
+  await page.waitForFunction(() => !document.querySelector('.study-chat-host').hidden);
+  check('chat_tab_preserves_chat_and_result_tabs', await page.$eval('.study-chat-host', el => !el.hidden) && (await page.$$('.study-result-tabs [role=tab]')).length === 3);
+  const headerSizes = await page.evaluate(() => ['.chat-session-toolbar', '.study-tabs-toolbar', '[data-study-dock] > header', '.studio-result-section > header'].map(selector => ({ selector, height: document.querySelector(selector).getBoundingClientRect().height })));
+  check('chat_studio_and_result_tab_headers_have_equal_height', headerSizes.every(item => item.height === 52), headerSizes);
+  check('result_tabs_have_rounded_grouped_frames', await page.$$eval('.study-result-tab, #study-chat-tab', items => items.length === 3 && items.every(el => getComputedStyle(el).borderRadius === '8px' && el.getBoundingClientRect().height === 34)));
+  await page.$eval('.studio-actions', el => { el.scrollTop = 0; });
+  await page.screenshot({ path: path.join(output, 'studio-headers-light.png') }); result.screenshots.push('studio-headers-light.png');
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  const darkScroll = await scrollTheme(page);
+  check('all_scroll_regions_follow_dark_theme_without_white_tracks', darkScroll.scheme === 'dark' && darkScroll.matching && darkScroll.codeScrolls && darkScroll.expected !== lightScroll.expected && !darkScroll.expected.endsWith('rgb(255, 255, 255)'), darkScroll);
+  await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
+  await page.screenshot({ path: path.join(output, 'studio-headers-dark.png') }); result.screenshots.push('studio-headers-dark.png');
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+  await page.focus('#study-chat-tab'); await page.keyboard.press('ArrowRight');
+  await page.waitForSelector('[data-study-viewer]');
+  check('result_tabs_support_keyboard_navigation', await page.$eval('[data-study-viewer]', el => el.innerText.includes('Nội dung tóm tắt')));
+  await page.screenshot({ path: path.join(output, 'studio-result-desktop.png') }); result.screenshots.push('studio-result-desktop.png');
+  await page.setViewport({ width: 1024, height: 960 });
+  await page.waitForSelector('[data-study-dock]', { hidden: true });
+  check('tablet_result_not_covered_by_studio', !await page.$('[role=dialog]') && await page.$eval('[data-study-viewer]', el => { const b = el.getBoundingClientRect(); return b.width > 400 && b.right <= innerWidth; }));
+  await page.click('.study-show-studio');
+  await page.waitForSelector('[role=dialog] [data-study-action]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  await page.setViewport({ width: 1440, height: 960 });
+  await page.waitForSelector('[data-study-dock]');
+  check('resizing_keeps_selected_result', Boolean(await page.$('[data-study-viewer]')) && (await page.$$('.study-result-tabs [role=tab]')).length === 3);
+  await page.click(`[data-close-result="artifact-${artifactId}"]`);
+  await page.click(`[data-close-result="quiz-${quizId}"]`);
+  await page.waitForSelector('[data-study-viewer]', { hidden: true });
+  check('closing_last_result_tab_returns_to_existing_chat', await page.$eval('.study-chat-host', el => !el.hidden) && !await page.$('.study-result-tabs'));
+  check('chat_draft_survives_result_tabs_and_resize', await page.$eval('[data-chat-input]', el => el.value === 'DRAFT_PRESERVED_BY_RESULT_TABS'));
+  await page.focus('[data-chat-input]');
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control'); await page.keyboard.press('Backspace');
+  await page.screenshot({ path: path.join(output, 'studio-desktop.png') }); result.screenshots.push('studio-desktop.png');
+  await page.click('button[aria-label="Đóng tác vụ"]');
+  for (const route of ['/knowledge', '/notebook', '/analytics', '/ai-config', '/settings', '/users']) {
+    await sidebarRoute(route);
+    await page.waitForFunction(route => location.pathname === route && (document.querySelector('#workspace-main')?.innerText.trim().length || 0) > 20, {}, route);
+    await new Promise(resolve => setTimeout(resolve, 350));
+    check(`route_${route}_renders`, await page.$eval('#workspace-main', el => el.innerText.trim().length > 20));
+    await page.screenshot({ path: path.join(output, `${route.slice(1)}-desktop.png`) }); result.screenshots.push(`${route.slice(1)}-desktop.png`);
+  }
+  const originalQuiz = structuredClone(quizzes[0]);
+  const originalDeck = structuredClone(decks[0]);
+  const today = new Date().toISOString();
+  quizzes[0].meta = { attempts: [{ score: 3, total: 4, percentage: 99, completed_at: today }] };
+  decks[0].cards[0].status = 'review';
+  const progressRoute = async suffix => {
+    await page.goto(origin + '/analytics' + suffix, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('.learning-progress');
+    await page.waitForSelector('.learning-loading', { hidden: true });
+  };
+  const progressShot = async name => { await page.screenshot({ path: path.join(output, name) }); result.screenshots.push(name); };
+  const progressTab = async (index, view) => {
+    await page.click(`.learning-tabs > button:nth-child(${index})`);
+    await page.waitForSelector(`.learning-progress[data-learning-view=${view}]`);
+  };
+  await progressRoute('');
+  check('learning_has_single_compact_title_and_four_unified_tabs', await page.$eval('.learning-progress', el => el.querySelectorAll('h1').length === 1 && el.querySelectorAll('.learning-tabs > button').length === 4));
+  check('learning_toolbar_matches_chat_height_and_type', await page.$eval('.learning-header', el => {
+    const title = el.querySelector('h1');
+    return el.getBoundingClientRect().height === 52 && getComputedStyle(title).fontSize === '14px'
+      && [...el.querySelectorAll('.learning-icon-button')].every(button => button.getBoundingClientRect().height === 30);
+  }));
+  check('learning_records_are_flat_rows_without_rounded_cards', await page.$eval('.learning-record', el => getComputedStyle(el).borderRadius === '0px' && getComputedStyle(el).borderTopWidth === '0px' && el.getBoundingClientRect().height < 110));
+  check('learning_header_stays_fixed_when_content_scrolls', await page.evaluate(() => {
+    const body = document.querySelector('.learning-body');
+    const top = document.querySelector('.learning-header').getBoundingClientRect().top;
+    body.scrollTop = 100;
+    const stable = document.querySelector('.learning-header').getBoundingClientRect().top === top && getComputedStyle(body).overflowY === 'auto';
+    body.scrollTop = 0;
+    return stable;
+  }));
+  check('learning_no_synthetic_overall_mastery_score', await page.$eval('.learning-progress', el => !el.textContent.includes('/100') && el.querySelectorAll('.learning-metrics > div').length === 4));
+  check('learning_uses_recorded_quiz_marks_not_cached_percentage', await page.$eval('.learning-metrics', el => el.innerText.includes('75%') && !el.innerText.includes('99%')));
+  check('learning_due_deck_and_continue_records_visible', Boolean(await page.$('#learning-due-title')) && (await page.$$('[data-learning-record]')).length >= 3);
+  check('learning_reports_bounded_history_coverage', await page.$eval('.learning-data-note', el => el.innerText.includes('1/1')));
+  await progressShot('learning-overview-desktop.png');
+  await progressTab(4, 'profile');
+  check('learning_profile_replaces_operational_statistics', Boolean(await page.$('[data-learning-profile]')) && !await page.$('.learning-statistics') && !await page.$('.learning-task-list'));
+  await progressShot('learning-profile-desktop.png');
+  await progressTab(1, 'overview');
+  await page.locator('.learning-type-select').click(); await page.waitForSelector('[role=option]');
+  await (await page.$$('[role=option]'))[1].click();
+  check('learning_kind_filter_selects_only_quizzes', (await page.$$('[data-learning-record=quiz]')).length === 1 && (await page.$$('.learning-section[aria-labelledby=learning-continue-title] [data-learning-record=flashcards]')).length === 0);
+  await page.type('.learning-search input', 'NO_MATCH_FIXTURE');
+  check('learning_search_has_empty_result_state', await page.$eval('.learning-section[aria-labelledby=learning-continue-title]', el => el.innerText.includes('Không tìm thấy bài học phù hợp')));
+  await page.$eval('.learning-search input', el => { const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; setter.call(el, ''); el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForSelector('[data-learning-record=quiz]');
+  await page.click('[data-learning-record=quiz]');
+  await page.waitForSelector('.learning-progress[data-learning-view=practice]');
+  await page.waitForFunction(() => document.querySelector('#learning-review')?.innerText.includes('Chọn đáp án kiểm thử?'));
+  check('learning_record_opens_correct_quiz_with_deep_link', new URL(page.url()).searchParams.get('quiz') === quizId && await page.$eval('#learning-review', el => el.getBoundingClientRect().width > 600));
+  await page.evaluate(() => [...document.querySelectorAll('#learning-review button')].find(el => el.textContent.includes('Đáp án A')).click());
+  await progressTab(1, 'overview');
+  await progressTab(2, 'practice');
+  check('learning_tab_switch_preserves_unsent_quiz_answer', await page.$eval('#learning-review', el => el.innerText.includes('1/1 đã trả lời')));
+  await progressShot('learning-practice-desktop.png');
+  await page.evaluate(() => [...document.querySelectorAll('#learning-review button')].find(el => el.textContent.includes('Chấm điểm')).click());
+  await page.waitForFunction(() => document.querySelector('#learning-review')?.innerText.includes('Kết quả lần làm này'));
+  check('learning_quiz_still_submits_answers_with_idempotency', practiceRequests.some(item => item.endpoint.includes('/attempt') && item.payload.answers[0] === 0 && item.payload.idempotency_key && !('score' in item.payload)));
+  await progressTab(1, 'overview');
+  check('learning_overview_updates_from_server_quiz_response', await page.$eval('[data-learning-record=quiz]', el => el.innerText.includes('100%')));
+  await page.click('[data-learning-record=flashcards]');
+  await page.waitForFunction(() => document.querySelector('#learning-review')?.innerText.includes('Mặt trước kiểm thử'));
+  await page.evaluate(() => [...document.querySelectorAll('#learning-review button')].find(el => el.textContent.includes('Đã thuộc')).click());
+  await page.waitForFunction(() => document.querySelector('#learning-review')?.innerText.includes('0 cần ôn ngay'));
+  await progressTab(1, 'overview');
+  check('learning_card_review_updates_due_counts', !await page.$('#learning-due-title') && practiceRequests.some(item => item.payload.status === 'known' && item.payload.idempotency_key));
+  await progressTab(3, 'activity');
+  await page.waitForSelector('.learning-chart .recharts-surface');
+  await page.click('.learning-header-actions button[aria-label="Hoạt động theo thời gian"]');
+  await page.waitForSelector('[data-radix-popper-content-wrapper]');
+  await page.evaluate(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper] button')].find(el => el.textContent.includes('90')).click());
+  check('learning_range_popover_selects_ninety_days', await page.$eval('.learning-header-actions', el => el.innerText.includes('90 ngày')));
+  await progressShot('learning-activity-desktop.png');
+  check('learning_history_excludes_generic_conversation_updates', !await page.$('.learning-activity-list .lucide-message-square-text'));
+  for (const width of [390, 768, 1440]) {
+    await page.setViewport({ width, height: 960 });
+    await progressRoute('');
+    check(`learning_overview_no_horizontal_overflow_${width}`, await page.$eval('.learning-progress', el => el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth));
+    if (width === 390) await progressShot('learning-overview-mobile.png');
+    if (width === 390) {
+      await progressTab(4, 'profile');
+      check('learning_profile_and_compact_header_fit_mobile', await page.$eval('.learning-progress', el => el.scrollWidth <= el.clientWidth + 1 && el.querySelector('.learning-header').getBoundingClientRect().height === 52));
+      await progressShot('learning-profile-mobile.png');
+      await progressTab(1, 'overview');
+    }
+    await page.click('[data-learning-record=quiz]');
+    await page.waitForSelector('.learning-progress[data-learning-view=practice]');
+    check(`learning_practice_fits_and_can_scroll_${width}`, await page.$eval('.learning-practice', el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().height >= 580));
+    if (width === 390) await progressShot('learning-practice-mobile.png');
+  }
+  learningScenario = 'partial';
+  await progressRoute('');
+  check('learning_partial_failure_keeps_available_decks', Boolean(await page.$('.learning-data-alert')) && Boolean(await page.$('[data-learning-record=flashcards]')) && !await page.$('[data-learning-record=quiz]'));
+  check('learning_failed_quiz_metric_is_unknown_not_zero', await page.$eval('.learning-metrics > div:nth-child(2) dd', el => el.innerText === '—'));
+  await progressShot('learning-partial-desktop.png');
+  learningScenario = 'empty';
+  await progressRoute('');
+  check('learning_empty_state_links_to_real_studio', Boolean(await page.$('.learning-header a[href="/chat?study=1"]')) && !await page.$('[data-learning-record]'));
+  check('learning_no_attempts_do_not_show_zero_score', await page.$eval('.learning-metrics > div:nth-child(2) dd', el => el.innerText === '—'));
+  await progressShot('learning-empty-desktop.png');
+  learningScenario = 'normal';
+  quizzes[0] = originalQuiz;
+  decks[0] = originalDeck;
+  await page.evaluate(() => localStorage.setItem('ocr_ink_language', 'en'));
+  await progressRoute('');
+  check('learning_english_copy_and_missing_score_are_correct', await page.$eval('.learning-progress', el => el.querySelector('h1').textContent === 'Learning progress' && el.querySelector('.learning-metrics > div:nth-child(2) dd').textContent === '—' && el.innerText.includes('Not attempted')));
+  await page.evaluate(() => document.documentElement.classList.add('dark'));
+  await page.$eval('.learning-record', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('learning_dark_cards_use_shared_tokens', await page.$eval('.learning-record', el => getComputedStyle(el).backgroundColor !== 'rgb(255, 255, 255)' && getComputedStyle(el).color !== getComputedStyle(el).backgroundColor));
+  await progressShot('learning-dark-english.png');
+  await page.evaluate(() => { localStorage.setItem('ocr_ink_language', 'vi'); document.documentElement.classList.remove('dark'); });
+  await page.goto(origin + '/settings', { waitUntil: 'networkidle2' });
+  await sidebarRoute('/settings');
+  await page.waitForSelector('[aria-labelledby="settings-appearance"]');
+  await page.evaluate(() => [...document.querySelectorAll('[aria-labelledby="settings-appearance"] button')].find(el => el.textContent === 'English').click());
+  await page.waitForFunction(() => document.querySelector('.workspace-desktop-navigation a[href="/notebook"]')?.textContent.includes('Notebook'));
+  check('settings_language_replaces_removed_header_control', await page.$eval('[aria-labelledby="settings-appearance"]', el => el.innerText.includes('English')));
+  await page.evaluate(() => [...document.querySelectorAll('[aria-labelledby="settings-appearance"] button')].find(el => el.textContent === 'Tiếng Việt').click());
+  await page.waitForFunction(() => document.querySelector('.workspace-desktop-navigation a[href="/notebook"]')?.textContent.includes('Sổ tay'));
+  await page.evaluate(() => document.querySelector('[aria-labelledby="settings-appearance"] button:has(svg.lucide-moon)').click());
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'));
+  await page.click('.workspace-desktop-navigation a[href="/chat"]');
+  await page.waitForSelector('[data-chat-composer]');
+  check('dark_chat_keeps_readable_composer', await page.$eval('[data-chat-input]', el => getComputedStyle(el).color !== getComputedStyle(document.querySelector('[data-chat-composer]')).backgroundColor));
+  await page.screenshot({ path: path.join(output, 'chat-dark-desktop.png') }); result.screenshots.push('chat-dark-desktop.png');
+  await page.keyboard.down('Control'); await page.keyboard.press('k'); await page.keyboard.up('Control');
+  await page.waitForSelector('[data-jump-to] input');
+  await page.$eval('[data-jump-to]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('jump_to_dark_dialog_uses_shared_popover_tokens', await page.$eval('[data-jump-to]', el => { const probe = document.createElement('span'); probe.style.backgroundColor = 'hsl(var(--popover))'; el.append(probe); const match = getComputedStyle(probe).backgroundColor === getComputedStyle(el).backgroundColor; probe.remove(); return document.documentElement.classList.contains('dark') && match && getComputedStyle(el).backgroundColor !== 'rgb(255, 255, 255)'; }));
+  await page.screenshot({ path: path.join(output, 'jump-to-dark.png') }); result.screenshots.push('jump-to-dark.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-jump-to]', { hidden: true });
+  await sidebarRoute('/settings');
+  await page.waitForSelector('[aria-labelledby="settings-appearance"]');
+  await page.evaluate(() => document.querySelector('[aria-labelledby="settings-appearance"] button:has(svg.lucide-sun)').click());
+  await page.waitForFunction(() => !document.documentElement.classList.contains('dark'));
+  check('settings_theme_replaces_removed_header_control', true);
+  await page.click('.workspace-desktop-navigation a[href="/notebook"]');
+  await page.waitForSelector('[data-new-note]');
+  check('notebook_no_long_term_memory_or_legacy_editor', Boolean(await page.$('[data-notebook-notes]')) && !await page.$('[data-memory-type]'));
+  check('notebook_contains_no_study_product_tab_or_panel', !await page.$('[data-study-surface]') && !await page.$('[role=tab]'));
+  await page.click('[data-new-note]');
+  await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+  check('notes_open_as_white_page_not_dialog', Boolean(await page.$('[data-note-page] .note-paper')) && !await page.$('[role=dialog]'));
+  await page.type('[data-note-title]', 'Ghi chú kiểm thử');
+  await page.type('[data-note-editor] [contenteditable=true]', 'Nội dung do người dùng lưu.');
+  const noteTypography = await page.evaluate(() => ({
+    family: getComputedStyle(document.querySelector('[data-note-title]')).fontFamily,
+    size: getComputedStyle(document.querySelector('[data-note-title]')).fontSize,
+    weight: getComputedStyle(document.querySelector('[data-note-title]')).fontWeight,
+    measure: document.querySelector('.note-paper').getBoundingClientRect().width,
+    gutter: getComputedStyle(document.querySelector('.note-paper')).paddingLeft,
+  }));
+  check('deeptutor_note_title_and_document_measure', noteTypography.family.includes('Lora Variable') && noteTypography.size === '38px' && noteTypography.weight === '600' && noteTypography.measure === 820 && noteTypography.gutter === '54px', noteTypography);
+  check('notebook_editor_has_no_permanent_formatting_strip', !await page.$('[data-note-editor] [role=toolbar]') && Boolean(await page.$('[data-note-format-toggle]')));
+  await page.click('[data-note-format-toggle]');
+  await page.click('button[aria-label="Đậm"]');
+  await page.type('[data-note-editor] [contenteditable=true]', 'Điểm cần nhớ.');
+  if (!await page.$('button[aria-label="Đậm"]')) await page.click('[data-note-format-toggle]');
+  await page.click('button[aria-label="Đậm"]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=toolbar]', { hidden: true });
+  await page.screenshot({ path: path.join(output, 'note-editor-desktop.png') }); result.screenshots.push('note-editor-desktop.png');
+  await page.click('[data-save-note]');
+  await page.waitForSelector('[data-note-page]', { hidden: true });
+  await page.waitForSelector('[data-note-id]');
+  check('note_persists_as_study_not_approved_memory', noteRequests.length === 1 && noteRequests[0][0].memory_type === 'study' && noteRequests[0][0].source_type === 'study_note');
+  check('white_page_formatting_saves_as_markdown', facts[0].content.includes('**Điểm cần nhớ.**'));
+  await page.locator(`[data-open-note="${facts[0].id}"]`).click();
+  await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+  check('saved_note_title_and_body_reopen_separately', await page.$eval('[data-note-title]', el => el.value === 'Ghi chú kiểm thử') && await page.$eval('[data-note-editor] [contenteditable=true]', el => el.innerText.includes('Nội dung do người dùng lưu.') && !el.innerText.includes('Ghi chú kiểm thử')));
+  check('opening_note_preserves_exact_markdown', await page.$eval('[data-save-note]', el => el.disabled));
+  check('notebook_uses_visual_editing_without_source_or_properties', !await page.$('[data-note-source], .note-page-properties'));
+  await page.locator('[data-note-title]').fill('Ghi chú đã sửa');
+  await page.click('[data-note-editor] [contenteditable=true]');
+  await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+  await page.keyboard.type('Nội dung cập nhật.');
+  await page.click('[data-save-note]');
+  await page.waitForFunction(() => !document.querySelector('[data-note-editor]') && document.querySelector('.notebook-record-title')?.innerText.includes('Ghi chú đã sửa'));
+  check('copied_notebook_menu_edits_persisted_content', facts[0].content.includes('Nội dung cập nhật.'));
+  await page.click('button[aria-label="Ghim / bỏ ghim"]');
+  await page.waitForFunction(() => document.querySelector('button[aria-label="Ghim / bỏ ghim"]')?.getAttribute('aria-pressed') === 'true');
+  check('notebook_pin_remains_available', facts[0].is_pinned === true);
+  await page.click('[data-new-note]');
+  await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+  await page.type('[data-note-editor] [contenteditable=true]', 'UNSAVED_NOTE_MARKER');
+  await page.click('[data-note-back]');
+  await page.waitForSelector('[role=alertdialog]');
+  check('note_editor_confirms_discard', noteRequests.length === 1);
+  await page.evaluate(() => [...document.querySelectorAll('[role=alertdialog] button')].find(el => el.textContent === 'Bỏ thay đổi').click());
+  await page.waitForSelector('[data-note-editor]', { hidden: true });
+  await page.waitForSelector('[role=alertdialog]', { hidden: true });
+  await page.waitForFunction(() => getComputedStyle(document.body).pointerEvents !== 'none');
+  await page.screenshot({ path: path.join(output, 'notebook-desktop.png') }); result.screenshots.push('notebook-desktop.png');
+  await page.click('button[aria-label="Thao tác ghi chú"]');
+  await page.waitForSelector('[role=menuitem]');
+  await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].find(el => el.textContent === 'Xóa').click());
+  await page.waitForSelector('[role=alertdialog]');
+  await page.evaluate(() => [...document.querySelectorAll('[role=alertdialog] button')].find(el => el.textContent === 'Xóa').click());
+  await page.waitForSelector('[data-note-id]', { hidden: true });
+  check('notebook_delete_uses_scoped_existing_api', facts.length === 0);
+  await page.waitForSelector('[role=alertdialog]', { hidden: true });
+  await page.click('[data-new-note]');
+  await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+  await page.type('[data-note-title]', 'Ôn tập');
+  await page.type('[data-note-editor] [contenteditable=true]', 'Ghi chú kiểm thử sau khi xóa.');
+  const hoverBlock = async (text, last = false) => {
+    await page.waitForSelector('.note-block-menu', { hidden: true });
+    const blocks = await page.$$('[data-note-editor] .bn-block-content');
+    const matches = [];
+    for (const block of blocks) if ((await block.evaluate(el => el.textContent)).includes(text)) matches.push(block);
+    const target = last ? matches.at(-1) : matches[0];
+    assert(target, `Missing block ${text}`);
+    await target.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    const box = await target.boundingBox();
+    await page.mouse.move(box.x + 100, box.y + box.height + 12);
+    await page.mouse.move(box.x + 15, box.y + box.height / 2);
+    await page.waitForSelector('[data-note-block-menu]', { visible: true });
+  };
+  await hoverBlock('Ghi chú kiểm thử sau khi xóa.');
+  check('notebook_plus_and_six_dot_handles_visible', Boolean(await page.$('[data-note-add-block]')) && await page.$eval('[data-note-block-menu]', el => el.draggable));
+  await page.click('[data-note-add-block]');
+  await page.waitForSelector('[data-note-insert-menu] [role=option]');
+  check('plus_opens_real_block_insert_menu', (await page.$$('[data-note-insert-menu] [role=option]')).length === 9);
+  await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
+  await page.screenshot({ path: path.join(output, 'note-insert-desktop.png') }); result.screenshots.push('note-insert-desktop.png');
+  await page.keyboard.type('tieu de 2');
+  await page.waitForFunction(() => document.querySelectorAll('[data-note-insert-menu] [role=option]').length === 1);
+  check('insert_menu_filters_vietnamese_without_accents', await page.$eval('[data-note-insert-menu] [role=option]', el => el.textContent.includes('Tiêu đề 2')));
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+  await page.keyboard.type('BLOCK_HEADING_MARKER');
+  check('plus_inserts_heading_at_current_block', await page.$eval('[data-note-editor]', el => [...el.querySelectorAll('[data-content-type=heading]')].some(block => block.dataset.level === '2' && block.textContent.includes('BLOCK_HEADING_MARKER'))));
+  await hoverBlock('BLOCK_HEADING_MARKER');
+  await page.click('[data-note-block-menu]');
+  await page.waitForSelector('.note-block-menu [role=menuitem]');
+  check('six_dot_menu_exposes_real_block_actions', (await page.$$('.note-block-menu [role=menuitem]')).length === 4);
+  await page.$eval('.note-block-menu', async el => { await Promise.all(el.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {}))); });
+  await page.screenshot({ path: path.join(output, 'note-block-menu-desktop.png') }); result.screenshots.push('note-block-menu-desktop.png');
+  await page.evaluate(() => [...document.querySelectorAll('.note-block-menu [role=menuitem]')].find(el => el.textContent.includes('Nhân bản')).click());
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-note-editor] .bn-block-content')].filter(el => el.textContent.includes('BLOCK_HEADING_MARKER')).length === 2);
+  check('block_duplicate_has_distinct_ids', await page.$$eval('[data-note-editor] .bn-block-outer', blocks => new Set(blocks.map(el => el.dataset.id)).size === blocks.length));
+  await hoverBlock('BLOCK_HEADING_MARKER', true);
+  await page.click('[data-note-block-menu]');
+  await page.evaluate(() => [...document.querySelectorAll('.note-block-menu [role=menuitem]')].find(el => el.textContent.includes('Xóa khối')).click());
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-note-editor] .bn-block-content')].filter(el => el.textContent.includes('BLOCK_HEADING_MARKER')).length === 1);
+  check('block_delete_removes_only_target', true);
+  await hoverBlock('BLOCK_HEADING_MARKER');
+  await page.click('[data-note-block-menu]');
+  await page.evaluate(() => [...document.querySelectorAll('.note-block-menu [role=menuitem]')].find(el => el.textContent.includes('Di chuyển lên')).click());
+  check('block_move_up_reorders_content', await page.$$eval('[data-note-editor] .bn-block-content', nodes => nodes.findIndex(el => el.textContent.includes('BLOCK_HEADING_MARKER')) < nodes.findIndex(el => el.textContent.includes('Ghi chú kiểm thử sau khi xóa.'))));
+  await page.focus('[data-note-editor] [contenteditable=true]');
+  await page.keyboard.down('Control'); await page.keyboard.press('End'); await page.keyboard.up('Control');
+  await page.keyboard.press('Enter'); await page.keyboard.type('/');
+  await page.waitForSelector('[data-note-insert-menu]');
+  check('slash_opens_same_insert_menu', true);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+  check('escape_closes_insert_menu', true);
+  await page.click('[data-save-note]');
+  await page.waitForSelector('[data-note-page]', { hidden: true });
+  check('block_changes_persist_as_markdown', facts[0].content.includes('## BLOCK_HEADING_MARKER') && !facts[0].content.includes('"type":'));
+  await page.evaluate(() => { history.pushState({}, '', '/settings?section=memory'); dispatchEvent(new PopStateEvent('popstate')); });
+  await page.waitForSelector('[data-memory-type="memory"]');
+  check('long_term_memory_is_in_settings_only', new URL(page.url()).pathname === '/settings' && !await page.$('[data-notebook-notes]'));
+  for (const [old, destination, query] of [['/dashboard', '/analytics', 'section=overview'], ['/memory', '/settings', 'section=memory'], ['/transformations?tab=quiz&run=legacy-fixture', '/chat', 'run=legacy-fixture'], ['/notebook?section=products&run=legacy-product', '/chat', 'run=legacy-product']]) {
+    await page.evaluate(url => { history.pushState({}, '', url); dispatchEvent(new PopStateEvent('popstate')); }, old);
+    await page.waitForFunction(({ destination, query }) => location.pathname === destination && location.search.includes(query), {}, { destination, query });
+    check(`legacy_${old}_redirect_preserves_destination`, true);
+    if (old === '/dashboard') {
+      await page.waitForSelector('.learning-progress[data-learning-view=statistics] .learning-stat-list');
+      check('legacy_dashboard_opens_new_flat_statistics_only', !await page.$('.learning-workspace-link') && (await page.$$('.learning-header')).length === 1);
+    }
+  }
+  await sidebarRoute('/chat');
+  await page.waitForSelector('[data-chat-input]');
+  await page.type('[data-chat-input]', 'Bản nháp cần giữ');
+  await sidebarRoute('/knowledge');
+  await page.waitForFunction(() => location.pathname === '/knowledge');
+  check('knowledge_route_selects_resource_shelf_automatically', await page.$eval('.workspace-desktop-navigation [data-sidebar-resources]', el => el.getAttribute('aria-pressed') === 'true'));
+  await sidebarRoute('/chat');
+  check('chat_draft_survives_route_switch', await page.$eval('[data-chat-input]', el => el.value === 'Bản nháp cần giữ'));
+  await page.evaluate(async () => {
+    const suffix = '/src/lib/queryClient.ts';
+    const url = performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname === suffix).at(-1)?.name || suffix;
+    const { queryClient, QUERY_KEYS } = await import(url);
+    queryClient.setQueryData(QUERY_KEYS.models(), [{ id: 'refreshed-fixture-model', upstreamId: 'refreshed-fixture-model', displayId: 'refreshed-fixture-model', name: 'Refreshed fixture model', provider: 'cloudcode', type: 'text', available: true }]);
+  });
+  await page.click('[data-chat-model-toggle]');
+  await page.waitForFunction(() => document.querySelector('[data-chat-model-popover]')?.innerText.includes('Refreshed fixture model'));
+  check('mounted_chat_receives_model_cache_refresh_without_reload', true);
+  await page.click('[data-chat-model-toggle]');
+  for (const width of [390, 1024]) {
+    await page.setViewport({ width, height: 960 });
+    for (const route of ['/knowledge', '/notebook', '/analytics', '/ai-config', '/settings', '/users']) {
+      await page.evaluate(route => { history.pushState({}, '', route); dispatchEvent(new PopStateEvent('popstate')); }, route);
+      await page.waitForFunction(route => location.pathname === route && (document.querySelector('#workspace-main')?.innerText.trim().length || 0) > 20, {}, route);
+      await new Promise(resolve => setTimeout(resolve, 150));
+      check(`layout_${route}_${width}`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#workspace-main')?.getBoundingClientRect().width > 200));
+      if (route === '/notebook' && width === 390) {
+        await page.screenshot({ path: path.join(output, 'notebook-mobile.png') }); result.screenshots.push('notebook-mobile.png');
+        await page.click('button[aria-label="Thao tác ghi chú"]');
+        await page.waitForSelector('[role=menuitem]');
+        await page.evaluate(() => [...document.querySelectorAll('[role=menuitem]')].find(el => el.textContent.includes('Sửa ghi chú')).click());
+        await page.waitForSelector('[data-note-editor] [contenteditable=true]');
+        check('mobile_white_page_editor_fits_viewport', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.note-paper').getBoundingClientRect().width <= innerWidth));
+        check('mobile_note_uses_upstream_title_scale', await page.$eval('[data-note-title]', el => getComputedStyle(el).fontSize === '30px' && el.getBoundingClientRect().right <= innerWidth));
+        await page.setViewport({ width: 1440, height: 960 });
+        await page.focus('[data-note-title]');
+        await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+        await page.keyboard.type('Ghi chú nghiên cứu hệ thống phân tích học liệu đa phương thức và lộ trình ôn tập cá nhân');
+        await page.setViewport({ width: 390, height: 960 });
+        await page.waitForFunction(() => { const el = document.querySelector('[data-note-title]'); return el.scrollHeight <= el.clientHeight + 1; });
+        check('long_note_title_resizes_without_clipping', await page.$eval('[data-note-title]', el => el.clientHeight > 70 && el.scrollHeight <= el.clientHeight + 1));
+        await page.focus('[data-note-title]');
+        await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control');
+        await page.keyboard.type('Ôn tập');
+        await page.screenshot({ path: path.join(output, 'note-editor-mobile.png') }); result.screenshots.push('note-editor-mobile.png');
+        await hoverBlock('BLOCK_HEADING_MARKER');
+        const handles = await page.$eval('[data-note-block-handles]', el => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, viewport: innerWidth }; });
+        check('mobile_block_handles_inside_viewport', handles.left >= 0 && handles.right <= handles.viewport, handles);
+        await page.click('[data-note-add-block]');
+        await page.waitForSelector('[data-note-insert-menu]');
+        check('mobile_insert_menu_inside_viewport', await page.$eval('[data-note-insert-menu]', el => { const b = el.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }));
+        await page.evaluate(async () => { await Promise.all(document.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).map(animation => animation.finished.catch(() => {}))); });
+        await page.screenshot({ path: path.join(output, 'note-insert-mobile.png') }); result.screenshots.push('note-insert-mobile.png');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('[data-note-insert-menu]', { hidden: true });
+        await page.click('[data-note-back]');
+        if (await page.$('[role=alertdialog]')) {
+          await page.evaluate(() => [...document.querySelectorAll('[role=alertdialog] button')].find(el => el.textContent === 'Bỏ thay đổi').click());
+        }
+        await page.waitForSelector('[data-note-page]', { hidden: true });
+      }
+    }
+  }
+  await page.evaluate(() => { history.pushState({}, '', '/chat'); dispatchEvent(new PopStateEvent('popstate')); });
+  await page.reload({ waitUntil: 'networkidle2' });
+  check('refresh_keeps_direct_chat_route', new URL(page.url()).pathname === '/chat' && Boolean(await page.$('[data-chat-main]')));
+  await page.setViewport({ width: 390, height: 844 });
+  await new Promise(resolve => setTimeout(resolve, 500));
+  check('mobile_has_no_page_horizontal_overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.click('.chat-session-toolbar [data-open-study]');
+  await page.waitForSelector('[role=dialog] [data-study-action]');
+  await page.waitForSelector('.workspace-mobile-navigation', { hidden: true });
+  check('mobile_header_book_opens_studio_without_navigation_drawer', !await page.$('.workspace-mobile-navigation') && !await page.$('[data-learning-navigation]'));
+  await page.$eval('[data-state=open][role=dialog]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('mobile_studio_is_focus_trapped_and_contains_16_tasks', (await page.$$('[role=dialog] [data-study-action]')).length === 16);
+  check('mobile_studio_inside_viewport', await page.$eval('[data-state=open][role=dialog]', el => { const b = el.getBoundingClientRect(); return b.left >= -1 && b.right <= innerWidth + 1; }));
+  check('mobile_studio_header_is_52px_and_results_remain_rounded', await page.$eval('.study-mobile-dock', el => el.querySelector('header').getBoundingClientRect().height === 52 && getComputedStyle(el.querySelector('.studio-result')).borderRadius === '8px'));
+  await page.click('[data-study-action="summary"]');
+  await page.waitForSelector('[data-study-config]');
+  await page.$eval('[data-study-config]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('mobile_task_config_within_viewport', await page.$eval('[data-study-config]', el => { const b = el.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }));
+  await page.screenshot({ path: path.join(output, 'studio-config-mobile.png') }); result.screenshots.push('studio-config-mobile.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-study-config]', { hidden: true });
+  await page.$eval(`[data-study-result="artifact-${artifactId}"] > button`, el => el.scrollIntoView({ block: 'center' }));
+  await page.click(`[data-study-result="artifact-${artifactId}"] > button`);
+  await page.waitForSelector('[data-study-viewer]');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  check('mobile_result_opens_center_and_closes_drawer', await page.$eval('[data-study-viewer]', el => { const b = el.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }));
+  check('mobile_tabs_and_result_header_share_52px_height', await page.evaluate(() => ['.study-tabs-toolbar', '.study-result-header'].every(selector => document.querySelector(selector).getBoundingClientRect().height === 52)));
+  await page.screenshot({ path: path.join(output, 'studio-result-mobile.png') }); result.screenshots.push('studio-result-mobile.png');
+  await page.click('.study-show-studio');
+  await page.waitForSelector('[role=dialog] [data-study-action]');
+  check('mobile_studio_reopens_without_losing_result_tab', Boolean(await page.$('.study-result-tabs [aria-selected=true]')));
+  await page.$eval('[data-state=open][role=dialog]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('reopened_studio_settles_full_width_on_mobile', await page.$eval('[data-state=open][role=dialog]', el => { const box = el.getBoundingClientRect(); return Math.abs(box.left) <= 1 && Math.abs(box.width - innerWidth) <= 1 && box.bottom <= innerHeight + 1; }));
+  await page.screenshot({ path: path.join(output, 'studio-mobile.png') }); result.screenshots.push('studio-mobile.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  await page.click(`[data-close-result="artifact-${artifactId}"]`);
+  await page.waitForFunction(() => !document.querySelector('.study-chat-host').hidden);
+  await page.click('[data-chat-model-toggle]');
+  await page.waitForSelector('[data-chat-model-popover]');
+  const mobileModel = await modelPopoverGeometry(page);
+  check('model_popover_fits_mobile_without_clipping', mobileModel.fits && mobileModel.uncovered, mobileModel);
+  await page.screenshot({ path: path.join(output, 'model-popover-mobile.png') }); result.screenshots.push('model-popover-mobile.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-chat-model-popover]', { hidden: true });
+  await page.waitForFunction(() => document.activeElement?.hasAttribute('data-chat-model-toggle'));
+  check('model_popover_escape_restores_trigger_focus', true);
+  await page.click('button[aria-label="Mở điều hướng"]');
+  await page.waitForSelector('[role=dialog] .workspace-nav');
+  check('mobile_sidebar_contains_workspace_picker', Boolean(await page.$('[role=dialog] [data-workspace-controls] [role=combobox]')));
+  check('mobile_workspace_picker_keeps_logo_and_name_inside_header', await page.$eval('[role=dialog] [role=combobox]', el => {
+    const name = el.querySelector('[data-workspace-name]'); const logo = el.querySelector('[data-project-logo]');
+    return getComputedStyle(name).fontSize === getComputedStyle(document.querySelector('[role=dialog] [data-sidebar-home]')).fontSize && Boolean(logo) && logo.getBoundingClientRect().right <= name.getBoundingClientRect().left && el.getBoundingClientRect().right <= innerWidth;
+  }));
+  check('mobile_account_and_new_chat_share_footer_without_overlap', await page.$eval('[role=dialog] [data-sidebar-account]', el => {
+    const a = el.getBoundingClientRect(); const b = el.parentElement.querySelector('[data-new-conversation]').getBoundingClientRect();
+    return a.right <= b.left && Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) <= 1 && b.right <= innerWidth;
+  }));
+  await page.$eval('[role=dialog]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('mobile_drawer_exposes_routes_without_studio_page', (await page.$$('[role=dialog] .workspace-nav-link')).length === 3 && Boolean(await page.$('[role=dialog] [data-workspace-menu]')));
+  check('mobile_sidebar_has_no_duplicate_studio_book', !await page.$('[role=dialog] [data-open-study]') && !await page.$('[data-learning-navigation]'));
+  await page.screenshot({ path: path.join(output, 'navigation-mobile.png') }); result.screenshots.push('navigation-mobile.png');
+  check('mobile_account_footer_is_52px', await page.$eval('[role=dialog] [data-sidebar-account]', el => el.parentElement.getBoundingClientRect().height === 52));
+  await page.click('[role=dialog] [data-sidebar-search]');
+  await page.waitForSelector('[data-jump-to] input', { visible: true });
+  await page.$eval('[data-jump-to]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('mobile_jump_to_closes_navigation_and_fits_viewport', await page.$eval('[data-jump-to]', el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && !document.querySelector('.workspace-mobile-navigation[data-state=open]'); }));
+  await page.screenshot({ path: path.join(output, 'jump-to-mobile.png') }); result.screenshots.push('jump-to-mobile.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  await page.click('.workspace-mobile-menu');
+  await page.waitForSelector('[role=dialog] [data-conversation-menu]', { visible: true });
+  await page.$eval('.workspace-mobile-navigation', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  await page.click(`[role=dialog] [data-conversation-menu="${convId}"]`);
+  await page.waitForSelector('[data-conversation-actions]');
+  check('mobile_sidebar_conversation_menu_is_inside_viewport', await page.$eval('[data-conversation-actions]', el => { const box = el.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight; }));
+  await page.screenshot({ path: path.join(output, 'conversation-menu-mobile.png') }); result.screenshots.push('conversation-menu-mobile.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-conversation-actions]', { hidden: true });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  await new Promise(resolve => setTimeout(resolve, 300));
+  await page.screenshot({ path: path.join(output, 'chat-mobile.png') }); result.screenshots.push('chat-mobile.png');
+  for (const control of ['memory', 'images', 'search']) {
+    await page.click(`[data-chat-${control}]`);
+    await page.waitForSelector('[data-chat-details]');
+    await page.$eval('[data-chat-details]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+    check(`mobile_${control}_details_match_full_width_studio`, await page.$eval('[data-chat-details]', el => { const r = el.getBoundingClientRect(); return Math.abs(r.width - innerWidth) <= 1 && r.left >= -1 && r.right <= innerWidth + 1 && el.querySelector('.chat-panel-header').getBoundingClientRect().height === 52; }));
+    await page.screenshot({ path: path.join(output, `chat-panel-${control}-mobile.png`) }); result.screenshots.push(`chat-panel-${control}-mobile.png`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-chat-details]', { hidden: true });
+  }
+  await page.waitForSelector('.workspace-mobile-bar button[aria-label="Mở điều hướng"]', { visible: true });
+  await page.click('.workspace-mobile-bar button[aria-label="Mở điều hướng"]');
+  await page.waitForSelector('[role=dialog] [data-sidebar-sources]', { visible: true });
+  await page.$eval('[data-state=open][role=dialog]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  await page.click('[role=dialog] [data-sidebar-sources]');
+  await page.waitForSelector('[role=dialog] [data-sidebar-sources][aria-pressed=true]');
+  await page.waitForSelector('[role=dialog] .source-document');
+  await page.$eval('[role=dialog]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('mobile_navigation_is_fully_inside_viewport', await page.$eval('[role=dialog]', el => { const box = el.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth + 1; }));
+  await page.click('[role=dialog] .source-document');
+  await page.waitForSelector('[data-reader-pane] .embedded-document-viewer');
+  check('mobile_source_opens_focus_trapped_reader', Boolean(await page.$('[role=dialog] [data-reader-pane]')));
+  await page.$eval('[data-state=open][role=dialog]', async el => { await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {}))); });
+  check('mobile_reader_is_fully_inside_viewport', await page.$eval('[data-reader-pane]', el => { const box = el.getBoundingClientRect(); return box.left >= -1 && box.right <= innerWidth + 1; }));
+  await page.screenshot({ path: path.join(output, 'reader-mobile.png') }); result.screenshots.push('reader-mobile.png');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role=dialog]', { hidden: true });
+  for (const width of [360, 768, 1024, 1920]) {
+    await page.setViewport({ width, height: 960 });
+    await new Promise(resolve => setTimeout(resolve, 200));
+    check(`chat_geometry_${width}`, await page.evaluate(() => {
+      const input = document.querySelector('[data-chat-input]')?.getBoundingClientRect();
+      return document.documentElement.scrollWidth <= innerWidth && input?.width > 80 && input.bottom <= innerHeight;
+    }));
+  }
+  await page.evaluate(() => {
+    const auth = JSON.parse(localStorage.getItem('ocr-ink-auth'));
+    auth.user.role = 'user';
+    localStorage.setItem('ocr-ink-auth', JSON.stringify(auth));
+  });
+  await page.goto(origin + '/users', { waitUntil: 'networkidle2' });
+  check('non_admin_cannot_open_users_or_see_admin_navigation', new URL(page.url()).pathname === '/chat' && !await page.$('.workspace-desktop-navigation a[href="/users"]'));
+  const fenced = await page.evaluate(async () => {
+    const urlFor = suffix => performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname === suffix).at(-1)?.name || suffix;
+    const { apiClient } = await import(urlFor('/src/lib/api.ts'));
+    const { useAuthStore } = await import(urlFor('/src/lib/authStore.ts'));
+    const { queryClient } = await import(urlFor('/src/lib/queryClient.ts'));
+    const oldMessageKey = ['messages', 'obsolete-principal-fixture'];
+    queryClient.setQueryData(oldMessageKey, [{ content: 'OLD_PRINCIPAL_PRIVATE_MARKER' }]);
+    const pending = apiClient.request('/api/v1/fixture/session-read', {}, true).then(() => 'published', error => error.name);
+    setTimeout(() => useAuthStore.setState({ user: { ...useAuthStore.getState().user, id: '10000000-0000-4000-8000-000000000002', name: 'Second FE fixture' } }), 50);
+    const status = await pending;
+    const privateCache = queryClient.getQueryCache().getAll().filter(query => query.queryKey[0] === 'messages');
+    return { status, obsoleteEntryRemoved: queryClient.getQueryState(oldMessageKey) === undefined,
+      messageEntries: privateCache.map(query => ({ key: query.queryKey, hasData: query.state.data !== undefined })),
+      privateDataCount: privateCache.filter(query => query.state.data !== undefined).length,
+      diskMessageCount: Object.keys(localStorage).filter(key => key.startsWith('messages_')).length };
+  });
+  check('late_private_response_is_fenced_after_principal_change', fenced.status === 'AbortError' && fenced.obsoleteEntryRemoved && fenced.privateDataCount === 0 && fenced.diskMessageCount === 0, fenced);
+  check('no_uncaught_browser_errors', result.errors.length === 0, result.errors);
+  check('no_fixture_requests_escaped_or_were_unhandled', result.unhandled.length === 0, result.unhandled);
+  })();
+} catch (error) {
+  if (memoryOnly && page) result.memoryDebug = await page.evaluate(() => ({ active: document.activeElement?.outerHTML, bodyPointerEvents: getComputedStyle(document.body).pointerEvents, panel: document.querySelector('[data-chat-panel="memory"]')?.outerHTML, popovers: [...document.querySelectorAll('.memory-popover')].map(el => el.outerHTML), tabs: [...document.querySelectorAll('[data-memory-tab]')].map(el => { const r = el.getBoundingClientRect(); return { rect: { x:r.x,y:r.y,width:r.width,height:r.height }, hit: document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML, pointer: getComputedStyle(el).pointerEvents }; }) })).catch(() => null);
+  if (notebookOnly) result.fixtureNotebookDebug = { writes: noteRequests, patches: notePatches };
+  if (notebookOnly && page) result.fixtureSaveProbe = await page.evaluate(() => window.__noteSaveProbe).catch(() => null);
+  result.errors.push(error.stack);
+  check('harness_completed', false, error.message);
+  if (page) await page.screenshot({ path: path.join(output, 'failure.png') }).catch(() => {});
+} finally {
+  await browser.close();
+  result.source_after = await fingerprint();
+  check('verified_source_unchanged_during_browser_run', JSON.stringify(result.source_before) === JSON.stringify(result.source_after));
+  await writeFile(path.join(output, 'result.json'), JSON.stringify(result, null, 2));
+  console.log(`Receipt: ${output}`);
+  if (result.errors.length || result.checks.some(item => !item.passed)) process.exitCode = 1;
+}

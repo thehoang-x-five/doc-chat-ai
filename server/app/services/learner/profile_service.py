@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.services.learner.context_service import LearnerContextService
 
 from app.db.models import (
     LearnerMastery,
@@ -24,6 +25,8 @@ from app.services.agentic.contracts import (
     LearnerGoalState,
     LearnerProfile,
     LearningSignal,
+    LearnerQuizTrend,
+    LearnerSuggestedStep,
 )
 
 
@@ -46,6 +49,29 @@ def _attempt_time(raw: object, fallback: datetime) -> datetime:
         except ValueError:
             pass
     return fallback
+
+
+def quiz_trend(quiz, *, now: datetime) -> LearnerQuizTrend | None:
+    """Compare saved attempts of the same quiz and possible marks, not global gains."""
+    rows = []
+    for raw in (quiz.meta_json or {}).get("attempts", []) or []:
+        if not isinstance(raw, dict):
+            continue
+        try:
+            if isinstance(raw.get("score"), bool) or isinstance(raw.get("total"), bool):
+                continue
+            score, total = float(raw["score"]), float(raw["total"])
+            stamp = datetime.fromisoformat(str(raw.get("completed_at") or raw.get("completedAt") or "").replace("Z", "+00:00"))
+            if not 0 <= score <= total or not total > 0 or stamp.tzinfo is None or stamp > now:
+                continue
+            rows.append((stamp, score / total * 100, total))
+        except (TypeError, ValueError, KeyError, OverflowError):
+            continue
+    rows = sorted(set(rows))
+    if len(rows) < 2 or rows[-1][0] == rows[-2][0] or rows[-1][2] != rows[-2][2]:
+        return None
+    return LearnerQuizTrend(quiz_id=quiz.id, title=quiz.title, previous_percent=round(rows[-2][1], 1),
+        latest_percent=round(rows[-1][1], 1), previous_at=rows[-2][0], latest_at=rows[-1][0])
 
 
 class LearnerProfileService:
@@ -255,7 +281,7 @@ class LearnerProfileService:
                 concept.mastery = self.estimate_mastery(concept.mastery, concept.attempts)
         if concepts:
             confidence = sum(item.confidence for item in concepts.values()) / len(concepts)
-        return LearnerProfile(
+        profile = LearnerProfile(
             user_id=user_id,
             workspace_id=workspace_id,
             concepts=sorted(concepts.values(), key=lambda item: (item.mastery, item.title.lower())),
@@ -270,5 +296,13 @@ class LearnerProfileService:
                 for goal in goals
             ],
             signals=sorted(signals, key=lambda item: item.observed_at, reverse=True),
+            context=await LearnerContextService(self.session).load(user_id=user_id, workspace_id=workspace_id),
             profile_confidence=round(confidence, 4),
+            quiz_trends=sorted(filter(None, (quiz_trend(quiz, now=datetime.now(timezone.utc)) for quiz in quizzes)), key=lambda item: item.latest_at, reverse=True)[:3],
         )
+        from app.services.learner.decision_engine import LearningDecisionEngine
+        step = LearningDecisionEngine().rank(profile, goal="Tôi nên học gì tiếp?").primary_action
+        topic = next((item.title for item in profile.concepts if item.concept_key == step.concept_key), None)
+        profile.suggested_step = LearnerSuggestedStep(action_type=step.action_type, concept_key=step.concept_key,
+            topic=topic, estimated_minutes=step.estimated_minutes, rationale=step.rationale_summary)
+        return profile

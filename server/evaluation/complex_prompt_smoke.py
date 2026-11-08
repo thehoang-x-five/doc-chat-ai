@@ -29,7 +29,6 @@ CASES = (
     {
         "id": "p3_cross_source_personalized",
         "documents": ("[Description]_Optimizer.pdf", "Tai_lieu_tu_hoc_Machine_Learning", "Nguyên_tắc_ngầm_tự_học"),
-        "rag_only": False,
         "approval_mode": "manual",
         "prompt": (
             "Dựa riêng trên ba nguồn đã chọn, hãy đối chiếu SGD, Momentum, RMSProp và Adam "
@@ -50,9 +49,8 @@ CASES = (
         ),
     },
     {
-        "id": "p3_unsupported_claim_rag_only",
+        "id": "p3_unsupported_claim",
         "documents": ("[Description]_Optimizer.pdf",),
-        "rag_only": True,
         "approval_mode": "auto",
         "prompt": (
             "Chỉ dựa trên PDF Optimizer đã chọn: hãy chứng minh Adam luôn hội tụ đến nghiệm tối ưu "
@@ -67,7 +65,6 @@ CASES = (
     {
         "id": "p3_cross_modal_exact_locator",
         "documents": ("[Description]_Optimizer.pdf", "Nguyên_tắc_ngầm_tự_học"),
-        "rag_only": False,
         "approval_mode": "auto",
         "prompt": (
             "Đối chiếu công thức Adam trong PDF với phần trình bày tương ứng trong audio. Với mỗi "
@@ -87,7 +84,6 @@ CASES = (
     {
         "id": "p3_multilingual_technical_table",
         "documents": ("Tai_lieu_tu_hoc_Machine_Learning", "Cam_nang_thuat_toan_ML_DL"),
-        "rag_only": False,
         "approval_mode": "auto",
         "prompt": (
             "Explain bằng tiếng Việt nhưng giữ đúng các thuật ngữ tiếng Anh: gradient descent, "
@@ -107,7 +103,6 @@ CASES = (
     {
         "id": "p3_conflict_and_decision_boundary",
         "documents": ("Tai_lieu_tu_hoc_Machine_Learning", "Cam_nang_thuat_toan_ML_DL", "[Description]_Optimizer.pdf"),
-        "rag_only": False,
         "approval_mode": "manual",
         "prompt": (
             "Tôi chỉ có 60 phút và muốn quyết định nên học optimizer nào trước. Trước tiên hãy tìm "
@@ -331,8 +326,6 @@ async def _run_case(
         "document_ids": document_ids,
         "top_k": 12,
         "model": "auto",
-        "rag_only": case["rag_only"],
-        "llm_only": False,
         "execution_mode": "multi_agent",
         "agent_variant": "p3",
         "max_agent_steps": 16,

@@ -1,0 +1,21 @@
+@startuml
+!theme plain
+left to right direction
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+skinparam nodesep 22
+skinparam ranksep 35
+title TheDocAI - Chat
+actor "Người dùng có quyền" as A1
+rectangle "TheDocAI - phạm vi chức năng" {
+  usecase "UC-017\nQuản lý hội thoại và ghi chú" as UC_017
+  usecase "UC-018\nHỏi đáp và theo dõi câu trả lời Chat" as UC_018
+  usecase "UC-019\nSửa câu hỏi và thay thế nhánh hội thoại" as UC_019
+  usecase "UC-020\nKiểm tra trích dẫn và tìm lịch sử trò\nchuyện" as UC_020
+}
+A1 -- UC_017
+A1 -- UC_018
+A1 -- UC_019
+A1 -- UC_020
+@enduml

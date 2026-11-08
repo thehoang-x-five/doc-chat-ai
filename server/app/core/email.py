@@ -3,8 +3,10 @@ Email service for sending OTP and notifications.
 """
 import smtplib
 import ssl
+import re
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email.utils import formataddr, formatdate, make_msgid
 from typing import Optional
 import logging
 
@@ -21,20 +23,36 @@ class EmailService:
         self.port = settings.smtp_port
         self.user = settings.smtp_user
         self.password = settings.smtp_password
+        # Google displays app passwords as four groups for readability only.
+        if self.host.lower() == "smtp.gmail.com" and re.fullmatch(r"[a-z]{4}(?: [a-z]{4}){3}", self.password):
+            self.password = self.password.replace(" ", "")
         self.from_email = settings.smtp_from
         self.display_name = settings.smtp_display_name
         self.enable_ssl = settings.smtp_enable_ssl
+        self.timeout = settings.smtp_timeout_seconds
     
     def _create_connection(self):
         """Create SMTP connection."""
-        if self.enable_ssl:
-            context = ssl.create_default_context()
-            server = smtplib.SMTP(self.host, self.port)
-            server.starttls(context=context)
-        else:
-            server = smtplib.SMTP(self.host, self.port)
-        
-        server.login(self.user, self.password)
+        context = ssl.create_default_context()
+        if self.port == 465 and not self.enable_ssl:
+            raise ValueError("Port 465 requires TLS")
+        server = (
+            smtplib.SMTP_SSL(self.host, self.port, timeout=self.timeout, context=context)
+            if self.enable_ssl and self.port == 465
+            else smtplib.SMTP(self.host, self.port, timeout=self.timeout)
+        )
+        try:
+            server.ehlo()
+            if self.enable_ssl and self.port != 465:
+                server.starttls(context=context)
+                server.ehlo()
+            if self.user:
+                if not self.enable_ssl:
+                    raise ValueError("SMTP authentication requires TLS")
+                server.login(self.user, self.password)
+        except Exception:
+            server.close()
+            raise
         return server
     
     def send_email(
@@ -56,32 +74,44 @@ class EmailService:
         Returns:
             True if sent successfully
         """
+        server = None
         try:
             msg = MIMEMultipart("alternative")
             msg["Subject"] = subject
-            msg["From"] = f"{self.display_name} <{self.from_email}>"
+            msg["From"] = formataddr((self.display_name, self.from_email))
             msg["To"] = to_email
+            msg["Date"] = formatdate(localtime=False, usegmt=True)
+            msg["Message-ID"] = make_msgid()
             
             # Add plain text part
             if body_text:
-                part1 = MIMEText(body_text, "plain")
+                part1 = MIMEText(body_text, "plain", "utf-8")
                 msg.attach(part1)
             
             # Add HTML part
-            part2 = MIMEText(body_html, "html")
+            part2 = MIMEText(body_html, "html", "utf-8")
             msg.attach(part2)
             
             # Send
             server = self._create_connection()
-            server.sendmail(self.from_email, to_email, msg.as_string())
-            server.quit()
+            refused = server.sendmail(self.from_email, [to_email], msg.as_string())
+            if refused:
+                logger.warning("SMTP recipient rejected")
+                return False
             
-            logger.info(f"Email sent to {to_email}")
+            logger.info("SMTP accepted email message_id=%s", msg["Message-ID"])
             return True
             
         except Exception as e:
-            logger.error(f"Failed to send email to {to_email}: {e}")
+            logger.error("SMTP send failed type=%s code=%s", type(e).__name__, getattr(e, "smtp_code", None))
             return False
+        finally:
+            if server is not None:
+                try:
+                    server.quit()
+                except Exception:
+                    # QUIT failure cannot undo an email already accepted by SMTP.
+                    server.close()
     
     def send_otp_email(self, to_email: str, otp_code: str, intent: str) -> bool:
         """
@@ -96,6 +126,11 @@ class EmailService:
             True if sent successfully
         """
         intent_messages = {
+            "password_change": {
+                "subject": "Đổi mật khẩu - RAG Platform",
+                "title": "Đổi mật khẩu",
+                "message": "Bạn đã yêu cầu đổi mật khẩu. Sử dụng mã OTP bên dưới để xác nhận:",
+            },
             "password_reset": {
                 "subject": "Đặt lại mật khẩu - RAG Platform",
                 "title": "Đặt lại mật khẩu",

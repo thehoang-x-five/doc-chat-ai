@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '../queryClient';
 import { apiClient } from '@/lib/api';
 
@@ -59,7 +59,7 @@ export function useMessages(conversationId: string | null) {
     // Get from localStorage for initial data
     const getStoredMessages = (convId: string): Message[] | undefined => {
         try {
-            const key = convId === 'llm_only' ? 'messages_llm_only' : `messages_${convId}`;
+            const key = `messages_${convId}`;
             const stored = localStorage.getItem(key);
             return stored ? JSON.parse(stored) : undefined;
         } catch {
@@ -70,7 +70,7 @@ export function useMessages(conversationId: string | null) {
     // Save to localStorage
     const saveToStorage = (convId: string, messages: Message[]) => {
         try {
-            const key = convId === 'llm_only' ? 'messages_llm_only' : `messages_${convId}`;
+            const key = `messages_${convId}`;
             localStorage.setItem(key, JSON.stringify(messages));
         } catch (e) {
             console.warn('Failed to save messages to localStorage:', e);
@@ -81,7 +81,7 @@ export function useMessages(conversationId: string | null) {
         queryKey: QUERY_KEYS.messages(conversationId || ''),
         queryFn: async (): Promise<Message[]> => {
             if (!conversationId) {
-                return getStoredMessages('llm_only') || [];
+                return [];
             }
             const msgs = await apiClient.getMessages(conversationId, { includeCitations: true });
             const mapped = msgs.map((m: NormalizedMessage) => ({
@@ -134,9 +134,9 @@ export function useMessages(conversationId: string | null) {
             saveToStorage(conversationId, merged);
             return merged;
         },
-        enabled: true,
+        enabled: Boolean(conversationId),
         // Use localStorage data as initial placeholder for instant display
-        placeholderData: () => getStoredMessages(conversationId || 'llm_only'),
+        placeholderData: () => conversationId ? getStoredMessages(conversationId) : undefined,
         staleTime: 30_000,
         gcTime: 10 * 60_000,
         refetchOnWindowFocus: false,
@@ -150,7 +150,7 @@ export function useMessages(conversationId: string | null) {
             QUERY_KEYS.messages(key),
             (old: Message[] | undefined) => {
                 const merged = [...(old || []), message];
-                saveToStorage(conversationId || 'llm_only', merged);
+                if (conversationId) saveToStorage(conversationId, merged);
                 return merged;
             }
         );
@@ -163,7 +163,7 @@ export function useMessages(conversationId: string | null) {
             QUERY_KEYS.messages(key),
             (old: Message[] | undefined) => {
                 const merged = old?.map(m => m.id === messageId ? { ...m, ...updates } : m) || [];
-                saveToStorage(conversationId || 'llm_only', merged);
+                if (conversationId) saveToStorage(conversationId, merged);
                 return merged;
             }
         );
@@ -176,7 +176,7 @@ export function useMessages(conversationId: string | null) {
             QUERY_KEYS.messages(key),
             messages
         );
-        saveToStorage(conversationId || 'llm_only', messages);
+        if (conversationId) saveToStorage(conversationId, messages);
     };
 
     // Clear messages from cache
@@ -186,7 +186,7 @@ export function useMessages(conversationId: string | null) {
             QUERY_KEYS.messages(key),
             []
         );
-        localStorage.removeItem(conversationId ? `messages_${conversationId}` : 'messages_llm_only');
+        if (conversationId) localStorage.removeItem(`messages_${conversationId}`);
     };
 
     // Invalidate cache to force refetch

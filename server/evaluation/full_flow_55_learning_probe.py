@@ -28,10 +28,10 @@ async def run(args: argparse.Namespace) -> dict:
         checks["flashcards_loaded"] = len(deck.get("cards") or []) > 0
 
         attempt = {
-            "score": 2,
-            "total": 3,
+            "answers": [question["correct_index"] if index < 2 else (question["correct_index"] + 1) % len(question["options"])
+                        for index, question in enumerate(quiz["questions"])],
             "duration_seconds": 90,
-            "idempotency_key": "full55-quiz-attempt-20261005",
+            "idempotency_key": "full55-server-graded-quiz-attempt-v1",
         }
         first = await client.patch(quiz_path + "/attempt", headers=headers, json=attempt)
         second = await client.patch(quiz_path + "/attempt", headers=headers, json=attempt)

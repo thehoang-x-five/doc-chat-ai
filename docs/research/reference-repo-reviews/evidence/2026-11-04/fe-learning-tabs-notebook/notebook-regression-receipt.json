@@ -1,0 +1,696 @@
+{
+  "scope": "Real browser, explicit in-memory API/SSE doubles; no production authentication, AI call, upload, worker or billing mutation. Focused notebook cards, browser-local appearance, Markdown editing and Study AI-edit doubles; not live provider acceptance.",
+  "checks": [
+    {
+      "name": "anonymous_chat_requires_login",
+      "passed": true
+    },
+    {
+      "name": "login_uses_single_column_workspace_theme",
+      "passed": true
+    },
+    {
+      "name": "login_form_fits_mobile_without_horizontal_scroll",
+      "passed": true
+    },
+    {
+      "name": "notebook_three_cards_with_cover_and_icon",
+      "passed": true
+    },
+    {
+      "name": "notebook_shelf_header_is_52px",
+      "passed": true
+    },
+    {
+      "name": "notebook_selection_is_hidden_until_delete_clicked",
+      "passed": true
+    },
+    {
+      "name": "notebook_search_single_pointer_focus_dark",
+      "passed": true,
+      "detail": {
+        "focused": true,
+        "outline": "none",
+        "shadow": "none",
+        "border": "1px",
+        "color": "rgb(125, 207, 185)",
+        "restingColor": "rgba(36, 37, 41, 0.65)"
+      }
+    },
+    {
+      "name": "notebook_search_single_keyboard_focus_dark",
+      "passed": true,
+      "detail": {
+        "focused": true,
+        "outline": "none",
+        "shadow": "none",
+        "border": "1px",
+        "color": "rgb(125, 207, 185)",
+        "restingColor": "rgba(36, 37, 41, 0.65)"
+      }
+    },
+    {
+      "name": "notebook_search_single_pointer_focus_light",
+      "passed": true,
+      "detail": {
+        "focused": true,
+        "outline": "none",
+        "shadow": "none",
+        "border": "1px",
+        "color": "rgb(33, 120, 100)",
+        "restingColor": "rgba(247, 247, 248, 0.65)"
+      }
+    },
+    {
+      "name": "notebook_search_single_keyboard_focus_light",
+      "passed": true,
+      "detail": {
+        "focused": true,
+        "outline": "none",
+        "shadow": "none",
+        "border": "1px",
+        "color": "rgb(33, 120, 100)",
+        "restingColor": "rgba(247, 247, 248, 0.65)"
+      }
+    },
+    {
+      "name": "notebook_search_filters_card_content",
+      "passed": true
+    },
+    {
+      "name": "notebook_opening_page_does_not_write_content",
+      "passed": true
+    },
+    {
+      "name": "notebook_child_breadcrumb_matches_parent_header",
+      "passed": true
+    },
+    {
+      "name": "notebook_child_uses_chat_muted_title_and_visible_header_divider",
+      "passed": true
+    },
+    {
+      "name": "notebook_has_visual_editor_without_properties_or_source_view",
+      "passed": true
+    },
+    {
+      "name": "notebook_page_menu_has_download_pin_delete",
+      "passed": true
+    },
+    {
+      "name": "page_menu_download_preserves_exact_content_without_saving",
+      "passed": true
+    },
+    {
+      "name": "page_menu_pin_keeps_original_content",
+      "passed": true
+    },
+    {
+      "name": "appearance_save_keeps_markdown_unchanged",
+      "passed": true
+    },
+    {
+      "name": "appearance_persists_to_scoped_browser_storage",
+      "passed": true
+    },
+    {
+      "name": "appearance_restored_on_reopen",
+      "passed": true
+    },
+    {
+      "name": "notebook_assistant_has_square_full_height_dock",
+      "passed": true
+    },
+    {
+      "name": "notebook_assistant_pushes_page_header_and_matches_height",
+      "passed": true
+    },
+    {
+      "name": "assistant_uses_text_only_study_edit_with_workspace_and_selection",
+      "passed": true
+    },
+    {
+      "name": "assistant_does_not_save_note_or_create_chat_study_job",
+      "passed": true
+    },
+    {
+      "name": "assistant_does_not_modify_editor_until_acceptance",
+      "passed": true
+    },
+    {
+      "name": "accept_inserts_into_real_editor_once",
+      "passed": true
+    },
+    {
+      "name": "assistant_reopen_does_not_replay_accepted_insertion",
+      "passed": true
+    },
+    {
+      "name": "accepted_proposal_requires_explicit_save",
+      "passed": true
+    },
+    {
+      "name": "assistant_provider_error_never_becomes_insertable",
+      "passed": true
+    },
+    {
+      "name": "closing_companion_discards_late_results",
+      "passed": true
+    },
+    {
+      "name": "mobile_shelf_fits_without_horizontal_scroll",
+      "passed": true
+    },
+    {
+      "name": "mobile_editor_has_compact_header_and_fits",
+      "passed": true
+    },
+    {
+      "name": "mobile_assistant_fits_without_overlay_dimming",
+      "passed": true
+    },
+    {
+      "name": "notebook_insert_preview_follows_pointer_without_click",
+      "passed": true
+    },
+    {
+      "name": "notebook_insert_keyboard_takes_over_after_hover",
+      "passed": true
+    },
+    {
+      "name": "notebook_insert_filter_clears_stale_hover_preview",
+      "passed": true
+    },
+    {
+      "name": "notebook_insert_enter_inserts_hovered_quote_not_keyboard_default",
+      "passed": true
+    },
+    {
+      "name": "notebook_insert_hover_and_selection_never_auto_save",
+      "passed": true
+    },
+    {
+      "name": "unsaved_page_keeps_discard_confirmation",
+      "passed": true
+    },
+    {
+      "name": "new_page_uses_existing_study_fact_contract",
+      "passed": true
+    },
+    {
+      "name": "delete_trigger_enables_checkboxes_without_deleting",
+      "passed": true
+    },
+    {
+      "name": "selection_mode_card_click_selects_instead_of_opening_editor",
+      "passed": true
+    },
+    {
+      "name": "cancel_selection_hides_checkboxes_and_clears_selection",
+      "passed": true
+    },
+    {
+      "name": "reenter_selection_has_no_stale_checked_notes",
+      "passed": true
+    },
+    {
+      "name": "mobile_selection_toolbar_stays_on_one_row",
+      "passed": true
+    },
+    {
+      "name": "bulk_delete_checkbox_still_available",
+      "passed": true
+    },
+    {
+      "name": "cancel_delete_keeps_selected_note_and_no_mutation",
+      "passed": true
+    },
+    {
+      "name": "bulk_delete_only_removes_selected_note",
+      "passed": true
+    },
+    {
+      "name": "successful_delete_exits_selection_mode",
+      "passed": true
+    },
+    {
+      "name": "bulk_delete_beside_export_without_extra_selection_row",
+      "passed": true,
+      "detail": {
+        "aligned": true,
+        "after": true,
+        "noSelectionRow": true
+      }
+    },
+    {
+      "name": "markdown_import_opens_unsaved_editor",
+      "passed": true
+    },
+    {
+      "name": "markdown_import_saves_through_existing_api",
+      "passed": true
+    },
+    {
+      "name": "word_import_uses_real_worker_and_opens_unsaved_visual_draft",
+      "passed": true
+    },
+    {
+      "name": "word_import_persists_only_after_save",
+      "passed": true
+    },
+    {
+      "name": "invalid_word_keeps_shelf_and_does_not_write",
+      "passed": true
+    },
+    {
+      "name": "page_menu_delete_asks_before_mutation",
+      "passed": true
+    },
+    {
+      "name": "cancel_page_delete_keeps_visual_editor",
+      "passed": true
+    },
+    {
+      "name": "confirmed_page_delete_closes_editor_and_only_deletes_target",
+      "passed": true
+    },
+    {
+      "name": "no_uncaught_notebook_errors",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "no_unhandled_notebook_requests",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "verified_source_unchanged_during_browser_run",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "unhandled": [],
+  "screenshots": [
+    "login-desktop.png",
+    "login-mobile.png",
+    "notebook-search-focus-dark.png",
+    "notebook-search-focus-light.png",
+    "notebook-shelf-dark.png",
+    "notebook-page-menu.png",
+    "notebook-editor-assistant-dark.png",
+    "notebook-editor-suggestion-dark.png",
+    "notebook-shelf-mobile.png",
+    "notebook-assistant-mobile.png",
+    "notebook-shelf-light.png",
+    "notebook-insert-hover-preview.png",
+    "notebook-bulk-selection-toolbar.png",
+    "notebook-word-import.png"
+  ],
+  "source_before": {
+    "package-lock.json": "83215f7161b2c5fc6cf9fbef778de115a11c3901589d683778c8c074302fcce8",
+    "package.json": "a9d24d1ececce61c197df14353c52213fe64f80f6d3aaef19978ba78c5b29fb4",
+    "scripts/workspace-browser.mjs": "97a6651f440f1e3295b9fc952c3ea05798fa42c8147d878e56a044a6ab3b2bad",
+    "src/App.css": "a0715e0a09edbd0fbde65816a75e0fa0fc8b314c5260c0768c19bf3aac22621a",
+    "src/App.tsx": "2125fbc03d6163a2839a259a3f29657cec1f45a4ce0be14501fcc5a1d0dda628",
+    "src/components/auth/ForgotPasswordForm.tsx": "33ae70bd17d16fb587132697f1eea21d45291cc3ee3c061b60a8828e7ae72fbe",
+    "src/components/auth/OtpVerificationModal.tsx": "61a526ebf373dc1752198673f2a86fa223616b831856e6150c9de9fa920dd140",
+    "src/components/auth/ProtectedRoute.tsx": "0df7bd5b340cf5492df73a7228f79d7be531ccd0b10fa68f30ec3815c167fc38",
+    "src/components/auth/RegisterForm.tsx": "678515129b22797f0b75d2009ec99546c31d549cf8bf2221eb0728a8f2b83f4d",
+    "src/components/chat/AgentTracePanel.tsx": "3bb768394149cb08f3c9ac47802c021728f98035c6e3fa2beb47ea3a6aec5efb",
+    "src/components/chat/CitationModal.tsx": "c94ac6a7de2d194e7c9351b4bb5004ba2364d965d39d3d144c859d0061fcf8f8",
+    "src/components/chat/CollapsibleCitations.tsx": "eb3bd7440a744f1a677858b24069f70ed9883cf6284e74a3b5ec046162e622a9",
+    "src/components/chat/FeedbackButtons.tsx": "4d70a8c98d5f02772ded3a665668c751f5d95a163dde4cd8126969cd61521baf",
+    "src/components/chat/FloatingChatBubble.tsx": "36e8e3816b14b2f07c26f792e1828869d6e0fd003066dd0410f043f58f607376",
+    "src/components/chat/InlineCitation.tsx": "ade950cb1e1d73b9a132914c9f206056ac9048b300747a4685623dbb182e621e",
+    "src/components/chat/LearningDecisionCard.tsx": "2d1210875e62656194baee5a9cfe7d2b90c51a44710d2354249c8aa8efa63e8e",
+    "src/components/chat/MessageContent.tsx": "0801256aa5c0ad76fc88461cb1b0f3495982d6adbc005d1639acfcaf2084b9af",
+    "src/components/chat/SpeakerButton.tsx": "25926bd7db18750560ec73050a795f9ef7a8ef7acabdb4f0dae56e871494a384",
+    "src/components/chat/ToolEvidencePopover.tsx": "548e41f093c11162422a737a0d24bb708f80caf2cf75da25ae25b6ecb7e81427",
+    "src/components/chat/VoiceMicButton.tsx": "89317ab1dddbdff50b1f9a4c80b7fa85b4b052bb758f491e49c3cb0ed6081b39",
+    "src/components/common/DocumentViewer.tsx": "52c82e8d8716445b15c86e0b87175bf2d9dc84b48f3191e77634771c4fb86ede",
+    "src/components/common/ImageLightbox.tsx": "ad06cfb82a935cbb78aee6502b44b28e4a8105b56da58a796981b38d524be7ca",
+    "src/components/common/Toast.tsx": "90a6ae75d5d0cd1c065a62635a1a2babd88947b6c28215ce5f16cf195cf120b3",
+    "src/components/deeptutor/AppFrame.tsx": "816b3a1cd5f3966cfda9b095bb4cc3ff311fb7f529c9f0824b24af03840981f5",
+    "src/components/deeptutor/ChatComposer.tsx": "e83829651b94d4227ff1a3e133ab03388ac7adc83b90dd945a5cced85e5f0501",
+    "src/components/deeptutor/ConversationTimeline.tsx": "6585d41c757e027fba63a1019a2af87a3ae95ee25b4b6bdb2330640cfe938e70",
+    "src/components/deeptutor/LearningCard.tsx": "970aa3fc477c76d39246810cca5358a21994f000535a0fc491af9b32d3a5683f",
+    "src/components/deeptutor/NoteDocument.tsx": "351c974e674420c3ac697569369579e45c41ff8a756c9c2b29865ae7e7b05d44",
+    "src/components/deeptutor/workspace.module.css": "101b2dd1ab228875d287da0ee40835a16900df4bc634b2aa6de12485af0b173d",
+    "src/components/layout/Header.tsx": "2f08d9f2082aa795ea59cfe056ea75943b54a91a6d7e8a12bef4628e969bdc9e",
+    "src/components/layout/Sidebar.tsx": "d18baabb05790ca1ba188b34f702dd707d81c853656ba4c1517cd4582a75354d",
+    "src/components/layout/WorkspaceDialogs.tsx": "2e8e69a99b4afd9961ed7aefcc39ded876f24b36019cfe189ed5c5d2d4037407",
+    "src/components/learning/LearningItemActions.tsx": "bc0fdbe77d6d2c2c19d4a2f99b355e85bcc1f199fd0cbd17c8b718b2ee9c00eb",
+    "src/components/learning/LearningPlanner.tsx": "13a8e6f9066eb2286558ba643f3b660ea23ba5d57cf879fcaa89edf7b2496281",
+    "src/components/learning/LearningProfile.tsx": "c0b18a66d929fa2691aac1b565cc3a4c62a398d5848e7e213bebaa5c8381ed48",
+    "src/components/learning/learningPlanner.css": "27ac8c29f765ea0d00790a610240c6c5a91465953f6f4e2ed67262d56104ad18",
+    "src/components/memori/MemoryGraph.tsx": "10487fab0ab019b6f56edbfef70bb91f34f89d62507123163c252027e3ad78d3",
+    "src/components/memori/MemorySidebar.tsx": "3fc825ac762fa7cae624d0fef31532000e3604b9881e4d50bf0c965922adfe0b",
+    "src/components/memori/memoryPanel.css": "d185cf659e9d08aa1320887039af62cb08849d116dcaed92815b49bce7c6050c",
+    "src/components/notebook/NoteAppearancePicker.tsx": "8603fe4c7f204f08b179bc7c02f8bb1179cbfa646f3f14ea0b7366b41fa49a11",
+    "src/components/notebook/NoteCompanion.tsx": "1e36812183d24f0e2944e54de3db6fa7f749dc67f6fc2ee3950abe677463300c",
+    "src/components/notebook/NoteInsertMenu.tsx": "3f7a54a0f70d44506919032e951dfe037113ad75cb93a3ce80272d6b2de3b4a1",
+    "src/components/notebook/NotePageEditor.tsx": "24255d8a93d876d8dcd9c8604baef844b6635e465d03234ee56819d0ed16f8ec",
+    "src/components/notebook/NoteStudyTasks.tsx": "020cfe8c61d79d02feee84b1dfd8dfe1f1bb50fb2ff0ff9b5ec64b5d0f33f210",
+    "src/components/notebook/NotebookNotes.tsx": "af8fed524fba1d16fcaa07a8fcb5af72a11e5455949ffa5c65ca156233c897af",
+    "src/components/notebook/NotebookRecordActions.tsx": "567c6d554af90f86be05b7bbe5c7030667217dc7c4c7f201921da092671c7663",
+    "src/components/notebook/NotebookSidebar.tsx": "2e89bada50a3cb4515ec00a4d2f26c59b8a3c75db16a8d72c361156cb0a2ebc3",
+    "src/components/notebook/notebook.css": "bfe89ab65a1b154d67b290499223f54918f4108060afe66d37ebaf7498e4f00c",
+    "src/components/notebook/notebookSidebar.css": "12ca2786da7f019af1fe5dbde94480a76ab6126c2d40785a286e0d8c7b0656dd",
+    "src/components/notebook/upstreamAdapter.tsx": "242e47b8affc39593b6de5d4e822212e8559a8ba9577522bac6ae99c5b8feb5b",
+    "src/components/search/ProgressiveSearchUI.tsx": "a79b969c2c25eb5f0dbbc9eba2f6daafe6e416bf9885a69ae9ff87dbba9f35b6",
+    "src/components/study/ArtifactViewer.tsx": "ea9e0d2fb1ea6094be5b60108065fe754a36939fc5df41f47a2b4191cbb5ffc8",
+    "src/components/study/LearningArtifactPractice.tsx": "9131c57b311f98e0666a1b0921153361f07cd5465a901f8fa274dfb57b035b2a",
+    "src/components/study/LearningReviewPanel.tsx": "e5877801f6692d2622b604b8e915f2e62f25c39d8f2e6cf7438f5f173f9eb0d3",
+    "src/components/study/StudyResultTabs.tsx": "7c499c2b11cccf4d3dca4d4a743264eb43f592a61271a284ef302118336a1f1b",
+    "src/components/study/StudyRunStatusCard.tsx": "a240a40df07b662322f8d25b2fccebeadc7986879ff412e60cf1242bc4c79c74",
+    "src/components/study/artifactViewer.css": "8d372867ca415e7feecce1023a258c1628b69b9cf9065890100baf215b9a3920",
+    "src/components/ui/accordion.tsx": "9587b5ca80cf0aa68bc2a4e6baacebbe07eab14e1c66c6b6420033aeca9219d1",
+    "src/components/ui/alert-dialog.tsx": "c8b01137c7552e63c9ccf2c38ef92e5417bd6616b6980d56d3015db027465283",
+    "src/components/ui/alert.tsx": "6352c232d36b2aeb20cce9692fecd98a472c8bb0b8c3f8a45446c433382e2da7",
+    "src/components/ui/aspect-ratio.tsx": "d72c73d629e37995a0a71647d851d68d6fdcd7ec120797f36ab83a8ee89f2cab",
+    "src/components/ui/avatar.tsx": "4a8bc00e5514912c54d414e207266fa100906aec2754d590adcc8ccc46d4c5c9",
+    "src/components/ui/badge.tsx": "aa99de6ee69e44d10cbccd3e99db6e7bbe50e3588156556adea73de4f76825c9",
+    "src/components/ui/breadcrumb.tsx": "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e",
+    "src/components/ui/button.tsx": "e749fc616d622469fdc2e16f33a50a11dee8941e3694c3ff2969391668d00869",
+    "src/components/ui/calendar.tsx": "845a0b0fdec33d8d49ab8ed05dd29a12c10b5bbcf60f24d0b9fc0a731ab18621",
+    "src/components/ui/card.tsx": "bdfb74248321c52e89c2129d9d8088a56a3e33dd7850a7c9b0563a7b5ac937a0",
+    "src/components/ui/carousel.tsx": "561cab7fcb619deed3532d027cbf18ef8e3ebae9def4206b0d36bd22b8474c3a",
+    "src/components/ui/chart.tsx": "a759d32aa240fa6e929f204b04252e45d6ae458558eebd37dccf4ae9e05ab5e2",
+    "src/components/ui/checkbox.tsx": "5ed801afb667098020397b41bab4b9573ba6d74886d159ef8635300bb6faa0e2",
+    "src/components/ui/collapsible.tsx": "fbe07841b794e0d7d08e87ddaaafadf1dc0c63ecc8389cd2c5b4a0a3f5500df1",
+    "src/components/ui/command.tsx": "4be2c759bafbc3b962837c39d1aeb12070008113965cb801f3ca5a6344f22582",
+    "src/components/ui/context-menu.tsx": "2d294c5e421c41b817f1644f2d54bfdde628cffae2682e69ca504ae754739ad6",
+    "src/components/ui/dialog.tsx": "37868607ea197436847d5865ea047dc860146daebcc183fae4c1e0fea3c7b50e",
+    "src/components/ui/drawer.tsx": "3739cdfc80503412db604efb3ac0149db5f7cd5fec18508839d18dec195720e1",
+    "src/components/ui/dropdown-menu.tsx": "b1ede0a4144b64853dc7ba62d184c09df479482eada86f936ce5b3d0b67a9a19",
+    "src/components/ui/form.tsx": "7f6f3b157f0c08880937ae41d5e61647703c7163c3d8444656de711fb0576faf",
+    "src/components/ui/hover-card.tsx": "c11b3fdfb187bbdd9fa8f567b63aedde89fdf35e489d8f0ced49895239636263",
+    "src/components/ui/input-otp.tsx": "260cd2387c8e652c55f02cb4715260560206b0f7d60dc12be722db3386c97c85",
+    "src/components/ui/input.tsx": "670a106659c4cfbcee6e5db549f5869c024b8115519357cba4566a62a75f843b",
+    "src/components/ui/label.tsx": "d5dc9497cbb28a5401b864bd44a15f010c302584fbe8e07e015dbe443f103753",
+    "src/components/ui/menubar.tsx": "9a44756ba91e4c486b30574910b72f58c136c7a9281ccf0c13bf366962c7cdaf",
+    "src/components/ui/navigation-menu.tsx": "92736fbbe66e31d1b981d10436f9048c76f4b91d8b89e93b679ef2eb54204770",
+    "src/components/ui/pagination.tsx": "ac9da1e191c3485524c1e8d8cdbe0b9fa4ea2729c9554f796e2516485c839260",
+    "src/components/ui/popover.tsx": "11bed1f661ab55c5fcf52054fca5f5c71e02b12300441caf642ae744cd3cba59",
+    "src/components/ui/progress.tsx": "bdc4847f05de3aea1276966e0df9b4a293297f0ca7d7b430a1cb16cf5626728f",
+    "src/components/ui/radio-group.tsx": "d70a14cb05bc6da9544543a7499e2ca1e013b80d58f5baeef1ac040243e38a29",
+    "src/components/ui/resizable.tsx": "a31af34c14c7c86612d1c2e51c90da59e0edae37dab5210bc1dd2c91dc2f3edd",
+    "src/components/ui/scroll-area.tsx": "998181a10164aa6e508210064ba61b2f772a92958d7bb2141867007f0ebd9783",
+    "src/components/ui/select.tsx": "42deaa40858c3865250b4ed9a909eda70588de7b7acf538fd015eb59c7279b36",
+    "src/components/ui/separator.tsx": "6c271e740c3d7b54947bb727383e5355788f0176b7b683c3bb970cad9883dded",
+    "src/components/ui/sheet.tsx": "15e435da232d3ce2ccd34a29b4833482d07c498b718a8897c7a2bb4d4d33c632",
+    "src/components/ui/sidebar.tsx": "6542b086e5675e4138cc6a774563a250e21331408ed299e926785f624a41738f",
+    "src/components/ui/skeleton.tsx": "a229c310b9cbcb01ddd5e580865a6f14a19061aff7f6a97ef82a40b6a83583a4",
+    "src/components/ui/slider.tsx": "98a3c9479d391c65545ec8d94f13e5664a90a6b990fe5d6f3b8bd16d43b1cec5",
+    "src/components/ui/sonner.tsx": "720fa5658777a469a3096e2fbb59b8f3453c744aab53a35d9ad47c873177b4ca",
+    "src/components/ui/switch.tsx": "8021cd0f91f89d8309e3a34fb5ecb9b60c9e99449616367f216d6adb5b892d5b",
+    "src/components/ui/table.tsx": "fab18d9eeb84781f534330ff4b2c2cbe3a93f9bdf5c449debff2f682a83a4876",
+    "src/components/ui/tabs.tsx": "ffa3a46f81b213efe36ec9cc3e0fb6a08a9e7a0cea85a8852e6890cf6f93ecab",
+    "src/components/ui/textarea.tsx": "4e9c1644b2ad8123c39d4f38c5bf05bc606d1604c1807c250b117c271b6f7edf",
+    "src/components/ui/toast.tsx": "e4bde3a07fe9edc078d7d8dd75669a34259eb424c10292605aa2eb03e351c290",
+    "src/components/ui/toaster.tsx": "600d661340ddc3ee7b5f9088684e1b3072cf60c9275b2f84bf4860dc29fe0fba",
+    "src/components/ui/toggle-group.tsx": "a3ea231230c8fff22ff6e0b457e71addf961fe1f80deaba0c80d17e649d34bf3",
+    "src/components/ui/toggle.tsx": "19c8f63d536b0d8bff1872aaf9338af64d540dddc431a2e53e035b06e794f25d",
+    "src/components/ui/tooltip.tsx": "bd9361649477cf9496f4b48415a2eafb9ae1ebca81af58a29b61b1516adc88c1",
+    "src/components/ui/use-toast.ts": "d48c4c490e5101aa42ceed9b8ca49642d66152ba11daf7ee6c29bee0f5172c37",
+    "src/components/workspace/EmptyWorkspace.tsx": "343894a89338b7ab0f9df94acedae0d1eeb57485bdb14715f838695c4531ddd6",
+    "src/components/workspace/JumpToDialog.tsx": "6c78d7b8331b4314e6222884104977a927f2306668a36ef1c729a7e9c19b4c18",
+    "src/components/workspace/ReaderPane.tsx": "fe78d07925e7d76cb03858c11f6146258527b5ea3d38f0fd01a5c24285d90fbe",
+    "src/components/workspace/SourceExplorer.tsx": "9422e22fc186c730dc59d35f0a3ef8e2b3c240f1e33f2977814ec555dacaffe0",
+    "src/components/workspace/SourceLibrary.tsx": "69bcf7ff5606671d91c7ab24d24b5928ad4e09a653362df141d03f32b583c728",
+    "src/components/workspace/StudyDock.tsx": "8c5f86df90f6f480769a1f35aa9117a76a45f2827d5c622d02ded9e50b3fccf5",
+    "src/components/workspace/WorkspaceContext.tsx": "a528eeefef07ecb40d87f17f0acf6795c1ea931ccbd5f97f4bdf58f8aff6aba5",
+    "src/components/workspace/WorkspaceShell.tsx": "97bf14fb1e0461740907c636b84724d88131fb472c59ef5faa97f2bdfed3f283",
+    "src/hooks/use-mobile.tsx": "57318bccf004b6c1e14aabb0b98b65ebb8d9ae3f418ea6368829e99ba16a8302",
+    "src/hooks/use-toast.ts": "0602ac84d95719f2a27075ce60333db73128e09c0b07365dce7f9c77441c9d7c",
+    "src/hooks/useToastQueue.ts": "8f235ee4910b36fa8c8780cfa61245687e9f9bf32481d0fb5bc14e2c824b8e45",
+    "src/hooks/useVoiceRecorder.ts": "aab427084ee8d6f4d21b1dd14e974cb6b65c77a3faf0ae428d83421bc5ad9f64",
+    "src/index.css": "fdc08151b008b0360d7c7dd3f4f4e14859e9792bdaf103c3fd1003d3a50d0607",
+    "src/lib/api.ts": "293b4652cf16a177e8cb2b17c4b12bcea6806d417072c64f8bbbff4b8c2a8499",
+    "src/lib/auth.tsx": "d70b7bd54edc4bd63c3145f6b1fa654a8780d67412bb43d567ed841a349eaae2",
+    "src/lib/authStore.ts": "b082e156002209e055008aff63ce4cf9382a719f6bb4cf1016af60959a9096e4",
+    "src/lib/focusStyles.test.ts": "11e791893e4e37324285bbdd72f2708e2adfe86c8824cb1d7686b8385c6f04e7",
+    "src/lib/hooks/useConversationActions.ts": "c4b81192edc4e4a134ec08a1ac72c55afb180dbf6cbf5bf1bbc67ce3fb5d8adc",
+    "src/lib/hooks/useConversations.ts": "577b5944a7deb627a555c354319dfbf1c29f71122c96715ccebd776ccf789851",
+    "src/lib/hooks/useMessages.ts": "fbbeb380f650d038b32b137f5be60d02b9f46ceeeaa57f35efc0b92fd4a32e24",
+    "src/lib/i18n/index.tsx": "a4da11a56413ed0185ec238844ff848de6a16108666beea7296284bc61d81212",
+    "src/lib/i18n/translations/en.ts": "6543755509185f5e09c0708d92d0953c2289b565f575b5c60f10999c9a67c018",
+    "src/lib/i18n/translations/vi.ts": "550b244940c35465951aae14734e6cf806687b209b970f7d0eb4255d48503807",
+    "src/lib/installSessionBoundary.ts": "3e5aa23661ae536601e68a5fd5669cd39f1e50cf1524aa2f84cc76f5042cb6ac",
+    "src/lib/learningLibrary.ts": "11abc97a2cf45f2a6414aba5488dcb2ffd7946bcbbca5fb165daba9071c89b91",
+    "src/lib/learningNotebook.ts": "46511c4e2561b6f446bbfadfe170ebcb7d8759faf8ec69f502fd259f06bc90cd",
+    "src/lib/learningPlanner.ts": "45fe6a0a35ac32524b7c067f034f13aa3bc9707ef05e99a5839ce6545f0129a6",
+    "src/lib/learningProgress.test.ts": "9d6147fb4c89b463400533e99caf6ef76d5a68729401e7bae114bdfe733db637",
+    "src/lib/learningProgress.ts": "2ddd48094902363edf83c5c15ecc6a6f8d317381f1074d91d73dfdafdf9c56aa",
+    "src/lib/learningTabs.ts": "7da2fa7078ebb6337f9e0b4c4812e068e842a93cb9ba442b33a338e93f256319",
+    "src/lib/mathSecurity.test.ts": "a0c7c65d204131982733ce80fbbb290accc959bba6109a682a3907fa7f1336b1",
+    "src/lib/memoryGraph.test.ts": "868c916e140af0aa9d90a37fd5e703efb5a61979fc77a248a104ea2991432d7b",
+    "src/lib/memoryGraph.ts": "e7aa9dd7d891e23f2e26cf54d45d936677fb164e168d11044cabbb55864c70c7",
+    "src/lib/modelDisplay.test.ts": "5aa2a492f0db432bf291a86b4ebe11be579ad867d8100f9e1470a5047a776dc3",
+    "src/lib/modelDisplay.ts": "482d3a153edb2becfaf89a7a5530a853f041d2e192ba91b8f2e951a81a76454c",
+    "src/lib/multilingualSpeech.ts": "617dd28e61afbbe9b549078635fc66393beb0771651c5fc6e40a202acd127b0c",
+    "src/lib/noteAppearance.test.ts": "be287f53bac4ac55454762c6741f823a8b4d4994a5cb2470188fbc9438c8508f",
+    "src/lib/noteAppearance.ts": "3add0c3edaca3e0117d68df68b4f52e45b59dcd3ab8265e52030651359408864",
+    "src/lib/notebookChatDraft.test.ts": "b935de92ea63cdd6138eba6e9c4a225e172affd54b1f5d7415b5dbf256968045",
+    "src/lib/notebookChatDraft.ts": "da21c245d4abf08d11eb2a540eff1d6a85cd574dd7acd45e3da2e6f430768fde",
+    "src/lib/notebookFileImport.ts": "77441f6c04b59f9ece7cae833e3867e359a37a9c0bbd96cf99c41c33ead9aac0",
+    "src/lib/notebookImport.test.ts": "96f96d35857b79100a9aca33444cd7d653005c4c0c6f94b23d899fb8a8b49c51",
+    "src/lib/notebookImport.ts": "a749c3480f94f2452afc9f5144797a91ebdfafd979a149770cfa08c1f7c78805",
+    "src/lib/notebookMarkdown.test.ts": "b343d37149483da5df83b7698a623f3b8d8f4ecf5edcba1654338d898ea83b3a",
+    "src/lib/notebookMarkdown.ts": "a6f707f2279932261af0b19f8c2b333532a6192b3f9e1477ce8da12146ea81aa",
+    "src/lib/notebookStudy.ts": "4d01d820aab7ae621f07780c05e53f5d9d29c89ce239b126438499ebdce38449",
+    "src/lib/notebookWord.worker.ts": "70e0643ffc22927464d6a4b1e994f22506c2ec16d879c6825c0a6bcf8c870dd0",
+    "src/lib/providerStatus.test.ts": "d2867a20aa3921313466f9f4e8405d87d299e6019ceadad860717e2b5972bce2",
+    "src/lib/providerStatus.ts": "94eb74f7143d448e9aa3b2c9ee6f2f310a264026d2f20ed362e1a0afbbe38c4f",
+    "src/lib/queryClient.ts": "23b36191f90c564c07cdd9ad0c051c00e95a46c9b3630f8e515a7fbb06e2cd3d",
+    "src/lib/sessionScope.ts": "b11d05c4036c39bcc66bfebf73b0bccc8f12d9447f4531c8baa0485ef07d2135",
+    "src/lib/sourceLibrary.test.ts": "33c95d218d8f50616751b74c5f3918c8047b81e05283eab11c531868afe389e7",
+    "src/lib/sourceLibrary.ts": "526c19157dd1038c9d9e9744f485958cf566d42ce1be0776e7cbc2f27b2b4f09",
+    "src/lib/utils.ts": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+    "src/lib/workspaceModel.test.ts": "2312f17af6486839e9f5131e4978ce4db5e2f58cbcea0fd6e4c3509cea76ea0e",
+    "src/lib/workspaceModel.ts": "01b6287f1a4dda9bd9f50ec3064a23bfe0363088b2b7980dc53558837aaeb797",
+    "src/lib/workspaceStudy.ts": "82510784430c2eae3fcbbc7f48e1301ed4d4f19cf1aa2362a734a1877304f3fb",
+    "src/main.tsx": "10adb4b5d505b404fbb281164411fd206ba12643e38a189a6790fb312d40b92a",
+    "src/pages/NotFound.tsx": "81b2f9667a3af04e899e66baf42c0f704a09141cdc71c790ae23035a107d90bc",
+    "src/routes/AIConfig.tsx": "5ec291dbe031a027fcdc6a74e4a876dc9c4615cf3cb2c611cff9fd75bda7fd39",
+    "src/routes/Analytics.tsx": "5aaf5ee373811a2cf8032978c77d2feca208db768a7fbe2ca1037454fc9c6a07",
+    "src/routes/AuthCallback.tsx": "f703c7ad7a1789fd850307edb3c893907f88d3a9c71c60d7a2db58ba44e41d3d",
+    "src/routes/Chat.tsx": "ee1b6fce8b973c2dd51911b8c6030355b7f94166b09ec61a0443336a353be8a3",
+    "src/routes/KnowledgeBase.tsx": "0640d452b0106bcea9304057268278259273ecbcaf9c9ca774767505c5895285",
+    "src/routes/Learning.tsx": "9ce60b235b3c428c61f312e503e58b3989c9ac23aae2d7c8effe156e01bc362c",
+    "src/routes/Login.tsx": "fb7542fbc9b61a88b5ceed484980c261d574a3bd4831c28a1793aa640c85c108",
+    "src/routes/Notebook.tsx": "8c92d97d35998a26261ec020efc0707997d2fcaa00381a55fd129514a3b476e9",
+    "src/routes/Settings.tsx": "55e222b49de35a959a28fb4a362c4a7edcb0000b7526de1c19160b0950edf41d",
+    "src/routes/Transformations.tsx": "8c8dfde5bb7fa79da4c6fe0a6e79cbbf5999a0a04f752f1a4e3793071258d30d",
+    "src/routes/Users.tsx": "843f4e9b1a77115ce980090b8a637d4aef182b6dda50f0090f4ffc6edb8137cc",
+    "src/routes/learning.css": "6c3ff1d22f93578ca67e158bb2ffe17fde3598609ff98b805c36dcbf405bd55f",
+    "src/stores/bubbleStore.ts": "f7a5651a3e5f776b9485760599b349f3e7b162c1d756cea4b8b5e228bf0a6544",
+    "src/stores/chatStore.ts": "235ac9813076c5cf9083864c7fb20d2024fa0a220a719929e28dc432fa5def1a",
+    "src/stores/transformationsStore.ts": "c6a5fa020f59074b7c39cdd9682376e9b4cb4c8e0c4a1594252147266fd1c5a2",
+    "src/types.ts": "62ae153f1760111f55f803ccde89c97b70767cd9d300799836e8f846eacbe43b",
+    "src/types/memori.ts": "ebad4ce59b227fee8619940888592469c5f8c3a349102a491d676a73d4780965",
+    "src/utils/citationParser.test.ts": "66a7ccb343b2373736020449130e6b969cae13341e684ab528930774f8db45e9",
+    "src/utils/citationParser.ts": "b870abf34b6cb04bdc9ff46e648b4dd4d6fce59e8de1ed3ea14ab8a630c9f6ec",
+    "src/utils/error.ts": "af77fa3557648a6f6b8cfe984824490da104ff37f16e446e90cea206e7ae9d77",
+    "src/utils/file.ts": "f608ef0cada57f465a2ab2070ed003a4cf896785208ea39d91eca0ecdf779a54",
+    "src/utils/sourceUrls.test.ts": "3523943ac06e15fe2aa91da799372b6e8cc35f3da1c6ad40d5811fe3be4474b2",
+    "src/utils/sourceUrls.ts": "997e3f2b870de274684ec01d76ee08179b2a0ae7d495bb30786580fc5be890e9",
+    "src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+    "src/workspace.css": "19e783a37d6eb38ce6126d1ff363a473941a9eca895149abf7e69d6617ac8854",
+    "vite.config.ts": "e3d5c68ee15435caa0a3060506bd392764dcf02379fb0d4405416711996dd76c"
+  },
+  "source_after": {
+    "package-lock.json": "83215f7161b2c5fc6cf9fbef778de115a11c3901589d683778c8c074302fcce8",
+    "package.json": "a9d24d1ececce61c197df14353c52213fe64f80f6d3aaef19978ba78c5b29fb4",
+    "scripts/workspace-browser.mjs": "97a6651f440f1e3295b9fc952c3ea05798fa42c8147d878e56a044a6ab3b2bad",
+    "src/App.css": "a0715e0a09edbd0fbde65816a75e0fa0fc8b314c5260c0768c19bf3aac22621a",
+    "src/App.tsx": "2125fbc03d6163a2839a259a3f29657cec1f45a4ce0be14501fcc5a1d0dda628",
+    "src/components/auth/ForgotPasswordForm.tsx": "33ae70bd17d16fb587132697f1eea21d45291cc3ee3c061b60a8828e7ae72fbe",
+    "src/components/auth/OtpVerificationModal.tsx": "61a526ebf373dc1752198673f2a86fa223616b831856e6150c9de9fa920dd140",
+    "src/components/auth/ProtectedRoute.tsx": "0df7bd5b340cf5492df73a7228f79d7be531ccd0b10fa68f30ec3815c167fc38",
+    "src/components/auth/RegisterForm.tsx": "678515129b22797f0b75d2009ec99546c31d549cf8bf2221eb0728a8f2b83f4d",
+    "src/components/chat/AgentTracePanel.tsx": "3bb768394149cb08f3c9ac47802c021728f98035c6e3fa2beb47ea3a6aec5efb",
+    "src/components/chat/CitationModal.tsx": "c94ac6a7de2d194e7c9351b4bb5004ba2364d965d39d3d144c859d0061fcf8f8",
+    "src/components/chat/CollapsibleCitations.tsx": "eb3bd7440a744f1a677858b24069f70ed9883cf6284e74a3b5ec046162e622a9",
+    "src/components/chat/FeedbackButtons.tsx": "4d70a8c98d5f02772ded3a665668c751f5d95a163dde4cd8126969cd61521baf",
+    "src/components/chat/FloatingChatBubble.tsx": "36e8e3816b14b2f07c26f792e1828869d6e0fd003066dd0410f043f58f607376",
+    "src/components/chat/InlineCitation.tsx": "ade950cb1e1d73b9a132914c9f206056ac9048b300747a4685623dbb182e621e",
+    "src/components/chat/LearningDecisionCard.tsx": "2d1210875e62656194baee5a9cfe7d2b90c51a44710d2354249c8aa8efa63e8e",
+    "src/components/chat/MessageContent.tsx": "0801256aa5c0ad76fc88461cb1b0f3495982d6adbc005d1639acfcaf2084b9af",
+    "src/components/chat/SpeakerButton.tsx": "25926bd7db18750560ec73050a795f9ef7a8ef7acabdb4f0dae56e871494a384",
+    "src/components/chat/ToolEvidencePopover.tsx": "548e41f093c11162422a737a0d24bb708f80caf2cf75da25ae25b6ecb7e81427",
+    "src/components/chat/VoiceMicButton.tsx": "89317ab1dddbdff50b1f9a4c80b7fa85b4b052bb758f491e49c3cb0ed6081b39",
+    "src/components/common/DocumentViewer.tsx": "52c82e8d8716445b15c86e0b87175bf2d9dc84b48f3191e77634771c4fb86ede",
+    "src/components/common/ImageLightbox.tsx": "ad06cfb82a935cbb78aee6502b44b28e4a8105b56da58a796981b38d524be7ca",
+    "src/components/common/Toast.tsx": "90a6ae75d5d0cd1c065a62635a1a2babd88947b6c28215ce5f16cf195cf120b3",
+    "src/components/deeptutor/AppFrame.tsx": "816b3a1cd5f3966cfda9b095bb4cc3ff311fb7f529c9f0824b24af03840981f5",
+    "src/components/deeptutor/ChatComposer.tsx": "e83829651b94d4227ff1a3e133ab03388ac7adc83b90dd945a5cced85e5f0501",
+    "src/components/deeptutor/ConversationTimeline.tsx": "6585d41c757e027fba63a1019a2af87a3ae95ee25b4b6bdb2330640cfe938e70",
+    "src/components/deeptutor/LearningCard.tsx": "970aa3fc477c76d39246810cca5358a21994f000535a0fc491af9b32d3a5683f",
+    "src/components/deeptutor/NoteDocument.tsx": "351c974e674420c3ac697569369579e45c41ff8a756c9c2b29865ae7e7b05d44",
+    "src/components/deeptutor/workspace.module.css": "101b2dd1ab228875d287da0ee40835a16900df4bc634b2aa6de12485af0b173d",
+    "src/components/layout/Header.tsx": "2f08d9f2082aa795ea59cfe056ea75943b54a91a6d7e8a12bef4628e969bdc9e",
+    "src/components/layout/Sidebar.tsx": "d18baabb05790ca1ba188b34f702dd707d81c853656ba4c1517cd4582a75354d",
+    "src/components/layout/WorkspaceDialogs.tsx": "2e8e69a99b4afd9961ed7aefcc39ded876f24b36019cfe189ed5c5d2d4037407",
+    "src/components/learning/LearningItemActions.tsx": "bc0fdbe77d6d2c2c19d4a2f99b355e85bcc1f199fd0cbd17c8b718b2ee9c00eb",
+    "src/components/learning/LearningPlanner.tsx": "13a8e6f9066eb2286558ba643f3b660ea23ba5d57cf879fcaa89edf7b2496281",
+    "src/components/learning/LearningProfile.tsx": "c0b18a66d929fa2691aac1b565cc3a4c62a398d5848e7e213bebaa5c8381ed48",
+    "src/components/learning/learningPlanner.css": "27ac8c29f765ea0d00790a610240c6c5a91465953f6f4e2ed67262d56104ad18",
+    "src/components/memori/MemoryGraph.tsx": "10487fab0ab019b6f56edbfef70bb91f34f89d62507123163c252027e3ad78d3",
+    "src/components/memori/MemorySidebar.tsx": "3fc825ac762fa7cae624d0fef31532000e3604b9881e4d50bf0c965922adfe0b",
+    "src/components/memori/memoryPanel.css": "d185cf659e9d08aa1320887039af62cb08849d116dcaed92815b49bce7c6050c",
+    "src/components/notebook/NoteAppearancePicker.tsx": "8603fe4c7f204f08b179bc7c02f8bb1179cbfa646f3f14ea0b7366b41fa49a11",
+    "src/components/notebook/NoteCompanion.tsx": "1e36812183d24f0e2944e54de3db6fa7f749dc67f6fc2ee3950abe677463300c",
+    "src/components/notebook/NoteInsertMenu.tsx": "3f7a54a0f70d44506919032e951dfe037113ad75cb93a3ce80272d6b2de3b4a1",
+    "src/components/notebook/NotePageEditor.tsx": "24255d8a93d876d8dcd9c8604baef844b6635e465d03234ee56819d0ed16f8ec",
+    "src/components/notebook/NoteStudyTasks.tsx": "020cfe8c61d79d02feee84b1dfd8dfe1f1bb50fb2ff0ff9b5ec64b5d0f33f210",
+    "src/components/notebook/NotebookNotes.tsx": "af8fed524fba1d16fcaa07a8fcb5af72a11e5455949ffa5c65ca156233c897af",
+    "src/components/notebook/NotebookRecordActions.tsx": "567c6d554af90f86be05b7bbe5c7030667217dc7c4c7f201921da092671c7663",
+    "src/components/notebook/NotebookSidebar.tsx": "2e89bada50a3cb4515ec00a4d2f26c59b8a3c75db16a8d72c361156cb0a2ebc3",
+    "src/components/notebook/notebook.css": "bfe89ab65a1b154d67b290499223f54918f4108060afe66d37ebaf7498e4f00c",
+    "src/components/notebook/notebookSidebar.css": "12ca2786da7f019af1fe5dbde94480a76ab6126c2d40785a286e0d8c7b0656dd",
+    "src/components/notebook/upstreamAdapter.tsx": "242e47b8affc39593b6de5d4e822212e8559a8ba9577522bac6ae99c5b8feb5b",
+    "src/components/search/ProgressiveSearchUI.tsx": "a79b969c2c25eb5f0dbbc9eba2f6daafe6e416bf9885a69ae9ff87dbba9f35b6",
+    "src/components/study/ArtifactViewer.tsx": "ea9e0d2fb1ea6094be5b60108065fe754a36939fc5df41f47a2b4191cbb5ffc8",
+    "src/components/study/LearningArtifactPractice.tsx": "9131c57b311f98e0666a1b0921153361f07cd5465a901f8fa274dfb57b035b2a",
+    "src/components/study/LearningReviewPanel.tsx": "e5877801f6692d2622b604b8e915f2e62f25c39d8f2e6cf7438f5f173f9eb0d3",
+    "src/components/study/StudyResultTabs.tsx": "7c499c2b11cccf4d3dca4d4a743264eb43f592a61271a284ef302118336a1f1b",
+    "src/components/study/StudyRunStatusCard.tsx": "a240a40df07b662322f8d25b2fccebeadc7986879ff412e60cf1242bc4c79c74",
+    "src/components/study/artifactViewer.css": "8d372867ca415e7feecce1023a258c1628b69b9cf9065890100baf215b9a3920",
+    "src/components/ui/accordion.tsx": "9587b5ca80cf0aa68bc2a4e6baacebbe07eab14e1c66c6b6420033aeca9219d1",
+    "src/components/ui/alert-dialog.tsx": "c8b01137c7552e63c9ccf2c38ef92e5417bd6616b6980d56d3015db027465283",
+    "src/components/ui/alert.tsx": "6352c232d36b2aeb20cce9692fecd98a472c8bb0b8c3f8a45446c433382e2da7",
+    "src/components/ui/aspect-ratio.tsx": "d72c73d629e37995a0a71647d851d68d6fdcd7ec120797f36ab83a8ee89f2cab",
+    "src/components/ui/avatar.tsx": "4a8bc00e5514912c54d414e207266fa100906aec2754d590adcc8ccc46d4c5c9",
+    "src/components/ui/badge.tsx": "aa99de6ee69e44d10cbccd3e99db6e7bbe50e3588156556adea73de4f76825c9",
+    "src/components/ui/breadcrumb.tsx": "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e",
+    "src/components/ui/button.tsx": "e749fc616d622469fdc2e16f33a50a11dee8941e3694c3ff2969391668d00869",
+    "src/components/ui/calendar.tsx": "845a0b0fdec33d8d49ab8ed05dd29a12c10b5bbcf60f24d0b9fc0a731ab18621",
+    "src/components/ui/card.tsx": "bdfb74248321c52e89c2129d9d8088a56a3e33dd7850a7c9b0563a7b5ac937a0",
+    "src/components/ui/carousel.tsx": "561cab7fcb619deed3532d027cbf18ef8e3ebae9def4206b0d36bd22b8474c3a",
+    "src/components/ui/chart.tsx": "a759d32aa240fa6e929f204b04252e45d6ae458558eebd37dccf4ae9e05ab5e2",
+    "src/components/ui/checkbox.tsx": "5ed801afb667098020397b41bab4b9573ba6d74886d159ef8635300bb6faa0e2",
+    "src/components/ui/collapsible.tsx": "fbe07841b794e0d7d08e87ddaaafadf1dc0c63ecc8389cd2c5b4a0a3f5500df1",
+    "src/components/ui/command.tsx": "4be2c759bafbc3b962837c39d1aeb12070008113965cb801f3ca5a6344f22582",
+    "src/components/ui/context-menu.tsx": "2d294c5e421c41b817f1644f2d54bfdde628cffae2682e69ca504ae754739ad6",
+    "src/components/ui/dialog.tsx": "37868607ea197436847d5865ea047dc860146daebcc183fae4c1e0fea3c7b50e",
+    "src/components/ui/drawer.tsx": "3739cdfc80503412db604efb3ac0149db5f7cd5fec18508839d18dec195720e1",
+    "src/components/ui/dropdown-menu.tsx": "b1ede0a4144b64853dc7ba62d184c09df479482eada86f936ce5b3d0b67a9a19",
+    "src/components/ui/form.tsx": "7f6f3b157f0c08880937ae41d5e61647703c7163c3d8444656de711fb0576faf",
+    "src/components/ui/hover-card.tsx": "c11b3fdfb187bbdd9fa8f567b63aedde89fdf35e489d8f0ced49895239636263",
+    "src/components/ui/input-otp.tsx": "260cd2387c8e652c55f02cb4715260560206b0f7d60dc12be722db3386c97c85",
+    "src/components/ui/input.tsx": "670a106659c4cfbcee6e5db549f5869c024b8115519357cba4566a62a75f843b",
+    "src/components/ui/label.tsx": "d5dc9497cbb28a5401b864bd44a15f010c302584fbe8e07e015dbe443f103753",
+    "src/components/ui/menubar.tsx": "9a44756ba91e4c486b30574910b72f58c136c7a9281ccf0c13bf366962c7cdaf",
+    "src/components/ui/navigation-menu.tsx": "92736fbbe66e31d1b981d10436f9048c76f4b91d8b89e93b679ef2eb54204770",
+    "src/components/ui/pagination.tsx": "ac9da1e191c3485524c1e8d8cdbe0b9fa4ea2729c9554f796e2516485c839260",
+    "src/components/ui/popover.tsx": "11bed1f661ab55c5fcf52054fca5f5c71e02b12300441caf642ae744cd3cba59",
+    "src/components/ui/progress.tsx": "bdc4847f05de3aea1276966e0df9b4a293297f0ca7d7b430a1cb16cf5626728f",
+    "src/components/ui/radio-group.tsx": "d70a14cb05bc6da9544543a7499e2ca1e013b80d58f5baeef1ac040243e38a29",
+    "src/components/ui/resizable.tsx": "a31af34c14c7c86612d1c2e51c90da59e0edae37dab5210bc1dd2c91dc2f3edd",
+    "src/components/ui/scroll-area.tsx": "998181a10164aa6e508210064ba61b2f772a92958d7bb2141867007f0ebd9783",
+    "src/components/ui/select.tsx": "42deaa40858c3865250b4ed9a909eda70588de7b7acf538fd015eb59c7279b36",
+    "src/components/ui/separator.tsx": "6c271e740c3d7b54947bb727383e5355788f0176b7b683c3bb970cad9883dded",
+    "src/components/ui/sheet.tsx": "15e435da232d3ce2ccd34a29b4833482d07c498b718a8897c7a2bb4d4d33c632",
+    "src/components/ui/sidebar.tsx": "6542b086e5675e4138cc6a774563a250e21331408ed299e926785f624a41738f",
+    "src/components/ui/skeleton.tsx": "a229c310b9cbcb01ddd5e580865a6f14a19061aff7f6a97ef82a40b6a83583a4",
+    "src/components/ui/slider.tsx": "98a3c9479d391c65545ec8d94f13e5664a90a6b990fe5d6f3b8bd16d43b1cec5",
+    "src/components/ui/sonner.tsx": "720fa5658777a469a3096e2fbb59b8f3453c744aab53a35d9ad47c873177b4ca",
+    "src/components/ui/switch.tsx": "8021cd0f91f89d8309e3a34fb5ecb9b60c9e99449616367f216d6adb5b892d5b",
+    "src/components/ui/table.tsx": "fab18d9eeb84781f534330ff4b2c2cbe3a93f9bdf5c449debff2f682a83a4876",
+    "src/components/ui/tabs.tsx": "ffa3a46f81b213efe36ec9cc3e0fb6a08a9e7a0cea85a8852e6890cf6f93ecab",
+    "src/components/ui/textarea.tsx": "4e9c1644b2ad8123c39d4f38c5bf05bc606d1604c1807c250b117c271b6f7edf",
+    "src/components/ui/toast.tsx": "e4bde3a07fe9edc078d7d8dd75669a34259eb424c10292605aa2eb03e351c290",
+    "src/components/ui/toaster.tsx": "600d661340ddc3ee7b5f9088684e1b3072cf60c9275b2f84bf4860dc29fe0fba",
+    "src/components/ui/toggle-group.tsx": "a3ea231230c8fff22ff6e0b457e71addf961fe1f80deaba0c80d17e649d34bf3",
+    "src/components/ui/toggle.tsx": "19c8f63d536b0d8bff1872aaf9338af64d540dddc431a2e53e035b06e794f25d",
+    "src/components/ui/tooltip.tsx": "bd9361649477cf9496f4b48415a2eafb9ae1ebca81af58a29b61b1516adc88c1",
+    "src/components/ui/use-toast.ts": "d48c4c490e5101aa42ceed9b8ca49642d66152ba11daf7ee6c29bee0f5172c37",
+    "src/components/workspace/EmptyWorkspace.tsx": "343894a89338b7ab0f9df94acedae0d1eeb57485bdb14715f838695c4531ddd6",
+    "src/components/workspace/JumpToDialog.tsx": "6c78d7b8331b4314e6222884104977a927f2306668a36ef1c729a7e9c19b4c18",
+    "src/components/workspace/ReaderPane.tsx": "fe78d07925e7d76cb03858c11f6146258527b5ea3d38f0fd01a5c24285d90fbe",
+    "src/components/workspace/SourceExplorer.tsx": "9422e22fc186c730dc59d35f0a3ef8e2b3c240f1e33f2977814ec555dacaffe0",
+    "src/components/workspace/SourceLibrary.tsx": "69bcf7ff5606671d91c7ab24d24b5928ad4e09a653362df141d03f32b583c728",
+    "src/components/workspace/StudyDock.tsx": "8c5f86df90f6f480769a1f35aa9117a76a45f2827d5c622d02ded9e50b3fccf5",
+    "src/components/workspace/WorkspaceContext.tsx": "a528eeefef07ecb40d87f17f0acf6795c1ea931ccbd5f97f4bdf58f8aff6aba5",
+    "src/components/workspace/WorkspaceShell.tsx": "97bf14fb1e0461740907c636b84724d88131fb472c59ef5faa97f2bdfed3f283",
+    "src/hooks/use-mobile.tsx": "57318bccf004b6c1e14aabb0b98b65ebb8d9ae3f418ea6368829e99ba16a8302",
+    "src/hooks/use-toast.ts": "0602ac84d95719f2a27075ce60333db73128e09c0b07365dce7f9c77441c9d7c",
+    "src/hooks/useToastQueue.ts": "8f235ee4910b36fa8c8780cfa61245687e9f9bf32481d0fb5bc14e2c824b8e45",
+    "src/hooks/useVoiceRecorder.ts": "aab427084ee8d6f4d21b1dd14e974cb6b65c77a3faf0ae428d83421bc5ad9f64",
+    "src/index.css": "fdc08151b008b0360d7c7dd3f4f4e14859e9792bdaf103c3fd1003d3a50d0607",
+    "src/lib/api.ts": "293b4652cf16a177e8cb2b17c4b12bcea6806d417072c64f8bbbff4b8c2a8499",
+    "src/lib/auth.tsx": "d70b7bd54edc4bd63c3145f6b1fa654a8780d67412bb43d567ed841a349eaae2",
+    "src/lib/authStore.ts": "b082e156002209e055008aff63ce4cf9382a719f6bb4cf1016af60959a9096e4",
+    "src/lib/focusStyles.test.ts": "11e791893e4e37324285bbdd72f2708e2adfe86c8824cb1d7686b8385c6f04e7",
+    "src/lib/hooks/useConversationActions.ts": "c4b81192edc4e4a134ec08a1ac72c55afb180dbf6cbf5bf1bbc67ce3fb5d8adc",
+    "src/lib/hooks/useConversations.ts": "577b5944a7deb627a555c354319dfbf1c29f71122c96715ccebd776ccf789851",
+    "src/lib/hooks/useMessages.ts": "fbbeb380f650d038b32b137f5be60d02b9f46ceeeaa57f35efc0b92fd4a32e24",
+    "src/lib/i18n/index.tsx": "a4da11a56413ed0185ec238844ff848de6a16108666beea7296284bc61d81212",
+    "src/lib/i18n/translations/en.ts": "6543755509185f5e09c0708d92d0953c2289b565f575b5c60f10999c9a67c018",
+    "src/lib/i18n/translations/vi.ts": "550b244940c35465951aae14734e6cf806687b209b970f7d0eb4255d48503807",
+    "src/lib/installSessionBoundary.ts": "3e5aa23661ae536601e68a5fd5669cd39f1e50cf1524aa2f84cc76f5042cb6ac",
+    "src/lib/learningLibrary.ts": "11abc97a2cf45f2a6414aba5488dcb2ffd7946bcbbca5fb165daba9071c89b91",
+    "src/lib/learningNotebook.ts": "46511c4e2561b6f446bbfadfe170ebcb7d8759faf8ec69f502fd259f06bc90cd",
+    "src/lib/learningPlanner.ts": "45fe6a0a35ac32524b7c067f034f13aa3bc9707ef05e99a5839ce6545f0129a6",
+    "src/lib/learningProgress.test.ts": "9d6147fb4c89b463400533e99caf6ef76d5a68729401e7bae114bdfe733db637",
+    "src/lib/learningProgress.ts": "2ddd48094902363edf83c5c15ecc6a6f8d317381f1074d91d73dfdafdf9c56aa",
+    "src/lib/learningTabs.ts": "7da2fa7078ebb6337f9e0b4c4812e068e842a93cb9ba442b33a338e93f256319",
+    "src/lib/mathSecurity.test.ts": "a0c7c65d204131982733ce80fbbb290accc959bba6109a682a3907fa7f1336b1",
+    "src/lib/memoryGraph.test.ts": "868c916e140af0aa9d90a37fd5e703efb5a61979fc77a248a104ea2991432d7b",
+    "src/lib/memoryGraph.ts": "e7aa9dd7d891e23f2e26cf54d45d936677fb164e168d11044cabbb55864c70c7",
+    "src/lib/modelDisplay.test.ts": "5aa2a492f0db432bf291a86b4ebe11be579ad867d8100f9e1470a5047a776dc3",
+    "src/lib/modelDisplay.ts": "482d3a153edb2becfaf89a7a5530a853f041d2e192ba91b8f2e951a81a76454c",
+    "src/lib/multilingualSpeech.ts": "617dd28e61afbbe9b549078635fc66393beb0771651c5fc6e40a202acd127b0c",
+    "src/lib/noteAppearance.test.ts": "be287f53bac4ac55454762c6741f823a8b4d4994a5cb2470188fbc9438c8508f",
+    "src/lib/noteAppearance.ts": "3add0c3edaca3e0117d68df68b4f52e45b59dcd3ab8265e52030651359408864",
+    "src/lib/notebookChatDraft.test.ts": "b935de92ea63cdd6138eba6e9c4a225e172affd54b1f5d7415b5dbf256968045",
+    "src/lib/notebookChatDraft.ts": "da21c245d4abf08d11eb2a540eff1d6a85cd574dd7acd45e3da2e6f430768fde",
+    "src/lib/notebookFileImport.ts": "77441f6c04b59f9ece7cae833e3867e359a37a9c0bbd96cf99c41c33ead9aac0",
+    "src/lib/notebookImport.test.ts": "96f96d35857b79100a9aca33444cd7d653005c4c0c6f94b23d899fb8a8b49c51",
+    "src/lib/notebookImport.ts": "a749c3480f94f2452afc9f5144797a91ebdfafd979a149770cfa08c1f7c78805",
+    "src/lib/notebookMarkdown.test.ts": "b343d37149483da5df83b7698a623f3b8d8f4ecf5edcba1654338d898ea83b3a",
+    "src/lib/notebookMarkdown.ts": "a6f707f2279932261af0b19f8c2b333532a6192b3f9e1477ce8da12146ea81aa",
+    "src/lib/notebookStudy.ts": "4d01d820aab7ae621f07780c05e53f5d9d29c89ce239b126438499ebdce38449",
+    "src/lib/notebookWord.worker.ts": "70e0643ffc22927464d6a4b1e994f22506c2ec16d879c6825c0a6bcf8c870dd0",
+    "src/lib/providerStatus.test.ts": "d2867a20aa3921313466f9f4e8405d87d299e6019ceadad860717e2b5972bce2",
+    "src/lib/providerStatus.ts": "94eb74f7143d448e9aa3b2c9ee6f2f310a264026d2f20ed362e1a0afbbe38c4f",
+    "src/lib/queryClient.ts": "23b36191f90c564c07cdd9ad0c051c00e95a46c9b3630f8e515a7fbb06e2cd3d",
+    "src/lib/sessionScope.ts": "b11d05c4036c39bcc66bfebf73b0bccc8f12d9447f4531c8baa0485ef07d2135",
+    "src/lib/sourceLibrary.test.ts": "33c95d218d8f50616751b74c5f3918c8047b81e05283eab11c531868afe389e7",
+    "src/lib/sourceLibrary.ts": "526c19157dd1038c9d9e9744f485958cf566d42ce1be0776e7cbc2f27b2b4f09",
+    "src/lib/utils.ts": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+    "src/lib/workspaceModel.test.ts": "2312f17af6486839e9f5131e4978ce4db5e2f58cbcea0fd6e4c3509cea76ea0e",
+    "src/lib/workspaceModel.ts": "01b6287f1a4dda9bd9f50ec3064a23bfe0363088b2b7980dc53558837aaeb797",
+    "src/lib/workspaceStudy.ts": "82510784430c2eae3fcbbc7f48e1301ed4d4f19cf1aa2362a734a1877304f3fb",
+    "src/main.tsx": "10adb4b5d505b404fbb281164411fd206ba12643e38a189a6790fb312d40b92a",
+    "src/pages/NotFound.tsx": "81b2f9667a3af04e899e66baf42c0f704a09141cdc71c790ae23035a107d90bc",
+    "src/routes/AIConfig.tsx": "5ec291dbe031a027fcdc6a74e4a876dc9c4615cf3cb2c611cff9fd75bda7fd39",
+    "src/routes/Analytics.tsx": "5aaf5ee373811a2cf8032978c77d2feca208db768a7fbe2ca1037454fc9c6a07",
+    "src/routes/AuthCallback.tsx": "f703c7ad7a1789fd850307edb3c893907f88d3a9c71c60d7a2db58ba44e41d3d",
+    "src/routes/Chat.tsx": "ee1b6fce8b973c2dd51911b8c6030355b7f94166b09ec61a0443336a353be8a3",
+    "src/routes/KnowledgeBase.tsx": "0640d452b0106bcea9304057268278259273ecbcaf9c9ca774767505c5895285",
+    "src/routes/Learning.tsx": "9ce60b235b3c428c61f312e503e58b3989c9ac23aae2d7c8effe156e01bc362c",
+    "src/routes/Login.tsx": "fb7542fbc9b61a88b5ceed484980c261d574a3bd4831c28a1793aa640c85c108",
+    "src/routes/Notebook.tsx": "8c92d97d35998a26261ec020efc0707997d2fcaa00381a55fd129514a3b476e9",
+    "src/routes/Settings.tsx": "55e222b49de35a959a28fb4a362c4a7edcb0000b7526de1c19160b0950edf41d",
+    "src/routes/Transformations.tsx": "8c8dfde5bb7fa79da4c6fe0a6e79cbbf5999a0a04f752f1a4e3793071258d30d",
+    "src/routes/Users.tsx": "843f4e9b1a77115ce980090b8a637d4aef182b6dda50f0090f4ffc6edb8137cc",
+    "src/routes/learning.css": "6c3ff1d22f93578ca67e158bb2ffe17fde3598609ff98b805c36dcbf405bd55f",
+    "src/stores/bubbleStore.ts": "f7a5651a3e5f776b9485760599b349f3e7b162c1d756cea4b8b5e228bf0a6544",
+    "src/stores/chatStore.ts": "235ac9813076c5cf9083864c7fb20d2024fa0a220a719929e28dc432fa5def1a",
+    "src/stores/transformationsStore.ts": "c6a5fa020f59074b7c39cdd9682376e9b4cb4c8e0c4a1594252147266fd1c5a2",
+    "src/types.ts": "62ae153f1760111f55f803ccde89c97b70767cd9d300799836e8f846eacbe43b",
+    "src/types/memori.ts": "ebad4ce59b227fee8619940888592469c5f8c3a349102a491d676a73d4780965",
+    "src/utils/citationParser.test.ts": "66a7ccb343b2373736020449130e6b969cae13341e684ab528930774f8db45e9",
+    "src/utils/citationParser.ts": "b870abf34b6cb04bdc9ff46e648b4dd4d6fce59e8de1ed3ea14ab8a630c9f6ec",
+    "src/utils/error.ts": "af77fa3557648a6f6b8cfe984824490da104ff37f16e446e90cea206e7ae9d77",
+    "src/utils/file.ts": "f608ef0cada57f465a2ab2070ed003a4cf896785208ea39d91eca0ecdf779a54",
+    "src/utils/sourceUrls.test.ts": "3523943ac06e15fe2aa91da799372b6e8cc35f3da1c6ad40d5811fe3be4474b2",
+    "src/utils/sourceUrls.ts": "997e3f2b870de274684ec01d76ee08179b2a0ae7d495bb30786580fc5be890e9",
+    "src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+    "src/workspace.css": "19e783a37d6eb38ce6126d1ff363a473941a9eca895149abf7e69d6617ac8854",
+    "vite.config.ts": "e3d5c68ee15435caa0a3060506bd392764dcf02379fb0d4405416711996dd76c"
+  }
+}

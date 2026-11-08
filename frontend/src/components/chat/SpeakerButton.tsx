@@ -3,7 +3,6 @@ import { Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   analyzeSpeechLanguages,
-  detectSpeechLanguage,
   loadSpeechVoices,
   selectSpeechPersona,
   stripSpeechMarkdown,

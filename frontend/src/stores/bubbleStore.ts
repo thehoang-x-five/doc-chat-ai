@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 
-export type BubbleMode = 'rag_only' | 'hybrid' | 'llm_only';
 
 interface BubbleState {
   // Core state
@@ -12,7 +11,6 @@ interface BubbleState {
 
   // Settings inherited from conversation
   model: string;
-  mode: BubbleMode;
 
   // Actions
   openBubble: (params: {
@@ -20,7 +18,6 @@ interface BubbleState {
     workspaceId: string;
     title?: string;
     model?: string;
-    mode?: BubbleMode;
   }) => void;
   closeBubble: () => void;
   toggleMinimize: () => void;
@@ -34,9 +31,8 @@ export const useBubbleStore = create<BubbleState>((set) => ({
   isOpen: false,
   isMinimized: false,
   model: 'auto',
-  mode: 'hybrid',
 
-  openBubble: ({ conversationId, workspaceId, title, model, mode }) =>
+  openBubble: ({ conversationId, workspaceId, title, model }) =>
     set({
       conversationId,
       workspaceId,
@@ -44,7 +40,6 @@ export const useBubbleStore = create<BubbleState>((set) => ({
       isOpen: true,
       isMinimized: false,
       model: model || 'auto',
-      mode: (mode as BubbleMode) || 'hybrid',
     }),
 
   closeBubble: () =>

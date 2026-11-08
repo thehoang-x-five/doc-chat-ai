@@ -48,7 +48,8 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         # Extract request info
         method = request.method
         path = request.url.path
-        query = str(request.query_params) if request.query_params else ""
+        # OAuth codes/state, search text and mailbox values must not enter logs.
+        query = "[redacted]" if request.query_params else ""
         client_ip = request.client.host if request.client else "unknown"
         request.headers.get("User-Agent", "")[:50]
         
@@ -88,7 +89,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             duration_ms = (time.time() - start_time) * 1000
             logger.error(
                 f"[{correlation_id}] <-- {method} {path} "
-                f"ERROR {duration_ms:.0f}ms: {str(e)[:100]}"
+                f"ERROR {duration_ms:.0f}ms: {type(e).__name__}"
             )
             raise
         finally:

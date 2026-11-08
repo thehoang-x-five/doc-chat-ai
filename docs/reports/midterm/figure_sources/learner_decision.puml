@@ -1,0 +1,29 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 21
+skinparam shadowing false
+start
+:Quiz được server chấm / review flashcard;
+:Lưu observation có source;\ncập nhật mastery trong transaction;
+:Nạp profile đúng user + workspace;\nkhông đếm legacy trùng canonical;
+:Làm trơn Beta(1,1);\nlọc concept liên quan mục tiêu;
+if (>= 2 quan sát có nguồn\nvà confidence profile/concept >= 0,4?) then (Đủ)
+  :Ranker xét gap, uncertainty, due;\ngiới hạn thời gian theo request/goal;
+else (Thiếu)
+  :Đề xuất bài chẩn đoán ngắn;\nkhông tự khẳng định điểm yếu;
+endif
+:Action + lý do + alternatives\n+ Evidence IDs thuộc run;
+:Critic kiểm evidence / decision policy;
+if (Action cần người dùng đồng ý?) then (Có)
+  :Lưu approval pending;\nchủ run approve hoặc reject;
+  :Approve: stage Job idempotent,\ncommit rồi dispatch; reject: không tạo Job;
+else (Không)
+  :Phát hành lời khuyên có phạm vi;
+endif
+stop
+legend bottom
+Priority/confidence là heuristic, không phải xác suất learning gain.
+Chưa có nhãn chuyên gia cho hành động tối ưu hoặc nghiên cứu nhân quả.
+endlegend
+@enduml

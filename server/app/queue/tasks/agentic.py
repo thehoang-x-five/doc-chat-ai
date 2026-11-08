@@ -164,7 +164,6 @@ async def _resume_agent_run(run_id: UUID, *, delivery_id: str) -> dict:
                     context=context,
                     conversation_id=run.conversation_id,
                     requested_model=context.model_requested,
-                    rag_only=context.chat_mode == "rag_only",
                 )
                 return {
                     "status": result.status,

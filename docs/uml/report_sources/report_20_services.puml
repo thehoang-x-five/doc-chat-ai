@@ -1,0 +1,51 @@
+@startuml report_20_services
+!theme plain
+title 20. Thành phần dịch vụ và ranh giới lưu trữ
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+top to bottom direction
+package "Điều phối yêu cầu" {
+  component "ChatPipeline\nIntentDetector / DedupCache\nContextBudgetManager" as CHAT
+  component "ComplexityRouter\nCoordinator / Registry\nPlanValidator / DagScheduler" as PLAN
+}
+package "Bằng chứng và ngữ cảnh" {
+  component "HybridRetriever\npgvector / FTS / native\nGraphChunkMapping" as SEARCH
+  component "MemoryManager\nRollingSummary / MemoriRecall\nGraphSearchService" as MEM
+}
+package "Sinh và kiểm" {
+  component "AIProviderManager\nText / vision / image adapter" as AI
+  component "Guardrails / PII / Critic\nHallucination / Grounding\nFact / Policy" as QA
+}
+package "Công việc và tính nhất quán" {
+  component "OCR / index / enrichment\nStudy / Memori / Agentic" as WORK
+  component "AgentRunRepository\nFinalizer / Dispatcher\nOutbox / Reconciler" as STATE
+}
+database "PostgreSQL: 57 bảng, 105 FK\nThông điệp, Job, learner\nMemori / evidence" as PG
+database "pgvector: text / asset riêng\nFTS simple + GIN: lexical" as INDEX
+cloud "MinIO: gốc / chuẩn hóa\nảnh / export\nNeo4j: workspace / fence" as STORAGE
+queue "Redis cache có eviction\nRedis broker riêng không eviction" as QUEUE
+CHAT -down-> PLAN
+SEARCH -[hidden]down-> MEM
+CHAT --> SEARCH
+CHAT --> MEM
+PLAN --> SEARCH
+PLAN --> QA
+SEARCH --> INDEX
+SEARCH --> STORAGE
+MEM --> PG
+CHAT --> AI
+AI --> QA
+WORK --> AI
+WORK --> STORAGE
+WORK -down-> STATE
+STATE --> PG
+STATE --> QUEUE
+legend bottom
+Mũi tên là phụ thuộc / sử dụng, không phải thứ tự gọi bắt buộc.
+Vị trí safety / hậu kiểm khác nhau theo nhánh Chat.
+Storage ngoài SQL không tự trở thành bảng / FK trong ERD.
+endlegend
+@enduml
+

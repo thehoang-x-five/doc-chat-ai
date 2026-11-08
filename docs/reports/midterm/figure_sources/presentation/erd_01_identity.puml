@@ -1,0 +1,48 @@
+@startuml
+!theme plain
+title ERD: Danh tính và quyền workspace
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "users" as users #EAF3F8 {
+  id : UUID [PK]
+  created_by : UUID [FK] ?
+}
+entity "refresh_tokens" as refresh_tokens #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+}
+entity "notifications" as notifications #EAF3F8 {
+  id : UUID [PK]
+  recipient_user_id : UUID [FK]
+  sender_user_id : UUID [FK] ?
+}
+entity "workspaces" as workspaces #EAF3F8 {
+  id : UUID [PK]
+  owner_id : UUID [FK]
+}
+entity "workspace_users" as workspace_users #EAF3F8 {
+  workspace_id : UUID [PK,FK]
+  user_id : UUID [PK,FK]
+}
+users ||--o{ notifications
+users |o--o{ notifications
+users ||--o{ refresh_tokens
+users |o--o{ users
+users ||--o{ workspace_users
+workspaces ||--o{ workspace_users
+users ||--o{ workspaces
+legend bottom
+PK: khóa chính | FK: khóa ngoại | UQ: duy nhất | ?: cho phép NULL
+Thuộc tính và quan hệ liên miền được trình bày trong các bảng thiết kế.
+endlegend
+@enduml

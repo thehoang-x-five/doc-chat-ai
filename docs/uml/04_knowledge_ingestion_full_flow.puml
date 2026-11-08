@@ -1,4 +1,5 @@
 @startuml knowledge_ingestion_full_flow
+scale max 3800*3800
 title Knowledge Base and Ingestion Full Flow\n(Source Acquisition -> Extract -> Clean -> Normalize -> Structure -> Chunk -> Publish)
 
 skinparam backgroundColor white
@@ -42,14 +43,21 @@ partition "KnowledgeBase.tsx - source acquisition" #F0F8FF {
     :POST /documents/upload with generated Markdown file;
   endif
   :Optionally assign selected category and queue auto-categorization;
+  note right
+    Category reads require current workspace membership.
+    All mutations require owner/editor; category and document
+    must share a workspace. No global-admin bypass here.
+    Summary inputs and document counts are workspace-scoped.
+  end note
 }
 
 partition "FastAPI + DocumentService" #FFF5EE {
   :Authenticate user and resolve workspace membership;
   if (URL source?) then (yes)
-    :Validate URL and source type;
-    :Download/extract remote web or YouTube source;
-    :Materialize a versioned source object;
+    :Reject direct media links and non-public HTTP URLs;
+    :Bound DNS preflight to 5s; reject before DB/object/job;
+    :Infer YouTube using exact hostname boundary;
+    :Stage versioned Markdown placeholder with pending URL metadata;
   elseif (Presigned upload?) then (yes)
     :Create upload reservation;
     :Client uploads directly to ObjectStore;
@@ -108,6 +116,11 @@ partition "Celery OCR Worker" #F5FFF5 {
   else (No)
   endif
   :Document.status = INDEXING (progress=5%);
+  if (Pending URL extraction?) then (Yes)
+    :Revalidate public target and every redirect at fetch time;
+    :Extract Web content or YouTube transcript within source limits;
+    :Materialize extracted Markdown and clear pending URL flag;
+  endif
   :Download file from MinIO → temp;
   :Detect file extension;
   
@@ -137,22 +150,26 @@ partition "Celery OCR Worker" #F5FFF5 {
     
     if (parser_used == null\nAND should_use_paddleocr()\n== True) then (Route 1)
       if (Standalone image?) then (Yes)
-        :**PaddleOCR PP-OCRv5 mobile**\nbounded resize + text extraction;
+        :Tesseract Best language-aware first\n(vie+eng, retry vie when Vietnamese detected);\nPP-OCRv5 mobile if Tesseract unavailable/empty;
       else (Scanned PDF)
-        :**PPStructureV3**\nlayout → Markdown;
+        if (SCANNED_PDF_OCR_MODE == structure?) then (yes)
+          :**PPStructureV3**\nlayout → Markdown;
+        else (default)
+          :Render PDF pages at 300 DPI;\nTesseract Best with PP-OCRv5 fallback;
+        endif
       endif
-      :parser_used = "paddleocr";
+      :Persist actual backend/parser language/confidence;\nwrapper name does not determine recognition backend;
       note right
         Kích hoạt cho:
         ✅ .jpg .png .webp .tiff .bmp
         ✅ config.parser == "paddleocr"
         ✅ PDF + USE_PADDLEOCR_FOR_PDF=true
         
-        Ảnh đơn dùng PP-OCRv5 mobile.
-        Scanned PDF dùng PPStructureV3.
-
-        Nếu PaddleOCR ảnh lỗi, Tesseract là
-        fallback cuối và vẫn phải qua quality gate.
+        Wrapper PaddleOCREngine thử Tesseract trước,
+        PP-OCRv5 mobile là fallback ảnh.
+        Scanned PDF mặc định cùng OCR từng trang;
+        mode=structure mới dùng PPStructureV3.
+        Mọi đường vẫn phải qua quality gate.
       end note
     else (PaddleOCR không match)
     endif
@@ -187,8 +204,9 @@ partition "Celery OCR Worker" #F5FFF5 {
         .xlsx requires InputFormat.XLSX
         in DocumentEngine.allowed_formats.
         
-        **Sub-OCR = PaddleOCR only**
-        (Surya đã bị loại hoàn toàn)
+        Sub-OCR qua wrapper PaddleOCREngine:
+        Tesseract Best trước, PP-OCRv5 fallback.
+        Surya legacy còn source nhưng không là default.
       end note
     else (Không)
     endif
@@ -199,6 +217,13 @@ partition "Celery OCR Worker" #F5FFF5 {
     :**DocumentCleaner**\nUnicode NFC + control/zero-width removal\nconditional mojibake/dehyphenation\nrepeated margin/page-number removal\nnoise + exact-block dedup;
     :Reconcile partial layout with only missing page text\nremove represented fragments + preserve reading order;
     :Build canonical schema v2 blocks\npage_idx + bbox + section_path\ntimestamp + parser/source metadata;
+    note right
+      Source correction 01/11: transcript timestamp components must be valid
+      and starts nondecreasing; invalid input raises before publication.
+      Equal starts are allowed; final end can remain unknown.
+      No automatic sorting or invented timestamp repair.
+      Immutable worker-image deployment remains a separate gate.
+    end note
     :quality_check(min_chars=50)\ndocument + page + block coverage/quality\nreject serialized parser-model leakage\n(no multimodal bypass);
     
     if (Quality OK?) then (Pass ✅)
@@ -329,6 +354,15 @@ partition "Celery ENRICHMENT Worker" #FFF0E6 {
   :Extract content_list;
   :initialize_raganything(workspace_id)\n↳ isolated LightRAG/Neo4j namespace\n  + fast background LLM + embedding;
   :Build in a separate job-scoped staging workspace\nand working directory;\ndoc_id = document_version_id:job_id;
+  :For explicit source IDs, use the SDK journaled\nainsert_custom_chunks with its configured chunker;\nchunk IDs remain scoped to that source;
+  :Verify committed document/chunks belong to that ID;\npersist canonical source path in chunks, full document\nand processing status before publication;
+  note right
+    Equal extracted text in two documents must retain
+    both source identities. Do not modify source text
+    or mark a rejected duplicate as Enriched.
+    Missing/foreign chunk provenance fails closed.
+    Deleting one source must not remove the other.
+  end note
   :staging_pipeline.insert_content_list(staging_doc_id)\n→ Entity + Relation extraction\n→ isolated staging Knowledge Graph;
   if (Enrichment OK?) then (Yes)
     :Acquire exclusive workspace graph advisory lock;\nreaders use the matching shared lock;
@@ -431,8 +465,8 @@ stop
 ' ARCHITECTURE SUMMARY (source-current)
 ' ==============================================================================
 ' Engines:
-'   OCR     = PaddleOCR PPStructureV3 (ONLY — no Surya)
-'   Parser  = Docling (digital docs) + PaddleOCR (images)
+'   OCR     = Tesseract Best first, PP-OCRv5 fallback; PPStructureV3 opt-in
+'   Parser  = Docling digital docs; OCR wrapper for images/scanned PDF
 '   Sub-OCR = PaddleOCR process_crops (embedded images in Docling results)
 '
 ' Index Pipeline:

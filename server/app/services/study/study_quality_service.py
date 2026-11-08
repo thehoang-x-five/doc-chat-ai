@@ -128,6 +128,7 @@ class StudyArtifactQualityService:
             source_chunks,
             (output.meta_json or {}).get("render_payload") or {},
             str((output.meta_json or {}).get("output_language") or ""),
+            str((output.meta_json or {}).get("prompt") or ""),
         )
 
     @classmethod
@@ -221,6 +222,7 @@ class StudyArtifactQualityService:
         source_chunks: list[dict[str, Any]],
         render_payload: dict[str, Any],
         output_language: str,
+        instruction: str = "",
     ) -> StudyQualityReport:
         failures: list[str] = []
         warnings: list[str] = []
@@ -261,6 +263,17 @@ class StudyArtifactQualityService:
             warnings,
             output_language,
         )
+        if artifact_type == "exam_outline":
+            requested_range = re.search(
+                r"(?<!\d)(\d{1,2})\s*(?:[-\u2013\u2014]|to|đến)\s*(\d{1,2})\s*(?:chủ\s+đề|topics?)\b",
+                instruction, re.IGNORECASE,
+            )
+            if requested_range:
+                lower, upper = map(int, requested_range.groups())
+                actual = len((render_payload.get("exam_outline") or {}).get("topics") or [])
+                if 1 <= lower <= upper <= 20 and not lower <= actual <= upper:
+                    failures.append(f"Exam outline must honor the requested topic range {lower}-{upper}; received {actual}.")
+                    contract_score = min(contract_score, 0.35)
         structure = min(structure, contract_score)
         return cls._report(
             structure,

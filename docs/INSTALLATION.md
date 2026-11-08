@@ -1,5 +1,15 @@
 # Cài đặt TheDocAI
 
+## FE workspace song song
+
+Ứng dụng mới ở `fe/`, không thay `frontend/` hoặc service Compose mặc định.
+Chạy `cd fe`, `npm ci`, `npm run dev` để mở `http://127.0.0.1:5174`.
+Vite proxy `/api` tới backend local 8000; không cần chép `.env`/key thật.
+Docker tùy chọn dùng `docker-compose.fe.yml` cùng Compose gốc và profile
+`workspace-fe`. Xem [README FE mới](../fe/README.md) để cấu hình proxy,
+OAuth origin allowlist và chạy các kiểm tra. Không tự bỏ nonce/origin validation
+hoặc restart backend đang phục vụ chỉ để mở giao diện mới.
+
 ## Yêu cầu
 
 - Docker Desktop hoặc Docker Engine có Compose v2.
@@ -8,9 +18,16 @@
 
 ## Khởi chạy bằng Docker
 
+Tokenizer BPE `cl100k_base` và `o200k_base` được đóng gói tại
+`server/config/tokenizers/` cùng license và SHA-256 upstream. Giữ thư mục này
+khi đóng gói image; runtime seed cache chuẩn của tiktoken từ file đã kiểm hash,
+không tải HTTP ngầm trong request hoặc constructor LightRAG. File thiếu/hỏng hoặc
+cache không ghi được sẽ có lỗi rõ, không coi Graph đã sẵn sàng. Không cấu hình
+`TIKTOKEN_CACHE_DIR`/`DATA_GYM_CACHE_DIR` thành chuỗi rỗng để vô hiệu hóa cache.
+
 ```powershell
 cd C:\Users\THINKPAD\Documents\GitHub\doc-chat-ai
-Copy-Item server\.env.example server\.env
+if (-not (Test-Path server\.env)) { Copy-Item server\.env.example server\.env }
 docker compose up -d --build
 docker compose exec backend alembic upgrade head
 docker compose ps
@@ -23,6 +40,46 @@ Sau khi sửa `.env`, chạy `docker compose up -d --no-deps --force-recreate ba
 `docker-compose.yml` mặc định `APP_ENV=dev` và có bind mount phục vụ phát triển. Không dùng cấu hình này làm bằng chứng production readiness. Ở `APP_ENV=prod`, backend từ chối khởi động nếu `MALWARE_SCAN_MODE` khác `required` hoặc không kết nối được ClamAV; cần triển khai scanner và cấu hình kết nối trước khi đổi môi trường.
 
 Frontend Docker bật `CHOKIDAR_USEPOLLING=true` (1 giây) để Vite nhận thay đổi file qua bind mount Windows. Chạy ngoài Docker không bật polling mặc định. Khi đổi biến môi trường này, chỉ cần `docker compose up -d --no-deps frontend`, không rebuild backend.
+
+Email OTP cần SMTP thật trong `server/.env`: host, tài khoản, App Password hoặc
+credential do nhà cung cấp cấp và From được phép gửi. Không dùng giá trị mẫu.
+`SMTP_ENABLE_SSL=true` sử dụng STARTTLS ở cổng 587, TLS trực tiếp ở cổng 465;
+`SMTP_TIMEOUT_SECONDS=15` giới hạn mỗi thao tác socket. Sửa `.env` cần recreate
+backend như hướng dẫn phía trên, không chỉ restart. Kết nối/TLS thành công nhưng
+bị ngắt ở bước login chưa chứng minh email gửi được; cần kiểm credential/chính
+sách SMTP, sau đó gửi thử và xác nhận thư đến hộp thư. Không tắt TLS hoặc ghi
+password/OTP vào báo cáo để chẩn đoán.
+
+Các route đăng nhập/đăng ký/refresh và OTP cần Redis khả dụng để áp dụng giới
+hạn theo IP/action; khi Redis lỗi, API trả 503 thay vì bỏ qua bảo vệ. Lỗi 429 có
+`Retry-After`, cửa sổ tự hết hạn sau tối đa 60 giây. Không xóa bộ đếm dùng chung
+để vượt giới hạn khi test. Nếu có reverse proxy, cấu hình trusted proxy đúng
+phạm vi; không tin tùy ý `X-Forwarded-For` từ Internet.
+Compose đặt `FORWARDED_ALLOW_IPS` rỗng theo mặc định, kể cả trên loopback.
+Nếu thực sự có reverse proxy, khai báo danh sách IP cụ thể trong biến môi trường
+shell hoặc `.env` ở gốc Compose, không dùng `*`. Sau khi đổi cần recreate riêng
+backend. Image cũng dùng allowlist rỗng khi chạy ngoài Compose.
+
+Nếu cache build lớp CPU/OCR đã mất, có thể phát hành lớp vá dependency nhỏ bằng
+`server/Dockerfile.security-patch` trên image CPU **đã kiểm chứng và sao lưu**.
+Truyền `--build-arg BASE_IMAGE=<tag-sao-luu>` và lưu digest thực tế của image đó;
+helper không có base mặc định. Nó cài `requirements-extra.txt`, bắt buộc
+`pip check` và kiểm CPU Torch, không thay thế build đầy đủ bằng `Dockerfile`
+khi cài mới. Kiểm image mới bằng tag riêng trước khi chuyển image chung của
+backend/Celery; giữ image cũ để rollback. Không `pip install` vào container đang phục vụ.
+
+Lớp vá tương thích 26/10 dùng FastAPI `0.162.0`, Starlette `1.7.0`, Docling
+`2.142.1` và Torch `2.13.0+cpu`. Chạy `pip check` và regression trên container
+thử trước khi phát hành. `scripts/deploy_verified_security_candidate.py` kiểm
+receipt/source, job/Agent/worker đang rảnh, dependency và health rồi mới đổi
+image chung. Nó không in env/credential hoặc xóa volume. Cảnh báo Python còn
+ở Pillow/filelock/GPTCache/python-jose/ecdsa; giới hạn Python 3.10 và Surya cũ
+chưa cho phép nâng tất cả lên bản vá mới một cách tương thích. Không bỏ qua
+resolver bằng `--no-deps`, hạ policy audit hoặc gọi đây là scan sạch.
+App Password Gmail được hiển thị thành bốn nhóm để dễ đọc; nhập liền 16 ký tự.
+Client chỉ bỏ dấu cách khi giá trị khớp đúng định dạng nhóm của Gmail; không tự
+thay đổi mật khẩu của nhà cung cấp SMTP khác. Xem
+[hướng dẫn cấu hình Gmail](https://learn.microsoft.com/en-us/exchange/mailbox-migration/migrating-imap-mailboxes/prepare-gmail-or-g-suite-accounts).
 
 Các service mặc định:
 
@@ -53,6 +110,13 @@ Worker bắt buộc:
 Provider runtime hiện tại: OpenRouter dùng key cá nhân trên trang Cấu hình AI cho chat text `openrouter/free` (chỉ route miễn phí được công bố sau khi API xác nhận). Hugging Face SDXL không còn là provider tạo ảnh; tạo ảnh dùng CloudCode, Cloudflare FLUX, Pollinations nếu cấu hình hoặc Stability. Các hướng dẫn Hugging Face phía dưới thuộc cấu hình cũ và không áp dụng cho bản hiện tại.
 
 Không commit `server/.env`. Trước production cần thay đổi ít nhất:
+
+Theo yêu cầu của chủ repo ngày 25/10, `server/.env` và `frontend/.env` được theo
+dõi Git; các rule ignore và thao tác bỏ theo dõi do agent thêm đã được hoàn tác.
+Kiểm tra secret trước khi commit/push; `.env.example` dùng để hướng dẫn cấu hình.
+Bỏ theo dõi file không xóa secret khỏi lịch sử
+Git hoặc remote cũ. Nếu từng chia sẻ secret thật, phải xoay credential liên quan
+và đánh giá lịch sử/bản sao; không tự viết lại lịch sử repo đang làm chung.
 
 ```env
 APP_ENV=prod
@@ -176,6 +240,7 @@ cd server
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install -r requirements-extra.txt
 alembic upgrade head
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
@@ -204,6 +269,58 @@ policy cũ cần tạo lại ảnh nếu chưa qua chốt mới rồi export, kh
 policy để biến file cũ thành kết quả đạt.
 
 ## Production checklist
+
+### Dọn file sinh tự động
+
+Lượt dọn 26/10/2026 chỉ xóa cache bị Git bỏ qua: `__pycache__`, `.pytest_cache`,
+`.ruff_cache`, TypeScript build-info và `.deepeval` rỗng. Transcript thử cũ
+`recent-video-text.json` ở root không phải JSON/config và không được source dùng
+nên đã bỏ. Office lock file đang mở được giữ nguyên; ignore bổ sung chỉ ngăn
+lock file mới vào Git, không tự untrack file cũ. Frontend Docker context không
+chép build-info hoặc cache test/lint.
+
+Không dùng `git clean -xfd` hoặc Docker volume prune để dọn dự án. Giữ `.env`,
+API key/account, database/FAISS index, storage, raw dataset, log và mọi receipt
+thành công/thất bại ở `server/evaluation/results/`. `node_modules`, môi trường
+Python, model cache và bản build hiện có cũng không bị xóa trong lượt này.
+Cache có thể tự xuất hiện lại khi chạy ứng dụng/test; đây không phải lỗi.
+
+Rà source FE/BE tiếp theo ngày 26/10 loại năm file frontend không còn được entry,
+route hoặc test dùng: `CitationNote`, hook `useCitations`, `TokenUsageDisplay`,
+`components/common/Card` và barrel `components/memori/index.ts`. Chat hiện dùng
+`CollapsibleCitations`/metadata thực; các thành phần Memori được import trực tiếp.
+Backend bỏ ba utility không có caller: `app/utils/files.py`, `text.py` và
+`rag_logger.py`; file validation/cleaning/logging hiện hành ở các module chuyên
+trách vẫn giữ nguyên. Đã kiểm cả lazy registry, script và test, không chỉ đếm
+absolute import. Các UI primitive dùng chung, Surya legacy, task Celery và utility
+được test/script dùng không bị xóa hàng loạt. Chỉ dọn unused import rõ ràng,
+không gỡ dependency hoặc bật/tắt tính năng trong lượt này.
+
+Đây là cleanup source/bind mount, không phải rebuild image đã phát hành; bản
+image bất biến cũ có thể vẫn chứa file cũ. Khi phát hành image tiếp theo phải
+kiểm nội dung image như quy trình deployment bên trên.
+
+Sau source cleanup: FE TypeScript/lint/build và bốn file test (43 case) đạt.
+Backend chạy toàn suite trong container dùng DB acceptance/Redis14 riêng:
+**1735 passed, 2 skipped, 1 FAISS/NumPy warning**, 505,50 giây; source hash trước/
+sau đều `8677734d82392c19784590a34ad224c2104c4253451f72676814803f61a4f705`.
+Receipt: `server/evaluation/results/final_verification_campaign/20261026_source_cleanup_v1/`.
+Hai skip là thiếu `word2number` evaluation và export podcast live chưa opt-in,
+không phải thiếu FFmpeg. Đây là regression với provider doubles, không phải
+live Chat/Study/benchmark mới hoặc thêm mã PASS vào ledger nghiệm thu.
+
+Đối chiếu tài liệu/kiểm liên kết trên host (cần `markdown-it-py`, dependency dev
+của công cụ xuất báo cáo; không cài vào service đang phục vụ):
+
+```powershell
+python scripts/generate_codebase_inventory.py
+python scripts/test_documentation_maintenance.py
+python scripts/maintain_documentation.py --catalog --check
+```
+
+Lệnh này không gọi AI, không chạy lại toàn backend và không nâng mã nghiệm thu.
+Checklist/receipt hiện hành ở `docs/reports/acceptance/`; xem
+[trạng thái tài liệu](DOCUMENTATION_STATUS.md) để phân biệt source với evidence.
 
 - Đổi toàn bộ secret/password mặc định.
 - Không expose PostgreSQL, Redis, MinIO hoặc Neo4j ra Internet.

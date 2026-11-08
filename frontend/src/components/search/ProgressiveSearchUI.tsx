@@ -1,9 +1,9 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
-import { Search, Clock, FileText, ChevronDown, ChevronUp, ExternalLink, Calendar, MessageSquare, MessageCircle, ArrowRight } from 'lucide-react';
+import { Search, Clock, FileText, ChevronUp, ExternalLink, Calendar, MessageSquare, ArrowRight } from 'lucide-react';
 import { format } from 'date-fns';
 
 // Debounce utility

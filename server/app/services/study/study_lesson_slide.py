@@ -46,7 +46,20 @@ def slide_text_candidates(narration: str, scene_title: str) -> dict[str, Any]:
     headlines = list(dict.fromkeys([*spans(_normalized(scene_title), 90), *spans(speech, 90)]))
     if not takeaways or not headlines:
         raise ValueError("Lesson slide has no usable source text")
-    return {"headlines": headlines[:32], "takeaways": takeaways[:32]}
+    label_choices = []
+    for phrase in re.split(r"[.!?:;,]\s*", speech):
+        words = list(re.finditer(r"\S+", phrase))
+        for start in range(0, len(words), 3):
+            for size in (4, 2):
+                end = min(start + size, len(words))
+                if end - start < 2:
+                    continue
+                part = phrase[words[start].start():words[end - 1].end()]
+                if len(part) <= 64 and not any(symbol in part for symbol in ("$", "\\", "`")) and part not in label_choices:
+                    label_choices.append(part)
+    if not label_choices:
+        label_choices = [part for part in spans(speech, 64) if part][:1]
+    return {"headlines": headlines[:32], "takeaways": takeaways[:32], "label_choices": label_choices[:32]}
 
 
 def resolve_slide_spec(value: Any, narration: str, scene_title: str) -> dict[str, Any]:
@@ -60,6 +73,11 @@ def resolve_slide_spec(value: Any, narration: str, scene_title: str) -> dict[str
         return options[field][reference]
 
     labels = value.get("labels")
+    if "label_ids" in value:
+        indexes = value["label_ids"]
+        if not isinstance(indexes, list) or not 1 <= len(indexes) <= 4:
+            raise ValueError("Lesson slide needs one to four label references")
+        labels = [choose(index, "label_choices") for index in indexes]
     if not isinstance(labels, list) or not 1 <= len(labels) <= 4:
         raise ValueError("Lesson slide needs one to four label references")
     speech = _normalized(narration)
@@ -95,7 +113,9 @@ def validate_slide_spec(value: Any, narration: str, scene_title: str) -> dict[st
     if (not isinstance(labels, list) or not 1 <= len(labels) <= 4
             or layout == "comparison" and len(labels) != 2
             or layout == "process" and len(labels) < 2):
-        raise ValueError("Lesson slide needs labels matching its layout")
+        required = "exactly two labels" if layout == "comparison" else "two to four labels" if layout == "process" else "one to four labels"
+        received = str(len(labels)) if isinstance(labels, list) else "a non-list value"
+        raise ValueError(f"Lesson slide needs labels matching its layout: {layout} requires {required}; received {received}")
     speech = _normalized(narration)
     title_source = _normalized(scene_title)
 

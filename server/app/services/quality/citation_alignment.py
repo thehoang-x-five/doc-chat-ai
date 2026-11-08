@@ -8,10 +8,12 @@ an incompatible number merely through embedding similarity.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Callable, Sequence
 
 import numpy as np
+from markdown_it import MarkdownIt
 
 from app.services.core.embedding_service import get_embedding_service
 
@@ -19,6 +21,7 @@ from app.services.core.embedding_service import get_embedding_service
 _VIETNAMESE = re.compile(r"[\u00c0-\u1ef9\u0110\u0111]")
 _CITATION = re.compile(r"\[(?:source\s+)?(\d+(?:\s*[,;]\s*\d+)*)\]", re.IGNORECASE)
 _NUMBER = re.compile(r"(?<![\w])\d+(?:[.,]\d+)?(?![\w])")
+ALIGNMENT_VERSION = "citation-alignment:v2"
 
 
 @dataclass(frozen=True)
@@ -38,8 +41,50 @@ def needs_crosslingual_alignment(answer: str, citations: Sequence[dict]) -> bool
     return answer_marks >= 3 and source_marks / max(1, len(source_text)) < 0.02
 
 
+def _without_verified_table_ordinals(answer: str) -> str:
+    """Exclude only a parsed ordinal column with a complete 1..N sequence."""
+    lines = answer.splitlines()
+    tokens = MarkdownIt("commonmark").enable("table").parse(answer)
+    table_start = None
+    table_tokens = []
+    for token in tokens:
+        if token.type == "table_open":
+            table_start = token.map[0]
+            table_tokens = []
+        elif table_start is not None and token.type == "table_close":
+            rows = []
+            for item in table_tokens:
+                if item.type == "tr_open":
+                    rows.append([])
+                elif item.type == "inline" and rows:
+                    rows[-1].append(item)
+            if len(rows) >= 3 and rows[0] and rows[0][0].content.strip().casefold() in {
+                "buổi", "session", "bước", "step", "stt",
+            }:
+                first_cells = [row[0] for row in rows[1:] if row]
+                ordinals = [cell.content.strip() for cell in first_cells]
+                if ordinals == [str(index) for index in range(1, len(first_cells) + 1)]:
+                    for cell in first_cells:
+                        line = cell.map[0]
+                        lines[line] = re.sub(r"^(\s*\|?\s*)\d+(\s*\|)", r"\1\2", lines[line], count=1)
+                    previous = table_start - 1
+                    while previous >= 0 and not lines[previous].strip():
+                        previous -= 1
+                    if (previous >= 0 and re.match(r"^\s*#{1,6}\s+", lines[previous])
+                        and re.search(r"\b(?:đề xuất|gợi ý|proposed|suggested)\b", lines[previous], re.I)):
+                        count = re.search(r"\b(\d+)\s+(?:buổi|sessions?|bước|steps?)\b", lines[previous], re.I)
+                        if count and int(count.group(1)) == len(first_cells):
+                            start, end = count.span(1)
+                            lines[previous] = lines[previous][:start] + lines[previous][end:]
+            table_start = None
+        elif table_start is not None:
+            table_tokens.append(token)
+    return "\n".join(lines)
+
+
 def _statements(answer: str) -> list[tuple[str, list[int]]]:
     statements: list[tuple[str, list[int]]] = []
+    answer = _without_verified_table_ordinals(answer)
     listed_steps = [int(value) for value in re.findall(r"^\s*(\d+)[.)]\s+", answer, re.MULTILINE)]
     for part in re.split(r"(?<=[.!?])\s+|\n+", answer):
         cited = [int(index) for match in _CITATION.finditer(part) for index in re.findall(r"\d+", match.group(1))]
@@ -129,10 +174,14 @@ def align_answer_to_citations(
 
     source_windows: list[str] = []
     window_source_indices: list[int] = []
-    source_texts: list[str] = []
-    for source_index, citation in enumerate(citations, start=1):
+    source_texts: dict[int, str] = {}
+    source_indices = [citation.get("display_index", index) for index, citation in enumerate(citations, start=1)]
+    index_counts = Counter(index for index in source_indices if type(index) is int and index > 0)
+    for source_index, citation in zip(source_indices, citations):
+        if type(source_index) is not int or source_index <= 0 or index_counts[source_index] != 1:
+            continue
         content = str(citation.get("content") or "")
-        source_texts.append(content.casefold())
+        source_texts[source_index] = content.casefold()
         for window in _windows(content):
             source_windows.append(window)
             window_source_indices.append(source_index)
@@ -156,14 +205,14 @@ def align_answer_to_citations(
     numeric_mismatches = 0
     low_similarity_count = 0
     for claim_index, (statement, cited) in enumerate(statements):
-        allowed = set(cited) if cited else set(range(1, len(citations) + 1))
+        allowed = set(cited) if cited else set(source_texts)
         window_indices = [i for i, source_index in enumerate(window_source_indices) if source_index in allowed]
         if not window_indices:
             scores.append(0.0)
             low_similarity_count += 1
             continue
         similarity = float(np.max(source_vectors[window_indices] @ claim_vectors[claim_index]))
-        source_text = " ".join(source_texts[index - 1] for index in allowed if 1 <= index <= len(source_texts))
+        source_text = " ".join(source_texts[index] for index in allowed if index in source_texts)
         claim_numbers = set(_NUMBER.findall(statement))
         if not _numbers_supported(statement, source_text):
             scores.append(0.0)

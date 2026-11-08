@@ -15,6 +15,8 @@ partition "A. Scope and UI bootstrap" #E3F2FD {
   :MemoryManagement.tsx resolves current workspace and authenticated user;
   :All /memori routes run require_memori_access;
   :Verify WorkspaceUser membership and entity/fact ownership;
+  :Recall without entity_id resolves authenticated caller;
+  :Optional conversation must match workspace and remain active;
   :Restore active filter memory or study from sessionStorage;
   fork
     :GET /memori/facts/:entity_id\nwith memory_type filter;
@@ -31,6 +33,10 @@ partition "A. Scope and UI bootstrap" #E3F2FD {
     Switching Memory / Study Notebook changes the
     list, create form and graph together, preventing
     a note from being written into the wrong type.
+    Notebook editor uses the shared modal primitive,
+    traps focus and restores the opener after close.
+    Its text area scrolls within the viewport and
+    content save does not imply enrichment is finished.
   end note
 }
 
@@ -81,10 +87,8 @@ partition "B. Chat-time four-layer context recall" #E0F7FA {
     A single SQLAlchemy AsyncSession is never shared by
     concurrent vector/triplet operations inside one branch.
 
-    LLM-only never recalls Memori or graph.
-    RAG-only may use personal memory to resolve references,
-    but document chunks remain its only factual source.
-    Hybrid may use approved personal memory as context.
+    Unified Chat may use approved personal memory as context.
+    Personal scope and citation identity remain independent.
   end note
 }
 

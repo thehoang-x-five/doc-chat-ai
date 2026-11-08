@@ -1,0 +1,1577 @@
+{
+  "schema_source": "server/app/db/models.py",
+  "schema_sha256": "08222fb3c9a0de117aa7f70cbf99eed6140312d88944b53ba6b3929452e55d0c",
+  "tables": 57,
+  "foreign_keys": 105,
+  "plantuml_jar_sha256": "31dfa10cf42934ddd52e413fae5c3e3087b5c6529696d70519836608a02a29e5",
+  "dpi": 300,
+  "rows": [
+    {
+      "name": "01_system_architecture_full",
+      "source": "docs/uml/01_system_architecture_full.puml",
+      "source_sha256": "3b3f123b9cd71192bd96a0733849cfe0cd1be21400412a5292f93a2a524622c8",
+      "svg": "docs/uml/report/svg/01_system_architecture_full.svg",
+      "pdf": "docs/uml/report/pdf/01_system_architecture_full.pdf",
+      "metrics": {
+        "width": 11838.0,
+        "height": 1898.0,
+        "text_labels": 244,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 13.0
+      },
+      "title": "TheDocAI System Architecture (Current - ChatPipeline + P0/P1/P2/P3)"
+    },
+    {
+      "name": "02_identity_workspace_admin_full_flow",
+      "source": "docs/uml/02_identity_workspace_admin_full_flow.puml",
+      "source_sha256": "7750b420df24a0d98ff5d8b9b8cb798690e8f54998631016d844de49458b6203",
+      "svg": "docs/uml/report/svg/02_identity_workspace_admin_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/02_identity_workspace_admin_full_flow.pdf",
+      "metrics": {
+        "width": 9607.0,
+        "height": 6406.0,
+        "text_labels": 240,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "TheDocAI - Identity, Workspace, Account and Admin Full Flow (Reviewed 2026-10-24)"
+    },
+    {
+      "name": "03_ai_model_management_full_flow",
+      "source": "docs/uml/03_ai_model_management_full_flow.puml",
+      "source_sha256": "44b0f3922e99885031fd23c687f707bf71937bc9971355da797b569ab076b3a7",
+      "svg": "docs/uml/report/svg/03_ai_model_management_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/03_ai_model_management_full_flow.pdf",
+      "metrics": {
+        "width": 8353.0,
+        "height": 9503.0,
+        "text_labels": 306,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-10-17)"
+    },
+    {
+      "name": "04_knowledge_ingestion_full_flow",
+      "source": "docs/uml/04_knowledge_ingestion_full_flow.puml",
+      "source_sha256": "795e6bf7dabc51764fffb2350e63cc72bc6ac8e2ebd32397c4f3ac96735796b1",
+      "svg": "docs/uml/report/svg/04_knowledge_ingestion_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/04_knowledge_ingestion_full_flow.pdf",
+      "metrics": {
+        "width": 1739.0,
+        "height": 11195.0,
+        "text_labels": 463,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "Knowledge Base and Ingestion Full Flow"
+    },
+    {
+      "name": "05_retrieval_rag_full_flow",
+      "source": "docs/uml/05_retrieval_rag_full_flow.puml",
+      "source_sha256": "33fa609e405aca6467dd8d331d712160c934238e70a6dd0299efe9b3103835d0",
+      "svg": "docs/uml/report/svg/05_retrieval_rag_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/05_retrieval_rag_full_flow.pdf",
+      "metrics": {
+        "width": 7145.0,
+        "height": 4366.0,
+        "text_labels": 190,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "Retrieval, Progressive Search and Evidence-first RAG Full Flow"
+    },
+    {
+      "name": "06_chat_full_flow",
+      "source": "docs/uml/06_chat_full_flow.puml",
+      "source_sha256": "a30ebc9052718287c1175e604df2c1755216d0cdf8038f889ea30986112c6049",
+      "svg": "docs/uml/report/svg/06_chat_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/06_chat_full_flow.pdf",
+      "metrics": {
+        "width": 12324.0,
+        "height": 27456.0,
+        "text_labels": 1082,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [
+          "Append disclaimer \u26a0\ufe0f",
+          "Append disclaimer \"\u26a0\ufe0f Kh\u00f4ng \u0111\u1ee7 th\u00f4ng tin...\"",
+          "\ud83d\udd04 Hybrid",
+          "\ud83d\uddbc\ufe0f Image",
+          "\u270f\ufe0f Edit",
+          "\ud83d\udcda Conversation list",
+          "\ud83e\uddf9 Removed"
+        ],
+        "font_size": 11.0
+      },
+      "title": "TheDocAI \u2014 Chat Flow (Chat th\u1ed1ng nh\u1ea5t \u2014 2026-11-02)"
+    },
+    {
+      "name": "07_agent_full_flow",
+      "source": "docs/uml/07_agent_full_flow.puml",
+      "source_sha256": "c21a6e5ac21ff86246b02e65abe7912e13c2a15f391a724cfd2df835b3b7a82c",
+      "svg": "docs/uml/report/svg/07_agent_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/07_agent_full_flow.pdf",
+      "metrics": {
+        "width": 15630.0,
+        "height": 15212.0,
+        "text_labels": 591,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "TheDocAI - Current Four-Agent Chat Runtime (P0/P1/P2/P3, 2026-09-28)"
+    },
+    {
+      "name": "08_memory_full_flow",
+      "source": "docs/uml/08_memory_full_flow.puml",
+      "source_sha256": "953c0c50aa4470e6abf143357284b89fda6a630827118f2a8b9f601fbba286a4",
+      "svg": "docs/uml/report/svg/08_memory_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/08_memory_full_flow.pdf",
+      "metrics": {
+        "width": 1773.0,
+        "height": 4951.0,
+        "text_labels": 178,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "Memory, Study Notebook and Personal Knowledge Graph - Full Runtime Flow"
+    },
+    {
+      "name": "09_study_tasks_full_flow",
+      "source": "docs/uml/09_study_tasks_full_flow.puml",
+      "source_sha256": "492d0164d5fc3f4ba8bfb55928ab80f65094f8f9774b0fd706763c95437a7f18",
+      "svg": "docs/uml/report/svg/09_study_tasks_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/09_study_tasks_full_flow.pdf",
+      "metrics": {
+        "width": 24852.0,
+        "height": 23935.0,
+        "text_labels": 834,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "TheDocAI - Study Tasks and Artifact Lifecycle Full Flow (Source Review 2026-10-26)"
+    },
+    {
+      "name": "10_operations_analytics_full_flow",
+      "source": "docs/uml/10_operations_analytics_full_flow.puml",
+      "source_sha256": "369830d61da601fe59f900fa65a1d3297d18968528cb6c6d99f77e1d287f89dc",
+      "svg": "docs/uml/report/svg/10_operations_analytics_full_flow.svg",
+      "pdf": "docs/uml/report/pdf/10_operations_analytics_full_flow.pdf",
+      "metrics": {
+        "width": 9545.0,
+        "height": 3745.0,
+        "text_labels": 135,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 11.0
+      },
+      "title": "TheDocAI - Analytics, Feedback, Notification and Operations Full Flow (Current, 2026-09-28)"
+    },
+    {
+      "name": "report_01_architecture",
+      "source": "docs/uml/report_sources/report_01_architecture.puml",
+      "source_sha256": "d2831ea95baf27b3fd8009ea0209b2f540bec0ece211a1500fb61ab6857c8ce7",
+      "svg": "docs/uml/report/svg/report_01_architecture.svg",
+      "pdf": "docs/uml/report/pdf/report_01_architecture.pdf",
+      "metrics": {
+        "width": 1451.0,
+        "height": 1144.0,
+        "text_labels": 31,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "01. Ki\u1ebfn tr\u00fac t\u1ed5ng th\u1ec3 TheDocAI",
+      "figure": {
+        "png": "docs/uml/report/figures/report_01_architecture.png",
+        "print_font_pt": 8.02,
+        "recommended": true,
+        "page": 1,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_02_chat",
+      "source": "docs/uml/report_sources/report_02_chat.puml",
+      "source_sha256": "1680fa332fb5d800aa2129ad6edbfb2574fe054f1568e71ef7ac9eff1e307113",
+      "svg": "docs/uml/report/svg/report_02_chat.svg",
+      "pdf": "docs/uml/report/pdf/report_02_chat.pdf",
+      "metrics": {
+        "width": 461.0,
+        "height": 1516.0,
+        "text_labels": 31,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "02. Chat: ti\u1ebfp nh\u1eadn, b\u1ea3o v\u1ec7 v\u00e0 ph\u00e2n tuy\u1ebfn",
+      "figure": {
+        "png": "docs/uml/report/figures/report_02_chat.png",
+        "print_font_pt": 8.99,
+        "recommended": true,
+        "page": 2,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_03_agent",
+      "source": "docs/uml/report_sources/report_03_agent.puml",
+      "source_sha256": "9ac72efe6731775f7a5cd2c281d039813cb2c008f3193a39bb8bd299fa09045b",
+      "svg": "docs/uml/report/svg/report_03_agent.svg",
+      "pdf": "docs/uml/report/pdf/report_03_agent.pdf",
+      "metrics": {
+        "width": 941.0,
+        "height": 1396.0,
+        "text_labels": 36,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "03. Agent P3: k\u1ebf ho\u1ea1ch v\u00e0 thu th\u1eadp b\u1eb1ng ch\u1ee9ng",
+      "figure": {
+        "png": "docs/uml/report/figures/report_03_agent.png",
+        "print_font_pt": 9.76,
+        "recommended": true,
+        "page": 3,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_04_ingestion",
+      "source": "docs/uml/report_sources/report_04_ingestion.puml",
+      "source_sha256": "f7f0298e618ae2e88fb52b6ea19f5446873e0421b76ad262d40996312fd23500",
+      "svg": "docs/uml/report/svg/report_04_ingestion.svg",
+      "pdf": "docs/uml/report/pdf/report_04_ingestion.pdf",
+      "metrics": {
+        "width": 843.0,
+        "height": 1518.0,
+        "text_labels": 45,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "04. N\u1ea1p ngu\u1ed3n: ti\u1ebfp nh\u1eadn, tr\u00edch xu\u1ea5t, chu\u1ea9n h\u00f3a",
+      "figure": {
+        "png": "docs/uml/report/figures/report_04_ingestion.png",
+        "print_font_pt": 8.98,
+        "recommended": true,
+        "page": 4,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_05_study",
+      "source": "docs/uml/report_sources/report_05_study.puml",
+      "source_sha256": "ae12b66984085abc18d0c3bcada2061fcfcf52ad747afa79b5c7eb1f0208029a",
+      "svg": "docs/uml/report/svg/report_05_study.svg",
+      "pdf": "docs/uml/report/pdf/report_05_study.pdf",
+      "metrics": {
+        "width": 663.0,
+        "height": 1667.0,
+        "text_labels": 37,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "05. Study: t\u00e1c v\u1ee5 b\u1ec1n v\u1eefng v\u00e0 sinh h\u1ecdc li\u1ec7u",
+      "figure": {
+        "png": "docs/uml/report/figures/report_05_study.png",
+        "print_font_pt": 8.17,
+        "recommended": true,
+        "page": 5,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_06_model_router",
+      "source": "docs/uml/report_sources/report_06_model_router.puml",
+      "source_sha256": "69a69ce06c8fb476d1e0f0f38dbdd4350f743ee6ebea020b91929ddedc08040d",
+      "svg": "docs/uml/report/svg/report_06_model_router.svg",
+      "pdf": "docs/uml/report/pdf/report_06_model_router.pdf",
+      "metrics": {
+        "width": 814.0,
+        "height": 1369.0,
+        "text_labels": 39,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "06. Ch\u1ecdn model: th\u1ee7 c\u00f4ng, Auto v\u00e0 d\u1ef1 ph\u00f2ng",
+      "figure": {
+        "png": "docs/uml/report/figures/report_06_model_router.png",
+        "print_font_pt": 9.95,
+        "recommended": true,
+        "page": 6,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_07_edit",
+      "source": "docs/uml/report_sources/report_07_edit.puml",
+      "source_sha256": "0ae92c79d3689b077c387f9ca405ad958ab6f23b326b13d52c537d8f7b287164",
+      "svg": "docs/uml/report/svg/report_07_edit.svg",
+      "pdf": "docs/uml/report/pdf/report_07_edit.pdf",
+      "metrics": {
+        "width": 1112.0,
+        "height": 1307.0,
+        "text_labels": 37,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "07. Edit: thay nh\u00e1nh nguy\u00ean t\u1eed v\u00e0 rollback",
+      "figure": {
+        "png": "docs/uml/report/figures/report_07_edit.png",
+        "print_font_pt": 8.66,
+        "recommended": true,
+        "page": 7,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_08_chat_modes",
+      "source": "docs/uml/report_sources/report_08_chat_modes.puml",
+      "source_sha256": "f7c1b1aaca590a396e44ca6dc9f714e8da3eea8213e34a296b2a0141a2262733",
+      "svg": "docs/uml/report/svg/report_08_chat_modes.svg",
+      "pdf": "docs/uml/report/pdf/report_08_chat_modes.pdf",
+      "metrics": {
+        "width": 1313.0,
+        "height": 947.0,
+        "text_labels": 35,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "08. Chat th\u1ed1ng nh\u1ea5t: c\u00f4ng c\u1ee5, vision v\u00e0 t\u1ea1o \u1ea3nh",
+      "figure": {
+        "png": "docs/uml/report/figures/report_08_chat_modes.png",
+        "print_font_pt": 9.69,
+        "recommended": true,
+        "page": 8,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_09_verification",
+      "source": "docs/uml/report_sources/report_09_verification.puml",
+      "source_sha256": "05eaba51bf1a2079672d049bceb7f5362a4f5e78ac0be6194faf1154807dc1a8",
+      "svg": "docs/uml/report/svg/report_09_verification.svg",
+      "pdf": "docs/uml/report/pdf/report_09_verification.pdf",
+      "metrics": {
+        "width": 741.0,
+        "height": 1545.0,
+        "text_labels": 37,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "09. Agent: ki\u1ec3m ch\u1ee9ng v\u00e0 ph\u00e1t h\u00e0nh \u0111\u00e1p \u00e1n an to\u00e0n",
+      "figure": {
+        "png": "docs/uml/report/figures/report_09_verification.png",
+        "print_font_pt": 8.82,
+        "recommended": true,
+        "page": 9,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_10_recovery",
+      "source": "docs/uml/report_sources/report_10_recovery.puml",
+      "source_sha256": "e53e67c6ee84d6d9f3dfa42cd5df072782c4b968797ef49c4c12a0730d82d96f",
+      "svg": "docs/uml/report/svg/report_10_recovery.svg",
+      "pdf": "docs/uml/report/pdf/report_10_recovery.pdf",
+      "metrics": {
+        "width": 893.0,
+        "height": 1233.0,
+        "text_labels": 33,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "10. Agent: ph\u1ee5c h\u1ed3i, outbox v\u00e0 ph\u00ea duy\u1ec7t",
+      "figure": {
+        "png": "docs/uml/report/figures/report_10_recovery.png",
+        "print_font_pt": 10.78,
+        "recommended": true,
+        "page": 10,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_11_index",
+      "source": "docs/uml/report_sources/report_11_index.puml",
+      "source_sha256": "4a02ad33003bc524d9d505559e07e92c7f07e8cc889d0367fbbe6acde477b5dd",
+      "svg": "docs/uml/report/svg/report_11_index.svg",
+      "pdf": "docs/uml/report/pdf/report_11_index.pdf",
+      "metrics": {
+        "width": 918.0,
+        "height": 1491.0,
+        "text_labels": 36,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "11. Index: Chunk, embedding v\u00e0 t\u00e0i s\u1ea3n \u0111a ph\u01b0\u01a1ng th\u1ee9c",
+      "figure": {
+        "png": "docs/uml/report/figures/report_11_index.png",
+        "print_font_pt": 9.14,
+        "recommended": true,
+        "page": 11,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_12_graph",
+      "source": "docs/uml/report_sources/report_12_graph.puml",
+      "source_sha256": "ef27fbf630b6d2184a4aa764a66038d9fb5e03bbcbe1648a775e6898a42663e7",
+      "svg": "docs/uml/report/svg/report_12_graph.svg",
+      "pdf": "docs/uml/report/pdf/report_12_graph.pdf",
+      "metrics": {
+        "width": 852.0,
+        "height": 1364.0,
+        "text_labels": 34,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "12. Graph: staging, fence v\u00e0 v\u00f2ng \u0111\u1eddi ngu\u1ed3n",
+      "figure": {
+        "png": "docs/uml/report/figures/report_12_graph.png",
+        "print_font_pt": 9.99,
+        "recommended": true,
+        "page": 12,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_13_practice",
+      "source": "docs/uml/report_sources/report_13_practice.puml",
+      "source_sha256": "2ac3c51e25846a8c972e045c4593fd125880ccb13a5c26f05815cea975084107",
+      "svg": "docs/uml/report/svg/report_13_practice.svg",
+      "pdf": "docs/uml/report/pdf/report_13_practice.pdf",
+      "metrics": {
+        "width": 775.0,
+        "height": 1251.0,
+        "text_labels": 43,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "13. H\u1ecdc li\u1ec7u: luy\u1ec7n t\u1eadp, ti\u1ebfn \u0111\u1ed9 v\u00e0 qu\u1ea3n l\u00fd",
+      "figure": {
+        "png": "docs/uml/report/figures/report_13_practice.png",
+        "print_font_pt": 10.89,
+        "recommended": true,
+        "page": 13,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_14_media",
+      "source": "docs/uml/report_sources/report_14_media.puml",
+      "source_sha256": "96ae4f4c34a7cd75f91d46baa676fd7c542ee4cc3ea8d9f0621840388ebb3a89",
+      "svg": "docs/uml/report/svg/report_14_media.svg",
+      "pdf": "docs/uml/report/pdf/report_14_media.pdf",
+      "metrics": {
+        "width": 810.0,
+        "height": 1526.0,
+        "text_labels": 40,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "14. Media: \u1ea3nh minh h\u1ecda, \u00e2m thanh v\u00e0 video",
+      "figure": {
+        "png": "docs/uml/report/figures/report_14_media.png",
+        "print_font_pt": 8.93,
+        "recommended": true,
+        "page": 14,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_15_catalog",
+      "source": "docs/uml/report_sources/report_15_catalog.puml",
+      "source_sha256": "b42ea18d01f73fd49ecd198dab661ccda85489e57c1c097efddd901bef5c0f2e",
+      "svg": "docs/uml/report/svg/report_15_catalog.svg",
+      "pdf": "docs/uml/report/pdf/report_15_catalog.pdf",
+      "metrics": {
+        "width": 766.0,
+        "height": 1229.0,
+        "text_labels": 38,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "15. C\u1ea5u h\u00ecnh AI: k\u1ebft n\u1ed1i, catalog v\u00e0 tr\u1ea1ng th\u00e1i",
+      "figure": {
+        "png": "docs/uml/report/figures/report_15_catalog.png",
+        "print_font_pt": 11.09,
+        "recommended": true,
+        "page": 15,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_16_retrieval",
+      "source": "docs/uml/report_sources/report_16_retrieval.puml",
+      "source_sha256": "1a49d8edc26f296de589efcdef25e5bc1bd44be5153a578404bc9f61d77207a6",
+      "svg": "docs/uml/report/svg/report_16_retrieval.svg",
+      "pdf": "docs/uml/report/pdf/report_16_retrieval.pdf",
+      "metrics": {
+        "width": 1016.0,
+        "height": 1327.0,
+        "text_labels": 34,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "16. RAG: \u0111a k\u00eanh, tr\u00edch d\u1eabn v\u00e0 ki\u1ec3m ch\u1ea5t l\u01b0\u1ee3ng",
+      "figure": {
+        "png": "docs/uml/report/figures/report_16_retrieval.png",
+        "print_font_pt": 9.48,
+        "recommended": true,
+        "page": 16,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_17_memory",
+      "source": "docs/uml/report_sources/report_17_memory.puml",
+      "source_sha256": "dc3e520a6d5915ed89f3c4318558e0a20c05f5c42d6e9272f1dd778336567441",
+      "svg": "docs/uml/report/svg/report_17_memory.svg",
+      "pdf": "docs/uml/report/pdf/report_17_memory.pdf",
+      "metrics": {
+        "width": 1168.0,
+        "height": 1181.0,
+        "text_labels": 38,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "17. B\u1ed9 nh\u1edb: recall, ph\u00ea duy\u1ec7t v\u00e0 graph c\u00e1 nh\u00e2n",
+      "figure": {
+        "png": "docs/uml/report/figures/report_17_memory.png",
+        "print_font_pt": 8.24,
+        "recommended": true,
+        "page": 17,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_18_identity",
+      "source": "docs/uml/report_sources/report_18_identity.puml",
+      "source_sha256": "1cce2c355636882aeaf770f99ee8ec62d58521ac1d117f59449ef7862c32c7d3",
+      "svg": "docs/uml/report/svg/report_18_identity.svg",
+      "pdf": "docs/uml/report/pdf/report_18_identity.pdf",
+      "metrics": {
+        "width": 845.0,
+        "height": 1298.0,
+        "text_labels": 32,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "18. Danh t\u00ednh, phi\u00ean v\u00e0 ph\u00e2n quy\u1ec1n workspace",
+      "figure": {
+        "png": "docs/uml/report/figures/report_18_identity.png",
+        "print_font_pt": 10.5,
+        "recommended": true,
+        "page": 18,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_19_operations",
+      "source": "docs/uml/report_sources/report_19_operations.puml",
+      "source_sha256": "b1a9fee3e761fb50d24a1189f719a5232087f29a1963ac2e1e5aa8754e17f229",
+      "svg": "docs/uml/report/svg/report_19_operations.svg",
+      "pdf": "docs/uml/report/pdf/report_19_operations.pdf",
+      "metrics": {
+        "width": 1356.0,
+        "height": 1047.0,
+        "text_labels": 26,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "19. Th\u1ed1ng k\u00ea, th\u00f4ng b\u00e1o v\u00e0 v\u1eadn h\u00e0nh",
+      "figure": {
+        "png": "docs/uml/report/figures/report_19_operations.png",
+        "print_font_pt": 8.77,
+        "recommended": true,
+        "page": 19,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_20_services",
+      "source": "docs/uml/report_sources/report_20_services.puml",
+      "source_sha256": "d596e7803c2f272f6482a86a80bd9d997ed3d4caa2db7bca6d13945bc1c462c8",
+      "svg": "docs/uml/report/svg/report_20_services.svg",
+      "pdf": "docs/uml/report/pdf/report_20_services.pdf",
+      "metrics": {
+        "width": 1490.0,
+        "height": 927.0,
+        "text_labels": 40,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "20. Th\u00e0nh ph\u1ea7n d\u1ecbch v\u1ee5 v\u00e0 ranh gi\u1edbi l\u01b0u tr\u1eef",
+      "figure": {
+        "png": "docs/uml/report/figures/report_20_services.png",
+        "print_font_pt": 9.45,
+        "recommended": true,
+        "page": 20,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_21_use_cases",
+      "source": "docs/uml/report_sources/report_21_use_cases.puml",
+      "source_sha256": "edb619b38b8709fa46a9d2c65a301b32408a2c4f1eb0ab58e5d580ffa1c58ad6",
+      "svg": "docs/uml/report/svg/report_21_use_cases.svg",
+      "pdf": "docs/uml/report/pdf/report_21_use_cases.pdf",
+      "metrics": {
+        "width": 684.0,
+        "height": 1044.0,
+        "text_labels": 25,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "21. Ca s\u1eed d\u1ee5ng v\u00e0 t\u00e1c nh\u00e2n",
+      "figure": {
+        "png": "docs/uml/report/figures/report_21_use_cases.png",
+        "print_font_pt": 13.05,
+        "recommended": true,
+        "page": 21,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_22_deployment",
+      "source": "docs/uml/report_sources/report_22_deployment.puml",
+      "source_sha256": "72b2dfb0a2aa01d7a70ea8e7ccc1c21b2aedf9e56aa5ef0b56abfb92ccd1aba5",
+      "svg": "docs/uml/report/svg/report_22_deployment.svg",
+      "pdf": "docs/uml/report/pdf/report_22_deployment.pdf",
+      "metrics": {
+        "width": 1544.0,
+        "height": 1053.0,
+        "text_labels": 56,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "22. Tri\u1ec3n khai theo docker-compose hi\u1ec7n t\u1ea1i",
+      "figure": {
+        "png": "docs/uml/report/figures/report_22_deployment.png",
+        "print_font_pt": 8.72,
+        "recommended": true,
+        "page": 22,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_23_sequence_chat",
+      "source": "docs/uml/report_sources/report_23_sequence_chat.puml",
+      "source_sha256": "7a56e117d1a70243591b3d638ad3c63ce1fd2e519c70f8fae3058cd42cdb0d21",
+      "svg": "docs/uml/report/svg/report_23_sequence_chat.svg",
+      "pdf": "docs/uml/report/pdf/report_23_sequence_chat.pdf",
+      "metrics": {
+        "width": 1181.0,
+        "height": 1453.0,
+        "text_labels": 53,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "23. Tr\u00ecnh t\u1ef1 Chat P3 m\u1edbi v\u00e0 c\u00f4ng b\u1ed1 nguy\u00ean t\u1eed",
+      "figure": {
+        "png": "docs/uml/report/figures/report_23_sequence_chat.png",
+        "print_font_pt": 8.15,
+        "recommended": true,
+        "page": 23,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_24_sequence_upload",
+      "source": "docs/uml/report_sources/report_24_sequence_upload.puml",
+      "source_sha256": "7f9e3599f585b68a12e2f3b293641387c3699cf770d89742292ed438688e87dd",
+      "svg": "docs/uml/report/svg/report_24_sequence_upload.svg",
+      "pdf": "docs/uml/report/pdf/report_24_sequence_upload.pdf",
+      "metrics": {
+        "width": 1119.0,
+        "height": 1484.0,
+        "text_labels": 58,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "24. Tr\u00ecnh t\u1ef1 n\u1ea1p h\u1ecdc li\u1ec7u v\u00e0 hai nh\u00e1nh x\u1eed l\u00fd",
+      "figure": {
+        "png": "docs/uml/report/figures/report_24_sequence_upload.png",
+        "print_font_pt": 8.61,
+        "recommended": true,
+        "page": 24,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "report_25_document_states",
+      "source": "docs/uml/report_sources/report_25_document_states.puml",
+      "source_sha256": "8d988e1f97c6b97b87f350d8c9a509267081986cfef0fca068c5b0e15606433c",
+      "svg": "docs/uml/report/svg/report_25_document_states.svg",
+      "pdf": "docs/uml/report/pdf/report_25_document_states.pdf",
+      "metrics": {
+        "width": 1441.0,
+        "height": 1124.0,
+        "text_labels": 43,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "25. V\u00f2ng \u0111\u1eddi h\u1ecdc li\u1ec7u v\u00e0 xu\u1ea5t b\u1ea3n phi\u00ean b\u1ea3n",
+      "figure": {
+        "png": "docs/uml/report/figures/report_25_document_states.png",
+        "print_font_pt": 8.17,
+        "recommended": true,
+        "page": 25,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_26_agent_states",
+      "source": "docs/uml/report_sources/report_26_agent_states.puml",
+      "source_sha256": "a691fa9d15c077b38ef34502852c8f320543e697dc7371cb7240c1764f044318",
+      "svg": "docs/uml/report/svg/report_26_agent_states.svg",
+      "pdf": "docs/uml/report/pdf/report_26_agent_states.pdf",
+      "metrics": {
+        "width": 1337.0,
+        "height": 962.0,
+        "text_labels": 35,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "26. V\u00f2ng \u0111\u1eddi AgentRun v\u00e0 tr\u1ea1ng th\u00e1i ph\u00ea duy\u1ec7t",
+      "figure": {
+        "png": "docs/uml/report/figures/report_26_agent_states.png",
+        "print_font_pt": 9.54,
+        "recommended": true,
+        "page": 26,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_27_study_states",
+      "source": "docs/uml/report_sources/report_27_study_states.puml",
+      "source_sha256": "469c130fc8f79e70d04f8eeda0c29f8e5b904c98afe34fc5f6881790a7642df3",
+      "svg": "docs/uml/report/svg/report_27_study_states.svg",
+      "pdf": "docs/uml/report/pdf/report_27_study_states.pdf",
+      "metrics": {
+        "width": 1045.0,
+        "height": 738.0,
+        "text_labels": 29,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "27. V\u00f2ng \u0111\u1eddi Study Job, k\u1ebft qu\u1ea3 v\u00e0 export",
+      "figure": {
+        "png": "docs/uml/report/figures/report_27_study_states.png",
+        "print_font_pt": 12.44,
+        "recommended": true,
+        "page": 27,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "report_28_agent_classes",
+      "source": "docs/uml/report_sources/report_28_agent_classes.puml",
+      "source_sha256": "11033534c826f58f1e200a5f2d00375dc70f136810c873a1c2714f23e0380edc",
+      "svg": "docs/uml/report/svg/report_28_agent_classes.svg",
+      "pdf": "docs/uml/report/pdf/report_28_agent_classes.pdf",
+      "metrics": {
+        "width": 1518.0,
+        "height": 620.0,
+        "text_labels": 44,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 18.0
+      },
+      "title": "28. L\u1edbp l\u00f5i Agent v\u00e0 h\u1ee3p \u0111\u1ed3ng d\u1eef li\u1ec7u",
+      "figure": {
+        "png": "docs/uml/report/figures/report_28_agent_classes.png",
+        "print_font_pt": 9.27,
+        "recommended": true,
+        "page": 28,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "erd_01_identity",
+      "source": "docs/uml/report/erd_sources/erd_01_identity.puml",
+      "source_sha256": "505e779116a0cc7aec9239a1a650f6fa81017ab7dbd0eeac7994a73a9287ecf8",
+      "svg": "docs/uml/report/svg/erd_01_identity.svg",
+      "pdf": "docs/uml/report/pdf/erd_01_identity.pdf",
+      "metrics": {
+        "width": 1013.0,
+        "height": 1033.0,
+        "text_labels": 42,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Danh t\u00ednh v\u00e0 quy\u1ec1n workspace"
+    },
+    {
+      "name": "plate_01_identity_1",
+      "source": "docs/uml/report/erd_sources/plate_01_identity_1.puml",
+      "source_sha256": "1a29e104cf264c751942e3186faf5b00c9d537c76d335b1ec0ae254fc0579612",
+      "svg": "docs/uml/report/svg/plate_01_identity_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_01_identity_1.pdf",
+      "metrics": {
+        "width": 678.0,
+        "height": 792.0,
+        "text_labels": 28,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Danh t\u00ednh v\u00e0 quy\u1ec1n workspace / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_01_identity_1.png",
+        "print_font_pt": 11.05,
+        "recommended": true,
+        "page": 29,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_01_identity_2",
+      "source": "docs/uml/report/erd_sources/plate_01_identity_2.puml",
+      "source_sha256": "635528bbf249d3b5449cc55fc208e9efa69eb43411d17344c09c20d1753a5197",
+      "svg": "docs/uml/report/svg/plate_01_identity_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_01_identity_2.pdf",
+      "metrics": {
+        "width": 399.0,
+        "height": 678.0,
+        "text_labels": 17,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Danh t\u00ednh v\u00e0 quy\u1ec1n workspace / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_01_identity_2.png",
+        "print_font_pt": 15.63,
+        "recommended": true,
+        "page": 30,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_02_knowledge",
+      "source": "docs/uml/report/erd_sources/erd_02_knowledge.puml",
+      "source_sha256": "7d33509fb07a393c0f968639d88232fec30dfdd8caa7ce61ff2b59fdcf3f25ad",
+      "svg": "docs/uml/report/svg/erd_02_knowledge.svg",
+      "pdf": "docs/uml/report/pdf/erd_02_knowledge.pdf",
+      "metrics": {
+        "width": 517.0,
+        "height": 1791.0,
+        "text_labels": 46,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ecdc li\u1ec7u, phi\u00ean b\u1ea3n v\u00e0 neo tr\u00edch d\u1eabn"
+    },
+    {
+      "name": "plate_02_knowledge_1",
+      "source": "docs/uml/report/erd_sources/plate_02_knowledge_1.puml",
+      "source_sha256": "c4a80024e2f22414b4427bb2a68c924367cbce899efdf9c03c7e49ab96fd9c9a",
+      "svg": "docs/uml/report/svg/plate_02_knowledge_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_02_knowledge_1.pdf",
+      "metrics": {
+        "width": 443.0,
+        "height": 1096.0,
+        "text_labels": 27,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ecdc li\u1ec7u, phi\u00ean b\u1ea3n v\u00e0 neo tr\u00edch d\u1eabn / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_02_knowledge_1.png",
+        "print_font_pt": 9.67,
+        "recommended": true,
+        "page": 31,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_02_knowledge_2",
+      "source": "docs/uml/report/erd_sources/plate_02_knowledge_2.puml",
+      "source_sha256": "1f05882276490ae6552a026abc684f37763c7700961d986046ae1b9f52e2f36d",
+      "svg": "docs/uml/report/svg/plate_02_knowledge_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_02_knowledge_2.pdf",
+      "metrics": {
+        "width": 443.0,
+        "height": 838.0,
+        "text_labels": 21,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ecdc li\u1ec7u, phi\u00ean b\u1ea3n v\u00e0 neo tr\u00edch d\u1eabn / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_02_knowledge_2.png",
+        "print_font_pt": 12.65,
+        "recommended": true,
+        "page": 32,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_03_multimodal",
+      "source": "docs/uml/report/erd_sources/erd_03_multimodal.puml",
+      "source_sha256": "2e8bc776669ba331d8595f9f136b6cca74ed311c82b17e6bff681d543edbd9de",
+      "svg": "docs/uml/report/svg/erd_03_multimodal.svg",
+      "pdf": "docs/uml/report/pdf/erd_03_multimodal.pdf",
+      "metrics": {
+        "width": 1252.0,
+        "height": 767.0,
+        "text_labels": 42,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Ch\u1ec9 m\u1ee5c \u0111a ph\u01b0\u01a1ng th\u1ee9c v\u00e0 xu\u1ea5t b\u1ea3n Graph"
+    },
+    {
+      "name": "plate_03_multimodal_1",
+      "source": "docs/uml/report/erd_sources/plate_03_multimodal_1.puml",
+      "source_sha256": "1591f9d019cb2c0f9acffb25e7fe259b477473df323f68e3df322522e177cbf1",
+      "svg": "docs/uml/report/svg/plate_03_multimodal_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_03_multimodal_1.pdf",
+      "metrics": {
+        "width": 618.0,
+        "height": 767.0,
+        "text_labels": 25,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Ch\u1ec9 m\u1ee5c \u0111a ph\u01b0\u01a1ng th\u1ee9c v\u00e0 xu\u1ea5t b\u1ea3n Graph / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_03_multimodal_1.png",
+        "print_font_pt": 12.12,
+        "recommended": true,
+        "page": 33,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_03_multimodal_2",
+      "source": "docs/uml/report/erd_sources/plate_03_multimodal_2.puml",
+      "source_sha256": "1502f95f99e07240413b540ec1da9af39a1d158086d4595cf71cea652244f665",
+      "svg": "docs/uml/report/svg/plate_03_multimodal_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_03_multimodal_2.pdf",
+      "metrics": {
+        "width": 648.0,
+        "height": 678.0,
+        "text_labels": 22,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Ch\u1ec9 m\u1ee5c \u0111a ph\u01b0\u01a1ng th\u1ee9c v\u00e0 xu\u1ea5t b\u1ea3n Graph / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_03_multimodal_2.png",
+        "print_font_pt": 11.56,
+        "recommended": true,
+        "page": 34,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_04_conversation",
+      "source": "docs/uml/report/erd_sources/erd_04_conversation.puml",
+      "source_sha256": "910b9039df60d18a3bd45b1e3245825d5a5e79a3a85b6a1a38bbb1bef3e14c50",
+      "svg": "docs/uml/report/svg/erd_04_conversation.svg",
+      "pdf": "docs/uml/report/pdf/erd_04_conversation.pdf",
+      "metrics": {
+        "width": 783.0,
+        "height": 1133.0,
+        "text_labels": 42,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ed9i tho\u1ea1i, th\u00f4ng \u0111i\u1ec7p v\u00e0 tr\u00edch d\u1eabn"
+    },
+    {
+      "name": "plate_04_conversation_1",
+      "source": "docs/uml/report/erd_sources/plate_04_conversation_1.puml",
+      "source_sha256": "9d424d7d4bf16383e9c732849b4243b80d12a66ac95a2aa3d0afebd341670c56",
+      "svg": "docs/uml/report/svg/plate_04_conversation_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_04_conversation_1.pdf",
+      "metrics": {
+        "width": 415.0,
+        "height": 1133.0,
+        "text_labels": 28,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ed9i tho\u1ea1i, th\u00f4ng \u0111i\u1ec7p v\u00e0 tr\u00edch d\u1eabn / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_04_conversation_1.png",
+        "print_font_pt": 9.35,
+        "recommended": true,
+        "page": 35,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_04_conversation_2",
+      "source": "docs/uml/report/erd_sources/plate_04_conversation_2.puml",
+      "source_sha256": "9109c707c14ae3edc3cf3a33c17c43adab95b728993dd7a921142e5a1ec2668e",
+      "svg": "docs/uml/report/svg/plate_04_conversation_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_04_conversation_2.pdf",
+      "metrics": {
+        "width": 619.0,
+        "height": 473.0,
+        "text_labels": 18,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ed9i tho\u1ea1i, th\u00f4ng \u0111i\u1ec7p v\u00e0 tr\u00edch d\u1eabn / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_04_conversation_2.png",
+        "print_font_pt": 15.1,
+        "recommended": true,
+        "page": 36,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "erd_05_agent",
+      "source": "docs/uml/report/erd_sources/erd_05_agent.puml",
+      "source_sha256": "1e3643d0336bab75850b02c4909688aec071c7dfc7c618e626f8f0b290a821e0",
+      "svg": "docs/uml/report/svg/erd_05_agent.svg",
+      "pdf": "docs/uml/report/pdf/erd_05_agent.pdf",
+      "metrics": {
+        "width": 978.0,
+        "height": 1675.0,
+        "text_labels": 69,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Agent, tr\u1ea1ng th\u00e1i v\u00e0 d\u1ea5u v\u1ebft b\u1ec1n v\u1eefng"
+    },
+    {
+      "name": "plate_05_agent_1",
+      "source": "docs/uml/report/erd_sources/plate_05_agent_1.puml",
+      "source_sha256": "264de78a3b70e511add5f83ff4082f4e4c7f03ae7a1843bc571327f0af83324a",
+      "svg": "docs/uml/report/svg/plate_05_agent_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_05_agent_1.pdf",
+      "metrics": {
+        "width": 465.0,
+        "height": 1203.0,
+        "text_labels": 31,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Agent, tr\u1ea1ng th\u00e1i v\u00e0 d\u1ea5u v\u1ebft b\u1ec1n v\u1eefng / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_05_agent_1.png",
+        "print_font_pt": 8.81,
+        "recommended": true,
+        "page": 37,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_05_agent_2",
+      "source": "docs/uml/report/erd_sources/plate_05_agent_2.puml",
+      "source_sha256": "50c95052a2952dff1e39c00fa40eda03b01155e38fb51cde080a384a85eddd64",
+      "svg": "docs/uml/report/svg/plate_05_agent_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_05_agent_2.pdf",
+      "metrics": {
+        "width": 627.0,
+        "height": 909.0,
+        "text_labels": 30,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Agent, tr\u1ea1ng th\u00e1i v\u00e0 d\u1ea5u v\u1ebft b\u1ec1n v\u1eefng / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_05_agent_2.png",
+        "print_font_pt": 11.66,
+        "recommended": true,
+        "page": 38,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_05_agent_3",
+      "source": "docs/uml/report/erd_sources/plate_05_agent_3.puml",
+      "source_sha256": "27668492f89f1317b880a4a900ce05efbf9714930834a035a3b55289544e7820",
+      "svg": "docs/uml/report/svg/plate_05_agent_3.svg",
+      "pdf": "docs/uml/report/pdf/plate_05_agent_3.pdf",
+      "metrics": {
+        "width": 465.0,
+        "height": 474.0,
+        "text_labels": 12,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Agent, tr\u1ea1ng th\u00e1i v\u00e0 d\u1ea5u v\u1ebft b\u1ec1n v\u1eefng / 3",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_05_agent_3.png",
+        "print_font_pt": 16.11,
+        "recommended": true,
+        "page": 39,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_06_learning",
+      "source": "docs/uml/report/erd_sources/erd_06_learning.puml",
+      "source_sha256": "be6f330dea372489c800a73de13c894061fa6fb1b281ade09eb266ed9d7ed4bc",
+      "svg": "docs/uml/report/svg/erd_06_learning.svg",
+      "pdf": "docs/uml/report/pdf/erd_06_learning.pdf",
+      "metrics": {
+        "width": 1102.0,
+        "height": 909.0,
+        "text_labels": 45,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ed3 s\u01a1 ng\u01b0\u1eddi h\u1ecdc v\u00e0 quy\u1ebft \u0111\u1ecbnh"
+    },
+    {
+      "name": "plate_06_learning_1",
+      "source": "docs/uml/report/erd_sources/plate_06_learning_1.puml",
+      "source_sha256": "628d2d812263a99888a95cce7a04fd1e85253811f1f4f3f0ab5e1cac23a79fb5",
+      "svg": "docs/uml/report/svg/plate_06_learning_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_06_learning_1.pdf",
+      "metrics": {
+        "width": 618.0,
+        "height": 802.0,
+        "text_labels": 29,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ed3 s\u01a1 ng\u01b0\u1eddi h\u1ecdc v\u00e0 quy\u1ebft \u0111\u1ecbnh / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_06_learning_1.png",
+        "print_font_pt": 12.12,
+        "recommended": true,
+        "page": 40,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_06_learning_2",
+      "source": "docs/uml/report/erd_sources/plate_06_learning_2.puml",
+      "source_sha256": "30bc1ad3355bd3f6fe9e2ede11f37efb0726d48589aab1975159ecf2dfee5d26",
+      "svg": "docs/uml/report/svg/plate_06_learning_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_06_learning_2.pdf",
+      "metrics": {
+        "width": 627.0,
+        "height": 544.0,
+        "text_labels": 21,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "H\u1ed3 s\u01a1 ng\u01b0\u1eddi h\u1ecdc v\u00e0 quy\u1ebft \u0111\u1ecbnh / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_06_learning_2.png",
+        "print_font_pt": 11.95,
+        "recommended": true,
+        "page": 41,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_07_study",
+      "source": "docs/uml/report/erd_sources/erd_07_study.puml",
+      "source_sha256": "f157b7488ed27006ecd9bdf102446671c40d015d4db1b763499d87c193e8ef13",
+      "svg": "docs/uml/report/svg/erd_07_study.svg",
+      "pdf": "docs/uml/report/pdf/erd_07_study.pdf",
+      "metrics": {
+        "width": 944.0,
+        "height": 873.0,
+        "text_labels": 50,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "T\u00e1c v\u1ee5 h\u1ecdc t\u1eadp v\u00e0 s\u1eed d\u1ee5ng AI"
+    },
+    {
+      "name": "plate_07_study_1",
+      "source": "docs/uml/report/erd_sources/plate_07_study_1.puml",
+      "source_sha256": "15ac63d5d2161ffe79c12ee3cb130912aef8b41767679b627b27e51adb45524b",
+      "svg": "docs/uml/report/svg/plate_07_study_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_07_study_1.pdf",
+      "metrics": {
+        "width": 627.0,
+        "height": 838.0,
+        "text_labels": 27,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "T\u00e1c v\u1ee5 h\u1ecdc t\u1eadp v\u00e0 s\u1eed d\u1ee5ng AI / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_07_study_1.png",
+        "print_font_pt": 11.95,
+        "recommended": true,
+        "page": 42,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_07_study_2",
+      "source": "docs/uml/report/erd_sources/plate_07_study_2.puml",
+      "source_sha256": "9ef2473ca51904d304a174ba8ccea507343c8a8261e18b03fc8b2a2bd7c92376",
+      "svg": "docs/uml/report/svg/plate_07_study_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_07_study_2.pdf",
+      "metrics": {
+        "width": 618.0,
+        "height": 838.0,
+        "text_labels": 27,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "T\u00e1c v\u1ee5 h\u1ecdc t\u1eadp v\u00e0 s\u1eed d\u1ee5ng AI / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_07_study_2.png",
+        "print_font_pt": 12.12,
+        "recommended": true,
+        "page": 43,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_08_memory",
+      "source": "docs/uml/report/erd_sources/erd_08_memory.puml",
+      "source_sha256": "67d741b6f8c0043d00a2bb1de8ecf02f19ae6db14c5c3236e765e874ffcc3646",
+      "svg": "docs/uml/report/svg/erd_08_memory.svg",
+      "pdf": "docs/uml/report/pdf/erd_08_memory.pdf",
+      "metrics": {
+        "width": 1588.0,
+        "height": 972.0,
+        "text_labels": 55,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "B\u1ed9 nh\u1edb c\u00e1 nh\u00e2n v\u00e0 b\u1eb1ng ch\u1ee9ng \u0111\u1ed3 th\u1ecb"
+    },
+    {
+      "name": "plate_08_memory_1",
+      "source": "docs/uml/report/erd_sources/plate_08_memory_1.puml",
+      "source_sha256": "1ed9bb82c21eefe67e8fd98c093bf122945c1f823f07ee36196733f5efa55a0c",
+      "svg": "docs/uml/report/svg/plate_08_memory_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_08_memory_1.pdf",
+      "metrics": {
+        "width": 627.0,
+        "height": 767.0,
+        "text_labels": 27,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "B\u1ed9 nh\u1edb c\u00e1 nh\u00e2n v\u00e0 b\u1eb1ng ch\u1ee9ng \u0111\u1ed3 th\u1ecb / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_08_memory_1.png",
+        "print_font_pt": 11.95,
+        "recommended": true,
+        "page": 44,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_08_memory_2",
+      "source": "docs/uml/report/erd_sources/plate_08_memory_2.puml",
+      "source_sha256": "b279ce5eef3566f305130dceb58795b23a8b0062128c74d8ed3b0a9d4606428d",
+      "svg": "docs/uml/report/svg/plate_08_memory_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_08_memory_2.pdf",
+      "metrics": {
+        "width": 622.0,
+        "height": 767.0,
+        "text_labels": 24,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "B\u1ed9 nh\u1edb c\u00e1 nh\u00e2n v\u00e0 b\u1eb1ng ch\u1ee9ng \u0111\u1ed3 th\u1ecb / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_08_memory_2.png",
+        "print_font_pt": 12.04,
+        "recommended": true,
+        "page": 45,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_08_memory_3",
+      "source": "docs/uml/report/erd_sources/plate_08_memory_3.puml",
+      "source_sha256": "b17a4f5ee2a5dd1afa22a54795acb2e6f92326d0448f77bf9e0bfa9a1d73febc",
+      "svg": "docs/uml/report/svg/plate_08_memory_3.svg",
+      "pdf": "docs/uml/report/pdf/plate_08_memory_3.pdf",
+      "metrics": {
+        "width": 467.0,
+        "height": 349.0,
+        "text_labels": 9,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "B\u1ed9 nh\u1edb c\u00e1 nh\u00e2n v\u00e0 b\u1eb1ng ch\u1ee9ng \u0111\u1ed3 th\u1ecb / 3",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_08_memory_3.png",
+        "print_font_pt": 20.46,
+        "recommended": true,
+        "page": 46,
+        "orientation": "landscape"
+      }
+    },
+    {
+      "name": "erd_09_memory_runtime",
+      "source": "docs/uml/report/erd_sources/erd_09_memory_runtime.puml",
+      "source_sha256": "bc1abd900beb0c7a99fed8922a5276db123c0089ba2ae5eccf967d55d1b4cbe5",
+      "svg": "docs/uml/report/svg/erd_09_memory_runtime.svg",
+      "pdf": "docs/uml/report/pdf/erd_09_memory_runtime.pdf",
+      "metrics": {
+        "width": 565.0,
+        "height": 1373.0,
+        "text_labels": 40,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Phi\u00ean v\u00e0 b\u1ea3n ghi x\u1eed l\u00fd b\u1ed9 nh\u1edb"
+    },
+    {
+      "name": "plate_09_memory_runtime_1",
+      "source": "docs/uml/report/erd_sources/plate_09_memory_runtime_1.puml",
+      "source_sha256": "84187c45d8de067b02c5698143228a7ad1d5e3353f236b9c3035bab278be5099",
+      "svg": "docs/uml/report/svg/plate_09_memory_runtime_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_09_memory_runtime_1.pdf",
+      "metrics": {
+        "width": 565.0,
+        "height": 749.0,
+        "text_labels": 25,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Phi\u00ean v\u00e0 b\u1ea3n ghi x\u1eed l\u00fd b\u1ed9 nh\u1edb / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_09_memory_runtime_1.png",
+        "print_font_pt": 13.26,
+        "recommended": true,
+        "page": 47,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_09_memory_runtime_2",
+      "source": "docs/uml/report/erd_sources/plate_09_memory_runtime_2.puml",
+      "source_sha256": "0bb20552f6dd98e83af36c2305bc4dd4104fcd1920b56c12c47fbf20ff1cf7db",
+      "svg": "docs/uml/report/svg/plate_09_memory_runtime_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_09_memory_runtime_2.pdf",
+      "metrics": {
+        "width": 399.0,
+        "height": 767.0,
+        "text_labels": 19,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Phi\u00ean v\u00e0 b\u1ea3n ghi x\u1eed l\u00fd b\u1ed9 nh\u1edb / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_09_memory_runtime_2.png",
+        "print_font_pt": 13.82,
+        "recommended": true,
+        "page": 48,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_10_support",
+      "source": "docs/uml/report/erd_sources/erd_10_support.puml",
+      "source_sha256": "127a836704c4458d21af98100958c4cba6eb7ef25388cb740037fd819213a92b",
+      "svg": "docs/uml/report/svg/erd_10_support.svg",
+      "pdf": "docs/uml/report/pdf/erd_10_support.pdf",
+      "metrics": {
+        "width": 953.0,
+        "height": 874.0,
+        "text_labels": 42,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Tr\u00edch xu\u1ea5t v\u00e0 th\u1ed1ng k\u00ea pattern"
+    },
+    {
+      "name": "plate_10_support_1",
+      "source": "docs/uml/report/erd_sources/plate_10_support_1.puml",
+      "source_sha256": "a4d9fca4223fc59b8d8ecb531358bd38c25d14f90d399fd5cd9874f3c349210d",
+      "svg": "docs/uml/report/svg/plate_10_support_1.svg",
+      "pdf": "docs/uml/report/pdf/plate_10_support_1.pdf",
+      "metrics": {
+        "width": 627.0,
+        "height": 874.0,
+        "text_labels": 27,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Tr\u00edch xu\u1ea5t v\u00e0 th\u1ed1ng k\u00ea pattern / 1",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_10_support_1.png",
+        "print_font_pt": 11.95,
+        "recommended": true,
+        "page": 49,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "plate_10_support_2",
+      "source": "docs/uml/report/erd_sources/plate_10_support_2.puml",
+      "source_sha256": "dec8d0594f7ab587c7cbdfcca4016b0b54000c7ff6bd02cfc2661b61f2689c20",
+      "svg": "docs/uml/report/svg/plate_10_support_2.svg",
+      "pdf": "docs/uml/report/pdf/plate_10_support_2.pdf",
+      "metrics": {
+        "width": 636.0,
+        "height": 661.0,
+        "text_labels": 20,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "Tr\u00edch xu\u1ea5t v\u00e0 th\u1ed1ng k\u00ea pattern / 2",
+      "figure": {
+        "png": "docs/uml/report/figures/plate_10_support_2.png",
+        "print_font_pt": 11.78,
+        "recommended": true,
+        "page": 50,
+        "orientation": "portrait"
+      }
+    },
+    {
+      "name": "erd_all_tables",
+      "source": "docs/uml/report/erd_sources/erd_all_tables.puml",
+      "source_sha256": "96c2af94b2a0a919454e4ac859b7f5d63475557e28d8402e8e5e480ae1344d5f",
+      "svg": "docs/uml/report/svg/erd_all_tables.svg",
+      "pdf": "docs/uml/report/pdf/erd_all_tables.pdf",
+      "metrics": {
+        "width": 5689.0,
+        "height": 4807.0,
+        "text_labels": 651,
+        "ascii_labels_not_extracted": [],
+        "unicode_labels_not_extracted": [],
+        "font_size": 14.0
+      },
+      "title": "TheDocAI - to\u00e0n b\u1ed9 l\u01b0\u1ee3c \u0111\u1ed3 ORM",
+      "poster": {
+        "png": "docs/uml/report/posters/erd_all_tables.png",
+        "width": 8427,
+        "height": 7121,
+        "scale": 1.4812235123311428,
+        "sha256": "34b04bdfca18421f4e3fad7d6936da6756f6e5e58047611888a9a21099febad0",
+        "source_bounds": [
+          0.0,
+          0.0,
+          5689.0,
+          4807.0
+        ],
+        "scope": "All ORM tables, columns and declared FK edges; zoom/poster, not A4."
+      }
+    }
+  ],
+  "word": "docs/uml/report/report_figures_vi.docx",
+  "coverage_sha256": "826b41e6496df82bbaa1d0339b7ae491671fd1c7be765b56207b495dc8e5a4a4",
+  "reference_sha256": {
+    "docker-compose.yml": "9788836cdb6e094b557d5a7736082675287ea678491df3e69af7e8a4acb4f3c0",
+    "server/app/main.py": "059609d95bf16c5954d5fa4f7612226f4642034d333f6562e2574c91a6291aa9",
+    "server/app/api/v1/chat.py": "8c083ef949e80acf9e794f32f91308dfddfe351725dcbf9d8f478142f733afa7",
+    "server/app/services/conversation/chat_pipeline.py": "2fdebbb8304c3ec7b4b8c98c666881e153f01b68edc60b56c7edfe11abd157fc",
+    "server/app/services/agentic/workflow_engine.py": "23224148bd832bdb58e9cf9bd19764918fc8c0cd7e293214f56123d9163637e5",
+    "server/app/services/agentic/plan_validator.py": "5d2529e18a7907cf3384c147bf73938f023462c1b1d92500de44a5d7f78b578e",
+    "server/app/services/documents/document_service.py": "867b612465e7ed56c5957eab6ad4611804c7542e644aa5a4068981d5f013b849",
+    "server/app/queue/tasks/ocr.py": "8993ae4cca560a60b7a14bca7705ed09927561076bfef4cfef375ae3bb09b903",
+    "server/app/services/study/study_transformation_service.py": "dd2576b4defdf3776e7146c52fe2399403ee9b309cff7e210ed8f30a855e3683",
+    "server/app/services/study/study_practice_service.py": "ddeafc412f1b96788af5c8b98fe60ca7701b7939d964deede60ea20c46e92caf",
+    "server/app/services/infrastructure/ai_providers/manager.py": "98f521d929dd9fce38f6e2495653d12ae118fa79117dd721ee07bdcb912e3a2d",
+    "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py": "113f37475ed61610c9cdee166b7ac4c46ccb96620bd4b4e1eb5ab7b21158eb33",
+    "server/app/services/agentic/finalizer.py": "7e2a37f5a1c11ffb79fae6f888241ebf2d6106de0b2ac7f859d10190b901ed4f",
+    "server/app/services/tools/tools_service_v2.py": "154abbef0d872db8e354c56ed37c589e54ae2b6c463c91ee2dcad9113a7fff8f",
+    "server/app/services/agents/critic_agent.py": "606d1a2e2241044bc89bba80e344aea289e6e4afaa2b225bcee9d535d7e9d92f",
+    "server/app/queue/tasks/agentic.py": "a8eed8ad244c80d077faf11d9ab8fe77dcdae7bacfb82ba2ca5f28e1bd365bd2",
+    "server/app/services/agentic/persistence.py": "dce85ebdd3f49056412326854a767d9e8a2d31efafa715cf11426e8b2a0fa472",
+    "server/app/services/agentic/outbox_dispatcher.py": "a5c680aa4b0b66b419379cee2da4fc3c8272273f8bcaf38d6f4827c52a632ad6",
+    "server/app/api/v1/agent_runs.py": "1b69b1f0ebc2093d54d529c564ee07d8756f2ed7b8410abec14299895b1be8e1",
+    "server/app/queue/tasks/index.py": "1a48bfecdf662a9386c23863aacd81faf70f25be952c2f90e358786bd5ede612",
+    "server/app/queue/tasks/enrichment.py": "0409f4a0da8ae083b0e39d043a540d8647132579a0e1e201851df9aa5f2aa8a9",
+    "server/app/services/core/rag/service.py": "3a606b04ba4bd5ab3cf4cae6168ed35502bac27a0bd3694055871220e6779ceb",
+    "server/app/api/v1/study.py": "2486e34118c98780641028f6d7fa7306c6e7070ed685a413005fa3791207d239",
+    "frontend/src/routes/Transformations.tsx": "8f024e9213f051bb228d44a5a8a76a923738f089727e6a37c7c2ec28e93529c3",
+    "server/app/services/study/study_visual_service.py": "5995314a7957c053ab9d69ff71ed48541c4bbd400d75926c83cb903d970a0850",
+    "server/app/services/study/study_artifact_export_service.py": "8ad8a1e40020183da8d9c9074e3ec3b7a9ff5e72a4b30344a51244bc1f17a40f",
+    "server/app/services/study/study_asset_policy.py": "c9072262ce033bbcd4060525897fdc420480d6325928e46cebac1e35928a24e9",
+    "server/app/api/v1/models.py": "8e840e96e54568d868bd02c2cc35fbc9a568578a9a2e22bf8b56f5b3ec8ac777",
+    "server/app/api/v1/apikeys.py": "c0d2b9eaaaba2488fe98a5b5fc3f768d5234e779f358bd12c35db4b26e74b95e",
+    "server/app/api/v1/cloudcode.py": "2f120fcd7385787596d2d67c0c4fc035c7a37fede9c6cc204c635f4642c8fc60",
+    "frontend/src/routes/AIConfig.tsx": "9bd44a2669657c2a32da2360cd6d55122ed21021a35a2824b31fd31a4ca2f914",
+    "server/app/services/search/hybrid_retriever_service.py": "d7483d1a24cba8b52abecaba9b64dcf72aedc21dc2541e8ff9ca4121a04e92ea",
+    "server/app/api/v1/search.py": "3835b8084fcf39ce74cef7e8e21b1c6a5fb0bf96742ebe28c6aa658ec3911af4",
+    "server/app/api/v1/memori.py": "553c3b4ae64abdb8b9f0d7df30bf8ac3f216885c02e690c73b677d60244106c8",
+    "server/app/queue/tasks/memori_tasks.py": "2b5d60dc2a5fca062d2740845a0c961426a14f4f0b96a1aecca3622e7e3d1542",
+    "server/app/services/conversation/parallel_executor.py": "28c64364fbf1901c0dec339b8a5df4f307a812bdaf5f843f34e2d6f125315d4a",
+    "server/app/api/v1/auth.py": "a93d89157ac5c5676008ef27aff93cd2de2c9825e09b9790354ca5621ffb6ca2",
+    "server/app/services/auth/auth_service.py": "718e9d6df661eb442f64997d911f213735bee295919f7ee09606a085177bc6e6",
+    "server/app/api/v1/workspaces.py": "a9cd5506c6842d37394d7ea7373a272b07e8e62bb7da0db8faa5de45e98cf4e4",
+    "server/app/api/v1/admin.py": "8f5907979d7bced3e2b96b3444ec2cc8b443a934afa18ffbe70b2fcfd9c14cab",
+    "server/app/api/v1/analytics.py": "86e01a7f423eed516f813d725c28e0b4633c524d1554c8dd7e1fe37275e4e0b9",
+    "server/app/api/v1/notifications.py": "2e7773f261baa71ca25dcfb37ee75d81032d7d1c902f27d6419bf509db8c86a1",
+    "frontend/src/routes/Analytics.tsx": "b03e175b7a7a4b91cfc6adc7b1b186506f265ff368bfb5e73dc81194ca50964d",
+    "server/app/services/agentic/tool_registry.py": "688f3abf7468f06b99cee0352dfec09a12ad53374dd05a0f2919efad364f1752",
+    "server/app/db/models.py": "08222fb3c9a0de117aa7f70cbf99eed6140312d88944b53ba6b3929452e55d0c",
+    "frontend/src/App.tsx": "72c439dd5b14f1667893edef1468709ce7406c878b377432b6e60c822d0b33d6",
+    "frontend/Dockerfile": "9e95b564ffd1a086b0a01aff70f33e542f2702b43a158d798e573e6f7636b145",
+    "server/Dockerfile": "40893801929d6fea6e460f54e24c4f621752b6748c4940b8ed8b20dddfc81b08",
+    "server/app/queue/tasks/study.py": "a728efc6899f43d03ceea152e51d09b67b48956173b0aefea133c88d2074f9ea",
+    "server/app/services/agentic/agent_registry.py": "eab27aebed090837ea98a858b17d5ff628b5b6563d128d127e08c803daedbbcf",
+    "server/app/services/agentic/contracts.py": "de815bfeb094957ae0be918aedf33908cb17f86737caad3509a188e04bd6b6a2",
+    "server/app/services/agents/coordinator_agent.py": "1d4335b539111b0335cd8f8ca2161b0044a6ef7f1b8b99faddb79afe414a0a78",
+    "server/app/services/agents/evidence_agent.py": "12539fcda37180e4da98937a2978fdd7d441d7cf341c0d2f6bcf78f33c67e830",
+    "server/app/services/agents/learning_decision_agent.py": "e5db32259cf4fff57259d9ec55fe0c08163b313b417da545c66a9a28538f651d"
+  },
+  "scope": "Diagram rendering and ORM metadata only; not live DB migration or product verification."
+}

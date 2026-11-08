@@ -40,17 +40,14 @@ note right
 end note
 
 |#DDEBFF|ComplexityRouter|
-:route(question, requested_mode, chat_mode,
+:route(question, requested_mode,
 document_count, has_image, image_generation_mode);
-if (llm_only or image generation?) then (yes)
+if (image generation?) then (yes)
   :FAST or existing image path;
   stop
 endif
 if (explicit execution mode?) then (yes)
   :Use requested mode;
-  if (FAST requested in rag_only?) then (yes)
-    :Override to Standard RAG;
-  endif
 else (auto)
   :Social greeting -> FAST;
   :Score personalized intent (+4), multi-step (+3),
@@ -67,9 +64,8 @@ note right
   Study commands and image generation stay on their
   established specialized paths. A complex Hybrid
   request with an attached input image may enter this
-  branch. RAG-only attached-image requests keep the
-  established vision path because their final factual
-  answer may use canonical document Evidence only.
+  branch. Evidence remains source-scoped and verified.
+  There is no separate source-mode selector.
 end note
 
 |#E5F6F0|ChatPipeline._stream_agentic_response|
@@ -85,8 +81,8 @@ context, question, budget, top_k, trace_id,
 conversation_context, attached image data/MIME);
 
 |#EDE8FC|P3 Supervisor bootstrap|
-:Register four retrieval tool variants and three learner tools
-(profile, rank actions, diagnose gaps), all versioned v1;
+:Register seven retrieval tools at v2 and three learner tools
+(profile, rank actions, diagnose gaps) at v1;
 :Create BudgetTracker, ToolRegistry and four Agent objects;
 :P2/P3 needs_learning_decision only when
 LearningDecisionPolicy matches the question;
@@ -116,9 +112,9 @@ end note
 agent/prompt/tool versions, prompt hashes,
 retrieval config hash, requested model and commit SHA;
 note right
-  P0/P1: evidence-critic-p1:v4.
-  P2: autonomous-learning-p2:v3.
-  P3: supervisor-dag-p3:v11.
+  P0/P1: evidence-critic-p1:v6.
+  P2: autonomous-learning-p2:v6.
+  P3: supervisor-dag-p3:v14.
   No chain-of-thought is stored.
   approval_mode=manual forces every verified learning
   action through HumanApproval. approval_mode=auto
@@ -171,11 +167,17 @@ endif
 :BudgetTracker.consume_tool_call();
 :ToolRegistry.execute(selected versioned tool);
 note right
-  Idempotency key = SHA256(run_id, step_key,
-  tool version, normalized input hash).
-  Result cache is per ToolRegistry instance only.
+  Validate registered input schema before the handler;
+  validate successful result.data against output schema.
+  Idempotency key includes run, user, workspace,
+  Chat mode, selected docs, step and versioned input hash.
+  Same-key calls are serialized in process, and only
+  successful results enter the deep-copied local cache.
+  Failures remain retryable according to their error code.
+  The local lock does not replace durable worker leases.
   AgentToolCall has a unique persisted key.
   Timeout = min(tool timeout, remaining run time).
+  Exception messages contain no raw handler payload.
 end note
 if (tool timeout or handler error?) then (yes)
   :Return ToolResult(success=false, error_code);
@@ -241,7 +243,8 @@ smoothing for canonical and legacy observations;
       :Raise LEARNER_PROFILE_FAILED;
     endif
   else (no)
-    if (a goal-relevant concept has >= 2 observations,
+    if (overall profile confidence >= 0.40 AND
+    a goal-relevant concept has >= 2 observations,
     confidence >= 0.40 and source provenance,
     or request asks generally about learner progress?) then (yes)
       :Consume tool call and execute
@@ -256,8 +259,10 @@ uncertainty and due-review priority;
 including sessions shorter than ten minutes;
     :Keep an explicit topic from expanding
 to unrelated weak concepts;
-    if (no reliable assessed concept?) then (yes)
+      if (overall confidence < 0.40 OR no reliable assessed concept?) then (yes)
       :Choose a localized diagnostic quiz;
+        :Ranker v11 uses the same confidence gate as Critic;
+        :Never raise confidence or waive verification to publish;
       :Do not infer a personalized study plan from
       one low-confidence observation;
       :Do not attach an unrelated profile concept merely
@@ -338,7 +343,7 @@ and optional learning decision to provider;
 (factual/recommendation/limitation/procedural),
 status, evidence_indices, confidence and action;
     note right
-Critic v8 retains v6 nonempty cited answers
+Critic v9 retains v6 nonempty cited answers
 below three words: column names, labels and numbers.
 Each requires individual supported verification;
 summary-only confirmation cannot pass the gate.

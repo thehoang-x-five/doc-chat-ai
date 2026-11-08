@@ -1,0 +1,47 @@
+@startuml
+!theme plain
+title Tác vụ học tập và sử dụng AI / 2
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "study_artifacts" as study_artifacts #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  created_by : UUID [FK] ?
+  artifact_type : str
+  title : str
+  .. +7 cột trong schema_dictionary.md ..
+}
+entity "ai_usage" as ai_usage #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  job_id : UUID [FK] ?
+  message_id : UUID [FK] ?
+  provider : str
+  model : str
+  .. +4 cột trong schema_dictionary.md ..
+}
+entity "function_calls" as function_calls #EAF3F8 {
+  id : UUID [PK]
+  message_id : UUID [FK] ?
+  workspace_id : UUID [FK]
+  function_name : str
+  arguments : JSONB
+  .. +5 cột trong schema_dictionary.md ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

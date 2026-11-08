@@ -8,6 +8,95 @@ import pytest
 from app.services.study.study_practice_service import StudyPracticeService
 
 
+@pytest.mark.parametrize("ids", [None, [], ["one"], ["one", "one"]])
+def test_comparison_requires_two_distinct_documents(ids):
+    with pytest.raises(ValueError, match="two different"):
+        StudyPracticeService.validate_comparison_sources("compare_sources", ids)
+    StudyPracticeService.validate_comparison_sources("summary", ids)
+
+
+def test_comparison_accepts_two_sources():
+    StudyPracticeService.validate_comparison_sources("compare_sources", ["one", "two"])
+
+
+@pytest.mark.parametrize('language', ['vi', 'en'])
+def test_structured_comparison_preserves_source_columns_and_literal_pipes(language):
+    data = {'rows': [{'criterion': f'Criterion {i}', 'values': ['A | B', 'Second source']} for i in range(3)],
+            'agreement': ['Supported shared concept.'], 'differences': ['Different examples.'],
+            'conclusion': ['Read the selected excerpts.']}
+    text = StudyPracticeService._render_comparison_json(data, ['First | title', 'Second title'], language)
+    table = StudyPracticeService._build_render_payload('compare_sources', 'Comparison', text)['comparison']
+    assert len(table['rows']) == 3
+    assert table['headers'][1:] == ['First | title', 'Second title']
+    assert table['rows'][0]['values'] == ['A | B', 'Second source']
+
+
+@pytest.mark.parametrize('defect', ['few_rows', 'missing_column', 'extra_column', 'duplicate_criterion', 'empty_synthesis', 'non_text'])
+def test_structured_comparison_rejects_incomplete_contract(defect):
+    data = {'rows': [{'criterion': str(i), 'values': ['A', 'B']} for i in range(3)],
+            'agreement': ['A'], 'differences': ['B'], 'conclusion': ['C']}
+    if defect == 'few_rows':
+        data['rows'].pop()
+    elif defect == 'missing_column':
+        data['rows'][0]['values'].pop()
+    elif defect == 'extra_column':
+        data['rows'][0]['values'].append('Third')
+    elif defect == 'duplicate_criterion':
+        data['rows'][0]['criterion'] = data['rows'][1]['criterion']
+    elif defect == 'empty_synthesis':
+        data['conclusion'] = []
+    else:
+        data['rows'][0]['values'][0] = 12
+    with pytest.raises(ValueError, match='Comparison'):
+        StudyPracticeService._render_comparison_json(data, ['One', 'Two'], 'en')
+
+
+@pytest.mark.asyncio
+async def test_comparison_refuses_unreadable_second_source_before_generation(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    service = StudyPracticeService(None)
+    build = AsyncMock(return_value=("Only source one", [{"document_id": "one"}], "documents"))
+    call = AsyncMock()
+    monkeypatch.setattr(service, "_build_context", build)
+    monkeypatch.setattr(service, "_call_llm", call)
+    with pytest.raises(ValueError, match="readable content"):
+        await service.generate_artifact(workspace_id=uuid4(), user_id=uuid4(),
+            artifact_type="compare_sources", title="Compare", instruction="Compare sources",
+            document_ids=["one", "two"])
+    assert build.await_args.kwargs["query"] is None
+    call.assert_not_awaited()
+
+
+def test_podcast_preserves_equivalent_labels_and_multiline_turns():
+    import unicodedata
+
+    content = unicodedata.normalize("NFD", "## Phân đoạn 1\n**Giảng viên**: Xin chào.\n"
+        "Đây là phần giải thích.\n**Người học**:\nTôi muốn hỏi.\n"
+        "**Mục tiêu:** Không phải lời thoại.\n")
+    normalized = StudyPracticeService._normalize_artifact_markdown("audio_script", content)
+    turns = StudyPracticeService._build_render_payload("audio_script", "Podcast", normalized)["podcast"]["turns"]
+    assert [turn["speaker"] for turn in turns] == [0, 1]
+    assert turns[0]["text"] == "Xin chào. Đây là phần giải thích."
+    assert turns[1]["text"] == "Tôi muốn hỏi."
+
+
+def test_podcast_never_invents_speaker_turns_from_prose():
+    payload = StudyPracticeService._build_render_payload("audio_script", "Podcast", "## First\nProse\n## Second\nMore prose")
+    assert payload["podcast"]["turns"] == []
+
+
+def test_plan_recognizes_decomposed_bold_day_headings():
+    import unicodedata
+
+    text = "\n\n".join(f"### **Ngày {day} - Học**\n**Mục tiêu**: Hiểu bài.\n**Thời lượng**: 20 phút\n"
+        "**Nội dung**: Đọc nguồn.\n**Thực hành**: Làm bài.\n**Tự kiểm tra**: Nhắc lại.\n**Sản phẩm**: Ghi chú." for day in range(1, 4))
+    content = StudyPracticeService._normalize_artifact_markdown("study_plan", unicodedata.normalize("NFD", text))
+    days = StudyPracticeService._build_render_payload("study_plan", "Plan", content)["study_schedule"]["days"]
+    assert len(days) == 3
+    assert all(day["duration_minutes"] == 20 and len(day["tasks"]) == 4 for day in days)
+
+
 @pytest.mark.asyncio
 async def test_build_context_combines_manual_text_with_selected_documents(monkeypatch):
     service = StudyPracticeService(None)

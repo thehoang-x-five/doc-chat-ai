@@ -1,0 +1,37 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 20
+skinparam shadowing false
+skinparam nodesep 25
+skinparam ranksep 30
+top to bottom direction
+actor "Người học / quản trị" as user
+rectangle "React + TypeScript\nKho, Chat, Study, Bộ nhớ, Cấu hình AI" as fe
+rectangle "FastAPI: JWT, workspace ACL\nREST / SSE và scope cá nhân" as api
+rectangle "ChatPipeline\nChính sách mode và phân tuyến\nFast / RAG / bốn Agent" as chat
+rectangle "Study / Memori / Learner\nTác vụ, fact được duyệt, quan sát học" as other
+rectangle "Tool / Service\nOCR, ASR, retrieval, rerank, TTS" as tools
+rectangle "AIProviderManager\nModel thủ công / Auto có giới hạn" as models
+rectangle "Celery: OCR, index, enrichment\nStudy, Memori, Agent recovery" as queue
+database "PostgreSQL + pgvector\nDữ liệu, vector, run và outbox" as pg
+database "MinIO / Neo4j\nTệp, asset / đồ thị tri thức" as stores
+cloud "CloudCode / API key cá nhân\nNguồn mô hình bên ngoài" as ai
+user --> fe
+fe --> api : REST / SSE
+api --> chat
+api --> other
+chat --> tools
+chat --> models
+other --> tools
+other --> queue : sau commit
+tools --> pg
+tools --> stores
+queue --> pg
+queue --> stores
+models --> ai
+legend bottom
+Redis cache tách Redis broker bền vững.
+Các Agent là vai trò trong runtime, không phải microservice độc lập.
+endlegend
+@enduml

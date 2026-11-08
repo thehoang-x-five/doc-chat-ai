@@ -361,6 +361,7 @@ const Dashboard = () => {
   const statCards = [
     {
       label: d.materials,
+      unavailable: data?.failedSections.includes('documents'),
       value: `${readyDocuments.length}/${documentTotal}`,
       hint: `${processingDocuments.length} ${d.processing} · ${failedDocuments.length} ${d.failed}`,
       icon: BookOpenCheck,
@@ -369,6 +370,7 @@ const Dashboard = () => {
     },
     {
       label: d.conversations,
+      unavailable: data?.failedSections.includes('overview') && data?.failedSections.includes('conversations'),
       value: conversationTotal,
       hint: d.conversationHint,
       icon: MessageSquareText,
@@ -377,6 +379,7 @@ const Dashboard = () => {
     },
     {
       label: d.studyOutputs,
+      unavailable: data?.failedSections.some(section => ['quizzes', 'flashcards', 'artifacts'].includes(section)),
       value: studyOutputCount,
       hint: `${quizzes.length} ${d.quizSets} · ${decks.length} ${d.decks}`,
       icon: Sparkles,
@@ -385,6 +388,7 @@ const Dashboard = () => {
     },
     {
       label: d.longTermMemory,
+      unavailable: data?.failedSections.includes('memory') && data?.failedSections.includes('overview'),
       value: memoryFacts,
       hint: `${data?.memory.totalTriples || 0} ${d.relations}`,
       icon: NotebookPen,
@@ -450,12 +454,13 @@ const Dashboard = () => {
         </button>
       </header>
 
-      {dashboardQuery.isError && (
-        <div className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
-          <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 text-destructive" />{d.loadFailed}</span>
+      {(dashboardQuery.isError || Boolean(data?.failedSections.length)) && (
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+          <span className="flex items-center gap-2"><AlertCircle className="h-4 w-4 text-destructive" />{dashboardQuery.isError ? d.loadFailed : d.partialData}</span>
           <button type="button" onClick={() => void dashboardQuery.refetch()} className="font-semibold text-primary">{d.retry}</button>
         </div>
       )}
+      {!dashboardQuery.isError && !data?.failedSections.length && <>
       <div className="grid min-w-0 shrink-0 gap-2 lg:grid-cols-12">
         <section className="grid min-w-0 gap-2 sm:grid-cols-2 lg:col-span-9 lg:grid-cols-4" aria-label={d.keyMetrics}>
           {statCards.map((card) => {
@@ -470,7 +475,7 @@ const Dashboard = () => {
                 <div className="flex min-w-0 items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-muted-foreground">{card.label}</p>
-                    <p className="mt-0.5 truncate text-xl font-bold tabular-nums">{card.value}</p>
+                    <p className="mt-0.5 truncate text-xl font-bold tabular-nums">{card.unavailable ? '--' : card.value}</p>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">{card.hint}</p>
                   </div>
                   <Icon className={`h-4 w-4 shrink-0 ${card.tone}`} />
@@ -699,6 +704,7 @@ const Dashboard = () => {
 
         </aside>
       </div>
+      </>}
     </div>
   );
 };

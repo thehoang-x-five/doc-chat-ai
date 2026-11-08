@@ -6,7 +6,7 @@
 
 **Mục đích:** Khóa bài toán, baseline, dataset, metric và quy trình thực nghiệm sau khi runtime P0-P3 đã có vertical slice kỹ thuật.
 
-**Kết quả đo ngày 23/10:** [Bản chốt sản phẩm và thực nghiệm](./reports/SUBMISSION_STATUS_2026_10_23.md).
+**Kết quả đo ngày 23/10:** [Bản chốt sản phẩm và thực nghiệm](reports/submission/SUBMISSION_STATUS_2026_10_23.md).
 Kế hoạch khóa dưới đây được giữ nguyên; kết quả âm, lỗi provider và phép kiểm
 chưa hoàn tất không được sửa thành kết luận đã đạt claim.
 
@@ -135,8 +135,10 @@ trạng thái học và tuân thủ policy; chưa đưa ra claim tăng learning 
 
 - Upload và xử lý PDF, Office, ảnh, text và audio; web/YouTube đi qua
   source extraction, trong đó YouTube chỉ cung cấp transcript.
-- OCR/ASR, chunking, embedding, pgvector, BM25, graph retrieval và rerank.
-- Chat SSE với RAG-only, Hybrid và LLM-only.
+- OCR/ASR, chunking, embedding, pgvector, PostgreSQL FTS/GIN (kênh tương thích
+  `bm25`), graph retrieval, native image/table và rerank. BM25 thuần là baseline
+  evaluation hoặc degraded fallback, không quét/tokenize toàn kho trên đường lexical chuẩn.
+- Chat SSE thống nhất theo luồng kết hợp từ 02/11/2026; không còn selector ba chế độ nguồn.
 - Citation, paragraph mapping, quality check và corrective flow.
 - Memory graph, rolling summary và learner-related study artifacts.
 - Transformations tạo summary, quiz, flashcard, exam, audio/video artifact.
@@ -196,7 +198,7 @@ Phát biểu này sẽ được cập nhật sau khi hoàn thành sheet 60/15/5 
 
 ### 6.1. Ba tuyến thực thi
 
-1. **Fast Chat:** greeting, chitchat, LLM-only đơn giản; không khởi chạy Agent graph.
+1. **Fast Chat:** greeting, chitchat đơn giản; không khởi chạy Agent graph. Baseline LLM-only trong thực nghiệm là phương pháp đối sánh, không là chế độ Chat phục vụ.
 2. **Standard RAG:** câu hỏi tài liệu một bước; retrieve -> rerank -> generate -> verify.
 3. **Multi-Agent:** yêu cầu đa nguồn, đa bước hoặc cần quyết định học tập; có plan, evidence, Critic và bounded re-plan.
 
@@ -335,7 +337,7 @@ Latency, token và cost là nhóm metrics trade-off bắt buộc cho RQ1-RQ2. K�
 | B0 | Direct LLM | Không | Output safety cơ bản | Không |
 | B1 | BM25 + LLM | Sparse | Không | Không |
 | B2 | Vector RAG | Dense | Không | Không |
-| B3 | Current Hybrid RAG | BM25 + text vector + graph + native image/table indexes qua weighted RRF; audio/video dùng timestamped transcript | Quality pipeline hiện tại | Không |
+| B3 | Current Hybrid RAG | PostgreSQL FTS (kênh `bm25`) + text vector + graph + native image/table indexes qua weighted RRF; audio/video dùng timestamped transcript | Quality pipeline hiện tại | Không |
 | B4 | Self-RAG hoặc CRAG adaptation | Retrieve + correction | Self/corrective check | Không |
 | B5 | MAIN-RAG reproduction nếu khả thi | Theo cấu hình paper/source code được xác minh | Theo cấu hình paper | Có |
 | P0 | Coordinator + Evidence | Agent chọn retrieval | Không có Critic | Có |

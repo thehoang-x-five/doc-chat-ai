@@ -1,0 +1,45 @@
+@startuml
+!theme plain
+title Phiên và bản ghi xử lý bộ nhớ / 1
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "memori_processes" as memori_processes #EAF3F8 {
+  id : INTEGER [PK]
+  workspace_id : UUID [FK] ?
+  external_id : str [UQ]
+  created_at : DATETIME
+}
+entity "memori_process_attributes" as memori_process_attributes #EAF3F8 {
+  id : INTEGER [PK]
+  process_id : INTEGER [FK]
+  content : TEXT
+  created_at : DATETIME
+}
+entity "memori_sessions" as memori_sessions #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK] ?
+  process_id : INTEGER [FK] ?
+  workspace_id : UUID [FK] ?
+  uuid : str [UQ]
+  created_at : DATETIME
+  .. +1 cột trong schema_dictionary.md ..
+}
+memori_processes ||--o{ memori_process_attributes : process_id
+memori_processes |o--o{ memori_sessions : process_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

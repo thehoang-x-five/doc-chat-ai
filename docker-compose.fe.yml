@@ -1,0 +1,19 @@
+# Optional parallel FE; the original frontend service is unchanged.
+# docker compose -f docker-compose.yml -f docker-compose.fe.yml --profile workspace-fe up -d fe
+services:
+  fe:
+    profiles: [workspace-fe]
+    build:
+      context: ./fe
+    ports:
+      - '5174:5174'
+    environment:
+      THEDOCAI_API_TARGET: http://backend:8000
+      CHOKIDAR_USEPOLLING: 'true'
+    volumes:
+      - ./fe:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - rag-network

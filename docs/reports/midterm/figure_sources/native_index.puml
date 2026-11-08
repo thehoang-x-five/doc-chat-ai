@@ -1,0 +1,26 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 21
+skinparam shadowing false
+start
+:Nguồn hợp lệ: text, PDF/Office, ảnh, audio;
+:Parser / OCR / ASR theo loại nguồn;
+:Canonical blocks + provenance\ntrang, bbox, sheet/cell, timestamp;
+:Làm sạch không sinh thêm dữ kiện;\nkiểm chất lượng page/block;
+fork
+  :Chunk theo cấu trúc và tokenizer;\ngiữ neo citation;
+  :Text embedding + FTS;\nkiểm số vector và token budget;
+fork again
+  :Asset ảnh từ pixel gốc\n+ bảng có cấu trúc;
+  :CLIP ảnh / embedding bảng\nở chỉ mục độc lập;
+end fork
+:Capability theo version:\ntext, visual, table, temporal, graph;
+:Công bố text hợp lệ;\nnative modality có thể degraded;
+:Graph enrichment có staging/fence;\nkhông coi là transaction liên kho;
+stop
+legend bottom
+Audio: transcript có timestamp. Chưa có waveform/video embedding liên tục.
+Video đầu vào mới bị vô hiệu hóa; video đầu ra là workflow Study riêng.
+endlegend
+@enduml

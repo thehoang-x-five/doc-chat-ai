@@ -1,6 +1,6 @@
 # Kiến trúc Auto Model Router hiện tại
 
-> Đối chiếu source ngày 2026-10-17. Đây là tài liệu về **Auto chọn provider/model để sinh nội dung**, không phải `execution_mode=auto` (chọn Fast/RAG/P0-P3), router truy xuất RAG, hay `auto-image`. Source vẫn là nguồn quyết định khi tài liệu và code khác nhau.
+> Đối chiếu contract source bổ sung ngày 2026-10-26; model probe có ngày bên dưới giữ nguyên phạm vi lịch sử. Đây là tài liệu về **Auto chọn provider/model để sinh nội dung**, không phải `execution_mode=auto` (chọn Fast/RAG/P0-P3), router truy xuất RAG, hay `auto-image`. Source vẫn là nguồn quyết định khi tài liệu và code khác nhau.
 
 Current catalog policy (2026-10-17): Gemini API `gemini-3.1-pro-preview` has been removed from published routes and strict selection after live calls confirmed no usable free-tier quota for the configured keys. CloudCode `gemini-3.1-pro-*` routes are distinct and remain. Historical retest sections below record the state before this removal.
 
@@ -8,22 +8,36 @@ Post-removal live check (2026-10-17): a fresh user-scoped catalog returned 18 ro
 
 ## 1. Bức tranh tổng thể
 
-Bounded-output correction (19/10/2026): Gemini non-lite requests below 2048 output tokens now send a positive bounded `thinkingBudget` even when the model runtime spec uses zero for dynamic/default thinking. The caller's `maxOutputTokens` remains unchanged; hiding thoughts alone is not a reasoning-budget limit. This targets short structured responses that otherwise returned clipped JSON. It does not change provider priority, account quota, explicit model IDs or normal-sized generation. Unit checks cover the outgoing config; live compatibility is tracked separately in the dated fix report. CloudCode image requests now forward the requested ratio in `imageConfig.aspectRatio` instead of dropping it.
+Bounded-output correction (26/10/2026, extends 19/10): Gemini non-lite requests
+through 8192 output tokens send a positive bounded `thinkingBudget` even when the
+runtime spec uses zero for dynamic/default thinking. The earlier threshold was
+2048; a live 4800-token Study request still returned a clipped first study day.
+Caller `maxOutputTokens` stays unchanged. Calibrated thinking budgets that fit the
+request retain their policy; flash-lite and large dynamic requests are unchanged.
+This changes no provider priority, quota or explicit model ID. Unit configuration
+checks and live artifact/media evidence remain separate. Image requests continue
+to forward `imageConfig.aspectRatio`.
 
 Study task correction (19/10/2026): với đúng JSON envelope do `StudyPracticeService._build_user_message()` tạo, rule và semantic classifier chỉ đọc `user_preferences`; source và draft cũ không làm tăng độ khó hoặc chọn nhầm coding. Đây vẫn là tác vụ document tối thiểu balanced; yêu cầu thật về code/toán/đối chiếu tiếp tục được phân loại tương ứng. JSON không đúng schema/prefix giữ hành vi cũ. Nguồn và draft vẫn được gửi đầy đủ cho generation/verification; không đổi model explicit, quota, deadline hoặc quality gate. Thay đổi không tự chứng minh các lượt timeout đã hết.
 
-Video lesson (21/10/2026): `StudyVisualService.prepare_lesson_visuals()` gọi text model
-để lập một batch mô tả hình ảnh bám từng shot. Lượt này dùng `_call_llm` và scope
+Video lesson (26/10/2026): `StudyVisualService.prepare_lesson_visuals()` gọi text model
+để lập các batch tối đa năm shot. Lượt này dùng `_call_llm` và scope
 của chủ artifact, nhận `model_requested` (Auto khi không chọn), lưu plan theo revision.
-Storyboard v8 chọn ID số nguyên cho headline/takeaway, khớp label quote ngắn về
-token nguồn để khôi phục chữ/case gốc, rồi dựng bố cục process/comparison/focus;
+Storyboard v14 chọn ID số nguyên cho headline/takeaway và label_ids từ các cụm
+nguyên văn do server chuẩn bị, rồi dựng bố cục process/comparison/focus;
 art direction explainer v1 dùng minh họa flat thay máy móc 3D. Ngân sách planner là
-`min(14000, max(8192, shot_count * 700))` output token, sửa JSON/contract tối đa một lần.
+5000 output token/request, sửa JSON/contract tối đa một lần mỗi batch. Kiểm đủ
+ID và mô tả không trùng xuyên batch trước khi publish cả plan; không lưu prefix
+đạt khi batch cuối lỗi. Verifier/storyboard dùng Study text envelope để dữ liệu
+JSON chứa render/draw không thể chọn image model. Đây thay cho budget v8 cũ.
 Cache còn xét version phong cách; đây không phải thay đổi công thức chọn model.
 Mục đích và chữ slide không được gửi để model ảnh vẽ. Renderer font Unicode ghép
 chữ sau OCR lớp AI, lưu một PNG dùng chung cho preview và MP4; bước này không gọi LLM.
 Đây là bước riêng sau generation/quality script; không dùng model tạo ảnh để lập plan.
 Image routing vẫn do `ImageGenerationService` quản lý và có quota/fallback riêng.
+Correction nhận shot bị từ chối dưới dạng dữ liệu không tin cậy; phản hồi lỗi
+chỉ rõ shot/trường, cụm chữ hoặc số nhãn không khớp layout. Ví dụ JSON phải là
+layout/count hợp lệ, không dùng chuỗi `process|comparison|focus` làm một giá trị.
 OCR kiểm ảnh, TTS và FFmpeg không đi qua text Auto scorer.
 
 Auto có **hai tầng**: [AIProviderManager](../server/app/services/infrastructure/ai_providers/manager.py) duyệt provider theo thứ tự; bên trong CloudCode mới chấm điểm động từng cặp model và tài khoản. Hiện **không có một bộ chấm điểm chung** so sánh CloudCode với Cloudflare, Gemini, Groq.
@@ -51,12 +65,12 @@ Chat / Study / Agent truyền messages, system prompt, max_tokens, model
                                +-- Sau chunk đầu tiên: cấm đổi model/provider
 ```
 
-Hai entry point chính là `generate_completion()` và `stream_chat_completion()`. `normalize_requested_model()` coi `None` hoặc chuỗi `auto` là Auto; ID cụ thể kích hoạt strict mode. Auto model **không** thay đổi RAG-only/hybrid/LLM-only, retrieval, citation, hay Critic của Agent.
+Hai entry point chính là `generate_completion()` và `stream_chat_completion()`. `normalize_requested_model()` coi `None` hoặc chuỗi `auto` là Auto; ID cụ thể kích hoạt strict mode. Auto model **không** thay đổi source scope, retrieval, citation hay Critic. Từ 02/11 Chat chỉ còn luồng kết hợp; hai mode riêng đã bỏ khỏi serving API/UI.
 
 ## 2. Tầng provider: nguồn nào được thử?
 
 1. [AIProviderConfigLoader](../server/app/services/infrastructure/ai_providers/config_loader.py) hiện chỉ đăng ký CloudCode vào `provider_configs` nếu có file tài khoản. Dù [config.py](../server/app/core/config.py) đặt `AI_PROVIDER_PRIORITY=cloudcode:0,cloudflare:1,gemini:2,groq:3`, loader hiện không đăng ký các BYOK provider qua chuỗi này. Không nên mô tả cấu hình đó như một dynamic scorer xuyên bốn nguồn.
-2. `_get_available_providers(user_id)` duyệt provider cấu hình và còn khả dụng; sau đó thêm API key cá nhân theo `USER_PROVIDER_PRIORITY = (cloudflare, gemini, groq)`. Với CloudCode đang hoạt động, thứ tự thông thường là **CloudCode → Cloudflare → Gemini → Groq**, chỉ gồm các key thuộc user hiện tại. BYOK provider được khởi tạo tạm theo request; Cloudflare còn cần Account ID.
+2. `_get_available_providers(user_id)` duyệt provider cấu hình và còn khả dụng; sau đó thêm API key cá nhân theo `USER_PROVIDER_PRIORITY = (cloudflare, gemini, groq, openrouter)`. Với CloudCode đang hoạt động, thứ tự thông thường là **CloudCode → Cloudflare → Gemini → Groq → OpenRouter**, chỉ gồm các key thuộc user hiện tại. BYOK provider được khởi tạo tạm theo request; Cloudflare còn cần Account ID. Đây không phải dynamic scoring xuyên provider.
 3. Cloudflare yêu cầu probe account ở trạng thái `listed`. Nếu request Auto và task thuộc tier `capable`, ưu tiên `@cf/openai/gpt-oss-20b`; nếu document hoặc fast, ưu tiên `@cf/zai-org/glm-4.7-flash`; còn lại dùng `CLOUDFLARE_MODEL` (mặc định `@cf/qwen/qwen3-30b-a3b-fp8`). Nếu model ưu tiên không được account liệt kê, thử model text hỗ trợ khác trong probe. Gemini/Groq Auto dùng model mặc định của provider, không qua CloudCode scorer.
 4. Manager có thể chuyển provider sau lỗi hoặc stream rỗng **trước output**. Sau chunk đầu tiên, lỗi stream phải được trả về; không ghép hai câu trả lời khác model. `cached_provider` được ghi sau thành công nhưng `_get_available_providers()` không dùng nó để thay đổi thứ tự Chat lần sau.
 

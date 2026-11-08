@@ -18,7 +18,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useAuth, useAuthStore } from '@/lib/auth';
-import { LOGOUT_REVOCATION_WARNING_KEY } from '@/lib/authStore';
+import { LOGOUT_REVOCATION_WARNING_KEY, LOGOUT_REVOCATION_WARNING_EVENT } from '@/lib/authStore';
 import { useI18n, type Language } from '@/lib/i18n';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
 import { OtpVerificationModal } from '@/components/auth/OtpVerificationModal';
@@ -41,6 +41,7 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
   const bootstrap = useAuthStore((s) => s.bootstrap);
   const navigate = useNavigate();
   const location = useLocation();
+  const googleLoginFailed = new URLSearchParams(location.search).has('google_error');
   const { toasts, pushToast, removeToast } = useToastQueue();
 
   const [mode, setMode] = useState<'login' | 'forgot' | 'register'>(initialMode);
@@ -50,6 +51,7 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
   const [localError, setLocalError] = useState('');
   const [localSuccess, setLocalSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const submissionPending = useRef(false);
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
 
   const [otpOpen, setOtpOpen] = useState(false);
@@ -78,20 +80,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
     setIsDark(nextIsDark);
   };
 
-  const moveCursorToEnd = (event: React.SyntheticEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    window.requestAnimationFrame(() => {
-      const end = input.value.length;
-      try {
-        if (input.selectionStart !== end || input.selectionEnd !== end) {
-          input.setSelectionRange(end, end);
-        }
-      } catch {
-        // Some input modes may not support selection ranges.
-      }
-    });
-  };
-
   useEffect(() => {
     if (!bootstrapped) {
       bootstrap();
@@ -113,14 +101,15 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
   }, [initialMode, location.search]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (bootstrapped && isAuthenticated && !googleLoginFailed) {
       const from = (location.state as any)?.from?.pathname || '/dashboard';
       navigate(from, { replace: true });
     }
-  }, [isAuthenticated, navigate, location]);
+  }, [bootstrapped, isAuthenticated, googleLoginFailed, navigate, location]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submissionPending.current) return;
     setLocalError('');
     setLocalSuccess('');
     clearError();
@@ -130,12 +119,16 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
       return;
     }
 
+    submissionPending.current = true;
     setIsLoading(true);
     try {
       await login(email, password);
+      // An explicit successful login may leave a prior failed Google return.
+      navigate((location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/dashboard', { replace: true });
     } catch (err) {
       // Handled by global useAuth error state
     } finally {
+      submissionPending.current = false;
       setIsLoading(false);
     }
   };
@@ -202,10 +195,15 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
   const lastShownSuccessRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (window.sessionStorage.getItem(LOGOUT_REVOCATION_WARNING_KEY) === '1') {
-      window.sessionStorage.removeItem(LOGOUT_REVOCATION_WARNING_KEY);
-      pushToast({ type: 'error', message: t.settings.logoutServerUnconfirmed });
-    }
+    const showRevocationWarning = () => {
+      if (window.sessionStorage.getItem(LOGOUT_REVOCATION_WARNING_KEY) === '1') {
+        window.sessionStorage.removeItem(LOGOUT_REVOCATION_WARNING_KEY);
+        pushToast({ type: 'error', message: t.settings.logoutServerUnconfirmed });
+      }
+    };
+    window.addEventListener(LOGOUT_REVOCATION_WARNING_EVENT, showRevocationWarning);
+    showRevocationWarning();
+    return () => window.removeEventListener(LOGOUT_REVOCATION_WARNING_EVENT, showRevocationWarning);
   }, [pushToast, t.settings.logoutServerUnconfirmed]);
 
   useEffect(() => {
@@ -249,8 +247,8 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
     ? 'border-white/[0.07] bg-white/[0.03] text-slate-100 focus-within:border-indigo-300/40'
     : 'border-slate-200 bg-slate-50/80 text-slate-900 focus-within:border-indigo-400/60';
   const inputClass = isDark
-    ? 'placeholder:text-slate-600 selection:bg-transparent selection:text-inherit'
-    : 'placeholder:text-slate-400 selection:bg-transparent selection:text-inherit';
+    ? 'placeholder:text-slate-600'
+    : 'placeholder:text-slate-400';
   const iconClass = isDark ? 'text-slate-500' : 'text-slate-400';
   const subtleButtonClass = isDark
     ? 'border-white/[0.07] bg-white/[0.035] text-slate-100 hover:border-indigo-300/[0.22] hover:bg-white/[0.06]'
@@ -374,7 +372,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
               {mode === 'register' ? (
                 <RegisterForm
                   isDark={isDark}
-                  moveCursorToEnd={moveCursorToEnd}
                   onSwitchToLogin={() => navigate('/login')}
                   pushToast={pushToast}
                 />
@@ -413,9 +410,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                           required
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          onFocus={moveCursorToEnd}
-                          onMouseUp={moveCursorToEnd}
-                          onSelect={moveCursorToEnd}
                           className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
                           placeholder="you@example.com"
                         />
@@ -433,9 +427,6 @@ export default function Login({ initialMode = 'login' }: LoginProps) {
                           required
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          onFocus={moveCursorToEnd}
-                          onMouseUp={moveCursorToEnd}
-                          onSelect={moveCursorToEnd}
                           className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
                           placeholder="••••••••"
                         />

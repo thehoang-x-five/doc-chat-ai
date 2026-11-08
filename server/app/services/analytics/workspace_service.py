@@ -5,6 +5,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -39,6 +40,11 @@ class PermissionDeniedError(WorkspaceServiceError):
 
 class MemberExistsError(WorkspaceServiceError):
     """Thành viên đã tồn tại trong workspace."""
+    pass
+
+
+class MemberNotFoundError(WorkspaceServiceError):
+    """The requested user is not a member of this workspace."""
     pass
 
 
@@ -220,6 +226,7 @@ class WorkspaceService:
         Cập nhật setting workspace. Chỉ OWNER mới có quyền cập nhật.
         """
         # Kiểm tra quyền
+        await self._lock_for_mutation(workspace_id)
         if not await self._check_permission(workspace_id, user_id, "update"):
             raise PermissionDeniedError("Chỉ owner mới có thể cập nhật workspace")
         
@@ -248,6 +255,7 @@ class WorkspaceService:
         Xóa workspace. Chỉ OWNER mới có quyền xóa.
         Cascade tới tất cả documents, jobs, conversations.
         """
+        await self._lock_for_mutation(workspace_id)
         if not await self._check_permission(workspace_id, user_id, "delete"):
             raise PermissionDeniedError("Chỉ owner mới có thể xóa workspace")
         
@@ -278,12 +286,13 @@ class WorkspaceService:
             role: Vai trò gán cho user (EDITOR hoặc VIEWER)
         """
         # Kiểm tra quyền
+        await self._lock_for_mutation(workspace_id)
         if not await self._check_permission(workspace_id, owner_id, "manage_members"):
             raise PermissionDeniedError("Chỉ owner mới có thể thêm thành viên")
         
         # Tìm user theo email
         result = await self.session.execute(
-            select(User).where(User.email == member_email)
+            select(User).where(func.lower(User.email) == member_email.strip().lower())
         )
         user = result.scalar_one_or_none()
         if not user:
@@ -298,15 +307,17 @@ class WorkspaceService:
         if role == WorkspaceRole.OWNER:
             role = WorkspaceRole.EDITOR
         
-        # Thêm thành viên
-        workspace_user = WorkspaceUser(
-            workspace_id=workspace_id,
-            user_id=user.id,
-            role=role,
-        )
-        self.session.add(workspace_user)
-        await self.session.flush()
-        await self.session.refresh(workspace_user)
+        if role not in [WorkspaceRole.EDITOR, WorkspaceRole.VIEWER]:
+            raise WorkspaceServiceError("Invalid member role")
+        # The unique key arbitrates concurrent requests without poisoning the
+        # transaction with an uncaught uniqueness exception.
+        workspace_user = (await self.session.execute(
+            insert(WorkspaceUser).values(workspace_id=workspace_id, user_id=user.id, role=role)
+            .on_conflict_do_nothing(index_elements=["workspace_id", "user_id"])
+            .returning(WorkspaceUser)
+        )).scalar_one_or_none()
+        if workspace_user is None:
+            raise MemberExistsError("User is already a workspace member")
         
         return workspace_user
     
@@ -320,6 +331,7 @@ class WorkspaceService:
         Xóa thành viên khỏi workspace. Chỉ OWNER mới có quyền xóa.
         Owner không thể xóa chính mình.
         """
+        await self._lock_for_mutation(workspace_id)
         if not await self._check_permission(workspace_id, owner_id, "manage_members"):
             raise PermissionDeniedError("Chỉ owner mới có thể xóa thành viên")
         
@@ -340,6 +352,7 @@ class WorkspaceService:
 
     async def leave(self, workspace_id: UUID, user_id: UUID) -> None:
         """Remove the current user from a workspace while preserving its owner."""
+        await self._lock_for_mutation(workspace_id)
         membership = await self._get_membership(workspace_id, user_id)
         if membership is None:
             raise PermissionDeniedError("Khong phai la thanh vien cua workspace nay")
@@ -358,6 +371,7 @@ class WorkspaceService:
         """
         Cập nhật vai trò thành viên. Chỉ OWNER mới có quyền cập nhật.
         """
+        await self._lock_for_mutation(workspace_id)
         if not await self._check_permission(workspace_id, owner_id, "manage_members"):
             raise PermissionDeniedError("Chỉ owner mới có thể cập nhật vai trò thành viên")
         
@@ -386,7 +400,10 @@ class WorkspaceService:
             .where(WorkspaceUser.workspace_id == workspace_id)
             .where(WorkspaceUser.user_id == member_id)
         )
-        return result.scalar_one()
+        membership = result.scalar_one_or_none()
+        if membership is None:
+            raise MemberNotFoundError("Workspace member not found")
+        return membership
     
     async def get_members(self, workspace_id: UUID, user_id: UUID) -> List[WorkspaceUser]:
         """Lấy tất cả thành viên của workspace."""
@@ -405,6 +422,12 @@ class WorkspaceService:
     # KIỂM TRA QUYỀN (PERMISSION CHECKING)
     # =========================================================================
     
+    async def _lock_for_mutation(self, workspace_id: UUID) -> None:
+        """Serialize membership/settings writes with administrative transfers."""
+        await self.session.execute(
+            select(Workspace.id).where(Workspace.id == workspace_id).with_for_update()
+        )
+
     async def _get_membership(
         self, workspace_id: UUID, user_id: UUID
     ) -> Optional[WorkspaceUser]:
@@ -413,6 +436,7 @@ class WorkspaceService:
             select(WorkspaceUser)
             .where(WorkspaceUser.workspace_id == workspace_id)
             .where(WorkspaceUser.user_id == user_id)
+            .execution_options(populate_existing=True)
         )
         return result.scalar_one_or_none()
     

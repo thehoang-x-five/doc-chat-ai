@@ -1,0 +1,35 @@
+@startuml report_18_identity
+!theme plain
+title 18. Danh tính, phiên và phân quyền workspace
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+start
+:UI login / register / OTP / Google / tài khoản;
+:Chuẩn email và input, rate limit theo action / IP;\nRedis lỗi fail-closed, không tin XFF tùy tiện;
+switch (Xác thực?)
+case (Mật khẩu / OTP)
+  :OTP có lease gửi, TTL / attempts / cooldown;\nverify / consume đúng email / intent một lần;
+  :Hash mật khẩu; reset / đổi thì revoke phiên cũ;
+case (Google)
+  :State Redis một lần, origin allowlist, browser nonce;
+  :Callback kiểm verified email + Google subject;\nkhông claim account chỉ vì trùng email;
+  :Exchange code TTL 90s gắn nonce;\nxóa code khỏi URL, đổi phiên rồi set cookie;
+endswitch
+:JWT sid gắn refresh row; mọi request kiểm\nphiên active cùng user;
+:Refresh khóa row chống replay;\nFE chia sẻ refresh in-flight, lỗi cuối về login;
+:Nạp /auth/me theo user / token / thứ tự request;\nbỏ response cũ, xóa form nhạy cảm khi đổi user;
+:Mutation workspace khóa dòng, refresh quyền;\nowner / editor / viewer, không loại owner cuối;
+:Member unique chống race, chuyển owner cùng lock;
+:Admin kiểm role active dưới lock chung;\nkhông vô hiệu admin cuối, revoke phiên khi cần;
+:Avatar kiểm magic / pixels / cấu trúc / object scope;
+:UI invalidate profile / workspace / user;\nChat, Study, Memory, Search, Analytics kiểm ACL riêng;
+stop
+legend bottom
+OAuth login và kết nối CloudCode là hai entry khác nhau, xem hình 15.
+SMTP chấp nhận không chứng minh inbox nhận; log không chứa OTP / token.
+Run và approval Agent yêu cầu owner ngoài membership.
+endlegend
+@enduml
+

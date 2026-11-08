@@ -333,8 +333,22 @@ async def recall_facts(
     conversation_id: Optional[UUID] = Query(None, description="Conversation ID"),
     memory_type: Optional[str] = Query(None, pattern="^(memory|study)$"),
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Recall relevant facts for a query."""
+    # Membership shares documents, not the private memories of other members.
+    # Never let an omitted entity select the manager's workspace/conversation fallback.
+    entity_id = entity_id or str(current_user.id)
+    if conversation_id:
+        from app.db.models import Conversation
+
+        conversation = await db.scalar(select(Conversation.id).where(
+            Conversation.id == conversation_id,
+            Conversation.workspace_id == workspace_id,
+            Conversation.deleted_at.is_(None),
+        ))
+        if conversation is None:
+            raise HTTPException(status_code=404, detail="Conversation not found")
     try:
         config = MemoriConfig(
             entity_id=entity_id,

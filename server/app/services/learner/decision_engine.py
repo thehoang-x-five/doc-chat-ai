@@ -16,7 +16,7 @@ from app.services.agentic.contracts import (
 
 
 class LearningDecisionEngine:
-    version = "learning-decision-ranker:v10"
+    version = "learning-decision-ranker:v11"
     diagnostic_version = "learning-gap-diagnostic:v9"
     min_reliable_attempts = 2
     min_reliable_confidence = 0.4
@@ -79,7 +79,9 @@ class LearningDecisionEngine:
 
     @classmethod
     def has_reliable_profile(cls, profile: LearnerProfile) -> bool:
-        return any(cls.is_reliable_concept(concept) for concept in profile.concepts)
+        return profile.profile_confidence >= cls.min_reliable_confidence and any(
+            cls.is_reliable_concept(concept) for concept in profile.concepts
+        )
 
     @classmethod
     def _concepts_relevant_to_goal(
@@ -140,7 +142,9 @@ class LearningDecisionEngine:
         profile: LearnerProfile,
         goal: str,
     ) -> bool:
-        return any(
+        # The same overall-confidence gate is enforced by Critic verification.
+        # Do not produce a personalized action that verification must refuse.
+        return profile.profile_confidence >= cls.min_reliable_confidence and any(
             cls.is_reliable_concept(concept)
             for concept in cls._concepts_relevant_to_goal(profile, goal)
         )

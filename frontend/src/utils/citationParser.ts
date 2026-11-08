@@ -171,6 +171,8 @@ function pickBestCitationMatch(
   citations: Citation[],
   _fallbackIndex = 0
 ): Citation | null {
+  const exactTitle = title.normalize('NFC').trim().toLowerCase();
+  const hasExtension = /\.[a-z0-9]{1,10}$/i.test(exactTitle);
   const ranked = citations
     .map((citation) => {
       if (isPlaceholderSourceTitle(citation.document_title)) return { citation, titleScore: 0, pageScore: 0, score: 0 };
@@ -179,9 +181,13 @@ function pickBestCitationMatch(
       const relevanceScore = citation.relevance_score ?? 0;
       return { citation, titleScore, pageScore, score: titleScore * 100 + pageScore + relevanceScore };
     })
-    .filter((item) => item.titleScore === 100)
+    .filter((item) => item.titleScore === 100 && (!hasExtension
+      || item.citation.document_title.normalize('NFC').trim().toLowerCase() === exactTitle))
     .sort((a, b) => b.score - a.score);
 
+  if (!hasExtension && new Set(ranked.map(item => item.citation.document_title.normalize('NFC').trim().toLowerCase())).size > 1) {
+    return null;
+  }
   return ranked[0]?.citation || null;
 }
 

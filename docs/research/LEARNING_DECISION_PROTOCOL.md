@@ -9,10 +9,17 @@ Quiz/flashcard tạo `LearningObservation`; `LearnerProfileService` đọc theo 
 user/workspace, tránh đếm nguồn legacy hai lần. Profile dùng Beta(1,1):
 `(tổng điểm + 1) / (số quan sát + 2)`, kể cả snapshot canonical. DB vẫn giữ
 trung bình thô; đọc nhiều lần không làm trơn lặp hoặc sửa DB.
+Lượt 26/10 bổ sung `server-quiz-grading:v1`: API quiz yêu cầu từng đáp án, tự
+chấm theo khóa DB và lưu vector đáp án vào attempt/observation. Không dùng tổng
+điểm client để ghi quan sát mới. Attempt lịch sử vẫn giữ nguyên; flashcard là
+tự báo cáo. Việc người học có thể xem answer key nghĩa là đây không phải bài thi
+có giám sát hoặc nhãn đánh giá kiến thức độc lập.
 
 `LearningDecisionAgent` gọi profile rồi chọn ranking/diagnostic qua ToolRegistry.
-Ranker v10/diagnostic v9 lọc chủ đề, yêu cầu ít nhất hai quan sát có nguồn và
-điểm bằng chứng >= 0,4; thiếu thì chẩn đoán thay vì tự gán điểm yếu. Quyết định
+Ranker hiện hành v11/diagnostic v9 lọc chủ đề, yêu cầu ít nhất hai quan sát có nguồn,
+confidence concept và toàn hồ sơ đều >= 0,4; thiếu thì chẩn đoán thay vì tự gán điểm yếu.
+Ngưỡng tổng được đồng bộ với Critic sau lỗi live ngày 26/10; không tăng confidence
+hoặc nới gate kiểm chứng để cho qua. Quyết định
 xét mastery, độ phủ và hạn ôn; giới hạn thời gian là mức nhỏ nhất từ request và
 mục tiêu. Kế hoạch dài hạn vẫn cần đồng ý. P2 v6/P3 v14 ghi version trong trace.
 Các điểm heuristic không phải xác suất đã calibration hay expected learning gain.
@@ -77,4 +84,12 @@ Kết quả chính: `20261023_learning_decision_fixed_comparison/`; phân tích 
 kiểm `analysis_posthoc.json`. Release recheck dùng đúng 32 input cũ, không gọi
 lại LLM: `20261023_learning_decision_release_recheck/`. Kết quả v9 và runtime
 v10 được phân biệt, không thay điểm phiên bản cũ. Báo cáo số liệu:
-[bổ sung quyết định và citation](../reports/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md).
+[bổ sung quyết định và citation](../reports/history/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md).
+
+Kiểm lại v11: `final_verification_campaign/20261026_learning_replay_v11/` chạy
+cùng CSV và 32 input đã xem, không gọi LLM mới. Tỷ lệ tuân thủ 32 ca của Agent là
+32/32; weakest-only và due-first đều 4/32. Đây là kiểm triển khai theo đặc tả,
+không chứng minh lợi ích sư phạm. Brier test của estimator trung bình cũ là
+0,2763, kém prior kỹ năng 0,2209; Beta là 0,2328 và logistic lịch sử 0,2152.
+Không dùng kết quả này để tuyên bố toàn Agent tốt hơn baseline. Kết quả LLM v10
+lịch sử vẫn giữ nguyên; không gán chúng thành lượt so sánh model mới cho v11.

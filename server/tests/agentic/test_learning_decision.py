@@ -152,6 +152,35 @@ def test_decision_engine_uses_diagnostic_when_no_assessment_exists():
     assert not decision.approval_required
 
 
+@pytest.mark.parametrize("confidence", [0.0, 0.3, 0.3999])
+def test_ranker_and_critic_agree_when_overall_profile_is_weaker_than_one_concept(confidence):
+    source_id = uuid4()
+    concept = LearnerConceptState(concept_key="alfa", title="Alfa", mastery=.5,
+                                  confidence=.4, attempts=2, source_ids=[source_id])
+    profile = _profile(concept, confidence=confidence)
+    engine = LearningDecisionEngine()
+    goal = "Based on my quiz progress, what should I learn next in 5 minutes?"
+    assert not engine.has_reliable_profile(profile)
+    assert not engine.has_reliable_profile_for_goal(profile, goal)
+    decision = engine.rank(profile, goal=goal)
+    evidence = [Evidence(id=source_id, excerpt="Two synthetic observations for Alfa.",
+                         content_hash="a" * 64, access_scope="user:fixture",
+                         tool_name="get_learner_profile", tool_version="v1")]
+    assert decision.primary_action.action_type == LearningActionType.DIAGNOSTIC_QUIZ
+    assert decision.primary_action.estimated_minutes == 5
+    assert decision.profile_confidence == confidence
+    assert CriticVerificationAgent._decision_issues(decision, evidence) == []
+
+
+def test_overall_profile_at_reliability_boundary_can_receive_a_personalized_action():
+    source_id = uuid4()
+    profile = _profile(LearnerConceptState(concept_key="alfa", title="Alfa", mastery=.5,
+        confidence=.4, attempts=2, source_ids=[source_id]), confidence=.4)
+    decision = LearningDecisionEngine().rank(profile, goal="What should I learn next in 5 minutes?")
+    assert decision.primary_action.action_type == LearningActionType.REVIEW_CONCEPT
+    assert decision.algorithm_version == "learning-decision-ranker:v11"
+
+
 def test_decision_engine_ranks_weakest_concept_and_gates_study_plan():
     weak_source = uuid4()
     profile = _profile(
@@ -628,7 +657,7 @@ async def test_practice_updates_are_idempotent_and_schedule_mastery(
         workspace_id=workspace_id,
         created_by=user_id,
         title="Gradient Descent",
-        questions_json=[],
+        questions_json=[{"id": key, "options": ["A", "B", "C", "D"], "correct_index": 0} for key in ("q1", "q2")],
         meta_json={},
     )
     deck = StudyFlashcardDeck(
@@ -644,8 +673,8 @@ async def test_practice_updates_are_idempotent_and_schedule_mastery(
     deck_id = deck.id
     service = StudyPracticeService(db_session)
     try:
-        await service.record_quiz_attempt(quiz, 1, 2, "quiz-attempt-0001", 10)
-        await service.record_quiz_attempt(quiz, 1, 2, "quiz-attempt-0001", 10)
+        await service.record_quiz_attempt(quiz, [0, 1], "quiz-attempt-0001", 10)
+        await service.record_quiz_attempt(quiz, [0, 1], "quiz-attempt-0001", 10)
         await service.update_flashcard_status(
             deck, "card-1", "known", "flashcard-review-0001"
         )

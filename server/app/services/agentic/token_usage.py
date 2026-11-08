@@ -13,9 +13,9 @@ from app.services.infrastructure.ai_providers.manager import current_generation_
 @lru_cache(maxsize=1)
 def _encoding():
     try:
-        import tiktoken
+        from app.services.core.tokenizer_cache import load_encoding
 
-        return tiktoken.get_encoding("cl100k_base")
+        return load_encoding("cl100k_base")
     except Exception:
         return None
 

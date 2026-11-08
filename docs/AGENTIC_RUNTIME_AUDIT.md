@@ -1,8 +1,24 @@
 # P0-P3 Agentic Runtime Implementation Audit
 
-Dated runtime history with superseding source corrections through 2026-10-23.
-The [23/10 submission report](reports/SUBMISSION_STATUS_2026_10_23.md) records
-latest measured outcomes; the [04/10 source audit](reports/CURRENT_PRODUCT_STATUS_2026_10_04.md)
+Current change, 2026-11-02: unified hybrid Chat replaces the two selectable source
+modes. Removed flags are rejected by request schemas; new/recovery execution
+contexts only accept `hybrid`. ComplexityRouter v3 removes mode overrides and
+Chat cache uses `policy:v12-unified-chat`. Historical findings below describe
+their dated versions, not currently available modes. See [Chat contract](chat_modes_matrix.md).
+
+Historical contract correction, 2026-10-26: P0/P1 v6, P2 v6, P3 v14, Critic v9,
+draft/critic prompts v8, ranker v11/diagnostic v9 and Chat cache policy v11.
+The ranker requires overall and relevant-concept confidence >= 0.4 plus two
+sourced observations before personalization. ToolRegistry enforces registered
+schemas and scoped success-only cache, with local identical-call serialization;
+this is not a replacement for durable run/step leases. New quiz observations
+use server-graded answers, not client summaries; historical rows are unchanged.
+See [documentation status](DOCUMENTATION_STATUS.md) and the
+[acceptance campaign](reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md).
+
+Dated runtime history below has superseding source corrections through 2026-10-23.
+The [23/10 submission report](reports/submission/SUBMISSION_STATUS_2026_10_23.md) records
+measured outcomes at that date, not today's acceptance; the [04/10 source audit](reports/history/CURRENT_PRODUCT_STATUS_2026_10_04.md)
 is historical. This document records executable code and dated test evidence,
 not proof of research superiority.
 
@@ -162,7 +178,7 @@ Verification của lượt hardening đầu đạt **52/52** Agentic tests và *
 |---|---|
 | AgentRun completed before the assistant response existed | Chat runs defer terminalization. `Message`, relational citations, `AgentRun.response_message_id`, terminal run state and the `completed` outbox event are flushed and committed in one transaction. The completed SSE is emitted only after that commit. |
 | Index lock disappeared at intermediate commits | The index worker holds a PostgreSQL session advisory lock on a dedicated connection across all progress commits. Chunk rows, document publication state and terminal index-job state share the final transaction; retry repairs document state when immutable chunks already exist. |
-| Agent roles followed fixed wrappers | Coordinator planning classifies the goal as semantic, lexical or relational. Evidence Agent routes neutral/semantic prompts through text + image + table discovery, lexical prompts through FTS-first native discovery, and relational prompts through those channels plus graph. Learning Decision Agent selects diagnostic-gap or action-ranking tools from learner state. Critic retains bounded `accept`, `retrieve_more`, `revise` and `refuse` choices. |
+| Agent roles followed fixed wrappers | Coordinator planning classifies the goal as semantic, lexical or relational. Current Evidence Agent routes semantic/neutral and lexical aliases through text vector/FTS, relational through vector/FTS/graph, and explicit visual/table/multimodal goals through their native channels. Capability-aware neutral native discovery remains W03/A02 TARGET. Learning Decision Agent selects diagnostic-gap or action-ranking tools from learner state. Critic retains bounded `accept`, `retrieve_more`, `revise` and `refuse` choices. |
 | Quiz/flashcard retry duplicated learner state | Practice mutation requests require an idempotency key backed by a partial unique database index. Duplicate requests return the existing state without appending another attempt, observation or review count. Flashcard scheduling also updates `LearnerMastery.next_review_at`. |
 | Knowledge graph replacement deleted the live graph first | Enrichment builds into a job-scoped staging document ID, validates it, records the new ID, then retires prior graph IDs and mappings. A failed build leaves the previous graph namespace intact. |
 | Citation gate rejected provider paraphrases | Draft claims receive deterministic IDs before Critic invocation. The typed Critic result must return every expected ID exactly once; release checks stable IDs and evidence intersections rather than token-subset similarity. |
@@ -274,7 +290,7 @@ This checkpoint supersedes every earlier test-count statement in this audit.
 | Memory graph recall | The three outer memory branches still run in parallel with isolated sessions. Vector and triplet reads inside one graph branch run serially because they share one `AsyncSession`, preventing concurrent-operation failures. |
 | Recovery isolation | The `agentic` queue has a dedicated Celery worker (`concurrency=2`, `prefetch=1`). Long indexing work can no longer occupy every process able to claim a P3 recovery lease. Active queue inspection confirms the index worker consumes only `index/default` and the recovery worker consumes only `agentic`. |
 | Sparse retrieval scale | The production `bm25` compatibility channel executes workspace/document-scoped PostgreSQL FTS against `idx_chunks_fts_simple`; it no longer loads and tokenizes every workspace chunk in Python. Pure-Python BM25 remains a deterministic fallback only. |
-| Implicit multimodal discovery | Neutral/semantic P3 queries search vector + FTS + native visual + native table even when the prompt omits modality words. Relational queries add graph; temporal queries include ASR text and sampled video-frame visual assets. |
+| Multimodal route scope (source review 31/10) | Current neutral/semantic and temporal aliases force vector/FTS; temporal evidence is timestamped transcript text. Relational adds graph. Native visual/table channels require the corresponding intent/alias. Neutral capability discovery is W03/A02 TARGET, not a verified default. Historical suite receipts do not override these current channel definitions. |
 | Test isolation | Pipeline tests no longer consume live provider quota. A deterministic provider replaces only the external model boundary while real retrieval, database, Redis and finalization remain active. |
 
 Verification gates:
@@ -326,4 +342,4 @@ The runner writes immutable per-configuration provenance, JSONL predictions, met
 
 ## E2E retrieval failure classification (2026-10-06)
 
-The live local E2E run found `search_semantic_evidence` timing out at 60.8 seconds while the Agent reported a successful evidence-insufficiency refusal. For document-answer requests without a learner decision, the workflow now records a terminal failed run with the tool error code when retrieval fails and leaves no evidence. A successful empty retrieval still produces a grounded refusal. Learner-decision requests retain their separate scoped-profile degradation policy. This corrects run status and evaluation accounting; it does not improve retrieval latency or guarantee source coverage. See [E2E comparison](reports/E2E_COMPARISON_2026_10_06.md) for the fresh-upload result, diagnostic runs and remaining gaps.
+The live local E2E run found `search_semantic_evidence` timing out at 60.8 seconds while the Agent reported a successful evidence-insufficiency refusal. For document-answer requests without a learner decision, the workflow now records a terminal failed run with the tool error code when retrieval fails and leaves no evidence. A successful empty retrieval still produces a grounded refusal. Learner-decision requests retain their separate scoped-profile degradation policy. This corrects run status and evaluation accounting; it does not improve retrieval latency or guarantee source coverage. See [E2E comparison](reports/history/E2E_COMPARISON_2026_10_06.md) for the fresh-upload result, diagnostic runs and remaining gaps.

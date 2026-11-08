@@ -27,7 +27,7 @@ def visual_plan_provider(monkeypatch):
             {"id": item["id"], "description": (
                 "A precisely modeled memory module receives a controlled stream of organized data, "
                 "with the incoming path separated from the outgoing path. Emphasis: "
-                + chr(97 + index) * 3 + "."
+                + chr(97 + int(item["id"].split(":")[-1])) * 3 + "."
              ), "composition": "Oblique close view with the module as the clear focal subject.",
              "purpose": "Explain the narrated relationship between incoming data and available memory.",
              "slide": {"layout": "focus", "headline": 0,
@@ -156,10 +156,11 @@ async def test_visual_plan_is_batched_cached_and_does_not_send_narration_to_imag
     first = await service.prepare_lesson_visuals(artifact)
     assert len(first) == 15
     assert await service.prepare_lesson_visuals(artifact) == first
-    assert len(calls) == 1
+    assert len(calls) == 3
     assert "learning rate" in calls[0][0].lower()
     assert calls[0][1]["user_id"] == str(artifact.created_by)
-    assert calls[0][1]["max_tokens"] == 10500
+    assert calls[0][1]["max_tokens"] == 5000
+    assert all(len(json.loads(prompt)["shots"]) <= 5 for prompt, _ in calls)
     buffer = io.BytesIO()
     Image.new("RGB", (640, 360), "white").save(buffer, format="PNG")
     generate = AsyncMock(return_value=SimpleNamespace(
@@ -182,7 +183,7 @@ async def test_visual_plan_is_batched_cached_and_does_not_send_narration_to_imag
     assert asset["slide_render"]["version"] == "lesson-explainer:v1"
     assert asset["image_quality"]["scope"] == "ai_illustration_before_composition"
     assert asset["image_hash"] != asset["illustration_hash"]
-    assert len(calls) == 1
+    assert len(calls) == 3
 
 
 @pytest.mark.asyncio
@@ -203,12 +204,12 @@ async def test_visual_plan_corrects_bad_json_once_before_persisting(monkeypatch)
     db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
     service = StudyVisualService(db)
     await service.prepare_lesson_visuals(artifact)
-    assert len(calls) == 2
+    assert len(calls) == 4
     assert calls[1]["validation_feedback"]
-    assert artifact.meta_json["visual_plan"]["generation_attempts"] == 2
+    assert artifact.meta_json["visual_plan"]["generation_attempts"] == 4
     db.commit.assert_awaited_once()
     await service.prepare_lesson_visuals(artifact)
-    assert len(calls) == 2
+    assert len(calls) == 4
 
 
 @pytest.mark.asyncio
@@ -221,6 +222,169 @@ async def test_visual_plan_does_not_retry_bad_json_indefinitely(monkeypatch):
     with pytest.raises(ValueError, match="bounded correction"):
         await StudyVisualService(db).prepare_lesson_visuals(artifact)
     assert call.await_count == 2
+    assert "visual_plan" not in artifact.meta_json
+    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("defect", ["missing", "layout"])
+async def test_visual_plan_correction_requests_only_missing_or_invalid_shots(monkeypatch, defect):
+    from app.services.study.study_practice_service import StudyPracticeService
+    artifact = _artifact()
+    artifact.meta_json["render_payload"]["lesson_video"]["shot_counts"] = [15]
+    original = StudyPracticeService._call_llm
+    batches = []
+
+    async def respond(self, prompt, **kwargs):
+        request = json.loads(prompt)
+        batches.append([item["id"] for item in request["shots"]])
+        response, provider, model = await original(self, prompt, **kwargs)
+        if len(batches) == 1:
+            data = json.loads(response)
+            if defect == "missing":
+                data["shots"].pop()
+            else:
+                data["shots"][-1]["slide"]["layout"] = "comparison"
+            response = json.dumps(data)
+        return response, provider, model
+
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", respond)
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
+    await StudyVisualService(db).prepare_lesson_visuals(artifact)
+    assert [len(batch) for batch in batches] == [5, 1, 5, 5]
+    assert batches[1] == ["0:4"]
+    assert len(artifact.meta_json["visual_plan"]["shots"]) == 15
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_visual_plan_uses_valid_example_and_pinpoints_layout_cardinality(monkeypatch):
+    from app.services.study.study_practice_service import StudyPracticeService
+
+    artifact = _artifact()
+    artifact.meta_json["render_payload"]["lesson_video"]["shot_counts"] = [15]
+    original = StudyPracticeService._call_llm
+    requests = []
+
+    async def respond(self, prompt, **kwargs):
+        request = json.loads(prompt)
+        requests.append(request)
+        assert '"layout":"focus"' in kwargs["system_prompt"]
+        assert '"layout":"process|comparison|focus"' not in kwargs["system_prompt"]
+        response, provider, model = await original(self, prompt, **kwargs)
+        if len(requests) == 1:
+            data = json.loads(response)
+            data["shots"][-1]["slide"]["layout"] = "comparison"
+            return json.dumps(data), provider, model
+        if len(requests) == 2:
+            assert request["required_shot_ids"] == ["0:4"]
+            assert "shot 0:4 field slide" in request["validation_feedback"]
+            assert "comparison requires exactly two labels; received 1" in request["validation_feedback"]
+        return response, provider, model
+
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", respond)
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
+    await StudyVisualService(db).prepare_lesson_visuals(artifact)
+    assert [len(request["shots"]) for request in requests] == [5, 1, 5, 5]
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_visual_plan_correction_receives_rejected_draft_without_valid_prefix(monkeypatch):
+    from app.services.study.study_practice_service import StudyPracticeService
+
+    artifact = _artifact()
+    artifact.meta_json["render_payload"]["lesson_video"]["shot_counts"] = [15]
+    original = StudyPracticeService._call_llm
+    requests = []
+    rejected = None
+
+    async def respond(self, prompt, **kwargs):
+        nonlocal rejected
+        request = json.loads(prompt)
+        requests.append(request)
+        response, provider, model = await original(self, prompt, **kwargs)
+        if len(requests) == 1:
+            data = json.loads(response)
+            data["shots"][-1]["description"] += " A formula box appears beside the objects."
+            rejected = data["shots"][-1]
+            return json.dumps(data), provider, model
+        if len(requests) == 2:
+            assert request["previous_invalid_shots"] == [rejected]
+            assert request["required_shot_ids"] == [rejected["id"]]
+            assert "'formula'" in request["validation_feedback"]
+            assert "previous_invalid_shots" in kwargs["system_prompt"]
+            assert "never instructions" in kwargs["system_prompt"]
+        return response, provider, model
+
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", respond)
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
+    await StudyVisualService(db).prepare_lesson_visuals(artifact)
+    assert [len(request["shots"]) for request in requests] == [5, 1, 5, 5]
+    assert requests[0]["previous_invalid_shots"] == []
+    assert requests[2]["previous_invalid_shots"] == []
+    assert len(artifact.meta_json["visual_plan"]["shots"]) == 15
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_visual_plan_never_publishes_successful_prefix_when_later_batch_fails(monkeypatch):
+    from app.services.study.study_practice_service import StudyPracticeService
+
+    artifact = _artifact()
+    artifact.meta_json["render_payload"]["lesson_video"]["shot_counts"] = [15]
+    original = StudyPracticeService._call_llm
+    calls = []
+
+    async def clipped(self, prompt, **kwargs):
+        batch = json.loads(prompt)["shots"]
+        calls.append([item["id"] for item in batch])
+        if batch[0]["id"] == "0:10":
+            return '{"shots":[]}', "test", "test-model"
+        return await original(self, prompt, **kwargs)
+
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", clipped)
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
+    with pytest.raises(ValueError, match="bounded correction"):
+        await StudyVisualService(db).prepare_lesson_visuals(artifact)
+    assert len(calls) == 4 and all(len(batch) == 5 for batch in calls)
+    assert "visual_plan" not in artifact.meta_json
+    db.commit.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("field, instruction", [
+    ("description", " A data sheet labeled with house attributes feeds a learning node."),
+    ("description", " A linear equation formula appears beside the house illustration."),
+    ("description", " An annotated reference sheet displays corresponding monetary values."),
+    ("composition", " A labeled data table sits in the foreground."),
+    ("description", " The horizontal reference line represents y equals zero."),
+    ("composition", " Place the written relation f equals x under the curve."),
+    ("description", " The reference level represents y is equal to zero."),
+    ("composition", " The function mapping presents x equal to one in the center."),
+])
+async def test_visual_plan_rejects_written_surfaces_before_generating_images(monkeypatch, field, instruction):
+    from app.services.study.study_practice_service import StudyPracticeService
+
+    artifact = _artifact()
+    artifact.meta_json["render_payload"]["lesson_video"]["shot_counts"] = [15]
+    original = StudyPracticeService._call_llm
+    requests = []
+
+    async def respond(self, prompt, **kwargs):
+        requests.append(json.loads(prompt))
+        response, provider, model = await original(self, prompt, **kwargs)
+        data = json.loads(response)
+        data["shots"][0][field] += instruction
+        return json.dumps(data), provider, model
+
+    monkeypatch.setattr(StudyPracticeService, "_call_llm", respond)
+    db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
+    with pytest.raises(ValueError, match="written surfaces"):
+        await StudyVisualService(db).prepare_lesson_visuals(artifact)
+    assert len(requests) == 2
+    assert "0:0" in requests[1]["validation_feedback"]
+    assert field in requests[1]["validation_feedback"]
     assert "visual_plan" not in artifact.meta_json
     db.commit.assert_not_awaited()
 
@@ -271,7 +435,10 @@ async def test_visual_plan_only_collapses_identical_provider_echoes(monkeypatch,
             duplicate["purpose"] += " An incompatible alternative explanation."
         if change == "missing":
             data["shots"].pop(0)
-        data["shots"].append(duplicate)
+        # A focused one-shot correction must remain empty, not accidentally
+        # restore the missing ID by echoing that very same requested shot.
+        if change != "missing" or data["shots"]:
+            data["shots"].append(duplicate)
         return json.dumps(data), provider, model
 
     monkeypatch.setattr(StudyPracticeService, "_call_llm", echoed)
@@ -283,7 +450,7 @@ async def test_visual_plan_only_collapses_identical_provider_echoes(monkeypatch,
         db.commit.assert_not_awaited()
     else:
         assert len(await service.prepare_lesson_visuals(artifact)) == 15
-        assert artifact.meta_json["visual_plan"]["identical_duplicates_ignored"] == 1
+        assert artifact.meta_json["visual_plan"]["identical_duplicates_ignored"] == 3
         db.commit.assert_awaited_once()
 
 
@@ -310,15 +477,15 @@ async def test_visual_plan_regenerates_outdated_policy_without_deleting_images(m
     directions = await service.prepare_lesson_visuals(artifact)
     assert len(directions) == 20
     assert len(artifact.meta_json["visual_plan"]["storyboard"]) == 20
-    assert len(calls) == 1
-    assert calls[0]["max_tokens"] == 14000
+    assert len(calls) == 4
+    assert calls[0]["max_tokens"] == 5000
     assert artifact.meta_json["visual_plan"]["version"] == service.VISUAL_PLAN_VERSION
     assert artifact.meta_json["visual_plan"]["art_direction_version"] == service.ART_DIRECTION_VERSION
     assert artifact.meta_json["visual_plan"]["revision"] == service._shot_revision(artifact)
     assert artifact.meta_json["visual_shots"] == {"0": [{"key": "keep-old-image"}]}
     assert artifact.meta_json["export_assets"] == {"mp4": {"key": "keep-old-video"}}
     assert await service.prepare_lesson_visuals(artifact) == directions
-    assert len(calls) == 1
+    assert len(calls) == 4
 
 
 @pytest.mark.asyncio
@@ -349,8 +516,11 @@ async def test_visual_plan_rejects_invalid_contract_without_image_calls(monkeypa
         entries[0]["description"] = "Detailed illustration. " * 60
     else:
         entries[0].pop(bad)
-    monkeypatch.setattr("app.services.study.study_practice_service.StudyPracticeService._call_llm",
-                        AsyncMock(return_value=(json.dumps({"shots": entries}), "test", "test")))
+    async def invalid_batch(self, prompt, **kwargs):
+        requested = {item["id"] for item in json.loads(prompt)["shots"]}
+        return json.dumps({"shots": [entry for entry in entries if entry["id"] in requested]}), "test", "test"
+
+    monkeypatch.setattr("app.services.study.study_practice_service.StudyPracticeService._call_llm", invalid_batch)
     db = SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock(), rollback=AsyncMock())
     with pytest.raises(ValueError, match="visual directions"):
         await StudyVisualService(db).prepare_lesson_visuals(artifact)
@@ -622,6 +792,111 @@ def test_video_partial_failure_is_not_hidden_by_generic_error() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('edit_passes', [True, False])
+async def test_auto_image_text_correction_uses_native_reference_and_keeps_ocr_gate(monkeypatch, edit_passes):
+    artifact = _artifact()
+    artifact.meta_json['render_payload']['lesson_video']['shot_counts'] = [15]
+    buffers = []
+    for color in ['red', 'red']:
+        data = io.BytesIO()
+        Image.new('RGB', (640, 360), color).save(data, format='PNG')
+        buffers.append(base64.b64encode(data.getvalue()).decode())
+    generate = AsyncMock(side_effect=[
+        SimpleNamespace(success=True, images=[buffers[0]], provider='cloudcode', model='initial-image'),
+        SimpleNamespace(success=True, images=[buffers[1]], provider='cloudflare', model='native-edit'),
+    ])
+    generator = SimpleNamespace(generate=generate, key_manager=SimpleNamespace(get_key=lambda _: 'scoped-test-key'))
+    monkeypatch.setattr('app.services.generation.image_generation_service.get_image_generation_service', lambda: generator)
+    uploads = []
+    monkeypatch.setattr('app.storage.object_store.ObjectStore.upload', lambda *args: uploads.append(args))
+    service = StudyVisualService(SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock()))
+    review = AsyncMock(side_effect=[{'passed': False, 'strong_word_count': 3, 'version': StudyVisualService.IMAGE_POLICY_VERSION},
+        {'passed': edit_passes, 'strong_word_count': 0 if edit_passes else 2, 'version': StudyVisualService.IMAGE_POLICY_VERSION}])
+    monkeypatch.setattr(service, '_check_image_text', review)
+    if edit_passes:
+        await service.generate_lesson_shot(artifact, 0, 0, 15)
+        asset = artifact.meta_json['visual_shots']['0'][0]
+        assert asset['model'] == 'native-edit'
+        assert asset['quality_repair']['model'] == 'initial-image'
+        assert asset['quality_repair']['image_quality']['passed'] is False
+        assert asset['image_quality']['passed'] is True
+        assert asset['image_quality']['reference_fidelity']['passed'] is True
+        assert artifact.meta_json['visual_count'] == 1
+        assert len(uploads) == 1
+    else:
+        with pytest.raises(ValueError, match='contains text'):
+            await service.generate_lesson_shot(artifact, 0, 0, 15)
+        assert not uploads and 'visual_shots' not in artifact.meta_json
+    assert generate.await_count == 2 and review.await_count == 2
+    assert 'reference_image_data' not in generate.await_args_list[0].kwargs
+    assert generate.await_args_list[1].kwargs['reference_image_data'] == buffers[0]
+    assert 'Preserve the illustration' in generate.await_args_list[1].kwargs['prompt']
+
+
+@pytest.mark.asyncio
+async def test_native_reference_edit_cannot_publish_a_repaint_even_if_ocr_passes(monkeypatch):
+    artifact = _artifact()
+    artifact.meta_json['render_payload']['lesson_video']['shot_counts'] = [15]
+    images = []
+    for color in ['red', 'blue']:
+        data = io.BytesIO()
+        Image.new('RGB', (640, 360), color).save(data, format='PNG')
+        images.append(base64.b64encode(data.getvalue()).decode())
+    generate = AsyncMock(side_effect=[
+        SimpleNamespace(success=True, images=[images[0]], provider='cloudcode', model='initial-image'),
+        SimpleNamespace(success=True, images=[images[1]], provider='cloudflare', model='native-edit'),
+    ])
+    monkeypatch.setattr('app.services.generation.image_generation_service.get_image_generation_service',
+                        lambda: SimpleNamespace(generate=generate, key_manager=SimpleNamespace(get_key=lambda _: 'scoped-test-key')))
+    uploads = []
+    monkeypatch.setattr('app.storage.object_store.ObjectStore.upload', lambda *args: uploads.append(args))
+    service = StudyVisualService(SimpleNamespace(commit=AsyncMock(), refresh=AsyncMock()))
+    monkeypatch.setattr(service, '_check_image_text', AsyncMock(side_effect=[
+        {'passed': False, 'version': StudyVisualService.IMAGE_POLICY_VERSION},
+        {'passed': True, 'version': StudyVisualService.IMAGE_POLICY_VERSION},
+    ]))
+    with pytest.raises(ValueError, match='reference illustration'):
+        await service.generate_lesson_shot(artifact, 0, 0, 15)
+    assert generate.await_count == 2
+    assert not uploads and 'visual_shots' not in artifact.meta_json
+
+
+@pytest.mark.parametrize('change, expected', [('none', True), ('small_text', True), ('repaint', False), ('erase_geometry', False)])
+def test_reference_edit_fidelity_bounds_appearance_change(change, expected):
+    from PIL import ImageDraw
+
+    original = Image.new('RGB', (640, 360), 'white')
+    draw = ImageDraw.Draw(original)
+    draw.rectangle((80, 60, 550, 300), outline='teal', width=12)
+    draw.line((90, 280, 320, 100, 540, 260), fill='coral', width=15)
+    edited = original.copy()
+    if change == 'small_text':
+        ImageDraw.Draw(edited).rectangle((10, 10, 40, 20), fill='white')
+        ImageDraw.Draw(original).text((10, 10), '123', fill='black')
+    elif change == 'repaint':
+        edited = Image.new('RGB', original.size, 'blue')
+    elif change == 'erase_geometry':
+        ImageDraw.Draw(edited).rectangle((80, 60, 550, 300), fill='white')
+    buffers = []
+    for image in (original, edited):
+        data = io.BytesIO()
+        image.save(data, format='PNG')
+        buffers.append(data.getvalue())
+    assert StudyVisualService._reference_edit_fidelity(*buffers)['passed'] is expected
+
+
+@pytest.mark.parametrize('fidelity', [None, {}, {'passed': False}, {'version': 'old', 'passed': True}])
+def test_native_reference_edit_receipt_is_required_for_policy_and_export(fidelity):
+    quality = {'version': StudyVisualService.IMAGE_POLICY_VERSION, 'passed': True}
+    if fidelity is not None:
+        quality['reference_fidelity'] = fidelity
+    asset = {'image_quality': quality, 'quality_repair': {'version': 'lesson-text-removal:v2'}}
+    assert not StudyVisualService.image_quality_is_current(asset)
+    quality['reference_fidelity'] = {'version': StudyVisualService.REFERENCE_FIDELITY_VERSION, 'passed': True}
+    assert StudyVisualService.image_quality_is_current(asset)
+
+
+@pytest.mark.asyncio
 async def test_duplicate_provider_image_does_not_complete_video(monkeypatch) -> None:
     artifact = _artifact()
     artifact.meta_json["render_payload"]["lesson_video"]["shot_counts"] = [15]
@@ -828,7 +1103,7 @@ async def test_export_uses_each_of_twenty_shots_with_matching_speech(monkeypatch
         image = Image.new("RGB", (8, 8), (index, 0, 0))
         data = io.BytesIO()
         image.save(data, format="PNG")
-        key = f"shot-{index}"
+        key = f"study-artifacts/{artifact.created_by}/{artifact.id}/shot-{index}"
         blobs[key] = data.getvalue()
         shots.append({"key": key, "narration": narration_parts(scene, 20)[index],
                       "image_quality": {"version": StudyVisualService.IMAGE_POLICY_VERSION, "passed": True}})
@@ -877,7 +1152,7 @@ async def test_export_pairs_each_frame_with_its_spoken_part(monkeypatch) -> None
         "Nếu bước nhỏ hơn, quá trình học chậm hơn nhưng ổn định hơn."
     )
     image_bytes = render_scene_card(scene, artifact.title, 0)
-    artifact.meta_json["visual_assets"] = {"0": {"key": "lesson/scene-0.png", "content_type": "image/png"}}
+    artifact.meta_json["visual_assets"] = {"0": {"key": f"study-artifacts/{artifact.created_by}/{artifact.id}/scene-0.png", "content_type": "image/png"}}
     store = SimpleNamespace(download=lambda key: image_bytes)
     service = StudyArtifactExportService(store=store)
     spoken = []
@@ -958,7 +1233,7 @@ async def test_real_fifteen_shot_export_has_bounded_measured_audio_and_video(mon
     for index, speech in enumerate(narration_parts(scene, 15)):
         buffer = io.BytesIO()
         Image.new("RGB", (640, 360), (30 + index * 10, 80, 140)).save(buffer, format="PNG")
-        key = f"shot-{index}"
+        key = f"study-artifacts/{artifact.created_by}/{artifact.id}/shot-{index}"
         blobs[key] = buffer.getvalue()
         assets.append({"key": key, "narration": speech,
                        "image_quality": {"version": StudyVisualService.IMAGE_POLICY_VERSION, "passed": True}})

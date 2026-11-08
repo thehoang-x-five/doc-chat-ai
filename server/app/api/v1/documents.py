@@ -20,6 +20,7 @@ from app.services.documents.document_service import (
 from app.services.analytics.workspace_service import PermissionDeniedError
 from app.schemas.document import (
     UploadFromUrlRequest,
+    DocumentTitleUpdate,
     DocumentResponse,
     DocumentDetailResponse,
     DocumentListResponse,
@@ -169,6 +170,22 @@ async def get_document(
         raise HTTPException(status_code=404, detail="Document not found")
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
+
+
+@router.patch("/{document_id}/title", status_code=status.HTTP_204_NO_CONTENT)
+async def rename_document(
+    document_id: UUID,
+    data: DocumentTitleUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update the display title; workspace membership and write access required."""
+    try:
+        await DocumentService(db).rename(document_id, current_user.id, data.title)
+    except DocumentNotFoundError:
+        raise HTTPException(status_code=404, detail="Document not found")
+    except PermissionDeniedError:
+        raise HTTPException(status_code=403, detail="Workspace write permission required")
 
 
 @router.post("/{document_id}/presigned-confirm", response_model=DocumentDetailResponse)

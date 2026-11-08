@@ -1,0 +1,67 @@
+@startuml
+!theme plain
+title Hồ sơ người học và quyết định
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "learning_concepts" as learning_concepts #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  concept_key : str
+  title : str
+  .. +4 cột trong schema_dictionary.md ..
+}
+entity "learner_mastery" as learner_mastery #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  concept_id : UUID [FK]
+  mastery : FLOAT
+  confidence : FLOAT
+  .. +8 cột trong schema_dictionary.md ..
+}
+entity "learning_observations" as learning_observations #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  concept_id : UUID [FK] ?
+  source_type : str
+  source_id : UUID ?
+  .. +7 cột trong schema_dictionary.md ..
+}
+entity "learning_goals" as learning_goals #EAF3F8 {
+  id : UUID [PK]
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  title : str
+  target_at : DATETIME ?
+  .. +5 cột trong schema_dictionary.md ..
+}
+entity "study_recommendations" as study_recommendations #EAF3F8 {
+  id : UUID [PK]
+  run_id : UUID [FK] ?
+  decision_id : UUID [FK] ?
+  user_id : UUID [FK]
+  workspace_id : UUID [FK]
+  action_type : str
+  title : str
+  .. +13 cột trong schema_dictionary.md ..
+}
+learning_concepts ||--o{ learner_mastery : concept_id
+learning_concepts |o--o{ learning_observations : concept_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

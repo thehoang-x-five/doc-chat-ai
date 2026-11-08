@@ -1,11 +1,11 @@
 /**
  * FloatingChatBubble — Global floating chat widget that persists across all pages.
  *
- * Opens a mini-chat window for a specific conversation, inheriting model/mode settings.
+ * Opens a mini-chat window for a specific conversation, inheriting model settings.
  * Uses the same streaming API and message hooks as the main Chat page.
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Minus, Maximize2, Send, Loader2, Square } from 'lucide-react';
+import { X, Minus, Send, Loader2, Square } from 'lucide-react';
 import { useBubbleStore } from '@/stores/bubbleStore';
 import { useChatStore, globalAbortControllers } from '@/stores/chatStore';
 import { useMessages, type Message } from '@/lib/hooks/useMessages';
@@ -26,7 +26,6 @@ export function FloatingChatBubble() {
     isOpen,
     isMinimized,
     model,
-    mode,
     closeBubble,
     toggleMinimize,
   } = useBubbleStore();
@@ -141,8 +140,6 @@ export function FloatingChatBubble() {
       const streamOptions: ChatStreamOptions & { workspaceId: string } = {
         workspaceId,
         model: model === 'auto' ? undefined : model,
-        ragOnly: mode === 'rag_only',
-        llmOnly: mode === 'llm_only',
         imageGenerationMode: false,
         onProgress: (step, progress, message) => {
           if (!streamedContentRef.current) {
@@ -230,7 +227,7 @@ export function FloatingChatBubble() {
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.messages(conversationId) });
       }
     }
-  }, [input, conversationId, workspaceId, isStreaming, model, mode, setSending, clearSending, setStream, clearStream, setProgress, clearProgress, startElapsed, clearElapsed, t]);
+  }, [input, conversationId, workspaceId, isStreaming, model, setSending, clearSending, setStream, clearStream, setProgress, clearProgress, startElapsed, clearElapsed, t]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -288,7 +285,7 @@ export function FloatingChatBubble() {
               {conversationTitle}
             </p>
             <p className="text-xs text-muted-foreground/80">
-              {mode === 'rag_only' ? `📚 ${t.chat?.modeRagOnly || 'Docs'}` : mode === 'llm_only' ? `🤖 ${t.chat?.modeLlmOnly || 'AI'}` : `🔄 ${t.chat?.modeHybrid || 'Hybrid'}`}
+              {t.chat?.modeHybrid || 'Materials + AI'}
               {model !== 'auto' && ` · ${model}`}
             </p>
           </div>

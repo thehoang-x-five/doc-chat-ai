@@ -1,14 +1,31 @@
 # Báo cáo nâng cấp kiến trúc AI đa tác tử bốn Agent
 
-**Bổ sung 23/10:** Quyết định học tập đã có replay trên lịch sử Cognitive Tutor
+**Thay đổi 02/11/2026:** Chat chỉ còn luồng kết hợp; hai policy riêng đã bị loại
+bỏ khỏi API/UI/pipeline. Context mới mặc định `hybrid`, cache
+`policy:v12-unified-chat`, ComplexityRouter v3 không còn tham số chat mode.
+Giữ bốn vai trò, DAG, Critic, learner scope và atomic finalization. Web Research
+và consent vẫn là đề xuất, chưa triển khai. [Contract](chat_modes_matrix.md).
+
+**Đối chiếu runtime 26/10:** P0/P1 v6, P2 v6, P3 v14, Critic v9;
+ranker v11/diagnostic v9 và Chat cache policy v11. ToolRegistry kiểm input/output
+schema, cache theo run/user/workspace/mode/documents, chỉ cache success, khóa các
+lời gọi giống nhau trong tiến trình và không trả raw exception. Khóa local không
+thay step/run lease hoặc quyền của adapter. Quiz mới nhận ordered answers và
+chấm bằng khóa DB (`server-quiz-grading:v1`), không nhận tổng điểm client làm chuẩn.
+Xem [ma trận tài liệu](DOCUMENTATION_STATUS.md) và
+[nghiệm thu](reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md)
+cho phạm vi evidence; các số kiểm thử có ngày dưới đây là snapshot.
+
+**Bổ sung lịch sử 23/10:** Quyết định học tập đã có replay trên lịch sử Cognitive Tutor
 và đối sánh Agent/tool với LLM cố định trên tình huống đặc tả, ghi tại
 [protocol quyết định](./research/LEARNING_DECISION_PROTOCOL.md). Ranker v10/
 diagnostic v9, profile Beta(1,1), P2 v6/P3 v14 là runtime mới hơn snapshot bên
 dưới. Phép đo trạng thái học và tuân thủ policy chưa chứng minh learning gain.
 
-Ngày cập nhật: 2026-09-28
+Mốc kiến trúc ban đầu: 2026-09-28; contract hiện hành được hiệu chỉnh ở trên và trong các mục runtime.
 
-Đây là snapshot kiến trúc và kiểm thử tại ngày trên. Source head hiện tại và các gate chưa xác minh lại được ghi ở [báo cáo 04/10](reports/CURRENT_PRODUCT_STATUS_2026_10_04.md).
+Các kết quả kiểm thử 28/09 và [audit 04/10](reports/history/CURRENT_PRODUCT_STATUS_2026_10_04.md)
+là lịch sử, không phải trạng thái source mới nhất.
 
 ## 1. Phạm vi và nguồn chuẩn
 
@@ -33,12 +50,12 @@ P3 là implementation product mặc định có thể chạy và kiểm thử; P
 
 ## 2. Kiến trúc runtime sau nâng cấp
 
-`ComplexityRouter` vẫn nằm sau auth, ACL, safety và policy Chat. Greeting/LLM-only đi Fast Chat; câu hỏi tài liệu đơn bước đi Standard RAG; yêu cầu nhiều bước hoặc cần quyết định học tập đi Multi-Agent. Policy nhận diện quyết định học tập là deterministic, không thêm một LLM call trung gian.
+`ComplexityRouter` vẫn nằm sau auth, ACL và safety. Greeting đi Fast Chat; câu hỏi tài liệu đơn bước đi Standard RAG; yêu cầu nhiều bước hoặc cần quyết định học tập đi Multi-Agent. Policy nhận diện quyết định học tập là deterministic, không thêm một LLM call trung gian.
 
 Trong nhánh Multi-Agent:
 
 1. `CoordinatorAgent` phân loại goal theo chiến lược semantic, lexical hoặc relational rồi tạo plan có thứ tự/dependency trong budget.
-2. `MultimodalEvidenceAgent` chọn tool versioned theo mục tiêu. Truy vấn trung tính và semantic khám phá vector + full-text + native visual + native table; lexical ưu tiên full-text nhưng vẫn giữ native discovery; relational bổ sung graph. Kênh tương thích vẫn mang tên `bm25`, còn production executor dùng PostgreSQL FTS với GIN index và chỉ fallback pure-Python BM25 trong test cô lập hoặc database chưa migrate. Sau đó Agent hợp nhất, deduplicate và xếp hạng evidence. Với yêu cầu Hybrid phức tạp có ảnh đính kèm, workflow gọi vision dưới cùng budget để tạo visual Evidence scope theo user/workspace; chỉ hash, MIME và mô tả được lưu, không lưu raw base64.
+2. `MultimodalEvidenceAgent` chọn tool versioned theo mục tiêu. Theo source ngày 31/10, trung tính/semantic và lexical dùng vector + full-text; relational bổ sung graph. Visual/table/multimodal theo intent mới chọn kênh native tương ứng. Discovery native cho câu trung tính theo capability là TARGET W03/A02, chưa phải default. Kênh tương thích vẫn mang tên `bm25`, còn production executor dùng PostgreSQL FTS với GIN index và chỉ fallback pure-Python BM25 trong test cô lập hoặc database chưa migrate. Sau đó Agent hợp nhất, deduplicate và xếp hạng evidence. Với yêu cầu Hybrid phức tạp có ảnh đính kèm, workflow gọi vision dưới cùng budget để tạo visual Evidence scope theo user/workspace; chỉ hash, MIME và mô tả được lưu, không lưu raw base64.
 3. `LearningDecisionAgent` chỉ chạy khi yêu cầu thực sự cần learner state. Agent lấy profile rồi chọn `diagnose_learning_gaps:v1` khi chưa có assessment hoặc `rank_learning_actions:v1` khi đã có concept state. Trong P3 mixed-source, timeout của nhánh cá nhân hóa được ghi là degraded và workflow tiếp tục bằng document evidence đã thu được; learner-only hoặc yêu cầu không có evidence thay thế vẫn fail closed.
 4. Coordinator sinh draft từ numbered evidence và structured learning decision.
 5. `CriticVerificationAgent` phân loại atomic item thành factual, recommendation, limitation hoặc procedural; factual claim bắt buộc có citation thật, còn lời khuyên/giới hạn được giữ khi được trình bày đúng bản chất. Recommendation/approval có side effect chỉ được phát hành sau khi Critic chấp nhận, decision policy và citation gate đạt.
@@ -99,7 +116,7 @@ Migration `learner_decision_p2_v1` thêm:
 
 ID của quiz/observation được giữ trong `Evidence.provenance[].source_ids`; `LearningDecision.primary_action.evidence_ids` trỏ tới `Evidence.id` của chính Agent Run. Workflow giữ evidence của hành động chính nhưng không cho learner profile chiếm toàn bộ `top_k`: với mixed-source request, tối đa một learner signal phụ được ưu tiên trước khi dành các slot còn lại cho document evidence. Quy tắc này được áp dụng cả sau `retrieve_more`; Critic từ chối nếu quyết định tham chiếu evidence không thuộc run. Điều này cho phép truy ngược recommendation về nguồn assessment thật mà vẫn giữ tài liệu cần để kiểm chứng yêu cầu đối chiếu.
 
-Mastery fallback từ quiz dùng Beta(1,1) smoothing để không tạo độ chắc chắn giả sau một lần làm bài. Ranking ưu tiên knowledge gap, uncertainty và lịch ôn đến hạn. Nhãn hoạt động tổng quát như tên quiz theo ngày và câu hỏi flashcard không được coi là chủ đề khi hồ sơ còn có khái niệm mang tên rõ ràng. Yêu cầu đề xuất học tiếp tạo hành động ôn khái niệm; chỉ yêu cầu rõ ràng về kế hoạch, lịch hoặc lộ trình mới tạo study plan cần phê duyệt. Ranker `learning-decision-ranker:v8` chỉ cá nhân hóa khi có tối thiểu hai quan sát, confidence đạt ngưỡng, provenance đánh giá hợp lệ và chủ đề liên quan mục tiêu hiện tại; matcher dùng cụm từ liên tiếp hoặc token kỹ thuật đủ đặc hiệu để các từ chức năng không kéo nhầm quiz khác chủ đề. Trường hợp còn yếu hoặc lệch chủ đề đi qua `learning-gap-diagnostic:v7`. Các version này được ghi trong run provenance.
+Mastery fallback từ quiz dùng Beta(1,1) smoothing để không tạo độ chắc chắn giả sau một lần làm bài. Ranking ưu tiên knowledge gap, uncertainty và lịch ôn đến hạn. Nhãn hoạt động tổng quát như tên quiz theo ngày và câu hỏi flashcard không được coi là chủ đề khi hồ sơ còn có khái niệm mang tên rõ ràng. Yêu cầu đề xuất học tiếp tạo hành động ôn khái niệm; chỉ yêu cầu rõ ràng về kế hoạch, lịch hoặc lộ trình mới tạo study plan cần phê duyệt. Ranker `learning-decision-ranker:v11` chỉ cá nhân hóa khi có tối thiểu hai quan sát có nguồn, confidence của cả profile tổng và concept liên quan đạt 0,4, provenance đánh giá hợp lệ và chủ đề liên quan mục tiêu hiện tại; matcher dùng cụm từ liên tiếp hoặc token kỹ thuật đủ đặc hiệu để các từ chức năng không kéo nhầm quiz khác chủ đề. Trường hợp còn yếu hoặc lệch chủ đề đi qua `learning-gap-diagnostic:v9`. Các version này được ghi trong run provenance.
 
 ## 5. Human-in-the-loop
 
@@ -142,7 +159,7 @@ ChatPipeline chỉ terminalize run sau khi đã tạo assistant message. Message
 
 Streaming Send, buffered Send và Edit dùng chung một PostgreSQL session advisory lock theo conversation. Vì lock được giữ suốt thời gian pipeline có thể ghi, một normal Send không thể chen giữa snapshot và branch publication của Edit; writer đồng thời nhận `409` và có thể retry. Study command trong Edit không tự commit hoặc enqueue: `Job` được flush cùng branch transaction, rollback xóa cả Job, còn success commit branch trước rồi mới dispatch. Dispatch state nằm trong `Job.runtime_metadata_json` như durable outbox; application reconciler retry pending rows và Study worker giữ advisory lock theo run để delivery at-least-once không tạo generation song song.
 
-Evidence router ưu tiên mục tiêu so sánh, đối chiếu, mâu thuẫn và cross-source trước từ khóa lexical như “trích dẫn chính xác”, do đó các yêu cầu này dùng vector + full-text + graph + native visual/table. Prompt trung tính không còn mặc định vector-only mà vẫn khám phá ảnh và bảng. Markdown table header không còn bị tính là factual claim; các data row vẫn phải qua citation/claim gate bình thường.
+Evidence router ưu tiên mục tiêu so sánh, đối chiếu, mâu thuẫn và cross-source trước từ khóa lexical như “trích dẫn chính xác”, nên các yêu cầu này dùng vector + full-text + graph. Visual/table/multimodal intent được chọn riêng trước đó; không suy mọi relational/neutral request đều có native discovery. Prompt trung tính hiện dùng vector + full-text. Markdown table header không còn bị tính là factual claim; các data row vẫn phải qua citation/claim gate bình thường.
 
 P2 không suy diễn phạm vi nguồn từ truthiness của `document_ids`. Runtime lưu `evidence_scope` tường minh: `selected_documents` khi người dùng chọn ID, `all_documents` khi yêu cầu nhắc kho/tài liệu mà không chọn riêng, và `learner_only` chỉ cho yêu cầu thuần điểm số/tiến độ. Vì vậy `None` tiếp tục mang nghĩa toàn bộ kho, còn danh sách rỗng không bị dùng làm tín hiệu bỏ retrieval ngoài ý muốn.
 
@@ -152,7 +169,7 @@ P3 plan không chỉ được validate. `DagScheduler` dùng các level đã val
 
 Với edit/reprocess, `AgenticResultFinalizer` chỉ flush assistant message, citations và terminal run trong transaction đang staging. API chỉ commit khi đã nhận kết quả thành công, đồng thời cập nhật USER mục tiêu, xóa nhánh cũ, công bố assistant mới và terminal outbox. Rollback hoặc process chết trước commit giữ nguyên nhánh cũ; stale edit run không được recovery worker công bố về sau.
 
-Run provenance dùng `evidence-critic-p1:v4` cho P0/P1, `autonomous-learning-p2:v3` cho P2 và `supervisor-dag-p3:v11` cho P3. Draft v7 yêu cầu viết đầy đủ thuật ngữ trước khi viết tắt; mỗi draft được tối đa 3200 token và không vượt ngân sách tổng còn lại. Critic không coi một câu chỉ nêu giới hạn là câu trả lời factual đã được xác minh. Draft cụt hoặc chỉ từ chối được sửa trong ngân sách và phải kiểm chứng lại; phần factual đã xác minh có thể được khôi phục khi revision chỉ còn giới hạn, trừ khi có mâu thuẫn hoặc lỗi policy.
+Run provenance dùng `evidence-critic-p1:v6` cho P0/P1, `autonomous-learning-p2:v6` cho P2 và `supervisor-dag-p3:v14` cho P3. Draft `agentic-draft:v8` yêu cầu viết đầy đủ thuật ngữ trước khi viết tắt và không suy từ excerpt ra coverage toàn tài liệu; mỗi draft được tối đa 3200 token và không vượt ngân sách tổng còn lại. Critic không coi một câu chỉ nêu giới hạn là câu trả lời factual đã được xác minh. Draft cụt hoặc chỉ từ chối được sửa trong ngân sách và phải kiểm chứng lại; phần factual đã xác minh có thể được khôi phục khi revision chỉ còn giới hạn, trừ khi có mâu thuẫn hoặc lỗi policy.
 
 ## 7. Frontend
 

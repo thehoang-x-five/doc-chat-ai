@@ -24,7 +24,7 @@ def test_user_scenario_matrix_covers_product_boundaries():
     ids = [case["id"] for case in MATRIX["cases"]]
     layers = {case["layer"] for case in MATRIX["cases"]}
 
-    assert MATRIX["schema_version"] == "agentic-user-scenarios:v1"
+    assert MATRIX["schema_version"] == "agentic-user-scenarios:v2-unified"
     assert len(ids) == len(set(ids))
     assert len(ids) >= 35
     assert {
@@ -52,7 +52,6 @@ def test_user_prompt_equivalence_classes_follow_router_and_learning_policy(case)
     route = ComplexityRouter().route(
         case["prompt"],
         requested_mode=requested_mode,
-        chat_mode=case["chat_mode"],
         document_count=case.get("document_count", 0),
         has_image=case.get("has_image", False),
         image_generation_mode=case.get("image_generation_mode", False),

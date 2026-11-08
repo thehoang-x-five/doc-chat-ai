@@ -1,0 +1,50 @@
+@startuml report_24_sequence_upload
+!theme plain
+title 24. Trình tự nạp học liệu và hai nhánh xử lý
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+actor "Người dùng" as U
+participant "UI / API" as API
+database "DB / MinIO" as STORE
+queue "Broker" as Q
+participant "OCR" as OCR
+participant "Index" as IDX
+participant "Graph" as G
+U -> API : Upload file / URL
+API -> API : Auth / ACL / type\nsize / checksum
+API -> STORE : Lưu gốc\nDocument / Version / Job
+STORE --> API : COMMIT
+API -> Q : Dispatch Job\nsau commit
+API --> U : Document ID / trạng thái
+note over API,Q
+Broker lỗi: dispatcher\nthử lại Job pending.
+end note
+Q -> OCR : process_ocr\n(job, version)
+OCR -> STORE : Nạp gốc\nkiểm version / hủy / xóa
+OCR -> OCR : Parser / OCR / ASR\nclean / canonical / gate
+alt Không qua chất lượng
+  OCR -> STORE : Job ERROR / nguồn FAILED
+else Hợp lệ
+  OCR -> STORE : text / Markdown\nstructured / Job tiếp
+  par Index
+    OCR -> Q : queue index
+    Q -> IDX : process_index
+    IDX -> STORE : Khóa version\nChunk / vector / asset\ncapability / BASIC
+  else Graph
+    OCR -> Q : queue enrichment
+    Q -> G : process_enrichment
+    G -> STORE : Staging / provenance\nfence / verify active\nREADY_ENRICHED
+  end
+end
+U -> API : Poll / mở tài liệu
+API -> STORE : Đọc trạng thái\nphiên bản chuẩn
+API --> U : Tiến độ / cảnh báo\npreview
+legend bottom
+DB / MinIO gộp lifeline để đọc, không phải giao dịch atomic xuyên storage.
+READY_BASIC là non-strict; strict có thể chờ Graph thay vì xuất BASIC.
+Chốt index và fence Graph chi tiết ở hình 11 / 12.
+endlegend
+@enduml
+

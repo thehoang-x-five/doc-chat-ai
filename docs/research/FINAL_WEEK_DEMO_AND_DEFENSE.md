@@ -2,7 +2,7 @@
 
 ## Trước buổi báo cáo
 
-- Đọc bản `docs/reports/SUBMISSION_STATUS_2026_10_23.md` và bảng giới hạn trước
+- Đọc bản `docs/reports/submission/SUBMISSION_STATUS_2026_10_23.md` và bảng giới hạn trước
   khi trình bày. Đánh giá 32 mẫu bằng AI nằm ở báo cáo riêng, không gọi là chấm
   mù của thành viên hoặc chuyên gia. Chưa có cơ sở cam kết điểm 10 hay sạch mọi lỗi.
 
@@ -29,7 +29,9 @@
 3. **Yêu cầu phức tạp:** chọn CS229 và scaling, yêu cầu so sánh kiến thức, nêu
    giới hạn bằng chứng. Mở trace: kế hoạch, tool/evidence, kiểm chứng và kết quả.
    Không trình bày trace như chain-of-thought nội bộ của model.
-4. **Từ chối:** hỏi thông tin không có trong tài liệu ở chế độ Chỉ tài liệu.
+4. **Giới hạn bằng chứng:** trong Chat thống nhất, yêu cầu đối chiếu một chi tiết
+   chính xác chỉ từ nguồn được chọn nhưng nguồn không có chi tiết đó. Kiểm phần
+   trả lời nêu thiếu căn cứ, không giả citation; không chọn chế độ nguồn đã bỏ.
    Giải thích từ chối đúng cũng là quyết định; không ép trả lời để demo đẹp.
 5. **Tác vụ học tập:** mở kết quả Quiz/Flashcard hoặc kế hoạch đã lưu; cho thấy
    nguồn và trạng thái job. Nếu tạo mới, chờ đúng trạng thái hoàn tất.

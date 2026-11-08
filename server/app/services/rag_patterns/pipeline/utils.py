@@ -14,6 +14,8 @@ import os
 import base64
 import logging
 import hashlib
+import asyncio
+import inspect
 from pathlib import Path
 from typing import Any, Dict, List, Tuple, Optional, Union
 
@@ -146,6 +148,29 @@ async def insert_text_content(
     """
     logger.info("Starting text content insertion into LightRAG...")
 
+    # The raw SDK path deduplicates different source IDs by text hash. The
+    # journaled custom-chunk API keeps document-scoped chunk IDs instead.
+    if ids is not None and callable(getattr(type(lightrag), "ainsert_custom_chunks", None)):
+        texts = [input] if isinstance(input, str) else list(input)
+        document_ids = [ids] if isinstance(ids, str) else list(ids)
+        paths = [file_paths] * len(texts) if isinstance(file_paths, str) or file_paths is None else list(file_paths)
+        if len(texts) != len(document_ids) or len(paths) != len(texts) or len(set(document_ids)) != len(document_ids):
+            raise ValueError("Explicit graph sources require aligned, unique document IDs and paths")
+        for text_content, document_id, path in zip(texts, document_ids, paths):
+            chunks = await asyncio.to_thread(
+                lightrag.chunking_func, lightrag.tokenizer, text_content,
+                split_by_character, split_by_character_only,
+                lightrag.chunk_overlap_token_size, lightrag.chunk_token_size,
+            )
+            if inspect.isawaitable(chunks):
+                chunks = await chunks
+            chunk_texts = [item["content"] for item in chunks if isinstance(item, dict) and str(item.get("content") or "").strip()]
+            if not chunk_texts:
+                raise ValueError("Explicit graph source produced no nonempty chunks")
+            await lightrag.ainsert_custom_chunks(text_content, chunk_texts, doc_id=document_id)
+            await _persist_explicit_source_path(lightrag, document_id, str(path or "unknown_source"))
+        return
+
     await lightrag.ainsert(
         input=input,
         file_paths=file_paths,
@@ -155,6 +180,29 @@ async def insert_text_content(
     )
 
     logger.info("Text content insertion complete")
+
+
+async def _persist_explicit_source_path(lightrag, document_id: str, file_path: str) -> None:
+    """Attach canonical provenance to the SDK's committed custom chunks."""
+    status = await lightrag.doc_status.get_by_id(document_id)
+    full_doc = await lightrag.full_docs.get_by_id(document_id)
+    state = (status or {}).get("status")
+    if str(getattr(state, "value", state)).lower() != "processed" or not full_doc:
+        raise RuntimeError("Explicit graph source did not complete its journaled insert")
+    chunk_ids = list((status or {}).get("chunks_list") or [])
+    chunks = await lightrag.text_chunks.get_by_ids(chunk_ids)
+    if not chunk_ids or len(chunks) != len(chunk_ids) or any(
+        not isinstance(row, dict) or row.get("full_doc_id") != document_id for row in chunks
+    ):
+        raise RuntimeError("Explicit graph source has incomplete or foreign chunks")
+    await lightrag.text_chunks.upsert({
+        chunk_id: {**row, "file_path": file_path} for chunk_id, row in zip(chunk_ids, chunks)
+    })
+    await lightrag.text_chunks.index_done_callback()
+    await lightrag.full_docs.upsert({document_id: {**full_doc, "file_path": file_path}})
+    await lightrag.full_docs.index_done_callback()
+    await lightrag.doc_status.upsert({document_id: {**status, "file_path": file_path}})
+    await lightrag.doc_status.index_done_callback()
 
 
 async def insert_text_content_with_multimodal_content(

@@ -13,7 +13,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "docs" / "reports" / "THEDOCAI_PAPER_REVIEW_MATRIX.xlsx"
+OUTPUT = ROOT / "docs" / "reports" / "submission" / "THEDOCAI_PAPER_REVIEW_MATRIX.xlsx"
 AUTHORS_PATH = ROOT / "scripts" / "data" / "paper_authors.json"
 
 
@@ -435,16 +435,40 @@ def build_experiments(wb: Workbook) -> None:
     headers = [
         "ID", "Cấu hình", "Tên", "Retrieval/context", "Verification", "Dataset", "RQ",
         "Metrics chính", "Generator model", "Embedding/reranker", "Seed", "Cấu hình cố định",
+        "Kết quả đo", "Minh chứng và phạm vi",
     ]
     ws.append(headers)
     for experiment in EXPERIMENTS:
-        ws.append([*experiment, "", "", 20260927, "Cùng split, prompt budget và top-k"])
+        model, seed = "", 20260927
+        config = "Cùng split, prompt budget và top-k; đây là thiết kế, không chứng nhận đã chạy"
+        result, evidence = "", ""
+        if experiment[0] in {"E09", "E10"}:
+            seed = 20261023
+            config = "Protocol bổ sung 23/10; xem docs/research/LEARNING_DECISION_PROTOCOL.md"
+            summary_path = ROOT / "server/evaluation/results/20261023_learning_decision_fixed_comparison/summary.json"
+            evidence = "Chưa kèm kết quả cục bộ; chạy evaluation.learning_decision_benchmark để tái lập"
+            if summary_path.is_file():
+                measured = json.loads(summary_path.read_text(encoding="utf-8"))
+                if experiment[0] == "E09":
+                    metrics = measured["next_response_metrics"]["test"]
+                    result = "; ".join(f"{name}: Brier={values['brier']:.4f}, AUC={values['auc']:.4f}"
+                                       for name, values in metrics.items())
+                    evidence = "Test 3.200 tương tác/118 người; replay sau pilot đã đọc. Không đo hành động tối ưu hoặc learning gain"
+                else:
+                    model = "gemini-3.1-flash-lite (fixed)"
+                    metrics = measured["scenario_metrics"]
+                    result = "; ".join(f"{name}: {round(values['all_constraints_rate'] * values['count'])}/{values['count']}"
+                                       for name, values in metrics.items())
+                    evidence = "32 ca AI-authored dev, 8 template; ranker v9, v10 kiểm riêng 32/32; không phải expert labels/learning gain"
+                evidence += "; " + str(summary_path.relative_to(ROOT)).replace("\\", "/")
+        ws.append([*experiment, model, "", seed, config, result, evidence])
     style_header(ws, 1, 1, len(headers))
     apply_body_style(ws, 2, len(EXPERIMENTS) + 1, 1, len(headers))
-    add_table(ws, "ExperimentsTable", f"A1:L{len(EXPERIMENTS) + 1}")
+    add_table(ws, "ExperimentsTable", f"A1:N{len(EXPERIMENTS) + 1}")
     style_sheet(ws, {
         "A": 8, "B": 12, "C": 38, "D": 38, "E": 34, "F": 24, "G": 18, "H": 42,
         "I": 28, "J": 30, "K": 14, "L": 42,
+        "M": 65, "N": 65,
     })
 
 

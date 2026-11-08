@@ -33,9 +33,13 @@ _SCANNER_WATERMARK = re.compile(
 
 def parse_timestamp_seconds(value: str) -> Optional[float]:
     """Convert HH:MM:SS or MM:SS into seconds."""
+    if not isinstance(value, str) or not re.fullmatch(r"\d{1,2}:\d{2}(?::\d{2})?", value):
+        return None
     try:
         parts = [float(part) for part in value.split(":")]
     except (TypeError, ValueError):
+        return None
+    if parts[-1] >= 60 or (len(parts) == 3 and parts[-2] >= 60):
         return None
     if len(parts) == 2:
         return parts[0] * 60 + parts[1]
@@ -304,12 +308,15 @@ class DocumentCleaner:
             match = _TIMESTAMP.match(line.strip())
             if not match or not match.group("text").strip():
                 continue
+            start = parse_timestamp_seconds(match.group("time"))
+            if start is None or (segments and start < segments[-1]["timestamp_start"]):
+                raise ValueError("Transcript timestamps must be valid and nondecreasing")
             segments.append({
                 "type": "transcript",
                 "block_type": "transcript",
                 "text": match.group("text").strip(),
                 "page_idx": 0,
-                "timestamp_start": parse_timestamp_seconds(match.group("time")),
+                "timestamp_start": start,
             })
         for index, segment in enumerate(segments[:-1]):
             segment["timestamp_end"] = segments[index + 1].get("timestamp_start")

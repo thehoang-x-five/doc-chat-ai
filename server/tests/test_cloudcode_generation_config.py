@@ -52,10 +52,16 @@ def test_gemini_agent_uses_small_valid_thinking_budget_for_bounded_output():
 
 
 @pytest.mark.parametrize("model", ["gemini-3.8-flash-high", "gemini-3.7-flash-high"])
-def test_small_gemini_json_request_does_not_leave_thinking_dynamic(model):
-    config = _build_generation_config(model, max_tokens=1000, temperature=0.2)
-    assert config["maxOutputTokens"] == 1000
+@pytest.mark.parametrize("allowance", [1000, 3200, 4800, 5000, 6000, 8192])
+def test_small_gemini_json_request_does_not_leave_thinking_dynamic(model, allowance):
+    config = _build_generation_config(model, max_tokens=allowance, temperature=0.2)
+    assert config["maxOutputTokens"] == allowance
     assert config["thinkingConfig"] == {"includeThoughts": False, "thinkingBudget": 256}
+
+
+def test_large_dynamic_gemini_and_non_thinking_lite_keep_their_policy():
+    assert "thinkingConfig" not in _build_generation_config("gemini-3.8-flash-high", 16000, 0.2)
+    assert "thinkingConfig" not in _build_generation_config("gemini-3.1-flash-lite", 4800, 0.2)
 
 
 def test_generation_config_never_exceeds_model_output_limit():

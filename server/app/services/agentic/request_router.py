@@ -1,4 +1,4 @@
-"""Deterministic complexity routing that preserves chat-mode policy."""
+"""Deterministic execution routing for the unified chat pipeline."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ class RouteDecision:
     route: ExecutionMode
     score: int
     reasons: tuple[str, ...]
-    policy_version: str = "complexity-router:v2"
+    policy_version: str = "complexity-router:v3"
 
 
 class ComplexityRouter:
@@ -50,18 +50,13 @@ class ComplexityRouter:
         question: str,
         *,
         requested_mode: ExecutionMode = ExecutionMode.AUTO,
-        chat_mode: str = "hybrid",
         document_count: int = 0,
         has_image: bool = False,
         image_generation_mode: bool = False,
     ) -> RouteDecision:
         if image_generation_mode:
             return RouteDecision(ExecutionMode.FAST, 0, ("image_generation_uses_existing_flow",))
-        if chat_mode == "llm_only":
-            return RouteDecision(ExecutionMode.FAST, 0, ("llm_only_policy",))
         if requested_mode != ExecutionMode.AUTO:
-            if requested_mode == ExecutionMode.FAST and chat_mode == "rag_only":
-                return RouteDecision(ExecutionMode.RAG, 0, ("rag_only_policy_overrides_fast",))
             return RouteDecision(requested_mode, 0, ("explicit_execution_mode",))
 
         normalized = " ".join((question or "").split())

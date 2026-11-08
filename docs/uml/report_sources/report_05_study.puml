@@ -1,0 +1,42 @@
+@startuml report_05_study
+!theme plain
+title 05. Study: tác vụ bền vững và sinh học liệu
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+start
+:Vào từ Transformations / Chat tool / approval Agent;
+:Chọn loại, nguồn READY hoặc text tay,\nngôn ngữ đầu ra, model và số lượng;
+:Chụp cấu hình bất biến theo workspace gốc;
+:API kiểm membership, owner, nguồn và capacity;\nso sánh cần hai tài liệu khác nhau đọc được;
+if (Idempotency key đã có?) then (Có)
+  :Trả Job cũ, không enqueue trùng;
+  stop
+endif
+:Lưu Job QUEUED; commit rồi dispatch;\nEdit đợi thay nhánh thành công;
+:Worker study khôi phục provider scope chủ Job;
+if (Có checkpoint đầu ra hợp lệ?) then (Có)
+  :Tái dùng, không gọi sinh lại;
+else (Không)
+  :Kiểm hủy trước các bước tốn tài nguyên;
+  :Hybrid retrieval đúng whitelist;\nrỗng / lỗi: Chunk READY cân bằng theo nguồn;
+  :Ghép manual + nguồn trong context budget;\nsinh bằng text envelope, ghi model thực;
+endif
+:Chuẩn hóa theo loại; kiểm cấu trúc,\nngôn ngữ, số liệu, coverage và nguồn;
+:Source review v8; sửa có giới hạn khi cần;
+if (Qua quality gate?) then (Không)
+  :Giữ ERROR / attempt / lý do; không DONE giả;
+  stop
+endif
+:Lưu quiz / deck / artifact, citation map,\nrender_payload và checkpoint;
+:Job DONE + notification đúng chủ;\nUI nạp lại theo workspace gốc;
+:Học / quản lý xem hình 13;\nảnh và MP3 / MP4 xem hình 14;
+stop
+legend bottom
+16 loại gồm ghi chú, luyện tập, sơ đồ, so sánh, media, kế hoạch.
+Tên / nhóm cụ thể đối chiếu bảng phạm vi kèm bộ hình.
+Kịch bản DONE không chứng minh export media đã thành công.
+endlegend
+@enduml
+

@@ -1,0 +1,19 @@
+@startuml
+!theme plain
+left to right direction
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+skinparam nodesep 22
+skinparam ranksep 35
+title TheDocAI - Quản trị
+actor "Quản trị viên" as A1
+rectangle "TheDocAI - phạm vi chức năng" {
+  usecase "UC-046\nTạo thông báo quản trị" as UC_046
+  usecase "UC-051\nQuản trị người dùng và bảo vệ tài khoản\nquản trị cuối" as UC_051
+  usecase "UC-052\nQuản trị workspace và chuyển chủ sở hữu" as UC_052
+}
+A1 -- UC_046
+A1 -- UC_051
+A1 -- UC_052
+@enduml

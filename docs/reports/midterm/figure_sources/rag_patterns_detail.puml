@@ -1,0 +1,31 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 21
+skinparam shadowing false
+start
+:Standard RAG: QueryAnalyzer phân tích\nmiền, độ phức tạp và yêu cầu;
+:SmartRouter: tổ hợp có sẵn + luật\n+ xếp hạng heuristic;
+if (Confidence dưới 0,6?) then (Có)
+  :Dự phòng adaptive_rag;
+else (Không)
+  :Chọn tối đa hai pattern theo cấu hình;
+endif
+:Tạo RAGExecutionPlan bất biến;
+:Truy hồi bằng dịch vụ chuyên biệt\nvà fallback ladder nếu cần;
+:Chuẩn hóa EvidenceBundle\nvà gọi processor qua PatternOrchestrator;
+note right
+  Chọn / rút gọn chunk
+  hoặc trả cờ / metadata.
+  Không tự gọi LLM / truy hồi.
+end note
+:Áp dụng PatternResult: lựa chọn chunk,\nnội dung rút gọn, giữ provenance;
+:Nếu lỗi hoặc quá hạn: dùng bằng chứng gốc\nvà ghi trạng thái giảm cấp;
+:Kiểm citation, rerank, chọn top-k\nvà xây prompt;
+:Sinh câu trả lời rồi kiểm chất lượng;
+stop
+legend bottom
+Tool-context chính xác có thể bỏ qua bước pattern.
+Legacy và Critic / retrieve_more P3 là các đường riêng.
+endlegend
+@enduml

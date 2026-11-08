@@ -1,0 +1,67 @@
+@startuml report_28_agent_classes
+!theme plain
+title 28. Lớp lõi Agent và hợp đồng dữ liệu
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+hide empty members
+top to bottom direction
+class AgentCapabilityRegistry {
+  register(capability)
+  get(name)
+  list()
+}
+class AgentCapability {
+  name / version
+  supported_tasks / allowed_tools
+  input_schema / output_schema
+  parallel_safe / risk / timeout
+}
+class PlanValidator {
+  validate(plan, context, budget)
+}
+class DagScheduler {
+  claim_ready()
+  complete(step_key)
+}
+class TypedExecutionPlan {
+  tasks
+  max_parallel_tasks
+}
+class CoordinatorAgent {
+  create_typed_plan()
+  replan_for_retrieval()
+  replan_for_revision()
+}
+class MultimodalEvidenceAgent {
+  collect()
+}
+class LearningDecisionAgent {
+  decide()
+}
+class CriticVerificationAgent {
+  verify()
+}
+class EvidenceBundle {
+  evidence / coverage_score
+  conflicts / exhausted
+}
+class LearningDecision
+class VerificationResult
+AgentCapabilityRegistry *-- AgentCapability
+PlanValidator --> AgentCapabilityRegistry : kiểm năng lực
+PlanValidator --> TypedExecutionPlan : kiểm kế hoạch
+DagScheduler --> TypedExecutionPlan : bước theo phụ thuộc
+CoordinatorAgent ..> TypedExecutionPlan : tạo
+MultimodalEvidenceAgent ..> EvidenceBundle : trả
+LearningDecisionAgent ..> LearningDecision : trả
+CriticVerificationAgent ..> VerificationResult : trả
+CriticVerificationAgent ..> EvidenceBundle : kiểm nguồn
+legend bottom
+Đây là phép chiếu lớp lõi, không phải class diagram của mọi module.
+Bốn Agent không được vẽ kế thừa một base class không tồn tại.
+ToolRegistry và BudgetTracker được dùng qua dependency, không phải Agent thứ năm.
+endlegend
+@enduml
+

@@ -10,11 +10,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.db.models import StudyArtifact
+from app.services.study.study_asset_policy import owns_artifact_asset
 from app.services.study.study_lesson_frames import render_narration_frame
 from app.services.study.study_lesson_shots import narration_parts
 from app.storage.object_store import ObjectStore
 
-LESSON_VIDEO_EXPORT_VERSION = "lesson-mp4:v2"
+LESSON_VIDEO_EXPORT_VERSION = "lesson-mp4:v3"
 
 
 @dataclass(frozen=True)
@@ -126,8 +127,7 @@ class StudyArtifactExportService:
             from app.services.study.study_visual_service import StudyVisualService
 
             if any(
-                (asset.get("image_quality") or {}).get("version") != StudyVisualService.IMAGE_POLICY_VERSION
-                or (asset.get("image_quality") or {}).get("passed") is not True
+                not StudyVisualService.image_quality_is_current(asset)
                 for assets in visual_shots.values() for asset in assets
             ):
                 raise ValueError("Lesson images must pass the current text-free image check; regenerate the shots")
@@ -162,6 +162,8 @@ class StudyArtifactExportService:
                     )
                     if multi_shot and asset.get("narration") != speech:
                         raise ValueError("Lesson image narration does not match the current script")
+                    if not owns_artifact_asset(artifact, asset.get("key")):
+                        raise ValueError("Lesson image is outside the artifact storage scope")
                     image_bytes = await asyncio.to_thread(self.store.download, asset["key"])
                     stem = f"scene-{index:04d}-shot-{part_index:02d}"
                     image_path = root / f"{stem}.png"

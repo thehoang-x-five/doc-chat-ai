@@ -3,6 +3,7 @@ RAG Service Factory.
 Handles initialization of RAG components (RAGAnything, Patterns, Orchestration).
 """
 import logging
+import asyncio
 from pathlib import Path
 from typing import Any, Optional
 from uuid import UUID
@@ -73,6 +74,11 @@ async def initialize_raganything(
         strict_neo4j = bool(getattr(settings, "STRICT_NEO4J", False))
         try:
             from lightrag import LightRAG
+            from app.services.core.tokenizer_cache import load_encoding
+
+            # LightRAG otherwise performs an unbounded synchronous HTTP fetch
+            # while constructing its default tokenizer on the application loop.
+            await asyncio.to_thread(load_encoding, "o200k_base")
 
             lightrag_kwargs = {
                 "working_dir": str(working_dir),

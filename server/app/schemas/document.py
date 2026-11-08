@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 
 # =============================================================================
@@ -17,6 +17,20 @@ class UploadFromUrlRequest(BaseModel):
     url: HttpUrl
     title: Optional[str] = None
     source_type: Literal["web", "youtube"] = "web"
+
+
+class DocumentTitleUpdate(BaseModel):
+    """Display title only; never changes storage keys or document identity."""
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=255)
+
+    @field_validator("title")
+    @classmethod
+    def validate_title(cls, value: str) -> str:
+        value = value.strip()
+        if not value or any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise ValueError("Title must be nonempty and contain no control characters")
+        return value
 
 
 class PresignedUploadRequest(BaseModel):

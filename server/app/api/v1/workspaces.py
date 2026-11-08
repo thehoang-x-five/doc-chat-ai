@@ -14,6 +14,7 @@ from app.services.analytics.workspace_service import (
     WorkspaceNotFoundError,
     PermissionDeniedError,
     MemberExistsError,
+    MemberNotFoundError,
     WorkspaceServiceError,
 )
 from app.services.documents.document_service import (
@@ -291,6 +292,8 @@ async def update_member_role(
             role=membership.role,
             joined_at=membership.joined_at,
         )
+    except MemberNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except PermissionDeniedError as e:
         raise HTTPException(status_code=403, detail=str(e))
     except WorkspaceServiceError as e:

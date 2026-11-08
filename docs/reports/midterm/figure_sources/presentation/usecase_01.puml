@@ -1,0 +1,27 @@
+@startuml
+!theme plain
+left to right direction
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam shadowing false
+skinparam nodesep 22
+skinparam ranksep 35
+title TheDocAI - Danh tính
+actor "Khách / người dùng" as A1
+rectangle "TheDocAI - phạm vi chức năng" {
+  usecase "UC-001\nĐăng ký tài khoản" as UC_001
+  usecase "UC-002\nĐăng nhập bằng mật khẩu" as UC_002
+  usecase "UC-003\nXác minh email bằng OTP" as UC_003
+  usecase "UC-004\nKhôi phục hoặc thay đổi mật khẩu" as UC_004
+  usecase "UC-005\nĐăng nhập ứng dụng bằng Google" as UC_005
+  usecase "UC-006\nLàm mới và kết thúc phiên" as UC_006
+  usecase "UC-007\nXem hồ sơ và hoạt động tài khoản" as UC_007
+}
+A1 -- UC_001
+A1 -- UC_002
+A1 -- UC_003
+A1 -- UC_004
+A1 -- UC_005
+A1 -- UC_006
+A1 -- UC_007
+@enduml

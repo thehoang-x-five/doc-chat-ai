@@ -238,7 +238,11 @@ async def test_otp_request_redis_outage_returns_503(monkeypatch) -> None:
 
     send_email = MagicMock()
     monkeypatch.setattr(auth_module.email_service, "send_otp_email", send_email)
-    redis = SimpleNamespace(ttl=AsyncMock(side_effect=RedisError("offline")))
+    redis = SimpleNamespace(
+        set=AsyncMock(return_value=True),
+        eval=AsyncMock(return_value=1),
+        ttl=AsyncMock(side_effect=RedisError("offline")),
+    )
     with pytest.raises(HTTPException) as error:
         await auth.request_otp(
             auth.OTPRequestRequest(email="user@example.com", intent_id="password_reset"),
@@ -278,9 +282,14 @@ def test_memory_extraction_signal_only_accepts_durable_user_facts() -> None:
 
 
 def test_legacy_process_router_is_not_mounted() -> None:
+    from fastapi import FastAPI
     from app.api.v1 import api_router
 
-    assert not any(route.path.startswith("/process") for route in api_router.routes)
+    app = FastAPI()
+    app.include_router(api_router)
+    paths = app.openapi()["paths"]
+    assert "/auth/login" in paths
+    assert not any(path.startswith("/process") for path in paths)
 
 
 def test_upload_validation_rejects_spoofed_pdf_and_archive_bomb() -> None:
@@ -919,7 +928,6 @@ async def test_failed_agent_result_stops_before_edit_finalization(
             document_ids=None,
             top_k=5,
             model=None,
-            rag_only=False,
             agent_variant="p3",
             max_agent_steps=None,
             max_replans=None,
@@ -1648,16 +1656,18 @@ async def test_background_ai_scope_sets_and_resets_user_providers(monkeypatch) -
     assert cloudcode_provider_service.current_cloudcode_account_ids.get() == previous_accounts
 
 
-def test_chat_requests_reject_conflicting_modes() -> None:
+@pytest.mark.parametrize("field", ["rag_only", "llm_only"])
+@pytest.mark.parametrize("value", [True, False])
+def test_chat_requests_reject_removed_mode_flags(field, value) -> None:
     with pytest.raises(ValidationError):
         ChatStreamRequest(
             question="test",
             workspace_id=uuid4(),
-            rag_only=True,
-            llm_only=True,
+            conversation_id=uuid4(),
+            **{field: value},
         )
     with pytest.raises(ValidationError):
-        MessageCreate(content="test", rag_only=True, llm_only=True)
+        MessageCreate(content="test", **{field: value})
 
 
 def test_cloudcode_sensitive_routes_require_authentication() -> None:

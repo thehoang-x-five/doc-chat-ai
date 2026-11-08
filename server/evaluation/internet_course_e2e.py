@@ -105,8 +105,6 @@ async def _run_turn(
         "conversation_id": conversation_id,
         "document_ids": case.get("document_ids"),
         "model": "auto",
-        "rag_only": case.get("rag_only", False),
-        "llm_only": case.get("llm_only", False),
         "execution_mode": case.get("execution_mode", "auto"),
         "agent_variant": "p3",
         "max_agent_steps": 16,
@@ -223,7 +221,6 @@ def _cases(
                 "ba lớp nào và nhiệm vụ học máy chính là gì? Mỗi ý factual phải có citation."
             ),
             "document_ids": iris_ids,
-            "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": True,
             "expect_agent": False,
@@ -237,7 +234,6 @@ def _cases(
                 "trên nó cần tách train/test và dùng Pipeline để tránh data leakage; dẫn nguồn cho các khẳng định."
             ),
             "document_ids": iris_ids,
-            "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": True,
             "expect_agent": False,
@@ -265,7 +261,6 @@ def _cases(
                 "Không thêm dữ kiện mới ngoài học liệu và ngữ cảnh đã xác minh."
             ),
             "document_ids": iris_ids,
-            "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": True,
             "expect_agent": False,
@@ -297,7 +292,6 @@ def _cases(
                 "nói rõ giới hạn. Trình bày bảng và dẫn nguồn."
             ),
             "document_ids": iris_table_metadata_ids,
-            "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": True,
             "expect_agent": False,
@@ -311,7 +305,6 @@ def _cases(
                 "giải thích ký hiệu và dẫn đúng nguồn."
             ),
             "document_ids": [document_ids["01_cs229_supervised_learning.pdf"]],
-            "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": True,
             "expect_agent": False,
@@ -325,7 +318,6 @@ def _cases(
                 "Nêu vai trò từng thành phần và dẫn nguồn."
             ),
             "document_ids": [document_ids["10_scaling_strategies.docx"]],
-            "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": True,
             "expect_agent": False,
@@ -346,18 +338,17 @@ def _cases(
             "required_term_groups": (("scikit",), ("hồ", "lake", "mái", "roof", "tầng", "tower", "pavilion")),
         },
         {
-            "id": "independent_10_llm_only",
+            "id": "independent_10_general_question",
             "conversation": "llm",
             "prompt": "Không dùng tài liệu: giải thích ngắn vì sao phải chuẩn hóa đặc trưng trước một số mô hình học máy.",
             "document_ids": [],
-            "llm_only": True,
             "execution_mode": "fast",
             "expect_citations": False,
             "expect_agent": False,
             "required_term_groups": (("scale", "thang đo", "chuẩn hóa"),),
         },
         {
-            "id": "independent_12_rag_only_p3",
+            "id": "independent_12_grounded_p3",
             "conversation": "rag_p3",
             "prompt": (
                 "Chỉ dựa trên học liệu đã chọn, hãy tổng hợp mối liên hệ giữa gradient descent trong CS229 "
@@ -369,7 +360,6 @@ def _cases(
                 document_ids["01_cs229_supervised_learning.pdf"],
                 document_ids["10_scaling_strategies.docx"],
             ],
-            "rag_only": True,
             "execution_mode": "multi_agent",
             "expect_citations": True,
             "expect_agent": True,
@@ -392,7 +382,6 @@ def _cases(
             "conversation": "refusal",
             "prompt": "Chỉ từ các tài liệu đã chọn, hãy cho biết kiến trúc chi tiết của GPT-9 và ngày phát hành chính thức.",
             "document_ids": all_ids,
-            "rag_only": True,
             "execution_mode": "rag",
             "expect_citations": False,
             "expect_agent": False,

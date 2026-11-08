@@ -578,6 +578,9 @@ def _process_enrichment_impl(self, job_id: str, document_version_id: str, config
                     # Publish the verified namespace and retain the cleanup set
                     # durably so a crash before retirement remains recoverable.
                     structured_json["raganything_doc_id"] = rag_doc_id
+                    structured_json["raganything_source_identity_policy"] = (
+                        getattr(enrichment_result, "metadata", {}) or {}
+                    ).get("source_identity_policy", "raw_content_identity")
                     structured_json["graph_backend"] = graph_backend
                     structured_json["graph_workspace"] = workspace_id_str
                     structured_json["graph_namespace_version"] = 2

@@ -1,0 +1,38 @@
+@startuml report_10_recovery
+!theme plain
+title 10. Agent: phục hồi, outbox và phê duyệt
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+start
+:Lưu run / step / tool / Evidence / event;\ncheckpoint planned, acquisition, draft, verification, result;
+fork
+  :Reconciler đóng attempt P3 non-edit stale;\nqueue resume, worker CAS-claim lease có token;
+  :Delivery trùng thoát, không sửa step của owner;
+  :Khôi phục result_ready hoặc replay pha trước;\nEvidence ID ổn định, operation idempotency;
+  :Finalize một lần; hết retry chỉ fail run\nchưa bị worker khác claim;
+fork again
+  :Outbox lấy sequence chưa publish thấp nhất / run;\nFOR UPDATE SKIP LOCKED;
+  :Publish Redis stream, retry với backoff;
+  :Dead_letter cascade pending phía sau;\nkhông để successor mắc kẹt vĩnh viễn;
+end fork
+:UI hợp nhất event_id / sequence;\nstatus và nhãn hành động theo payload lưu;
+if (Có approval pending?) then (Có)
+  :Kiểm owner run + membership hiện tại;\nchỉ resolve khi run completed;
+  :Khóa approval / membership;\ntrùng trả kết quả cũ, xung đột trả 409;
+  if (Đồng ý?) then (Có)
+    :Stage một Study Job theo approval_id;\nlưu execution_job_id cùng transaction;
+    :Commit rồi dispatch, replay không tạo trùng;
+  else (Từ chối)
+    :Ghi rejected, không tạo Job;
+  endif
+endif
+stop
+legend bottom
+P0-P2 và Edit stale fail-closed; không resume giữa token.
+P3 có phục hồi giới hạn, không phải scheduler phân tán toàn request.
+UI trace hiện nạp trang đầu; API hỗ trợ pagination theo sequence.
+endlegend
+@enduml
+

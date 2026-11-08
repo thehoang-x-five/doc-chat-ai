@@ -2,6 +2,15 @@
 
 ## Current flow
 
+Source clarification (26/10/2026): graph enrichment for explicit document IDs
+uses the SDK journaled custom-chunk insertion with the configured chunker and
+document-scoped IDs, not text modification to evade deduplication. Canonical
+provenance is checked before publication. Two sources with identical text must
+keep separate document identities and deletion boundaries. The persistent graph
+publication fence and read/write advisory locks remain necessary; SDK insertion
+alone is not an atomic cross-store transaction. See `enrichment.py`, the
+`services/core/rag/` integration and the dated acceptance campaign.
+
 ```text
 Source
   -> parser routing (direct text/media/PaddleOCR mobile/PPStructureV3/Docling)
@@ -181,6 +190,13 @@ Every block carries the fields relevant to its source:
 | `parser` / `source_format` | Extraction provenance |
 | `quality` | Block-level text quality metrics |
 | `provenance[]` | Every page/layout/timestamp occurrence merged by exact deduplication |
+
+Source correction 01/11: transcript MM:SS/HH:MM:SS components must be valid
+(seconds/minutes below 60), and starts must be nondecreasing. The cleaner raises
+an explicit error before publishing reversed segments; it never sorts or invents
+times to repair the source. Equal starts are allowed; the final segment end can
+remain unknown. This source contract does not certify ASR accuracy or deployment
+of the corrected module into the immutable worker image.
 | `source_metadata` | Schema version and document/version identity |
 
 `DocumentVersion.parse_method` records the concrete engine used (`direct`,
@@ -281,10 +297,11 @@ replaces it. This lets relevant figures and tables enter the final `top_k`
 without duplicating the same textual anchor. For a complex Agent request,
 selected visual assets are rehydrated from object storage and passed to the
 vision-capable drafting call under image-count and byte budgets; raw bytes and
-base64 are never stored in AgentRun provenance. P3's neutral discovery route
-queries text, visual and table indexes even when the prompt does not explicitly
-say “image”, “table”, “hình” or “bảng”; explicit modality signals still select a
-more focused tool alias.
+base64 are never stored in AgentRun provenance. The current Evidence Agent sends
+neutral prompts to semantic vector/FTS; explicit visual/table/multimodal intent
+selects the corresponding native channels. Native indexes being available does
+not mean every query searches them. Capability-aware native discovery for neutral
+prompts is planned in W03/A02, not implemented by this documentation correction.
 Uploaded audio and YouTube sources remain transcript evidence with timestamp
 locators. Legacy video records remain viewable but cannot be reprocessed. Native
 waveform or continuous-video embedding is not implemented.

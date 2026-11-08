@@ -307,15 +307,6 @@ class AgenticWorkflowExecution:
             f"{self.conversation_context}\n\nCurrent request:\n{self.question}"
         )
 
-    def _document_evidence_only(self, evidence: list[Evidence]) -> list[Evidence]:
-        if self.context.chat_mode != "rag_only":
-            return evidence
-        return [
-            item for item in evidence
-            if item.document_id is not None
-            and item.chunk_id is not None
-            and max(item.rerank_score or 0.0, item.retrieval_score) >= 0.3
-        ]
 
     @staticmethod
     def _hash(value: str) -> str:
@@ -1393,7 +1384,6 @@ class AgenticWorkflowExecution:
         repository = AgentRunRepository(self.session)
         needs_learning_decision = (
             self.context.workflow_variant in {WorkflowVariant.P2, WorkflowVariant.P3}
-            and self.context.chat_mode != "rag_only"
             and LearningDecisionPolicy().requires_decision(self.question)
         )
         evidence_scope = self.context.evidence_scope
@@ -1646,7 +1636,7 @@ class AgenticWorkflowExecution:
                         retrieval_queries=[contextual_question],
                         exhausted=True,
                     )
-            if self.attached_image_data and self.context.chat_mode != "rag_only":
+            if self.attached_image_data:
                 image_result, image_tool_input = await self._analyze_attached_image()
                 tool_results.append((
                     "analyze_attached_image:v1",
@@ -1657,7 +1647,6 @@ class AgenticWorkflowExecution:
                 evidence = evidence_agent._merge(bundle.evidence, image_result.evidence)[:self.top_k]
             else:
                 evidence = bundle.evidence
-            evidence = self._document_evidence_only(evidence)
             evidence, _ = self._canonicalize_evidence(evidence)
             for versioned_tool_name, tool_result, key, tool_input in tool_results:
                 tool_name, tool_version = versioned_tool_name.rsplit(":", 1)
@@ -2267,7 +2256,6 @@ class AgenticWorkflowExecution:
                             learning_decision,
                             self.top_k,
                         )
-                        evidence = self._document_evidence_only(evidence)
                         evidence, _ = self._canonicalize_evidence(evidence)
                         for versioned_tool_name, tool_result, key, tool_input in extra_results:
                             tool_name, tool_version = versioned_tool_name.rsplit(":", 1)

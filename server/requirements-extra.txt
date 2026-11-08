@@ -10,7 +10,7 @@ paddleocr==3.7.0             # PP-OCRv5 + PPStructureV3
 paddlex[ocr]==3.7.2          # Matching PPStructureV3 runtime extras for scanned PDFs/layout extraction
 llama-index-core>=0.10.0     # SentenceSplitter for sentence-aware chunking
 neo4j>=5.14.0                # Neo4j python driver for LightRAG graph storage
-pypdf>=3.17.0                # PDF text-layer inspection for scanned-vs-digital routing
+pypdf==6.21.2                # PDF routing; bounded security patch for the current Python image
 PyMuPDF==1.24.14             # PDF page rendering for OCR pipeline
 Pillow>=10.0.0               # Image processing for OCR and parsers
 openpyxl>=3.1.0              # XLSX extraction/export support
@@ -19,18 +19,41 @@ beautifulsoup4>=4.12.3       # HTML source extraction fallback for KnowledgeBase
 youtube-transcript-api>=0.6.2 # YouTube transcript fallback for video sources
 yt-dlp>=2025.1.15             # Audio-only extraction from YouTube/video URLs for source ingestion
 edge-tts>=7.3.1,<8.0.0        # Sec-MS-GEC v2 handshake + locale-safe clock correction (fixes 7.2.8 HTTP 403)
-# content-core currently pulls Starlette/Uvicorn/Pydantic versions that are
-# incompatible with FastAPI 0.115.x. Keep URL extraction on the built-in
-# BeautifulSoup / YouTube transcript / yt-dlp fallback stack for now.
+# Keep URL extraction on the built-in BeautifulSoup / transcript stack.
 
 # Keep the FastAPI runtime pinned after optional packages are installed.
 # Some optional extractors pull newer Starlette/Uvicorn/Pydantic versions that
 # are not compatible with the app's FastAPI version.
-fastapi==0.115.6
-starlette==0.41.3
+fastapi==0.162.0
+starlette==1.7.0
 uvicorn[standard]==0.32.1
 pydantic==2.11.7
-pydantic-settings==2.10.1
-python-multipart==0.0.20
-python-dotenv==1.1.1
+pydantic-settings==2.15.0
+python-multipart==0.0.32
+python-dotenv==1.2.4
 Pillow==10.4.0
+
+# Security overrides after the frozen base layer. Framework/OCR compatibility
+# upgrades are separate: do not bypass Surya's Pillow bound with --no-deps.
+python-jose[cryptography]==3.5.0
+aiohttp==3.14.4
+certifi==2026.10.23
+setuptools==84.1.0
+
+# Compatible security candidate: isolated pip check + 1,664 backend tests.
+# Preserve the CPU ML layer and Surya's Pillow constraint; remaining advisories
+# are tracked separately, not waived by these upgrades.
+docling==2.142.1
+docling-slim==2.142.1
+docling-core==2.104.0
+docling-ibm-models==4.0.4
+docling-parse==7.23.0
+doclang==0.8.0
+langcodes==3.5.1
+mail-parser==4.8.0
+python-docx==1.2.0
+python-oxmsg==0.0.2
+olefile==0.47
+nltk==3.10.4
+opentelemetry-api==1.45.1
+jsonschema==4.26.0           # Explicit Tool input/output schema validation; already in the CPU image

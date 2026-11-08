@@ -1,0 +1,66 @@
+@startuml
+!theme plain
+title Chỉ mục đa phương thức và xuất bản Graph
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "multimodal_assets" as multimodal_assets #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  parent_chunk_id : UUID [FK]
+  asset_key : str
+  modality : str
+  .. +8 cột trong schema_dictionary.md ..
+}
+entity "multimodal_asset_embeddings" as multimodal_asset_embeddings #EAF3F8 {
+  id : UUID [PK]
+  asset_id : UUID [FK]
+  model_name : str
+  native_dimension : INTEGER
+  .. +3 cột trong schema_dictionary.md ..
+}
+entity "document_index_capabilities" as document_index_capabilities #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  capability : str
+  status : str
+  .. +6 cột trong schema_dictionary.md ..
+}
+entity "embedding_models" as embedding_models #EAF3F8 {
+  id : UUID [PK]
+  name : str [UQ]
+  provider : str
+  .. +5 cột trong schema_dictionary.md ..
+}
+entity "chunk_embeddings" as chunk_embeddings #EAF3F8 {
+  id : UUID [PK]
+  chunk_id : UUID [FK]
+  embedding_model_id : UUID [FK]
+  created_at : DATETIME
+  embedding : VECTOR(768)
+}
+entity "workspace_graph_publications" as workspace_graph_publications #EAF3F8 {
+  workspace_id : UUID [PK,FK]
+  publishing_job_id : UUID [FK] ?
+  status : str
+  last_error : TEXT ?
+  .. +2 cột trong schema_dictionary.md ..
+}
+embedding_models ||--o{ chunk_embeddings : embedding_model_id
+multimodal_assets ||--o{ multimodal_asset_embeddings : asset_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

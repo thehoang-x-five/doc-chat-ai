@@ -1,0 +1,40 @@
+@startuml
+!theme plain
+title Trích xuất và thống kê pattern / 2
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "pattern_metrics" as pattern_metrics #EAF3F8 {
+  id : UUID [PK]
+  pattern_name : str
+  query_type : str
+  .. +12 cột trong schema_dictionary.md ..
+}
+entity "routing_adjustments" as routing_adjustments #EAF3F8 {
+  id : UUID [PK]
+  adjustment_id : str [UQ]
+  pattern_name : str
+  .. +11 cột trong schema_dictionary.md ..
+}
+entity "meta_pattern_usage" as meta_pattern_usage #EAF3F8 {
+  id : UUID [PK]
+  trace_id : str
+  meta_pattern_id : str
+  .. +8 cột trong schema_dictionary.md ..
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

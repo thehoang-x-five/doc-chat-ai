@@ -1,0 +1,45 @@
+@startuml
+!theme plain
+title Quan hệ học liệu, hội thoại và quyết định
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam classAttributeIconSize 0
+entity "workspaces" as workspaces
+entity "documents" as documents
+entity "document_versions" as document_versions
+entity "chunks" as chunks
+entity "conversations" as conversations
+entity "messages" as messages
+entity "citations" as citations
+entity "agent_runs" as agent_runs
+entity "agent_evidence" as agent_evidence
+entity "agent_decisions" as agent_decisions
+entity "human_approvals" as human_approvals
+entity "learning_observations" as learning_observations
+entity "study_recommendations" as study_recommendations
+agent_runs ||--o{ agent_decisions
+chunks |o--o{ agent_evidence
+documents |o--o{ agent_evidence
+agent_runs ||--o{ agent_evidence
+conversations |o--o{ agent_runs
+messages |o--o{ agent_runs
+messages |o--o| agent_runs
+workspaces ||--o{ agent_runs
+document_versions ||--o{ chunks
+chunks ||--o{ citations
+messages ||--o{ citations
+workspaces ||--o{ conversations
+documents ||--o{ document_versions
+workspaces ||--o{ documents
+agent_decisions ||--o{ human_approvals
+agent_runs ||--o{ human_approvals
+workspaces ||--o{ learning_observations
+conversations ||--o{ messages
+agent_decisions |o--o{ study_recommendations
+agent_runs |o--o{ study_recommendations
+workspaces ||--o{ study_recommendations
+@enduml

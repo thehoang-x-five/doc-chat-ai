@@ -1,6 +1,36 @@
 # TheDocAI System Architecture
 
+## Frontend thay thế đang phát triển
+
+`fe/` là ứng dụng React/Vite độc lập chạy song song với `frontend/`, dùng cùng
+API hiện hữu và thêm workspace shell, source picker, inline reader cùng session
+fencing phía client. Compose mặc định vẫn dùng `frontend`; override
+`docker-compose.fe.yml` là tùy chọn. Đây không phải thay runtime Agent, schema
+hay ingestion. Xem [ma trận triển khai FE](research/reference-repo-reviews/FE_WORKSPACE_IMPLEMENTATION_2026_11_02.md).
+Trong `fe`, controller Study giữ cấu hình/polling/practice và dùng React Portal
+để đặt danh sách vào Studio bên phải, còn viewer vào tab ở vùng giữa. Chat vẫn
+mounted khi đổi tab; đóng drawer dưới 1100px không hủy controller. Dialog cấu hình
+có Portal/Overlay riêng; tải từng item tái sử dụng API export hiện có, không đổi
+contract hoặc quality gate backend. Chi tiết trong
+[báo cáo UI tích lũy](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md).
+Sổ tay dùng BlockNote raw view với controller side/slash menu: nút cộng, tay nắm
+khối và bộ chọn block chỉ thao tác schema lưu được qua Markdown study-note.
+Không đồng nhất các menu này với AI suggestions/media/reference của DeepTutor.
+Presentation của `fe` dùng AppFrame/ChatComposer/NoteDocument được chuyển từ cụm
+UI DeepTutor, không dùng Next.js transport/store. WorkspaceShell vẫn sở hữu nguồn
+và reader; Chat/Study vẫn sở hữu mutation/SSE. Desktop không có header tài khoản
+toàn cục; sidebar giữ workspace/thông báo, Cài đặt giữ ngôn ngữ/theme/đăng xuất.
+Font Geist/Lora tự host; tiêu đề Sổ tay tách về UI nhưng vẫn là H1 đầu của cùng
+Markdown, không có bảng/cột title mới. Xem attribution tại `fe/third-party/`.
+Các sơ đồ serving dưới đây không chứng nhận mọi capability trong plan FE/Agent
+đã được triển khai hoặc nghiệm thu.
+
 ## Trạng thái tài liệu
+
+Đối chiếu contract bổ sung 26/10: xem [ma trận source/tài liệu](DOCUMENTATION_STATUS.md).
+Quiz mới chấm ở backend theo answers/khóa DB; learner ranker v11 đồng bộ confidence
+tổng/concept với Critic. Study prompt v13, source review v8 và storyboard v9
+thay các version cũ, nhưng không biến kết quả media lịch sử thành MP4 mới đạt.
 
 - **Current:** kiến trúc đang chạy trong source hiện tại, gồm ChatPipeline và nhánh bốn Agent P0-P3.
 - **Target:** chỉ các khoảng trống được ghi rõ như mid-token resume, durable feedback telemetry và benchmark khoa học đã khóa; chúng không được mô tả như tính năng đã hoàn thành.
@@ -73,7 +103,7 @@ Các route sản phẩm hiện tại:
 | Route | Vai trò |
 |---|---|
 | `/dashboard` | Tổng quan |
-| `/chat` | Trợ lý AI dùng Chat SSE theo ba mode |
+| `/chat` | Trợ lý học tập dùng Chat SSE kết hợp thống nhất |
 | `/knowledge` | Kho học liệu, upload file và nguồn URL |
 | `/transformations` | Xưởng học tập tạo và học với study artifacts |
 | `/memory` | Bộ nhớ dài hạn, sổ tay và knowledge graph |
@@ -98,8 +128,8 @@ Entry point chính là `POST /api/v1/chat/stream`. `ChatPipeline` xử lý:
 1. Auth, workspace ACL và rate limit tại API layer.
 2. Conversation validation và privacy-safe dedup key.
 3. Guardrails, PII redaction và universal intent detection.
-4. Mode policy cho RAG-only, Hybrid, LLM-only và image generation.
-5. Document tool routing ngoài LLM-only.
+4. Một luồng Chat kết hợp; tạo ảnh vẫn cần `image_generation_mode`.
+5. Document/Study tool routing, bỏ qua tool khi đang tạo ảnh.
 6. History, rolling summary, Memory/Memori và context budget.
 7. RAG pattern orchestration, rewrite, hybrid retrieve, fallback và rerank.
 8. Streaming generation, citation, quality checks và corrective response.
@@ -218,3 +248,11 @@ flowchart LR
 
 Chi tiết triển khai nằm tại [báo cáo kiến trúc bốn Agent](./FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md) và [audit runtime](./AGENTIC_RUNTIME_AUDIT.md).
 Sơ đồ thành phần nằm tại [01_system_architecture_full.puml](./uml/01_system_architecture_full.puml); flow Chat và Agent chi tiết lần lượt nằm tại [06_chat_full_flow.puml](./uml/06_chat_full_flow.puml) và [07_agent_full_flow.puml](./uml/07_agent_full_flow.puml). Các giới hạn nghiên cứu được duy trì trong [protocol thực nghiệm](./RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md), không tách thành sơ đồ target trùng runtime.
+
+## Giao diện FE song song
+
+Riêng `fe/`: Chat là điểm vào, Studio tác vụ nằm bên phải và kết quả ở dưới;
+Sổ tay chỉ chứa ghi chú với editor trang trắng, sản phẩm nằm tại Studio chia
+hai nửa cuộn riêng; Memori chuyển vào Cài đặt, thống kê cũ nằm trong
+Tiến độ. `frontend/` và deployment mặc định không đổi theo bố trí này.
+Xem [báo cáo thay đổi](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md).

@@ -611,6 +611,9 @@ export default function Transformations() {
   const [resettingDeckId, setResettingDeckId] = useState<string | null>(null);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, Record<number, number>>>({});
   const [quizSubmitted, setQuizSubmitted] = useState<Record<string, boolean>>({});
+  const [quizSubmitting, setQuizSubmitting] = useState<Record<string, boolean>>({});
+  const quizSubmittingRef = useRef(new Set<string>());
+  const quizAttemptKeys = useRef(new Map<string, { answers: string; key: string }>());
   const [revealedCards, setRevealedCards] = useState<Record<string, boolean>>({});
   const [activeFlashcardIndexes, setActiveFlashcardIndexes] = useState<Record<string, number>>({});
   const completedRunIds = useRef(new Set<string>());
@@ -1473,19 +1476,37 @@ export default function Transformations() {
   };
 
   const quizScore = (item: OutputItem, questions: StudyQuizQuestion[]) => {
+    if (item.artifact.kind === 'quiz' && item.artifact.quizId && quizSubmitted[item.id]) {
+      const attempts = item.meta?.attempts;
+      const latest = Array.isArray(attempts) ? attempts.at(-1) : undefined;
+      if (typeof latest?.score === 'number') return latest.score;
+    }
     const answers = quizAnswers[item.id] || {};
     return questions.reduce((score, question, index) => score + (answers[index] === question.correctIndex ? 1 : 0), 0);
   };
 
   const submitQuiz = async (item: OutputItem, questions: StudyQuizQuestion[]) => {
-    const score = quizScore(item, questions);
-    setQuizSubmitted((prev) => ({ ...prev, [item.id]: true }));
+    if (quizSubmittingRef.current.has(item.id) || quizSubmitted[item.id]) return;
     if (item.artifact.kind === 'quiz' && item.artifact.quizId) {
+      const answerSnapshot = JSON.stringify(questions.map((_, index) => quizAnswers[item.id]?.[index]));
+      let attempt = quizAttemptKeys.current.get(item.id);
+      if (!attempt || attempt.answers !== answerSnapshot) {
+        attempt = { answers: answerSnapshot, key: crypto.randomUUID() };
+        quizAttemptKeys.current.set(item.id, attempt);
+      }
+      quizSubmittingRef.current.add(item.id);
+      setQuizSubmitting((prev) => ({ ...prev, [item.id]: true }));
       try {
-        const updated = await apiClient.recordStudyQuizAttempt(item.artifact.quizId, score, questions.length);
+        const updated = await apiClient.recordStudyQuizAttempt(
+          item.artifact.quizId,
+          questions.map((_, index) => quizAnswers[item.id]?.[index] ?? null),
+          undefined,
+          attempt.key,
+        );
         setOutputs((current) => current.map((output) => output.id === item.id
           ? { ...output, meta: updated.meta }
           : output));
+        setQuizSubmitted((prev) => ({ ...prev, [item.id]: true }));
       } catch (error) {
         pushToast({
           type: 'error',
@@ -1493,7 +1514,12 @@ export default function Transformations() {
             ? `${tx.dynamic.scoringNotSaved}: ${error.message}`
             : tx.dynamic.scoringNotSaved,
         });
+      } finally {
+        quizSubmittingRef.current.delete(item.id);
+        setQuizSubmitting((prev) => ({ ...prev, [item.id]: false }));
       }
+    } else {
+      setQuizSubmitted((prev) => ({ ...prev, [item.id]: true }));
     }
   };
 
@@ -1540,6 +1566,7 @@ export default function Transformations() {
 
   const renderQuiz = (item: OutputItem, questions: StudyQuizQuestion[]) => {
     const submitted = Boolean(quizSubmitted[item.id]);
+    const submitting = Boolean(quizSubmitting[item.id]);
     const answers = quizAnswers[item.id] || {};
     const answeredCount = Object.keys(answers).length;
     return (
@@ -1558,6 +1585,7 @@ export default function Transformations() {
               <button
                 type="button"
                 onClick={() => {
+                  quizAttemptKeys.current.delete(item.id);
                   setQuizSubmitted((prev) => ({ ...prev, [item.id]: false }));
                   setQuizAnswers((prev) => ({ ...prev, [item.id]: {} }));
                 }}
@@ -1600,7 +1628,7 @@ export default function Transformations() {
                   <button
                     key={optionIndex}
                     type="button"
-                    disabled={submitted}
+                    disabled={submitted || submitting}
                     onClick={() =>
                       setQuizAnswers((prev) => ({
                         ...prev,
@@ -1636,7 +1664,8 @@ export default function Transformations() {
           <button
             type="button"
             onClick={() => submitQuiz(item, questions)}
-            disabled={answeredCount !== questions.length}
+            disabled={submitting || answeredCount !== questions.length}
+            aria-busy={submitting}
             className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {answeredCount === questions.length
@@ -1840,7 +1869,7 @@ export default function Transformations() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] min-h-0 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-col lg:h-[calc(100vh-5rem)] lg:overflow-hidden">
       <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold tracking-tight">{tx.title}</h1>
@@ -1862,7 +1891,7 @@ export default function Transformations() {
         </button>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-12 gap-2 overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-2 lg:items-stretch lg:overflow-hidden">
         <aside className="col-span-12 flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-3">
           <div className="border-b border-border p-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -1983,7 +2012,7 @@ export default function Transformations() {
             </div>
           </div>
 
-          <div className="scrollbar-thin min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
+          <div className="scrollbar-thin max-h-72 min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5 lg:max-h-none">
             {filteredDocuments.map((doc) => {
               const selected = selectedDocumentIds.includes(doc.id);
               const usable = isReadyDocument(doc);
@@ -2032,13 +2061,13 @@ export default function Transformations() {
           </div>
         </aside>
 
-        <section className="col-span-12 flex min-h-0 flex-col gap-2 overflow-hidden lg:col-span-6">
-          <div className="flex min-h-0 basis-[60%] flex-col overflow-hidden rounded-xl border border-border bg-card p-2.5">
+        <section className="col-span-12 flex min-h-0 flex-col gap-2 lg:col-span-6 lg:overflow-hidden">
+          <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-2.5 lg:basis-[60%] lg:overflow-hidden">
             <div className="mb-2">
               <h2 className="text-sm font-semibold">{tx.learningTasks}</h2>
               <p className="text-xs text-muted-foreground">{tx.learningTasksHint}</p>
             </div>
-            <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-1.5 sm:grid-cols-3">
+            <div data-testid="study-task-grid" className="grid min-h-0 flex-1 auto-rows-[minmax(84px,1fr)] grid-cols-2 gap-1.5 sm:grid-cols-3 lg:overflow-y-auto">
               {localizedFamilies.map((family) => {
                 const Icon = family.icon;
                 const selected = family.actions.includes(activeAction);
@@ -2064,6 +2093,7 @@ export default function Transformations() {
                   <button
                     key={family.id}
                     type="button"
+                    data-testid="study-task-card"
                     onClick={() => selectTask(family.actions[0])}
                     title={`${family.title}: ${family.desc}`}
                     className={cardClassName}
@@ -2080,7 +2110,7 @@ export default function Transformations() {
                     onOpenChange={(open) => setTaskPopoverOpen(open ? family.id : null)}
                   >
                     <PopoverTrigger asChild>
-                      <button type="button" title={`${family.title}: ${family.desc}`} className={cardClassName}>
+                      <button type="button" data-testid="study-task-card" title={`${family.title}: ${family.desc}`} className={cardClassName}>
                         {cardContent}
                       </button>
                     </PopoverTrigger>
@@ -2124,7 +2154,7 @@ export default function Transformations() {
             </div>
           </div>
 
-          <div className="flex min-h-0 basis-[40%] flex-col rounded-xl border border-border bg-card p-2.5">
+          <div className="flex min-h-0 flex-col rounded-xl border border-border bg-card p-2.5 lg:basis-[40%]">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label className="text-sm font-semibold">{tx.aiInstruction}</label>
               <div className="flex items-center justify-end gap-1.5">
@@ -2339,7 +2369,7 @@ export default function Transformations() {
               value={instruction}
               onChange={(event) => setInstruction(event.target.value)}
               placeholder={tx.practice.instructionPlaceholder}
-              className="min-h-28 flex-1 resize-none overflow-y-auto rounded-lg border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary/50"
+              className="h-48 min-h-28 flex-1 resize-none overflow-y-auto rounded-lg border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary/50 lg:h-auto"
             />
           </div>
 
@@ -2413,7 +2443,7 @@ export default function Transformations() {
             )}
           </div>
 
-          <div className="scrollbar-thin min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
+          <div className="scrollbar-thin max-h-96 min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5 lg:max-h-none">
             {outputs.map((item) => {
               const config = configById.get(item.type);
               const Icon = config?.icon || FileText;

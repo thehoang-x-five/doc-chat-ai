@@ -292,7 +292,7 @@ async def test_tool_evidence_is_persisted_in_assistant_runtime_metadata():
     pipeline = ChatPipeline(session)
     pipeline._current_trace_id = "tool-trace"
     pipeline._current_request_metadata = {
-        "mode": "hybrid", "rag_only": False, "llm_only": False,
+        "mode": "hybrid",
         "image_generation_mode": False, "model_requested": "auto",
         "cache_key_parts": {},
     }

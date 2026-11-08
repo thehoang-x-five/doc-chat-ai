@@ -27,29 +27,25 @@ from app.services.agentic.workflow_engine import AgenticWorkflowExecution
 from app.services.agents.coordinator_agent import CoordinatorAgent
 
 
-def test_router_preserves_chat_mode_policy_and_routes_complex_goals():
+def test_router_routes_complex_goals_and_honors_execution_choice():
     router = ComplexityRouter()
-    assert router.route("Xin chào", chat_mode="hybrid").route == ExecutionMode.FAST
+    assert router.route("Xin chào").route == ExecutionMode.FAST
     assert router.route(
         "Phân tích nhiều tài liệu, kiểm chứng mâu thuẫn rồi lập kế hoạch học.",
-        chat_mode="hybrid",
     ).route == ExecutionMode.MULTI_AGENT
     assert router.route(
         "Phân tích nhiều tài liệu rồi lập kế hoạch.",
         requested_mode=ExecutionMode.MULTI_AGENT,
-        chat_mode="llm_only",
-    ).route == ExecutionMode.FAST
+    ).route == ExecutionMode.MULTI_AGENT
     assert router.route(
         "Tóm tắt tài liệu",
         requested_mode=ExecutionMode.FAST,
-        chat_mode="rag_only",
-    ).route == ExecutionMode.RAG
+    ).route == ExecutionMode.FAST
 
 
 def test_router_sends_personalized_learning_decisions_to_multi_agent():
     decision = ComplexityRouter().route(
         "Tôi yếu phần nào và nên học gì tiếp?",
-        chat_mode="hybrid",
     )
 
     assert decision.route == ExecutionMode.MULTI_AGENT
@@ -362,58 +358,20 @@ def test_p3_plan_validator_rejects_cycles_and_unregistered_tools():
         ).validate(plan, context=context, budget=RunBudget())
 
 
-def test_rag_only_agent_rejects_personal_and_attachment_evidence():
+def test_conversation_history_is_context_not_factual_evidence():
     execution = AgenticWorkflowExecution(
         None,
         context=ExecutionContext(
             user_id=uuid4(),
             workspace_id=uuid4(),
-            chat_mode="rag_only",
         ),
         question="Explain this topic.",
         budget=RunBudget(),
         top_k=3,
         conversation_context="A previous answer claimed an unsupported fact.",
     )
-    document_id = uuid4()
-    chunk_id = uuid4()
-    document = Evidence(
-        source_type="document",
-        document_id=document_id,
-        chunk_id=chunk_id,
-        excerpt="Canonical document evidence.",
-        retrieval_score=0.9,
-        content_hash="d" * 64,
-        access_scope="workspace:test",
-        tool_name="search",
-        tool_version="v1",
-    )
-    low_cross_encoder_document = document.model_copy(
-        update={"id": uuid4(), "rerank_score": 0.01}
-    )
-    private_signal = Evidence(
-        source_type="assessment",
-        excerpt="Private learner score.",
-        retrieval_score=1.0,
-        content_hash="a" * 64,
-        access_scope="user:test",
-        tool_name="profile",
-        tool_version="v1",
-    )
-    attachment = Evidence(
-        source_type="image",
-        modality="image",
-        excerpt="User attachment.",
-        retrieval_score=1.0,
-        content_hash="i" * 64,
-        access_scope="user:test",
-        tool_name="vision",
-        tool_version="v1",
-    )
-
-    assert execution._document_evidence_only(
-        [private_signal, attachment, document, low_cross_encoder_document]
-    ) == [document, low_cross_encoder_document]
+    assert execution.context.chat_mode == "hybrid"
+    assert not hasattr(execution, "_document_evidence_only")
     assert "context only; not factual evidence" in execution._contextual_question()
 
 

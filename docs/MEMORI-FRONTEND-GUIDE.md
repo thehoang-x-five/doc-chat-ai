@@ -71,11 +71,9 @@ Failure không được silent. Backend log phải có `trace_id`/message contex
 
 ## Quan hệ với Chat
 
-| Chat mode | Dùng history/summary | Dùng long-term Memori | Dùng study notebook |
+| Luồng Chat | Dùng history/summary | Dùng long-term Memori | Dùng study notebook |
 |---|---|---|---|
-| RAG-only | Có để giải tham chiếu | Chỉ hiểu ngữ cảnh, không làm factual source độc lập | Chỉ khi nội dung có nguồn tài liệu hợp lệ theo policy |
-| Hybrid | Có | Có thể tham gia context | Có thể tham gia context |
-| LLM-only | Có | Không dùng graph làm factual source | Không document retrieval/citation |
+| Kết hợp thống nhất (02/11) | Có | Fact đã duyệt, scope theo người gửi | Có thể tham gia context, giữ ACL nguồn |
 
 Chat có công tắc bật/tắt memory recall. Tắt công tắc phải loại memory context khỏi request/runtime, không chỉ ẩn `MemorySidebar`.
 
@@ -123,7 +121,7 @@ Theme và i18n áp dụng cho toàn page, bao gồm graph relation, tooltip, act
 2. Thêm study note, xác nhận chỉ xuất hiện ở filter Sổ tay và learning graph.
 3. Sửa/xóa/pin rồi reload ở trình duyệt khác.
 4. Chat Hybrid hỏi lại dữ kiện long-term; kiểm tra recall.
-5. Chat RAG-only không trả factual answer chỉ từ memory nếu không có document evidence.
+5. Memory không được giả làm citation tài liệu; claim quy về học liệu phải có nguồn hiện tại hợp lệ.
 6. Lưu một transformation vào notebook hai lần; không tạo bản trùng.
 7. Tạo conversation mới, xác nhận ứng viên xuất hiện trong popover nhưng chưa có trong long-term list/graph.
 8. Chỉnh importance và duyệt, xác nhận fact có `source_type=conversation`, xuất hiện ở long-term list rồi được enrichment nền.

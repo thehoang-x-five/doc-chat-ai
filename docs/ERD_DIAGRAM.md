@@ -1,6 +1,57 @@
 # TheDocAI ERD - Current Runtime
 
-Tài liệu này mô tả database hiện tại trong `server/app/db/models.py`, bao gồm persistence P0-P3, learner model, recommendation, approval, recovery lease và outbox.
+## Bổ sung lịch và việc học (04/11/2026)
+
+Migration `learning_planner_v1` thêm hai bảng cá nhân:
+
+```mermaid
+erDiagram
+  users ||--o{ learning_tasks : owns
+  workspaces ||--o{ learning_tasks : scopes
+  users ||--o{ learning_calendar_events : owns
+  workspaces ||--o{ learning_calendar_events : scopes
+  learning_tasks o|--o{ learning_calendar_events : schedules
+  learning_calendar_events o|--o{ learning_calendar_events : overrides
+```
+
+`learning_tasks`: title/notes, todo/doing/done, due_date, archived, liên kết
+quiz/deck/artifact/goal/conversation, version. `learning_calendar_events`:
+start/end/tzid/all_day, RRULE, excluded_keys, reminders, task_id, parent_id,
+occurrence_key, version. FK xóa task đặt liên kết NULL; xóa chuỗi cascade ngoại
+lệ. Unique(parent_id,occurrence_key), scope indexes và row lock/version bảo vệ
+ghi. Đây là việc và lịch do người dùng quản lý, không phải learning observation.
+
+Tài liệu này mô tả ORM trong `server/app/db/models.py`, bao gồm persistence
+P0-P3, learner model, recommendation, approval, recovery lease và outbox.
+
+**Phân biệt hiện hành / đề xuất:** bốn bảng `pattern_feedback`, `pattern_metrics`,
+`routing_adjustments`, `meta_pattern_usage` hiện có ORM/migration nhưng chưa có
+caller DB trong runtime; feedback và monitor hiện dùng RAM. Chúng đứng riêng
+trong ERD vì chưa có FK. [ERD mục tiêu để triển khai](uml/targets/README.md)
+được vẽ riêng: 60 bảng / 127 FK nếu triển khai delta đề xuất, không phải schema
+đã chạy. Nét chấm / nền vàng đánh dấu phần cần thêm hoặc thay đổi.
+
+## Hình dùng trong báo cáo
+
+- [Thư viện hình PNG/SVG/PDF và Word](uml/report/index.html).
+- [ERD đầy đủ dạng SVG](uml/report/svg/erd_all_tables.svg): toàn bộ 57 bảng và
+  105 ràng buộc khóa ngoại từ ORM, phóng to không vỡ nét.
+- [ERD toàn bộ trong một ảnh PNG](uml/report/posters/erd_all_tables.png): mọi cột
+  và quan hệ, khoảng 8.427 x 7.121 px; dùng zoom / poster, không ép đọc mọi chữ trên A4.
+- [Từ điển mọi cột và khóa ngoại](uml/report/schema_dictionary.md),
+  [metadata JSON](uml/report/schema.json) để kiểm đối chiếu.
+- [Bộ hình chia miền PDF](uml/report/report_figures.pdf) và
+  [Word tiếng Việt có sẵn hình](uml/report/report_figures_vi.docx). Plate theo nhóm tối đa ba
+  bảng để đọc ở kích thước trang báo cáo; các FK đi miền khác tra dictionary.
+
+Sơ đồ được sinh từ SQLAlchemy metadata, không đọc dữ liệu hay kết nối DB.
+Tiêu đề và chú giải bộ ERD đã chuyển sang tiếng Việt; tên bảng/cột, kiểu và
+định danh constraint giữ nguyên để tra source. Plate không chứa mọi thuộc tính:
+dùng full ERD / từ điển khi cần tất cả cột hoặc FK đi sang miền khác.
+Đây không phải kết quả `alembic check` trên database đang triển khai. Khóa FK
+nullable, unique và PK ghép được giữ; ID nằm trong JSON/ARRAY không bị vẽ thành
+ràng buộc SQL giả. API key/account CloudCode file-backed, Redis, MinIO và Neo4j
+không phải bảng PostgreSQL và không được tự thêm vào ERD.
 
 ## Core ERD
 
@@ -27,8 +78,14 @@ erDiagram
 
     DOCUMENT_CATEGORY ||--o{ DOCUMENT : classifies
     DOCUMENT ||--o{ DOCUMENT_VERSION : versions
-    DOCUMENT ||--o{ CHUNK : splits
-    DOCUMENT ||--o{ JOB : processes
+    DOCUMENT_VERSION ||--o{ CHUNK : splits
+    DOCUMENT_VERSION |o--o{ JOB : processes
+    WORKSPACE ||--o{ JOB : scopes
+    WORKSPACE ||--o| WORKSPACE_GRAPH_PUBLICATION : fences
+    JOB |o--o{ WORKSPACE_GRAPH_PUBLICATION : publishing_job
+    DOCUMENT ||--o{ GRAPH_CHUNK_MAPPING : maps
+    DOCUMENT_VERSION ||--o{ GRAPH_CHUNK_MAPPING : maps
+    CHUNK ||--o{ GRAPH_CHUNK_MAPPING : anchors
     DOCUMENT_VERSION ||--o{ MULTIMODAL_ASSET : extracts
     DOCUMENT_VERSION ||--o{ DOCUMENT_INDEX_CAPABILITY : reports
     CHUNK ||--o{ CHUNK_EMBEDDING : embeds
@@ -40,7 +97,6 @@ erDiagram
     CONVERSATION ||--o{ CONVERSATION_SUMMARY : summarizes
     CONVERSATION ||--o{ MEMORI_PENDING_FACT : proposes
     MESSAGE ||--o{ CITATION : supports
-    DOCUMENT ||--o{ CITATION : cited_by
     CHUNK ||--o{ CITATION : anchors
 
     WORKSPACE ||--o{ STUDY_QUIZ_SET : owns
@@ -59,7 +115,23 @@ erDiagram
     MEMORI_ENTITY ||--o{ MEMORI_PENDING_FACT : stages
     MEMORI_ENTITY ||--o{ MEMORI_ENTITY_FACT : remembers
     MEMORI_ENTITY ||--o{ MEMORI_KNOWLEDGE_GRAPH : relates
+    MEMORI_ENTITY_FACT ||--o{ MEMORI_FACT_GRAPH_LINK : supports
+    MEMORI_KNOWLEDGE_GRAPH ||--o{ MEMORI_FACT_GRAPH_LINK : evidenced_by
+
+    WORKSPACE ||--o{ LEARNING_CONCEPT : defines
+    USER ||--o{ LEARNER_MASTERY : owns
+    LEARNING_CONCEPT ||--o{ LEARNER_MASTERY : estimates
+    USER ||--o{ LEARNING_OBSERVATION : records
+    LEARNING_CONCEPT |o--o{ LEARNING_OBSERVATION : observes
+    USER ||--o{ LEARNING_GOAL : sets
+    AGENT_RUN |o--o{ STUDY_RECOMMENDATION : proposes
+    AGENT_DECISION |o--o{ STUDY_RECOMMENDATION : supports
 ```
+
+Core ERD trên chỉ là phép chiếu, không liệt kê mọi FK. Lượt đối chiếu 26/10 sửa
+đường `Chunk -> DocumentVersion` và `Job -> DocumentVersion` (không có FK trực
+tiếp tới Document), bỏ FK `Citation -> Document` không tồn tại, bổ sung graph
+publication/mapping, learner và fact-graph provenance. Bộ sinh mới là bản đầy đủ.
 
 ## Nhóm bảng hiện tại
 
@@ -67,9 +139,10 @@ erDiagram
 |---|---|
 | Auth và người dùng | `User`, `RefreshToken`, `Notification` |
 | Workspace và ACL | `Workspace`, `WorkspaceUser` |
-| Học liệu | `DocumentCategory`, `Document`, `DocumentVersion`, `Chunk`, `MultimodalAsset`, `DocumentIndexCapability`, `Job` |
+| Học liệu | `DocumentCategory`, `Document`, `DocumentVersion`, `Chunk`, `GraphChunkMapping`, `WorkspaceGraphPublication`, `MultimodalAsset`, `DocumentIndexCapability`, `Job` |
 | Chat | `Conversation`, `Message`, `Citation`, `ConversationSummary`, `Summary` |
 | Học tập | `StudyQuizSet`, `StudyFlashcardDeck`, `StudyArtifact` |
+| Trạng thái/quyết định học | `LearningConcept`, `LearnerMastery`, `LearningObservation`, `LearningGoal`, `StudyRecommendation` |
 | AI và embedding | `AIUsage`, `EmbeddingModel`, `ChunkEmbedding`, `MultimodalAssetEmbedding`, `FunctionCallLog` |
 | Extraction legacy/compatibility | `ExtractionTemplate`, `ExtractionResult` |
 | Memori | `MemoriEntity`, `MemoriPendingFact`, `MemoriEntityFact`, `MemoriFactGraphLink`, `MemoriEntityPreference`, `MemoriEntityAttribute`, `MemoriKnowledgeGraph`, `MemoriProcess`, `MemoriProcessAttribute`, `MemoriSession`, `MemoriConversation`, `MemoriConversationMessage` |
@@ -84,7 +157,7 @@ User message nên chứa:
 
 ```json
 {
-  "mode": "rag_only | hybrid | llm_only",
+  "mode": "hybrid",
   "image_generation_mode": false,
   "model_requested": "auto",
   "document_ids": [],
@@ -108,7 +181,7 @@ Assistant message có thể chứa:
 }
 ```
 
-Citation gắn với từng assistant message. Lượt LLM-only không được kế thừa citation của lượt RAG trước.
+Citation gắn với từng assistant message. Lượt mới không được kế thừa citation của lượt trước. Từ 02/11, request mới chỉ có policy kết hợp; metadata lịch sử giữ nguyên, không cần migration bảng.
 
 ## Document lifecycle
 
@@ -156,6 +229,11 @@ Migration `agentic_workflow_v1` đã triển khai các bảng current:
 Checkpoint hiện nằm trong `agent_runs.state_json/state_version`; không có bảng `agent_checkpoints` riêng. `agent_artifacts` và `agent_feedback` vẫn là target nếu thí nghiệm sau này chứng minh cần thiết.
 
 ## Nguồn kiểm chứng
+
+Rà soát source 26/10: quiz grading mới lưu answers và `server-quiz-grading:v1`
+trong JSON attempt/observation hiện có; không thêm bảng hoặc migration để đổi
+điểm client cũ thành điểm đã chấm server. Đã đối chiếu nhóm bảng/contract ORM,
+không chạy `alembic check` trên DB đích trong lượt audit tài liệu này.
 
 CloudCode credentials remain in encrypted file-backed account records, outside this SQL ERD. `owner_id` is the adding user's direct grant; verified token `google_id` can also match `User.google_id` for the Google owner's access. Email does not create grants or connect other accounts. `default_user_ids` stores private per-user defaults; legacy `is_default` applies only to the direct owner until changed. Unlink clears the adding user's grant; verified Google owner revocation retains their credential, while owner/admin disconnect removes it. These fields require no Alembic migration.
 

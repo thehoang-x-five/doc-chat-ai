@@ -21,8 +21,8 @@ def test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint():
     assert "/api/v1/chat/stream" in api_ts
     assert "sendMessageStream" in api_ts
     assert "editMessageStream" in api_ts
-    assert "rag_only" in api_ts
-    assert "llm_only" in api_ts
+    assert "rag_only" not in api_ts
+    assert "llm_only" not in api_ts
     assert "image_generation_mode" in api_ts
 
     frontend_sources = api_ts + "\n" + chat_tsx
@@ -51,8 +51,8 @@ def test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id():
     assert "user_message_id=message_id" in chat_api
 
     edit_block = between(api_ts, "async editMessageStream", "private async consumeChatStream")
-    assert "rag_only: options.ragOnly" in edit_block
-    assert "llm_only: options.llmOnly" in edit_block
+    assert "ragOnly" not in edit_block
+    assert "llmOnly" not in edit_block
     assert "image_generation_mode: options.imageGenerationMode" in edit_block
     assert "/messages/${messageId}/edit" in edit_block
 
@@ -65,8 +65,6 @@ def test_cache_key_is_privacy_safe_and_mode_scoped():
         "guardrails",
         "policy",
         "conversation_id",
-        "rag_only",
-        "llm_only",
         "has_image",
         "image_generation_mode",
         "image_hash",
@@ -115,8 +113,6 @@ def test_request_and_runtime_message_metadata_fields_are_persisted():
     request_meta = between(pipeline, "def _build_request_metadata", "def _metadata_event")
     for field in [
         "mode",
-        "rag_only",
-        "llm_only",
         "image_generation_mode",
         "model_requested",
         "document_ids",
@@ -150,46 +146,37 @@ def test_request_and_runtime_message_metadata_fields_are_persisted():
         assert field in runtime_meta
 
 
-def test_empty_document_filter_only_blocks_rag_only():
+def test_empty_document_filter_uses_existing_hybrid_normalization():
     pipeline = read("server/app/services/conversation/chat_pipeline.py")
     block = between(pipeline, "empty_document_filter = document_ids is not None", "# Hash image_data")
 
-    assert "requires_rag = rag_only and not llm_only" in block
-    assert "if empty_document_filter and requires_rag" in block
+    assert "requires_rag" not in block
     assert "if empty_document_filter:\n            document_ids = None" in block
 
 
-def test_rag_only_safe_chitchat_does_not_fall_through_to_retrieval():
+def test_safe_chitchat_does_not_fall_through_to_retrieval():
     pipeline = read("server/app/services/conversation/chat_pipeline.py")
     intent_block = between(pipeline, "# ③ INTENT DETECTION", "# ④ FUNCTION CALLING")
 
     assert "direct_non_llm_chitchat" in intent_block
-    assert "not llm_only" in intent_block
     assert "intent_result.intent == QueryIntent.CHITCHAT" in intent_block
     assert "bool(intent_result.direct_response)" in intent_block
     assert "if direct_greeting or direct_non_llm_chitchat" in intent_block
     assert 'return' in intent_block
 
 
-def test_llm_only_skips_function_calling_and_uses_only_history_summary_context():
+def test_unified_chat_keeps_tools_and_conversation_context():
     pipeline = read("server/app/services/conversation/chat_pipeline.py")
     function_block = between(pipeline, "# ④ FUNCTION CALLING", "# Initialize quality_scores")
-    llm_block = between(pipeline, "# ④c LLM-ONLY MODE", "_perf(\"⑤ FULL RAG PATH")
 
     assert "self._should_run_tools(" in function_block
-    assert "llm_only=llm_only" in function_block
     assert "image_generation_mode=image_generation_mode" in function_block
     assert "FunctionCallingService" in function_block
 
-    assert "conv_service.get_messages(" in llm_block
-    assert "limit=10" in llm_block
-    assert "before_id=user_message_id" in llm_block
-    assert "RollingSummaryService" in llm_block
-    assert "top_k_old=0" in llm_block
-    assert "RAGService" not in llm_block
-    assert "MemoriManager" not in llm_block
-    assert "GraphSearchService" not in llm_block
-    assert "FunctionCallingService" not in llm_block
+    assert "conv_service.get_messages(" in pipeline
+    assert "before_id=user_message_id" in pipeline
+    assert "RollingSummaryService" in pipeline
+    assert "LLM-ONLY MODE" not in pipeline
 
 
 def test_function_registry_is_not_used_inside_chat_pipeline():
@@ -204,14 +191,12 @@ def test_function_registry_is_not_used_inside_chat_pipeline():
         assert symbol not in pipeline
 
 
-def test_image_generation_policy_blocks_normal_mode_and_rag_only():
+def test_image_generation_requires_explicit_opt_in():
     pipeline = read("server/app/services/conversation/chat_pipeline.py")
-    image_block = between(pipeline, "# ④ IMAGE GENERATION", "# ④c LLM-ONLY MODE")
+    image_block = between(pipeline, "# ④ IMAGE GENERATION", '_perf("⑤ FULL RAG PATH')
 
     assert "if not image_generation_mode" in image_block
     assert "return" in image_block
-    assert "if rag_only" in image_block
-    assert "không hỗ trợ tạo ảnh" in image_block
     assert "get_image_generation_service" in image_block
 
 
@@ -221,7 +206,6 @@ def test_image_generation_mode_must_bypass_tool_layer_before_generation():
 
     assert "FunctionCallingService" in function_block
     assert "if self._should_run_tools(" in function_block
-    assert "llm_only=llm_only" in function_block
     assert "image_generation_mode=image_generation_mode" in function_block
 
 
@@ -246,7 +230,7 @@ def test_rag_pipeline_contains_required_backbone_steps():
         "EvidenceBundle",
         "processing_evidence",
         "ai_manager.stream_chat_completion",
-        "allow_general_knowledge=not rag_only",
+        "allow_general_knowledge=True",
     ]
     for symbol in required_symbols:
         assert symbol in pipeline
@@ -283,11 +267,11 @@ def test_rag_citations_use_one_persisted_display_order_end_to_end():
 
     assert 'citation["display_index"] = display_index' in pipeline
     assert 'f"[Source {display_index}]' in pipeline
-    assert '"display_index": display_index' in pipeline
+    assert '"display_index": citation.get("display_index") or display_index' in pipeline
     source_filter_block = between(
         pipeline,
         "# Numbered sources must be real DB chunks",
-        "if rag_only:",
+        "if exact_tool_context and raw_citations:",
     )
     assert "await self._filter_persistable_citations" in source_filter_block
     assert "self._relevant_citations(raw_citations" in source_filter_block
@@ -306,16 +290,14 @@ def test_rag_citations_use_one_persisted_display_order_end_to_end():
     assert "const selectedChunk = citation.citationData" in modal
 
 
-def test_rag_only_no_good_citations_refuses_and_corrective_loop_not_for_rag_only():
+def test_unified_chat_preserves_corrective_and_general_knowledge_attribution():
     pipeline = read("server/app/services/conversation/chat_pipeline.py")
 
-    assert "if rag_only:" in pipeline
-    assert "no_relevant_internal_sources" in pipeline
-    assert "Không tìm thấy thông tin liên quan trong tài liệu nội bộ" in pipeline
+    assert "rag_only" not in pipeline
+    assert "llm_only" not in pipeline
     assert "faithfulness < 0.5" in pipeline
-    assert "and not rag_only" in pipeline
     assert "and not hybrid_external_section_used" in pipeline
-    assert '"allow_general_knowledge": not rag_only' in pipeline
+    assert '"allow_general_knowledge": True' in pipeline
     assert 'not policy_result.approved' in pipeline
     assert '"allow_general_knowledge", False' in pipeline
 

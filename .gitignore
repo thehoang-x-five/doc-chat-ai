@@ -75,6 +75,8 @@ tmp/
 Thumbs.db
 *.swp
 *.swo
+~$*.docx
+~$*.xlsx
 *~
 .claude/
 .cursor/

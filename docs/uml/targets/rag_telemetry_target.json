@@ -1,0 +1,106 @@
+{
+  "status": "TARGET / ĐỀ XUẤT - CHƯA TRIỂN KHAI",
+  "scope": "Persistence cho feedback, monitoring và điều chỉnh RAG pattern; không phải Auto chọn model LLM.",
+  "new_tables": {
+    "rag_pattern_catalog": {
+      "columns": [
+        ["pattern_key", "VARCHAR(100)", false],
+        ["kind", "VARCHAR(20)", false],
+        ["description", "TEXT", true],
+        ["active", "BOOLEAN", false]
+      ],
+      "primary_key": ["pattern_key"],
+      "unique_keys": []
+    },
+    "rag_execution_traces": {
+      "columns": [
+        ["id", "UUID", false],
+        ["trace_key", "VARCHAR(100)", false],
+        ["workspace_id", "UUID", false],
+        ["user_id", "UUID", false],
+        ["conversation_id", "UUID", true],
+        ["request_message_id", "UUID", true],
+        ["response_message_id", "UUID", true],
+        ["agent_run_id", "UUID", true],
+        ["request_kind", "VARCHAR(30)", false],
+        ["status", "VARCHAR(30)", false],
+        ["started_at", "DATETIME", false],
+        ["completed_at", "DATETIME", true],
+        ["latency_ms", "FLOAT", true],
+        ["input_tokens", "INTEGER", true],
+        ["output_tokens", "INTEGER", true],
+        ["cost_value", "NUMERIC", true],
+        ["cost_basis", "VARCHAR(20)", false],
+        ["metadata_json", "JSONB", true]
+      ],
+      "primary_key": ["id"],
+      "unique_keys": [["trace_key"], ["id", "workspace_id"]]
+    },
+    "rag_pattern_execution_steps": {
+      "columns": [
+        ["execution_id", "UUID", false],
+        ["workspace_id", "UUID", false],
+        ["sequence", "INTEGER", false],
+        ["pattern_key", "VARCHAR(100)", false],
+        ["meta_usage_id", "UUID", true],
+        ["status", "VARCHAR(30)", false],
+        ["latency_ms", "FLOAT", true],
+        ["metrics_json", "JSONB", true]
+      ],
+      "primary_key": ["execution_id", "sequence"],
+      "unique_keys": []
+    }
+  },
+  "add_columns": {
+    "pattern_feedback": [
+      ["workspace_id", "UUID", false],
+      ["execution_id", "UUID", false],
+      ["created_by", "UUID", false],
+      ["idempotency_key", "VARCHAR(100)", false]
+    ],
+    "pattern_metrics": [
+      ["workspace_id", "UUID", false]
+    ],
+    "routing_adjustments": [
+      ["workspace_id", "UUID", false],
+      ["source_metric_id", "UUID", true],
+      ["approved_by", "UUID", true]
+    ],
+    "meta_pattern_usage": [
+      ["workspace_id", "UUID", false],
+      ["execution_id", "UUID", false]
+    ]
+  },
+  "replace_unique_keys": {
+    "pattern_metrics": [["workspace_id", "pattern_name", "query_type", "time_window_start"]]
+  },
+  "add_unique_keys": {
+    "pattern_feedback": [["workspace_id", "created_by", "idempotency_key"]],
+    "pattern_metrics": [["id", "workspace_id", "pattern_name"]],
+    "meta_pattern_usage": [["id", "execution_id", "workspace_id"]]
+  },
+  "foreign_keys": [
+    ["rag_execution_traces", ["workspace_id"], "workspaces", ["id"], "CASCADE"],
+    ["rag_execution_traces", ["user_id"], "users", ["id"], "RESTRICT"],
+    ["rag_execution_traces", ["conversation_id"], "conversations", ["id"], "SET NULL"],
+    ["rag_execution_traces", ["request_message_id"], "messages", ["id"], "SET NULL"],
+    ["rag_execution_traces", ["response_message_id"], "messages", ["id"], "SET NULL"],
+    ["rag_execution_traces", ["agent_run_id"], "agent_runs", ["id"], "SET NULL"],
+    ["pattern_feedback", ["workspace_id"], "workspaces", ["id"], "CASCADE"],
+    ["pattern_feedback", ["execution_id", "workspace_id"], "rag_execution_traces", ["id", "workspace_id"], "CASCADE"],
+    ["pattern_feedback", ["created_by"], "users", ["id"], "RESTRICT"],
+    ["pattern_feedback", ["pattern_used"], "rag_pattern_catalog", ["pattern_key"], "RESTRICT"],
+    ["pattern_metrics", ["workspace_id"], "workspaces", ["id"], "CASCADE"],
+    ["pattern_metrics", ["pattern_name"], "rag_pattern_catalog", ["pattern_key"], "RESTRICT"],
+    ["routing_adjustments", ["workspace_id"], "workspaces", ["id"], "CASCADE"],
+    ["routing_adjustments", ["pattern_name"], "rag_pattern_catalog", ["pattern_key"], "RESTRICT"],
+    ["routing_adjustments", ["source_metric_id", "workspace_id", "pattern_name"], "pattern_metrics", ["id", "workspace_id", "pattern_name"], "NO ACTION"],
+    ["routing_adjustments", ["approved_by"], "users", ["id"], "RESTRICT"],
+    ["meta_pattern_usage", ["workspace_id"], "workspaces", ["id"], "CASCADE"],
+    ["meta_pattern_usage", ["execution_id", "workspace_id"], "rag_execution_traces", ["id", "workspace_id"], "CASCADE"],
+    ["meta_pattern_usage", ["meta_pattern_id"], "rag_pattern_catalog", ["pattern_key"], "RESTRICT"],
+    ["rag_pattern_execution_steps", ["execution_id", "workspace_id"], "rag_execution_traces", ["id", "workspace_id"], "CASCADE"],
+    ["rag_pattern_execution_steps", ["pattern_key"], "rag_pattern_catalog", ["pattern_key"], "RESTRICT"],
+    ["rag_pattern_execution_steps", ["meta_usage_id", "execution_id", "workspace_id"], "meta_pattern_usage", ["id", "execution_id", "workspace_id"], "NO ACTION"]
+  ]
+}

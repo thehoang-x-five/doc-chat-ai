@@ -44,7 +44,7 @@ def test_empty_category_filter_is_rejected_before_chat_is_created() -> None:
     guard_position = source.index("if (hasEmptyCategoryFilter)")
     create_position = source.index("// Auto-create conversation if none selected")
     assert guard_position < create_position
-    assert "chatMode !== 'llm_only'" in source
+    assert "const hasEmptyCategoryFilter = !selectAllDocs" in source
     assert "messageCount: (c.messageCount || 0) + 2" not in source
 
 

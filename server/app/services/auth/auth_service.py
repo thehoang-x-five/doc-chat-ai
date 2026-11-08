@@ -2,12 +2,14 @@
 Authentication service cho việc đăng ký, đăng nhập và quản lý token của người dùng.
 """
 from datetime import datetime, timezone
+import asyncio
 import hashlib
 import secrets
 from typing import Any, Dict, Optional, Tuple
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import select, update, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -17,11 +19,14 @@ from app.core.security import (
     create_token_pair,
     generate_otp,
     hash_otp,
-    verify_otp_hash,
     TokenPair,
 )
 from app.core.email import email_service
 from app.db.models import User, RefreshToken
+
+# Missing identities still perform one password verification, avoiding the
+# obvious fast-path timing difference from wrong-password logins.
+_DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
 
 
 class AuthServiceError(Exception):
@@ -97,9 +102,10 @@ class AuthService:
         Raises:
             UserExistsError: Nếu email đã được đăng ký
         """
-        # Kiểm tra nếu user đã tồn tại
+        email = self._normalize_email(email)
+        # Also recognize legacy mixed-case addresses without merging accounts.
         existing = await self.session.execute(
-            select(User).where(User.email == email)
+            select(User).where(func.lower(User.email) == email)
         )
         if existing.scalar_one_or_none():
             raise UserExistsError(f"Người dùng với email {email} đã tồn tại")
@@ -113,7 +119,12 @@ class AuthService:
             is_active=True,
         )
         self.session.add(user)
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as error:
+            if getattr(error.orig, "sqlstate", None) == "23505":
+                raise UserExistsError("Email is already registered") from error
+            raise
         await self.session.refresh(user)
         
         return user
@@ -142,13 +153,15 @@ class AuthService:
         Raises:
             InvalidCredentialsError: Nếu thông tin đăng nhập không hợp lệ
         """
+        email = self._normalize_email(email)
         # Tìm user
         result = await self.session.execute(
-            select(User).where(User.email == email).with_for_update()
+            select(User).where(func.lower(User.email) == email).with_for_update()
         )
         user = result.scalar_one_or_none()
         
-        if not user or not verify_password(password, user.password_hash):
+        password_matches = verify_password(password, user.password_hash if user else _DUMMY_PASSWORD_HASH)
+        if not user or not password_matches:
             raise InvalidCredentialsError("Email hoặc mật khẩu không hợp lệ")
 
         if getattr(user, "is_active", True) is False:
@@ -203,7 +216,7 @@ class AuthService:
 
         if not user:
             result = await self.session.execute(
-                select(User).where(User.email == email).with_for_update()
+                select(User).where(func.lower(User.email) == email).with_for_update()
             )
             user = result.scalar_one_or_none()
 
@@ -383,9 +396,25 @@ class AuthService:
         return f"otp_verified:{intent_id}:{self._normalize_email(email)}"
 
     async def request_otp(self, email: str, intent_id: str, send_email: bool = True) -> dict:
-        """Request OTP using the same resend policy as HealthCare."""
+        """Serialize delivery per mailbox, including across OTP intents."""
         if self.redis is None:
             raise AuthServiceError("OTP service is temporarily unavailable")
+        lock_key = "otp_delivery_lock:" + hashlib.sha256(self._normalize_email(email).encode()).hexdigest()
+        owner = secrets.token_hex(16)
+        lease_seconds = max(300, int(settings.smtp_timeout_seconds * 12) + 30)
+        acquired = await self.redis.set(lock_key, owner, nx=True, ex=lease_seconds)
+        if not acquired:
+            raise OTPCooldownError("OTP delivery is in progress. Please wait before retrying.")
+        try:
+            return await self._request_otp_locked(email, intent_id, send_email)
+        finally:
+            await self.redis.eval(
+                "if redis.call('get', KEYS[1]) == ARGV[1] then "
+                "return redis.call('del', KEYS[1]) else return 0 end",
+                1, lock_key, owner,
+            )
+
+    async def _request_otp_locked(self, email: str, intent_id: str, send_email: bool) -> dict:
         normalized_email = self._normalize_email(email)
         key = self._otp_key(normalized_email, intent_id)
         attempts_key = self._otp_attempts_key(normalized_email, intent_id)
@@ -430,10 +459,20 @@ class AuthService:
             await self.redis.delete(verified_key)
 
         if send_email:
-            sent = email_service.send_otp_email(email, otp, intent_id)
+            delivery = asyncio.create_task(asyncio.to_thread(email_service.send_otp_email, email, otp, intent_id))
+            cancelled = False
+            try:
+                sent = await asyncio.shield(delivery)
+            except asyncio.CancelledError:
+                # A socket send cannot be cancelled; retain ownership until it ends.
+                sent = await delivery
+                cancelled = True
             if not sent:
                 if self.redis:
                     await self.redis.delete(key, attempts_key, cooldown_key, email_cooldown_key, verified_key)
+            if cancelled:
+                raise asyncio.CancelledError
+            if not sent:
                 raise AuthServiceError("Không thể gửi OTP qua email")
 
         return {
@@ -445,9 +484,11 @@ class AuthService:
         }
     
     async def verify_otp_details(self, email: str, intent_id: str, otp: str) -> dict:
-        """
-        Xác thực mã OTP và trả trạng thái chi tiết cho UI.
-        """
+        """Verify once; retain a code-bound proof for the final password request."""
+        return await self._evaluate_otp(email, intent_id, otp, consume=False)
+
+    async def _evaluate_otp(self, email: str, intent_id: str, otp: str, *, consume: bool) -> dict:
+        """Keep attempts, proof transition and one-time consumption atomic."""
         if not self.redis:
             return {
                 "valid": False,
@@ -457,66 +498,54 @@ class AuthService:
             }
         
         normalized_email = self._normalize_email(email)
-        key = self._otp_key(normalized_email, intent_id)
-        attempts_key = self._otp_attempts_key(normalized_email, intent_id)
-        verified_key = self._otp_verified_key(normalized_email, intent_id)
-        
-        # Check attempts
-        attempts = await self.redis.get(attempts_key)
-        if attempts and int(attempts) >= self.OTP_MAX_ATTEMPTS:
-            await self.redis.delete(verified_key)
-            await self.redis.delete(key)  # Vô hiệu hóa OTP
-            await self.redis.delete(attempts_key)
-            return {
-                "valid": False,
-                "attempts_left": 0,
-                "locked_or_expired": True,
-                "message": "Sai quá số lần cho phép. Vui lòng yêu cầu mã mới.",
-            }
-        
-        stored_hash = await self.redis.get(key)
-        
-        if not stored_hash:
-            return {
-                "valid": False,
-                "attempts_left": 0,
-                "locked_or_expired": True,
-                "message": "OTP hết hạn hoặc chưa được yêu cầu.",
-            }
-        
-        if verify_otp_hash(otp, normalized_email, intent_id, stored_hash.decode()):
-            ttl = await self.redis.ttl(key)
-            verified_ttl = ttl if ttl and ttl > 0 else self.OTP_EXPIRY_SECONDS
-            # Xóa OTP sau khi xác thực thành công
-            await self.redis.delete(key)
-            await self.redis.delete(attempts_key)
-            await self.redis.setex(verified_key, verified_ttl, "1")
-            return {
-                "valid": True,
-                "attempts_left": None,
-                "locked_or_expired": False,
-                "message": "OTP hợp lệ.",
-            }
-        
-        # Tăng số lần thử
-        attempts = await self.redis.incr(attempts_key)
-        await self.redis.expire(attempts_key, self.OTP_EXPIRY_SECONDS)
-        attempts_left = max(0, self.OTP_MAX_ATTEMPTS - int(attempts))
-
-        if attempts_left <= 0:
-            await self.redis.delete(key, attempts_key, verified_key)
-            return {
-                "valid": False,
-                "attempts_left": 0,
-                "locked_or_expired": True,
-                "message": "Sai quá số lần cho phép. Vui lòng yêu cầu mã mới.",
-            }
-
+        valid, attempts_left, locked = await self.redis.eval(
+            """
+            if redis.call('exists', KEYS[4]) == 1 then return {0, -1, 0} end
+            local raw = redis.call('get', KEYS[1])
+            local proof = redis.call('get', KEYS[3])
+            local expected = raw
+            local ttl_key = KEYS[1]
+            if ARGV[3] == 'consume' and proof then
+                expected = proof
+                ttl_key = KEYS[3]
+            end
+            if not expected then return {0, 0, 1} end
+            local remaining = redis.call('pttl', ttl_key)
+            if remaining <= 0 then return {0, 0, 1} end
+            local attempts = tonumber(redis.call('get', KEYS[2]) or '0')
+            if attempts >= tonumber(ARGV[2]) then
+                redis.call('del', KEYS[1], KEYS[2], KEYS[3])
+                return {0, 0, 1}
+            end
+            if expected == ARGV[1] then
+                redis.call('del', KEYS[1], KEYS[2], KEYS[3])
+                if ARGV[3] == 'verify' then
+                    redis.call('psetex', KEYS[3], remaining, expected)
+                end
+                return {1, -1, 0}
+            end
+            attempts = redis.call('incr', KEYS[2])
+            redis.call('pexpire', KEYS[2], remaining)
+            local left = math.max(0, tonumber(ARGV[2]) - attempts)
+            if left == 0 then redis.call('del', KEYS[1], KEYS[2], KEYS[3]) end
+            return {0, left, left == 0 and 1 or 0}
+            """,
+            4,
+            self._otp_key(normalized_email, intent_id),
+            self._otp_attempts_key(normalized_email, intent_id),
+            self._otp_verified_key(normalized_email, intent_id),
+            "otp_delivery_lock:" + hashlib.sha256(normalized_email.encode()).hexdigest(),
+            hash_otp(otp, normalized_email, intent_id), self.OTP_MAX_ATTEMPTS,
+            "consume" if consume else "verify",
+        )
         return {
-            "valid": False,
-            "attempts_left": attempts_left,
-            "locked_or_expired": False,
-            "message": f"OTP không đúng. Còn {attempts_left} lần thử.",
+            "valid": bool(valid),
+            "attempts_left": None if attempts_left < 0 else attempts_left,
+            "locked_or_expired": bool(locked),
+            "message": (
+                "OTP hợp lệ." if valid else "OTP hết hạn hoặc không hợp lệ."
+                if locked else "OTP chưa sẵn sàng hoặc không đúng."
+            ),
         }
 
     async def verify_otp(self, email: str, intent_id: str, otp: str) -> bool:
@@ -526,21 +555,7 @@ class AuthService:
 
     async def _consume_verified_otp_or_verify(self, email: str, intent_id: str, otp: str) -> bool:
         """Consume a previously verified OTP, or verify the raw code directly."""
-        if not self.redis:
-            return False
-
-        normalized_email = self._normalize_email(email)
-        verified_key = self._otp_verified_key(normalized_email, intent_id)
-
-        if await self.redis.exists(verified_key):
-            await self.redis.delete(verified_key)
-            return True
-
-        valid = await self.verify_otp(normalized_email, intent_id, otp)
-        if valid:
-            await self.redis.delete(verified_key)
-            return True
-        return False
+        return bool((await self._evaluate_otp(email, intent_id, otp, consume=True))["valid"])
     
     # =========================================================================
     # QUẢN LÝ MẬT KHẨU (PASSWORD MANAGEMENT)
@@ -566,12 +581,13 @@ class AuthService:
         Raises:
             OTPRequiredError: Nếu OTP không hợp lệ
         """
+        email = self._normalize_email(email)
         # Xác thực OTP
         if not await self._consume_verified_otp_or_verify(email, "password_reset", otp):
             raise OTPRequiredError("OTP không hợp lệ hoặc đã hết hạn")
         
         user = await self.session.scalar(
-            select(User).where(User.email == email).with_for_update()
+            select(User).where(func.lower(User.email) == email).with_for_update()
         )
         if user is None:
             return False
@@ -654,6 +670,6 @@ class AuthService:
     async def get_user_by_email(self, email: str) -> Optional[User]:
         """Lấy người dùng theo email."""
         result = await self.session.execute(
-            select(User).where(User.email == email)
+            select(User).where(func.lower(User.email) == self._normalize_email(email))
         )
         return result.scalar_one_or_none()

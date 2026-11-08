@@ -1,0 +1,39 @@
+@startuml report_08_chat_modes
+!theme plain
+title 08. Chat thống nhất: công cụ, vision và tạo ảnh
+skinparam defaultFontName Arial
+skinparam defaultFontSize 18
+skinparam legendFontSize 18
+skinparam shadowing false
+!pragma useVerticalIf on
+start
+:Sau safety và routing ở hình 02;
+if (Ảnh upload trong Chat?) then (Có)
+  :Vision đọc ảnh, không OCR như upload học liệu;
+  :Hỏi tài liệu thì truy xuất nguồn được phép;\nclaim về học liệu phải giữ attribution;
+  if (Yêu cầu tạo ảnh?) then (Có)
+    :Cần bật image_generation_mode;\nprompt rỗng thì hỏi thêm;
+    :Vision tối ưu prompt tham chiếu;\nImageGenerationService gọi adapter ảnh;
+  else (Không)
+    :Stream vision, giữ nguồn tài liệu nếu có;
+  endif
+else (Text)
+  :Pre-check lệnh tài liệu / Study xác định;\nkhông khớp mới dùng IntentDetector;
+  if (Xã giao phi factual?) then (Có)
+    :Trả trực tiếp sau safety;
+  elseif (Lệnh công cụ nội bộ?) then (Có)
+    :Metadata trả DB provenance riêng;\nkhông giả làm citation Chunk;
+    :Context tool tái dùng evidence đã lấy;\nStudy tạo tối đa bốn Job theo thứ tự nhắc;
+  else (Hội thoại / học liệu)
+    :Hội thoại có thể recall / gọi AI;\ncâu hỏi tài liệu sang RAG ở hình 16;
+  endif
+endif
+:Kiểm an toàn đầu ra, lưu answer / nguồn / tool_calls;\nSSE và UI dùng cùng nguồn đã lưu;
+stop
+legend bottom
+Một luồng docs + AI + memory đã duyệt, tạo ảnh phải bật cờ.
+Không còn selector ba mode; giữ lịch sử, nguồn chọn và ACL.
+Web Research/consent là đề xuất, chưa triển khai ở bước này.
+endlegend
+@enduml
+

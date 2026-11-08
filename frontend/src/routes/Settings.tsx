@@ -45,6 +45,7 @@ const Settings = () => {
   const [checkingHealth, setCheckingHealth] = useState(true);
   const [health, setHealth] = useState<{ connected: boolean; version?: string } | null>(null);
   const profileRequestId = useRef(0);
+  const healthRequestId = useRef(0);
 
   const formatDate = useCallback((value?: string, withTime = false) => {
     if (!value) return language === 'vi' ? 'Chưa có' : 'Not available';
@@ -56,6 +57,7 @@ const Settings = () => {
   }, [language]);
 
   const loadProfile = useCallback(async () => {
+    if (!user?.id) return;
     const requestId = ++profileRequestId.current;
     setProfileLoading(true);
     try {
@@ -72,27 +74,37 @@ const Settings = () => {
     } finally {
       if (requestId === profileRequestId.current) setProfileLoading(false);
     }
-  }, [reloadUser]);
+  }, [reloadUser, user?.id]);
 
   const checkBackendHealth = useCallback(async () => {
+    const requestId = ++healthRequestId.current;
     setCheckingHealth(true);
     try {
       const response = await apiClient.checkHealth();
-      setHealth({ connected: response.ok, version: response.version });
+      if (requestId === healthRequestId.current) setHealth({ connected: response.ok, version: response.version });
     } catch {
-      setHealth({ connected: false });
+      if (requestId === healthRequestId.current) setHealth({ connected: false });
     } finally {
-      setCheckingHealth(false);
+      if (requestId === healthRequestId.current) setCheckingHealth(false);
     }
   }, []);
 
   useEffect(() => {
+    setWorkspaces([]);
+    setActivities([]);
+    setProfileError(false);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setOtp('');
+    setSelectedPasswordMode(null);
     void loadProfile();
     return () => { profileRequestId.current += 1; };
   }, [loadProfile]);
 
   useEffect(() => {
     void checkBackendHealth();
+    return () => { healthRequestId.current += 1; };
   }, [checkBackendHealth]);
 
   useEffect(() => {

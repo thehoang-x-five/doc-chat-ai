@@ -124,8 +124,6 @@ class PlanValidator:
                         raise PlanValidationError(f"Tool is not registered: {tool_name}")
                 if resolved_tool not in resolved_tools:
                     resolved_tools.append(resolved_tool)
-            if context.chat_mode == "llm_only" and task.requested_tools:
-                raise PlanValidationError("LLM-only mode cannot execute Agent tools")
             if task.risk in {"write", "destructive"} and context.approval_mode != "manual":
                 raise PlanValidationError("Write tasks require manual approval")
             normalized_tasks.append(

@@ -1,0 +1,47 @@
+@startuml
+!theme plain
+title ERD: Phiên và bản ghi xử lý bộ nhớ
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "memori_processes" as memori_processes #EAF3F8 {
+  id : INTEGER [PK]
+  workspace_id : UUID [FK] ?
+}
+entity "memori_process_attributes" as memori_process_attributes #EAF3F8 {
+  id : INTEGER [PK]
+  process_id : INTEGER [FK]
+}
+entity "memori_sessions" as memori_sessions #EAF3F8 {
+  id : INTEGER [PK]
+  entity_id : INTEGER [FK] ?
+  process_id : INTEGER [FK] ?
+  workspace_id : UUID [FK] ?
+}
+entity "memori_conversations" as memori_conversations #EAF3F8 {
+  id : INTEGER [PK]
+  session_id : INTEGER [FK]
+  conversation_id : UUID [FK] ?
+}
+entity "memori_conversation_messages" as memori_conversation_messages #EAF3F8 {
+  id : INTEGER [PK]
+  conversation_id : INTEGER [FK]
+}
+memori_conversations ||--o{ memori_conversation_messages
+memori_sessions ||--o{ memori_conversations
+memori_processes ||--o{ memori_process_attributes
+memori_processes |o--o{ memori_sessions
+legend bottom
+PK: khóa chính | FK: khóa ngoại | UQ: duy nhất | ?: cho phép NULL
+Thuộc tính và quan hệ liên miền được trình bày trong các bảng thiết kế.
+endlegend
+@enduml

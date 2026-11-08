@@ -52,3 +52,57 @@ test('literal masking markers and unbounded page ranges cannot corrupt or stall 
   const result = parseCitations('Claim [Calculus.pdf, page 1-999999999]', sources);
   assert.deepEqual(result.citationMap.get(1)?.pageNumbers, []);
 });
+
+const denseSources = [
+  { document_title: 'Syllabus.pdf', display_index: 1, chunk_id: 'pdf', page_number: 4 },
+  { document_title: 'Syllabus.docx', display_index: 2, chunk_id: 'docx', page_number: 4 },
+  { document_title: 'Biology.pdf', display_index: 3, chunk_id: 'bio', page_number: 8 },
+];
+
+test('numeric ranges keep every canonical source identity', () => {
+  const result = parseCitations('Evidence [1-3].', denseSources);
+  assert.deepEqual([...result.citationMap.values()].map(c => c.citationData?.chunk_id), ['pdf', 'docx', 'bio']);
+});
+
+test('mixed semicolon/range groups deduplicate in first appearance order', () => {
+  const result = parseCitations('Evidence [3; 1-2; 3].', denseSources);
+  assert.deepEqual([...result.citationMap.values()].map(c => c.citationData?.chunk_id), ['bio', 'pdf', 'docx']);
+  assert.equal(result.parsedContent, 'Evidence [1] [2] [3].');
+});
+
+test('invalid reverse and excessive ranges cannot manufacture sources', () => {
+  for (const marker of ['[3-1]', '[1-101]', '[0]', '[99]']) {
+    assert.equal(parseCitations('Evidence ' + marker, denseSources).citationMap.size, 0);
+  }
+});
+
+test('legacy filenames distinguish document formats with the same basename', () => {
+  const result = parseCitations('Evidence [Syllabus.docx, page 4].', denseSources);
+  assert.equal(result.citationMap.get(1)?.citationData?.chunk_id, 'docx');
+});
+
+test('a filename with the wrong extension cannot borrow an existing source', () => {
+  const result = parseCitations('Evidence [Biology.docx, page 8].', denseSources);
+  assert.equal(result.citationMap.size, 0);
+});
+
+test('legacy page ranges remain bounded and ordered', () => {
+  const result = parseCitations('Evidence [Biology.pdf, page 8-10].', denseSources);
+  assert.deepEqual(result.citationMap.get(1)?.pageNumbers, [8, 9, 10]);
+  assert.equal(result.citationMap.get(1)?.citationData?.chunk_id, 'bio');
+});
+
+test('same page alone and title prefixes cannot select another document', () => {
+  for (const title of ['Unknown.pdf', 'Syllabus Supplement.pdf']) {
+    assert.equal(parseCitations(`Evidence [${title}, page 4].`, denseSources).citationMap.size, 0);
+  }
+});
+
+test('legacy extensionless exact labels still resolve their source', () => {
+  const result = parseCitations('Evidence [Biology, page 8].', denseSources);
+  assert.equal(result.citationMap.get(1)?.citationData?.chunk_id, 'bio');
+});
+
+test('an extensionless label cannot guess between multiple document formats', () => {
+  assert.equal(parseCitations('Evidence [Syllabus, page 4].', denseSources).citationMap.size, 0);
+});

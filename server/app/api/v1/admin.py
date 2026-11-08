@@ -5,7 +5,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db, require_admin
@@ -40,9 +40,17 @@ router = APIRouter(prefix="/admin", tags=["Admin"])
 
 async def _count_admins(db: AsyncSession) -> int:
     result = await db.execute(
-        select(func.count(User.id)).where(User.role_global == "ADMIN")
+        select(func.count(User.id)).where(User.role_global == "ADMIN", User.is_active.is_(True))
     )
     return int(result.scalar() or 0)
+
+
+async def _lock_admin_changes(db: AsyncSession, actor_id: UUID) -> None:
+    # Serialize global role/activation changes, then recheck the waiting actor.
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext('thedocai:active-admin-invariant'))"))
+    actor = await db.scalar(select(User).where(User.id == actor_id).execution_options(populate_existing=True))
+    if actor is None or actor.role_global != "ADMIN" or not actor.is_active:
+        raise HTTPException(status_code=403, detail="Active admin privileges required")
 
 
 async def _build_user_response(db: AsyncSession, user: User) -> AdminUserResponse:
@@ -237,6 +245,7 @@ async def update_user(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
+    await _lock_admin_changes(db, admin.id)
     user = await db.scalar(select(User).where(User.id == user_id))
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
@@ -246,6 +255,8 @@ async def update_user(
     if data.is_active is not None:
         if user.id == admin.id and data.is_active is False:
             raise HTTPException(status_code=400, detail="You cannot disable your own account")
+        if user.role_global == "ADMIN" and user.is_active and data.is_active is False and await _count_admins(db) <= 1:
+            raise HTTPException(status_code=400, detail="Cannot disable the last active admin")
         user.is_active = data.is_active
     user.updated_at = datetime.now(timezone.utc)
 
@@ -261,11 +272,12 @@ async def update_user_role(
     db: AsyncSession = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
+    await _lock_admin_changes(db, admin.id)
     user = await db.scalar(select(User).where(User.id == user_id))
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
-    if user.id == admin.id and user.role_global == "ADMIN" and data.role != "ADMIN":
+    if user.role_global == "ADMIN" and user.is_active and data.role != "ADMIN":
         if await _count_admins(db) <= 1:
             raise HTTPException(status_code=400, detail="Cannot demote the last admin")
 

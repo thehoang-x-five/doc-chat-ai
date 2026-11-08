@@ -75,6 +75,10 @@ async def prepare(env):
     return await api.prepare_artifact_export(env.artifact.id, env.db, env.user)
 
 
+def asset_key(env, name):
+    return f"study-artifacts/{env.artifact.created_by}/{env.artifact.id}/{name}"
+
+
 async def render(env, task_id="old-task", **kwargs):
     return await tasks._render_study_artifact_export(
         env.artifact.id, env.user.id, task_id, **kwargs,
@@ -86,8 +90,8 @@ async def render(env, task_id="old-task", **kwargs):
 async def test_mutable_lesson_image_is_not_cached_after_regeneration(export_env, monkeypatch, multi_shot):
     env = export_env
     env.artifact.meta_json = {
-        "visual_assets": {"0": {"key": "old-frame", "content_type": "image/png"}},
-        "visual_shots": {"0": [{"key": "old-frame", "content_type": "image/png"}]},
+        "visual_assets": {"0": {"key": asset_key(env, "old-frame"), "content_type": "image/png"}},
+        "visual_shots": {"0": [{"key": asset_key(env, "old-frame"), "content_type": "image/png"}]},
     }
     store = SimpleNamespace(download=Mock(side_effect=lambda key: key.encode()))
     monkeypatch.setattr("app.storage.object_store.ObjectStore", lambda: store)
@@ -98,12 +102,12 @@ async def test_mutable_lesson_image_is_not_cached_after_regeneration(export_env,
         return await api.get_artifact_visual(env.artifact.id, 0, env.db, env.user)
 
     first = await get_frame()
-    assert first.body == b"old-frame"
+    assert first.body == asset_key(env, "old-frame").encode()
     assert first.headers["cache-control"] == "private, no-store"
-    env.artifact.meta_json["visual_assets"]["0"]["key"] = "new-slide"
-    env.artifact.meta_json["visual_shots"]["0"][0]["key"] = "new-slide"
+    env.artifact.meta_json["visual_assets"]["0"]["key"] = asset_key(env, "new-slide")
+    env.artifact.meta_json["visual_shots"]["0"][0]["key"] = asset_key(env, "new-slide")
     second = await get_frame()
-    assert second.body == b"new-slide"
+    assert second.body == asset_key(env, "new-slide").encode()
     assert second.headers["cache-control"] == "private, no-store"
     assert store.download.call_count == 2
     api._ensure_workspace_access.assert_awaited_with(env.db, env.user.id, env.artifact.workspace_id)
@@ -181,7 +185,7 @@ async def test_missing_cached_object_after_download_409_is_recoverable_by_post(e
     env = export_env
     env.artifact.artifact_type = artifact_type
     env.artifact.meta_json.update({
-        "export_assets": {extension: {"key": "exports/missing", "content_type": "audio/mpeg",
+        "export_assets": {extension: {"key": asset_key(env, "exports/missing"), "content_type": "audio/mpeg",
                                      "policy_version": api.LESSON_VIDEO_EXPORT_VERSION}},
         "export_jobs": {extension: {"status": "completed", "task_id": "completed-task"}},
     })
@@ -192,7 +196,7 @@ async def test_missing_cached_object_after_download_409_is_recoverable_by_post(e
     assert response.status == "queued"
     assert response.download_ready is False
     assert extension not in env.artifact.meta_json["export_assets"]
-    env.service.store.exists.assert_called_once_with("exports/missing")
+    env.service.store.exists.assert_called_once_with(asset_key(env, "exports/missing"))
     env.service.render.assert_not_awaited()
     env.enqueue.assert_called_once()
     polled = await api.get_artifact_export_status(env.artifact.id, env.db, env.user)
@@ -203,7 +207,7 @@ async def test_missing_cached_object_after_download_409_is_recoverable_by_post(e
 @pytest.mark.asyncio
 async def test_existing_cached_object_stays_idempotently_completed(export_env):
     env = export_env
-    env.artifact.meta_json["export_assets"] = {"mp3": {"key": "exports/existing"}}
+    env.artifact.meta_json["export_assets"] = {"mp3": {"key": asset_key(env, "exports/existing")}}
     env.service.store.exists.return_value = True
     response = await prepare(env)
     assert response.status == "completed"
@@ -212,13 +216,16 @@ async def test_existing_cached_object_stays_idempotently_completed(export_env):
 
 
 @pytest.mark.asyncio
-async def test_legacy_video_cache_is_not_reported_ready_or_downloaded(export_env):
+@pytest.mark.parametrize("policy_version", [None, "lesson-mp4:v1", "lesson-mp4:v2"])
+async def test_legacy_video_cache_is_not_reported_ready_or_downloaded(export_env, policy_version):
     env = export_env
     env.artifact.artifact_type = "five_min_lesson"
     env.artifact.meta_json.update({
-        "export_assets": {"mp4": {"key": "exports/legacy.mp4"}},
+        "export_assets": {"mp4": {"key": asset_key(env, "exports/legacy.mp4")}},
         "export_jobs": {"mp4": {"status": "completed", "progress": 100}},
     })
+    if policy_version is not None:
+        env.artifact.meta_json["export_assets"]["mp4"]["policy_version"] = policy_version
     env.service.store.exists.return_value = True
     status = api._artifact_export_status(env.artifact)
     assert status.download_ready is False
@@ -237,7 +244,7 @@ def test_current_video_cache_remains_ready(export_env):
     env = export_env
     env.artifact.artifact_type = "five_min_lesson"
     env.artifact.meta_json["export_assets"] = {"mp4": {
-        "key": "exports/current.mp4", "policy_version": api.LESSON_VIDEO_EXPORT_VERSION,
+        "key": asset_key(env, "exports/current.mp4"), "policy_version": api.LESSON_VIDEO_EXPORT_VERSION,
     }}
     assert api._artifact_export_status(env.artifact).download_ready is True
 
@@ -259,7 +266,7 @@ async def test_fast_worker_completion_is_not_overwritten_after_publish(export_en
 
     def complete(**kwargs):
         env.artifact.meta_json["export_jobs"]["mp3"]["status"] = "completed"
-        env.artifact.meta_json["export_assets"] = {"mp3": {"key": "exports/ready"}}
+        env.artifact.meta_json["export_assets"] = {"mp3": {"key": asset_key(env, "exports/ready")}}
 
     env.enqueue.side_effect = complete
     response = await prepare(env)

@@ -220,8 +220,6 @@ async def _run_chat_case(
         "conversation_id": conversation_id,
         "document_ids": case.get("document_ids"),
         "model": "auto",
-        "rag_only": case.get("rag_only", False),
-        "llm_only": case.get("llm_only", False),
         "execution_mode": case.get("execution_mode", "auto"),
         "agent_variant": "p3",
         "max_agent_steps": 16,
@@ -429,13 +427,12 @@ async def run(args: argparse.Namespace) -> Path:
         all_ids = [str(item["id"]) for item in documents]
         cases = (
             {
-                "id": "rag_only_cross_document",
+                "id": "selected_cross_document",
                 "prompt": (
                     "Chỉ dựa trên các tài liệu đã chọn, hãy nêu ba chế độ chat của hệ thống, "
                     "sau đó tóm tắt pipeline xử lý tài liệu từ upload đến retrieval. Mỗi phần phải có citation."
                 ),
                 "document_ids": text_ids,
-                "rag_only": True,
                 "execution_mode": "rag",
                 "expect_citations": True,
                 "expect_agent": False,
@@ -475,10 +472,9 @@ async def run(args: argparse.Namespace) -> Path:
                 "answer_terms": ("FAT GUY", "quả địa cầu"),
             },
             {
-                "id": "llm_only_isolation",
+                "id": "general_question",
                 "prompt": "Trả lời đúng một câu: vì sao 2 + 2 bằng 4?",
                 "document_ids": [],
-                "llm_only": True,
                 "execution_mode": "fast",
                 "expect_citations": False,
                 "expect_agent": False,

@@ -61,7 +61,7 @@ async def test_e2e_greeting_flow(db_session, conversation_id, workspace_id, user
 
 
 @pytest.mark.asyncio
-async def test_rag_only_greeting_short_circuits_without_retrieval(
+async def test_greeting_short_circuits_without_retrieval(
     db_session, conversation_id, workspace_id, user_id
 ):
     """A greeting is non-factual and must not enter the expensive RAG path."""
@@ -73,8 +73,6 @@ async def test_rag_only_greeting_short_circuits_without_retrieval(
         workspace_id=workspace_id,
         conversation_id=conversation_id,
         request_user_id=user_id,
-        rag_only=True,
-        llm_only=False,
     ):
         events.append(event)
 

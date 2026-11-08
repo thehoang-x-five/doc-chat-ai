@@ -22,6 +22,7 @@ export default function AuthCallback() {
     const browserNonce = window.sessionStorage.getItem(GOOGLE_LOGIN_NONCE_KEY);
     window.sessionStorage.removeItem(GOOGLE_LOGIN_NONCE_KEY);
     if (!code || !browserNonce) {
+      useAuthStore.getState().clearLocalSession();
       setError(t.auth.googleLoginFailed);
       return;
     }

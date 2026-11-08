@@ -137,12 +137,57 @@ class LearnerGoalState(BaseModel):
     constraints: dict[str, Any] = Field(default_factory=dict)
 
 
+class LearnerChatRequest(BaseModel):
+    kind: Literal["examples", "step_by_step", "concise", "visual", "teach_first", "practice_first"]
+    preferred: bool
+    message_id: UUID
+    conversation_id: UUID
+    observed_at: datetime
+
+
+class LearnerRecentActivity(BaseModel):
+    kind: Literal["artifact", "task"]
+    source_id: UUID
+    title: str
+    observed_at: datetime
+
+
+class LearnerContext(BaseModel):
+    window_days: int = 30
+    messages_scanned: int = 0
+    messages_limit: int = 100
+    chat_truncated: bool = False
+    # Scoped recent requests are context, never assessed mastery or permanent memory.
+    chat_requests: list[LearnerChatRequest] = Field(default_factory=list)
+    recent_activity: list[LearnerRecentActivity] = Field(default_factory=list)
+
+
+class LearnerQuizTrend(BaseModel):
+    quiz_id: UUID
+    title: str
+    previous_percent: float
+    latest_percent: float
+    previous_at: datetime
+    latest_at: datetime
+
+
+class LearnerSuggestedStep(BaseModel):
+    action_type: LearningActionType
+    concept_key: str | None = None
+    topic: str | None = None
+    estimated_minutes: int
+    rationale: str
+
+
 class LearnerProfile(BaseModel):
     user_id: UUID
     workspace_id: UUID
     concepts: list[LearnerConceptState] = Field(default_factory=list)
     goals: list[LearnerGoalState] = Field(default_factory=list)
     signals: list[LearningSignal] = Field(default_factory=list)
+    context: LearnerContext = Field(default_factory=LearnerContext)
+    quiz_trends: list[LearnerQuizTrend] = Field(default_factory=list)
+    suggested_step: LearnerSuggestedStep | None = None
     profile_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -262,7 +307,7 @@ class ExecutionContext(BaseModel):
     workspace_id: UUID
     conversation_id: UUID | None = None
     request_message_id: UUID | None = None
-    chat_mode: Literal["rag_only", "hybrid", "llm_only"]
+    chat_mode: Literal["hybrid"] = "hybrid"
     model_requested: str | None = None
     # None means every accessible workspace document; an empty list is reserved
     # for an explicit learner-only run. Do not collapse these states.

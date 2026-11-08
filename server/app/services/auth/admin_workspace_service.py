@@ -168,6 +168,7 @@ class AdminWorkspaceService:
         user_id: UUID,
         role: str,
     ) -> None:
+        await self._get_workspace(workspace_id)
         membership = await self._get_membership(workspace_id, user_id)
         if membership.role == WorkspaceRole.OWNER:
             raise AdminWorkspaceConflictError("Transfer ownership before changing the owner role")
@@ -175,6 +176,7 @@ class AdminWorkspaceService:
         await self.session.flush()
 
     async def remove_membership(self, workspace_id: UUID, user_id: UUID) -> None:
+        await self._get_workspace(workspace_id)
         membership = await self._get_membership(workspace_id, user_id)
         if membership.role == WorkspaceRole.OWNER:
             raise AdminWorkspaceConflictError("The workspace owner cannot be removed")
@@ -217,7 +219,10 @@ class AdminWorkspaceService:
         return user
 
     async def _get_workspace(self, workspace_id: UUID) -> Workspace:
-        workspace = await self.session.scalar(select(Workspace).where(Workspace.id == workspace_id))
+        workspace = await self.session.scalar(
+            select(Workspace).where(Workspace.id == workspace_id)
+            .with_for_update().execution_options(populate_existing=True)
+        )
         if workspace is None:
             raise AdminWorkspaceNotFoundError("Workspace not found")
         return workspace
@@ -227,7 +232,7 @@ class AdminWorkspaceService:
             select(WorkspaceUser).where(
                 WorkspaceUser.workspace_id == workspace_id,
                 WorkspaceUser.user_id == user_id,
-            )
+            ).execution_options(populate_existing=True)
         )
         if membership is None:
             raise AdminWorkspaceNotFoundError("Workspace membership not found")

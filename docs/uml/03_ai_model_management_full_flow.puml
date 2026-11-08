@@ -1,5 +1,6 @@
 @startuml ai_model_management_full_flow
 !theme plain
+scale max 3800*3800
 title TheDocAI - AI Model, API Key, CloudCode and Auto-Rotation Full Flow (Current, 2026-10-17)
 
 skinparam backgroundColor #FFFFFF

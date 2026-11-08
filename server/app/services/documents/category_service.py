@@ -221,6 +221,7 @@ Trả lời bằng tiếng Việt, ngắn gọn và rõ ràng."""
             # Lấy tài liệu trong category
             docs_query = select(Document).where(
                 Document.category_id == category_id,
+                Document.workspace_id == category.workspace_id,
                 Document.status.in_(READY_DOCUMENT_STATUSES),
             ).limit(10)
             docs_result = await self.session.execute(docs_query)
@@ -296,6 +297,7 @@ Trả lời bằng tiếng Việt, ngắn gọn và rõ ràng."""
                 try:
                     count_query = select(func.count(Document.id)).where(
                         Document.category_id == cat.id,
+                        Document.workspace_id == workspace_id,
                         Document.status.in_(READY_DOCUMENT_STATUSES),
                     )
                     count_result = await self.session.execute(count_query)
@@ -330,6 +332,7 @@ Trả lời bằng tiếng Việt, ngắn gọn và rõ ràng."""
             # Đếm tài liệu
             count_query = select(func.count(Document.id)).where(
                 Document.category_id == cat.id,
+                Document.workspace_id == workspace_id,
                 Document.status.in_(READY_DOCUMENT_STATUSES),
             )
             count_result = await self.session.execute(count_query)

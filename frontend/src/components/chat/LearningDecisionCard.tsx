@@ -89,6 +89,14 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
       [/^Diagnose current understanding of (.+)$/i, 'Chẩn đoán mức độ hiểu hiện tại về $1'],
       [/^Complete a short diagnostic quiz(?: for the requested topic)?$/i, 'Làm bài chẩn đoán ngắn'],
       [
+        /^The estimate for (.+) is not reliable enough \((\d+)% from (\d+) observations\)\.$/i,
+        'Ước tính về $1 chưa đủ tin cậy ($2% từ $3 lần quan sát).',
+      ],
+      [
+        /^No reliable learner observations directly match the requested topic; diagnose before personalizing\.$/i,
+        'Chưa có quan sát đáng tin cậy phù hợp trực tiếp với chủ đề; cần chẩn đoán trước khi cá nhân hóa.',
+      ],
+      [
         /^Mastery (\d+)%; estimate confidence (\d+)%; based on (\d+) observation\(s\)\.$/i,
         'Mức độ thành thạo ước tính $1%; độ tin cậy hồ sơ $2%; dựa trên $3 lần quan sát.',
       ],
@@ -119,7 +127,7 @@ export function LearningDecisionCard({ runId, decision, events = [] }: LearningD
   const isDiagnostic = primary.action_type === 'diagnostic_quiz';
 
   return (
-    <section className="mt-3 border-l-2 border-primary/40 pl-3 text-sm">
+    <section className="mt-3 w-full min-w-0 break-words border-l-2 border-primary/40 pl-3 text-sm">
       <span className="text-xs font-medium text-muted-foreground">{t.chat.learningDecision.title}</span>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">

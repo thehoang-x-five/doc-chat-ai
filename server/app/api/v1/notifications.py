@@ -16,7 +16,7 @@ from app.schemas.notifications import (
     NotificationListResponse,
     NotificationResponse,
 )
-from app.services.notifications.notification_service import create_review_reminder
+from app.services.notifications.notification_service import create_learning_reminders
 
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
@@ -28,9 +28,9 @@ async def review_reminder(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Create at most one opted-in, in-app reminder per local day."""
+    """Create opted-in evening reminders, once per category/day and unread item."""
     try:
-        created = await create_review_reminder(db, current_user.id, timezone_name)
+        created = await create_learning_reminders(db, current_user.id, timezone_name)
     except (ZoneInfoNotFoundError, ValueError) as exc:
         raise HTTPException(status_code=400, detail="Invalid timezone") from exc
     if created:

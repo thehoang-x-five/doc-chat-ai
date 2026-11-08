@@ -136,13 +136,12 @@ class CitationResponse(BaseModel):
 
 class MessageCreate(BaseModel):
     """Request to send a message."""
+    model_config = {"extra": "forbid"}
     content: str = Field(..., min_length=1, max_length=10000)
     document_ids: Optional[List[UUID]] = Field(None, description="Filter by document IDs")
     top_k: int = Field(5, ge=1, le=20)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
-    rag_only: bool = Field(False, description="If true, only answer from documents, no LLM fallback")
-    llm_only: bool = Field(False, description="If true, skip RAG entirely and use direct LLM response")
     image_data: Optional[str] = Field(None, description="Base64 encoded image data")
     image_mime_type: Optional[str] = Field("image/jpeg", description="MIME type of the image")
     image_generation_mode: bool = Field(False, description="If true, image-generation requests may create images")
@@ -154,9 +153,7 @@ class MessageCreate(BaseModel):
     approval_mode: Literal["auto", "manual"] = "auto"
 
     @model_validator(mode="after")
-    def validate_chat_mode(self):
-        if self.rag_only and self.llm_only:
-            raise ValueError("rag_only and llm_only cannot both be true")
+    def validate_request(self):
         if self.agent_variant in {"p2", "p3"} and self.max_agent_steps is not None and self.max_agent_steps < 4:
             raise ValueError(f"{self.agent_variant.upper()} requires at least 4 agent steps")
         _validate_chat_image(self.image_data, self.image_mime_type)
@@ -207,14 +204,13 @@ class SendMessageResponse(BaseModel):
 
 class ChatStreamRequest(BaseModel):
     """Request for the main conversation-backed chat stream."""
+    model_config = {"extra": "forbid"}
     question: str = Field(..., min_length=1, max_length=10000)
     workspace_id: UUID
     document_ids: Optional[List[UUID]] = Field(None, description="Filter by document IDs")
     top_k: int = Field(5, ge=1, le=20)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
-    rag_only: bool = Field(False, description="If true, only answer from documents, no LLM fallback")
-    llm_only: bool = Field(False, description="If true, skip RAG entirely and use direct LLM response")
     # Image input support
     image_data: Optional[str] = Field(None, description="Base64 encoded image data")
     image_mime_type: Optional[str] = Field("image/jpeg", description="MIME type of the image")
@@ -229,9 +225,7 @@ class ChatStreamRequest(BaseModel):
     approval_mode: Literal["auto", "manual"] = "auto"
 
     @model_validator(mode="after")
-    def validate_chat_mode(self):
-        if self.rag_only and self.llm_only:
-            raise ValueError("rag_only and llm_only cannot both be true")
+    def validate_request(self):
         if self.agent_variant in {"p2", "p3"} and self.max_agent_steps is not None and self.max_agent_steps < 4:
             raise ValueError(f"{self.agent_variant.upper()} requires at least 4 agent steps")
         _validate_chat_image(self.image_data, self.image_mime_type)

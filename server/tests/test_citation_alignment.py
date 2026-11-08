@@ -183,3 +183,88 @@ async def test_validator_uses_alignment_without_changing_lexical_mode():
     assert aligned.metadata["grounding_method"] == "crosslingual_citation_alignment"
     assert lexical.metadata["grounding_method"] == "lexical_overlap"
     assert aligned.status != ValidationStatus.FAIL
+
+
+@pytest.mark.parametrize("header", ["Buổi", "Session", "Bước", "Step", "STT"])
+def test_verified_table_ordinals_are_structure_not_factual_quantities(header):
+    answer = (
+        "### Kế hoạch đề xuất (2 buổi)\n\n"
+        f"| {header} | Nội dung |\n| --- | --- |\n"
+        "| 1 | Huấn luyện Iris [1] |\n| 2 | Đánh giá Iris [1] |"
+    )
+    result = align_answer_to_citations(
+        answer, [{"content": "Train and evaluate the Iris model."}],
+        embed=lambda texts: [[1.0, 0.0] for _ in texts],
+    )
+    assert result.numeric_mismatches == 0
+    assert result.statement_count == 2
+
+
+@pytest.mark.parametrize("heading,rows,expected", [
+    ("Kế hoạch đề xuất (3 buổi)", ((1, 150), (2, 150)), 1),
+    ("Kế hoạch đề xuất (2 buổi)", ((1, 170), (2, 150)), 1),
+    ("Kế hoạch đề xuất (2 buổi)", ((1, 150), (1, 150)), 3),
+    ("Kế hoạch đề xuất (2 buổi)", ((1, 150), (3, 150)), 3),
+    ("Kế hoạch đề xuất (2 buổi) với 170 mẫu", ((1, 150), (2, 150)), 1),
+])
+def test_table_structure_cannot_hide_bad_counts_or_factual_numbers(heading, rows, expected):
+    answer = f"### {heading}\n\n| Buổi | Nội dung |\n| --- | --- |\n" + "\n".join(
+        f"| {ordinal} | Iris có {quantity} mẫu [1] |" for ordinal, quantity in rows
+    )
+    result = align_answer_to_citations(
+        answer, [{"content": "The Iris dataset has 150 samples."}],
+        embed=lambda texts: [[1.0, 0.0] for _ in texts],
+    )
+    assert result.numeric_mismatches == expected
+
+
+def test_numeric_data_column_is_not_an_ordinal_column():
+    result = align_answer_to_citations(
+        "| Mẫu | Nội dung |\n| --- | --- |\n| 1 | Iris samples [1] |\n| 2 | Iris samples [1] |",
+        [{"content": "The Iris dataset has 150 samples."}], embed=_embed,
+    )
+    assert result.numeric_mismatches == 2
+
+
+def test_sparse_display_index_cannot_rebind_a_claim_to_array_position():
+    sources = [{"display_index": 2, "content": "Iris has 150 samples."},
+        {"display_index": 5, "content": "Another dataset has 170 instances."}]
+    correct = align_answer_to_citations("Iris có 150 mẫu [2].", sources, embed=_embed)
+    wrong = align_answer_to_citations("Iris có 170 mẫu [2].", sources, embed=_embed)
+    unknown = align_answer_to_citations("Iris có 150 mẫu [1].", sources, embed=_embed)
+    assert correct.numeric_mismatches == 0 and correct.score > 0
+    assert wrong.numeric_mismatches == 1 and wrong.score == 0
+    assert unknown.score == 0 and unknown.low_similarity_count == 1
+
+
+def test_source_requirement_heading_is_not_a_suggested_schedule():
+    result = align_answer_to_citations(
+        "### Tài liệu bắt buộc học đủ 2 buổi [1]\n\n"
+        "| Buổi | Nội dung |\n| --- | --- |\n"
+        "| 1 | Huấn luyện Iris [1] |\n| 2 | Đánh giá Iris [1] |",
+        [{"content": "Train and evaluate the Iris model."}],
+        embed=lambda texts: [[1.0, 0.0] for _ in texts],
+    )
+    assert result.numeric_mismatches == 1
+
+
+@pytest.mark.parametrize("display_index", [None, "2", True, 0])
+def test_invalid_explicit_source_index_does_not_fall_back_to_position(display_index):
+    result = align_answer_to_citations(
+        "Iris có 170 mẫu [1].",
+        [{"display_index": display_index, "content": "Iris has 170 samples."},
+            {"display_index": 5, "content": "Another dataset has 150 instances."}],
+        embed=_embed,
+    )
+    assert result.score == 0 and result.low_similarity_count == 1
+
+
+def test_duplicate_display_indices_do_not_union_conflicting_sources():
+    result = align_answer_to_citations(
+        "Iris có 170 mẫu [2].",
+        [{"display_index": 2, "content": "Iris has 150 samples."},
+            {"display_index": 2, "content": "Another dataset has 170 instances."},
+            {"display_index": 5, "content": "Iris is a dataset."}],
+        embed=_embed,
+    )
+    assert result.score == 0 and result.low_similarity_count == 1

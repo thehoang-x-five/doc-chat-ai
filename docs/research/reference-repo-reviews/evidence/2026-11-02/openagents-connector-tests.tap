@@ -1,0 +1,1464 @@
+TAP version 13
+# 2026-11-01T17:19:07.336Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# 2026-11-01T17:19:07.387Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# Subtest: Hermes — a failed run says why
+    # Subtest: posts sign-in guidance instead of the raw stderr, and keeps the session
+    ok 1 - posts sign-in guidance instead of the raw stderr, and keeps the session
+      ---
+      duration_ms: 4766.6231
+      ...
+# 2026-11-01T17:19:07.424Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+    # Subtest: quotes what Hermes said when nothing explains the failure
+    ok 2 - quotes what Hermes said when nothing explains the failure
+      ---
+      duration_ms: 35.2411
+      ...
+# 2026-11-01T17:19:07.447Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+    # Subtest: masks the key this agent was given and its workspace token, whatever their format
+    ok 3 - masks the key this agent was given and its workspace token, whatever their format
+      ---
+      duration_ms: 22.8683
+      ...
+# 2026-11-01T17:19:07.520Z INFO adapter [amp-bot]: Warning: Amp CLI not found — install with: powershell -NoProfile -Command "irm https://ampcode.com/install.ps1 | iex"
+    # Subtest: does not read a cause into the model's own reply
+    ok 4 - does not read a cause into the model's own reply
+      ---
+      duration_ms: 18.9436
+      ...
+    1..4
+ok 1 - Hermes — a failed run says why
+  ---
+  duration_ms: 4850.3142
+  type: 'suite'
+  ...
+# 2026-11-01T17:19:07.533Z INFO adapter [amp-bot]: Warning: Amp CLI not found — install with: powershell -NoProfile -Command "irm https://ampcode.com/install.ps1 | iex"
+# Subtest: Amp — a failed run says why
+    # Subtest: replaces "No response generated" with the reason
+    ok 1 - replaces "No response generated" with the reason
+      ---
+      duration_ms: 71.8393
+      ...
+    # Subtest: masks the agent's own key in what it quotes
+    ok 2 - masks the agent's own key in what it quotes
+      ---
+      duration_ms: 5.9237
+      ...
+    1..2
+ok 2 - Amp — a failed run says why
+  ---
+  duration_ms: 80.5736
+  type: 'suite'
+  ...
+# 2026-11-01T17:19:07.564Z INFO adapter [claw-bot]: OpenClaw binary not found — agent will not be able to process messages
+# 2026-11-01T17:19:07.566Z INFO adapter [claw-bot]: OpenClaw workspace not found, skipping skill install
+# Subtest: Cursor — an errored result reaches the channel
+    # Subtest: posts the reason and keeps the session instead of retrying
+    ok 1 - posts the reason and keeps the session instead of retrying
+      ---
+      duration_ms: 19.6054
+      ...
+    1..1
+ok 3 - Cursor — an errored result reaches the channel
+  ---
+  duration_ms: 20.3948
+  type: 'suite'
+  ...
+# 2026-11-01T17:19:07.600Z INFO adapter [claw-bot]: OpenClaw binary not found — agent will not be able to process messages
+# 2026-11-01T17:19:07.623Z INFO adapter [claw-bot]: Installed workspace skill at C:\\Users\\THINKPAD\\AppData\\Local\\Temp\\reference-repos-review-20261102\\node-home\\.openagents\\openclaw\\ee9abb5fcfb9746c8fe3e130\\workspace\\skills\\openagents-workspace-claw-bot\\SKILL.md
+# Subtest: OpenClaw — a failed run says why
+    # Subtest: quotes the telling trace line, not the last 300 characters of noise
+    ok 1 - quotes the telling trace line, not the last 300 characters of noise
+      ---
+      duration_ms: 26.3785
+      ...
+# 2026-11-01T17:19:07.645Z INFO adapter [claw-bot]: OpenClaw binary not found — agent will not be able to process messages
+# 2026-11-01T17:19:07.646Z INFO adapter [claw-bot]: OpenClaw workspace not found, skipping skill install
+    # Subtest: reads the error object a failed --json run prints on stdout
+    ok 2 - reads the error object a failed --json run prints on stdout
+      ---
+      duration_ms: 55.0964
+      ...
+# 2026-11-01T17:19:07.685Z INFO adapter [claw-bot]: OpenClaw binary not found — agent will not be able to process messages
+# 2026-11-01T17:19:07.687Z INFO adapter [claw-bot]: OpenClaw workspace not found, skipping skill install
+    # Subtest: does not read a cause into the model's own reply
+    ok 3 - does not read a cause into the model's own reply
+      ---
+      duration_ms: 33.5872
+      ...
+# 2026-11-01T17:19:07.731Z INFO adapter [claw-bot]: OpenClaw binary not found — agent will not be able to process messages
+# 2026-11-01T17:19:07.733Z INFO adapter [claw-bot]: OpenClaw workspace not found, skipping skill install
+    # Subtest: keeps braces inside the reply text from cutting the reply short or swallowing the trace
+    ok 4 - keeps braces inside the reply text from cutting the reply short or swallowing the trace
+      ---
+      duration_ms: 78.0105
+      ...
+    1..4
+ok 4 - OpenClaw — a failed run says why
+  ---
+  duration_ms: 195.4591
+  type: 'suite'
+  ...
+# Subtest: Direct LLM API — a rejected call says why
+    # Subtest: turns a 401 body into guidance without echoing the key
+    ok 1 - turns a 401 body into guidance without echoing the key
+      ---
+      duration_ms: 177.3965
+      ...
+# 2026-11-01T17:19:08.166Z INFO adapter [kimi-bot]: Kimi direct API mode: http://127.0.0.1:58277/v1 model=kimi-k2.6 (install Kimi Code CLI for full agent mode: npm install -g @moonshot-ai/kimi-code)
+    # Subtest: masks a relay key no pattern recognises when the relay echoes it
+    ok 2 - masks a relay key no pattern recognises when the relay echoes it
+      ---
+      duration_ms: 119.299
+      ...
+    1..2
+ok 5 - Direct LLM API — a rejected call says why
+  ---
+  duration_ms: 298.8801
+  type: 'suite'
+  ...
+# 2026-11-01T17:19:08.213Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# 2026-11-01T17:19:08.229Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# Subtest: Kimi direct API — the guidance names the settings Kimi reads
+    # Subtest: points at KIMI_API_KEY / KIMI_BASE_URL, never at OPENAI_*
+    ok 1 - points at KIMI_API_KEY / KIMI_BASE_URL, never at OPENAI_*
+      ---
+      duration_ms: 146.23
+      ...
+    1..1
+ok 6 - Kimi direct API — the guidance names the settings Kimi reads
+  ---
+  duration_ms: 146.9326
+  type: 'suite'
+  ...
+# Subtest: An unclassified exception is redacted before it reaches the channel
+    # Subtest: redacts the adapter-level "Error processing message" fallback
+    ok 1 - redacts the adapter-level "Error processing message" fallback
+      ---
+      duration_ms: 14.4311
+      ...
+    # Subtest: redacts the channel worker's "Agent error" catch-all, for every adapter
+    ok 2 - redacts the channel worker's "Agent error" catch-all, for every adapter
+      ---
+      duration_ms: 17.2369
+      ...
+    # Subtest: leaves no adapter posting a raw exception message
+    ok 3 - leaves no adapter posting a raw exception message
+      ---
+      duration_ms: 290.7359
+      ...
+    1..3
+ok 7 - An unclassified exception is redacted before it reaches the channel
+  ---
+  duration_ms: 322.977
+  type: 'suite'
+  ...
+# Subtest: preflight default
+    # Subtest: BaseAdapter is runnable by default
+    ok 1 - BaseAdapter is runnable by default
+      ---
+      duration_ms: 4.592
+      ...
+    1..1
+ok 8 - preflight default
+  ---
+  duration_ms: 8.0906
+  type: 'suite'
+  ...
+# Subtest: _reportStatus dedupe
+    # Subtest: collapses identical consecutive reports, fires on change
+    ok 1 - collapses identical consecutive reports, fires on change
+      ---
+      duration_ms: 0.8965
+      ...
+    1..1
+ok 9 - _reportStatus dedupe
+  ---
+  duration_ms: 1.1409
+  type: 'suite'
+  ...
+# Subtest: _joinWorkspace
+    # Subtest: success → reports healthy (null), returns true, records session
+    ok 1 - success → reports healthy (null), returns true, records session
+      ---
+      duration_ms: 12.5341
+      ...
+    # Subtest: 401 → workspace_join_failed, returns false, NOT a terminal exit, no "not installed"
+    ok 2 - 401 → workspace_join_failed, returns false, NOT a terminal exit, no "not installed"
+      ---
+      duration_ms: 1.7069
+      ...
+    1..2
+ok 10 - _joinWorkspace
+  ---
+  duration_ms: 15.6888
+  type: 'suite'
+  ...
+# Subtest: _heartbeat
+    # Subtest: success → reports healthy (clears prior error)
+    ok 1 - success → reports healthy (clears prior error)
+      ---
+      duration_ms: 1.1539
+      ...
+    # Subtest: a SINGLE transient failure does NOT flip to error (no flapping)
+    ok 2 - a SINGLE transient failure does NOT flip to error (no flapping)
+      ---
+      duration_ms: 1.001
+      ...
+    # Subtest: repeated consecutive failures → heartbeat_failed (not terminal, not "not installed")
+    ok 3 - repeated consecutive failures → heartbeat_failed (not terminal, not "not installed")
+      ---
+      duration_ms: 0.7508
+      ...
+    # Subtest: a success between blips resets the streak (transient recovery clears)
+    ok 4 - a success between blips resets the streak (transient recovery clears)
+      ---
+      duration_ms: 1.3469
+      ...
+    # Subtest: session revoked → terminal exit info, stops running
+    ok 5 - session revoked → terminal exit info, stops running
+      ---
+      duration_ms: 1.4039
+      ...
+    1..5
+ok 11 - _heartbeat
+  ---
+  duration_ms: 6.7535
+  type: 'suite'
+  ...
+# Subtest: wasStopRequested
+    # Subtest: false until stop() is called, true after (clean user stop)
+    ok 1 - false until stop() is called, true after (clean user stop)
+      ---
+      duration_ms: 2.2425
+      ...
+    1..1
+ok 12 - wasStopRequested
+  ---
+  duration_ms: 2.6666
+  type: 'suite'
+  ...
+# Subtest: readinessReason — installed vs login_required vs not_installed
+    # Subtest: missing executable → not_installed
+    ok 1 - missing executable → not_installed
+      ---
+      duration_ms: 1.8067
+      ...
+    # Subtest: installed but not ready → login_required (NEVER not_installed)
+    ok 2 - installed but not ready → login_required (NEVER not_installed)
+      ---
+      duration_ms: 1.9549
+      ...
+    # Subtest: installed and ready → ready
+    ok 3 - installed and ready → ready
+      ---
+      duration_ms: 0.4109
+      ...
+    1..3
+ok 13 - readinessReason — installed vs login_required vs not_installed
+  ---
+  duration_ms: 6.7127
+  type: 'suite'
+  ...
+# Subtest: isErrorReason — only real failures are hard errors
+    # Subtest: runtime/connectivity failures are errors
+    ok 1 - runtime/connectivity failures are errors
+      ---
+      duration_ms: 0.5805
+      ...
+    # Subtest: readiness states are NOT hard errors
+    ok 2 - readiness states are NOT hard errors
+      ---
+      duration_ms: 0.3246
+      ...
+    1..2
+ok 14 - isErrorReason — only real failures are hard errors
+  ---
+  duration_ms: 1.69
+  type: 'suite'
+  ...
+# Subtest: shouldUseShellForBinary — Windows .cmd/.bat
+    # Subtest: uses a shell for .cmd / .bat on win32 (case-insensitive)
+    ok 1 - uses a shell for .cmd / .bat on win32 (case-insensitive)
+      ---
+      duration_ms: 0.9788
+      ...
+    # Subtest: no shell for a real .exe / extensionless binary on win32
+    ok 2 - no shell for a real .exe / extensionless binary on win32
+      ---
+      duration_ms: 0.7459
+      ...
+    # Subtest: never uses a shell on POSIX
+    ok 3 - never uses a shell on POSIX
+      ---
+      duration_ms: 0.6498
+      ...
+    1..3
+ok 15 - shouldUseShellForBinary — Windows .cmd/.bat
+  ---
+  duration_ms: 3.1689
+  type: 'suite'
+  ...
+# Subtest: classifyJoinError
+    # Subtest: 401/403 → workspace_join_failed with auth detail
+    ok 1 - 401/403 → workspace_join_failed with auth detail
+      ---
+      duration_ms: 1.1172
+      ...
+    # Subtest: 404 → workspace not found
+    ok 2 - 404 → workspace not found
+      ---
+      duration_ms: 0.9537
+      ...
+    # Subtest: network error (no status) → workspace_join_failed, never "not installed"
+    ok 3 - network error (no status) → workspace_join_failed, never "not installed"
+      ---
+      duration_ms: 1.9749
+      ...
+    1..3
+ok 16 - classifyJoinError
+  ---
+  duration_ms: 4.5166
+  type: 'suite'
+  ...
+# Subtest: classifyHeartbeatError
+    # Subtest: classifies as heartbeat_failed with the HTTP status
+    ok 1 - classifies as heartbeat_failed with the HTTP status
+      ---
+      duration_ms: 0.5366
+      ...
+    1..1
+ok 17 - classifyHeartbeatError
+  ---
+  duration_ms: 0.8309
+  type: 'suite'
+  ...
+# Subtest: classifySpawnError
+    # Subtest: ENOENT → spawn_failed (NOT not_installed) with the resolved path
+    ok 1 - ENOENT → spawn_failed (NOT not_installed) with the resolved path
+      ---
+      duration_ms: 0.4103
+      ...
+    # Subtest: EACCES → permission denied
+    ok 2 - EACCES → permission denied
+      ---
+      duration_ms: 0.2566
+      ...
+    1..2
+ok 18 - classifySpawnError
+  ---
+  duration_ms: 0.8409
+  type: 'suite'
+  ...
+# Subtest: redactDiagnostic — never leak secrets
+    # Subtest: redacts token / api key / bearer / url credentials / long blobs
+    ok 1 - redacts token / api key / bearer / url credentials / long blobs
+      ---
+      duration_ms: 2.3052
+      ...
+    # Subtest: caps length and never throws on odd input
+    ok 2 - caps length and never throws on odd input
+      ---
+      duration_ms: 0.6721
+      ...
+    1..2
+ok 19 - redactDiagnostic — never leak secrets
+  ---
+  duration_ms: 3.2176
+  type: 'suite'
+  ...
+# Subtest: redactSecrets — credential shapes
+    # Subtest: masks the token of an Authorization header, not its scheme word
+    ok 1 - masks the token of an Authorization header, not its scheme word
+      ---
+      duration_ms: 6.9484
+      ...
+    # Subtest: masks it in a JSON dump of the request headers
+    ok 2 - masks it in a JSON dump of the request headers
+      ---
+      duration_ms: 0.866
+      ...
+    # Subtest: masks a scheme and credential quoted without the header name
+    ok 3 - masks a scheme and credential quoted without the header name
+      ---
+      duration_ms: 0.4934
+      ...
+    # Subtest: leaves "Basic" alone when what follows is a word, not a credential
+    ok 4 - leaves "Basic" alone when what follows is a word, not a credential
+      ---
+      duration_ms: 0.4048
+      ...
+    # Subtest: masks credentials embedded in a URL
+    ok 5 - masks credentials embedded in a URL
+      ---
+      duration_ms: 0.5719
+      ...
+    # Subtest: leaves a URL without credentials as it was
+    ok 6 - leaves a URL without credentials as it was
+      ---
+      duration_ms: 0.4366
+      ...
+    # Subtest: masks a key with no prefix to know it by
+    ok 7 - masks a key with no prefix to know it by
+      ---
+      duration_ms: 0.5365
+      ...
+    # Subtest: masks a long token whole, not just the hex run inside it
+    ok 8 - masks a long token whole, not just the hex run inside it
+      ---
+      duration_ms: 0.7473
+      ...
+    # Subtest: still masks the shapes it always did
+    ok 9 - still masks the shapes it always did
+      ---
+      duration_ms: 1.2157
+      ...
+    # Subtest: never throws on a non-string
+    ok 10 - never throws on a non-string
+      ---
+      duration_ms: 1.5989
+      ...
+    1..10
+ok 20 - redactSecrets — credential shapes
+  ---
+  duration_ms: 18.0636
+  type: 'suite'
+  ...
+# Subtest: secretValues — what an agent already knows is secret
+    # Subtest: takes the values of variables named like a credential
+    ok 1 - takes the values of variables named like a credential
+      ---
+      duration_ms: 2.7038
+      ...
+    # Subtest: skips values too short to be anything but a flag
+    ok 2 - skips values too short to be anything but a flag
+      ---
+      duration_ms: 0.3688
+      ...
+    # Subtest: adds what the caller knows — the workspace token — and ignores blanks
+    ok 3 - adds what the caller knows — the workspace token — and ignores blanks
+      ---
+      duration_ms: 0.3296
+      ...
+    # Subtest: trims, drops duplicates, and puts the longest first
+    ok 4 - trims, drops duplicates, and puts the longest first
+      ---
+      duration_ms: 0.5076
+      ...
+    # Subtest: copes with no environment at all
+    ok 5 - copes with no environment at all
+      ---
+      duration_ms: 0.2958
+      ...
+    1..5
+ok 21 - secretValues — what an agent already knows is secret
+  ---
+  duration_ms: 4.8562
+  type: 'suite'
+  ...
+# Subtest: redactSecrets — known values
+    # Subtest: masks a key whatever its format
+    ok 1 - masks a key whatever its format
+      ---
+      duration_ms: 2.314
+      ...
+    # Subtest: masks every occurrence
+    ok 2 - masks every occurrence
+      ---
+      duration_ms: 0.3939
+      ...
+    # Subtest: runs before the shape rules, so no half of a key is left behind
+    ok 3 - runs before the shape rules, so no half of a key is left behind
+      ---
+      duration_ms: 0.3676
+      ...
+    # Subtest: with the longest first, a key that contains another is masked whole
+    ok 4 - with the longest first, a key that contains another is masked whole
+      ---
+      duration_ms: 0.3587
+      ...
+    # Subtest: ignores a "secret" too short to mask safely
+    ok 5 - ignores a "secret" too short to mask safely
+      ---
+      duration_ms: 0.295
+      ...
+    1..5
+ok 22 - redactSecrets — known values
+  ---
+  duration_ms: 4.2378
+  type: 'suite'
+  ...
+# Subtest: maskSecretValues — for text that is prose, not CLI output
+    # Subtest: masks the known values and rewrites nothing else
+    ok 1 - masks the known values and rewrites nothing else
+      ---
+      duration_ms: 0.2996
+      ...
+    1..1
+ok 23 - maskSecretValues — for text that is prose, not CLI output
+  ---
+  duration_ms: 0.4911
+  type: 'suite'
+  ...
+# Subtest: saved reply survives a 503 and restart with the same key, content and requester
+ok 24 - saved reply survives a 503 and restart with the same key, content and requester
+  ---
+  duration_ms: 39.5093
+  ...
+# Subtest: ambiguous HTTP delivery retries the same idempotency key
+ok 25 - ambiguous HTTP delivery retries the same idempotency key
+  ---
+  duration_ms: 291.9968
+  ...
+# Subtest: permanent rejection and legacy-server ambiguous failures are retained without repeated sends
+ok 26 - permanent rejection and legacy-server ambiguous failures are retained without repeated sends
+  ---
+  duration_ms: 90.0406
+  ...
+# Subtest: revocation stops delivery and keeps the reply for the next authenticated session
+ok 27 - revocation stops delivery and keeps the reply for the next authenticated session
+  ---
+  duration_ms: 30.7344
+  ...
+# Subtest: an outage in one channel preserves ordering without blocking another channel
+ok 28 - an outage in one channel preserves ordering without blocking another channel
+  ---
+  duration_ms: 86.0798
+  ...
+# Subtest: adapter captures the original trigger and retries with its current session
+ok 29 - adapter captures the original trigger and retries with its current session
+  ---
+  duration_ms: 32.3195
+  ...
+# 2026-11-01T17:19:02.623Z INFO adapter [claude]: Stopping 1 running process(es)...
+# 2026-11-01T17:19:02.632Z INFO adapter [claude]: Stopping process for channel=channelA
+# Subtest: agent stop control
+    # Subtest: polls control events faster while work is active
+    ok 1 - polls control events faster while work is active
+      ---
+      duration_ms: 4.6833
+      ...
+    # Subtest: marks Claude channels as user-stopped before terminating processes
+    ok 2 - marks Claude channels as user-stopped before terminating processes
+      ---
+      duration_ms: 6.5428
+      ...
+    # Subtest: channel-scoped stop only kills the targeted channel process
+    ok 3 - channel-scoped stop only kills the targeted channel process
+      ---
+      duration_ms: 4.8131
+      ...
+# ERROR: The process "33712" not found.
+# 2026-11-01T17:19:08.361Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.361Z INFO adapter [opencode]: Stopping 1 running process(es)...
+# 2026-11-01T17:19:08.371Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.371Z INFO adapter [opencode]: Stopping process for channel=channelA
+# 2026-11-01T17:19:08.384Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.397Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.397Z INFO adapter [opencode]: Stopping 1 running process(es)...
+    # Subtest: Claude stop terminates the spawned process tree
+    ok 4 - Claude stop terminates the spawned process tree
+      ---
+      duration_ms: 3230.4704
+      ...
+    # Subtest: OpenCode marks channels as user-stopped before terminating processes
+    ok 5 - OpenCode marks channels as user-stopped before terminating processes
+      ---
+      duration_ms: 2499.0401
+      ...
+    # Subtest: OpenCode channel-scoped stop only kills the targeted channel process
+    ok 6 - OpenCode channel-scoped stop only kills the targeted channel process
+      ---
+      duration_ms: 8.8167
+      ...
+    # Subtest: OpenCode channel-scoped stop without a target process does not stop other channels
+    ok 7 - OpenCode channel-scoped stop without a target process does not stop other channels
+      ---
+      duration_ms: 14.8147
+      ...
+# 2026-11-01T17:19:08.509Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.511Z INFO adapter [opencode]: Processing message from human:user in thread: hello...
+# 2026-11-01T17:19:08.523Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.535Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.545Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.553Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:08.562Z INFO adapter [opencode]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+    # Subtest: OpenCode daemon stop calls _stopAllProcesses and then BaseAdapter stop
+    ok 8 - OpenCode daemon stop calls _stopAllProcesses and then BaseAdapter stop
+      ---
+      duration_ms: 112.8867
+      ...
+    # Subtest: OpenCode suppresses normal writeback after intentional stop
+    ok 9 - OpenCode suppresses normal writeback after intentional stop
+      ---
+      duration_ms: 12.0805
+      ...
+    # Subtest: OpenCode drains complete JSON objects and keeps partial trailing data
+    ok 10 - OpenCode drains complete JSON objects and keeps partial trailing data
+      ---
+      duration_ms: 2.6467
+      ...
+    # Subtest: OpenCode maps stream text and tool_use events to thinking and status
+    ok 11 - OpenCode maps stream text and tool_use events to thinking and status
+      ---
+      duration_ms: 11.3149
+      ...
+    # Subtest: OpenCode tool status includes argument previews
+    ok 12 - OpenCode tool status includes argument previews
+      ---
+      duration_ms: 10.212
+      ...
+    # Subtest: OpenCode tool status reads real state.input arguments
+    ok 13 - OpenCode tool status reads real state.input arguments
+      ---
+      duration_ms: 8.5556
+      ...
+    # Subtest: OpenCode tool status truncates long previews and uses safe fences
+    ok 14 - OpenCode tool status truncates long previews and uses safe fences
+      ---
+      duration_ms: 0.6691
+      ...
+    # Subtest: OpenCode final response keeps only post-tool streamed text
+    ok 15 - OpenCode final response keeps only post-tool streamed text
+      ---
+      duration_ms: 8.2522
+      ...
+    # Subtest: OpenCode final response preserves fallback behavior for control and plain output
+    ok 16 - OpenCode final response preserves fallback behavior for control and plain output
+      ---
+      duration_ms: 0.5755
+      ...
+# ERROR: The process "32276" not found.
+# 2026-11-01T17:19:11.515Z INFO adapter [agent]: Stop in thread — dropped 1 message(s) accepted before it
+# 2026-11-01T17:19:11.517Z INFO adapter [agent]: Stop in thread — dropped 1 message(s) accepted before it
+# 2026-11-01T17:19:11.520Z INFO adapter [agent]: Stop in channelA — dropped 1 message(s) accepted before it
+# 2026-11-01T17:19:11.529Z INFO adapter [claude]: Stopping process for channel=channelA
+    # Subtest: OpenCode stop terminates the spawned process tree
+    ok 17 - OpenCode stop terminates the spawned process tree
+      ---
+      duration_ms: 2951.2328
+      ...
+    # Subtest: records the stop before the adapter tears its processes down
+    ok 18 - records the stop before the adapter tears its processes down
+      ---
+      duration_ms: 3.2984
+      ...
+    # Subtest: drops a queued message the stop raced past in the drain loop
+    ok 19 - drops a queued message the stop raced past in the drain loop
+      ---
+      duration_ms: 4.0803
+      ...
+    # Subtest: does not drain a follow-up queued by the turn the stop interrupted
+    ok 20 - does not drain a follow-up queued by the turn the stop interrupted
+      ---
+      duration_ms: 2.1383
+      ...
+    # Subtest: a workspace-wide stop reaches every channel worker
+    ok 21 - a workspace-wide stop reaches every channel worker
+      ---
+      duration_ms: 3.0675
+      ...
+    # Subtest: Claude does not nudge a plan the user stopped
+    ok 22 - Claude does not nudge a plan the user stopped
+      ---
+      duration_ms: 2.3075
+      ...
+    # Subtest: Claude still nudges unfinished todos when nothing was stopped
+    ok 23 - Claude still nudges unfinished todos when nothing was stopped
+      ---
+      duration_ms: 1.9987
+      ...
+# 2026-11-01T17:19:12.576Z INFO adapter [claude]: Stop landed while preparing thread — not starting the run
+# 2026-11-01T17:19:12.580Z INFO adapter [claude]: Stopping process for channel=thread
+# 2026-11-01T17:19:12.688Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# 2026-11-01T17:19:12.695Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# 2026-11-01T17:19:12.976Z INFO adapter [kimi-bot]: Kimi adapter started without CLI or API key. Install the CLI (npm install -g @moonshot-ai/kimi-code) and/or set KIMI_API_KEY in the Launcher.
+# 2026-11-01T17:19:12.994Z INFO adapter [kimi-bot]: Kimi adapter started without CLI or API key. Install the CLI (npm install -g @moonshot-ai/kimi-code) and/or set KIMI_API_KEY in the Launcher.
+# 2026-11-01T17:19:13.033Z INFO adapter [aider-bot]: Warning: Aider CLI not found — install with: powershell -NoProfile -Command "irm https://aider.chat/install.ps1 | iex"
+# 2026-11-01T17:19:13.041Z INFO adapter [aider-bot]: Warning: Aider CLI not found — install with: powershell -NoProfile -Command "irm https://aider.chat/install.ps1 | iex"
+# 2026-11-01T17:19:13.083Z INFO adapter [amp-bot]: Warning: Amp CLI not found — install with: powershell -NoProfile -Command "irm https://ampcode.com/install.ps1 | iex"
+# 2026-11-01T17:19:13.087Z INFO adapter [amp-bot]: Warning: Amp CLI not found — install with: powershell -NoProfile -Command "irm https://ampcode.com/install.ps1 | iex"
+# 2026-11-01T17:19:15.566Z INFO adapter [copilot-bot]: Warning: copilot CLI not found (install: npm install -g @github/copilot)
+# 2026-11-01T17:19:16.899Z INFO adapter [copilot-bot]: Warning: copilot CLI not found (install: npm install -g @github/copilot)
+# 2026-11-01T17:19:16.952Z INFO adapter [deepseek-bot]: Warning: DeepSeek Harness not found — install with: npm install -g @deepseek-ai/dsh@0.2.1-rc.2
+# 2026-11-01T17:19:16.955Z INFO adapter [deepseek-bot]: Warning: DeepSeek Harness not found — install with: npm install -g @deepseek-ai/dsh@0.2.1-rc.2
+# 2026-11-01T17:19:17.008Z INFO adapter [goose-bot]: goose CLI not found. Install (non-interactively): curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | CONFIGURE=false bash
+# 2026-11-01T17:19:17.021Z INFO adapter [goose-bot]: goose CLI not found. Install (non-interactively): curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | CONFIGURE=false bash
+# 2026-11-01T17:19:17.088Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# 2026-11-01T17:19:17.103Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# 2026-11-01T17:19:17.159Z INFO adapter [mini-swe-agent-bot]: Warning: mini-SWE-agent CLI not found — install with: pip install mini-swe-agent
+# 2026-11-01T17:19:17.168Z INFO adapter [mini-swe-agent-bot]: Warning: mini-SWE-agent CLI not found — install with: pip install mini-swe-agent
+# 2026-11-01T17:19:17.189Z INFO adapter [opencode-bot]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:17.202Z INFO adapter [opencode-bot]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:17.295Z INFO adapter [mimo-code-bot]: MiMo Code binary not found. Install with: curl -fsSL https://mimo.xiaomi.com/install | bash  (Windows: irm https://mimo.xiaomi.com/install.ps1 | iex)
+# 2026-11-01T17:19:17.299Z INFO adapter [mimo-code-bot]: MiMo Code binary not found. Install with: curl -fsSL https://mimo.xiaomi.com/install | bash  (Windows: irm https://mimo.xiaomi.com/install.ps1 | iex)
+# 2026-11-01T17:19:17.327Z INFO adapter [kimi-bot]: Kimi adapter started without CLI or API key. Install the CLI (npm install -g @moonshot-ai/kimi-code) and/or set KIMI_API_KEY in the Launcher.
+# 2026-11-01T17:19:17.334Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# 2026-11-01T17:19:17.343Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+    # Subtest: channel-scoped stop cancels that channel's todos
+    ok 24 - channel-scoped stop cancels that channel's todos
+      ---
+      duration_ms: 1038.6009
+      ...
+    # Subtest: tells an adapter a stop landed while it was preparing the turn
+    ok 25 - tells an adapter a stop landed while it was preparing the turn
+      ---
+      duration_ms: 5.5595
+      ...
+    # Subtest: a turn that starts after the stop is not treated as interrupted
+    ok 26 - a turn that starts after the stop is not treated as interrupted
+      ---
+      duration_ms: 3.6619
+      ...
+    # Subtest: Claude abandons a turn whose CLI had not started yet
+    ok 27 - Claude abandons a turn whose CLI had not started yet
+      ---
+      duration_ms: 5.1086
+      ...
+    # Subtest: Claude ends a stop on the notice, after the todo list it cancels
+    ok 28 - Claude ends a stop on the notice, after the todo list it cancels
+      ---
+      duration_ms: 4.196
+      ...
+    # Subtest: a stop for an idle channel leaves the other channels running
+    ok 29 - a stop for an idle channel leaves the other channels running
+      ---
+      duration_ms: 4.4996
+      ...
+    # Subtest: output the CLI wrote before it was stopped is never posted
+    ok 30 - output the CLI wrote before it was stopped is never posted # SKIP drives a .js fake CLI, which only resolves on Unix
+      ---
+      duration_ms: 1.0661
+      ...
+    1..30
+ok 30 - agent stop control
+  ---
+  duration_ms: 9976.601
+  type: 'suite'
+  ...
+# Subtest: a stop stays inside its thread
+    # Subtest: claude: stopping thread A leaves the run in thread B alone
+    ok 1 - claude: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 12.8888
+      ...
+    # Subtest: claude: stopping an idle thread A still leaves thread B alone
+    ok 2 - claude: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 3.1564
+      ...
+    # Subtest: codex: stopping thread A leaves the run in thread B alone
+    ok 3 - codex: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 79.7708
+      ...
+    # Subtest: codex: stopping an idle thread A still leaves thread B alone
+    ok 4 - codex: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 6.8314
+      ...
+    # Subtest: kimi: stopping thread A leaves the run in thread B alone
+    ok 5 - kimi: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 284.1807
+      ...
+    # Subtest: kimi: stopping an idle thread A still leaves thread B alone
+    ok 6 - kimi: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 15.8903
+      ...
+    # Subtest: aider: stopping thread A leaves the run in thread B alone
+    ok 7 - aider: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 37.8318
+      ...
+    # Subtest: aider: stopping an idle thread A still leaves thread B alone
+    ok 8 - aider: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 8.4688
+      ...
+    # Subtest: amp: stopping thread A leaves the run in thread B alone
+    ok 9 - amp: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 40.4214
+      ...
+    # Subtest: amp: stopping an idle thread A still leaves thread B alone
+    ok 10 - amp: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 4.3925
+      ...
+    # Subtest: antigravity: stopping thread A leaves the run in thread B alone
+    ok 11 - antigravity: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 3.723
+      ...
+    # Subtest: antigravity: stopping an idle thread A still leaves thread B alone
+    ok 12 - antigravity: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.2843
+      ...
+    # Subtest: cline: stopping thread A leaves the run in thread B alone
+    ok 13 - cline: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 2.892
+      ...
+    # Subtest: cline: stopping an idle thread A still leaves thread B alone
+    ok 14 - cline: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.2729
+      ...
+    # Subtest: codebuddy: stopping thread A leaves the run in thread B alone
+    ok 15 - codebuddy: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 2.3531
+      ...
+    # Subtest: codebuddy: stopping an idle thread A still leaves thread B alone
+    ok 16 - codebuddy: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.7029
+      ...
+    # Subtest: commandcode: stopping thread A leaves the run in thread B alone
+    ok 17 - commandcode: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 2.5486
+      ...
+    # Subtest: commandcode: stopping an idle thread A still leaves thread B alone
+    ok 18 - commandcode: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 2.5804
+      ...
+    # Subtest: copilot: stopping thread A leaves the run in thread B alone
+    ok 19 - copilot: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 2457.9287
+      ...
+    # Subtest: copilot: stopping an idle thread A still leaves thread B alone
+    ok 20 - copilot: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1333.7902
+      ...
+    # Subtest: cursor: stopping thread A leaves the run in thread B alone
+    ok 21 - cursor: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 3.6075
+      ...
+    # Subtest: cursor: stopping an idle thread A still leaves thread B alone
+    ok 22 - cursor: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.9167
+      ...
+    # Subtest: deepseek: stopping thread A leaves the run in thread B alone
+    ok 23 - deepseek: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 47.0644
+      ...
+    # Subtest: deepseek: stopping an idle thread A still leaves thread B alone
+    ok 24 - deepseek: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 2.3138
+      ...
+    # Subtest: gemini: stopping thread A leaves the run in thread B alone
+    ok 25 - gemini: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 2.3188
+      ...
+    # Subtest: gemini: stopping an idle thread A still leaves thread B alone
+    ok 26 - gemini: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.1885
+      ...
+    # Subtest: goose: stopping thread A leaves the run in thread B alone
+    ok 27 - goose: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 52.8816
+      ...
+    # Subtest: goose: stopping an idle thread A still leaves thread B alone
+    ok 28 - goose: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 9.9151
+      ...
+    # Subtest: hermes: stopping thread A leaves the run in thread B alone
+    ok 29 - hermes: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 66.1813
+      ...
+    # Subtest: hermes: stopping an idle thread A still leaves thread B alone
+    ok 30 - hermes: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 14.4322
+      ...
+    # Subtest: mini-swe-agent: stopping thread A leaves the run in thread B alone
+    ok 31 - mini-swe-agent: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 56.2426
+      ...
+    # Subtest: mini-swe-agent: stopping an idle thread A still leaves thread B alone
+    ok 32 - mini-swe-agent: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 8.4358
+      ...
+    # Subtest: opencode: stopping thread A leaves the run in thread B alone
+    ok 33 - opencode: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 21.9061
+      ...
+    # Subtest: opencode: stopping an idle thread A still leaves thread B alone
+    ok 34 - opencode: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 13.037
+      ...
+    # Subtest: openworker: stopping thread A leaves the run in thread B alone
+    ok 35 - openworker: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 6.0512
+      ...
+    # Subtest: openworker: stopping an idle thread A still leaves thread B alone
+    ok 36 - openworker: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.5936
+      ...
+    # Subtest: pi: stopping thread A leaves the run in thread B alone
+    ok 37 - pi: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 7.3642
+      ...
+    # Subtest: pi: stopping an idle thread A still leaves thread B alone
+    ok 38 - pi: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.7841
+      ...
+    # Subtest: mimo-code: stopping thread A leaves the run in thread B alone
+    ok 39 - mimo-code: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 71.7168
+      ...
+    # Subtest: mimo-code: stopping an idle thread A still leaves thread B alone
+    ok 40 - mimo-code: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 3.57
+      ...
+    # Subtest: qoder: stopping thread A leaves the run in thread B alone
+    ok 41 - qoder: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 5.3855
+      ...
+    # Subtest: qoder: stopping an idle thread A still leaves thread B alone
+    ok 42 - qoder: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.4336
+      ...
+    # Subtest: qoder-cn: stopping thread A leaves the run in thread B alone
+    ok 43 - qoder-cn: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 3.9987
+      ...
+    # Subtest: qoder-cn: stopping an idle thread A still leaves thread B alone
+    ok 44 - qoder-cn: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.7301
+      ...
+    # Subtest: qwen-code: stopping thread A leaves the run in thread B alone
+    ok 45 - qwen-code: stopping thread A leaves the run in thread B alone
+      ---
+      duration_ms: 2.9866
+      ...
+    # Subtest: qwen-code: stopping an idle thread A still leaves thread B alone
+    ok 46 - qwen-code: stopping an idle thread A still leaves thread B alone
+      ---
+      duration_ms: 1.934
+      ...
+    # Subtest: a direct-API run is stopped per thread too
+    ok 47 - a direct-API run is stopped per thread too
+      ---
+      duration_ms: 8.6296
+      ...
+    # Subtest: a workspace-wide stop reaches every busy thread, and only announces those
+    ok 48 - a workspace-wide stop reaches every busy thread, and only announces those
+      ---
+      duration_ms: 8.5081
+      ...
+    1..48
+ok 31 - a stop stays inside its thread
+  ---
+  duration_ms: 4745.1865
+  type: 'suite'
+  ...
+# Subtest: a stopped thread goes quiet until its next turn
+    # Subtest: drops what a stopped run was still posting, and says "stopped" last
+    ok 1 - drops what a stopped run was still posting, and says "stopped" last
+      ---
+      duration_ms: 115.0858
+      ...
+    # Subtest: a message sent after the stop runs, even while the stopped run winds down
+    ok 2 - a message sent after the stop runs, even while the stopped run winds down
+      ---
+      duration_ms: 39.1897
+      ...
+    1..2
+ok 32 - a stopped thread goes quiet until its next turn
+  ---
+  duration_ms: 155.3365
+  type: 'suite'
+  ...
+# 2026-11-01T17:19:17.836Z INFO adapter [aider-bot]: Warning: Aider CLI not found — install with: powershell -NoProfile -Command "irm https://aider.chat/install.ps1 | iex"
+# 2026-11-01T17:19:17.840Z INFO adapter [amp-bot]: Warning: Amp CLI not found — install with: powershell -NoProfile -Command "irm https://ampcode.com/install.ps1 | iex"
+# 2026-11-01T17:19:17.843Z INFO adapter [mini-swe-agent-bot]: Warning: mini-SWE-agent CLI not found — install with: pip install mini-swe-agent
+# 2026-11-01T17:19:17.899Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# 2026-11-01T17:19:17.910Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# 2026-11-01T17:19:17.922Z INFO adapter [kimi-bot]: Kimi adapter started without CLI or API key. Install the CLI (npm install -g @moonshot-ai/kimi-code) and/or set KIMI_API_KEY in the Launcher.
+# 2026-11-01T17:19:19.325Z INFO adapter [copilot-bot]: Warning: copilot CLI not found (install: npm install -g @github/copilot)
+# 2026-11-01T17:19:19.335Z INFO adapter [goose-bot]: goose CLI not found. Install (non-interactively): curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | CONFIGURE=false bash
+# 2026-11-01T17:19:19.344Z INFO adapter [opencode-bot]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:19.350Z INFO adapter [mimo-code-bot]: MiMo Code binary not found. Install with: curl -fsSL https://mimo.xiaomi.com/install | bash  (Windows: irm https://mimo.xiaomi.com/install.ps1 | iex)
+# 2026-11-01T17:19:19.372Z INFO adapter [openclaw-bot]: OpenClaw binary not found — agent will not be able to process messages
+# 2026-11-01T17:19:19.374Z INFO adapter [openclaw-bot]: OpenClaw workspace not found, skipping skill install
+# 2026-11-01T17:19:19.382Z INFO adapter [kimi-bot]: Kimi adapter started without CLI or API key. Install the CLI (npm install -g @moonshot-ai/kimi-code) and/or set KIMI_API_KEY in the Launcher.
+# 2026-11-01T17:19:19.387Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# 2026-11-01T17:19:19.391Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# Subtest: the workspace client re-sending Stop
+    # Subtest: does not discard what the user typed after the first press
+    ok 1 - does not discard what the user typed after the first press
+      ---
+      duration_ms: 16.9797
+      ...
+    1..1
+ok 33 - the workspace client re-sending Stop
+  ---
+  duration_ms: 17.8314
+  type: 'suite'
+  ...
+# Subtest: a stop during preparation starts no run
+    # Subtest: aider: does not start its CLI
+    ok 1 - aider: does not start its CLI
+      ---
+      duration_ms: 325.6592
+      ...
+    # Subtest: amp: does not start its CLI
+    ok 2 - amp: does not start its CLI
+      ---
+      duration_ms: 2.4032
+      ...
+    # Subtest: mini-swe-agent: does not start its CLI
+    ok 3 - mini-swe-agent: does not start its CLI
+      ---
+      duration_ms: 4.3912
+      ...
+    # Subtest: codex: does not start its CLI
+    ok 4 - codex: does not start its CLI
+      ---
+      duration_ms: 55.2664
+      ...
+    # Subtest: hermes: does not start its CLI
+    ok 5 - hermes: does not start its CLI
+      ---
+      duration_ms: 11.1881
+      ...
+    # Subtest: cline: does not start its CLI
+    ok 6 - cline: does not start its CLI
+      ---
+      duration_ms: 3.3848
+      ...
+    # Subtest: kimi: does not start its CLI
+    ok 7 - kimi: does not start its CLI
+      ---
+      duration_ms: 10.0632
+      ...
+    # Subtest: commandcode: does not start its CLI
+    ok 8 - commandcode: does not start its CLI
+      ---
+      duration_ms: 2.5505
+      ...
+    # Subtest: codebuddy: does not start its CLI
+    ok 9 - codebuddy: does not start its CLI
+      ---
+      duration_ms: 2.358
+      ...
+    # Subtest: qoder: does not start its CLI
+    ok 10 - qoder: does not start its CLI
+      ---
+      duration_ms: 2.0655
+      ...
+    # Subtest: qoder-cn: does not start its CLI
+    ok 11 - qoder-cn: does not start its CLI
+      ---
+      duration_ms: 1.1466
+      ...
+    # Subtest: qwen-code: does not start its CLI
+    ok 12 - qwen-code: does not start its CLI
+      ---
+      duration_ms: 1.6869
+      ...
+    # Subtest: copilot: does not start its CLI
+    ok 13 - copilot: does not start its CLI
+      ---
+      duration_ms: 1391.0523
+      ...
+    # Subtest: goose: does not start its CLI
+    ok 14 - goose: does not start its CLI
+      ---
+      duration_ms: 11.7015
+      ...
+    # Subtest: opencode: does not start its CLI
+    ok 15 - opencode: does not start its CLI
+      ---
+      duration_ms: 8.2443
+      ...
+    # Subtest: mimo-code: does not start its CLI
+    ok 16 - mimo-code: does not start its CLI
+      ---
+      duration_ms: 19.5218
+      ...
+    # Subtest: openclaw: does not start its CLI
+    ok 17 - openclaw: does not start its CLI
+      ---
+      duration_ms: 8.1304
+      ...
+    # Subtest: openworker: does not start its CLI
+    ok 18 - openworker: does not start its CLI
+      ---
+      duration_ms: 1.6811
+      ...
+    # Subtest: a direct-API turn never sends the request
+    ok 19 - a direct-API turn never sends the request
+      ---
+      duration_ms: 6.4716
+      ...
+    # Subtest: the check lets a turn that was not stopped start
+    ok 20 - the check lets a turn that was not stopped start
+      ---
+      duration_ms: 3.7449
+      ...
+    1..20
+ok 34 - a stop during preparation starts no run
+  ---
+  duration_ms: 1875.8289
+  type: 'suite'
+  ...
+# 2026-11-01T17:19:19.424Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# Subtest: a run registered for a turn stopped while preparing is killed at once
+    # Subtest: kills the child the moment it is registered
+    ok 1 - kills the child the moment it is registered
+      ---
+      duration_ms: 31.5647
+      ...
+# 2026-11-01T17:19:19.432Z INFO adapter [codex-bot]: CLI mode: c:\\Users\\THINKPAD\\.vscode\\extensions\\openai.chatgpt-26.1007.21434-win32-x64\\bin\\windows-x86_64\\codex.exe (subscription auth)
+# 2026-11-01T17:19:19.438Z INFO adapter [kimi-bot]: Kimi adapter started without CLI or API key. Install the CLI (npm install -g @moonshot-ai/kimi-code) and/or set KIMI_API_KEY in the Launcher.
+# 2026-11-01T17:19:19.441Z INFO adapter [aider-bot]: Warning: Aider CLI not found — install with: powershell -NoProfile -Command "irm https://aider.chat/install.ps1 | iex"
+# 2026-11-01T17:19:19.442Z INFO adapter [amp-bot]: Warning: Amp CLI not found — install with: powershell -NoProfile -Command "irm https://ampcode.com/install.ps1 | iex"
+# 2026-11-01T17:19:21.160Z INFO adapter [copilot-bot]: Warning: copilot CLI not found (install: npm install -g @github/copilot)
+# 2026-11-01T17:19:21.163Z INFO adapter [deepseek-bot]: Warning: DeepSeek Harness not found — install with: npm install -g @deepseek-ai/dsh@0.2.1-rc.2
+# 2026-11-01T17:19:21.166Z INFO adapter [goose-bot]: goose CLI not found. Install (non-interactively): curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | CONFIGURE=false bash
+# 2026-11-01T17:19:21.186Z INFO adapter [hermes-bot]: Warning: hermes CLI not found. Install: powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.ps1 | iex"
+# 2026-11-01T17:19:21.354Z INFO adapter [mini-swe-agent-bot]: Warning: mini-SWE-agent CLI not found — install with: pip install mini-swe-agent
+# 2026-11-01T17:19:21.358Z INFO adapter [opencode-bot]: OpenCode binary not found. Install with: npm install -g opencode-ai@1.17.11
+# 2026-11-01T17:19:21.362Z INFO adapter [mimo-code-bot]: MiMo Code binary not found. Install with: curl -fsSL https://mimo.xiaomi.com/install | bash  (Windows: irm https://mimo.xiaomi.com/install.ps1 | iex)
+# 2026-11-01T17:19:21.369Z INFO adapter [openclaw-bot]: OpenClaw binary not found — agent will not be able to process messages
+# 2026-11-01T17:19:21.371Z INFO adapter [openclaw-bot]: OpenClaw workspace not found, skipping skill install
+    # Subtest: leaves a run alone when its turn was not stopped
+    ok 2 - leaves a run alone when its turn was not stopped
+      ---
+      duration_ms: 7.3145
+      ...
+    # Subtest: works for every adapter, including ones that replace the registry
+    ok 3 - works for every adapter, including ones that replace the registry
+      ---
+      duration_ms: 1944.8057
+      ...
+    1..3
+ok 35 - a run registered for a turn stopped while preparing is killed at once
+  ---
+  duration_ms: 1984.404
+  type: 'suite'
+  ...
+# Subtest: the control poller cannot be silenced by one await
+    # Subtest: a control poll that keeps failing is logged as a streak, and its recovery too
+    ok 1 - a control poll that keeps failing is logged as a streak, and its recovery too
+      ---
+      duration_ms: 3.8639
+      ...
+    # Subtest: a control poll that never returns is abandoned, and the next one delivers the stop
+    ok 2 - a control poll that never returns is abandoned, and the next one delivers the stop
+      ---
+      duration_ms: 45.582
+      ...
+    # Subtest: a handler that never returns does not hold back the stop behind it
+    ok 3 - a handler that never returns does not hold back the stop behind it
+      ---
+      duration_ms: 33.1813
+      ...
+    # Subtest: a stop that overruns is left to finish and is not delivered again
+    ok 4 - a stop that overruns is left to finish and is not delivered again
+      ---
+      duration_ms: 35.1727
+      ...
+    # Subtest: work that finishes in time leaves no deadline timer behind
+    ok 5 - work that finishes in time leaves no deadline timer behind
+      ---
+      duration_ms: 65.1487
+      ...
+    # Subtest: Stop still lands after the workspace cut a control-poll response short
+    ok 6 - Stop still lands after the workspace cut a control-poll response short
+      ---
+      duration_ms: 167.8606
+      ...
+    1..6
+ok 36 - the control poller cannot be silenced by one await
+  ---
+  duration_ms: 352.6428
+  type: 'suite'
+  ...
+# Subtest: applies only the current agent thread instructions once and preserves original content
+ok 37 - applies only the current agent thread instructions once and preserves original content
+  ---
+  duration_ms: 4.6145
+  ...
+# Subtest: completed replies correlate with the exact queued request, independently by channel
+ok 38 - completed replies correlate with the exact queued request, independently by channel
+  ---
+  duration_ms: 93.228
+  ...
+# Subtest: a stopped request cannot publish a correlated completion
+ok 39 - a stopped request cannot publish a correlated completion
+  ---
+  duration_ms: 0.832
+  ...
+# Subtest: handoffs preserve requester restrictions without trusting an agent-supplied sender email
+ok 40 - handoffs preserve requester restrictions without trusting an agent-supplied sender email
+  ---
+  duration_ms: 0.4931
+  ...
+# Subtest: failed Claude output stays visible without marking a successful completion
+ok 41 - failed Claude output stays visible without marking a successful completion
+  ---
+  duration_ms: 59.26
+  ...
+# Subtest: WorkspaceClient
+    # Subtest: constructs with default endpoint
+    ok 1 - constructs with default endpoint
+      ---
+      duration_ms: 3.5779
+      ...
+    # Subtest: constructs with custom endpoint and strips trailing slash
+    ok 2 - constructs with custom endpoint and strips trailing slash
+      ---
+      duration_ms: 1.4545
+      ...
+    # Subtest: _wsHeaders returns correct auth headers
+    ok 3 - _wsHeaders returns correct auth headers
+      ---
+      duration_ms: 0.5289
+      ...
+    # Subtest: _post rejects on network error
+    ok 4 - _post rejects on network error
+      ---
+      duration_ms: 44.7287
+      ...
+    # Subtest: registerAgent builds correct request shape
+    ok 5 - registerAgent builds correct request shape
+      ---
+      duration_ms: 10.8585
+      ...
+    # Subtest: createWorkspace builds correct url format
+    ok 6 - createWorkspace builds correct url format
+      ---
+      duration_ms: 0.7134
+      ...
+    # Subtest: SessionRevokedError is thrown when server returns session_revoked message
+    ok 7 - SessionRevokedError is thrown when server returns session_revoked message
+      ---
+      duration_ms: 37.9349
+      ...
+    # Subtest: removeMember rejects with the HTTP status, so a 404 reads as already gone
+    ok 8 - removeMember rejects with the HTTP status, so a 404 reads as already gone
+      ---
+      duration_ms: 24.2568
+      ...
+    # Subtest: sendEvent embeds session_id in event.metadata when provided
+    ok 9 - sendEvent embeds session_id in event.metadata when provided
+      ---
+      duration_ms: 1.2206
+      ...
+    # Subtest: heartbeat includes session_id when provided
+    ok 10 - heartbeat includes session_id when provided
+      ---
+      duration_ms: 1.3141
+      ...
+    # Subtest: nodeHeartbeat forwards agents, runtimes and fs
+    ok 11 - nodeHeartbeat forwards agents, runtimes and fs
+      ---
+      duration_ms: 2.5551
+      ...
+    # Subtest: pollPending server-side targeting
+        # Subtest: sends target_agents so the server pre-filters, and still client-filters
+        ok 1 - sends target_agents so the server pre-filters, and still client-filters
+          ---
+          duration_ms: 1.7256
+          ...
+        # Subtest: falls back to last event id when the backend sends no next_cursor
+        ok 2 - falls back to last event id when the backend sends no next_cursor
+          ---
+          duration_ms: 0.5395
+          ...
+        1..2
+    ok 12 - pollPending server-side targeting
+      ---
+      duration_ms: 2.657
+      type: 'suite'
+      ...
+    # Subtest: getRecentMessages
+        # Subtest: excludes agent progress events server-side by default
+        ok 1 - excludes agent progress events server-side by default
+          ---
+          duration_ms: 1.7402
+          ...
+        # Subtest: sends no exclusion when excludeMessageTypes is empty
+        ok 2 - sends no exclusion when excludeMessageTypes is empty
+          ---
+          duration_ms: 0.7227
+          ...
+        1..2
+    ok 13 - getRecentMessages
+      ---
+      duration_ms: 2.7659
+      type: 'suite'
+      ...
+    1..13
+ok 42 - WorkspaceClient
+  ---
+  duration_ms: 139.8503
+  type: 'suite'
+  ...
+# Subtest: WorkspaceClient request deadlines
+    # Subtest: _get rejects promptly when the server accepts but never responds
+    ok 1 - _get rejects promptly when the server accepts but never responds
+      ---
+      duration_ms: 518.8319
+      ...
+    # Subtest: _get errors carry the HTTP status, including a proxy's HTML error page
+    ok 2 - _get errors carry the HTTP status, including a proxy's HTML error page
+      ---
+      duration_ms: 33.5561
+      ...
+    # Subtest: _get rejects when the response closes cleanly mid-body
+    ok 3 - _get rejects when the response closes cleanly mid-body
+      ---
+      duration_ms: 33.5813
+      ...
+    # Subtest: _getRaw rejects when the response closes cleanly mid-body
+    ok 4 - _getRaw rejects when the response closes cleanly mid-body
+      ---
+      duration_ms: 40.8514
+      ...
+    # Subtest: _post rejects when the response closes cleanly mid-body
+    ok 5 - _post rejects when the response closes cleanly mid-body
+      ---
+      duration_ms: 39.466
+      ...
+    # Subtest: _put rejects when the response closes cleanly mid-body
+    ok 6 - _put rejects when the response closes cleanly mid-body
+      ---
+      duration_ms: 32.1272
+      ...
+    # Subtest: _patch rejects when the response closes cleanly mid-body
+    ok 7 - _patch rejects when the response closes cleanly mid-body
+      ---
+      duration_ms: 49.574
+      ...
+    # Subtest: _delete rejects when the response closes cleanly mid-body
+    ok 8 - _delete rejects when the response closes cleanly mid-body
+      ---
+      duration_ms: 30.0558
+      ...
+    # Subtest: _get rejects when the response is reset mid-body
+    ok 9 - _get rejects when the response is reset mid-body
+      ---
+      duration_ms: 49.1014
+      ...
+    # Subtest: _getRaw rejects when the response is reset mid-body
+    ok 10 - _getRaw rejects when the response is reset mid-body
+      ---
+      duration_ms: 29.9917
+      ...
+    # Subtest: _post rejects when the response is reset mid-body
+    ok 11 - _post rejects when the response is reset mid-body
+      ---
+      duration_ms: 43.022
+      ...
+    # Subtest: _put rejects when the response is reset mid-body
+    ok 12 - _put rejects when the response is reset mid-body
+      ---
+      duration_ms: 45.7177
+      ...
+    # Subtest: _patch rejects when the response is reset mid-body
+    ok 13 - _patch rejects when the response is reset mid-body
+      ---
+      duration_ms: 31.8315
+      ...
+    # Subtest: _delete rejects when the response is reset mid-body
+    ok 14 - _delete rejects when the response is reset mid-body
+      ---
+      duration_ms: 37.918
+      ...
+    1..14
+ok 43 - WorkspaceClient request deadlines
+  ---
+  duration_ms: 1018.2286
+  type: 'suite'
+  ...
+# Subtest: WorkspaceClient.updateRoutine
+    # Subtest: PATCHes the routine and sends only the fields given
+    ok 1 - PATCHes the routine and sends only the fields given
+      ---
+      duration_ms: 1.1987
+      ...
+    # Subtest: keeps the schedule modes exclusive
+    ok 2 - keeps the schedule modes exclusive
+      ---
+      duration_ms: 0.448
+      ...
+    # Subtest: sends a days-only edit without inventing a time
+    ok 3 - sends a days-only edit without inventing a time
+      ---
+      duration_ms: 0.4161
+      ...
+    # Subtest: forwards a pause
+    ok 4 - forwards a pause
+      ---
+      duration_ms: 3.141
+      ...
+    1..4
+ok 44 - WorkspaceClient.updateRoutine
+  ---
+  duration_ms: 5.7349
+  type: 'suite'
+  ...
+# Subtest: reliable message delivery
+    # Subtest: preserves HTTP status for HTML 503 responses
+    ok 1 - preserves HTTP status for HTML 503 responses
+      ---
+      duration_ms: 43.5214
+      ...
+    # Subtest: includes delivery keys for channel messages and DMs
+    ok 2 - includes delivery keys for channel messages and DMs
+      ---
+      duration_ms: 5.5355
+      ...
+    # Subtest: detects old servers without assuming safe retry support
+    ok 3 - detects old servers without assuming safe retry support
+      ---
+      duration_ms: 2.3399
+      ...
+    1..3
+ok 45 - reliable message delivery
+  ---
+  duration_ms: 52.2995
+  type: 'suite'
+  ...
+1..45
+# tests 221
+# suites 36
+# pass 220
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 20087.1338

@@ -896,7 +896,7 @@ def _build_generation_config(model: str, max_tokens: int, temperature: float) ->
             "thinkingBudget": budget,
         }
     elif model.startswith("gemini-") and (
-        budget > 0 or ("flash-lite" not in model and output_tokens < 2048)
+        budget > 0 or ("flash-lite" not in model and output_tokens <= 8192)
     ):
         # Gemini agent models require thinking, while omitting this field can
         # activate a large dynamic budget. Keep a small valid budget so most

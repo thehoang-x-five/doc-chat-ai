@@ -1,0 +1,461 @@
+{
+  "scope": "Bản trình bày tiếng Việt theo miền, không cam kết bao phủ mọi câu lệnh hoặc mọi nhánh runtime.",
+  "figures": [
+    {
+      "name": "report_01_architecture",
+      "title": "01. Kiến trúc tổng thể TheDocAI",
+      "canonical": "01_system_architecture_full",
+      "refs": [
+        "docker-compose.yml",
+        "server/app/main.py"
+      ],
+      "topics": [
+        "Giao diện và API",
+        "Chat / RAG / Agent",
+        "Study / Memori",
+        "Lưu trữ và worker"
+      ]
+    },
+    {
+      "name": "report_02_chat",
+      "title": "02. Chat: tiếp nhận, bảo vệ và phân tuyến",
+      "canonical": "06_chat_full_flow",
+      "refs": [
+        "server/app/api/v1/chat.py",
+        "server/app/services/conversation/chat_pipeline.py"
+      ],
+      "topics": [
+        "ACL / khóa Send-Edit",
+        "Chống trùng / cache",
+        "Guardrail / PII",
+        "Router / SSE / cleanup"
+      ]
+    },
+    {
+      "name": "report_03_agent",
+      "title": "03. Agent P3: kế hoạch và thu thập bằng chứng",
+      "canonical": "07_agent_full_flow",
+      "refs": [
+        "server/app/services/agentic/workflow_engine.py",
+        "server/app/services/agentic/plan_validator.py"
+      ],
+      "topics": [
+        "Context / budget / registry",
+        "Typed DAG / lease",
+        "Evidence và learner",
+        "Merge / draft / checkpoint"
+      ]
+    },
+    {
+      "name": "report_04_ingestion",
+      "title": "04. Nạp nguồn: tiếp nhận, trích xuất, chuẩn hóa",
+      "canonical": "04_knowledge_ingestion_full_flow",
+      "refs": [
+        "server/app/services/documents/document_service.py",
+        "server/app/queue/tasks/ocr.py"
+      ],
+      "topics": [
+        "Multipart / presigned / URL",
+        "Validation / checksum / Job",
+        "Parser / OCR / ASR",
+        "Canonical / quality / dispatch"
+      ]
+    },
+    {
+      "name": "report_05_study",
+      "title": "05. Study: tác vụ bền vững và sinh học liệu",
+      "canonical": "09_study_tasks_full_flow",
+      "refs": [
+        "server/app/services/study/study_transformation_service.py",
+        "server/app/services/study/study_practice_service.py"
+      ],
+      "topics": [
+        "16 loại / cấu hình / scope",
+        "Job idempotency",
+        "Retrieval / generation / review",
+        "Persist / checkpoint / UI"
+      ]
+    },
+    {
+      "name": "report_06_model_router",
+      "title": "06. Chọn model: thủ công, Auto và dự phòng",
+      "canonical": "03_ai_model_management_full_flow",
+      "refs": [
+        "server/app/services/infrastructure/ai_providers/manager.py",
+        "server/app/services/infrastructure/ai_providers/cloudcode_provider_service.py"
+      ],
+      "topics": [
+        "Manual mapping",
+        "Classifier / filter",
+        "Score / quota / deadline",
+        "Fallback / stream / log"
+      ]
+    },
+    {
+      "name": "report_07_edit",
+      "title": "07. Edit: thay nhánh nguyên tử và rollback",
+      "canonical": "06_chat_full_flow",
+      "refs": [
+        "server/app/api/v1/chat.py",
+        "server/app/services/agentic/finalizer.py"
+      ],
+      "topics": [
+        "Khóa chung Send-Edit",
+        "History trước target / staging",
+        "Terminal / CAS / rollback",
+        "Atomic commit / side effects"
+      ]
+    },
+    {
+      "name": "report_08_chat_modes",
+      "title": "08. Chat thống nhất: công cụ, vision và tạo ảnh",
+      "canonical": "06_chat_full_flow",
+      "refs": [
+        "server/app/services/conversation/chat_pipeline.py",
+        "server/app/services/tools/tools_service_v2.py"
+      ],
+      "topics": [
+        "Ảnh chat / image flag",
+        "Intent / metadata / context / Study",
+        "Luồng kết hợp thống nhất",
+        "Persistence / citation"
+      ]
+    },
+    {
+      "name": "report_09_verification",
+      "title": "09. Agent: kiểm chứng và phát hành đáp án an toàn",
+      "canonical": "07_agent_full_flow",
+      "refs": [
+        "server/app/services/agentic/workflow_engine.py",
+        "server/app/services/agents/critic_agent.py",
+        "server/app/services/agentic/finalizer.py"
+      ],
+      "topics": [
+        "Atomic claims / typed Critic",
+        "Replan có giới hạn",
+        "Full / partial / refusal",
+        "Atomic finalizer"
+      ]
+    },
+    {
+      "name": "report_10_recovery",
+      "title": "10. Agent: phục hồi, outbox và phê duyệt",
+      "canonical": "07_agent_full_flow",
+      "refs": [
+        "server/app/queue/tasks/agentic.py",
+        "server/app/services/agentic/persistence.py",
+        "server/app/services/agentic/outbox_dispatcher.py",
+        "server/app/api/v1/agent_runs.py"
+      ],
+      "topics": [
+        "Checkpoint / run lease / replay",
+        "Outbox sequence / dead letter",
+        "UI trace",
+        "Approval / Study idempotency"
+      ]
+    },
+    {
+      "name": "report_11_index",
+      "title": "11. Index: Chunk, embedding và tài sản đa phương thức",
+      "canonical": "04_knowledge_ingestion_full_flow",
+      "refs": [
+        "server/app/queue/tasks/index.py"
+      ],
+      "topics": [
+        "Version lock / idempotency",
+        "Chunking / token gate",
+        "Text / native index riêng",
+        "Capability / publication"
+      ]
+    },
+    {
+      "name": "report_12_graph",
+      "title": "12. Graph: staging, fence và vòng đời nguồn",
+      "canonical": "04_knowledge_ingestion_full_flow",
+      "refs": [
+        "server/app/queue/tasks/enrichment.py",
+        "server/app/services/core/rag/service.py"
+      ],
+      "topics": [
+        "Source identity / staging",
+        "Publication fence / locks",
+        "Verify / retire / cleanup",
+        "Retry / reindex / delete"
+      ]
+    },
+    {
+      "name": "report_13_practice",
+      "title": "13. Học liệu: luyện tập, tiến độ và quản lý",
+      "canonical": "09_study_tasks_full_flow",
+      "refs": [
+        "server/app/api/v1/study.py",
+        "server/app/services/study/study_practice_service.py",
+        "frontend/src/routes/Transformations.tsx"
+      ],
+      "topics": [
+        "Hydration / workspace",
+        "Server grading / idempotency",
+        "Flashcard schedule / progress",
+        "Export / notebook / lifecycle"
+      ]
+    },
+    {
+      "name": "report_14_media",
+      "title": "14. Media: ảnh minh họa, âm thanh và video",
+      "canonical": "09_study_tasks_full_flow",
+      "refs": [
+        "server/app/services/study/study_visual_service.py",
+        "server/app/services/study/study_artifact_export_service.py",
+        "server/app/services/study/study_asset_policy.py"
+      ],
+      "topics": [
+        "Storyboard / image policy",
+        "Preview khác export",
+        "Task lease / object ACL",
+        "TTS / duration / publish"
+      ]
+    },
+    {
+      "name": "report_15_catalog",
+      "title": "15. Cấu hình AI: kết nối, catalog và trạng thái",
+      "canonical": "03_ai_model_management_full_flow",
+      "refs": [
+        "server/app/api/v1/models.py",
+        "server/app/api/v1/apikeys.py",
+        "server/app/api/v1/cloudcode.py",
+        "frontend/src/routes/AIConfig.tsx"
+      ],
+      "topics": [
+        "Keys / OAuth / scope",
+        "Catalog / mapping",
+        "Quota khác access",
+        "UI invalidation"
+      ]
+    },
+    {
+      "name": "report_16_retrieval",
+      "title": "16. RAG: đa kênh, trích dẫn và kiểm chất lượng",
+      "canonical": "05_retrieval_rag_full_flow",
+      "refs": [
+        "server/app/services/search/hybrid_retriever_service.py",
+        "server/app/services/conversation/chat_pipeline.py",
+        "server/app/api/v1/search.py"
+      ],
+      "topics": [
+        "ACL / plan / CoRAL",
+        "Vector / FTS / Graph / native",
+        "Fallback / pattern / citation",
+        "Generate / QA / persistence"
+      ]
+    },
+    {
+      "name": "report_17_memory",
+      "title": "17. Bộ nhớ: recall, phê duyệt và graph cá nhân",
+      "canonical": "08_memory_full_flow",
+      "refs": [
+        "server/app/api/v1/memori.py",
+        "server/app/queue/tasks/memori_tasks.py",
+        "server/app/services/conversation/parallel_executor.py"
+      ],
+      "topics": [
+        "Owner / membership",
+        "Recall 3 nhánh + summary",
+        "Pending approval / enrichment",
+        "Evidence links / invalidation"
+      ]
+    },
+    {
+      "name": "report_18_identity",
+      "title": "18. Danh tính, phiên và phân quyền workspace",
+      "canonical": "02_identity_workspace_admin_full_flow",
+      "refs": [
+        "server/app/api/v1/auth.py",
+        "server/app/services/auth/auth_service.py",
+        "server/app/api/v1/workspaces.py",
+        "server/app/api/v1/admin.py"
+      ],
+      "topics": [
+        "Password / OTP / OAuth",
+        "Session / refresh rotation",
+        "Workspace / owner invariants",
+        "Admin / UI"
+      ]
+    },
+    {
+      "name": "report_19_operations",
+      "title": "19. Thống kê, thông báo và vận hành",
+      "canonical": "10_operations_analytics_full_flow",
+      "refs": [
+        "server/app/api/v1/analytics.py",
+        "server/app/api/v1/notifications.py",
+        "server/app/main.py",
+        "frontend/src/routes/Analytics.tsx"
+      ],
+      "topics": [
+        "Analytics / errors",
+        "Monitoring / feedback",
+        "Notifications / reminders",
+        "Readiness / reconciler / shutdown"
+      ]
+    },
+    {
+      "name": "report_20_services",
+      "title": "20. Thành phần dịch vụ và ranh giới lưu trữ",
+      "canonical": "01_system_architecture_full",
+      "refs": [
+        "docker-compose.yml",
+        "server/app/services/agentic/tool_registry.py",
+        "server/app/db/models.py"
+      ],
+      "topics": [
+        "Điều phối",
+        "Retrieval / memory",
+        "AI / quality",
+        "State / stores"
+      ]
+    },
+    {
+      "name": "report_21_use_cases",
+      "title": "21. Ca sử dụng và tác nhân",
+      "canonical": "01_system_architecture_full",
+      "refs": [
+        "frontend/src/App.tsx",
+        "server/app/main.py",
+        "server/app/api/v1/admin.py"
+      ],
+      "topics": [
+        "Người dùng / quản trị",
+        "Chức năng sản phẩm",
+        "Dịch vụ ngoài",
+        "Ranh giới quyền"
+      ],
+      "kind": "use_case"
+    },
+    {
+      "name": "report_22_deployment",
+      "title": "22. Triển khai theo docker-compose hiện tại",
+      "canonical": "01_system_architecture_full",
+      "refs": [
+        "docker-compose.yml",
+        "frontend/Dockerfile",
+        "server/Dockerfile"
+      ],
+      "topics": [
+        "Containers / network",
+        "API và sáu worker",
+        "Storage / broker / cache",
+        "Dev khác production"
+      ],
+      "kind": "deployment"
+    },
+    {
+      "name": "report_23_sequence_chat",
+      "title": "23. Trình tự Chat P3 mới và công bố nguyên tử",
+      "canonical": "07_agent_full_flow",
+      "refs": [
+        "server/app/api/v1/chat.py",
+        "server/app/services/conversation/chat_pipeline.py",
+        "server/app/services/agentic/workflow_engine.py",
+        "server/app/services/agentic/finalizer.py"
+      ],
+      "topics": [
+        "HTTP / SSE",
+        "Workflow / provider",
+        "Atomic finalizer",
+        "Failed khác refused"
+      ],
+      "kind": "sequence"
+    },
+    {
+      "name": "report_24_sequence_upload",
+      "title": "24. Trình tự nạp học liệu và hai nhánh xử lý",
+      "canonical": "04_knowledge_ingestion_full_flow",
+      "refs": [
+        "server/app/services/documents/document_service.py",
+        "server/app/queue/tasks/ocr.py",
+        "server/app/queue/tasks/index.py",
+        "server/app/queue/tasks/enrichment.py"
+      ],
+      "topics": [
+        "Admission / commit / dispatch",
+        "OCR / canonical",
+        "Index và graph song song",
+        "Polling / publication"
+      ],
+      "kind": "sequence"
+    },
+    {
+      "name": "report_25_document_states",
+      "title": "25. Vòng đời học liệu và xuất bản phiên bản",
+      "canonical": "04_knowledge_ingestion_full_flow",
+      "refs": [
+        "server/app/queue/tasks/ocr.py",
+        "server/app/queue/tasks/index.py",
+        "server/app/queue/tasks/enrichment.py",
+        "server/app/services/documents/document_service.py"
+      ],
+      "topics": [
+        "Document status",
+        "Basic / enriched / strict",
+        "Failure / cancel / delete",
+        "Version khác archive"
+      ],
+      "kind": "state"
+    },
+    {
+      "name": "report_26_agent_states",
+      "title": "26. Vòng đời AgentRun và trạng thái phê duyệt",
+      "canonical": "07_agent_full_flow",
+      "refs": [
+        "server/app/services/agentic/persistence.py",
+        "server/app/services/agentic/finalizer.py",
+        "server/app/api/v1/agent_runs.py"
+      ],
+      "topics": [
+        "running / resume_queued",
+        "completed / refused / failed / cancelled",
+        "Lease / checkpoint",
+        "Approval riêng"
+      ],
+      "kind": "state"
+    },
+    {
+      "name": "report_27_study_states",
+      "title": "27. Vòng đời Study Job, kết quả và export",
+      "canonical": "09_study_tasks_full_flow",
+      "refs": [
+        "server/app/services/study/study_transformation_service.py",
+        "server/app/services/study/study_artifact_export_service.py",
+        "server/app/queue/tasks/study.py"
+      ],
+      "topics": [
+        "Durable Job",
+        "Cancel / retry / checkpoint",
+        "DONE khác media completed",
+        "Export lease"
+      ],
+      "kind": "state"
+    },
+    {
+      "name": "report_28_agent_classes",
+      "title": "28. Lớp lõi Agent và hợp đồng dữ liệu",
+      "canonical": "07_agent_full_flow",
+      "refs": [
+        "server/app/services/agentic/agent_registry.py",
+        "server/app/services/agentic/contracts.py",
+        "server/app/services/agentic/plan_validator.py",
+        "server/app/services/agents/coordinator_agent.py",
+        "server/app/services/agents/evidence_agent.py",
+        "server/app/services/agents/learning_decision_agent.py",
+        "server/app/services/agents/critic_agent.py"
+      ],
+      "topics": [
+        "Registry / plan / scheduler",
+        "Bốn Agent",
+        "Evidence / decision / verification",
+        "Không tạo base class giả"
+      ],
+      "kind": "class"
+    }
+  ]
+}

@@ -1604,6 +1604,7 @@ class RAGPipeline:
                 "file_path": file_path,
                 "multimodal_items_count": len(multimodal_items),
                 "content_list_length": len(content_list),
+                "source_identity_policy": "document_scoped_custom_chunks_v1" if doc_id is not None and callable(getattr(type(self.lightrag), "ainsert_custom_chunks", None)) else "raw_content_identity",
             },
         )
 

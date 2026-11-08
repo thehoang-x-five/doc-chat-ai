@@ -29,24 +29,12 @@ export function ForgotPasswordForm({ isDark = true, onSubmit, onBackToLogin, loa
     ? 'border-white/[0.07] bg-white/[0.03] text-slate-100 focus-within:border-indigo-300/40'
     : 'border-slate-200 bg-slate-50/80 text-slate-900 focus-within:border-indigo-400/60';
   const inputClass = isDark
-    ? 'placeholder:text-slate-600 selection:bg-transparent selection:text-inherit'
-    : 'placeholder:text-slate-400 selection:bg-transparent selection:text-inherit';
+    ? 'placeholder:text-slate-600'
+    : 'placeholder:text-slate-400';
   const iconButtonClass = isDark
     ? 'text-slate-500 hover:bg-white/10 hover:text-slate-200'
     : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700';
   const linkClass = isDark ? 'text-indigo-300 hover:text-indigo-200' : 'text-indigo-600 hover:text-indigo-500';
-
-  const moveCursorToEnd = (event: React.SyntheticEvent<HTMLInputElement>) => {
-    const input = event.currentTarget;
-    window.requestAnimationFrame(() => {
-      const end = input.value.length;
-      try {
-        input.setSelectionRange(end, end);
-      } catch {
-        // Ignore unsupported selection range modes.
-      }
-    });
-  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -59,9 +47,6 @@ export function ForgotPasswordForm({ isDark = true, onSubmit, onBackToLogin, loa
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          onFocus={moveCursorToEnd}
-          onMouseUp={moveCursorToEnd}
-          onSelect={moveCursorToEnd}
           tabIndex={1}
           className={`mt-2 w-full rounded-2xl border px-4 py-3 text-sm outline-none transition ${fieldClass} ${inputClass}`}
           placeholder="you@example.com"
@@ -76,11 +61,10 @@ export function ForgotPasswordForm({ isDark = true, onSubmit, onBackToLogin, loa
             type={showNewPassword ? 'text' : 'password'}
             autoComplete="new-password"
             required
+            minLength={8}
+            maxLength={64}
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            onFocus={moveCursorToEnd}
-            onMouseUp={moveCursorToEnd}
-            onSelect={moveCursorToEnd}
             tabIndex={2}
             className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
             placeholder="••••••••"
@@ -105,11 +89,10 @@ export function ForgotPasswordForm({ isDark = true, onSubmit, onBackToLogin, loa
             type={showConfirmPassword ? 'text' : 'password'}
             autoComplete="new-password"
             required
+            minLength={8}
+            maxLength={64}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            onFocus={moveCursorToEnd}
-            onMouseUp={moveCursorToEnd}
-            onSelect={moveCursorToEnd}
             tabIndex={4}
             className={`w-full bg-transparent text-sm outline-none ${inputClass}`}
             placeholder="••••••••"

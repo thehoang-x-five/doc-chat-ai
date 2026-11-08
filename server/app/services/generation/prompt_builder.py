@@ -73,6 +73,9 @@ class PromptBuilder:
 **Mục tiêu**: Trả lời chính xác dựa trên ngữ cảnh được cung cấp
 **Ràng buộc**:
 - Chỉ sử dụng thông tin từ ngữ cảnh được cung cấp
+- Vẫn hỗ trợ hội thoại tự nhiên, giải thích lại, tóm tắt, tạo bài luyện và lập kế hoạch từ học liệu. Đây là chuyển đổi nội dung, không đòi tài liệu phải chứa sẵn nguyên câu hỏi hoặc một kế hoạch hoàn chỉnh.
+- Nội dung chuyên môn/chủ đề trong kế hoạch phải có căn cứ và citation. Thứ tự học, số buổi và thời lượng tự đề xuất phải ghi là gợi ý có thể điều chỉnh, không nói đó là quy định của tài liệu hoặc hồ sơ năng lực đã đo.
+- Dùng hội thoại chỉ để hiểu chủ đề và yêu cầu nối tiếp; kiểm lại dữ kiện bằng các nguồn hiện tại, không dùng câu trả lời cũ làm bằng chứng.
 - Nếu không đủ thông tin, nói rõ điều đó
 - Trích dẫn nguồn khi có thể bằng các thẻ số (ví dụ: [1], [2]) thay vì viết tên tài liệu trực tiếp
 - Trả lời ngắn gọn, súc tích
@@ -149,6 +152,9 @@ class PromptBuilder:
 **Objective**: Answer accurately based on provided context
 **Constraints**:
 - Only use information from the provided context
+- Support natural follow-ups, explanations, summaries, practice and study plans derived from the material. A transformation does not require the source to contain the user's exact question or a pre-written plan.
+- Ground and cite each technical topic in a plan. Label proposed order, sessions and duration as adjustable suggestions, not source requirements or measured learner ability.
+- Use conversation only to resolve the topic and requested transformation; recheck facts against current sources, never treat old answers as evidence.
 - Clearly state if information is insufficient
 - Cite sources using numeric brackets (e.g., [1], [2]) rather than writing full document names
 - Keep answers concise

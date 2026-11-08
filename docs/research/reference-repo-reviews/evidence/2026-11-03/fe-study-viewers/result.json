@@ -1,0 +1,1234 @@
+{
+  "scope": "Real browser, explicit in-memory API/SSE doubles; no production authentication, AI call, upload, worker or billing mutation. All 16 Study result viewers, layout and representative interactions with synthetic payloads; not live media/provider acceptance.",
+  "checks": [
+    {
+      "name": "anonymous_chat_requires_login",
+      "passed": true
+    },
+    {
+      "name": "login_uses_single_column_workspace_theme",
+      "passed": true
+    },
+    {
+      "name": "login_form_fits_mobile_without_horizontal_scroll",
+      "passed": true
+    },
+    {
+      "name": "desktop_summary_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_summary_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_study_guide_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_study_guide_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_key_concepts_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_key_concepts_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_faq_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_faq_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_compare_sources_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_compare_sources_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_mind_map_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_mind_map_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_audio_script_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "1274px",
+        "panelGap": 1056
+      }
+    },
+    {
+      "name": "desktop_audio_script_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "1274px",
+        "panelGap": 1056
+      }
+    },
+    {
+      "name": "audio_script_right_panel_defaults_closed",
+      "passed": true
+    },
+    {
+      "name": "desktop_audio_script_side_list_reaches_bottom",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "982px 280px",
+        "panelGap": 0
+      }
+    },
+    {
+      "name": "desktop_mock_exam_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_mock_exam_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_study_plan_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_study_plan_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_annotated_reading_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "220px 1052px",
+        "panelGap": 0
+      }
+    },
+    {
+      "name": "desktop_annotated_reading_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "220px 1052px",
+        "panelGap": 0
+      }
+    },
+    {
+      "name": "desktop_annotated_reading_side_list_reaches_bottom",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "220px 1052px",
+        "panelGap": 0
+      }
+    },
+    {
+      "name": "desktop_canvas_board_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_canvas_board_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_case_study_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_case_study_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_exam_outline_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_exam_outline_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_five_min_lesson_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "1274px",
+        "panelGap": 1056
+      }
+    },
+    {
+      "name": "desktop_five_min_lesson_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "1274px",
+        "panelGap": 1056
+      }
+    },
+    {
+      "name": "five_min_lesson_right_panel_defaults_closed",
+      "passed": true
+    },
+    {
+      "name": "desktop_five_min_lesson_side_list_reaches_bottom",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "982px 280px",
+        "panelGap": 0
+      }
+    },
+    {
+      "name": "desktop_quiz_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_quiz_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_flashcards_header_compact_and_content_fills_tab",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "desktop_flashcards_no_outer_horizontal_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "podcast_turn_selection_updates_caption",
+      "passed": true
+    },
+    {
+      "name": "podcast_panel_toggle_removes_panel_without_empty_column",
+      "passed": true
+    },
+    {
+      "name": "video_illustration_loaded_without_crop",
+      "passed": true
+    },
+    {
+      "name": "video_next_scene_updates_seek_position",
+      "passed": true
+    },
+    {
+      "name": "annotation_selection_updates_passage",
+      "passed": true
+    },
+    {
+      "name": "medium_audio_script_fits_available_pane",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "794px",
+        "panelGap": 776
+      }
+    },
+    {
+      "name": "medium_five_min_lesson_fits_available_pane",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "794px",
+        "panelGap": 776
+      }
+    },
+    {
+      "name": "medium_annotated_reading_fits_available_pane",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "220px 572px",
+        "panelGap": 0
+      }
+    },
+    {
+      "name": "mobile_summary_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_study_guide_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_key_concepts_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_faq_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_compare_sources_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_mind_map_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_audio_script_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "356px",
+        "panelGap": 831.546875
+      }
+    },
+    {
+      "name": "mobile_mock_exam_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_study_plan_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_annotated_reading_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "354px",
+        "panelGap": 617.75
+      }
+    },
+    {
+      "name": "mobile_canvas_board_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_case_study_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": -118.546875,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_exam_outline_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_five_min_lesson_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": "366px",
+        "panelGap": 824
+      }
+    },
+    {
+      "name": "mobile_quiz_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "mobile_flashcards_compact_header_and_no_outer_overflow",
+      "passed": true,
+      "detail": {
+        "header": 52,
+        "size": "14px",
+        "weight": "400",
+        "pageFits": true,
+        "contentFits": true,
+        "bottomGap": 0,
+        "bodyGap": 0,
+        "columns": null,
+        "panelGap": null
+      }
+    },
+    {
+      "name": "all_sixteen_result_types_checked",
+      "passed": true
+    },
+    {
+      "name": "no_uncaught_viewer_errors",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "no_unhandled_viewer_requests",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "verified_source_unchanged_during_browser_run",
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "unhandled": [],
+  "screenshots": [
+    "login-desktop.png",
+    "login-mobile.png",
+    "viewer-desktop-summary.png",
+    "viewer-desktop-study_guide.png",
+    "viewer-desktop-key_concepts.png",
+    "viewer-desktop-faq.png",
+    "viewer-desktop-compare_sources.png",
+    "viewer-desktop-mind_map.png",
+    "viewer-desktop-audio_script.png",
+    "viewer-desktop-mock_exam.png",
+    "viewer-desktop-study_plan.png",
+    "viewer-desktop-annotated_reading.png",
+    "viewer-desktop-canvas_board.png",
+    "viewer-desktop-case_study.png",
+    "viewer-desktop-exam_outline.png",
+    "viewer-desktop-five_min_lesson.png",
+    "viewer-desktop-quiz.png",
+    "viewer-desktop-flashcards.png",
+    "viewer-mobile-audio_script.png",
+    "viewer-mobile-annotated_reading.png",
+    "viewer-mobile-five_min_lesson.png",
+    "viewer-mobile-quiz.png",
+    "viewer-mobile-flashcards.png"
+  ],
+  "source_before": {
+    "package-lock.json": "b5887e5832cb24753c0067e73c88eb6eb13c32f8abf8503f959c8c4252614984",
+    "package.json": "db859cf161a35267a61306751a6005843a79fe021a78fd5076a7c9e921f83a24",
+    "scripts/workspace-browser.mjs": "336d9dd477b88b7dfa015ae6b147dff463a4e7724dd7e609c6977b94e65a901e",
+    "src/App.css": "a0715e0a09edbd0fbde65816a75e0fa0fc8b314c5260c0768c19bf3aac22621a",
+    "src/App.tsx": "1588cfaf1de99bb675f767d9e44c43626e18f4f2e328b8dc259ba8b4dfad0246",
+    "src/components/auth/ForgotPasswordForm.tsx": "33ae70bd17d16fb587132697f1eea21d45291cc3ee3c061b60a8828e7ae72fbe",
+    "src/components/auth/OtpVerificationModal.tsx": "61a526ebf373dc1752198673f2a86fa223616b831856e6150c9de9fa920dd140",
+    "src/components/auth/ProtectedRoute.tsx": "0df7bd5b340cf5492df73a7228f79d7be531ccd0b10fa68f30ec3815c167fc38",
+    "src/components/auth/RegisterForm.tsx": "678515129b22797f0b75d2009ec99546c31d549cf8bf2221eb0728a8f2b83f4d",
+    "src/components/chat/AgentTracePanel.tsx": "3bb768394149cb08f3c9ac47802c021728f98035c6e3fa2beb47ea3a6aec5efb",
+    "src/components/chat/CitationModal.tsx": "c94ac6a7de2d194e7c9351b4bb5004ba2364d965d39d3d144c859d0061fcf8f8",
+    "src/components/chat/CollapsibleCitations.tsx": "eb3bd7440a744f1a677858b24069f70ed9883cf6284e74a3b5ec046162e622a9",
+    "src/components/chat/FeedbackButtons.tsx": "4d70a8c98d5f02772ded3a665668c751f5d95a163dde4cd8126969cd61521baf",
+    "src/components/chat/FloatingChatBubble.tsx": "36e8e3816b14b2f07c26f792e1828869d6e0fd003066dd0410f043f58f607376",
+    "src/components/chat/InlineCitation.tsx": "ade950cb1e1d73b9a132914c9f206056ac9048b300747a4685623dbb182e621e",
+    "src/components/chat/LearningDecisionCard.tsx": "2d1210875e62656194baee5a9cfe7d2b90c51a44710d2354249c8aa8efa63e8e",
+    "src/components/chat/MessageContent.tsx": "0801256aa5c0ad76fc88461cb1b0f3495982d6adbc005d1639acfcaf2084b9af",
+    "src/components/chat/SpeakerButton.tsx": "25926bd7db18750560ec73050a795f9ef7a8ef7acabdb4f0dae56e871494a384",
+    "src/components/chat/ToolEvidencePopover.tsx": "548e41f093c11162422a737a0d24bb708f80caf2cf75da25ae25b6ecb7e81427",
+    "src/components/chat/VoiceMicButton.tsx": "89317ab1dddbdff50b1f9a4c80b7fa85b4b052bb758f491e49c3cb0ed6081b39",
+    "src/components/common/DocumentViewer.tsx": "52c82e8d8716445b15c86e0b87175bf2d9dc84b48f3191e77634771c4fb86ede",
+    "src/components/common/ImageLightbox.tsx": "ad06cfb82a935cbb78aee6502b44b28e4a8105b56da58a796981b38d524be7ca",
+    "src/components/common/Toast.tsx": "90a6ae75d5d0cd1c065a62635a1a2babd88947b6c28215ce5f16cf195cf120b3",
+    "src/components/deeptutor/AppFrame.tsx": "816b3a1cd5f3966cfda9b095bb4cc3ff311fb7f529c9f0824b24af03840981f5",
+    "src/components/deeptutor/ChatComposer.tsx": "e83829651b94d4227ff1a3e133ab03388ac7adc83b90dd945a5cced85e5f0501",
+    "src/components/deeptutor/ConversationTimeline.tsx": "6585d41c757e027fba63a1019a2af87a3ae95ee25b4b6bdb2330640cfe938e70",
+    "src/components/deeptutor/NoteDocument.tsx": "08eabdacbd56eeb9a28e0959d4f0f40f80a99c654ec79da6d395d3b474ade70a",
+    "src/components/deeptutor/workspace.module.css": "1dcaf4f81508a6a5e55598e4ea297d6775ce56fa9ad8b20c86de95cd080dc44a",
+    "src/components/layout/Header.tsx": "60a6246e96527e9f96bfb53dbaeb6a8f808c020efd9901608d7c471edca6203c",
+    "src/components/layout/Sidebar.tsx": "fb58f84caaad5e9bfdf3ca987e9b18c3f436a285690298a17e98f269dc310913",
+    "src/components/layout/WorkspaceDialogs.tsx": "2e8e69a99b4afd9961ed7aefcc39ded876f24b36019cfe189ed5c5d2d4037407",
+    "src/components/memori/FactManagementPanel.tsx": "c0a1dd10ff1554c3b6b735562cf364958e73d3e2ee973e229acd7aa598028106",
+    "src/components/memori/KnowledgeGraphView.tsx": "026bb4c829055ef39b736dfad6c3842d791b09f1039108664f732c3d9d1ca588",
+    "src/components/memori/MemorySidebar.tsx": "0b87f1548804ae496148907849ff3c176e8cec31c5eec5af72ec93cb2a0d2beb",
+    "src/components/notebook/NoteInsertMenu.tsx": "30cd0dd655d0e50df666d2da8d1338d258526548281890aa3cf5242b81dad985",
+    "src/components/notebook/NotePageEditor.tsx": "df7132aabda5156a0a22100ced2e3a07099114f5e3bf68f22256a463f7a8c4dd",
+    "src/components/notebook/NotebookNotes.tsx": "22b386314764bf12d107918e31b80b16e886ed37ad75ee91f7e11434f06354b6",
+    "src/components/notebook/NotebookRecordActions.tsx": "567c6d554af90f86be05b7bbe5c7030667217dc7c4c7f201921da092671c7663",
+    "src/components/notebook/upstreamAdapter.tsx": "242e47b8affc39593b6de5d4e822212e8559a8ba9577522bac6ae99c5b8feb5b",
+    "src/components/search/ProgressiveSearchUI.tsx": "a79b969c2c25eb5f0dbbc9eba2f6daafe6e416bf9885a69ae9ff87dbba9f35b6",
+    "src/components/study/ArtifactViewer.tsx": "6073d3735cc2013b7bd291502fd2073665fbb4bec0e10c96f514f2480f0cd328",
+    "src/components/study/LearningReviewPanel.tsx": "a35ced7167d22684b9dc1049d259c977534a660123137365cef34a8f8a1cab77",
+    "src/components/study/StudyResultTabs.tsx": "d756733fc026d94ee96c66275c265d37578f06413f0cd419ddcf81a2785db51b",
+    "src/components/study/StudyRunStatusCard.tsx": "ed17f1932bcb1fe41f95d467b9cde36c2a0731b4c60dc2352216f7e6b2e0201c",
+    "src/components/study/artifactViewer.css": "715b6078554757eee47afdc85227fcd93437b54065a829d529545b093602235e",
+    "src/components/ui/accordion.tsx": "9587b5ca80cf0aa68bc2a4e6baacebbe07eab14e1c66c6b6420033aeca9219d1",
+    "src/components/ui/alert-dialog.tsx": "c8b01137c7552e63c9ccf2c38ef92e5417bd6616b6980d56d3015db027465283",
+    "src/components/ui/alert.tsx": "6352c232d36b2aeb20cce9692fecd98a472c8bb0b8c3f8a45446c433382e2da7",
+    "src/components/ui/aspect-ratio.tsx": "d72c73d629e37995a0a71647d851d68d6fdcd7ec120797f36ab83a8ee89f2cab",
+    "src/components/ui/avatar.tsx": "4a8bc00e5514912c54d414e207266fa100906aec2754d590adcc8ccc46d4c5c9",
+    "src/components/ui/badge.tsx": "aa99de6ee69e44d10cbccd3e99db6e7bbe50e3588156556adea73de4f76825c9",
+    "src/components/ui/breadcrumb.tsx": "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e",
+    "src/components/ui/button.tsx": "e749fc616d622469fdc2e16f33a50a11dee8941e3694c3ff2969391668d00869",
+    "src/components/ui/calendar.tsx": "845a0b0fdec33d8d49ab8ed05dd29a12c10b5bbcf60f24d0b9fc0a731ab18621",
+    "src/components/ui/card.tsx": "bdfb74248321c52e89c2129d9d8088a56a3e33dd7850a7c9b0563a7b5ac937a0",
+    "src/components/ui/carousel.tsx": "561cab7fcb619deed3532d027cbf18ef8e3ebae9def4206b0d36bd22b8474c3a",
+    "src/components/ui/chart.tsx": "a759d32aa240fa6e929f204b04252e45d6ae458558eebd37dccf4ae9e05ab5e2",
+    "src/components/ui/checkbox.tsx": "5ed801afb667098020397b41bab4b9573ba6d74886d159ef8635300bb6faa0e2",
+    "src/components/ui/collapsible.tsx": "fbe07841b794e0d7d08e87ddaaafadf1dc0c63ecc8389cd2c5b4a0a3f5500df1",
+    "src/components/ui/command.tsx": "4be2c759bafbc3b962837c39d1aeb12070008113965cb801f3ca5a6344f22582",
+    "src/components/ui/context-menu.tsx": "2d294c5e421c41b817f1644f2d54bfdde628cffae2682e69ca504ae754739ad6",
+    "src/components/ui/dialog.tsx": "37868607ea197436847d5865ea047dc860146daebcc183fae4c1e0fea3c7b50e",
+    "src/components/ui/drawer.tsx": "3739cdfc80503412db604efb3ac0149db5f7cd5fec18508839d18dec195720e1",
+    "src/components/ui/dropdown-menu.tsx": "b1ede0a4144b64853dc7ba62d184c09df479482eada86f936ce5b3d0b67a9a19",
+    "src/components/ui/form.tsx": "7f6f3b157f0c08880937ae41d5e61647703c7163c3d8444656de711fb0576faf",
+    "src/components/ui/hover-card.tsx": "c11b3fdfb187bbdd9fa8f567b63aedde89fdf35e489d8f0ced49895239636263",
+    "src/components/ui/input-otp.tsx": "260cd2387c8e652c55f02cb4715260560206b0f7d60dc12be722db3386c97c85",
+    "src/components/ui/input.tsx": "670a106659c4cfbcee6e5db549f5869c024b8115519357cba4566a62a75f843b",
+    "src/components/ui/label.tsx": "d5dc9497cbb28a5401b864bd44a15f010c302584fbe8e07e015dbe443f103753",
+    "src/components/ui/menubar.tsx": "9a44756ba91e4c486b30574910b72f58c136c7a9281ccf0c13bf366962c7cdaf",
+    "src/components/ui/navigation-menu.tsx": "92736fbbe66e31d1b981d10436f9048c76f4b91d8b89e93b679ef2eb54204770",
+    "src/components/ui/pagination.tsx": "ac9da1e191c3485524c1e8d8cdbe0b9fa4ea2729c9554f796e2516485c839260",
+    "src/components/ui/popover.tsx": "11bed1f661ab55c5fcf52054fca5f5c71e02b12300441caf642ae744cd3cba59",
+    "src/components/ui/progress.tsx": "bdc4847f05de3aea1276966e0df9b4a293297f0ca7d7b430a1cb16cf5626728f",
+    "src/components/ui/radio-group.tsx": "d70a14cb05bc6da9544543a7499e2ca1e013b80d58f5baeef1ac040243e38a29",
+    "src/components/ui/resizable.tsx": "a31af34c14c7c86612d1c2e51c90da59e0edae37dab5210bc1dd2c91dc2f3edd",
+    "src/components/ui/scroll-area.tsx": "998181a10164aa6e508210064ba61b2f772a92958d7bb2141867007f0ebd9783",
+    "src/components/ui/select.tsx": "42deaa40858c3865250b4ed9a909eda70588de7b7acf538fd015eb59c7279b36",
+    "src/components/ui/separator.tsx": "6c271e740c3d7b54947bb727383e5355788f0176b7b683c3bb970cad9883dded",
+    "src/components/ui/sheet.tsx": "15e435da232d3ce2ccd34a29b4833482d07c498b718a8897c7a2bb4d4d33c632",
+    "src/components/ui/sidebar.tsx": "6542b086e5675e4138cc6a774563a250e21331408ed299e926785f624a41738f",
+    "src/components/ui/skeleton.tsx": "a229c310b9cbcb01ddd5e580865a6f14a19061aff7f6a97ef82a40b6a83583a4",
+    "src/components/ui/slider.tsx": "98a3c9479d391c65545ec8d94f13e5664a90a6b990fe5d6f3b8bd16d43b1cec5",
+    "src/components/ui/sonner.tsx": "720fa5658777a469a3096e2fbb59b8f3453c744aab53a35d9ad47c873177b4ca",
+    "src/components/ui/switch.tsx": "8021cd0f91f89d8309e3a34fb5ecb9b60c9e99449616367f216d6adb5b892d5b",
+    "src/components/ui/table.tsx": "fab18d9eeb84781f534330ff4b2c2cbe3a93f9bdf5c449debff2f682a83a4876",
+    "src/components/ui/tabs.tsx": "ffa3a46f81b213efe36ec9cc3e0fb6a08a9e7a0cea85a8852e6890cf6f93ecab",
+    "src/components/ui/textarea.tsx": "4e9c1644b2ad8123c39d4f38c5bf05bc606d1604c1807c250b117c271b6f7edf",
+    "src/components/ui/toast.tsx": "e4bde3a07fe9edc078d7d8dd75669a34259eb424c10292605aa2eb03e351c290",
+    "src/components/ui/toaster.tsx": "600d661340ddc3ee7b5f9088684e1b3072cf60c9275b2f84bf4860dc29fe0fba",
+    "src/components/ui/toggle-group.tsx": "a3ea231230c8fff22ff6e0b457e71addf961fe1f80deaba0c80d17e649d34bf3",
+    "src/components/ui/toggle.tsx": "19c8f63d536b0d8bff1872aaf9338af64d540dddc431a2e53e035b06e794f25d",
+    "src/components/ui/tooltip.tsx": "bd9361649477cf9496f4b48415a2eafb9ae1ebca81af58a29b61b1516adc88c1",
+    "src/components/ui/use-toast.ts": "d48c4c490e5101aa42ceed9b8ca49642d66152ba11daf7ee6c29bee0f5172c37",
+    "src/components/workspace/EmptyWorkspace.tsx": "343894a89338b7ab0f9df94acedae0d1eeb57485bdb14715f838695c4531ddd6",
+    "src/components/workspace/JumpToDialog.tsx": "444998a9ff037d9343a5999be96c14cab3737b3ffb4162dd906f2b2682d283dc",
+    "src/components/workspace/ReaderPane.tsx": "fe78d07925e7d76cb03858c11f6146258527b5ea3d38f0fd01a5c24285d90fbe",
+    "src/components/workspace/SourceExplorer.tsx": "9422e22fc186c730dc59d35f0a3ef8e2b3c240f1e33f2977814ec555dacaffe0",
+    "src/components/workspace/SourceLibrary.tsx": "69bcf7ff5606671d91c7ab24d24b5928ad4e09a653362df141d03f32b583c728",
+    "src/components/workspace/StudyDock.tsx": "d1014692235e42d1da9af79d238eb06447981472d0bfaa9811379b373c937a5e",
+    "src/components/workspace/WorkspaceContext.tsx": "a528eeefef07ecb40d87f17f0acf6795c1ea931ccbd5f97f4bdf58f8aff6aba5",
+    "src/components/workspace/WorkspaceShell.tsx": "6cf4ae5cd389f23ab9edcced20010a9eeefa5f03a70cb0ea28d594bafa72afd8",
+    "src/hooks/use-mobile.tsx": "57318bccf004b6c1e14aabb0b98b65ebb8d9ae3f418ea6368829e99ba16a8302",
+    "src/hooks/use-toast.ts": "0602ac84d95719f2a27075ce60333db73128e09c0b07365dce7f9c77441c9d7c",
+    "src/hooks/useMemori.ts": "84cbf4f326c30c89b39df6c4f299542c86f54a033ec0862a86ec3e1812a91612",
+    "src/hooks/useToastQueue.ts": "8f235ee4910b36fa8c8780cfa61245687e9f9bf32481d0fb5bc14e2c824b8e45",
+    "src/hooks/useVoiceRecorder.ts": "aab427084ee8d6f4d21b1dd14e974cb6b65c77a3faf0ae428d83421bc5ad9f64",
+    "src/index.css": "fdc08151b008b0360d7c7dd3f4f4e14859e9792bdaf103c3fd1003d3a50d0607",
+    "src/lib/api.ts": "aa356d98f75dd4e41dfa24b488d0bbc30bb8254a54d0b20d6c847da5313428d7",
+    "src/lib/auth.tsx": "d70b7bd54edc4bd63c3145f6b1fa654a8780d67412bb43d567ed841a349eaae2",
+    "src/lib/authStore.ts": "b082e156002209e055008aff63ce4cf9382a719f6bb4cf1016af60959a9096e4",
+    "src/lib/focusStyles.test.ts": "11e791893e4e37324285bbdd72f2708e2adfe86c8824cb1d7686b8385c6f04e7",
+    "src/lib/hooks/useConversationActions.ts": "c4b81192edc4e4a134ec08a1ac72c55afb180dbf6cbf5bf1bbc67ce3fb5d8adc",
+    "src/lib/hooks/useConversations.ts": "577b5944a7deb627a555c354319dfbf1c29f71122c96715ccebd776ccf789851",
+    "src/lib/hooks/useMessages.ts": "fbbeb380f650d038b32b137f5be60d02b9f46ceeeaa57f35efc0b92fd4a32e24",
+    "src/lib/i18n/index.tsx": "a4da11a56413ed0185ec238844ff848de6a16108666beea7296284bc61d81212",
+    "src/lib/i18n/translations/en.ts": "7f807943245f4b097f35ecc042266ead0ff72bc1b189afda452d7575533e1b1e",
+    "src/lib/i18n/translations/vi.ts": "b5bd46b9a920497d8561394b462e0d4bac0efa65de186f243e916c2a1f7a84db",
+    "src/lib/installSessionBoundary.ts": "3e5aa23661ae536601e68a5fd5669cd39f1e50cf1524aa2f84cc76f5042cb6ac",
+    "src/lib/learningProgress.test.ts": "779392f9c87aa2384fc1da1d4fbc6d0657c17a445d14f1daeeb864b8589f2690",
+    "src/lib/learningProgress.ts": "c7dd99cecf91df216fbbcd1c7e07ed09ad4d98d81d1800c9a739930a2cc3ab58",
+    "src/lib/mathSecurity.test.ts": "a0c7c65d204131982733ce80fbbb290accc959bba6109a682a3907fa7f1336b1",
+    "src/lib/modelDisplay.test.ts": "5aa2a492f0db432bf291a86b4ebe11be579ad867d8100f9e1470a5047a776dc3",
+    "src/lib/modelDisplay.ts": "482d3a153edb2becfaf89a7a5530a853f041d2e192ba91b8f2e951a81a76454c",
+    "src/lib/multilingualSpeech.ts": "617dd28e61afbbe9b549078635fc66393beb0771651c5fc6e40a202acd127b0c",
+    "src/lib/notebookMarkdown.test.ts": "b343d37149483da5df83b7698a623f3b8d8f4ecf5edcba1654338d898ea83b3a",
+    "src/lib/notebookMarkdown.ts": "a6f707f2279932261af0b19f8c2b333532a6192b3f9e1477ce8da12146ea81aa",
+    "src/lib/providerStatus.test.ts": "d2867a20aa3921313466f9f4e8405d87d299e6019ceadad860717e2b5972bce2",
+    "src/lib/providerStatus.ts": "94eb74f7143d448e9aa3b2c9ee6f2f310a264026d2f20ed362e1a0afbbe38c4f",
+    "src/lib/queryClient.ts": "23b36191f90c564c07cdd9ad0c051c00e95a46c9b3630f8e515a7fbb06e2cd3d",
+    "src/lib/sessionScope.ts": "b11d05c4036c39bcc66bfebf73b0bccc8f12d9447f4531c8baa0485ef07d2135",
+    "src/lib/sourceLibrary.test.ts": "33c95d218d8f50616751b74c5f3918c8047b81e05283eab11c531868afe389e7",
+    "src/lib/sourceLibrary.ts": "526c19157dd1038c9d9e9744f485958cf566d42ce1be0776e7cbc2f27b2b4f09",
+    "src/lib/utils.ts": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+    "src/lib/workspaceModel.test.ts": "589dc43c89d28ace2ea4b71c2120c448c9c222c79ff49e46685d65e9c763d5c1",
+    "src/lib/workspaceModel.ts": "a657d0d20281b7ecb0b0f705686a047115d4962c070fee8babaca80a1517738d",
+    "src/lib/workspaceStudy.ts": "ccc3948704e53aec520abe1a7ddfcad52abe6cccf34db2852d9397a6789b9ab5",
+    "src/main.tsx": "10adb4b5d505b404fbb281164411fd206ba12643e38a189a6790fb312d40b92a",
+    "src/pages/NotFound.tsx": "81b2f9667a3af04e899e66baf42c0f704a09141cdc71c790ae23035a107d90bc",
+    "src/routes/AIConfig.tsx": "5ec291dbe031a027fcdc6a74e4a876dc9c4615cf3cb2c611cff9fd75bda7fd39",
+    "src/routes/Analytics.tsx": "2341864f4be89d66cb871f5372b4ddbd7c21cc1e1cc98ade0444a06111d36b68",
+    "src/routes/AuthCallback.tsx": "f703c7ad7a1789fd850307edb3c893907f88d3a9c71c60d7a2db58ba44e41d3d",
+    "src/routes/Chat.tsx": "967511fb8a07cfc22a043e1769505b27157500fe1b350e01c0f3bed96981a485",
+    "src/routes/KnowledgeBase.tsx": "0640d452b0106bcea9304057268278259273ecbcaf9c9ca774767505c5895285",
+    "src/routes/Login.tsx": "fb7542fbc9b61a88b5ceed484980c261d574a3bd4831c28a1793aa640c85c108",
+    "src/routes/MemoryManagement.tsx": "b87e5aac72bedb122aa2d2fe2cb59cfefd175a998996f7c7446a155232bf2bf5",
+    "src/routes/Notebook.tsx": "b40aff307d7c3f32736c33ce8270d25fe5fbc9756dcd40a42d8ecf799d01f227",
+    "src/routes/Settings.tsx": "e51a3cf21d2c4c1e03f6071880bcc5c462fa00d4017c971f4d982f5d1dbf5584",
+    "src/routes/Transformations.tsx": "c946ddfbbd9af9aff29eb5d8c5be45eebc95d0977e0c78566f32aeb389c71ffb",
+    "src/routes/Users.tsx": "843f4e9b1a77115ce980090b8a637d4aef182b6dda50f0090f4ffc6edb8137cc",
+    "src/routes/learningProgress.css": "70726d72c1fa24ca96cf99cf76814d14a23d1752d6e3a15a4aeb4a0b3c6f25e2",
+    "src/stores/bubbleStore.ts": "f7a5651a3e5f776b9485760599b349f3e7b162c1d756cea4b8b5e228bf0a6544",
+    "src/stores/chatStore.ts": "235ac9813076c5cf9083864c7fb20d2024fa0a220a719929e28dc432fa5def1a",
+    "src/stores/transformationsStore.ts": "c6a5fa020f59074b7c39cdd9682376e9b4cb4c8e0c4a1594252147266fd1c5a2",
+    "src/types.ts": "62ae153f1760111f55f803ccde89c97b70767cd9d300799836e8f846eacbe43b",
+    "src/types/memori.ts": "ebad4ce59b227fee8619940888592469c5f8c3a349102a491d676a73d4780965",
+    "src/utils/citationParser.test.ts": "66a7ccb343b2373736020449130e6b969cae13341e684ab528930774f8db45e9",
+    "src/utils/citationParser.ts": "b870abf34b6cb04bdc9ff46e648b4dd4d6fce59e8de1ed3ea14ab8a630c9f6ec",
+    "src/utils/error.ts": "af77fa3557648a6f6b8cfe984824490da104ff37f16e446e90cea206e7ae9d77",
+    "src/utils/file.ts": "f608ef0cada57f465a2ab2070ed003a4cf896785208ea39d91eca0ecdf779a54",
+    "src/utils/sourceUrls.test.ts": "3523943ac06e15fe2aa91da799372b6e8cc35f3da1c6ad40d5811fe3be4474b2",
+    "src/utils/sourceUrls.ts": "997e3f2b870de274684ec01d76ee08179b2a0ae7d495bb30786580fc5be890e9",
+    "src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+    "src/workspace.css": "50e518c0ae2fd1c69058fb09828bd3adb3521e29c17afea789369c586ed7a358",
+    "vite.config.ts": "e3d5c68ee15435caa0a3060506bd392764dcf02379fb0d4405416711996dd76c"
+  },
+  "source_after": {
+    "package-lock.json": "b5887e5832cb24753c0067e73c88eb6eb13c32f8abf8503f959c8c4252614984",
+    "package.json": "db859cf161a35267a61306751a6005843a79fe021a78fd5076a7c9e921f83a24",
+    "scripts/workspace-browser.mjs": "336d9dd477b88b7dfa015ae6b147dff463a4e7724dd7e609c6977b94e65a901e",
+    "src/App.css": "a0715e0a09edbd0fbde65816a75e0fa0fc8b314c5260c0768c19bf3aac22621a",
+    "src/App.tsx": "1588cfaf1de99bb675f767d9e44c43626e18f4f2e328b8dc259ba8b4dfad0246",
+    "src/components/auth/ForgotPasswordForm.tsx": "33ae70bd17d16fb587132697f1eea21d45291cc3ee3c061b60a8828e7ae72fbe",
+    "src/components/auth/OtpVerificationModal.tsx": "61a526ebf373dc1752198673f2a86fa223616b831856e6150c9de9fa920dd140",
+    "src/components/auth/ProtectedRoute.tsx": "0df7bd5b340cf5492df73a7228f79d7be531ccd0b10fa68f30ec3815c167fc38",
+    "src/components/auth/RegisterForm.tsx": "678515129b22797f0b75d2009ec99546c31d549cf8bf2221eb0728a8f2b83f4d",
+    "src/components/chat/AgentTracePanel.tsx": "3bb768394149cb08f3c9ac47802c021728f98035c6e3fa2beb47ea3a6aec5efb",
+    "src/components/chat/CitationModal.tsx": "c94ac6a7de2d194e7c9351b4bb5004ba2364d965d39d3d144c859d0061fcf8f8",
+    "src/components/chat/CollapsibleCitations.tsx": "eb3bd7440a744f1a677858b24069f70ed9883cf6284e74a3b5ec046162e622a9",
+    "src/components/chat/FeedbackButtons.tsx": "4d70a8c98d5f02772ded3a665668c751f5d95a163dde4cd8126969cd61521baf",
+    "src/components/chat/FloatingChatBubble.tsx": "36e8e3816b14b2f07c26f792e1828869d6e0fd003066dd0410f043f58f607376",
+    "src/components/chat/InlineCitation.tsx": "ade950cb1e1d73b9a132914c9f206056ac9048b300747a4685623dbb182e621e",
+    "src/components/chat/LearningDecisionCard.tsx": "2d1210875e62656194baee5a9cfe7d2b90c51a44710d2354249c8aa8efa63e8e",
+    "src/components/chat/MessageContent.tsx": "0801256aa5c0ad76fc88461cb1b0f3495982d6adbc005d1639acfcaf2084b9af",
+    "src/components/chat/SpeakerButton.tsx": "25926bd7db18750560ec73050a795f9ef7a8ef7acabdb4f0dae56e871494a384",
+    "src/components/chat/ToolEvidencePopover.tsx": "548e41f093c11162422a737a0d24bb708f80caf2cf75da25ae25b6ecb7e81427",
+    "src/components/chat/VoiceMicButton.tsx": "89317ab1dddbdff50b1f9a4c80b7fa85b4b052bb758f491e49c3cb0ed6081b39",
+    "src/components/common/DocumentViewer.tsx": "52c82e8d8716445b15c86e0b87175bf2d9dc84b48f3191e77634771c4fb86ede",
+    "src/components/common/ImageLightbox.tsx": "ad06cfb82a935cbb78aee6502b44b28e4a8105b56da58a796981b38d524be7ca",
+    "src/components/common/Toast.tsx": "90a6ae75d5d0cd1c065a62635a1a2babd88947b6c28215ce5f16cf195cf120b3",
+    "src/components/deeptutor/AppFrame.tsx": "816b3a1cd5f3966cfda9b095bb4cc3ff311fb7f529c9f0824b24af03840981f5",
+    "src/components/deeptutor/ChatComposer.tsx": "e83829651b94d4227ff1a3e133ab03388ac7adc83b90dd945a5cced85e5f0501",
+    "src/components/deeptutor/ConversationTimeline.tsx": "6585d41c757e027fba63a1019a2af87a3ae95ee25b4b6bdb2330640cfe938e70",
+    "src/components/deeptutor/NoteDocument.tsx": "08eabdacbd56eeb9a28e0959d4f0f40f80a99c654ec79da6d395d3b474ade70a",
+    "src/components/deeptutor/workspace.module.css": "1dcaf4f81508a6a5e55598e4ea297d6775ce56fa9ad8b20c86de95cd080dc44a",
+    "src/components/layout/Header.tsx": "60a6246e96527e9f96bfb53dbaeb6a8f808c020efd9901608d7c471edca6203c",
+    "src/components/layout/Sidebar.tsx": "fb58f84caaad5e9bfdf3ca987e9b18c3f436a285690298a17e98f269dc310913",
+    "src/components/layout/WorkspaceDialogs.tsx": "2e8e69a99b4afd9961ed7aefcc39ded876f24b36019cfe189ed5c5d2d4037407",
+    "src/components/memori/FactManagementPanel.tsx": "c0a1dd10ff1554c3b6b735562cf364958e73d3e2ee973e229acd7aa598028106",
+    "src/components/memori/KnowledgeGraphView.tsx": "026bb4c829055ef39b736dfad6c3842d791b09f1039108664f732c3d9d1ca588",
+    "src/components/memori/MemorySidebar.tsx": "0b87f1548804ae496148907849ff3c176e8cec31c5eec5af72ec93cb2a0d2beb",
+    "src/components/notebook/NoteInsertMenu.tsx": "30cd0dd655d0e50df666d2da8d1338d258526548281890aa3cf5242b81dad985",
+    "src/components/notebook/NotePageEditor.tsx": "df7132aabda5156a0a22100ced2e3a07099114f5e3bf68f22256a463f7a8c4dd",
+    "src/components/notebook/NotebookNotes.tsx": "22b386314764bf12d107918e31b80b16e886ed37ad75ee91f7e11434f06354b6",
+    "src/components/notebook/NotebookRecordActions.tsx": "567c6d554af90f86be05b7bbe5c7030667217dc7c4c7f201921da092671c7663",
+    "src/components/notebook/upstreamAdapter.tsx": "242e47b8affc39593b6de5d4e822212e8559a8ba9577522bac6ae99c5b8feb5b",
+    "src/components/search/ProgressiveSearchUI.tsx": "a79b969c2c25eb5f0dbbc9eba2f6daafe6e416bf9885a69ae9ff87dbba9f35b6",
+    "src/components/study/ArtifactViewer.tsx": "6073d3735cc2013b7bd291502fd2073665fbb4bec0e10c96f514f2480f0cd328",
+    "src/components/study/LearningReviewPanel.tsx": "a35ced7167d22684b9dc1049d259c977534a660123137365cef34a8f8a1cab77",
+    "src/components/study/StudyResultTabs.tsx": "d756733fc026d94ee96c66275c265d37578f06413f0cd419ddcf81a2785db51b",
+    "src/components/study/StudyRunStatusCard.tsx": "ed17f1932bcb1fe41f95d467b9cde36c2a0731b4c60dc2352216f7e6b2e0201c",
+    "src/components/study/artifactViewer.css": "715b6078554757eee47afdc85227fcd93437b54065a829d529545b093602235e",
+    "src/components/ui/accordion.tsx": "9587b5ca80cf0aa68bc2a4e6baacebbe07eab14e1c66c6b6420033aeca9219d1",
+    "src/components/ui/alert-dialog.tsx": "c8b01137c7552e63c9ccf2c38ef92e5417bd6616b6980d56d3015db027465283",
+    "src/components/ui/alert.tsx": "6352c232d36b2aeb20cce9692fecd98a472c8bb0b8c3f8a45446c433382e2da7",
+    "src/components/ui/aspect-ratio.tsx": "d72c73d629e37995a0a71647d851d68d6fdcd7ec120797f36ab83a8ee89f2cab",
+    "src/components/ui/avatar.tsx": "4a8bc00e5514912c54d414e207266fa100906aec2754d590adcc8ccc46d4c5c9",
+    "src/components/ui/badge.tsx": "aa99de6ee69e44d10cbccd3e99db6e7bbe50e3588156556adea73de4f76825c9",
+    "src/components/ui/breadcrumb.tsx": "e5589a54c1ed42101bb24cd67bbc72469fbfbe6b694c46e006424375ad77183e",
+    "src/components/ui/button.tsx": "e749fc616d622469fdc2e16f33a50a11dee8941e3694c3ff2969391668d00869",
+    "src/components/ui/calendar.tsx": "845a0b0fdec33d8d49ab8ed05dd29a12c10b5bbcf60f24d0b9fc0a731ab18621",
+    "src/components/ui/card.tsx": "bdfb74248321c52e89c2129d9d8088a56a3e33dd7850a7c9b0563a7b5ac937a0",
+    "src/components/ui/carousel.tsx": "561cab7fcb619deed3532d027cbf18ef8e3ebae9def4206b0d36bd22b8474c3a",
+    "src/components/ui/chart.tsx": "a759d32aa240fa6e929f204b04252e45d6ae458558eebd37dccf4ae9e05ab5e2",
+    "src/components/ui/checkbox.tsx": "5ed801afb667098020397b41bab4b9573ba6d74886d159ef8635300bb6faa0e2",
+    "src/components/ui/collapsible.tsx": "fbe07841b794e0d7d08e87ddaaafadf1dc0c63ecc8389cd2c5b4a0a3f5500df1",
+    "src/components/ui/command.tsx": "4be2c759bafbc3b962837c39d1aeb12070008113965cb801f3ca5a6344f22582",
+    "src/components/ui/context-menu.tsx": "2d294c5e421c41b817f1644f2d54bfdde628cffae2682e69ca504ae754739ad6",
+    "src/components/ui/dialog.tsx": "37868607ea197436847d5865ea047dc860146daebcc183fae4c1e0fea3c7b50e",
+    "src/components/ui/drawer.tsx": "3739cdfc80503412db604efb3ac0149db5f7cd5fec18508839d18dec195720e1",
+    "src/components/ui/dropdown-menu.tsx": "b1ede0a4144b64853dc7ba62d184c09df479482eada86f936ce5b3d0b67a9a19",
+    "src/components/ui/form.tsx": "7f6f3b157f0c08880937ae41d5e61647703c7163c3d8444656de711fb0576faf",
+    "src/components/ui/hover-card.tsx": "c11b3fdfb187bbdd9fa8f567b63aedde89fdf35e489d8f0ced49895239636263",
+    "src/components/ui/input-otp.tsx": "260cd2387c8e652c55f02cb4715260560206b0f7d60dc12be722db3386c97c85",
+    "src/components/ui/input.tsx": "670a106659c4cfbcee6e5db549f5869c024b8115519357cba4566a62a75f843b",
+    "src/components/ui/label.tsx": "d5dc9497cbb28a5401b864bd44a15f010c302584fbe8e07e015dbe443f103753",
+    "src/components/ui/menubar.tsx": "9a44756ba91e4c486b30574910b72f58c136c7a9281ccf0c13bf366962c7cdaf",
+    "src/components/ui/navigation-menu.tsx": "92736fbbe66e31d1b981d10436f9048c76f4b91d8b89e93b679ef2eb54204770",
+    "src/components/ui/pagination.tsx": "ac9da1e191c3485524c1e8d8cdbe0b9fa4ea2729c9554f796e2516485c839260",
+    "src/components/ui/popover.tsx": "11bed1f661ab55c5fcf52054fca5f5c71e02b12300441caf642ae744cd3cba59",
+    "src/components/ui/progress.tsx": "bdc4847f05de3aea1276966e0df9b4a293297f0ca7d7b430a1cb16cf5626728f",
+    "src/components/ui/radio-group.tsx": "d70a14cb05bc6da9544543a7499e2ca1e013b80d58f5baeef1ac040243e38a29",
+    "src/components/ui/resizable.tsx": "a31af34c14c7c86612d1c2e51c90da59e0edae37dab5210bc1dd2c91dc2f3edd",
+    "src/components/ui/scroll-area.tsx": "998181a10164aa6e508210064ba61b2f772a92958d7bb2141867007f0ebd9783",
+    "src/components/ui/select.tsx": "42deaa40858c3865250b4ed9a909eda70588de7b7acf538fd015eb59c7279b36",
+    "src/components/ui/separator.tsx": "6c271e740c3d7b54947bb727383e5355788f0176b7b683c3bb970cad9883dded",
+    "src/components/ui/sheet.tsx": "15e435da232d3ce2ccd34a29b4833482d07c498b718a8897c7a2bb4d4d33c632",
+    "src/components/ui/sidebar.tsx": "6542b086e5675e4138cc6a774563a250e21331408ed299e926785f624a41738f",
+    "src/components/ui/skeleton.tsx": "a229c310b9cbcb01ddd5e580865a6f14a19061aff7f6a97ef82a40b6a83583a4",
+    "src/components/ui/slider.tsx": "98a3c9479d391c65545ec8d94f13e5664a90a6b990fe5d6f3b8bd16d43b1cec5",
+    "src/components/ui/sonner.tsx": "720fa5658777a469a3096e2fbb59b8f3453c744aab53a35d9ad47c873177b4ca",
+    "src/components/ui/switch.tsx": "8021cd0f91f89d8309e3a34fb5ecb9b60c9e99449616367f216d6adb5b892d5b",
+    "src/components/ui/table.tsx": "fab18d9eeb84781f534330ff4b2c2cbe3a93f9bdf5c449debff2f682a83a4876",
+    "src/components/ui/tabs.tsx": "ffa3a46f81b213efe36ec9cc3e0fb6a08a9e7a0cea85a8852e6890cf6f93ecab",
+    "src/components/ui/textarea.tsx": "4e9c1644b2ad8123c39d4f38c5bf05bc606d1604c1807c250b117c271b6f7edf",
+    "src/components/ui/toast.tsx": "e4bde3a07fe9edc078d7d8dd75669a34259eb424c10292605aa2eb03e351c290",
+    "src/components/ui/toaster.tsx": "600d661340ddc3ee7b5f9088684e1b3072cf60c9275b2f84bf4860dc29fe0fba",
+    "src/components/ui/toggle-group.tsx": "a3ea231230c8fff22ff6e0b457e71addf961fe1f80deaba0c80d17e649d34bf3",
+    "src/components/ui/toggle.tsx": "19c8f63d536b0d8bff1872aaf9338af64d540dddc431a2e53e035b06e794f25d",
+    "src/components/ui/tooltip.tsx": "bd9361649477cf9496f4b48415a2eafb9ae1ebca81af58a29b61b1516adc88c1",
+    "src/components/ui/use-toast.ts": "d48c4c490e5101aa42ceed9b8ca49642d66152ba11daf7ee6c29bee0f5172c37",
+    "src/components/workspace/EmptyWorkspace.tsx": "343894a89338b7ab0f9df94acedae0d1eeb57485bdb14715f838695c4531ddd6",
+    "src/components/workspace/JumpToDialog.tsx": "444998a9ff037d9343a5999be96c14cab3737b3ffb4162dd906f2b2682d283dc",
+    "src/components/workspace/ReaderPane.tsx": "fe78d07925e7d76cb03858c11f6146258527b5ea3d38f0fd01a5c24285d90fbe",
+    "src/components/workspace/SourceExplorer.tsx": "9422e22fc186c730dc59d35f0a3ef8e2b3c240f1e33f2977814ec555dacaffe0",
+    "src/components/workspace/SourceLibrary.tsx": "69bcf7ff5606671d91c7ab24d24b5928ad4e09a653362df141d03f32b583c728",
+    "src/components/workspace/StudyDock.tsx": "d1014692235e42d1da9af79d238eb06447981472d0bfaa9811379b373c937a5e",
+    "src/components/workspace/WorkspaceContext.tsx": "a528eeefef07ecb40d87f17f0acf6795c1ea931ccbd5f97f4bdf58f8aff6aba5",
+    "src/components/workspace/WorkspaceShell.tsx": "6cf4ae5cd389f23ab9edcced20010a9eeefa5f03a70cb0ea28d594bafa72afd8",
+    "src/hooks/use-mobile.tsx": "57318bccf004b6c1e14aabb0b98b65ebb8d9ae3f418ea6368829e99ba16a8302",
+    "src/hooks/use-toast.ts": "0602ac84d95719f2a27075ce60333db73128e09c0b07365dce7f9c77441c9d7c",
+    "src/hooks/useMemori.ts": "84cbf4f326c30c89b39df6c4f299542c86f54a033ec0862a86ec3e1812a91612",
+    "src/hooks/useToastQueue.ts": "8f235ee4910b36fa8c8780cfa61245687e9f9bf32481d0fb5bc14e2c824b8e45",
+    "src/hooks/useVoiceRecorder.ts": "aab427084ee8d6f4d21b1dd14e974cb6b65c77a3faf0ae428d83421bc5ad9f64",
+    "src/index.css": "fdc08151b008b0360d7c7dd3f4f4e14859e9792bdaf103c3fd1003d3a50d0607",
+    "src/lib/api.ts": "aa356d98f75dd4e41dfa24b488d0bbc30bb8254a54d0b20d6c847da5313428d7",
+    "src/lib/auth.tsx": "d70b7bd54edc4bd63c3145f6b1fa654a8780d67412bb43d567ed841a349eaae2",
+    "src/lib/authStore.ts": "b082e156002209e055008aff63ce4cf9382a719f6bb4cf1016af60959a9096e4",
+    "src/lib/focusStyles.test.ts": "11e791893e4e37324285bbdd72f2708e2adfe86c8824cb1d7686b8385c6f04e7",
+    "src/lib/hooks/useConversationActions.ts": "c4b81192edc4e4a134ec08a1ac72c55afb180dbf6cbf5bf1bbc67ce3fb5d8adc",
+    "src/lib/hooks/useConversations.ts": "577b5944a7deb627a555c354319dfbf1c29f71122c96715ccebd776ccf789851",
+    "src/lib/hooks/useMessages.ts": "fbbeb380f650d038b32b137f5be60d02b9f46ceeeaa57f35efc0b92fd4a32e24",
+    "src/lib/i18n/index.tsx": "a4da11a56413ed0185ec238844ff848de6a16108666beea7296284bc61d81212",
+    "src/lib/i18n/translations/en.ts": "7f807943245f4b097f35ecc042266ead0ff72bc1b189afda452d7575533e1b1e",
+    "src/lib/i18n/translations/vi.ts": "b5bd46b9a920497d8561394b462e0d4bac0efa65de186f243e916c2a1f7a84db",
+    "src/lib/installSessionBoundary.ts": "3e5aa23661ae536601e68a5fd5669cd39f1e50cf1524aa2f84cc76f5042cb6ac",
+    "src/lib/learningProgress.test.ts": "779392f9c87aa2384fc1da1d4fbc6d0657c17a445d14f1daeeb864b8589f2690",
+    "src/lib/learningProgress.ts": "c7dd99cecf91df216fbbcd1c7e07ed09ad4d98d81d1800c9a739930a2cc3ab58",
+    "src/lib/mathSecurity.test.ts": "a0c7c65d204131982733ce80fbbb290accc959bba6109a682a3907fa7f1336b1",
+    "src/lib/modelDisplay.test.ts": "5aa2a492f0db432bf291a86b4ebe11be579ad867d8100f9e1470a5047a776dc3",
+    "src/lib/modelDisplay.ts": "482d3a153edb2becfaf89a7a5530a853f041d2e192ba91b8f2e951a81a76454c",
+    "src/lib/multilingualSpeech.ts": "617dd28e61afbbe9b549078635fc66393beb0771651c5fc6e40a202acd127b0c",
+    "src/lib/notebookMarkdown.test.ts": "b343d37149483da5df83b7698a623f3b8d8f4ecf5edcba1654338d898ea83b3a",
+    "src/lib/notebookMarkdown.ts": "a6f707f2279932261af0b19f8c2b333532a6192b3f9e1477ce8da12146ea81aa",
+    "src/lib/providerStatus.test.ts": "d2867a20aa3921313466f9f4e8405d87d299e6019ceadad860717e2b5972bce2",
+    "src/lib/providerStatus.ts": "94eb74f7143d448e9aa3b2c9ee6f2f310a264026d2f20ed362e1a0afbbe38c4f",
+    "src/lib/queryClient.ts": "23b36191f90c564c07cdd9ad0c051c00e95a46c9b3630f8e515a7fbb06e2cd3d",
+    "src/lib/sessionScope.ts": "b11d05c4036c39bcc66bfebf73b0bccc8f12d9447f4531c8baa0485ef07d2135",
+    "src/lib/sourceLibrary.test.ts": "33c95d218d8f50616751b74c5f3918c8047b81e05283eab11c531868afe389e7",
+    "src/lib/sourceLibrary.ts": "526c19157dd1038c9d9e9744f485958cf566d42ce1be0776e7cbc2f27b2b4f09",
+    "src/lib/utils.ts": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27",
+    "src/lib/workspaceModel.test.ts": "589dc43c89d28ace2ea4b71c2120c448c9c222c79ff49e46685d65e9c763d5c1",
+    "src/lib/workspaceModel.ts": "a657d0d20281b7ecb0b0f705686a047115d4962c070fee8babaca80a1517738d",
+    "src/lib/workspaceStudy.ts": "ccc3948704e53aec520abe1a7ddfcad52abe6cccf34db2852d9397a6789b9ab5",
+    "src/main.tsx": "10adb4b5d505b404fbb281164411fd206ba12643e38a189a6790fb312d40b92a",
+    "src/pages/NotFound.tsx": "81b2f9667a3af04e899e66baf42c0f704a09141cdc71c790ae23035a107d90bc",
+    "src/routes/AIConfig.tsx": "5ec291dbe031a027fcdc6a74e4a876dc9c4615cf3cb2c611cff9fd75bda7fd39",
+    "src/routes/Analytics.tsx": "2341864f4be89d66cb871f5372b4ddbd7c21cc1e1cc98ade0444a06111d36b68",
+    "src/routes/AuthCallback.tsx": "f703c7ad7a1789fd850307edb3c893907f88d3a9c71c60d7a2db58ba44e41d3d",
+    "src/routes/Chat.tsx": "967511fb8a07cfc22a043e1769505b27157500fe1b350e01c0f3bed96981a485",
+    "src/routes/KnowledgeBase.tsx": "0640d452b0106bcea9304057268278259273ecbcaf9c9ca774767505c5895285",
+    "src/routes/Login.tsx": "fb7542fbc9b61a88b5ceed484980c261d574a3bd4831c28a1793aa640c85c108",
+    "src/routes/MemoryManagement.tsx": "b87e5aac72bedb122aa2d2fe2cb59cfefd175a998996f7c7446a155232bf2bf5",
+    "src/routes/Notebook.tsx": "b40aff307d7c3f32736c33ce8270d25fe5fbc9756dcd40a42d8ecf799d01f227",
+    "src/routes/Settings.tsx": "e51a3cf21d2c4c1e03f6071880bcc5c462fa00d4017c971f4d982f5d1dbf5584",
+    "src/routes/Transformations.tsx": "c946ddfbbd9af9aff29eb5d8c5be45eebc95d0977e0c78566f32aeb389c71ffb",
+    "src/routes/Users.tsx": "843f4e9b1a77115ce980090b8a637d4aef182b6dda50f0090f4ffc6edb8137cc",
+    "src/routes/learningProgress.css": "70726d72c1fa24ca96cf99cf76814d14a23d1752d6e3a15a4aeb4a0b3c6f25e2",
+    "src/stores/bubbleStore.ts": "f7a5651a3e5f776b9485760599b349f3e7b162c1d756cea4b8b5e228bf0a6544",
+    "src/stores/chatStore.ts": "235ac9813076c5cf9083864c7fb20d2024fa0a220a719929e28dc432fa5def1a",
+    "src/stores/transformationsStore.ts": "c6a5fa020f59074b7c39cdd9682376e9b4cb4c8e0c4a1594252147266fd1c5a2",
+    "src/types.ts": "62ae153f1760111f55f803ccde89c97b70767cd9d300799836e8f846eacbe43b",
+    "src/types/memori.ts": "ebad4ce59b227fee8619940888592469c5f8c3a349102a491d676a73d4780965",
+    "src/utils/citationParser.test.ts": "66a7ccb343b2373736020449130e6b969cae13341e684ab528930774f8db45e9",
+    "src/utils/citationParser.ts": "b870abf34b6cb04bdc9ff46e648b4dd4d6fce59e8de1ed3ea14ab8a630c9f6ec",
+    "src/utils/error.ts": "af77fa3557648a6f6b8cfe984824490da104ff37f16e446e90cea206e7ae9d77",
+    "src/utils/file.ts": "f608ef0cada57f465a2ab2070ed003a4cf896785208ea39d91eca0ecdf779a54",
+    "src/utils/sourceUrls.test.ts": "3523943ac06e15fe2aa91da799372b6e8cc35f3da1c6ad40d5811fe3be4474b2",
+    "src/utils/sourceUrls.ts": "997e3f2b870de274684ec01d76ee08179b2a0ae7d495bb30786580fc5be890e9",
+    "src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+    "src/workspace.css": "50e518c0ae2fd1c69058fb09828bd3adb3521e29c17afea789369c586ed7a358",
+    "vite.config.ts": "e3d5c68ee15435caa0a3060506bd392764dcf02379fb0d4405416711996dd76c"
+  }
+}

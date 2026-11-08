@@ -1,0 +1,40 @@
+@startuml
+!theme plain
+title Học liệu, phiên bản và neo trích dẫn / 2
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "chunks" as chunks #EAF3F8 {
+  id : UUID [PK]
+  document_version_id : UUID [FK]
+  chunk_index : INTEGER
+  content : TEXT ?
+  .. +18 cột trong schema_dictionary.md ..
+}
+entity "graph_chunk_mappings" as graph_chunk_mappings #EAF3F8 {
+  id : UUID [PK]
+  workspace_id : UUID [FK]
+  document_id : UUID [FK]
+  document_version_id : UUID [FK]
+  chunk_id : UUID [FK]
+  lightrag_chunk_id : str
+  source_path : str ?
+  .. +3 cột trong schema_dictionary.md ..
+}
+chunks ||--o{ graph_chunk_mappings : chunk_id
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml

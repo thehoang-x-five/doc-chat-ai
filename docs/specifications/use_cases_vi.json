@@ -1,0 +1,2057 @@
+[
+  {
+    "id": "UC-001",
+    "group": "Danh tính",
+    "name": "Đăng ký tài khoản",
+    "actor": "Khách",
+    "preconditions": [
+      "Chưa có tài khoản phù hợp; dịch vụ xác thực và Redis hoạt động."
+    ],
+    "trigger": "Khách gửi biểu mẫu đăng ký.",
+    "main_flow": [
+      "Nhập email, mật khẩu và thông tin được schema chấp nhận.",
+      "Máy chủ chuẩn hóa email, kiểm tra dữ liệu và giới hạn tần suất.",
+      "Kiểm tra tài khoản đã tồn tại, băm mật khẩu và tạo người dùng theo service.",
+      "Trả kết quả đăng ký; giao diện chuyển sang bước xác thực hoặc đăng nhập theo kết quả."
+    ],
+    "alternatives": [
+      "Email trùng hoặc dữ liệu sai: từ chối, không tạo thêm tài khoản.",
+      "Redis không khả dụng: trả 503 trước khi xử lý credential; vượt giới hạn: 429."
+    ],
+    "postconditions": [
+      "Tài khoản hợp lệ được lưu hoặc không có tài khoản mới khi yêu cầu thất bại."
+    ],
+    "rules": [
+      "Mật khẩu mới 8..64 ký tự; không lưu mật khẩu thô.",
+      "Đăng ký không tự cấp ADMIN hoặc quyền workspace của người khác."
+    ],
+    "operations": [
+      [
+        "auth",
+        "register"
+      ]
+    ]
+  },
+  {
+    "id": "UC-002",
+    "group": "Danh tính",
+    "name": "Đăng nhập bằng mật khẩu",
+    "actor": "Khách",
+    "preconditions": [
+      "Có tài khoản đang hoạt động; biết email và mật khẩu."
+    ],
+    "trigger": "Người dùng bấm đăng nhập.",
+    "main_flow": [
+      "Nhập email và mật khẩu.",
+      "Máy chủ áp dụng rate limit, chuẩn hóa email và xác minh hash mật khẩu.",
+      "Kiểm tra trạng thái tài khoản và tạo phiên refresh gắn với người dùng.",
+      "Cấp access JWT gắn sid và thông tin phiên cho client."
+    ],
+    "alternatives": [
+      "Sai thông tin: trả lỗi xác thực chung; email không tồn tại vẫn thực hiện dummy hash verification.",
+      "Tài khoản bị vô hiệu hóa hoặc quá tần suất: từ chối; không cấp phiên."
+    ],
+    "postconditions": [
+      "Có phiên hợp lệ để truy cập API được bảo vệ."
+    ],
+    "rules": [
+      "Token hợp lệ chưa đủ: request còn kiểm tra sid và trạng thái user.",
+      "Không ghi credential vào URL hoặc log."
+    ],
+    "operations": [
+      [
+        "auth",
+        "login"
+      ]
+    ]
+  },
+  {
+    "id": "UC-003",
+    "group": "Danh tính",
+    "name": "Xác minh email bằng OTP",
+    "actor": "Khách / người dùng",
+    "preconditions": [
+      "SMTP và Redis được cấu hình; mục đích OTP thuộc tập schema cho phép."
+    ],
+    "trigger": "Yêu cầu gửi hoặc xác minh OTP.",
+    "main_flow": [
+      "Nhập email và mục đích xác minh.",
+      "Máy chủ lấy lease theo mailbox và gửi mã qua SMTP ngoài event loop.",
+      "Người dùng nhập sáu chữ số ASCII còn hạn.",
+      "Redis kiểm tra email, mục đích, hash mã và số lần thử bằng thao tác nguyên tử."
+    ],
+    "alternatives": [
+      "Yêu cầu đồng thời hoặc vượt tần suất: 429; không nói rằng mã đã gửi nếu SMTP chưa nhận.",
+      "SMTP/Redis lỗi: trả lỗi phù hợp; mã sai, hết hạn hoặc đã consume không được dùng."
+    ],
+    "postconditions": [
+      "Có kết quả xác minh gắn đúng mã/email/intent; thao tác nhạy cảm vẫn phải consume mã đúng."
+    ],
+    "rules": [
+      "SMTP chấp nhận không chứng minh thư đã vào inbox.",
+      "Không dùng một cờ verified chung cho mọi intent; mã chỉ consume một lần."
+    ],
+    "operations": [
+      [
+        "auth",
+        "request_otp",
+        "verify_otp"
+      ]
+    ]
+  },
+  {
+    "id": "UC-004",
+    "group": "Danh tính",
+    "name": "Khôi phục hoặc thay đổi mật khẩu",
+    "actor": "Người dùng / khách quên mật khẩu",
+    "preconditions": [
+      "Có tài khoản và điều kiện xác minh của từng flow."
+    ],
+    "trigger": "Gửi yêu cầu đặt lại hoặc đổi mật khẩu.",
+    "main_flow": [
+      "Chọn password_reset bằng email OTP hoặc password_change theo luồng có mật khẩu hiện tại.",
+      "Cung cấp dữ liệu xác minh và mật khẩu mới.",
+      "Máy chủ kiểm tra intent, consume OTP khi được yêu cầu và cập nhật hash mật khẩu.",
+      "Thu hồi toàn bộ refresh session; người dùng đăng nhập lại bằng mật khẩu mới."
+    ],
+    "alternatives": [
+      "Mật khẩu hiện tại hoặc OTP sai: không thay đổi tài khoản.",
+      "Mã đã dùng/hết hạn hoặc backend xác minh lỗi: từ chối; không báo thành công giả."
+    ],
+    "postconditions": [
+      "Mật khẩu được cập nhật khi xác minh thành công; phiên cũ không còn hợp lệ."
+    ],
+    "rules": [
+      "Áp dụng được flow khôi phục cho tài khoản tạo bằng Google chưa biết mật khẩu nội bộ.",
+      "Không đưa mã OTP vào log; không bỏ qua intent-bound verification."
+    ],
+    "operations": [
+      [
+        "auth",
+        "forgot_password",
+        "change_password"
+      ]
+    ]
+  },
+  {
+    "id": "UC-005",
+    "group": "Danh tính",
+    "name": "Đăng nhập ứng dụng bằng Google",
+    "actor": "Khách; Google OAuth",
+    "preconditions": [
+      "Cấu hình Google OAuth hợp lệ; frontend origin thuộc allowlist."
+    ],
+    "trigger": "Chọn đăng nhập Google.",
+    "main_flow": [
+      "Frontend tạo browser verifier theo tab và gửi hash cùng origin khi bắt đầu.",
+      "Backend lưu state có hạn vào Redis rồi chuyển tới Google.",
+      "Callback consume state, kiểm Google ID/email đã xác minh và tạo exchange code dùng một lần.",
+      "Frontend gửi exchange code cùng verifier để nhận phiên; xóa query OAuth khỏi URL."
+    ],
+    "alternatives": [
+      "Thiếu cấu hình: trả về lỗi cấu hình, không tạo state giả.",
+      "State/code hết hạn, đã dùng, verifier không khớp hoặc email gắn Google ID khác: từ chối ghép tài khoản."
+    ],
+    "postconditions": [
+      "Có phiên ứng dụng cho danh tính được xác minh; có thể liên kết CloudCode nếu Google cấp credential phù hợp."
+    ],
+    "rules": [
+      "Application token không nằm trong redirect URL.",
+      "Không chiếm legacy CloudCode account chỉ vì trùng email; Google consent thật phụ thuộc môi trường."
+    ],
+    "operations": [
+      [
+        "auth",
+        "google_login",
+        "google_callback",
+        "exchange_google_login"
+      ]
+    ]
+  },
+  {
+    "id": "UC-006",
+    "group": "Danh tính",
+    "name": "Làm mới và kết thúc phiên",
+    "actor": "Người dùng đã đăng nhập",
+    "preconditions": [
+      "Có refresh token hoặc phiên access còn hiệu lực tương ứng."
+    ],
+    "trigger": "Access hết hạn hoặc người dùng đăng xuất.",
+    "main_flow": [
+      "Client dùng refresh token để yêu cầu cặp token mới khi cần.",
+      "Backend tra hash và khóa hàng phiên để xoay token an toàn.",
+      "Các request frontend dùng chung một lượt refresh, retry với token mới.",
+      "Khi đăng xuất, thu hồi phiên đã xác thực và xóa credential cục bộ."
+    ],
+    "alternatives": [
+      "Refresh đã bị thu hồi/hết hạn: yêu cầu đăng nhập lại.",
+      "Logout mạng lỗi: client vẫn xóa local credential nhưng cảnh báo chưa xác nhận thu hồi phía server."
+    ],
+    "postconditions": [
+      "Phiên được xoay hoặc kết thúc; không sử dụng lại refresh token đã consume."
+    ],
+    "rules": [
+      "sid của access JWT phải thuộc user và chưa bị thu hồi.",
+      "Không đồng nhất xóa token trình duyệt với thu hồi thành công trên server."
+    ],
+    "operations": [
+      [
+        "auth",
+        "refresh_token",
+        "logout"
+      ]
+    ]
+  },
+  {
+    "id": "UC-007",
+    "group": "Danh tính",
+    "name": "Xem hồ sơ và hoạt động tài khoản",
+    "actor": "Người dùng đã đăng nhập",
+    "preconditions": [
+      "Có phiên hợp lệ."
+    ],
+    "trigger": "Mở hồ sơ hoặc hoạt động gần đây.",
+    "main_flow": [
+      "Gọi API hồ sơ hiện tại.",
+      "Máy chủ xác định user từ phiên thay vì ID tùy ý.",
+      "Truy vấn các bản ghi hoạt động còn tồn tại của chính user, giới hạn và sắp theo thời gian.",
+      "Hiển thị hồ sơ và dòng thời gian trả về."
+    ],
+    "alternatives": [
+      "Phiên không còn hợp lệ: 401.",
+      "Bản ghi đã xóa hoặc workspace đã mất quyền không xuất hiện đầy đủ trong dòng thời gian."
+    ],
+    "postconditions": [
+      "Người dùng đọc thông tin thuộc phạm vi tài khoản."
+    ],
+    "rules": [
+      "Đây không phải audit log bất biến hoặc lịch sử mọi lần đăng nhập.",
+      "Không dùng recent activity để khẳng định đã truy vết mọi thao tác đã xóa."
+    ],
+    "operations": [
+      [
+        "auth",
+        "get_current_user_info",
+        "get_recent_account_activity"
+      ]
+    ]
+  },
+  {
+    "id": "UC-008",
+    "group": "Workspace",
+    "name": "Tạo, chọn và xem tổng quan workspace",
+    "actor": "Người dùng đã đăng nhập",
+    "preconditions": [
+      "Có phiên hợp lệ."
+    ],
+    "trigger": "Mở danh sách hoặc tạo workspace.",
+    "main_flow": [
+      "Xem các workspace được phép tham gia.",
+      "Gửi tên và thuộc tính khi tạo mới.",
+      "Máy chủ tạo workspace và membership phù hợp trong giao dịch.",
+      "Chọn workspace để đọc chi tiết, tổng quan và học liệu trong phạm vi membership."
+    ],
+    "alternatives": [
+      "Dữ liệu không hợp lệ: 422; workspace không tồn tại hoặc không có quyền: từ chối.",
+      "Thống kê chưa có dữ liệu phải hiển thị tình trạng rỗng, không suy thành lỗi provider."
+    ],
+    "postconditions": [
+      "Có workspace mới hoặc workspace hiện có được chọn."
+    ],
+    "rules": [
+      "Không suy quyền truy cập từ việc biết UUID.",
+      "Tổng quan chịu scope workspace của request."
+    ],
+    "operations": [
+      [
+        "workspaces",
+        "create_workspace",
+        "list_workspaces",
+        "get_workspace",
+        "get_workspace_overview",
+        "list_workspace_documents"
+      ]
+    ]
+  },
+  {
+    "id": "UC-009",
+    "group": "Workspace",
+    "name": "Quản lý cấu hình và vòng đời workspace",
+    "actor": "OWNER; thành viên rời workspace",
+    "preconditions": [
+      "Membership còn hiệu lực; người đổi cấu hình/xóa là OWNER."
+    ],
+    "trigger": "Sửa, xóa hoặc rời workspace.",
+    "main_flow": [
+      "Đọc workspace và quyền hiện tại.",
+      "Gửi yêu cầu đổi cấu hình, xóa hoặc rời workspace.",
+      "Backend khóa hàng workspace và kiểm tra lại quyền sau khi chờ khóa.",
+      "Áp dụng thay đổi rồi cập nhật danh sách workspace trên client."
+    ],
+    "alternatives": [
+      "EDITOR/VIEWER không được đổi cấu hình hoặc xóa workspace.",
+      "OWNER không được tự rời bằng API này; cần chuyển quyền theo flow quản trị."
+    ],
+    "postconditions": [
+      "Thay đổi được lưu khi quyền hợp lệ; tài nguyên ngoài scope không bị thay đổi."
+    ],
+    "rules": [
+      "Global ADMIN và OWNER workspace là hai loại quyền khác nhau.",
+      "Không tuyên bố signed URL cũ mất hiệu lực ngay sau khi xóa membership."
+    ],
+    "operations": [
+      [
+        "workspaces",
+        "update_workspace",
+        "delete_workspace",
+        "leave_workspace"
+      ]
+    ]
+  },
+  {
+    "id": "UC-010",
+    "group": "Workspace",
+    "name": "Quản lý thành viên và vai trò workspace",
+    "actor": "OWNER",
+    "preconditions": [
+      "Đang là OWNER của workspace."
+    ],
+    "trigger": "Mở danh sách thành viên và thêm/sửa/xóa membership.",
+    "main_flow": [
+      "Đọc danh sách thành viên.",
+      "Nhập email chuẩn hóa hoặc chọn membership cần thay đổi.",
+      "Máy chủ khóa workspace và kiểm tra lại OWNER trước khi ghi.",
+      "Thêm thành viên, đổi vai trò hoặc gỡ membership, rồi trả danh sách cập nhật."
+    ],
+    "alternatives": [
+      "Thêm đồng thời cùng thành viên: một thành công, yêu cầu trùng trả 409 có kiểm soát.",
+      "Không có membership: 404; không tự hạ quyền hoặc xóa OWNER qua flow thông thường."
+    ],
+    "postconditions": [
+      "Membership phản ánh thao tác hợp lệ."
+    ],
+    "rules": [
+      "Khóa workspace dùng chung với chuyển ownership quản trị.",
+      "Không khẳng định mọi job đang chạy dừng tức thì sau thu hồi membership."
+    ],
+    "operations": [
+      [
+        "workspaces",
+        "list_members",
+        "add_member",
+        "remove_member",
+        "update_member_role"
+      ]
+    ]
+  },
+  {
+    "id": "UC-011",
+    "group": "Học liệu",
+    "name": "Tải tệp và xác nhận presigned upload",
+    "actor": "OWNER / EDITOR trong workspace",
+    "preconditions": [
+      "Có quyền ghi học liệu; loại và kích thước tệp được admission chấp nhận."
+    ],
+    "trigger": "Chọn tệp tải trực tiếp hoặc tải qua presigned URL.",
+    "main_flow": [
+      "Gửi multipart hoặc xin URL ký rồi tải object lên kho.",
+      "Máy chủ kiểm tra workspace, loại tệp, dung lượng và điều kiện chống trùng.",
+      "Với presigned upload, gửi confirm để xác nhận object và tạo version/job theo pipeline chuẩn.",
+      "Worker trích xuất, chia chunk và lập chỉ mục; UI theo dõi trạng thái thay vì coi HTTP upload là READY."
+    ],
+    "alternatives": [
+      "File trùng được trả lỗi nghiệp vụ dễ đọc; không xuất thô JSON lỗi ra thông báo.",
+      "Object thiếu/sai metadata hoặc tệp không hỗ trợ: từ chối; job lỗi không được đánh READY giả."
+    ],
+    "postconditions": [
+      "Tệp/version/job hợp lệ được lưu hoặc không tạo kết quả thành công giả."
+    ],
+    "rules": [
+      "Video upload trực tiếp bị giới hạn theo admission hiện hành; không suy hỗ trợ từ phần mở rộng.",
+      "Không công bố đầy đủ embedding/index khi mới nhận upload; số embedding phải khớp chunk."
+    ],
+    "operations": [
+      [
+        "documents",
+        "upload_document",
+        "confirm_presigned_upload_url"
+      ],
+      [
+        "workspaces",
+        "create_presigned_upload_url",
+        "upload_document_to_workspace"
+      ]
+    ]
+  },
+  {
+    "id": "UC-012",
+    "group": "Học liệu",
+    "name": "Nhập học liệu từ URL",
+    "actor": "OWNER / EDITOR",
+    "preconditions": [
+      "Có quyền ghi workspace; URL hợp lệ theo policy."
+    ],
+    "trigger": "Dán URL vào chức năng nhập học liệu.",
+    "main_flow": [
+      "Gửi URL cùng workspace và thông tin nguồn.",
+      "Máy chủ kiểm tra scheme/host/IP và điều kiện SSRF, kể cả redirect.",
+      "Tải hoặc trích nội dung qua đường xử lý được hỗ trợ.",
+      "Tạo học liệu và job lập chỉ mục, trả trạng thái để theo dõi."
+    ],
+    "alternatives": [
+      "URL mạng nội bộ, đích không an toàn hoặc redirect không hợp lệ: từ chối.",
+      "Nguồn không tải được, transcript không có hoặc định dạng không hỗ trợ: báo lỗi có kiểm soát."
+    ],
+    "postconditions": [
+      "Học liệu từ URL được đưa vào pipeline được phép."
+    ],
+    "rules": [
+      "Nguồn YouTube dựa vào transcript không đồng nghĩa đã xử lý toàn bộ khung hình video.",
+      "Không coi URL nhập được là bằng chứng đã có mọi modality."
+    ],
+    "operations": [
+      [
+        "documents",
+        "upload_from_url"
+      ]
+    ]
+  },
+  {
+    "id": "UC-013",
+    "group": "Học liệu",
+    "name": "Duyệt kho, đọc và tải học liệu",
+    "actor": "Thành viên workspace",
+    "preconditions": [
+      "Còn membership và quyền đọc tài liệu."
+    ],
+    "trigger": "Mở kho hoặc chọn một tài liệu.",
+    "main_flow": [
+      "Liệt kê và lọc học liệu trong workspace.",
+      "Chọn tài liệu để lấy metadata, phiên bản và khả năng chỉ mục.",
+      "Đọc nội dung/chunk hoặc mở tệp theo kiểu dữ liệu; bảng tính giữ cấu trúc hàng/cột ở UI.",
+      "Tải tệp gốc nếu người dùng yêu cầu và còn quyền."
+    ],
+    "alternatives": [
+      "Tài liệu chưa sẵn sàng: hiển thị trạng thái, không giả có nội dung.",
+      "Tài liệu mất quyền, đã xóa hoặc object không tồn tại: trả lỗi thay vì lộ nội dung ngoài workspace."
+    ],
+    "postconditions": [
+      "Người dùng đọc hoặc tải nguồn được phép; không sửa học liệu."
+    ],
+    "rules": [
+      "Chunk metadata/capabilities phản ánh dữ liệu thực đã xử lý.",
+      "GET nội dung không tự chứng minh native visual retrieval đã thành công."
+    ],
+    "operations": [
+      [
+        "documents",
+        "list_documents",
+        "get_document",
+        "get_document_versions",
+        "get_document_chunks",
+        "get_document_text",
+        "download_document"
+      ]
+    ]
+  },
+  {
+    "id": "UC-014",
+    "group": "Học liệu",
+    "name": "Lưu trữ, khôi phục và xóa học liệu",
+    "actor": "Người có quyền ghi học liệu",
+    "preconditions": [
+      "Học liệu thuộc workspace được phép quản lý."
+    ],
+    "trigger": "Chọn archive, restore hoặc delete.",
+    "main_flow": [
+      "Xác định học liệu và trạng thái hiện tại.",
+      "Gửi thao tác vòng đời phù hợp.",
+      "Backend kiểm tra quyền và thực hiện thay đổi cùng xử lý dữ liệu liên quan theo service.",
+      "Client làm mới danh sách, bộ lọc và lựa chọn nguồn Chat/Study."
+    ],
+    "alternatives": [
+      "Không có quyền hoặc học liệu không tồn tại: từ chối.",
+      "Dữ liệu index/kho object phụ thuộc tác vụ dọn của hệ thống; lỗi phải được báo, không tự kết luận đã xóa mọi bản sao."
+    ],
+    "postconditions": [
+      "Trạng thái học liệu thay đổi theo kết quả giao dịch."
+    ],
+    "rules": [
+      "Archive khác xóa vĩnh viễn.",
+      "Không dùng tài liệu đã bị loại khỏi scope để tạo citation mới."
+    ],
+    "operations": [
+      [
+        "documents",
+        "archive_document",
+        "restore_document",
+        "delete_document"
+      ]
+    ]
+  },
+  {
+    "id": "UC-015",
+    "group": "Học liệu",
+    "name": "Lập chỉ mục lại và làm giàu đa phương thức",
+    "actor": "Người có quyền ghi; worker xử lý",
+    "preconditions": [
+      "Tệp/version hợp lệ và tồn tại; dịch vụ xử lý cần thiết hoạt động."
+    ],
+    "trigger": "Yêu cầu reindex hoặc retry enrichment.",
+    "main_flow": [
+      "Người dùng gửi yêu cầu theo document/version hiện hành.",
+      "Service kiểm tra quyền, trạng thái và chống xử lý trùng rồi xếp job.",
+      "Worker tạo chunk/embedding và dữ liệu bảng/ảnh/provenance theo loại nguồn.",
+      "Chỉ công bố index/enrichment khi qua điều kiện nhất quán; lưu lỗi khi không đạt."
+    ],
+    "alternatives": [
+      "Thiếu embedding, parser lỗi hoặc dữ liệu rỗng: fail-closed thay vì READY sai.",
+      "Graph/model phụ trợ không khả dụng: thể hiện degraded/pending/failed theo capability, không coi là đủ mọi modality."
+    ],
+    "postconditions": [
+      "Index/capability mới được công bố khi hợp lệ; job lỗi có thông tin để thử lại."
+    ],
+    "rules": [
+      "OCR, embedding, rerank là tool/service, không phải bốn Agent độc lập.",
+      "Native modality và text extraction là các đường khác nhau; không bảo đảm mọi câu hỏi đều chọn đúng modality."
+    ],
+    "operations": [
+      [
+        "documents",
+        "reindex_document",
+        "retry_document_enrichment"
+      ]
+    ]
+  },
+  {
+    "id": "UC-016",
+    "group": "Học liệu",
+    "name": "Tổ chức danh mục học liệu",
+    "actor": "Thành viên có quyền tương ứng",
+    "preconditions": [
+      "Có workspace và quyền đọc/ghi theo thao tác."
+    ],
+    "trigger": "Mở hoặc chỉnh danh mục.",
+    "main_flow": [
+      "Liệt kê các danh mục.",
+      "Tạo/sửa/xóa danh mục hoặc gán tài liệu vào danh mục.",
+      "Nếu chọn phân loại/tóm tắt AI, máy chủ dùng nguồn và provider theo cấu hình.",
+      "Lưu kết quả và làm mới danh mục/tài liệu liên quan."
+    ],
+    "alternatives": [
+      "Danh mục/tài liệu khác workspace hoặc không có quyền: từ chối.",
+      "AI thất bại: báo lỗi của thao tác, không nhận là đã phân loại/tóm tắt thành công."
+    ],
+    "postconditions": [
+      "Cấu trúc phân loại được cập nhật trong scope."
+    ],
+    "rules": [
+      "Danh mục không thay thế ACL của tài liệu.",
+      "Lỗi provider không được biến thành số liệu thống kê giả."
+    ],
+    "operations": [
+      [
+        "categories",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-017",
+    "group": "Chat",
+    "name": "Quản lý hội thoại và ghi chú",
+    "actor": "Thành viên workspace",
+    "preconditions": [
+      "Có membership workspace."
+    ],
+    "trigger": "Mở danh sách hoặc thực hiện thao tác hội thoại.",
+    "main_flow": [
+      "Tạo hội thoại hoặc đọc danh sách phân trang.",
+      "Mở chi tiết, lịch sử, thống kê hoặc ảnh workspace.",
+      "Đổi tiêu đề, ghi chú, ghim/lưu trữ theo nhu cầu.",
+      "Xóa một/nhiều hội thoại rồi revalidate danh sách đang hoạt động và lưu trữ."
+    ],
+    "alternatives": [
+      "Bulk delete chỉ nhận tối đa số lượng schema cho phép; kiểm ACL toàn bộ yêu cầu.",
+      "Hội thoại không tồn tại hoặc mất quyền: từ chối; danh sách không được cộng trùng qua các trang."
+    ],
+    "postconditions": [
+      "Metadata và danh sách hội thoại đồng bộ với server."
+    ],
+    "rules": [
+      "Server trả total thực; UI không coi trang đầu là toàn bộ dữ liệu.",
+      "Xóa nhiều hội thoại không được bỏ kiểm workspace của từng ID."
+    ],
+    "operations": [
+      [
+        "chat",
+        "create_conversation",
+        "list_conversations",
+        "get_conversation",
+        "update_conversation",
+        "bulk_delete_conversations",
+        "delete_conversation",
+        "toggle_pin_conversation",
+        "toggle_archive_conversation",
+        "update_conversation_note",
+        "get_messages",
+        "get_workspace_images",
+        "get_conversation_stats"
+      ]
+    ]
+  },
+  {
+    "id": "UC-018",
+    "group": "Chat",
+    "name": "Hỏi đáp và theo dõi câu trả lời Chat",
+    "actor": "Thành viên workspace; provider AI",
+    "preconditions": [
+      "Có hội thoại, nguồn và model hợp lệ; còn quyền workspace."
+    ],
+    "trigger": "Gửi câu hỏi bằng giao diện streaming hoặc buffered.",
+    "main_flow": [
+      "Client gửi câu hỏi, conversation, nguồn chọn và model; một luồng Chat kết hợp.",
+      "Backend kiểm quyền, rate limit, lock hội thoại/dedup, guardrails và PII.",
+      "Router chọn đường trả lời phù hợp: xã giao/công cụ, RAG, AI trực tiếp, ảnh hoặc Agent.",
+      "Stream token/citation/metadata và các thay thế hợp lệ; lưu message rồi phát SAVED/DONE.",
+      "Client đồng bộ lại message theo ID đã lưu và trạng thái terminal thực."
+    ],
+    "alternatives": [
+      "Guardrail bị chặn hoặc checker lỗi fail-closed: không gọi downstream AI bằng query gốc.",
+      "Provider lỗi trước token có thể fallback theo policy; sau token không âm thầm đổi model.",
+      "SSE lỗi sau HTTP 200 phải đọc event lỗi; DONE không tự có nghĩa Agent accepted."
+    ],
+    "postconditions": [
+      "Có câu trả lời được lưu đúng hoặc lỗi có kiểm soát; không thêm hai USER bubble cho một request trùng."
+    ],
+    "rules": [
+      "Chat thống nhất giữ source scope, claim về học liệu cần nguồn; không giả citation khi thiếu bằng chứng.",
+      "Không còn selector mode nguồn; recent history/summary và approved memory giữ ngữ cảnh, tạo ảnh cần bật cờ.",
+      "Hybrid được phối hợp AI và nguồn; không bịa citation hoặc gán thiếu bằng chứng thành kết luận chắc chắn."
+    ],
+    "operations": [
+      [
+        "chat",
+        "send_message",
+        "stream_query"
+      ]
+    ]
+  },
+  {
+    "id": "UC-019",
+    "group": "Chat",
+    "name": "Sửa câu hỏi và thay thế nhánh hội thoại",
+    "actor": "Người dùng có quyền sửa tin nhắn USER",
+    "preconditions": [
+      "Có tin nhắn USER đích và nhánh hội thoại còn nguyên tại lúc bắt đầu."
+    ],
+    "trigger": "Sửa hoặc xử lý lại câu hỏi trước đó.",
+    "main_flow": [
+      "Server kiểm quyền, lấy lock hội thoại dùng chung với Send và ghi nhận nhánh hiện hành.",
+      "Sinh câu trả lời với lịch sử trước tin nhắn đích, không lấy summary/memory từ tương lai cũ.",
+      "Stage kết quả và các side effect học tập; giữ SAVED cho tới trạng thái terminal thành công.",
+      "Trong giao dịch cuối, kiểm tra nhánh, cập nhật USER, thay nhánh cũ và commit kết quả; sau commit mới dispatch Study đã stage."
+    ],
+    "alternatives": [
+      "ERROR, FAILED, disconnect hoặc branch conflict: rollback, giữ nhánh cũ; không publish Study job đã stage.",
+      "Edit/Send đồng thời phải chịu cơ chế serialization/conflict; không ghép assistant của hai nhánh."
+    ],
+    "postconditions": [
+      "Nhánh thay thế nguyên tử khi thành công; khi lỗi nội dung và nhánh cũ còn nguyên."
+    ],
+    "rules": [
+      "Không coi mọi DONE là thành công; kiểm terminal Agent.",
+      "Không commit assistant riêng ở cache/guardrail/sanitizer trong edit; không có artifact chạy mồ côi từ edit lỗi."
+    ],
+    "operations": [
+      [
+        "chat",
+        "edit_message_and_reprocess"
+      ]
+    ]
+  },
+  {
+    "id": "UC-020",
+    "group": "Chat",
+    "name": "Kiểm tra trích dẫn và tìm lịch sử trò chuyện",
+    "actor": "Thành viên workspace",
+    "preconditions": [
+      "Có quyền đọc tin nhắn/nguồn tương ứng."
+    ],
+    "trigger": "Bấm citation hoặc tìm tin nhắn.",
+    "main_flow": [
+      "Tìm từ khóa trong phạm vi workspace hoặc chọn marker nguồn.",
+      "Lấy danh sách citation thật của message.",
+      "UI ánh xạ marker theo định danh chunk và thứ tự hiển thị; mở nguồn/provenance tương ứng.",
+      "Người dùng đối chiếu nội dung đã trả lời với đoạn trích."
+    ],
+    "alternatives": [
+      "Chunk không tồn tại hoặc không được phép: không tạo source giả.",
+      "Nguồn không được final answer trích có thể bị gỡ sau correction; UI phải cập nhật chứ không giữ nguồn cũ thừa."
+    ],
+    "postconditions": [
+      "Truy xuất được nguồn thật trong scope hoặc thông báo giới hạn."
+    ],
+    "rules": [
+      "DB provenance của metadata tool không giả thành numbered Chunk citation.",
+      "Có citation không tự chứng minh mọi claim semantic đều đúng."
+    ],
+    "operations": [
+      [
+        "chat",
+        "get_message_citations",
+        "search_workspace_messages"
+      ]
+    ]
+  },
+  {
+    "id": "UC-021",
+    "group": "Agent",
+    "name": "Theo dõi tiến trình và kiểm chứng đa tác tử",
+    "actor": "Chủ Agent Run còn membership",
+    "preconditions": [
+      "Có Agent Run thuộc người dùng và workspace còn truy cập được."
+    ],
+    "trigger": "Mở trace hoặc tải lại tiến trình.",
+    "main_flow": [
+      "Lấy trạng thái run cùng plan, budget và provenance.",
+      "Đọc steps và events sau sequence đã nhận để dựng tiến trình không trùng.",
+      "Đọc verification/decision và recommendation đã được phép công bố.",
+      "UI hiển thị từng bước có ý nghĩa, phân biệt completed/refused/failed và kết quả đã lưu."
+    ],
+    "alternatives": [
+      "User khác cùng workspace biết run ID vẫn không được đọc dữ liệu học tập cá nhân.",
+      "Chưa đủ bằng chứng: trả phần có căn cứ cùng giới hạn theo policy; lỗi thực thi không được giả là controlled refusal."
+    ],
+    "postconditions": [
+      "Trace được dựng từ dữ liệu persisted trong scope."
+    ],
+    "rules": [
+      "Coordinator, Evidence, Learning Decision có điều kiện và Critic chạy theo budget, không lưu chain-of-thought.",
+      "Durable recovery dùng lease/checkpoint và ngân sách; không tự suy exactly-once mọi API bên ngoài.",
+      "Điểm quyết định là heuristic, không phải xác suất thành công đã hiệu chuẩn."
+    ],
+    "operations": [
+      [
+        "agent_runs",
+        "get_agent_run",
+        "get_agent_run_steps",
+        "get_agent_run_events",
+        "get_agent_run_decisions",
+        "get_agent_run_recommendations"
+      ]
+    ]
+  },
+  {
+    "id": "UC-022",
+    "group": "Agent",
+    "name": "Phê duyệt hành động học tập do Agent đề xuất",
+    "actor": "Chủ yêu cầu phê duyệt",
+    "preconditions": [
+      "Có approval pending hợp lệ, recommendation đã qua gate và membership còn hiệu lực."
+    ],
+    "trigger": "Chấp thuận hoặc từ chối đề xuất.",
+    "main_flow": [
+      "Người dùng đọc action, lý do, nguồn và lựa chọn thay thế.",
+      "Gửi quyết định với ID approval.",
+      "Backend khóa/kiểm owner, membership và trạng thái; chống resolve lặp.",
+      "Ghi quyết định và thực hiện/xếp tác vụ được cho phép nếu được chấp thuận."
+    ],
+    "alternatives": [
+      "Approval đã resolve: xử lý idempotent/conflict theo hợp đồng; không tạo nhiều tác vụ.",
+      "Từ chối hoặc mất membership: không chạy hành động; chưa đủ bằng chứng không được publish approval như accepted."
+    ],
+    "postconditions": [
+      "Approval có quyết định terminal và side effect được giới hạn."
+    ],
+    "rules": [
+      "Không lưu kế hoạch dài hạn trước phê duyệt khi policy/manual yêu cầu.",
+      "ADMIN không mặc định bỏ owner ACL của dữ liệu học tập cá nhân."
+    ],
+    "operations": [
+      [
+        "agent_runs",
+        "get_agent_run_approvals",
+        "resolve_agent_approval"
+      ]
+    ]
+  },
+  {
+    "id": "UC-023",
+    "group": "AI và kết nối",
+    "name": "Khám phá model và chọn Auto hoặc thủ công",
+    "actor": "Người dùng đã đăng nhập",
+    "preconditions": [
+      "Có cấu hình nguồn AI hoặc muốn xem catalog."
+    ],
+    "trigger": "Mở bộ chọn model hoặc chọn Auto.",
+    "main_flow": [
+      "Lấy catalog và lọc theo provider/tính năng/trạng thái.",
+      "Đọc model ID thực, source và trạng thái xác minh/quota được biết.",
+      "Khi Auto, hệ thống phân tích task/độ khó, lọc điều kiện và chọn ứng viên theo routing hiện hành.",
+      "Khi thủ công, gọi đúng model đã ánh xạ theo policy của workflow."
+    ],
+    "alternatives": [
+      "Key hợp lệ hoặc quota còn không tự bảo đảm quyền gọi từng model.",
+      "Chưa xác minh không được ghi Sẵn sàng như một lượt gọi đã thành công; model hết quota/không hỗ trợ bị loại theo policy."
+    ],
+    "postconditions": [
+      "Người dùng có lựa chọn model rõ nguồn và trạng thái; Auto có lý do routing."
+    ],
+    "rules": [
+      "Không hiển thị heuristic Fit như benchmark chất lượng đã kiểm chứng.",
+      "Scoring CloudCode không đồng nghĩa đã xếp hạng động toàn bộ provider.",
+      "Không đổi model sau khi đã stream nội dung; Chat thủ công không tự chuyển model khác."
+    ],
+    "operations": [
+      [
+        "models",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-024",
+    "group": "AI và kết nối",
+    "name": "Cấu hình và kiểm tra API key cá nhân",
+    "actor": "Người dùng đã đăng nhập",
+    "preconditions": [
+      "Có credential provider phù hợp."
+    ],
+    "trigger": "Thêm, cập nhật, kiểm tra hoặc xóa API key.",
+    "main_flow": [
+      "Đọc danh sách nguồn đã cấu hình với bí mật được che.",
+      "Gửi credential mới hoặc yêu cầu xóa theo provider.",
+      "Service lưu credential theo user, làm mất hiệu lực cache cấu hình liên quan.",
+      "Kiểm tra provider rồi client revalidate key/model/status và thống kê liên quan."
+    ],
+    "alternatives": [
+      "Sai key/thiếu cấu hình: báo trạng thái không dùng được.",
+      "403, 429, billing hoặc model không hỗ trợ phải phân loại đúng; không biến mọi lỗi thành invalid key."
+    ],
+    "postconditions": [
+      "Nguồn cấu hình được cập nhật và UI phản ánh dữ liệu server."
+    ],
+    "rules": [
+      "Không đưa full key vào response/log/docs.",
+      "Kiểm tra key/catalog không thay thế live inference của từng model; không suy quota 100% khi không có dữ liệu."
+    ],
+    "operations": [
+      [
+        "apikeys",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-025",
+    "group": "AI và kết nối",
+    "name": "Liên kết tài khoản CloudCode qua OAuth",
+    "actor": "Người dùng; Google OAuth",
+    "preconditions": [
+      "Có phiên ứng dụng và cấu hình OAuth hợp lệ."
+    ],
+    "trigger": "Chọn thêm tài khoản CloudCode qua Google.",
+    "main_flow": [
+      "Khởi tạo phiên OAuth hoặc lấy URL có state theo flow được hỗ trợ.",
+      "Người dùng đăng nhập/đồng ý trên Google; callback được xử lý bởi backend.",
+      "Backend xác minh danh tính và liên kết credential với quyền truy cập đúng chủ thể.",
+      "Client poll trạng thái, hoàn tất liên kết rồi làm mới danh sách account/model/quota; cho phép hủy phiên chờ."
+    ],
+    "alternatives": [
+      "Người dùng hủy, state hết hạn hoặc thiếu cấu hình: không tạo account thành công giả.",
+      "Trùng email không đủ quyền chiếm credential; quyền chia sẻ phải theo danh tính/grant hợp lệ."
+    ],
+    "postconditions": [
+      "Tài khoản được liên kết đúng chủ thể khi OAuth hoàn tất."
+    ],
+    "rules": [
+      "Đây là /cloudcode/oauth/*, khác legacy /oauth/*.",
+      "Đăng nhập bằng Google chủ account có thể nhận quyền theo danh tính đã xác minh, không chỉ theo địa chỉ email tự khai."
+    ],
+    "operations": [
+      [
+        "cloudcode",
+        "start_oauth",
+        "browser_oauth_callback",
+        "check_oauth_status",
+        "cancel_oauth",
+        "get_oauth_url",
+        "oauth_callback"
+      ]
+    ]
+  },
+  {
+    "id": "UC-026",
+    "group": "AI và kết nối",
+    "name": "Quản lý tài khoản và quyền chia sẻ CloudCode",
+    "actor": "Người dùng có quyền trên account",
+    "preconditions": [
+      "Có tài khoản CloudCode hoặc credential được phép nạp."
+    ],
+    "trigger": "Thêm, làm mới, đặt mặc định, gỡ hoặc thu hồi chia sẻ.",
+    "main_flow": [
+      "Xem các tài khoản và chi tiết thuộc phạm vi được phép.",
+      "Thêm cấu hình/refresh token qua flow hỗ trợ hoặc cập nhật account hiện có.",
+      "Làm mới một/nhiều account, nạp lại manager và đọc model/quota/statistics.",
+      "Đặt mặc định, gỡ liên kết hoặc thu hồi chia sẻ rồi revalidate UI và routing cache."
+    ],
+    "alternatives": [
+      "Credential hỏng/không có quyền/nguồn từ chối: ghi trạng thái đúng, không cho user khác ghi đè.",
+      "Hết quota tạm thời khác account bị cấm; không tự xóa account vì một lỗi transient."
+    ],
+    "postconditions": [
+      "Danh sách account, grants và cấu hình routing phản ánh thao tác hợp lệ."
+    ],
+    "rules": [
+      "Quota là hạn mức nguồn cung cấp, không phải điểm chất lượng model.",
+      "Không lộ refresh/access token cho người không có quyền."
+    ],
+    "operations": [
+      [
+        "cloudcode",
+        "add_account_from_refresh_token",
+        "list_accounts",
+        "add_account",
+        "remove_account",
+        "revoke_account_sharing",
+        "set_default_account",
+        "refresh_account",
+        "get_account_details",
+        "refresh_all_accounts",
+        "get_statistics",
+        "list_available_models",
+        "reload_accounts"
+      ]
+    ]
+  },
+  {
+    "id": "UC-027",
+    "group": "AI và kết nối",
+    "name": "Quản lý trạng thái provider và sinh nội dung trực tiếp",
+    "actor": "Người dùng có quyền tương ứng",
+    "preconditions": [
+      "Có credential/account phù hợp; API được bảo vệ theo dependency."
+    ],
+    "trigger": "Xem provider hoặc gửi yêu cầu sinh nội dung trực tiếp.",
+    "main_flow": [
+      "Đọc thống kê provider và danh sách account trong scope.",
+      "Bật/tắt account được phép quản lý hoặc xem catalog CloudCode.",
+      "Gửi generate request với model và tham số hợp lệ nếu cần kiểm tra/gọi trực tiếp.",
+      "Manager áp dụng chọn account, deadline, cooldown/fallback và ghi telemetry theo policy."
+    ],
+    "alternatives": [
+      "403 subscription: loại cặp account/model không có quyền; 429: backoff theo quota/cooldown.",
+      "Không có provider đủ điều kiện: trả lỗi, không gắn kết quả của model khác như model đã chọn."
+    ],
+    "postconditions": [
+      "Có phản hồi hoặc lỗi được phân loại; trạng thái account cập nhật theo thao tác."
+    ],
+    "rules": [
+      "Gọi trực tiếp generate không đồng nghĩa đã chạy Chat RAG/Agent hoặc lưu conversation.",
+      "Lọc quyền/quota trước gọi; retry phải bị chặn bởi ngân sách."
+    ],
+    "operations": [
+      [
+        "providers",
+        "*"
+      ],
+      [
+        "cloudcode",
+        "generate_content"
+      ]
+    ]
+  },
+  {
+    "id": "UC-028",
+    "group": "Study",
+    "name": "Tạo tác vụ chuyển đổi học liệu bằng AI",
+    "actor": "Thành viên có quyền tạo Study",
+    "preconditions": [
+      "Có nguồn được phép đọc hoặc đầu vào hợp lệ cho loại tác vụ; provider sẵn sàng."
+    ],
+    "trigger": "Chọn loại chuyển đổi và bấm tạo.",
+    "main_flow": [
+      "Chọn tài liệu/đầu vào, ngôn ngữ, model và tùy chọn theo loại tác vụ.",
+      "Service kiểm tra scope, nội dung đọc được, quota/capacity và idempotency.",
+      "Snapshot nguồn và cấu hình rồi tạo durable run/job và dispatch worker theo ranh giới giao dịch.",
+      "Worker sinh nội dung, review source/output và lưu kết quả; UI theo dõi run tới terminal."
+    ],
+    "alternatives": [
+      "So sánh cần đủ nguồn đọc được theo policy; không tự thay chọn nguồn rỗng thành toàn bộ kho ngoài ý muốn.",
+      "Provider lỗi, schema sai hoặc source review không đạt: run lỗi có thể retry; không lưu sản phẩm thành công giả."
+    ],
+    "postconditions": [
+      "Có tác vụ bền vững và kết quả khi worker hoàn tất, không phải khi HTTP vừa chấp nhận."
+    ],
+    "rules": [
+      "Hỗ trợ các action đã khai báo trong Study schema; không suy mọi action đều là call LLM độc lập.",
+      "Auto được truyền theo workflow; fallback model thủ công Study chỉ trong những trường hợp policy cho phép."
+    ],
+    "variants": [
+      {
+        "id": "summary",
+        "name": "Tóm tắt học liệu",
+        "inputs": "Nguồn và summary_level.",
+        "behavior": "Rút ý chính, giữ dữ kiện theo mức short/standard/detailed.",
+        "output": "Artifact Markdown.",
+        "limits": "Không bỏ gate nguồn/ngôn ngữ."
+      },
+      {
+        "id": "study_guide",
+        "name": "Sổ tay học tập",
+        "inputs": "Nguồn và mục tiêu học.",
+        "behavior": "Tổ chức mục tiêu, kiến thức nền, ví dụ, tự kiểm tra và checklist.",
+        "output": "Artifact sổ tay.",
+        "limits": "Không chỉ lặp bản tóm tắt."
+      },
+      {
+        "id": "key_concepts",
+        "name": "Khái niệm cốt lõi",
+        "inputs": "Nguồn chứa thuật ngữ.",
+        "behavior": "Trích định nghĩa, quy tắc/công thức, điều kiện áp dụng và lỗi dễ nhầm.",
+        "output": "Bảng khái niệm.",
+        "limits": "Không bịa công thức khi nguồn không có."
+      },
+      {
+        "id": "faq",
+        "name": "Hỏi đáp luyện tập",
+        "inputs": "Nguồn và yêu cầu luyện tập.",
+        "behavior": "Sinh câu hỏi, gợi ý, đáp án, giải thích và ví dụ để tự đối chiếu.",
+        "output": "Artifact hỏi đáp.",
+        "limits": "Khác Quiz chấm điểm server; không tự ghi điểm khách quan."
+      },
+      {
+        "id": "quiz",
+        "name": "Quiz luyện tập",
+        "inputs": "Nguồn và count theo schema.",
+        "behavior": "Sinh câu hỏi, lựa chọn, đáp án và giải thích; lưu bộ quiz.",
+        "output": "StudyQuizSet.",
+        "limits": "Làm/chấm bài theo UC-031; không tin điểm client."
+      },
+      {
+        "id": "flashcards",
+        "name": "Flashcard ôn tập",
+        "inputs": "Nguồn và count theo schema.",
+        "behavior": "Sinh mặt trước/mặt sau; mỗi thẻ một đơn vị kiến thức.",
+        "output": "StudyFlashcardDeck.",
+        "limits": "Ôn tập theo UC-032; tự đánh giá khác mastery được kiểm chứng."
+      },
+      {
+        "id": "mock_exam",
+        "name": "Đề thi mô phỏng",
+        "inputs": "Nguồn và cấu trúc đề.",
+        "behavior": "Sinh trắc nghiệm/tự luận, thang điểm, hướng dẫn chấm tách phần đề.",
+        "output": "Artifact đề thi.",
+        "limits": "Không phải phòng thi chống gian lận hoặc tự chấm mọi câu tự luận."
+      },
+      {
+        "id": "case_study",
+        "name": "Tình huống thực hành",
+        "inputs": "Nguồn có kiến thức áp dụng.",
+        "behavior": "Tạo bối cảnh, dữ kiện, nhiệm vụ, gợi ý và tiêu chí đánh giá.",
+        "output": "Artifact tình huống.",
+        "limits": "Không thêm dữ kiện giả thành nguồn thật."
+      },
+      {
+        "id": "mind_map",
+        "name": "Sơ đồ tư duy",
+        "inputs": "Nguồn và chủ đề.",
+        "behavior": "Tạo chủ đề trung tâm, nhánh chính và ý con để UI dựng cây.",
+        "output": "Artifact phân cấp.",
+        "limits": "Node ngắn; sơ đồ không phải nguồn factual mới."
+      },
+      {
+        "id": "canvas_board",
+        "name": "Luồng kiến thức",
+        "inputs": "Nguồn và quy trình/chủ đề.",
+        "behavior": "Tạo cột/thẻ theo thứ tự học hoặc quy trình.",
+        "output": "Artifact bảng luồng.",
+        "limits": "Không tự suy quan hệ nhân quả ngoài nguồn."
+      },
+      {
+        "id": "compare_sources",
+        "name": "So sánh nguồn",
+        "inputs": "Ít nhất hai tài liệu phân biệt, đọc được, được phép.",
+        "behavior": "Giữ từng nguồn; lập ma trận tiêu chí, đồng thuận và khác biệt.",
+        "output": "Artifact so sánh.",
+        "limits": "Không bịa mâu thuẫn hoặc gộp nguồn thành một."
+      },
+      {
+        "id": "annotated_reading",
+        "name": "Đọc và chú thích",
+        "inputs": "Nguồn có trích đoạn.",
+        "behavior": "Chọn đoạn, nhãn, diễn giải, tầm quan trọng và câu hỏi bên lề.",
+        "output": "Artifact đọc sâu.",
+        "limits": "Phân biệt nguyên văn và diễn giải; không vượt nguồn."
+      },
+      {
+        "id": "study_plan",
+        "name": "Kế hoạch học",
+        "inputs": "Nguồn và mục tiêu/thời gian.",
+        "behavior": "Phân bổ mục tiêu, nội dung, thực hành, tự kiểm tra và checklist.",
+        "output": "Artifact kế hoạch.",
+        "limits": "Đề xuất không phải cam kết; approval Agent vẫn theo UC-022."
+      },
+      {
+        "id": "audio_script",
+        "name": "Podcast đối thoại",
+        "inputs": "Nguồn/ngôn ngữ; TTS khả dụng khi xuất âm thanh.",
+        "behavior": "Tạo hội thoại hai vai theo phân đoạn; xuất âm thanh qua UC-034.",
+        "output": "Artifact kịch bản, MP3 khi export đạt.",
+        "limits": "Kịch bản completed không tự có MP3; đo duration tệp thực."
+      },
+      {
+        "id": "exam_outline",
+        "name": "Đề cương ôn thi",
+        "inputs": "Nguồn và phạm vi ôn.",
+        "behavior": "Tạo chủ đề, ưu tiên/trọng số, dạng câu hỏi và checklist làm chủ.",
+        "output": "Artifact đề cương.",
+        "limits": "Trọng số gợi ý không phải dự đoán đề thi chính thức."
+      },
+      {
+        "id": "five_min_lesson",
+        "name": "Video bài giảng 5 phút",
+        "inputs": "Nguồn/ngôn ngữ hợp lệ; ảnh/TTS và môi trường media khi xuất.",
+        "behavior": "Tạo lời dẫn/cảnh, storyboard, kiểm media; xuất MP4 qua UC-034.",
+        "output": "Artifact bài giảng, MP4 khi export đạt.",
+        "limits": "Preview khác MP4; kiểm ảnh/chữ/công thức và duration thực."
+      }
+    ],
+    "operations": [
+      [
+        "study",
+        "create_transformation_run",
+        "generate_artifact"
+      ]
+    ]
+  },
+  {
+    "id": "UC-029",
+    "group": "Study",
+    "name": "Theo dõi, hủy, thử lại và xóa tác vụ",
+    "actor": "Chủ tác vụ / người có quyền theo service",
+    "preconditions": [
+      "Tác vụ thuộc phạm vi truy cập."
+    ],
+    "trigger": "Mở danh sách tác vụ hoặc chọn thao tác.",
+    "main_flow": [
+      "Liệt kê và đọc run để theo dõi tiến độ/kết quả.",
+      "Nếu chưa terminal, gửi yêu cầu hủy theo trạng thái cho phép.",
+      "Nếu thất bại và có thể retry, tạo lượt xử lý lại qua cơ chế chống trùng.",
+      "Xóa tác vụ theo policy và làm mới danh sách."
+    ],
+    "alternatives": [
+      "Không có quyền/không tồn tại: từ chối.",
+      "Hủy không được giả là đã dừng tức thì mọi HTTP provider đã gửi; worker kiểm cancel theo điểm kiểm."
+    ],
+    "postconditions": [
+      "Run có trạng thái nhất quán; retry không nhân đôi tác vụ ngoài ý muốn."
+    ],
+    "rules": [
+      "Terminal failed/cancelled khác completed.",
+      "Danh sách UI poll/revalidate theo trạng thái, không giữ forever spinner khi terminal."
+    ],
+    "operations": [
+      [
+        "study",
+        "list_transformation_runs",
+        "get_transformation_run",
+        "cancel_transformation_run",
+        "retry_transformation_run",
+        "delete_transformation_run"
+      ]
+    ]
+  },
+  {
+    "id": "UC-030",
+    "group": "Study",
+    "name": "Quản lý thư viện sản phẩm học tập",
+    "actor": "Thành viên có quyền tương ứng",
+    "preconditions": [
+      "Có quyền workspace/sản phẩm."
+    ],
+    "trigger": "Mở, tạo thủ công hoặc xóa sản phẩm học tập.",
+    "main_flow": [
+      "Đọc danh sách và tóm tắt artifact.",
+      "Chọn artifact để đọc nội dung hoặc nhập nội dung thủ công hợp lệ.",
+      "Máy chủ kiểm schema, quyền và lưu artifact.",
+      "Xóa một hoặc nhiều kết quả rồi làm mới thư viện."
+    ],
+    "alternatives": [
+      "Schema sai/ID ngoài scope: từ chối, không sửa artifact người khác.",
+      "Bulk delete có mục không được phép phải tuân thủ kiểm quyền của service, không bỏ qua ACL."
+    ],
+    "postconditions": [
+      "Thư viện hiển thị các sản phẩm được phép và thay đổi đã lưu."
+    ],
+    "rules": [
+      "Tạo thủ công không được gắn là đã qua AI source verification nếu chưa chạy review.",
+      "Nội dung lịch sử không tự bị viết lại theo prompt mới."
+    ],
+    "operations": [
+      [
+        "study",
+        "list_artifacts",
+        "list_artifact_summaries",
+        "create_artifact",
+        "get_artifact",
+        "delete_artifact",
+        "bulk_delete_study_results"
+      ]
+    ]
+  },
+  {
+    "id": "UC-031",
+    "group": "Study",
+    "name": "Tạo, làm và chấm Quiz",
+    "actor": "Người học có quyền bộ câu hỏi",
+    "preconditions": [
+      "Có bộ quiz hợp lệ hoặc dữ liệu tạo quiz thủ công."
+    ],
+    "trigger": "Mở quiz và nộp câu trả lời.",
+    "main_flow": [
+      "Tạo/liệt kê/chọn bộ câu hỏi trong scope.",
+      "Người học trả lời theo thứ tự câu hỏi.",
+      "Gửi ordered answers và khóa idempotency theo contract.",
+      "Server chấm từ đáp án thật, lưu lượt làm và observation có nguồn, trả kết quả.",
+      "Người có quyền có thể xóa bộ quiz theo policy."
+    ],
+    "alternatives": [
+      "Câu bỏ trống/null nhận điểm theo quy tắc server, không tin điểm client.",
+      "Cùng idempotency key nhưng câu trả lời thay đổi: 422; request lặp đúng không tạo nhiều lượt."
+    ],
+    "postconditions": [
+      "Kết quả được chấm phía server và lưu đúng một lượt hợp lệ."
+    ],
+    "rules": [
+      "Không phải hệ thống coi thi chống gian lận.",
+      "Learner decision dùng observation có nguồn và ngưỡng tin cậy; một quiz không đủ kết luận mọi điểm yếu."
+    ],
+    "operations": [
+      [
+        "study",
+        "list_quizzes",
+        "create_quiz",
+        "get_quiz",
+        "record_quiz_attempt",
+        "delete_quiz"
+      ]
+    ]
+  },
+  {
+    "id": "UC-032",
+    "group": "Study",
+    "name": "Học và ôn thẻ ghi nhớ",
+    "actor": "Người học có quyền bộ thẻ",
+    "preconditions": [
+      "Có flashcard hợp lệ trong scope."
+    ],
+    "trigger": "Mở bộ thẻ hoặc cập nhật mức nhớ.",
+    "main_flow": [
+      "Tạo/liệt kê/đọc bộ thẻ.",
+      "Người học xem câu hỏi/đáp án và tự đánh giá theo lựa chọn hỗ trợ.",
+      "Gửi trạng thái ôn tập; server cập nhật tiến độ và lịch theo logic hiện hành.",
+      "Có thể reset tiến độ hoặc xóa bộ thẻ theo quyền."
+    ],
+    "alternatives": [
+      "ID thẻ/bộ không hợp lệ hoặc không có quyền: từ chối.",
+      "Request cập nhật lặp không được biến thành nhiều observation ngoài policy idempotency."
+    ],
+    "postconditions": [
+      "Tiến độ ôn tập được lưu cho đúng phạm vi người học."
+    ],
+    "rules": [
+      "Tự đánh giá flashcard không tương đương kiểm tra kiến thức khách quan.",
+      "Reset khác xóa dữ liệu bộ thẻ."
+    ],
+    "operations": [
+      [
+        "study",
+        "list_flashcards",
+        "create_flashcards",
+        "get_flashcards",
+        "update_flashcard_status",
+        "reset_flashcards",
+        "delete_flashcards"
+      ]
+    ]
+  },
+  {
+    "id": "UC-033",
+    "group": "Study",
+    "name": "Chỉnh sửa AI, theo dõi tiến độ và lưu sổ tay",
+    "actor": "Người dùng có quyền sản phẩm",
+    "preconditions": [
+      "Có nội dung/sản phẩm học tập trong scope."
+    ],
+    "trigger": "Yêu cầu sửa nội dung, cập nhật học hoặc lưu sổ tay.",
+    "main_flow": [
+      "Chọn đoạn nội dung và yêu cầu chỉnh sửa hoặc cập nhật tiến độ.",
+      "Backend kiểm quyền, kiểu sản phẩm và tham số.",
+      "Với AI edit, gọi provider theo cấu hình và kiểm tra kết quả trước khi trả.",
+      "Lưu tiến độ hoặc đầu ra vào notebook theo API riêng và phản ánh trạng thái."
+    ],
+    "alternatives": [
+      "AI lỗi: không báo đã lưu nội dung chỉnh sửa.",
+      "Notebook/nguồn không thuộc workspace: từ chối; không dùng thao tác save để vượt ACL."
+    ],
+    "postconditions": [
+      "Thay đổi tiến độ/sổ tay được lưu hoặc kết quả chỉnh sửa được trả rõ."
+    ],
+    "rules": [
+      "Kết quả AI chỉnh sửa không tự trở thành sự thật đã kiểm chứng.",
+      "Người dùng vẫn cần xem lại nội dung trước sử dụng."
+    ],
+    "operations": [
+      [
+        "study",
+        "ai_edit_study_text",
+        "update_artifact_progress",
+        "save_output_to_notebook"
+      ]
+    ]
+  },
+  {
+    "id": "UC-034",
+    "group": "Study",
+    "name": "Xuất, tải sản phẩm và theo dõi bản xuất",
+    "actor": "Người dùng có quyền sản phẩm",
+    "preconditions": [
+      "Sản phẩm tồn tại, đủ điều kiện xuất định dạng yêu cầu."
+    ],
+    "trigger": "Chọn tải xuống hoặc chuẩn bị export.",
+    "main_flow": [
+      "Gửi yêu cầu download trực tiếp hoặc prepare export.",
+      "Backend kiểm quyền, định dạng và phiên bản nội dung.",
+      "Tạo bản xuất hoặc xếp job; client hỏi trạng thái khi chưa sẵn sàng.",
+      "Khi thành công, tải tệp thực và trình bày tên/định dạng đúng."
+    ],
+    "alternatives": [
+      "Nội dung chưa hợp lệ, job lỗi hoặc tệp chưa sẵn sàng: không trả đường tải giả.",
+      "Preview không được coi là MP4 hoàn chỉnh; file hỏng phải báo lỗi."
+    ],
+    "postconditions": [
+      "Người dùng nhận tệp được phép hoặc trạng thái lỗi rõ ràng."
+    ],
+    "rules": [
+      "Thời lượng video phải đo từ MP4 thực, không suy từ tổng duration đề xuất.",
+      "Không tuyên bố nghiệm thu chất lượng hình/âm chỉ từ trạng thái export completed."
+    ],
+    "operations": [
+      [
+        "study",
+        "download_artifact",
+        "prepare_artifact_export",
+        "get_artifact_export_status"
+      ]
+    ]
+  },
+  {
+    "id": "UC-035",
+    "group": "Study",
+    "name": "Tạo và xem hình minh họa, cảnh video học tập",
+    "actor": "Người dùng có quyền artifact; provider ảnh/TTS",
+    "preconditions": [
+      "Có artifact và nội dung nguồn hợp lệ cho media."
+    ],
+    "trigger": "Yêu cầu tạo visual hoặc shot.",
+    "main_flow": [
+      "Lấy nội dung và cấu hình cảnh từ artifact được phép.",
+      "Tạo prompt/storyboard phù hợp nội dung và gọi model ảnh theo policy.",
+      "Kiểm tra ảnh/nội dung, ghép chữ/công thức có kiểm soát theo pipeline visual.",
+      "Lưu media/provenance rồi trả trạng thái hoặc media cho client xem."
+    ],
+    "alternatives": [
+      "Ảnh AI sai chữ/công thức, OCR gate không đạt: sửa/thử lại có giới hạn hoặc báo lỗi, không bỏ gate để coi thành công.",
+      "Provider hết quota hoặc thiếu ffmpeg/TTS ở môi trường chạy: báo lỗi đúng thành phần."
+    ],
+    "postconditions": [
+      "Có media được tạo và kiểm tra theo gate hiện hành hoặc lỗi có thể truy vết."
+    ],
+    "rules": [
+      "Ảnh minh họa không phải nguồn factual mới.",
+      "Không bảo đảm đẹp hoặc semantic đúng hoàn toàn chỉ vì đã qua kiểm cấu trúc/OCR.",
+      "Kết quả ảnh/cảnh khác bản video xuất cuối."
+    ],
+    "operations": [
+      [
+        "study",
+        "generate_artifact_visual",
+        "get_artifact_visual",
+        "generate_artifact_shot",
+        "get_artifact_shot"
+      ]
+    ]
+  },
+  {
+    "id": "UC-036",
+    "group": "Bộ nhớ",
+    "name": "Duyệt ứng viên bộ nhớ trước khi sử dụng",
+    "actor": "Người dùng sở hữu bộ nhớ",
+    "preconditions": [
+      "Có ứng viên được extraction tạo ở trạng thái pending."
+    ],
+    "trigger": "Mở màn hình duyệt bộ nhớ.",
+    "main_flow": [
+      "Liệt kê pending facts thuộc user/workspace.",
+      "Người dùng đọc dữ kiện và nguồn/ngữ cảnh có sẵn.",
+      "Chấp thuận hoặc từ chối từng ứng viên.",
+      "Khi chấp thuận, lưu fact được dùng và xếp enrichment thích hợp; làm mất hiệu lực cache liên quan."
+    ],
+    "alternatives": [
+      "Ứng viên của user khác hoặc đã xử lý không được duyệt lại để nhân đôi dữ liệu.",
+      "Extraction lỗi không được tự bỏ qua bước duyệt."
+    ],
+    "postconditions": [
+      "Chỉ dữ kiện được chấp thuận mới đi vào đường recall/graph sử dụng."
+    ],
+    "rules": [
+      "Pending facts không phải memory đã được xác nhận.",
+      "Cá nhân trong conversation dùng chung vẫn tách theo sender, không theo người tạo conversation."
+    ],
+    "operations": [
+      [
+        "memori",
+        "list_pending_facts",
+        "approve_pending_fact",
+        "reject_pending_fact"
+      ]
+    ]
+  },
+  {
+    "id": "UC-037",
+    "group": "Bộ nhớ",
+    "name": "Thêm, sửa và dọn dữ kiện bộ nhớ",
+    "actor": "Chủ bộ nhớ",
+    "preconditions": [
+      "Còn quyền workspace và sở hữu dữ kiện."
+    ],
+    "trigger": "Tạo/sửa/xóa hoặc điều chỉnh dữ kiện.",
+    "main_flow": [
+      "Liệt kê các fact trong scope.",
+      "Thêm chủ động hoặc sửa nội dung/importance, ghim dữ kiện.",
+      "Service kiểm owner, cập nhật DB và phần enrichment/cache tương ứng.",
+      "Xóa một/nhiều fact hoặc cleanup theo điều kiện rồi revalidate danh sách."
+    ],
+    "alternatives": [
+      "ID ngoài owner/workspace: từ chối.",
+      "Enrichment lỗi phải thể hiện đúng trạng thái; dữ kiện xóa không được hồi sinh từ cache stale."
+    ],
+    "postconditions": [
+      "Dữ kiện và cache trong scope được cập nhật theo thao tác."
+    ],
+    "rules": [
+      "Memory cá nhân không chia sẻ mặc định cho mọi thành viên workspace.",
+      "Không chỉ invalidate conversation do user tạo mà bỏ conversation dùng chung user đã chat."
+    ],
+    "operations": [
+      [
+        "memori",
+        "list_facts",
+        "add_facts",
+        "delete_fact",
+        "bulk_delete_facts",
+        "update_fact_content",
+        "cleanup_facts",
+        "update_fact_importance",
+        "pin_fact"
+      ]
+    ]
+  },
+  {
+    "id": "UC-038",
+    "group": "Bộ nhớ",
+    "name": "Gợi nhớ và xem đồ thị tri thức cá nhân",
+    "actor": "Chủ bộ nhớ",
+    "preconditions": [
+      "Có workspace còn quyền; dữ kiện đã được dùng theo policy."
+    ],
+    "trigger": "Tìm dữ kiện hoặc mở knowledge graph.",
+    "main_flow": [
+      "Gửi query recall hoặc yêu cầu graph trong scope.",
+      "Service lấy fact/quan hệ được phép và áp dụng bộ lọc.",
+      "Trả dữ kiện kèm metadata/provenance sẵn có.",
+      "Người dùng xem hoặc thêm triples chủ động theo schema hỗ trợ."
+    ],
+    "alternatives": [
+      "Không có dữ kiện phù hợp: trả rỗng, không suy ra một sự kiện cá nhân.",
+      "Graph lỗi không được đổi sang dữ liệu workspace của user khác."
+    ],
+    "postconditions": [
+      "Có context/đồ thị được phép, không tạo kết luận cá nhân từ dữ liệu ngoài scope."
+    ],
+    "rules": [
+      "Memory không được giả làm citation học liệu; giữ provenance và scope người gửi.",
+      "Chat thống nhất recall Memori đã duyệt theo scope user/workspace."
+    ],
+    "operations": [
+      [
+        "memori",
+        "recall_facts",
+        "add_triples",
+        "get_knowledge_graph"
+      ]
+    ]
+  },
+  {
+    "id": "UC-039",
+    "group": "Bộ nhớ",
+    "name": "Quản lý tùy chọn và thuộc tính cá nhân",
+    "actor": "Người dùng sở hữu hồ sơ",
+    "preconditions": [
+      "Có phiên và workspace scope theo API."
+    ],
+    "trigger": "Thêm, đọc, sửa hoặc xóa hồ sơ cá nhân.",
+    "main_flow": [
+      "Đọc preferences/attributes của chính người dùng.",
+      "Gửi giá trị mới hoặc chọn mục cần sửa/xóa.",
+      "Backend xác thực scope và ghi dữ liệu theo loại.",
+      "UI cập nhật hồ sơ để các lần sử dụng tiếp theo đọc dữ liệu hiện hành."
+    ],
+    "alternatives": [
+      "Dữ liệu schema sai hoặc mục không thuộc user: từ chối.",
+      "Không tự biến suy đoán từ Chat thành thuộc tính đã xác nhận."
+    ],
+    "postconditions": [
+      "Preferences/attributes cá nhân được quản lý đúng scope."
+    ],
+    "rules": [
+      "Không đồng nhất tùy chọn cá nhân với bằng chứng năng lực học tập.",
+      "Không lộ thuộc tính cho người cùng workspace chỉ vì cùng hội thoại."
+    ],
+    "operations": [
+      [
+        "memori",
+        "add_preferences",
+        "get_preferences",
+        "update_preference",
+        "delete_preference",
+        "add_attributes",
+        "get_attributes",
+        "update_attribute",
+        "delete_attribute"
+      ]
+    ]
+  },
+  {
+    "id": "UC-040",
+    "group": "Bộ nhớ",
+    "name": "Xem thống kê và sức khỏe bộ nhớ",
+    "actor": "Chủ bộ nhớ",
+    "preconditions": [
+      "Có phiên và quyền scope."
+    ],
+    "trigger": "Mở thống kê bộ nhớ.",
+    "main_flow": [
+      "Yêu cầu stats, health score, usage analytics hoặc top facts.",
+      "Backend tổng hợp dữ liệu trong scope.",
+      "Trả số liệu và giới hạn của chỉ số.",
+      "UI hiển thị trạng thái có dữ liệu/rỗng/lỗi riêng biệt."
+    ],
+    "alternatives": [
+      "Chưa có dữ kiện: hiển thị rỗng hợp lệ.",
+      "Lỗi truy vấn không được giả số 0 để trông như thành công."
+    ],
+    "postconditions": [
+      "Người dùng thấy mức sử dụng bộ nhớ hiện có."
+    ],
+    "rules": [
+      "Health score là chỉ số hệ thống, không phải đánh giá sức khỏe con người.",
+      "Không suy độ đúng semantic của mọi fact từ tần suất sử dụng."
+    ],
+    "operations": [
+      [
+        "memori",
+        "get_memory_stats",
+        "get_health_score",
+        "get_usage_analytics",
+        "get_top_facts"
+      ]
+    ]
+  },
+  {
+    "id": "UC-041",
+    "group": "Tra cứu",
+    "name": "Tìm kiếm hợp nhất và xem dòng thời gian",
+    "actor": "Thành viên workspace",
+    "preconditions": [
+      "Có quyền trên workspace tìm kiếm."
+    ],
+    "trigger": "Nhập từ khóa hoặc mở chi tiết kết quả.",
+    "main_flow": [
+      "Gửi query cùng bộ lọc trong phạm vi workspace.",
+      "Service tìm các loại đối tượng được hỗ trợ với ACL tương ứng.",
+      "Người dùng mở timeline hoặc details của kết quả.",
+      "Backend kiểm lại quyền đối tượng trước khi trả chi tiết."
+    ],
+    "alternatives": [
+      "Không có kết quả: trả rỗng hợp lệ.",
+      "Biết ID kết quả ngoài scope không được truy cập details."
+    ],
+    "postconditions": [
+      "Có kết quả và chi tiết được phép."
+    ],
+    "rules": [
+      "Không xem search index như một đường bypass quyền.",
+      "Kết quả tìm không tự là citation được câu trả lời kiểm chứng."
+    ],
+    "operations": [
+      [
+        "search",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-042",
+    "group": "Tra cứu",
+    "name": "Tra cứu metadata học liệu bằng công cụ nội bộ",
+    "actor": "Thành viên workspace",
+    "preconditions": [
+      "Có quyền workspace và nguồn được chọn hợp lệ."
+    ],
+    "trigger": "Gửi lệnh thống kê hoặc mở API tools.",
+    "main_flow": [
+      "Xác định công cụ đếm/liệt kê/tìm theo tên, loại, ngày hoặc dung lượng.",
+      "Backend kiểm membership và scope tài liệu.",
+      "Thực hiện query DB và trả kết quả có cấu trúc.",
+      "Trình bày tự nhiên cùng database provenance khi dùng trong Chat."
+    ],
+    "alternatives": [
+      "Tool timeout/lỗi phải báo đúng, không rơi tiếp vào RAG để bịa số liệu.",
+      "Tài liệu chọn ngoài workspace bị từ chối."
+    ],
+    "postconditions": [
+      "Có kết quả metadata đúng phạm vi và thời điểm truy vấn."
+    ],
+    "rules": [
+      "Đường deterministic metadata không cần gọi LLM chỉ để đếm dữ liệu.",
+      "Database provenance không giả thành citation Chunk; không hỗ trợ web/calculator tùy ý trong Chat policy."
+    ],
+    "operations": [
+      [
+        "tools",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-043",
+    "group": "Quan sát và phản hồi",
+    "name": "Xem thống kê sử dụng và chi phí AI",
+    "actor": "Người dùng có quyền thống kê",
+    "preconditions": [
+      "Có dữ liệu usage thuộc phạm vi được endpoint cho phép."
+    ],
+    "trigger": "Mở analytics.",
+    "main_flow": [
+      "Chọn thời gian/provider/model theo tham số schema.",
+      "Service tổng hợp summary, daily, provider/model và cost.",
+      "Đọc dashboard stats hoặc recent activity khi cần.",
+      "UI hiển thị đơn vị, dữ liệu rỗng hoặc lỗi rõ ràng."
+    ],
+    "alternatives": [
+      "Không có dữ liệu giá tin cậy: không gán chi phí thực đo giả.",
+      "API lỗi không được biến thành toàn bộ số 0."
+    ],
+    "postconditions": [
+      "Có số liệu theo scope và khoảng thời gian được yêu cầu."
+    ],
+    "rules": [
+      "Estimated cost khác hóa đơn provider; quota khác chi phí.",
+      "Lượt gọi thành công/latency không chứng minh chất lượng câu trả lời."
+    ],
+    "operations": [
+      [
+        "analytics",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-044",
+    "group": "Quan sát và phản hồi",
+    "name": "Đánh giá hoặc báo cáo câu trả lời",
+    "actor": "Thành viên có quyền đọc câu trả lời",
+    "preconditions": [
+      "Có message hợp lệ và còn quyền conversation."
+    ],
+    "trigger": "Bấm thích, không thích hoặc báo cáo.",
+    "main_flow": [
+      "Xác định message được phản hồi.",
+      "Gửi loại phản hồi và chi tiết được schema chấp nhận.",
+      "Service kiểm scope và ghi nhận theo cơ chế feedback hiện hành.",
+      "Đọc summary để xem số liệu đang có."
+    ],
+    "alternatives": [
+      "Message ngoài scope/không tồn tại: từ chối.",
+      "Tiến trình khởi động lại có thể mất summary đang ở RAM; không coi như durable audit."
+    ],
+    "postconditions": [
+      "Phản hồi được ghi nhận trong cơ chế hiện hành."
+    ],
+    "rules": [
+      "Các bảng pattern_feedback/pattern_metrics/routing_adjustments/meta_pattern_usage chưa có flow runtime DB tương ứng.",
+      "Không mô tả feedback hiện tại như hệ thống tự học chất lượng bền vững đã triển khai."
+    ],
+    "operations": [
+      [
+        "feedback",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-045",
+    "group": "Quan sát và phản hồi",
+    "name": "Nhận thông báo và lời nhắc ôn tập",
+    "actor": "Người dùng đã đăng nhập",
+    "preconditions": [
+      "Có phiên; client cho phép cơ chế nhắc theo cấu hình."
+    ],
+    "trigger": "Mở hộp thư hoặc tới thời điểm client kiểm lời nhắc.",
+    "main_flow": [
+      "Lấy hộp thư thông báo của chính người dùng.",
+      "Gọi kiểm tra review reminder theo điều kiện UI.",
+      "Mở thông báo và đánh dấu đã đọc một hoặc toàn bộ.",
+      "Client revalidate số chưa đọc và danh sách."
+    ],
+    "alternatives": [
+      "Không có nội dung đến hạn: hiển thị rỗng.",
+      "Thông báo không thuộc người nhận: không cho sửa trạng thái đọc."
+    ],
+    "postconditions": [
+      "Inbox và trạng thái đã đọc đúng người nhận."
+    ],
+    "rules": [
+      "Client kiểm reminder không đồng nghĩa đã có server push/background notification khi trình duyệt đóng.",
+      "Không dùng global unread count của user khác."
+    ],
+    "operations": [
+      [
+        "notifications",
+        "review_reminder",
+        "get_inbox",
+        "mark_read",
+        "mark_all_read"
+      ]
+    ]
+  },
+  {
+    "id": "UC-046",
+    "group": "Quản trị",
+    "name": "Tạo thông báo quản trị",
+    "actor": "ADMIN",
+    "preconditions": [
+      "ADMIN đang hoạt động và còn phiên hợp lệ."
+    ],
+    "trigger": "Gửi thông báo từ chức năng quản trị.",
+    "main_flow": [
+      "Nhập nội dung và người nhận theo schema.",
+      "Backend kiểm quyền ADMIN và validate dữ liệu.",
+      "Tạo thông báo trong phạm vi yêu cầu hợp lệ.",
+      "Người nhận thấy thông báo khi hộp thư được tải lại."
+    ],
+    "alternatives": [
+      "Không phải ADMIN: 403.",
+      "Nội dung/người nhận không hợp lệ: từ chối thay vì gửi thành công giả."
+    ],
+    "postconditions": [
+      "Thông báo được lưu cho đúng người nhận."
+    ],
+    "rules": [
+      "Không tự suy có email/push ngoài cơ chế đã triển khai.",
+      "Quyền tạo thông báo không thay quyền đọc bộ nhớ riêng của người nhận."
+    ],
+    "operations": [
+      [
+        "notifications",
+        "create_notification"
+      ]
+    ]
+  },
+  {
+    "id": "UC-047",
+    "group": "Quan sát và phản hồi",
+    "name": "Giám sát pattern, hệ thống và xuất dashboard",
+    "actor": "Người dùng / ADMIN theo dependency từng API",
+    "preconditions": [
+      "Có quyền phù hợp từng dashboard; nguồn monitoring hoạt động."
+    ],
+    "trigger": "Mở dashboard hoặc xuất báo cáo monitoring.",
+    "main_flow": [
+      "Lấy pattern/system/comparison dashboard hoặc danh sách pattern.",
+      "Backend tổng hợp các chỉ số đang được monitor hỗ trợ.",
+      "Chọn xuất JSON/HTML nếu cần.",
+      "UI hiển thị health summary và trạng thái thiếu dữ liệu."
+    ],
+    "alternatives": [
+      "API yêu cầu ADMIN phải từ chối user thường.",
+      "Dữ liệu RAM reset hoặc chưa có sample không được trình bày như lịch sử bền vững đầy đủ."
+    ],
+    "postconditions": [
+      "Có dashboard/export theo quyền và dữ liệu thực."
+    ],
+    "rules": [
+      "Pattern metrics hiện không tự đồng nghĩa đã ghi vào bảng ORM dormant.",
+      "Monitoring latency không phải thực nghiệm chất lượng khoa học."
+    ],
+    "operations": [
+      [
+        "dashboard",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-048",
+    "group": "Quan sát và phản hồi",
+    "name": "Kiểm tra sức khỏe và khả năng phục vụ",
+    "actor": "Client giám sát; người gọi theo quyền từng probe",
+    "preconditions": [
+      "API có thể tiếp nhận request."
+    ],
+    "trigger": "Load balancer hoặc người quản trị gọi health/probe.",
+    "main_flow": [
+      "Gọi liveness/readiness hoặc health API tương ứng.",
+      "Service kiểm thành phần theo độ sâu probe.",
+      "Đọc provider health/history khi có quyền.",
+      "Dùng trạng thái để vận hành, không thay live inference test."
+    ],
+    "alternatives": [
+      "Readiness có thể không đạt dù process vẫn sống.",
+      "Provider health tốt không chứng minh account/model cụ thể còn quota hoặc được subscription cho phép."
+    ],
+    "postconditions": [
+      "Có kết quả probe đúng loại kiểm tra."
+    ],
+    "rules": [
+      "/api/health là liveness public theo source.",
+      "Một probe thành công không phải chứng nhận toàn hệ thống production."
+    ],
+    "operations": [
+      [
+        "health",
+        "*"
+      ],
+      [
+        "main",
+        "health_check"
+      ]
+    ]
+  },
+  {
+    "id": "UC-049",
+    "group": "Tiện ích media",
+    "name": "Nhập câu hỏi bằng giọng nói",
+    "actor": "Người dùng đã đăng nhập",
+    "preconditions": [
+      "Có audio hợp lệ; dịch vụ ASR và môi trường xử lý khả dụng."
+    ],
+    "trigger": "Ghi âm hoặc tải audio để chuyển văn bản.",
+    "main_flow": [
+      "Đọc trạng thái hỗ trợ voice nếu cần.",
+      "Gửi audio theo định dạng/giới hạn API.",
+      "Backend kiểm dữ liệu và thực hiện phiên âm.",
+      "Trả văn bản để người dùng kiểm tra trước khi gửi Chat."
+    ],
+    "alternatives": [
+      "Audio rỗng/sai định dạng/quá giới hạn: từ chối.",
+      "ASR/môi trường lỗi: thông báo lỗi xử lý, không tự gửi transcript giả."
+    ],
+    "postconditions": [
+      "Có transcript hoặc lỗi rõ ràng."
+    ],
+    "rules": [
+      "Phiên âm là tool, không tự là câu trả lời LLM.",
+      "Không gắn độ đúng tuyệt đối cho transcript."
+    ],
+    "operations": [
+      [
+        "voice",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-050",
+    "group": "Tiện ích media",
+    "name": "Tạo ảnh bằng công cụ ảnh",
+    "actor": "Người dùng có cấu hình provider phù hợp",
+    "preconditions": [
+      "Có quyền gọi API và model ảnh đủ điều kiện."
+    ],
+    "trigger": "Chọn model ảnh và gửi prompt.",
+    "main_flow": [
+      "Lấy danh sách model hỗ trợ tạo ảnh.",
+      "Nhập prompt và tùy chọn được schema cho phép.",
+      "Service gọi model/account theo policy ảnh.",
+      "Trả ảnh hoặc dữ liệu đầu ra đúng contract."
+    ],
+    "alternatives": [
+      "Model không hỗ trợ ảnh, không có quyền, hết quota hoặc trả ảnh lỗi: báo lỗi tương ứng.",
+      "Không dùng model tạo ảnh để giả đọc hình upload; vision là đường khác."
+    ],
+    "postconditions": [
+      "Có ảnh đầu ra khi provider thành công."
+    ],
+    "rules": [
+      "Endpoint tiện ích không tự bảo đảm đã lưu artifact Study hoặc message Chat.",
+      "Ảnh AI có thể sai chữ/công thức; không dùng làm bằng chứng factual."
+    ],
+    "operations": [
+      [
+        "images",
+        "*"
+      ]
+    ]
+  },
+  {
+    "id": "UC-051",
+    "group": "Quản trị",
+    "name": "Quản trị người dùng và bảo vệ tài khoản quản trị cuối",
+    "actor": "ADMIN đang hoạt động",
+    "preconditions": [
+      "Có phiên ADMIN; thao tác đúng phạm vi quản trị."
+    ],
+    "trigger": "Mở danh sách người dùng hoặc thay đổi tài khoản.",
+    "main_flow": [
+      "Liệt kê/tìm người dùng, tạo tài khoản hoặc cập nhật hồ sơ/avatar.",
+      "Với đổi role/activation, lấy khóa giao dịch và kiểm lại ADMIN của người gọi.",
+      "Bảo vệ invariant còn ít nhất một ADMIN đang hoạt động.",
+      "Đặt lại mật khẩu hoặc thu hồi session khi cần; trả kết quả quản trị."
+    ],
+    "alternatives": [
+      "Hai ADMIN đồng thời hạ/vô hiệu hóa nhau phải bị serialize và kiểm lại quyền.",
+      "Không được vô hiệu hóa/hạ quyền ADMIN hoạt động cuối; dữ liệu/avatar không hợp lệ bị từ chối."
+    ],
+    "postconditions": [
+      "Tài khoản và session phản ánh thao tác hợp lệ; invariant quản trị được giữ."
+    ],
+    "rules": [
+      "Không thử destructive last-admin trên tài khoản quản trị duy nhất của deployment.",
+      "Quyền ADMIN toàn cục không mặc định bỏ private ACL của Agent/Memori.",
+      "Riêng GET avatar là public có chủ đích để thẻ img trình duyệt đọc được; upload/xóa avatar và quản trị hồ sơ vẫn kiểm ADMIN. Không suy toàn bộ /admin đều public từ ngoại lệ ảnh này."
+    ],
+    "operations": [
+      [
+        "admin",
+        "list_users",
+        "create_user",
+        "get_user_avatar",
+        "upload_user_avatar",
+        "delete_user_avatar",
+        "update_user",
+        "update_user_role",
+        "reset_user_password",
+        "revoke_user_sessions"
+      ]
+    ]
+  },
+  {
+    "id": "UC-052",
+    "group": "Quản trị",
+    "name": "Quản trị workspace và chuyển chủ sở hữu",
+    "actor": "ADMIN",
+    "preconditions": [
+      "Có phiên ADMIN và workspace/người dùng hợp lệ."
+    ],
+    "trigger": "Quản trị workspace của người dùng.",
+    "main_flow": [
+      "Đọc workspace của user hoặc tạo workspace theo yêu cầu quản trị.",
+      "Chọn cập nhật/xóa workspace, sửa/gỡ membership hoặc chuyển OWNER.",
+      "Khóa workspace dùng chung với flow membership thông thường và kiểm lại dữ liệu hiện hành.",
+      "Commit thay đổi và trả danh sách/quyền mới."
+    ],
+    "alternatives": [
+      "Mục tiêu không hợp lệ hoặc không đáp ứng invariant ownership: từ chối.",
+      "Chuyển đồng thời không được để hai OWNER hoặc để OWNER cũ ghi tiếp sau khi đã mất quyền."
+    ],
+    "postconditions": [
+      "Workspace và membership nhất quán với ownership cuối."
+    ],
+    "rules": [
+      "Chuyển OWNER là flow quản trị riêng, không giả thành member role update thông thường.",
+      "Khóa và refresh membership sau khi chờ để tránh quyền stale."
+    ],
+    "operations": [
+      [
+        "admin",
+        "list_user_workspaces",
+        "create_user_workspace",
+        "update_workspace",
+        "delete_workspace",
+        "update_user_workspace_membership",
+        "remove_user_workspace_membership",
+        "transfer_workspace_owner"
+      ]
+    ]
+  },
+  {
+    "id": "UC-053",
+    "group": "Tương thích legacy",
+    "name": "Kiểm kê OAuth CloudCode legacy",
+    "actor": "Người gọi route legacy; Google",
+    "preconditions": [
+      "Route legacy vẫn được mount trong source hiện hành."
+    ],
+    "trigger": "Gọi /api/v1/oauth/* trực tiếp.",
+    "main_flow": [
+      "Route login tạo URL Google theo cấu hình legacy.",
+      "Callback nhận code/state và xử lý credential theo implementation legacy.",
+      "Trang accounts trả HTML danh sách theo handler hiện hành."
+    ],
+    "alternatives": [
+      "Thiếu cấu hình hoặc callback lỗi: trả phản hồi legacy tương ứng.",
+      "Không có dependency JWT và state cố định ở flow này: không mô tả là liên kết account cá nhân đã harden."
+    ],
+    "postconditions": [
+      "Ghi nhận contract legacy đang tồn tại, không khuyến nghị dùng làm flow sản phẩm."
+    ],
+    "rules": [
+      "Ưu tiên /api/v1/cloudcode/oauth/*; cần đánh giá/retire legacy riêng.",
+      "Đặc tả này không sửa lỗ hổng hoặc chứng nhận an toàn của legacy."
+    ],
+    "operations": [
+      [
+        "oauth",
+        "*"
+      ]
+    ],
+    "scope": "Legacy / hạn chế; không thuộc đường liên kết CloudCode khuyến nghị."
+  },
+  {
+    "id": "UC-054",
+    "group": "Tương thích legacy",
+    "name": "Kiểm kê RAG compatibility chưa hoàn thiện",
+    "actor": "Người gọi compatibility API",
+    "preconditions": [
+      "/api/rag được mount; hành vi tùy cờ cấu hình."
+    ],
+    "trigger": "Gọi status, ingest hoặc query compatibility.",
+    "main_flow": [
+      "Đọc status để biết trạng thái cấu hình.",
+      "Nếu gọi ingest, handler kiểm cờ nhưng hiện còn placeholder.",
+      "Nếu gọi query, handler gọi provider trực tiếp và trả contexts rỗng theo source."
+    ],
+    "alternatives": [
+      "RAG bị tắt: handler có thể trả 501 theo nhánh.",
+      "Không có JWT dependency tại router; không dùng đường này thay Chat có ACL."
+    ],
+    "postconditions": [
+      "Phản ánh đúng hành vi compatibility, không có bằng chứng đã ingest/retrieve thật."
+    ],
+    "rules": [
+      "Không mô tả /api/rag/query như hybrid multimodal RAG.",
+      "API upload và /api/v1/chat/stream mới là đường sản phẩm tương ứng."
+    ],
+    "operations": [
+      [
+        "rag",
+        "*"
+      ]
+    ],
+    "scope": "Compatibility / placeholder; không phải Use Case RAG hoàn chỉnh đã triển khai."
+  }
+]

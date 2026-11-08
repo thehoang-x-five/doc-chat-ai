@@ -4,7 +4,9 @@ import { create } from 'zustand';
 import { apiClient, type User } from './api';
 
 const AUTH_STORAGE_KEY = 'ocr-ink-auth';
+let profileReloadSequence = 0;
 export const LOGOUT_REVOCATION_WARNING_KEY = 'thedocai:logout-revocation-failed';
+export const LOGOUT_REVOCATION_WARNING_EVENT = 'thedocai:logout-revocation-warning';
 
 interface AuthState {
   user: User | null;
@@ -28,6 +30,7 @@ interface AuthActions {
   reloadUser: () => Promise<User | null>;
   handleUnauthorized: () => Promise<void>;
   clearError: () => void;
+  clearLocalSession: () => void;
 }
 
 type AuthStore = AuthState & AuthActions;
@@ -221,16 +224,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       return user;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Đăng nhập Google thất bại';
-      saveStoredAuth({});
-      set({
-        user: null,
-        accessToken: null,
-        refreshToken: null,
-        accessTokenExpiresAt: null,
-        bootstrapped: true,
-        loading: false,
-        error: msg,
-      });
+      get().clearLocalSession();
+      set({ error: msg });
       throw err;
     }
   },
@@ -268,9 +263,20 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   async reloadUser() {
-    if (!(get().accessToken || localStorage.getItem('accessToken'))) return null;
-
-    const user = await apiClient.getMe();
+    const token = get().accessToken || localStorage.getItem('accessToken');
+    const userId = get().user?.id;
+    if (!token) return null;
+    const sequence = ++profileReloadSequence;
+    const isCurrent = () => sequence === profileReloadSequence
+      && get().accessToken === token && get().user?.id === userId;
+    let user: User;
+    try {
+      user = await apiClient.getMe();
+    } catch (error) {
+      if (!isCurrent()) return null;
+      throw error;
+    }
+    if (!isCurrent() || (userId && user.id !== userId)) return null;
     const authState = {
       user,
       accessToken: localStorage.getItem('accessToken'),
@@ -357,12 +363,22 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     } finally {
       if (reportFailure && typeof window !== 'undefined') {
         if (revoked) window.sessionStorage.removeItem(LOGOUT_REVOCATION_WARNING_KEY);
-        else window.sessionStorage.setItem(LOGOUT_REVOCATION_WARNING_KEY, '1');
+        else {
+          window.sessionStorage.setItem(LOGOUT_REVOCATION_WARNING_KEY, '1');
+          window.dispatchEvent(new Event(LOGOUT_REVOCATION_WARNING_EVENT));
+        }
       }
     }
   },
 
   clearError() {
     set({ error: null });
+  },
+
+  clearLocalSession() {
+    apiClient.clearTokens();
+    saveStoredAuth({});
+    set({ user: null, accessToken: null, refreshToken: null, accessTokenExpiresAt: null,
+      bootstrapped: true, loading: false, error: null, refreshing: false, refreshPromise: null });
   },
 }));

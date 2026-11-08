@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.db.models import DocumentCategory, Document, User, DocumentStatus
 from app.api.deps import get_current_user
+from app.services.analytics.workspace_service import WorkspaceService
 from app.services.documents.category_service import CategoryService
 
 router = APIRouter(prefix="/categories", tags=["categories"])
@@ -23,6 +24,14 @@ READY_DOCUMENT_STATUSES = (
     DocumentStatus.READY_BASIC,
     DocumentStatus.READY_ENRICHED,
 )
+
+
+async def _require_workspace_access(db: AsyncSession, user_id: UUID, workspace_id: UUID, *, write: bool = False) -> None:
+    service = WorkspaceService(db)
+    if not await service.check_permission(workspace_id, user_id, "read"):
+        raise HTTPException(status_code=404, detail="Workspace not found")
+    if write and not await service.check_permission(workspace_id, user_id, "write"):
+        raise HTTPException(status_code=403, detail="Workspace write permission required")
 
 
 # =============================================================================
@@ -81,6 +90,7 @@ async def list_categories(
     current_user: User = Depends(get_current_user),
 ):
     """List all categories in a workspace."""
+    await _require_workspace_access(db, current_user.id, workspace_id)
     # Get categories
     query = select(DocumentCategory).where(
         DocumentCategory.workspace_id == workspace_id
@@ -94,6 +104,7 @@ async def list_categories(
     for cat in categories:
         count_query = select(func.count(Document.id)).where(
             Document.category_id == cat.id,
+            Document.workspace_id == workspace_id,
             Document.status.in_(READY_DOCUMENT_STATUSES),
         )
         count_result = await db.execute(count_query)
@@ -128,6 +139,7 @@ async def create_category(
     current_user: User = Depends(get_current_user),
 ):
     """Create a new category."""
+    await _require_workspace_access(db, current_user.id, workspace_id, write=True)
     category_service = CategoryService(db)
     
     category = await category_service.get_or_create_category(
@@ -176,6 +188,8 @@ async def update_category(
     
     if not category:
         raise HTTPException(status_code=404, detail="Category not found")
+
+    await _require_workspace_access(db, current_user.id, category.workspace_id, write=True)
     
     # Update fields
     if data.name is not None:
@@ -195,6 +209,7 @@ async def update_category(
     # Get document count
     count_query = select(func.count(Document.id)).where(
         Document.category_id == category.id,
+        Document.workspace_id == category.workspace_id,
         Document.status.in_(READY_DOCUMENT_STATUSES),
     )
     count_result = await db.execute(count_query)
@@ -229,6 +244,8 @@ async def delete_category(
     
     if not category:
         raise HTTPException(status_code=404, detail="Category not found")
+
+    await _require_workspace_access(db, current_user.id, category.workspace_id, write=True)
     
     await db.delete(category)
     await db.commit()
@@ -241,6 +258,10 @@ async def refresh_category_summary(
     current_user: User = Depends(get_current_user),
 ):
     """Refresh the AI-generated summary for a category."""
+    category = await db.get(DocumentCategory, category_id)
+    if category is None:
+        raise HTTPException(status_code=404, detail="Category not found")
+    await _require_workspace_access(db, current_user.id, category.workspace_id, write=True)
     category_service = CategoryService(db)
     summary = await category_service.update_category_summary(category_id)
     
@@ -266,6 +287,8 @@ async def categorize_document(
     
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
+
+    await _require_workspace_access(db, current_user.id, document.workspace_id, write=True)
     
     # Check if document is ready (has been indexed)
     if document.status not in (*READY_DOCUMENT_STATUSES, "indexed"):
@@ -323,18 +346,30 @@ async def set_document_category(
     
     if not document:
         raise HTTPException(status_code=404, detail="Document not found")
+
+    await _require_workspace_access(db, current_user.id, document.workspace_id, write=True)
     
     old_category_id = document.category_id
     new_category_id = data.category_id
     
     # Verify new category exists if provided
     if new_category_id:
-        cat_query = select(DocumentCategory).where(DocumentCategory.id == new_category_id)
+        cat_query = select(DocumentCategory).where(
+            DocumentCategory.id == new_category_id,
+            DocumentCategory.workspace_id == document.workspace_id,
+        )
         cat_result = await db.execute(cat_query)
         category = cat_result.scalar_one_or_none()
         
         if not category:
             raise HTTPException(status_code=404, detail="Category not found")
+
+    # Do not refresh a foreign category left by an older invalid assignment.
+    if old_category_id:
+        old_category_id = await db.scalar(select(DocumentCategory.id).where(
+            DocumentCategory.id == old_category_id,
+            DocumentCategory.workspace_id == document.workspace_id,
+        ))
     
     # Update document category
     document.category_id = new_category_id

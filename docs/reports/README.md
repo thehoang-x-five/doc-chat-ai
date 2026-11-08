@@ -1,48 +1,45 @@
-# Report Artifacts
+# Báo cáo và minh chứng
 
-- [Quyết định học tập và nguồn Chat 23/10](./LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md): bổ sung Cognitive Tutor và đối sánh Agent/ranker với LLM cố định; sửa nguồn không được dẫn, chủ đề và thời lượng phiên học. Đây là cập nhật sau ZIP snapshot ban đầu, không thay kết quả các lượt cũ.
-- [Protocol quyết định học tập](../research/LEARNING_DECISION_PROTOCOL.md): chia người học, dự đoán nhân quả theo lịch sử và 32 ca ràng buộc development; không phải expert labels hay thử nghiệm learning gain. Workbook hiện có ba dataset với vai trò khác nhau.
+Các tài liệu ở đây có ngày/phạm vi riêng, **không phải mô tả runtime luôn cập nhật**.
+Đọc [trạng thái source](../DOCUMENTATION_STATUS.md) trước khi dùng kết quả lịch sử.
 
-- [Hướng dẫn bàn giao 23/10](./SUBMISSION_README_2026_10_23.md): thứ tự đọc Word, ZIP minh chứng, source riêng và kịch bản demo; không thay yêu cầu báo cáo theo template của khoa.
+## Nghiệm thu đang theo dõi
 
-- [Chốt sản phẩm và thực nghiệm 23/10](./SUBMISSION_STATUS_2026_10_23.md): số liệu mới nhất, phân biệt regression/browser, subset test RAGTruth và đối sánh cục bộ; không thay các kết quả cũ bằng lượt retry.
-- [Biểu đồ số liệu 23/10](./submission_figures_20261023/): RAGTruth 30 response test, MultiModalQA 140 câu dev và smoke ba câu; không dùng ba phép đo khác phạm vi như một benchmark chung.
+| Tài liệu | Vai trò |
+|---|---|
+| [Hợp nhất Chat 02/11](acceptance/UNIFIED_CHAT_REMOVAL_2026_11_02.md) | Gỡ hai chế độ riêng ở FE/BE; hồi quy trên DB cô lập và browser dùng API/SSE giả lập, không cộng thành tiêu chí nghiệm thu mới |
+| [Plan 24/10, bản 1.3 cập nhật 02/11](acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md) | Checklist 644 mã, contract Chat thống nhất và truy vết W00–W10; tiêu chí đã đổi không kế thừa PASS cũ |
+| [Campaign 25/10, tiếp nối 01/11](acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md) | Snapshot trước đổi contract Chat: 210 PASS, 3 FAIL, 7 BLOCKED, 424 chưa nghiệm thu đủ; không phải tổng nghiệm thu theo plan 1.3 |
+| [Study 26/10](acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md) | 11/16 generation ban đầu; retry và bản vá riêng, không thay kết quả gốc |
+| [Round 1](acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md), [2](acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md), [3](acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md) | Kết quả tại từng snapshot, không cộng chồng |
+| [Email confirmation](acceptance/EMAIL_DELIVERY_CONFIRMATION_2026_10_24.md) | Xác nhận thư thật có phạm vi, không chứng nhận toàn bộ auth |
 
-- [Tổng hợp dự án 21/10](./FINAL_PROJECT_REPORT_2026_10_21.md): bài toán, kiến trúc đã triển khai, thống kê hai dataset, kết quả có bằng chứng và giới hạn; không phải chứng nhận đã đạt toàn bộ yêu cầu nghiên cứu.
+## Các nhóm còn lại
 
-- [Rà soát nội dung bằng AI 21/10](./AI_ASSISTED_REVIEW_2026_10_21.md): 32 mẫu, lý do từng nhãn, bất đồng với dataset và các bản vá coverage; không phải chấm mù độc lập hoặc đánh giá người thật.
+| Thư mục | Nội dung và cách dùng |
+|---|---|
+| [midterm](midterm/README.md) | Báo cáo giữa kỳ CNTT hai thành viên theo mẫu khoa; bảy chương tích hợp UC, thiết kế dữ liệu/ERD và API; ghi chú biên tập tách riêng |
+| [weekly](weekly/) | Tuần 4–10 và sơ đồ tuần 8; [tuần 10](weekly/WEEK_10_RESEARCH_PROGRESS_REPORT.md) tổng hợp 25–31/10, giữ nguyên tiến độ và phạm vi tại ngày báo cáo |
+| [history](history/) | Audit, model probe, recheck 55, sửa Chat/video/learner; đọc đúng revision |
+| [submission](submission/) | Báo cáo tổng hợp, handoff, DOCX/ZIP/SHA-256, workbook và figure đã nộp |
+| [archive](archive/) | Template 13/09 có nội dung mẫu, không phải runtime TheDocAI |
 
-- [Kiểm tra bàn giao tuần cuối 21/10](./FINAL_HANDOFF_2026_10_21.md): evidence chức năng, công cụ nghiên cứu và phiếu người thứ hai chấm; phân biệt việc đã xong với các gate còn thiếu.
+[Danh mục đầy đủ](../DOCUMENTATION_CATALOG.md) liệt kê từng tệp, kể cả ảnh và binary.
+Các đường dẫn cũ được ánh xạ trong [manifest](../documentation_manifest.json).
+`SUBMISSION_STATUS_2026_10_23.docx` hiện được Word/ứng dụng khác giữ mở nên còn ở
+[vị trí cũ](SUBMISSION_STATUS_2026_10_23.docx); SHA-256 không thay đổi. Không ép đóng
+hoặc ghi đè tài liệu đang mở. Bản Markdown/v2 và các gói nộp nằm ở `submission/`.
 
-- [Tuần 9](./WEEK_09_RESEARCH_PROGRESS_REPORT.md): bản ngắn cập nhật đến 23/10/2026; kết quả chức năng và thực nghiệm thành phần, không tuyên bố đã hoàn tất benchmark toàn hệ thống.
+## Không suy rộng kết quả
 
-## Trạng thái
+- Study follow-up ghi **1723 PASS, 2 skip** tại snapshot đó. Source cleanup sau
+  audit tài liệu có lượt mới **1735 PASS, 2 skip** với hash ổn định, cùng FE
+  43 test/TypeScript/lint/build; xem [Installation](../INSTALLATION.md).
+  Hai lượt khác source/scope, không ghi đè hoặc cộng chồng kết quả.
+- Scan ghi nhận **72 advisory records/5 package**; chưa đạt gate sạch dependency.
+- Human/expert review, learning gain, benchmark end-to-end và soak/fault vẫn là
+  các gate riêng; nhãn AI và fixture tự tạo không thay người chấm/người học thật.
+- Video script/plan/image thành công không chứng nhận MP4 hoàn chỉnh của revision mới.
+- Không tái sinh Word/ZIP/workbook chỉ để cập nhật vị trí; binary được giữ nguyên.
 
-- [Khung hình explainer 21/10](./LESSON_EXPLAINER_FRAMES_2026_10_21.md): hướng slide minh họa hiện tại, chữ trích nguồn dựng bằng font sau OCR; phân biệt concept, ảnh live và kiểm video đầy đủ.
-
-- [Nâng chất lượng hình video 21/10](./LESSON_VISUAL_DIRECTION_2026_10_21.md): storyboard v2, art direction v1, regression và ảnh mẫu thật; tách khỏi bằng chứng full MP4 cũ và đánh giá chuyên gia chưa có.
-
-- [Sửa video 21/10](./LESSON_VIDEO_FIX_2026_10_21.md): visual plan không chữ/công thức, image policy mới và kiểm duration/sync MP4 sau encode; ghi riêng regression, fixture media và lượt provider/TTS thật.
-
-- [Nghiệm thu sản phẩm 20/10](./PRODUCT_ACCEPTANCE_RECHECK_2026_10_20.md): upload mới, Chat, browser desktop/mobile và Study/media thực; đối chiếu 55 tiêu chí theo phạm vi bằng chứng, không tuyên bố 55/55 từ các lượt rời.
-
-- [Kế hoạch và nghiệm thu 20/10](./PRODUCT_CLOSEOUT_PLAN_2026_10_20.md): Kế hoạch học Việt/Anh, quiz/flashcard và approval -> Study đã có kiểm live; regression cuối 1232 passed, 1 skipped; kèm kế hoạch tuần cuối và các gate nghiên cứu còn thiếu. Đây không phải chứng nhận 55/55.
-
-- [Sửa lỗi 19/10](./FULL_FLOW_FIX_REPORT_2026_10_19.md): Chat 12/12, MP3 export thực tế thành công; phân biệt Study kiểm lại nhiều lượt với một lượt đầy đủ và ghi rõ gate video còn mở.
-
-- `WEEK_04` đến `WEEK_06` là snapshot lịch sử tại ngày ghi trên từng báo cáo.
-- `WEEK_07` là snapshot tiến độ tại mốc audit 28/09/2026, không phải trạng thái mới nhất.
-- [WEEK_08](./WEEK_08_RESEARCH_PROGRESS_REPORT.md) là báo cáo tiến độ dựa trên kiểm thử ngày 05/10/2026; không phải kết quả đối sánh benchmark chính thức.
-- [Sơ đồ đối sánh tuần 8](./WEEK_08_COMPARISON_DIAGRAM.md) phân biệt phép đo dev và các gate nghiên cứu còn thiếu.
-- [E2E và đối sánh cục bộ 06/10](./E2E_COMPARISON_2026_10_06.md) ghi kết quả upload mới, 12 ca Chat và 7 cấu hình trên 3 câu dev; không phải benchmark chính thức.
-- [Chat E2E recheck 07/10](./CHAT_E2E_RECHECK_2026_10_07.md) ghi 12/12 ca Chat trên workspace tái sử dụng sau sửa quality/retrieval; không phải lượt upload mới.
-- [Recheck 14/10 trên huhuhu](./FULL_FLOW_55_RECHECK_2026_10_14.md) ghi Chat 9/12, Study 12/16, backend regression 931/931 và Podcast MP3 export fail; đối chiếu đủ 55 tiêu chí với phạm vi kiểm lại cụ thể.
-- [Recheck model Auto 18/10](./FULL_FLOW_55_RECHECK_2026_10_18.md) ghi Chat 9/12 không có error event, Study 12/16, backend 987 passed/1 test không tương thích Python 3.10; đã có đường gọi model hoạt động, còn lỗi đầu ra và media.
-- [CURRENT_PRODUCT_STATUS_2026_10_04.md](./CURRENT_PRODUCT_STATUS_2026_10_04.md) là audit source tại ngày 04/10; thay đổi và phép kiểm mới hơn ở các báo cáo 19-21/10, không tự cập nhật kết luận lịch sử.
-- `COMPLEX_PROMPT_RUNTIME_AUDIT_2026_09_27.md` là kết quả smoke test có cấu hình và ngày cụ thể, không phải benchmark khoa học tổng quát.
-- `THEDOCAI_PAPER_REVIEW_MATRIX.xlsx` được sinh và kiểm tra bởi `scripts/generate_paper_review_workbook.py`.
-- `archive/PROJECT_REPORT_TEMPLATE_2026-09-13.docx` là template lịch sử còn nội dung mẫu NER/VLSP; không phải báo cáo TheDocAI hiện hành và không được dùng làm nguồn kiến trúc/runtime.
-
-Lịch sử Agentic nằm trong `docs/AGENTIC_RUNTIME_AUDIT.md`; audit source tổng thể ở báo cáo 04/10, các phép thử runtime tiếp theo ở báo cáo 19/10 và checklist 20/10. Protocol và kết quả
-nghiên cứu chuẩn nằm trong `docs/RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md` cùng
-các artifact evaluation có provenance ở `server/evaluation/`.
+Mục lục cũ được giữ tại [Reports Index Snapshot](history/REPORTS_INDEX_2026_10_26.md).

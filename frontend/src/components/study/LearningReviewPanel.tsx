@@ -43,11 +43,13 @@ function ReviewItemPopover({
   value,
   items,
   onChange,
+  disabled = false,
 }: {
   label: string;
   value: string;
   items: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selectedLabel = items.find((item) => item.value === value)?.label || label;
@@ -58,6 +60,7 @@ function ReviewItemPopover({
         <button
           type="button"
           aria-label={label}
+          disabled={disabled}
           className="inline-flex h-9 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-border bg-background px-2.5 text-sm transition hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           <span className="truncate">{selectedLabel}</span>
@@ -114,6 +117,8 @@ export function LearningReviewPanel({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const quizStartedAt = useRef(Date.now());
+  const quizAttempt = useRef<{ fingerprint: string; key: string }>();
+  const quizSubmitting = useRef(false);
 
   const sortedDecks = useMemo(() => [...decks].sort((left, right) => {
     const leftDue = left.cards.filter(isCardDue).length;
@@ -151,11 +156,13 @@ export function LearningReviewPanel({
   const dueCount = selectedDeck?.cards.filter(isCardDue).length || 0;
 
   const changeMode = (nextMode: ReviewMode) => {
+    if (saving || quizSubmitting.current) return;
     setMode(nextMode);
     setError('');
   };
 
   const changeDeck = (deckId: string) => {
+    if (saving || quizSubmitting.current) return;
     setSelectedDeckId(deckId);
     setActiveCardIndex(0);
     setRevealed(false);
@@ -163,6 +170,8 @@ export function LearningReviewPanel({
   };
 
   const changeQuiz = (quizId: string) => {
+    if (saving || quizSubmitting.current) return;
+    quizAttempt.current = undefined;
     setSelectedQuizId(quizId);
     setActiveQuestionIndex(0);
     setAnswers({});
@@ -188,31 +197,35 @@ export function LearningReviewPanel({
   };
 
   const submitQuiz = async () => {
-    if (!selectedQuiz || saving || Object.keys(answers).length !== selectedQuiz.questions.length) return;
-    const score = selectedQuiz.questions.reduce(
-      (total, question, index) => total + (answers[index] === question.correctIndex ? 1 : 0),
-      0,
-    );
+    if (!selectedQuiz || saving || quizSubmitting.current || submittedScore !== null || Object.keys(answers).length !== selectedQuiz.questions.length) return;
+    const selectedAnswers = selectedQuiz.questions.map((_, index) => answers[index] ?? null);
+    const fingerprint = JSON.stringify([selectedQuiz.id, selectedAnswers]);
+    if (quizAttempt.current?.fingerprint !== fingerprint) {
+      quizAttempt.current = { fingerprint, key: crypto.randomUUID() };
+    }
+    quizSubmitting.current = true;
     setSaving(true);
     setError('');
     try {
       const durationSeconds = Math.max(1, Math.round((Date.now() - quizStartedAt.current) / 1000));
       const updated = await apiClient.recordStudyQuizAttempt(
         selectedQuiz.id,
-        score,
-        selectedQuiz.questions.length,
+        selectedAnswers,
         durationSeconds,
+        quizAttempt.current.key,
       );
       onQuizUpdated(updated);
-      setSubmittedScore(score);
+      setSubmittedScore(updated.lastScore ?? 0);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : a.reviewUpdateFailed);
     } finally {
+      quizSubmitting.current = false;
       setSaving(false);
     }
   };
 
   const retryQuiz = () => {
+    quizAttempt.current = undefined;
     setAnswers({});
     setSubmittedScore(null);
     setActiveQuestionIndex(0);
@@ -340,6 +353,7 @@ export function LearningReviewPanel({
                   label={a.chooseQuiz}
                   value={selectedQuizId}
                   onChange={changeQuiz}
+                  disabled={saving}
                   items={quizzes.map((quiz) => ({ value: quiz.id, label: quiz.title }))}
                 />
               </div>
@@ -372,6 +386,7 @@ export function LearningReviewPanel({
                         <button
                           key={optionIndex}
                           type="button"
+                          disabled={saving}
                           onClick={() => setAnswers((current) => ({ ...current, [activeQuestionIndex]: optionIndex }))}
                           className={`flex w-full items-start gap-2 rounded-md border px-3 py-2.5 text-left text-sm ${answers[activeQuestionIndex] === optionIndex ? 'border-primary bg-primary/10' : 'border-border bg-background hover:bg-muted'}`}
                         >
@@ -385,7 +400,7 @@ export function LearningReviewPanel({
                     <button
                       type="button"
                       onClick={() => setActiveQuestionIndex((current) => Math.max(0, current - 1))}
-                      disabled={activeQuestionIndex === 0}
+                      disabled={saving || activeQuestionIndex === 0}
                       className="flex h-9 items-center gap-1 rounded-md border border-border px-2.5 text-sm font-medium hover:bg-muted disabled:opacity-40"
                     >
                       <ChevronLeft className="h-4 w-4" />{a.previous}
@@ -394,6 +409,7 @@ export function LearningReviewPanel({
                       <button
                         type="button"
                         onClick={() => setActiveQuestionIndex((current) => Math.min(selectedQuiz.questions.length - 1, current + 1))}
+                        disabled={saving}
                         className="flex h-9 items-center gap-1 rounded-md bg-primary px-2.5 text-sm font-medium text-primary-foreground"
                       >
                         {a.next}<ChevronRight className="h-4 w-4" />

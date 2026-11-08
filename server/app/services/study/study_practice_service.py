@@ -5,6 +5,7 @@ import json
 import hashlib
 import logging
 import re
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from uuid import UUID, uuid4
@@ -63,7 +64,7 @@ ARTIFACT_FORMAT_GUIDANCE_EN = {
     "five_min_lesson": "Each video scene uses '## Scene N - [title]' and the labels Duration, Message, Visual content, Narration, and Illustration. Produce six to eight scenes totaling 270 to 330 seconds. Narration must contain at least two spoken words per planned second overall and at least 1.6 words per second for each scene. Order concrete visual beats with the spoken explanation so the full video can be split into 15-20 distinct image segments, each matching its narration. Use only supported source facts; do not repeat visuals or pad with silence.",
 }
 
-PROMPT_CONTRACT_VERSION = "study-artifact-v12"
+PROMPT_CONTRACT_VERSION = "study-artifact-v13"
 OUTPUT_LANGUAGE_NAMES = {"vi": "Vietnamese", "en": "English"}
 STRICT_MARKDOWN_SHAPES_VI = {
     "faq": (
@@ -325,6 +326,11 @@ class StudyPracticeService:
         await self.db.refresh(deck)
         return deck
 
+    @staticmethod
+    def validate_comparison_sources(artifact_type: str, document_ids: Optional[list]) -> None:
+        if artifact_type == "compare_sources" and len({str(value) for value in document_ids or []}) < 2:
+            raise ValueError("Select at least two different learning sources to compare.")
+
     async def generate_artifact(
         self,
         *,
@@ -342,15 +348,18 @@ class StudyPracticeService:
         repair_draft: Optional[str] = None,
     ) -> StudyArtifact:
         """Generate and persist a source-grounded artifact with a stable render payload."""
+        self.validate_comparison_sources(artifact_type, document_ids)
         context, source_chunks, source_mode = await self._build_context(
             workspace_id=workspace_id,
             user_id=user_id,
             source_text=source_text,
             topic=None,
-            query=instruction or title,
+            query=None if artifact_type == "compare_sources" else instruction or title,
             document_ids=document_ids,
             limit=18,
         )
+        if artifact_type == "compare_sources" and len({chunk["document_id"] for chunk in source_chunks}) < 2:
+            raise ValueError("At least two selected sources must contain readable content to compare.")
         if not context.strip():
             raise ValueError("Không tìm thấy nội dung học liệu để tạo kết quả.")
 
@@ -393,6 +402,11 @@ class StudyPracticeService:
             )
             provider = generation_calls[-1]["provider"]
             model_used = generation_calls[-1]["model"]
+        elif artifact_type == "compare_sources":
+            content, provider, model_used = await self._generate_comparison_content(
+                user_message, model=model, user_id=str(user_id), source_chunks=source_chunks,
+                system_prompt=system_prompt, output_language=normalized_language,
+            )
         else:
             content, provider, model_used = await self._call_llm(
                 user_message, model=model, user_id=str(user_id),
@@ -428,6 +442,66 @@ class StudyPracticeService:
         await self.db.commit()
         await self.db.refresh(artifact)
         return artifact
+
+    async def _generate_comparison_content(
+        self, task_data: str, *, model: Optional[str], user_id: str,
+        source_chunks: list[dict[str, Any]], system_prompt: str, output_language: str,
+    ) -> tuple[str, str, str]:
+        sources = dict.fromkeys(str(chunk["document_id"]) for chunk in source_chunks)
+        titles = {
+            str(chunk["document_id"]): str(chunk["document_title"])
+            for chunk in source_chunks
+        }
+        # Column ownership comes from selected database sources, never model names.
+        response, provider, used_model = await self._call_llm(
+            task_data, model=model, user_id=user_id, max_tokens=4000,
+            system_prompt=system_prompt + (
+                "\nSERIALIZATION OVERRIDE: return JSON, not Markdown. The server renders the table. "
+                'Schema: {"rows":[{"criterion":"...","values":["one cell per source"]}],'
+                '"agreement":["..."],"differences":["..."],"conclusion":["..."]}. '
+                "Provide three to eight concise criteria, exactly one cell for each source in the "
+                "following order: " + json.dumps(list(sources)) + ". "
+                "Compare explicit definitions, scope and examples present in the retrieved excerpts. "
+                "Do not invent strengths, weaknesses, audience assumptions or document-wide omissions. "
+                "When a cell lacks support say only that the supplied excerpts do not establish it. "
+                "Never infer contradiction or global absence from a silent excerpt. "
+                "Each synthesis field must be a nonempty list of short source-grounded statements."
+            ),
+        )
+        content = self._render_comparison_json(
+            self._parse_json_object(response), [titles[key] for key in sources], output_language,
+        )
+        return content, provider, used_model
+
+    @staticmethod
+    def _render_comparison_json(data: dict, titles: list[str], language: str) -> str:
+        def cell(value):
+            if not isinstance(value, str) or not value.strip() or len(value) > 2000:
+                raise ValueError("Comparison requires complete bounded text cells.")
+            return " ".join(value.split()).replace("|", "\\|")
+
+        rows = data.get("rows")
+        if len(titles) < 2 or not isinstance(rows, list) or not 3 <= len(rows) <= 8:
+            raise ValueError("Comparison requires at least three criteria and two sources.")
+        first = "Tiêu chí" if language == "vi" else "Criterion"
+        lines = ["| " + " | ".join([first, *(cell(title) for title in titles)]) + " |",
+                 "| " + " | ".join("---" for _ in range(len(titles) + 1)) + " |"]
+        seen = set()
+        for row in rows:
+            if not isinstance(row, dict) or not isinstance(row.get("values"), list) or len(row["values"]) != len(titles):
+                raise ValueError("Comparison source-column coverage is incomplete.")
+            criterion = cell(row.get("criterion"))
+            if criterion.casefold() in seen:
+                raise ValueError("Comparison criteria must be distinct.")
+            seen.add(criterion.casefold())
+            lines.append("| " + " | ".join([criterion, *(cell(value) for value in row["values"])]) + " |")
+        labels = ("Đồng thuận", "Khác biệt", "Kết luận học tập") if language == "vi" else ("Agreement", "Differences", "Learning conclusion")
+        for key, label in zip(("agreement", "differences", "conclusion"), labels):
+            values = data.get(key)
+            if not isinstance(values, list) or not 1 <= len(values) <= 6:
+                raise ValueError("Comparison synthesis is incomplete.")
+            lines.extend(["", "## " + label, *("- " + cell(value) for value in values)])
+        return "\n".join(lines)
 
     async def _generate_lesson_content(
         self, task_data: str, *, model: Optional[str], user_id: str,
@@ -544,8 +618,7 @@ class StudyPracticeService:
     async def record_quiz_attempt(
         self,
         quiz: StudyQuizSet,
-        score: int,
-        total: int,
+        answers: list[Optional[int]],
         idempotency_key: str,
         duration_seconds: Optional[int] = None,
     ) -> StudyQuizSet:
@@ -553,15 +626,32 @@ class StudyPracticeService:
             select(StudyQuizSet)
             .where(StudyQuizSet.id == quiz.id, StudyQuizSet.created_by == quiz.created_by)
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if quiz is None:
             raise LookupError("Quiz no longer exists")
+        grading = "server-quiz-grading:v1"
+        questions = quiz.questions_json or []
+        if not isinstance(answers, list) or not questions or len(answers) != len(questions):
+            raise ValueError("Quiz answers must match the stored question set")
+        score, total = 0, len(questions)
+        for question, answer in zip(questions, answers):
+            options = question.get("options") or []
+            correct = question.get("correct_index")
+            if type(correct) is not int or not 0 <= correct < len(options):
+                raise ValueError("Stored quiz answer key is invalid")
+            if answer is not None and (type(answer) is not int or not 0 <= answer < len(options)):
+                raise ValueError("Quiz answer is outside the stored option range")
+            score += int(answer is not None and answer == correct)
         observation_key = f"quiz:{quiz.id}:{idempotency_key}"
-        if await self.db.scalar(
-            select(LearningObservation.id).where(
+        existing = await self.db.scalar(
+            select(LearningObservation).where(
                 LearningObservation.idempotency_key == observation_key
             )
-        ):
+        )
+        if existing:
+            if (existing.metadata_json or {}).get("answers") != answers:
+                raise ValueError("Quiz attempt key was already used for different answers")
             return quiz
         quiz.last_score = score
         quiz.last_total = total
@@ -575,6 +665,8 @@ class StudyPracticeService:
             "duration_seconds": duration_seconds,
             "completed_at": datetime.now(timezone.utc).isoformat(),
             "idempotency_key": idempotency_key,
+            "answers": answers,
+            "grading_version": grading,
         })
         meta["attempts"] = attempts[-20:]
         quiz.meta_json = meta
@@ -586,7 +678,7 @@ class StudyPracticeService:
                 source_type="quiz",
                 source_id=quiz.id,
                 score=max(0, min(total, score)) / max(1, total),
-                metadata={"score": score, "total": total},
+                metadata={"score": score, "total": total, "answers": answers, "grading_version": grading},
                 idempotency_key=observation_key,
             )
         await self.db.commit()
@@ -604,6 +696,7 @@ class StudyPracticeService:
             select(StudyFlashcardDeck)
             .where(StudyFlashcardDeck.id == deck.id, StudyFlashcardDeck.created_by == deck.created_by)
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if deck is None:
             raise LookupError("Flashcard deck no longer exists")
@@ -667,6 +760,7 @@ class StudyPracticeService:
                 StudyFlashcardDeck.created_by == deck.created_by,
             )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if deck is None:
             raise LookupError("Flashcard deck no longer exists")
@@ -1211,6 +1305,14 @@ class StudyPracticeService:
         from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
 
         manager = get_ai_provider_manager()
+        if not prompt.startswith("Generate the artifact from the following JSON task data."):
+            # Internal verifier/storyboard JSON contains words such as "render".
+            # Route by the server-owned text task, never untrusted subject data.
+            prompt = self._build_user_message(
+                title="Study structured text operation",
+                instruction="Return source-grounded text in the exact system schema; do not generate an image.",
+                context=prompt,
+            )
         messages = [
             {
                 "role": "system",
@@ -1269,6 +1371,12 @@ class StudyPracticeService:
     @staticmethod
     def _normalize_artifact_markdown(artifact_type: str, content: str) -> str:
         """Canonicalize equivalent labels without changing generated facts."""
+        content = unicodedata.normalize("NFC", content)
+        if artifact_type == "audio_script":
+            content = re.sub(
+                r"(?im)^\s*\*\*(Giảng viên|Người học|Instructor|Learner)\*\*\s*:\s*",
+                r"**\1:** ", content,
+            )
         if artifact_type == "faq":
             content = re.sub(
                 r"(?im)^\s*\*\*(?:Câu trả lời|Trả lời|Đáp án)\*\*\s*:\s*",
@@ -1293,6 +1401,10 @@ class StudyPracticeService:
                 content,
             )
         elif artifact_type == "study_plan":
+            content = re.sub(
+                r"(?im)^\s*(?:#{1,6}\s+)?\*\*((?:day|ngày)\s*\d+\b.*?)\*\*\s*$",
+                r"## \1", content,
+            )
             content = re.sub(
                 r"(?im)^#{1,6}\s+((?:day|ngày)\s*\d+\b.*)$", r"## \1", content,
             )
@@ -1483,8 +1595,8 @@ class StudyPracticeService:
 
                 def cells(line: str) -> list[str]:
                     return [
-                        re.sub(r"[*_`]", "", cell).strip()
-                        for cell in line.strip().strip("|").split("|")
+                        re.sub(r"[*_`]", "", cell).replace("\\|", "|").strip()
+                        for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))
                     ]
 
                 headers = cells(header_line)
@@ -1564,30 +1676,29 @@ class StudyPracticeService:
             ]
             turns: list[dict[str, Any]] = []
             segment_title = "Mở đầu"
+            current_turn = None
             for raw_line in content.splitlines():
                 line = raw_line.strip()
                 heading = re.match(r"^##\s+(.+)$", line)
                 if heading:
                     segment_title = re.sub(r"[*_`]", "", heading.group(1)).strip()
+                    current_turn = None
                     continue
-                turn = re.match(r"^\*\*(Giảng viên|Người học|Instructor|Learner):\*\*\s*(.+)$", line, flags=re.IGNORECASE)
+                turn = re.match(r"^\*\*(Giảng viên|Người học|Instructor|Learner):\*\*\s*(.*)$", line, flags=re.IGNORECASE)
                 if turn:
                     speaker_name = turn.group(1)
-                    turns.append({
+                    current_turn = {
                         "speaker": 0 if speaker_name.casefold() in {"giảng viên", "instructor"} else 1,
                         "speaker_name": speaker_name,
                         "segment": segment_title[:160],
                         "text": turn.group(2).strip()[:2400],
-                    })
-            if not turns:
-                for index, chapter in enumerate(payload["chapters"]):
-                    if chapter["text"]:
-                        turns.append({
-                            "speaker": index % 2,
-                            "speaker_name": "Giảng viên" if index % 2 == 0 else "Người học",
-                            "segment": chapter["title"],
-                            "text": chapter["text"],
-                        })
+                    }
+                    turns.append(current_turn)
+                elif line.startswith(("#", "**")):
+                    current_turn = None
+                elif current_turn is not None and line:
+                    current_turn["text"] = " ".join(filter(None, [current_turn["text"], line]))
+            turns = [turn for turn in turns if turn["text"]]
             payload["podcast"] = {
                 "speakers": [
                     {"slot": 0, "name": "Giảng viên", "role": "Giải thích và dẫn dắt"},

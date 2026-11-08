@@ -152,7 +152,7 @@ class ChatPipeline:
             yield event.to_sse()
     """
     _CACHE_GUARDRAILS_VERSION = "guardrails:v1"
-    _CACHE_POLICY_VERSION = "policy:v10"
+    _CACHE_POLICY_VERSION = "policy:v12-unified-chat"
     
     def __init__(self, session=None):
         self.session = session
@@ -189,9 +189,9 @@ class ChatPipeline:
         return has_memory_signal(content)
 
     @staticmethod
-    def _should_run_tools(*, llm_only: bool, image_generation_mode: bool) -> bool:
-        """Central mode gate for every tool detection and execution path."""
-        return not llm_only and not image_generation_mode
+    def _should_run_tools(*, image_generation_mode: bool) -> bool:
+        """Image generation is separate from document/Study tool routing."""
+        return not image_generation_mode
 
     async def _bounded_provider_stream(self, stream: Any) -> AsyncGenerator[Any, None]:
         """Apply first-item and idle deadlines to a provider async stream."""
@@ -235,8 +235,6 @@ class ChatPipeline:
                 **existing,
                 "role_metadata_type": "runtime",
                 "mode": request_metadata.get("mode"),
-                "rag_only": request_metadata.get("rag_only"),
-                "llm_only": request_metadata.get("llm_only"),
                 "image_generation_mode": request_metadata.get("image_generation_mode"),
                 "model_requested": request_metadata.get("model_requested"),
                 "provider": assistant_msg.provider or runtime_metadata.get("provider"),
@@ -357,8 +355,6 @@ class ChatPipeline:
         *,
         query: str,
         conversation_id: UUID,
-        rag_only: bool,
-        llm_only: bool,
         has_image: bool,
         image_generation_mode: bool,
         image_hash: str,
@@ -376,8 +372,6 @@ class ChatPipeline:
             f"[guardrails={self._CACHE_GUARDRAILS_VERSION}]"
             f"[policy={self._CACHE_POLICY_VERSION}]"
             f"[conversation_id={conversation_id}]"
-            f"[rag_only={rag_only}]"
-            f"[llm_only={llm_only}]"
             f"[has_image={has_image}]"
             f"[image_generation_mode={image_generation_mode}]"
             f"[image_hash={image_hash}]"
@@ -1135,7 +1129,10 @@ class ChatPipeline:
         normalized = "".join(char for char in unicodedata.normalize("NFKD", query.casefold())
                              if not unicodedata.combining(char)).replace("đ", "d")
         if not history or not re.search(
-            r"\b(?:phan vua|vua tra loi|cau truoc|noi dung vua|previous answer|previous response|above answer|that answer)\b",
+            r"\b(?:phan vua|vua tra loi|cau truoc|noi dung vua|noi dung tren|phan tren|"
+            r"tai lieu nay|chu de nay|cai nay|cai do|previous answer|previous response|"
+            r"above answer|that answer|this topic|that topic|this material)\b|"
+            r"^(?:vay|the thi|the con|so\b|then\b|in that case\b)(?:\s|[,?!])",
             normalized,
         ):
             return query
@@ -1183,7 +1180,7 @@ class ChatPipeline:
             context_parts.append("Earlier questions for reference resolution only: " + " | ".join(earlier_questions[:-1]))
         if previous_assistant:
             context_parts.append(
-                "Nội dung đã xác minh để giải tham chiếu: "
+                "Nội dung hội thoại chưa được xác minh, chỉ để giải tham chiếu: "
                 f"{previous_assistant[:500]}"
             )
         return "\n".join(context_parts)
@@ -1277,12 +1274,6 @@ class ChatPipeline:
                 return str(value)
         return value
 
-    def _chat_mode(self, rag_only: bool, llm_only: bool) -> str:
-        if llm_only:
-            return "llm_only"
-        if rag_only:
-            return "rag_only"
-        return "hybrid"
 
     def _current_user_uuid(self) -> Optional[UUID]:
         raw_user_id = current_user_id.get()
@@ -1339,8 +1330,6 @@ class ChatPipeline:
         *,
         query: str,
         conversation_id: UUID,
-        rag_only: bool,
-        llm_only: bool,
         image_generation_mode: bool,
         model: Optional[str],
         document_ids: Optional[List[UUID]],
@@ -1351,14 +1340,12 @@ class ChatPipeline:
         execution_mode: str = "auto",
         agent_variant: str = "p3",
     ) -> Dict[str, Any]:
-        mode = self._chat_mode(rag_only, llm_only)
+        mode = "hybrid"
         image_hash = self._short_hash(image_data)
         query_hash = self._short_hash(query or "", length=24)
         return self._normalize_metadata_value({
             "role_metadata_type": "request",
             "mode": mode,
-            "rag_only": rag_only,
-            "llm_only": llm_only,
             "image_generation_mode": image_generation_mode,
             "model_requested": model or "auto",
             "document_ids": document_ids or [],
@@ -1385,8 +1372,6 @@ class ChatPipeline:
         safe_metadata = self._normalize_metadata_value(metadata or {})
         request_metadata = dict(getattr(self, "_current_request_metadata", None) or {})
         safe_metadata.setdefault("mode", request_metadata.get("mode"))
-        safe_metadata.setdefault("rag_only", request_metadata.get("rag_only"))
-        safe_metadata.setdefault("llm_only", request_metadata.get("llm_only"))
         safe_metadata.setdefault("image_generation_mode", request_metadata.get("image_generation_mode"))
         safe_metadata.setdefault("model_requested", request_metadata.get("model_requested"))
         safe_metadata.setdefault("execution_mode", request_metadata.get("execution_mode", "auto"))
@@ -1413,8 +1398,6 @@ class ChatPipeline:
         model: Optional[str] = None,
         memory_context: Optional[str] = None,
         conversation_id: Optional[UUID] = None,
-        rag_only: bool = False,
-        llm_only: bool = False,
         has_image: bool = False,
         image_data: Optional[str] = None,
         image_mime_type: Optional[str] = None,
@@ -1472,7 +1455,7 @@ class ChatPipeline:
                 deferred_events: List[StreamEvent] = []
                 async for event in self._stream_with_context(
                     query, conversation_id, workspace_id,
-                    document_ids, top_k, model, rag_only=rag_only, llm_only=llm_only,
+                    document_ids, top_k, model,
                     has_image=has_image, image_data=image_data, image_mime_type=image_mime_type,
                     image_generation_mode=image_generation_mode,
                     user_message_id=kwargs.get("user_message_id"),
@@ -1589,7 +1572,6 @@ class ChatPipeline:
         document_ids: Optional[List[UUID]],
         top_k: int,
         model: Optional[str],
-        rag_only: bool,
         agent_variant: str,
         max_agent_steps: Optional[int],
         max_replans: Optional[int],
@@ -1614,7 +1596,7 @@ class ChatPipeline:
             workspace_id=workspace_id,
             conversation_id=conversation_id,
             request_message_id=self._current_user_message_id,
-            chat_mode=self._chat_mode(rag_only, False),
+            chat_mode="hybrid",
             model_requested=model,
             document_ids=list(document_ids) if document_ids is not None else None,
             evidence_scope=evidence_scope,
@@ -1720,7 +1702,6 @@ class ChatPipeline:
             context=context,
             conversation_id=conversation_id,
             requested_model=model,
-            rag_only=rag_only,
             event_summaries=event_summaries,
             commit=context.request_source != "edit_reprocess",
         )
@@ -1762,8 +1743,6 @@ class ChatPipeline:
         document_ids: Optional[List[UUID]],
         top_k: int,
         model: Optional[str],
-        rag_only: bool = False,
-        llm_only: bool = False,
         has_image: bool = False,
         image_data: Optional[str] = None,
         image_mime_type: Optional[str] = None,
@@ -1827,8 +1806,6 @@ class ChatPipeline:
         self._current_request_metadata = self._build_request_metadata(
             query=query,
             conversation_id=conversation_id,
-            rag_only=rag_only,
-            llm_only=llm_only,
             image_generation_mode=image_generation_mode,
             model=model,
             document_ids=document_ids,
@@ -1953,14 +1930,12 @@ class ChatPipeline:
                 lock_image_hash = "error"
         lock_document_ids = (
             None
-            if document_ids is not None and not document_ids and not rag_only
+            if document_ids is not None and not document_ids
             else document_ids
         )
         lock_cache_query = self._build_dedup_cache_query(
             query=query,
             conversation_id=conversation_id,
-            rag_only=rag_only,
-            llm_only=llm_only,
             has_image=has_image,
             image_generation_mode=image_generation_mode,
             image_hash=lock_image_hash,
@@ -2017,7 +1992,7 @@ class ChatPipeline:
             self._current_user_message_id = user_msg.id
 
         study_action_requested = False
-        if not llm_only and not image_generation_mode:
+        if not image_generation_mode:
             try:
                 from app.services.tools.study_tool_routes import is_study_artifact_request
 
@@ -2030,53 +2005,6 @@ class ChatPipeline:
         # ① DEDUP CACHE — Prevent duplicate queries within 5s
         # =================================================================
         empty_document_filter = document_ids is not None and len(document_ids) == 0
-        requires_rag = rag_only and not llm_only
-        if empty_document_filter and requires_rag:
-            answer_accumulator = "Không có tài liệu nào trong bộ lọc đã chọn."
-            if not user_msg_saved:
-                user_msg = self._new_message(
-                    conversation_id=conversation_id,
-                    role=MessageRole.USER,
-                    content=query,
-                    model=model,
-                )
-                self.session.add(user_msg)
-                user_msg_saved = True
-            empty_filter_latency = int((_time.time() - _pipeline_start) * 1000)
-            assistant_msg = self._new_message(
-                conversation_id=conversation_id,
-                role=MessageRole.ASSISTANT,
-                content=answer_accumulator,
-                model="internal-docs",
-                provider="hybrid-rag",
-                latency_ms=empty_filter_latency,
-            )
-            self.session.add(assistant_msg)
-            await self._commit_or_flush()
-
-            yield StreamEvent(
-                type=StreamEventType.TOKEN,
-                data={"content": answer_accumulator, "index": len(answer_accumulator)},
-            )
-            metadata, output_warnings = self._with_output_safety(
-                {
-                    "model": "internal-docs",
-                    "provider": "hybrid-rag",
-                    "citations": [],
-                    "latency_ms": empty_filter_latency,
-                    "quality": {
-                        "filter": {
-                            "reason": "empty_document_ids",
-                        }
-                    },
-                },
-                answer_accumulator,
-            )
-            for warning in output_warnings:
-                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-            yield self._metadata_event(metadata)
-            yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
-            return
         if empty_document_filter:
             document_ids = None
 
@@ -2093,8 +2021,6 @@ class ChatPipeline:
         cache_query = self._build_dedup_cache_query(
             query=query,
             conversation_id=conversation_id,
-            rag_only=rag_only,
-            llm_only=llm_only,
             has_image=has_image,
             image_generation_mode=image_generation_mode,
             image_hash=image_hash,
@@ -2344,66 +2270,12 @@ class ChatPipeline:
                 return
             logger.warning("PII redaction unavailable; fail_open policy enabled")
 
-        # Mode policy is deterministic and must run before intent/model/tool setup.
-        # RAG-only never permits image generation, regardless of prompt wording or
-        # whether an input image is attached.
-        if rag_only and image_generation_mode:
-            _perf("③ MODE POLICY — block RAG-only image generation")
-            if not user_msg_saved:
-                user_msg = self._new_message(
-                    conversation_id=conversation_id,
-                    role=MessageRole.USER,
-                    content=query,
-                    model=model,
-                )
-                self.session.add(user_msg)
-                await self._commit_or_flush()
-                user_msg_saved = True
-
-            warning_text = (
-                "Chế độ **Chỉ học liệu** không hỗ trợ tạo ảnh. "
-                "Hãy chuyển sang **Học liệu + AI** hoặc **Chỉ AI** để tạo ảnh."
-            )
-            yield StreamEvent(
-                type=StreamEventType.TOKEN,
-                data={"content": warning_text, "index": len(warning_text)},
-            )
-            warning_latency = int((_time.time() - _pipeline_start) * 1000)
-            assistant_msg = self._new_message(
-                conversation_id=conversation_id,
-                role=MessageRole.ASSISTANT,
-                content=warning_text,
-                model="mode_policy",
-                provider="system",
-                latency_ms=warning_latency,
-            )
-            self.session.add(assistant_msg)
-            await self._commit_or_flush()
-            metadata, output_warnings = self._with_output_safety(
-                {
-                    "model": "mode_policy",
-                    "provider": "system",
-                    "citations": [],
-                    "latency_ms": warning_latency,
-                    "quality": {"mode": "rag_only_image_generation_blocked"},
-                },
-                warning_text,
-            )
-            for warning in output_warnings:
-                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-            yield self._metadata_event(metadata)
-            yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
-            return
-
-        # Route only after safety/PII checks. Fast and standard RAG continue
-        # through the established pipeline; only the multi-agent route branches.
         from app.services.agentic.contracts import ExecutionMode
         from app.services.agentic.request_router import ComplexityRouter
 
         route_decision = ComplexityRouter().route(
             query,
             requested_mode=ExecutionMode(execution_mode),
-            chat_mode=self._chat_mode(rag_only, llm_only),
             document_count=len(document_ids or []),
             has_image=bool(has_image and image_data),
             image_generation_mode=image_generation_mode,
@@ -2423,7 +2295,6 @@ class ChatPipeline:
             route_decision.route == ExecutionMode.MULTI_AGENT
             and not study_action_requested
             and not image_generation_mode
-            and not (rag_only and has_image)
         ):
             async for event in self._stream_agentic_response(
                 query=query,
@@ -2433,7 +2304,6 @@ class ChatPipeline:
                 document_ids=document_ids,
                 top_k=requested_top_k,
                 model=model,
-                rag_only=rag_only,
                 agent_variant=agent_variant,
                 max_agent_steps=max_agent_steps,
                 max_replans=max_replans,
@@ -2580,40 +2450,9 @@ class ChatPipeline:
             vision_analysis_model = "gemini-3-flash" if wants_image_generation else model
             image_generation_model = model if image_generation_mode and model not in (None, "auto", "auto-image") else None
 
-            if rag_only and wants_image_generation:
-                warning_text = (
-                    "Chế độ Chỉ tài liệu nội bộ (RAG-only) không hỗ trợ tạo ảnh trực tiếp.\n\n"
-                    "Gợi ý: chuyển sang chế độ Tài liệu + AI hoặc Chỉ AI để tạo ảnh từ ảnh đính kèm."
-                )
-                yield StreamEvent(
-                    type=StreamEventType.TOKEN,
-                    data={"content": warning_text, "index": len(warning_text)}
-                )
-                warning_latency3 = int((_time.time() - _pipeline_start) * 1000)
-                assistant_msg = self._new_message(
-                    conversation_id=conversation_id,
-                    role=MessageRole.ASSISTANT,
-                    content=warning_text,
-                    model=model or "system",
-                    provider="system",
-                    latency_ms=warning_latency3,
-                )
-                self.session.add(assistant_msg)
-                await self._commit_or_flush()
-                metadata, output_warnings = self._with_output_safety(
-                    {"model": "system", "provider": "system", "citations": [], 
-                     "latency_ms": warning_latency3,
-                     "quality": {"mode": "rag_only_image_generation_blocked"}},
-                    warning_text,
-                )
-                for warning in output_warnings:
-                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-                yield self._metadata_event(metadata)
-                yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
-                return
 
             # Retrieve docs only when the multimodal query actually asks for document context.
-            if not llm_only and wants_document_context:
+            if wants_document_context:
                 try:
                     yield StreamEvent(
                         type=StreamEventType.PROGRESS,
@@ -2655,51 +2494,9 @@ class ChatPipeline:
                         doc_id_strs = {str(d) for d in document_ids}
                         citations = [c for c in citations if str(c.get("document_id", "")) in doc_id_strs]
 
-                    # RAG-only requires document citations only for document-grounded questions.
-                    if rag_only:
-                        good_citations = self._relevant_citations(citations, min_score=0.3)
-                        if not good_citations:
-                            # Trả về không tìm thấy dữ liệu nếu ở chế độ rag_only và không có chunk tốt
-                            answer_accumulator = (
-                                "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
-                                "Hãy đặt câu hỏi cụ thể hơn, chọn đúng nhóm tài liệu, hoặc chuyển sang chế độ Docs + AI."
-                            )
-                            yield StreamEvent(
-                                type=StreamEventType.TOKEN,
-                                data={"content": answer_accumulator, "index": len(answer_accumulator)}
-                            )
-                            warning_latency = int((_time.time() - _pipeline_start) * 1000)
-                            metadata, output_warnings = self._with_output_safety(
-                                {
-                                    "model": "internal-docs",
-                                    "provider": "hybrid-rag",
-                                    "citations": [],
-                                    "latency_ms": warning_latency,
-                                    "quality": {"rag_only": True, "reason": "no_relevant_sources"},
-                                },
-                                answer_accumulator,
-                            )
-                            for warning in output_warnings:
-                                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-                            yield self._metadata_event(metadata)
-                            assistant_msg = self._new_message(
-                                conversation_id=conversation_id,
-                                role=MessageRole.ASSISTANT,
-                                content=answer_accumulator,
-                                model="internal-docs",
-                                provider="hybrid-rag",
-                                latency_ms=warning_latency,
-                            )
-                            self.session.add(assistant_msg)
-                            await self._commit_or_flush()
-                            yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
-                            return
 
                     # Xây dựng rag_context từ citations
-                    if rag_only:
-                        citations = good_citations
-                    else:
-                        citations = self._relevant_citations(citations, min_score=0.3)
+                    citations = self._relevant_citations(citations, min_score=0.3)
 
                     if citations:
                         rag_context = "\n\n📚 Thông tin từ tài liệu nội bộ:\n"
@@ -2708,10 +2505,6 @@ class ChatPipeline:
 
                 except Exception as e:
                     logger.warning(f"RAG search for multimodal failed: {e}", exc_info=True)
-                    if rag_only:
-                        answer_accumulator = "⚠️ Đã xảy ra lỗi khi tìm kiếm tài liệu."
-                        yield StreamEvent(type=StreamEventType.TOKEN, data={"content": answer_accumulator, "index": 0})
-                        return
 
             # 2. Gọi Multimodal LLM thông qua CloudCode hoặc fallback
             yield StreamEvent(
@@ -3007,7 +2800,6 @@ class ChatPipeline:
             # tool service will still enforce workspace policy and authorization.
             tool_route_candidate = False
             if self._should_run_tools(
-                llm_only=llm_only,
                 image_generation_mode=image_generation_mode,
             ):
                 try:
@@ -3037,7 +2829,7 @@ class ChatPipeline:
                     "docx", "txt", "sơ đồ", "diagram"
                 ])
                 
-                if not llm_only and has_rag_keywords:
+                if has_rag_keywords:
                     intent_result = IntentResult(
                         intent=QueryIntent.IMAGE_GENERATION_RAG,
                         confidence=1.0,
@@ -3066,8 +2858,7 @@ class ChatPipeline:
             
             direct_greeting = intent_result.intent == QueryIntent.GREETING
             direct_non_llm_chitchat = (
-                not llm_only
-                and intent_result.intent == QueryIntent.CHITCHAT
+                intent_result.intent == QueryIntent.CHITCHAT
                 and bool(intent_result.direct_response)
             )
             if direct_greeting or direct_non_llm_chitchat:
@@ -3123,7 +2914,7 @@ class ChatPipeline:
                 logger.info(f"⚡ Direct response for {intent_result.intent.value} ({total_intent_latency}ms)")
                 return
 
-            if not rag_only and not llm_only and intent_result.intent == QueryIntent.CONVERSATIONAL:
+            if intent_result.intent == QueryIntent.CONVERSATIONAL:
                 # --- CONVERSATIONAL PATH: Memory-based response, no RAG ---
                 _perf("? CONVERSATIONAL PATH")
                 logger.info(f"💬 Conversational intent for: '{query[:50]}...'")
@@ -3353,7 +3144,6 @@ class ChatPipeline:
         # ④ FUNCTION CALLING — Metadata queries (fast, no RAG needed)
         # =================================================================
         if self._should_run_tools(
-            llm_only=llm_only,
             image_generation_mode=image_generation_mode,
         ):
             tool_language = "vi"
@@ -3553,46 +3343,6 @@ class ChatPipeline:
                         yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
                         return
 
-                    if rag_only:
-                        logger.info("🎨 Image generation request detected in RAG-only mode, returning warning")
-                        # Save user message first
-                        if not user_msg_saved:
-                            user_msg = self._new_message(
-                                conversation_id=conversation_id,
-                                role=MessageRole.USER,
-                                content=query, model=model
-                            )
-                            self.session.add(user_msg)
-                            await self._commit_or_flush()
-                            user_msg_saved = True
-                        
-                        warning_text = "⚠️ Chế độ **Chỉ tài liệu nội bộ (RAG-only)** không hỗ trợ tạo ảnh trực tiếp.\n\n💡 Gợi ý: Vui lòng chuyển sang chế độ **Tài liệu + AI (Hybrid)** hoặc **Chỉ AI (LLM-only)** để sử dụng tính năng tạo ảnh."
-                        yield StreamEvent(
-                            type=StreamEventType.TOKEN,
-                            data={"content": warning_text, "index": len(warning_text)}
-                        )
-                        
-                        warning_latency2 = int((_time.time() - _pipeline_start) * 1000)
-                        assistant_msg = self._new_message(
-                            conversation_id=conversation_id,
-                            role=MessageRole.ASSISTANT,
-                            content=warning_text,
-                            model=model or "system",
-                            provider="system",
-                            latency_ms=warning_latency2,
-                        )
-                        self.session.add(assistant_msg)
-                        await self._commit_or_flush()
-                        
-                        metadata, output_warnings = self._with_output_safety(
-                            {"model": "system", "provider": "system", "citations": [], "latency_ms": warning_latency2},
-                            warning_text,
-                        )
-                        for warning in output_warnings:
-                            yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-                        yield self._metadata_event(metadata)
-                        yield await self._emit_saved_and_schedule_summary(assistant_msg, conversation_id)
-                        return
 
                     logger.info(f"🎨 Image generation request detected (intent: {intent_result.intent.value})")
                     from app.services.generation.image_generation_service import get_image_generation_service
@@ -3622,7 +3372,7 @@ class ChatPipeline:
                         
                         # Retrieve RAG context only if intent is IMAGE_GENERATION_RAG
                         rag_context = ""
-                        if intent_result.intent == QueryIntent.IMAGE_GENERATION_RAG and not llm_only:
+                        if intent_result.intent == QueryIntent.IMAGE_GENERATION_RAG:
                             try:
                                 results = await self._retrieve_hybrid_chunks(
                                     query=query,
@@ -3753,228 +3503,6 @@ class ChatPipeline:
             except Exception as e:
                 _perf("? IMAGE GENERATION FAILED", error=str(e))
                 logger.warning(f"Image generation failed: {e}, falling through to RAG")
-
-        # =================================================================
-        # ④c LLM-ONLY MODE — Direct AI response, no RAG retrieval
-        # Still persisted to DB + streamed via SSE (unified pipeline)
-        # =================================================================
-        if llm_only and not rag_only:
-            _perf("④c LLM-ONLY — Direct AI (no RAG)")
-            logger.info(f"🤖 LLM-only mode for: '{query[:50]}...'")
-
-            # Save user message
-            if not user_msg_saved:
-                user_msg = self._new_message(
-                    conversation_id=conversation_id,
-                    role=MessageRole.USER,
-                    content=query,
-                    model=model,
-                )
-                self.session.add(user_msg)
-                await self._commit_or_flush()
-                await self.session.refresh(user_msg)
-                user_msg_saved = True
-
-            yield StreamEvent(
-                type=StreamEventType.PROGRESS,
-                data={"step": "generating", "progress": 30, "message": "🤖 Đang suy nghĩ..."}
-            )
-
-            llm_messages = [{"role": "user", "content": query}]
-            llm_context_meta = {
-                "history_messages": 0,
-                "rolling_summary": False,
-            }
-            try:
-                recent_messages = await conv_service.get_messages(
-                    conversation_id,
-                    limit=10,
-                    before_id=user_message_id,
-                )
-                history_messages = []
-                for msg in recent_messages:
-                    if user_msg and msg.id == user_msg.id:
-                        continue
-                    if self._is_blocked_history_message(msg):
-                        continue
-                    role = getattr(msg.role, "value", msg.role)
-                    if role not in ("user", "assistant"):
-                        continue
-                    if not (msg.content or "").strip():
-                        continue
-                    history_messages.append({"role": role, "content": msg.content})
-
-                system_parts = [
-                    "Bạn đang ở chế độ LLM-only: trả lời bằng năng lực AI thuần, không gọi RAG, không dùng công cụ tài liệu, không tạo citations tài liệu.",
-                    "Bạn có thể dùng lịch sử hội thoại và tóm tắt bên dưới chỉ để giữ mạch trò chuyện, không xem chúng là nguồn tài liệu nội bộ độc lập.",
-                ]
-                try:
-                    from app.services.conversation.rolling_summary_service import RollingSummaryService
-
-                    if not user_message_id:
-                        rolling_summary_context = await RollingSummaryService(self.session).get_summary_context(
-                            conversation_id=conversation_id,
-                            current_query=query,
-                            top_k_old=0,
-                        )
-                        rolling_summary_text = rolling_summary_context.to_context_string()
-                        if rolling_summary_text:
-                            system_parts.append(f"Tóm tắt hội thoại trước đó:\n{rolling_summary_text}")
-                            llm_context_meta["rolling_summary"] = True
-                except Exception as summary_err:
-                    logger.debug(f"LLM-only rolling summary skipped: {summary_err}")
-
-                llm_messages = [{"role": "system", "content": "\n\n".join(system_parts)}]
-                llm_messages.extend(history_messages[-10:])
-                llm_messages.append({"role": "user", "content": query})
-                llm_context_meta["history_messages"] = len(history_messages[-10:])
-            except Exception as history_err:
-                logger.debug(f"LLM-only history context skipped: {history_err}")
-
-            llm_answer = ""
-            llm_model_used = model or "auto"
-            llm_provider_used = "unknown"
-            llm_prompt_tokens = None
-            llm_completion_tokens = None
-            _llm_start = _time.time()
-
-            # Try CloudCode first (best quality)
-            try:
-                from app.services.infrastructure.ai_providers.cloudcode_provider_service import get_cloudcode_manager
-                manager = get_cloudcode_manager()
-
-                if manager and manager.list_accounts():
-                    # Use streaming if available
-                    if hasattr(manager, 'generate_stream'):
-                        token_idx = 0
-                        async for chunk in self._bounded_provider_stream(manager.generate_stream(
-                            messages=llm_messages,
-                            model=model,
-                            max_tokens=2048,
-                            temperature=0.7,
-                        )):
-                            if self._cancelled:
-                                break
-                            if chunk:
-                                llm_answer += chunk
-                                yield StreamEvent(
-                                    type=StreamEventType.TOKEN,
-                                    data={"content": chunk, "index": token_idx}
-                                )
-                                token_idx += 1
-                        llm_provider_used = "cloudcode"
-                        llm_model_used = resolve_runtime_model(model)
-                    else:
-                        # Non-streaming fallback
-                        response = await asyncio.wait_for(
-                            manager.generate(
-                                messages=llm_messages,
-                                model=model,
-                                max_tokens=2048,
-                                temperature=0.7,
-                            ),
-                            timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
-                        )
-                        if response.success and response.content:
-                            llm_answer = response.content
-                            llm_model_used = response.model or model or "auto"
-                            llm_provider_used = "cloudcode"
-                            yield StreamEvent(
-                                type=StreamEventType.TOKEN,
-                                data={"content": llm_answer, "index": 0}
-                            )
-            except Exception as e:
-                logger.warning(f"LLM-only CloudCode failed: {e}")
-
-            # Fallback to other providers
-            if not llm_answer:
-                try:
-                    from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
-                    ai_mgr = get_ai_provider_manager()
-                    content, provider_name, model_name = await asyncio.wait_for(
-                        ai_mgr.generate_completion(
-                            messages=llm_messages,
-                            model=model,
-                            max_tokens=2048,
-                            temperature=0.7,
-                        ),
-                        timeout=settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS,
-                    )
-                    if content:
-                        llm_answer = content
-                        llm_provider_used = provider_name or "fallback"
-                        llm_model_used = model_name or model or "auto"
-                        yield StreamEvent(
-                            type=StreamEventType.TOKEN,
-                            data={"content": llm_answer, "index": 0}
-                        )
-                except Exception as e:
-                    logger.error(f"LLM-only all providers failed: {e}")
-                    llm_answer = "⚠️ Xin lỗi, không thể kết nối với AI. Vui lòng thử lại sau."
-                    yield StreamEvent(
-                        type=StreamEventType.TOKEN,
-                        data={"content": llm_answer, "index": 0}
-                    )
-
-            # Save assistant message to DB
-            total_llm_latency = int((_time.time() - _pipeline_start) * 1000)
-            assistant_msg = self._new_message(
-                conversation_id=conversation_id,
-                role=MessageRole.ASSISTANT,
-                content=llm_answer,
-                model=llm_model_used,
-                provider=llm_provider_used,
-                latency_ms=total_llm_latency,
-                prompt_tokens=llm_prompt_tokens,
-                completion_tokens=llm_completion_tokens,
-                policy_mode="llm_only",
-            )
-            self.session.add(assistant_msg)
-            await self._commit_or_flush()
-
-            # Emit metadata
-            metadata, output_warnings = self._with_output_safety(
-                {
-                    "model": llm_model_used,
-                    "provider": llm_provider_used,
-                    "citations": [],
-                    "latency_ms": total_llm_latency,
-                    "quality": {
-                        "mode": "llm_only",
-                        "latency_ms": total_llm_latency,
-                        "context": llm_context_meta,
-                    },
-                },
-                llm_answer,
-            )
-            for warning in output_warnings:
-                yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-            yield self._metadata_event(metadata)
-
-            # Emit saved confirmation + schedule rolling summary
-            yield await self._emit_saved_and_schedule_summary(
-                assistant_msg, conversation_id, citations_count=0
-            )
-
-            # Cache in dedup
-            if dedup_cache:
-                try:
-                    await dedup_cache.set(
-                        user_id, workspace_id, cache_query,
-                        {
-                            "answer": llm_answer,
-                            "metadata": {
-                                "model": llm_model_used,
-                                "provider": llm_provider_used,
-                                "citations": [],
-                            }
-                        }
-                    )
-                except Exception:
-                    pass
-
-            _perf(f"④c LLM-ONLY DONE — {total_llm_latency}ms")
-            return
 
         _perf("⑤ FULL RAG PATH — setup")
         # =================================================================
@@ -4446,11 +3974,11 @@ class ChatPipeline:
         quality_warnings = []
 
         # Build combined memory context
-        if memory_context and not rag_only:
+        if memory_context:
             combined_context += f"Memory: {memory_context}\n"
-        if memori_context and not rag_only:
+        if memori_context:
             combined_context += f"Facts: {memori_context}\n"
-        if graph_context and not rag_only:
+        if graph_context:
             combined_context += f"Graph: {graph_context}\n"
         if orchestration_context:
             combined_context += f"Pattern Analysis: {orchestration_context}\n"
@@ -4966,55 +4494,6 @@ class ChatPipeline:
                 self._relevant_citations(citations, min_score=0.3)
             )
 
-            # RAG-only must be decided from the exact canonical evidence that
-            # will be sent to the model. Candidate retrieval can look relevant
-            # before the cross-encoder and persistence filters remove every
-            # source; calling a provider after that point would permit an
-            # uncited answer in document-only mode.
-            if rag_only and not citations:
-                answer_accumulator = (
-                    "Không tìm thấy thông tin liên quan trong tài liệu nội bộ.\n\n"
-                    "Hãy đặt câu hỏi cụ thể hơn, chọn đúng nhóm tài liệu, hoặc chuyển sang chế độ Docs + AI."
-                )
-                quality_scores["rag_only"] = {
-                    "enforced": True,
-                    "reason": "no_relevant_internal_sources_after_rerank",
-                }
-                yield StreamEvent(
-                    type=StreamEventType.TOKEN,
-                    data={"content": answer_accumulator, "index": len(answer_accumulator)},
-                )
-                total_rag_latency = int((_time.time() - _pipeline_start) * 1000)
-                metadata, output_warnings = self._with_output_safety(
-                    {
-                        "model": "internal-docs",
-                        "provider": "hybrid-rag",
-                        "citations": [],
-                        "latency_ms": total_rag_latency,
-                        "quality": quality_scores,
-                    },
-                    answer_accumulator,
-                )
-                for warning in output_warnings:
-                    yield StreamEvent(type=StreamEventType.QUALITY_WARNING, data=warning)
-                yield self._metadata_event(metadata)
-
-                assistant_msg = self._new_message(
-                    conversation_id=conversation_id,
-                    role=MessageRole.ASSISTANT,
-                    content=answer_accumulator,
-                    model="internal-docs",
-                    provider="hybrid-rag",
-                    latency_ms=total_rag_latency,
-                )
-                self.session.add(assistant_msg)
-                await self._commit_or_flush()
-                yield await self._emit_saved_and_schedule_summary(
-                    assistant_msg,
-                    conversation_id,
-                )
-                return
-
             citation_context_parts = []
             for display_index, citation in enumerate(citations, start=1):
                 citation["display_index"] = display_index
@@ -5042,13 +4521,11 @@ class ChatPipeline:
                     f"Facts: {memori_context}\n" if memori_context else "",
                     f"Graph: {graph_context}\n" if graph_context else "",
                 ]))
-                if rag_only:
-                    combined_memory = ""
                 rag_system_prompt, _user_prompt = pb.build_rag_prompt(
                     question=query,
                     context=combined_context,
                     memory_context=combined_memory or None,
-                    allow_general_knowledge=not rag_only,
+                    allow_general_knowledge=True,
                 )
                 if citations:
                     citation_contract = (
@@ -5080,7 +4557,7 @@ class ChatPipeline:
                     "has_system_prompt": bool(rag_system_prompt),
                     "has_memory": bool(combined_memory),
                     "citation_count": len(citations),
-                    "allow_general_knowledge": not rag_only,
+                    "allow_general_knowledge": True,
                 }
                 logger.info(f"📝 PromptBuilder: ready (lang=vi, citations={len(citations)})")
             except Exception as _e:
@@ -5140,8 +4617,8 @@ class ChatPipeline:
                         "content": rag_system_prompt
                         or "Answer only from the supplied document evidence.",
                     },
-                    *([] if rag_only else history_dicts[-8:]),
-                    {"role": "user", "content": self._rag_followup_prompt(query, history_dicts) if rag_only else query},
+                    *history_dicts[-8:],
+                    {"role": "user", "content": query},
                 ]
                 ai_manager = get_ai_provider_manager()
                 async for chunk in self._bounded_provider_stream(ai_manager.stream_chat_completion(
@@ -5278,18 +4755,14 @@ class ChatPipeline:
         # quality_scores already initialized before ?b (L435)
         
         hybrid_external_section_used = (
-            not rag_only
-            and (
-                "kiến thức ai bổ sung" in answer_accumulator.lower()
-                or "additional ai knowledge" in answer_accumulator.lower()
-            )
+            "kiến thức ai bổ sung" in answer_accumulator.lower()
+            or "additional ai knowledge" in answer_accumulator.lower()
         )
-        if not rag_only:
-            quality_scores["hybrid_knowledge"] = {
-                "general_knowledge_allowed": True,
-                "external_section_detected": hybrid_external_section_used,
-                "document_citations": len(citations),
-            }
+        quality_scores["hybrid_knowledge"] = {
+            "general_knowledge_allowed": True,
+            "external_section_detected": hybrid_external_section_used,
+            "document_citations": len(citations),
+        }
 
         alignment_result = None
         if answer_accumulator and combined_context:
@@ -5312,6 +4785,7 @@ class ChatPipeline:
                     g_verifier.verify, answer_accumulator, combined_context
                 )
                 from app.services.quality.citation_alignment import (
+                    ALIGNMENT_VERSION,
                     align_answer_to_citations,
                     needs_crosslingual_alignment,
                 )
@@ -5356,6 +4830,7 @@ class ChatPipeline:
                                 "numeric_mismatches": alignment_result.numeric_mismatches,
                                 "low_similarity_count": alignment_result.low_similarity_count,
                                 "method": "crosslingual_semantic_proxy",
+                                "version": ALIGNMENT_VERSION,
                             }
                 
                 # Process hallucination result
@@ -5372,11 +4847,7 @@ class ChatPipeline:
                     # Re-entering RAGService here would repeat retrieval, pattern
                     # routing, and generation after the answer was already streamed.
                     _corrective_done = False
-                    if (
-                        faithfulness < 0.5
-                        and not rag_only
-                        and not hybrid_external_section_used
-                    ):
+                    if faithfulness < 0.5 and not hybrid_external_section_used:
                         _retry_count = getattr(self, "_corrective_retry_count", 0)
                         if _retry_count < 2 and citations:
                             try:
@@ -5476,7 +4947,7 @@ class ChatPipeline:
                     if not _corrective_done:
                         if faithfulness < 0.5:
                             logger.warning(f"⚠️ Low faithfulness: {faithfulness:.2f}")
-                        elif faithfulness < 0.7 and not rag_only:
+                        elif faithfulness < 0.7:
                             logger.info(f"Medium faithfulness: {faithfulness:.2f}")
                 else:
                     logger.debug(f"Hallucination check failed: {h_result}")

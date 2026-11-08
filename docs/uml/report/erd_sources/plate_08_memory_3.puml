@@ -1,0 +1,27 @@
+@startuml
+!theme plain
+title Bộ nhớ cá nhân và bằng chứng đồ thị / 3
+hide circle
+hide methods
+top to bottom direction
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam padding 8
+skinparam classAttributeIconSize 0
+skinparam backgroundColor white
+entity "memori_fact_graph_links" as memori_fact_graph_links #EAF3F8 {
+  fact_id : INTEGER [PK,FK]
+  graph_id : INTEGER [PK,FK]
+  created_at : DATETIME
+}
+legend bottom
+PK: khóa chính | FK: khóa ngoại | ?: cho phép NULL
+Một bản ghi cha có thể chưa có bản ghi con.
+FK liên miền: xem schema_dictionary.md.
+ID trong JSON/ARRAY không tự thành khóa ngoại SQL.
+endlegend
+@enduml
