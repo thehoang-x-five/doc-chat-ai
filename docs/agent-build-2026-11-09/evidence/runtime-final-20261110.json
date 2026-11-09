@@ -1,0 +1,77 @@
+{
+  "checked_date_local": "2026-11-10",
+  "timezone": "Asia/Saigon",
+  "http": {
+    "fe": {
+      "url": "http://127.0.0.1:5174/",
+      "status": 200
+    },
+    "api": {
+      "url": "http://127.0.0.1:8000/api/health",
+      "status": 200
+    }
+  },
+  "loaded_contracts": {
+    "agents": true,
+    "catalog": true,
+    "stream_source_constraint": true,
+    "send_source_constraint": true
+  },
+  "serving_db_revision": "dynamic_agent_definitions_v1",
+  "containers": [
+    {
+      "name": "thedocai-frontend",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-backend",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-minio",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-celery-study",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-celery-agentic",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-celery-enrichment",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-celery-memori",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-celery-index",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-celery-ocr",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-redis",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-redis-broker",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-postgres",
+      "status": "Up 42 minutes (healthy)"
+    },
+    {
+      "name": "thedocai-neo4j",
+      "status": "Up 42 minutes (healthy)"
+    }
+  ],
+  "disposable_test_helper": "exited",
+  "scope": "Actual local serving state; no live-provider generation inferred."
+}

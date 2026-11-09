@@ -1,0 +1,766 @@
+{
+  "scope": "Real Chrome pointer/keyboard interactions with explicit synthetic API fixtures. No live provider, real account, database mutation or dispatch acceptance.",
+  "origin": "http://127.0.0.1:5174",
+  "checks": [
+    {
+      "name": "manager_opens_in_settings",
+      "passed": true
+    },
+    {
+      "name": "empty_list_has_creation_control",
+      "passed": true
+    },
+    {
+      "name": "creates_two_agents_with_distinct_persisted_configs",
+      "passed": true
+    },
+    {
+      "name": "create_requests_keep_current_workspace",
+      "passed": true
+    },
+    {
+      "name": "edit_saves_new_revision_with_config",
+      "passed": true
+    },
+    {
+      "name": "history_displays_immutable_revision_snapshot",
+      "passed": true
+    },
+    {
+      "name": "saved_configuration_survives_reload",
+      "passed": true
+    },
+    {
+      "name": "revision_conflict_keeps_unsaved_editor",
+      "passed": true
+    },
+    {
+      "name": "revision_conflict_does_not_change_server_record",
+      "passed": true
+    },
+    {
+      "name": "clone_has_new_identity_and_same_config",
+      "passed": true
+    },
+    {
+      "name": "disable_updates_status_and_revision",
+      "passed": true
+    },
+    {
+      "name": "delete_waits_for_explicit_confirmation",
+      "passed": true
+    },
+    {
+      "name": "escape_cancels_delete_without_mutation",
+      "passed": true
+    },
+    {
+      "name": "confirmed_delete_sends_current_revision",
+      "passed": true
+    },
+    {
+      "name": "workspace_switch_discards_old_draft_and_late_response",
+      "passed": true
+    },
+    {
+      "name": "principal_switch_discards_old_draft_and_late_response",
+      "passed": true
+    },
+    {
+      "name": "form_supports_keyboard_navigation",
+      "passed": true
+    },
+    {
+      "name": "mobile_editor_has_no_horizontal_overflow",
+      "passed": true
+    },
+    {
+      "name": "mobile_manager_fits_viewport",
+      "passed": true
+    },
+    {
+      "name": "viewer_cannot_open_creation_form",
+      "passed": true
+    },
+    {
+      "name": "no_uncaught_browser_errors",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "no_unexpected_api_requests",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "unexpected": [],
+  "calls": [
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/auth/recent-activity",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/auth/me",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/health",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000001/conversations",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/catalog",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "id": "44690d2b-003e-493c-97e7-ccd245e4177f",
+        "name": "Source Analyst",
+        "description": "Synthetic source assistant template.",
+        "icon": "book",
+        "status": "enabled",
+        "config": {
+          "capability": "MultimodalEvidenceAgent",
+          "instructions": "Read only the selected internal source evidence.",
+          "model": "fixture-text-a",
+          "temperature": 0.2,
+          "max_output_tokens": 1024,
+          "tool_ids": [
+            "search_semantic_evidence:v2"
+          ]
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "id": "9f8817dc-9119-4c5e-8538-e57d13ea44fc",
+        "name": "Learning Coach",
+        "description": "Synthetic source assistant template.",
+        "icon": "book",
+        "status": "enabled",
+        "config": {
+          "capability": "MultimodalEvidenceAgent",
+          "instructions": "Explain learning choices without inventing assessed mastery.",
+          "model": "fixture-text-b",
+          "temperature": 0.2,
+          "max_output_tokens": 1024,
+          "tool_ids": [
+            "search_semantic_evidence:v2"
+          ]
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/agents/44690d2b-003e-493c-97e7-ccd245e4177f",
+      "method": "PUT",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "expected_revision": 1,
+        "name": "Source Analyst",
+        "description": "Synthetic source assistant template.",
+        "icon": "book",
+        "status": "enabled",
+        "config": {
+          "capability": "MultimodalEvidenceAgent",
+          "instructions": "Updated instruction with source provenance.",
+          "model": "fixture-text-a",
+          "temperature": 0.4,
+          "max_output_tokens": 1024,
+          "tool_ids": [
+            "search_semantic_evidence:v2"
+          ]
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/agents/44690d2b-003e-493c-97e7-ccd245e4177f/revisions",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/auth/recent-activity",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/auth/me",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/health",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000001/conversations",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/catalog",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/44690d2b-003e-493c-97e7-ccd245e4177f",
+      "method": "PUT",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "expected_revision": 2,
+        "name": "Draft retained after revision conflict",
+        "description": "Synthetic source assistant template.",
+        "icon": "book",
+        "status": "enabled",
+        "config": {
+          "capability": "MultimodalEvidenceAgent",
+          "instructions": "Updated instruction with source provenance.",
+          "model": "fixture-text-a",
+          "temperature": 0.4,
+          "max_output_tokens": 1024,
+          "tool_ids": [
+            "search_semantic_evidence:v2"
+          ]
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/agents/44690d2b-003e-493c-97e7-ccd245e4177f/clone",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "id": "24a735eb-fc22-4795-8d70-effaaf10c11a",
+        "name": "Source Analyst (copy)",
+        "expected_revision": 2
+      }
+    },
+    {
+      "endpoint": "/api/v1/agents/24a735eb-fc22-4795-8d70-effaaf10c11a",
+      "method": "PUT",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "expected_revision": 1,
+        "name": "Source Analyst (copy)",
+        "description": "Synthetic source assistant template.",
+        "icon": "book",
+        "status": "disabled",
+        "config": {
+          "capability": "MultimodalEvidenceAgent",
+          "instructions": "Updated instruction with source provenance.",
+          "model": "fixture-text-a",
+          "temperature": 0.4,
+          "max_output_tokens": 1024,
+          "tool_ids": [
+            "search_semantic_evidence:v2"
+          ]
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/agents/24a735eb-fc22-4795-8d70-effaaf10c11a",
+      "method": "DELETE",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/44690d2b-003e-493c-97e7-ccd245e4177f",
+      "method": "PUT",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "expected_revision": 2,
+        "name": "Workspace race private draft",
+        "description": "Synthetic source assistant template.",
+        "icon": "book",
+        "status": "enabled",
+        "config": {
+          "capability": "MultimodalEvidenceAgent",
+          "instructions": "Updated instruction with source provenance.",
+          "model": "fixture-text-a",
+          "temperature": 0.4,
+          "max_output_tokens": 1024,
+          "tool_ids": [
+            "search_semantic_evidence:v2"
+          ]
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000002",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000002",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000002/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000002/conversations",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000002",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/catalog",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000002",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000002/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000002",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/catalog",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/9f8817dc-9119-4c5e-8538-e57d13ea44fc",
+      "method": "PUT",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {
+        "expected_revision": 1,
+        "name": "Principal race private draft",
+        "description": "Synthetic source assistant template.",
+        "icon": "book",
+        "status": "enabled",
+        "config": {
+          "capability": "MultimodalEvidenceAgent",
+          "instructions": "Explain learning choices without inventing assessed mastery.",
+          "model": "fixture-text-b",
+          "temperature": 0.2,
+          "max_output_tokens": 1024,
+          "tool_ids": [
+            "search_semantic_evidence:v2"
+          ]
+        }
+      }
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/auth/recent-activity",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/auth/me",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/health",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000001",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000001/conversations",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/catalog",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000001/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000002",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/agents/catalog",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000002",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000002/members",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000001",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "workspace": "29000000-0000-4000-8000-000000000002",
+      "actor": "19000000-0000-4000-8000-000000000002",
+      "body": {}
+    }
+  ],
+  "screenshots": [
+    "agents-desktop.png",
+    "agents-mobile-editor.png",
+    "agents-mobile.png"
+  ],
+  "before": {
+    "scripts/agents-browser.mjs": "bedab976dc2129f37d1c6b5201ac833a5dd6a2fd21af8631badc8d903106e64d",
+    "src/components/agents/AgentManager.tsx": "2a49e0d6fd0b319c421cbcc79d03e415100d96debe9b9f9489fb121f06bc4641",
+    "src/lib/agentsApi.ts": "33633f346a3922122c38e2858744221813189926f315b49c79981d1729ee18bf",
+    "src/routes/Settings.tsx": "9691d89a9df4cbf36125acbd9674bf24db953300f65815ef5cf8d27ebc9f5cd9"
+  },
+  "after": {
+    "scripts/agents-browser.mjs": "bedab976dc2129f37d1c6b5201ac833a5dd6a2fd21af8631badc8d903106e64d",
+    "src/components/agents/AgentManager.tsx": "2a49e0d6fd0b319c421cbcc79d03e415100d96debe9b9f9489fb121f06bc4641",
+    "src/lib/agentsApi.ts": "33633f346a3922122c38e2858744221813189926f315b49c79981d1729ee18bf",
+    "src/routes/Settings.tsx": "9691d89a9df4cbf36125acbd9674bf24db953300f65815ef5cf8d27ebc9f5cd9"
+  },
+  "sourceUnchanged": true
+}

@@ -1,0 +1,309 @@
+{
+  "local_links_checked": 2231,
+  "missing_links": [
+    {
+      "file": "docs/research/README.md",
+      "href": "52300082_52300065_52300038.pdf"
+    }
+  ],
+  "missing_local_evidence": [
+    {
+      "file": "docs/reports/acceptance/EMAIL_DELIVERY_CONFIRMATION_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_product_fix_batch/review.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.csv"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_CAMPAIGN_2026_10_25.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/api/api.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/api/mail_receipt.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/contracts_cli_retry/backend.xml"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/learning_offline/independent_artifact_audit_v2.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/summary.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND1_2026_10_24.md",
+      "href": "../../../server/evaluation/results/full_flow_55/20261024_round1_browser/probe.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/api_recreated/api.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/carry_forward_impact_review.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/current_image_safety.xml"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/otp_historical_counterexample.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/python_dependency_triage.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/smtp_accept_receipt.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND2_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/summary.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_identity_browser_v8/probe.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_patch_image_regression/python_dependency_triage.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_security_identity/deployment_receipt.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_workspace_after/api.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_PROJECT_VERIFICATION_ROUND3_2026_10_24.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_workspace_regression/receipt.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261101_to170_review_v3/review.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261101_to200_review_v2/review.json"
+    },
+    {
+      "file": "docs/reports/acceptance/FINAL_STUDY_ACCEPTANCE_FOLLOWUP_2026_10_26.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261101_to255_review_v1/review.json"
+    },
+    {
+      "file": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_round1/20261024_round1/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_round2/20261024_safety_fix/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/acceptance/VERIFICATION_PLAN_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_round3/20261024_closeout/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_notebook_after_v2/desktop_vi_light.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_analytics_server_grading_v1/analytics-server-grade.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_chat_width_regression_v1/desktop_vi_light_sources.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_generated_planning_views_v3/desktop_compare_sources.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_generated_task_views_initial_v1/desktop_quiz.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_generated_task_views_retry_v2/desktop_flashcards.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_learning_chat_browser_v2/desktop_vi_dark.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/full_flow_55/20261025_campaign_128_views/desktop_vi_light_ai-config.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/full_flow_55/20261025_campaign_128_views/desktop_vi_light_knowledge.png"
+    },
+    {
+      "file": "docs/reports/midterm/BAO_CAO_GIUA_KY_THEDOCAI.md",
+      "href": "../../../server/evaluation/results/unified_chat_20261102/browser_v4/vi_desktop.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_notebook_after_v2/desktop_vi_light.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_analytics_server_grading_v1/analytics-server-grade.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_chat_width_regression_v1/desktop_vi_light_sources.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_generated_planning_views_v3/desktop_compare_sources.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_generated_task_views_initial_v1/desktop_quiz.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_generated_task_views_retry_v2/desktop_flashcards.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261026_learning_chat_browser_v2/desktop_vi_dark.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/full_flow_55/20261025_campaign_128_views/desktop_vi_light_ai-config.png"
+    },
+    {
+      "file": "docs/reports/midterm/MIDTERM_BEFORE_UNIFIED_CHAT_2026_11_02.md",
+      "href": "../../../server/evaluation/results/full_flow_55/20261025_campaign_128_views/desktop_vi_light_knowledge.png"
+    },
+    {
+      "file": "docs/reports/midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json"
+    },
+    {
+      "file": "docs/reports/submission/AI_ASSISTED_REVIEW_2026_10_21.md",
+      "href": "../../../server/evaluation/results/final_handoff_ai_assessment_20261023.zip"
+    },
+    {
+      "file": "docs/reports/submission/AI_ASSISTED_REVIEW_2026_10_21.md",
+      "href": "../../../server/evaluation/results/final_handoff_ai_review_20261021/chat/ai_review.csv"
+    },
+    {
+      "file": "docs/reports/submission/AI_ASSISTED_REVIEW_2026_10_21.md",
+      "href": "../../../server/evaluation/results/final_handoff_ai_review_20261021/ragtruth/ai_review.csv"
+    },
+    {
+      "file": "docs/reports/submission/AI_ASSISTED_REVIEW_2026_10_21.md",
+      "href": "../../../server/evaluation/results/final_handoff_ai_review_20261021/ragtruth_comparison/ai_review.json"
+    },
+    {
+      "file": "docs/reports/submission/FINAL_HANDOFF_2026_10_21.md",
+      "href": "../../../server/evaluation/results/final_handoff_current_review_20261021/blind_review.csv"
+    },
+    {
+      "file": "docs/reports/submission/FINAL_HANDOFF_2026_10_21.md",
+      "href": "../../../server/evaluation/results/final_handoff_current_review_20261021/chat_blind_review.csv"
+    },
+    {
+      "file": "docs/reports/submission/FINAL_HANDOFF_2026_10_21.md",
+      "href": "../../../server/evaluation/results/final_handoff_reviewer_only_20261021.zip"
+    },
+    {
+      "file": "docs/reports/weekly/WEEK_10_RESEARCH_PROGRESS_REPORT.md",
+      "href": "../../../server/evaluation/results/final_verification_campaign/20261025_three_batches/case_ledger.json"
+    }
+  ],
+  "contract_errors": [],
+  "preservation_errors": [
+    "Historical content changed after relocation: docs/reports/history/LEGACY_DIAGRAM_EXPORTS.md",
+    "Historical content changed after relocation: docs/reports/submission/AI_ASSISTED_REVIEW_2026_10_21.md",
+    "Historical content changed after relocation: docs/reports/history/CHAT_E2E_RECHECK_2026_10_07.md",
+    "Historical content changed after relocation: docs/reports/history/CLOUDFLARE_FIVE_MODEL_VALIDATION_2026_10_14.md",
+    "Historical content changed after relocation: docs/reports/history/COMPLEX_PROMPT_RUNTIME_AUDIT_2026_09_27.md",
+    "Historical content changed after relocation: docs/reports/history/CURRENT_PRODUCT_STATUS_2026_10_04.md",
+    "Historical content changed after relocation: docs/reports/history/E2E_COMPARISON_2026_10_06.md",
+    "Historical content changed after relocation: docs/reports/submission/FINAL_HANDOFF_2026_10_21.md",
+    "Historical content changed after relocation: docs/reports/submission/FINAL_PROJECT_REPORT_2026_10_21.md",
+    "Historical content changed after relocation: docs/reports/history/FULL_FLOW_55_RECHECK_2026_10_10.md",
+    "Historical content changed after relocation: docs/reports/history/FULL_FLOW_55_RECHECK_2026_10_14.md",
+    "Historical content changed after relocation: docs/reports/history/FULL_FLOW_55_RECHECK_2026_10_18.md",
+    "Historical content changed after relocation: docs/reports/history/FULL_FLOW_55_TEST_MATRIX_2026_10_05.md",
+    "Historical content changed after relocation: docs/reports/history/FULL_FLOW_FIX_REPORT_2026_10_19.md",
+    "Historical content changed after relocation: docs/reports/history/FULL_FLOW_TEST_AUDIT_2026_10_05.md",
+    "Historical content changed after relocation: docs/reports/history/LEARNING_DECISION_AND_CITATION_FIX_2026_10_23.md",
+    "Historical content changed after relocation: docs/reports/history/LESSON_EXPLAINER_FRAMES_2026_10_21.md",
+    "Historical content changed after relocation: docs/reports/history/LESSON_VIDEO_FIX_2026_10_21.md",
+    "Historical content changed after relocation: docs/reports/history/LESSON_VISUAL_DIRECTION_2026_10_21.md",
+    "Historical content changed after relocation: docs/reports/history/PRODUCT_ACCEPTANCE_RECHECK_2026_10_20.md",
+    "Historical content changed after relocation: docs/reports/history/PRODUCT_CLOSEOUT_PLAN_2026_10_20.md",
+    "Historical content changed after relocation: docs/reports/submission/SUBMISSION_README_2026_10_23.md",
+    "Historical content changed after relocation: docs/reports/submission/SUBMISSION_STATUS_2026_10_23.md",
+    "Historical content changed after relocation: docs/reports/weekly/WEEK_04_RESEARCH_PROGRESS_REPORT.md",
+    "Historical content changed after relocation: docs/reports/weekly/WEEK_05_RESEARCH_PROGRESS_REPORT.md",
+    "Historical content changed after relocation: docs/reports/weekly/WEEK_06_RESEARCH_PROGRESS_REPORT.md",
+    "Historical content changed after relocation: docs/reports/weekly/WEEK_07_RESEARCH_PROGRESS_REPORT.md",
+    "Historical content changed after relocation: docs/reports/weekly/WEEK_08_COMPARISON_DIAGRAM.md",
+    "Historical content changed after relocation: docs/reports/weekly/WEEK_08_RESEARCH_PROGRESS_REPORT.md",
+    "Historical content changed after relocation: docs/reports/weekly/WEEK_09_RESEARCH_PROGRESS_REPORT.md",
+    "Missing original document: docs/research/52300082_52300065_52300038.pdf",
+    "Historical content changed after relocation: docs/research/reference/AI_ENGINEERING_TOOLKIT.md",
+    "Historical content changed after relocation: docs/research/AI_REVIEW_LABELS_2026_10_21.json",
+    "Historical content changed after relocation: docs/research/reference/MEMORY_SYSTEMS_THEORY.md",
+    "Historical content changed after relocation: docs/research/reference/RAG_ARCHITECTURE_NOTES.md",
+    "Preserved index changed: docs/reports/history/DOCUMENTATION_INDEX_2026_10_26.md",
+    "Preserved index changed: docs/reports/history/REPORTS_INDEX_2026_10_26.md"
+  ],
+  "new_handoff_missing_links": [],
+  "scope": "Full documentation link/literal/preservation check; baseline failures retained; no historical hash fixes performed."
+}

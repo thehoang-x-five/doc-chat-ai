@@ -401,6 +401,9 @@ def test_rag_citations_are_published_before_post_stream_quality_checks():
 
 
 def test_final_citation_filter_runs_before_prompt_build():
+    import ast
+    import textwrap
+
     source = inspect.getsource(ChatPipeline._stream_with_context)
 
     final_filter = source.index(
@@ -412,7 +415,13 @@ def test_final_citation_filter_runs_before_prompt_build():
     )
 
     assert final_filter < prompt_build
-    assert "allow_general_knowledge=True" in source
+    prompt_call = next(node for node in ast.walk(ast.parse(textwrap.dedent(source)))
+                       if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                       and node.func.attr == "build_rag_prompt")
+    policy = next(keyword.value for keyword in prompt_call.keywords if keyword.arg == "allow_general_knowledge")
+    expression = compile(ast.Expression(body=policy), "<prompt-source-policy>", "eval")
+    assert eval(expression, {"__builtins__": {}}, {"source_constraint": None}) is True
+    assert eval(expression, {"__builtins__": {}}, {"source_constraint": "source_only"}) is False
 
 
 def test_followup_reranking_uses_contextual_retrieval_query():

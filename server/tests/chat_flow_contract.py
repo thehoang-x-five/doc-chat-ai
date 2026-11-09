@@ -1,3 +1,4 @@
+import ast
 from pathlib import Path
 
 
@@ -12,6 +13,12 @@ def between(text: str, start: str, end: str) -> str:
     start_idx = text.index(start)
     end_idx = text.index(end, start_idx)
     return text[start_idx:end_idx]
+
+
+def source_policy_values(expression: ast.expr) -> tuple[bool, bool]:
+    compiled = compile(ast.Expression(body=expression), "<chat-source-policy>", "eval")
+    return tuple(eval(compiled, {"__builtins__": {}}, {"source_constraint": constraint})
+                 for constraint in (None, "source_only"))
 
 
 def test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint():
@@ -230,10 +237,14 @@ def test_rag_pipeline_contains_required_backbone_steps():
         "EvidenceBundle",
         "processing_evidence",
         "ai_manager.stream_chat_completion",
-        "allow_general_knowledge=True",
     ]
     for symbol in required_symbols:
         assert symbol in pipeline
+    prompt_call = next(node for node in ast.walk(ast.parse(pipeline))
+                       if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                       and node.func.attr == "build_rag_prompt")
+    policy = next(keyword.value for keyword in prompt_call.keywords if keyword.arg == "allow_general_knowledge")
+    assert source_policy_values(policy) == (True, False)
 
 
 def test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls():
@@ -297,7 +308,11 @@ def test_unified_chat_preserves_corrective_and_general_knowledge_attribution():
     assert "llm_only" not in pipeline
     assert "faithfulness < 0.5" in pipeline
     assert "and not hybrid_external_section_used" in pipeline
-    assert '"allow_general_knowledge": True' in pipeline
+    metadata_values = [value for node in ast.walk(ast.parse(pipeline)) if isinstance(node, ast.Dict)
+                       for key, value in zip(node.keys, node.values)
+                       if isinstance(key, ast.Constant) and key.value == "allow_general_knowledge"]
+    assert metadata_values
+    assert all(source_policy_values(value) == (True, False) for value in metadata_values)
     assert 'not policy_result.approved' in pipeline
     assert '"allow_general_knowledge", False' in pipeline
 

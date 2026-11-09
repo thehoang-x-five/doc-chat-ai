@@ -1,0 +1,81 @@
+# Bàn giao lát cắt Agent — 09/11/2026
+
+Điều hướng: [kế hoạch chính](../IMPLEMENTATION_PLAN.md) · [mục lục docs](../README.md).
+
+## Điểm bắt đầu và phạm vi
+
+Source bắt đầu ở commit `743fa4628e33438ed18732fcde14347d9901092e`, working tree
+sạch. Thực hiện trên `server/` và **`fe/`**, giữ `frontend/` cùng deployment mặc
+định. Không sửa `.env`, xóa volume hoặc thay receipt/nghiên cứu lịch sử.
+
+Chốt lát cắt ngày **10/11/2026**: 202 backend checks riêng biệt đạt theo kết quả
+mới nhất, 119 FE unit đạt, typecheck/lint/parity/build đạt; Chrome fixture
+22+6+10 checks và HTTP/DB thật 70 checks đạt. [Receipt](VERIFICATION.md) ghi
+đầy đủ các lượt lỗi trước sửa, giới hạn và docs gate baseline chưa đạt.
+
+Đây là lát cắt đầu của BUILD-00/01/10–13 và ràng buộc nguồn đã được plan quy
+định, chưa phải toàn bộ mốc M1 hoặc hệ thống cộng tác. Agent Manager lưu cấu
+hình thật; chưa cho custom Agent nhận lượt Chat. Catalog công bố
+`direct_dispatch=false` và giao diện nói rõ giới hạn này. Không tạo picker,
+mention hoặc chuỗi hội thoại giả để thể hiện capability chưa nối.
+
+| Mã | Công việc trong lượt này | Phần còn lại |
+|---|---|---|
+| BUILD-00/01 | Chụp baseline; thống nhất DTO, phạm vi owner/workspace, revision và semantics xóa/invite | DTO task/message/continuation của các giai đoạn sau vẫn TARGET |
+| BUILD-10 | AgentDefinition, immutable config revisions, membership; create/update/clone/disable/soft-delete | Run snapshot của custom Agent cần BUILD-14; không tuyên bố run đã dùng cấu hình này |
+| BUILD-11 | Catalog capability/tool server-owned, mẫu cấu hình, validate model và grants | SkillDefinition/version/grant độc lập và runtime intersection đầy đủ chưa triển khai |
+| BUILD-12 | API quản lý riêng theo owner + membership hiện tại; identity công khai của thành viên conversation, CAS/retry/history | Avatar upload và sharing Agent giữa nhiều owner để sau; chỉ dùng icon allowlist |
+| BUILD-13 | Settings → Agents của `fe/`, tạo/sửa/nhân bản/tắt/xóa/lịch sử | Picker/mention trong Chat phụ thuộc direct dispatch BUILD-14 |
+| Source policy | Typed `source_constraint="source_only"`, P3/Critic, scope/recovery/publication guard; tùy chọn trong Nguồn của Chat | Chưa hoàn tất BUILD-53 adaptive search hoặc BUILD-70..74 Research/web |
+
+Các ô BUILD tổng trong plan được giữ trống khi mới hoàn thành một phần.
+Không tăng ledger 644 từ số unit/integration/browser checks của lát cắt này.
+
+## Đọc tiếp theo từng phần
+
+- [Khảo sát DeepTutor](DEEPTUTOR_REVIEW.md): Partners thực sự có CRUD và nhóm,
+  phân biệt với imported histories/static Agent metadata; commit, license,
+  source paths và giới hạn port.
+- [Chính sách thiếu nguồn và manifest đọc docs](POLICY_AND_DOC_REVIEW.md):
+  plan đã quy định điều gì, serving gap và các tài liệu lịch sử đã đối chiếu.
+- [Kiểm chứng ràng buộc nguồn](SOURCE_CONSTRAINT_VERIFICATION.md): file sửa,
+  lệnh và phạm vi test; trạng thái cuối cùng xem receipt tổng của lượt này.
+- [Backend Agent](BACKEND.md): schema, ACL, API, migration và kết quả DB.
+- [FE](FRONTEND.md): file, scope, form và truyền constraint qua Send/Edit.
+- [Browser](BROWSER_VERIFICATION.md): thao tác, ảnh desktop/mobile và fixture scope.
+- [Kiểm thử và vận hành](VERIFICATION.md): kết quả thực chạy và giới hạn.
+
+## Hợp đồng đã chốt cho người làm tiếp
+
+Agent là **cấu hình riêng của authenticated user trong workspace**, không
+phải tài khoản provider hoặc một service có auth riêng. Chỉ OWNER/EDITOR hiện
+tại được tạo/sửa; không dùng global admin để vượt quyền kho. Người ngoài không
+đọc được name/prompt/history. Thành viên kho có thể xem identity Agent đã được
+thêm vào conversation; prompt/config vẫn riêng. Chỉ mời Agent đang bật do chính
+caller sở hữu. Membership của Agent chưa cấp quyền thực thi hay nguồn mới.
+
+Mỗi thay đổi tạo revision bất biến và dùng expected revision/version. Xóa là
+soft-delete, giữ history; không biến delete thành xóa runs/citations. UUID tạo
+mới là retry ID. API trả conflict khi cùng ID nhưng khác nội dung, hoặc khi
+ghi bằng revision cũ. Nội dung cấu hình không được coi là secret storage; không
+lưu API key trong prompt. Model dùng danh mục text/thinking hiện có theo user,
+không tự thêm model ID hoặc lấy key chủ Agent cho lượt của người khác.
+
+`source_only` là ràng buộc riêng của request, **không khôi phục các source mode
+đã bỏ**. Default Chat vẫn Unified Hybrid. Nguồn được chọn là whitelist; thiếu
+bằng chứng không mở web, đổi model hoặc cấp thêm nguồn. Luồng hẹp này ép P3
+sau safety để dùng Critic và atomic finalizer. Không có evidence trả thông báo
+giới hạn phạm vi truy xuất, không kết luận toàn kho chắc chắn không có nội dung
+đó. Chưa tự đoán source-only từ câu chữ; người dùng chọn rõ trong Nguồn, hoặc
+API truyền typed field. Ảnh đính kèm/tạo ảnh không thuộc hợp đồng hẹp này.
+
+## Trình tự tiếp theo
+
+Hoàn thiện BUILD-11/12 nếu cần Skill/Avatar/sharing, rồi BUILD-14:
+Agent ID được kiểm membership/status; snapshot cấu hình, nguồn, model/grants
+vào run; thực thi handler thật; lưu responding Agent cùng một final answer.
+Sau khi có provider smoke và reload thật mới mở picker/@mention và auto
+dispatch BUILD-15. Tiếp đó mới addressed tasks, waiting/Stop và shared memory.
+
+Không dùng báo cáo này để tuyên bố đã hoàn thành nhiều Agent trao đổi, tự trị,
+Deep Research, tất cả acceptance hoặc chất lượng nghiên cứu.

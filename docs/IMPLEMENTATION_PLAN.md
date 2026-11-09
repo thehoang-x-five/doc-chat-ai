@@ -11,6 +11,13 @@
 **Trạng thái:** TARGET / NOT IMPLEMENTED đối với mọi ô chưa tích bên dưới.
 Lượt này chỉ lập kế hoạch; không chạy tiếp chiến dịch 644 mục hoặc triển khai runtime.
 
+**Triển khai tiếp 09/11/2026:** [bàn giao lát cắt Agent](agent-build-2026-11-09/README.md)
+ghi phần đầu BUILD-00/01/10–13: cấu hình Agent/revision/membership và Agent Manager
+ở Settings của `fe/`, cùng typed source constraint đã quy định ở mục 3.
+Đây chưa phải toàn bộ M1: custom Agent direct/auto dispatch, Chat picker/@mention
+và skill runtime vẫn còn việc. Các ô tổng chưa được tích chỉ vì có phần quản lý.
+Kết quả thực chạy và giới hạn nằm trong [receipt](agent-build-2026-11-09/VERIFICATION.md).
+
 ## 1. Quyết định và thứ tự ưu tiên
 
 Xây trên backend TheDocAI và **UI mới `fe/`**, không tạo ứng dụng thứ ba hoặc ghép
@@ -66,9 +73,15 @@ OpenKB, xiajiao, openagents, Multimodal-Video-RAG. Đối chiếu lại các ent
 liên quan, không tuyên bố đã audit lại toàn bộ từng repo trong lượt lập plan.
 Trước port source phải lưu commit/hash và kiểm license tại file/package.
 
+Đối chiếu lại **09/11/2026** tại `C:/Users/thuyv/OneDrive/Tài liệu/GitHub/`:
+có DeepTutor, openagents và xiajiao. Lượt xây hiện tại đã đọc các đường Agent/
+Partner/configuration/routing liên quan của ba repo này và ghi commit/license
+trong [hồ sơ bàn giao](agent-build-2026-11-09/README.md). Không suy rằng hai repo
+còn lại có source cục bộ ở đường dẫn mới hoặc đã được audit lại trong lượt này.
+
 | Repo | Dùng để xây | Cách dùng / không nhập |
 |---|---|---|
-| DeepTutor | Shell/controller bền qua route, guided reading, learning session | Giữ React/Vite của `fe/` và attribution đã có; không copy transport/auth Next.js. |
+| DeepTutor | Shell/controller bền qua route, guided reading, learning session; Partners/config và group handoff | Đã đọc thêm Partners CRUD/tool allowlist và Partner Groups ngày 09/11; giữ React/Vite, PostgreSQL/revisions/ACL của TheDocAI, không copy file store/CLI quyền host hoặc Next.js transport/auth. [Chi tiết source](agent-build-2026-11-09/DEEPTUTOR_REVIEW.md). |
 | xiajiao | Agent manager, group chat, addressed delegation | Port ý tưởng `server/services/tools/call-agent.js` sang scheduler có persistence; không gọi LLM đệ quy hoặc dùng RAM store làm chuẩn. |
 | openagents | next/ask/wait/stop, request ownership, handoff và revoke | Tham khảo `workspace/backend/app/services/completion_routing.py`; không mở public network/CLI connector mặc định. |
 | OpenKB | Catalog/tree/concept → đọc trang/ảnh gốc | Tham khảo `openkb/agent/query.py`, indexer/compiler; giữ ACL, dependency invalidation và canonical Evidence của TheDocAI. |

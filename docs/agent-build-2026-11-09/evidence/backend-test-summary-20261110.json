@@ -1,0 +1,44 @@
+{
+  "scope": "Focused checks across disjoint Agent/source/default/static test cases; latest case result only. Not full backend or acceptance campaign.",
+  "runs": [
+    {
+      "file": "backend-agents.xml",
+      "cases": 23,
+      "states": {
+        "passed": 23
+      }
+    },
+    {
+      "file": "backend-source-only-rerun.xml",
+      "cases": 28,
+      "states": {
+        "passed": 28
+      }
+    },
+    {
+      "file": "backend-regression-rerun.xml",
+      "cases": 151,
+      "states": {
+        "passed": 149,
+        "failed": 2
+      }
+    },
+    {
+      "file": "backend-static-contract-final.xml",
+      "cases": 21,
+      "states": {
+        "passed": 21
+      }
+    }
+  ],
+  "unique_latest_cases": 202,
+  "unique_latest_states": {
+    "passed": 202
+  },
+  "original_failures_retained": [
+    "backend-source-regression.log",
+    "backend-source-regression.xml",
+    "backend-regression-rerun.log",
+    "backend-regression-rerun.xml"
+  ]
+}

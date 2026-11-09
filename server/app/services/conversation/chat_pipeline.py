@@ -362,6 +362,7 @@ class ChatPipeline:
         document_ids: Optional[List[UUID]],
         execution_mode: str = "auto",
         agent_variant: str = "p3",
+        source_constraint: Optional[str] = None,
     ) -> str:
         """Build a privacy-safe dedup key without storing raw user text."""
         import hashlib
@@ -378,6 +379,7 @@ class ChatPipeline:
             f"[model={model or 'auto'}]"
             f"[execution_mode={execution_mode}]"
             f"[agent_variant={agent_variant}]"
+            f"[source_constraint={source_constraint or 'none'}]"
             f"[documents={documents_key}]"
             f"[query_hash={query_hash}]"
         )
@@ -1339,6 +1341,7 @@ class ChatPipeline:
         request_source: str,
         execution_mode: str = "auto",
         agent_variant: str = "p3",
+        source_constraint: Optional[str] = None,
     ) -> Dict[str, Any]:
         mode = "hybrid"
         image_hash = self._short_hash(image_data)
@@ -1355,12 +1358,14 @@ class ChatPipeline:
             "request_source": request_source,
             "execution_mode": execution_mode,
             "agent_variant": agent_variant,
+            "source_constraint": source_constraint,
             "conversation_id": conversation_id,
             "trace_id": getattr(self, "_current_trace_id", None),
             "cache_key_parts": {
                 "conversation_id": str(conversation_id),
                 "mode": mode,
                 "execution_mode": execution_mode,
+                "source_constraint": source_constraint,
                 "image_generation_mode": image_generation_mode,
                 "query_hash": query_hash,
                 "image_hash": image_hash,
@@ -1376,6 +1381,7 @@ class ChatPipeline:
         safe_metadata.setdefault("model_requested", request_metadata.get("model_requested"))
         safe_metadata.setdefault("execution_mode", request_metadata.get("execution_mode", "auto"))
         safe_metadata.setdefault("agent_variant", request_metadata.get("agent_variant", "p3"))
+        safe_metadata.setdefault("source_constraint", request_metadata.get("source_constraint"))
         safe_metadata.setdefault("pii_redacted", request_metadata.get("pii_redacted", False))
         safe_metadata.setdefault("pii_types", request_metadata.get("pii_types", []))
         safe_metadata.setdefault("trace_id", getattr(self, "_current_trace_id", None))
@@ -1409,6 +1415,7 @@ class ChatPipeline:
         max_agent_steps: Optional[int] = None,
         max_replans: Optional[int] = None,
         approval_mode: str = "auto",
+        source_constraint: Optional[str] = None,
         evaluation_mode: bool = False,
         **kwargs
     ) -> AsyncGenerator[StreamEvent, None]:
@@ -1439,6 +1446,10 @@ class ChatPipeline:
         logger.info(f"[{trace_id}] Stream start — q='{query[:50]}' ws={workspace_id}")
         
         try:
+            if source_constraint not in {None, "source_only"}:
+                raise ValueError("Unsupported source constraint")
+            if source_constraint == "source_only" and (has_image or image_data or image_generation_mode):
+                raise ValueError("source_only supports repository-document answers without image attachments or generation")
             # Progress: Starting (includes trace_id for debugging)
             yield StreamEvent(
                 type=StreamEventType.PROGRESS,
@@ -1466,6 +1477,7 @@ class ChatPipeline:
                     max_agent_steps=max_agent_steps,
                     max_replans=max_replans,
                     approval_mode=approval_mode,
+                    source_constraint=source_constraint,
                 ):
                     if event.type == StreamEventType.TOKEN:
                         buffered_content += str((event.data or {}).get("content") or "")
@@ -1578,6 +1590,7 @@ class ChatPipeline:
         approval_mode: str,
         image_data: Optional[str] = None,
         image_mime_type: Optional[str] = None,
+        source_constraint: Optional[str] = None,
     ) -> AsyncGenerator[StreamEvent, None]:
         """Run a P0/P1/P2/P3 workflow and adapt its result to the Chat contract."""
         from app.services.agentic.contracts import (
@@ -1591,12 +1604,16 @@ class ChatPipeline:
 
         variant = WorkflowVariant(agent_variant)
         evidence_scope = LearningDecisionPolicy().evidence_scope(query, document_ids)
+        if source_constraint == "source_only":
+            evidence_scope = "selected_documents" if document_ids else "all_documents"
         context = ExecutionContext(
             user_id=user_id,
             workspace_id=workspace_id,
             conversation_id=conversation_id,
             request_message_id=self._current_user_message_id,
             chat_mode="hybrid",
+            source_constraint=source_constraint,
+            policy_version="source-constraint:v1" if source_constraint else "agentic-policy:v1",
             model_requested=model,
             document_ids=list(document_ids) if document_ids is not None else None,
             evidence_scope=evidence_scope,
@@ -1755,6 +1772,7 @@ class ChatPipeline:
         max_agent_steps: Optional[int] = None,
         max_replans: Optional[int] = None,
         approval_mode: str = "auto",
+        source_constraint: Optional[str] = None,
     ) -> AsyncGenerator[StreamEvent, None]:
         """
         Stream response with conversation context and full pipeline.
@@ -1815,6 +1833,7 @@ class ChatPipeline:
             request_source="edit_reprocess" if user_message_id else "new_message",
             execution_mode=execution_mode,
             agent_variant=agent_variant,
+            source_constraint=source_constraint,
         )
         if user_message_id:
             self._current_request_metadata["edit_target_message_id"] = str(user_message_id)
@@ -1943,6 +1962,7 @@ class ChatPipeline:
             document_ids=lock_document_ids,
             execution_mode=execution_mode,
             agent_variant=agent_variant,
+            source_constraint=source_constraint,
         )
         try:
             from app.services.infrastructure.redis_manager import get_redis
@@ -2028,13 +2048,14 @@ class ChatPipeline:
             document_ids=document_ids,
             execution_mode=execution_mode,
             agent_variant=agent_variant,
+            source_constraint=source_constraint,
         )
         try:
             from app.services.infrastructure.redis_manager import get_redis
             from app.services.conversation.dedup_cache import DedupCache
             
             redis_client = await get_redis()
-            if redis_client and not study_action_requested and not self._evaluation_mode:
+            if redis_client and not study_action_requested and not self._evaluation_mode and source_constraint is None:
                 dedup_cache = DedupCache(redis_client)
                 cached_result = await dedup_cache.get(user_id, workspace_id, cache_query)
                 if cached_result:
@@ -2280,10 +2301,21 @@ class ChatPipeline:
             has_image=bool(has_image and image_data),
             image_generation_mode=image_generation_mode,
         )
+        # Repository-only answers require the existing claim verifier. Do not let
+        # greeting, tool, vision or Study shortcuts turn this into a prompt hint.
+        effective_variant = "p3" if source_constraint == "source_only" else agent_variant
+        effective_route = (
+            ExecutionMode.MULTI_AGENT
+            if source_constraint == "source_only"
+            else route_decision.route
+        )
         self._current_request_metadata.update({
             "execution_mode_requested": execution_mode,
-            "execution_mode": route_decision.route.value,
-            "agent_variant": agent_variant,
+            "execution_mode": effective_route.value,
+            "agent_variant_requested": agent_variant,
+            "agent_variant": effective_variant,
+            "source_constraint": source_constraint,
+            "source_constraint_route": "verified_p3" if source_constraint else None,
             "complexity_router": {
                 "score": route_decision.score,
                 "reasons": list(route_decision.reasons),
@@ -2291,7 +2323,7 @@ class ChatPipeline:
             },
             "approval_mode": approval_mode,
         })
-        if (
+        if source_constraint == "source_only" or (
             route_decision.route == ExecutionMode.MULTI_AGENT
             and not study_action_requested
             and not image_generation_mode
@@ -2304,12 +2336,13 @@ class ChatPipeline:
                 document_ids=document_ids,
                 top_k=requested_top_k,
                 model=model,
-                agent_variant=agent_variant,
+                agent_variant=effective_variant,
                 max_agent_steps=max_agent_steps,
                 max_replans=max_replans,
                 approval_mode=approval_mode,
                 image_data=image_data if has_image else None,
                 image_mime_type=image_mime_type,
+                source_constraint=source_constraint,
             ):
                 yield event
             return
@@ -4525,7 +4558,7 @@ class ChatPipeline:
                     question=query,
                     context=combined_context,
                     memory_context=combined_memory or None,
-                    allow_general_knowledge=True,
+                    allow_general_knowledge=source_constraint != "source_only",
                 )
                 if citations:
                     citation_contract = (
@@ -4557,7 +4590,7 @@ class ChatPipeline:
                     "has_system_prompt": bool(rag_system_prompt),
                     "has_memory": bool(combined_memory),
                     "citation_count": len(citations),
-                    "allow_general_knowledge": True,
+                    "allow_general_knowledge": source_constraint != "source_only",
                 }
                 logger.info(f"📝 PromptBuilder: ready (lang=vi, citations={len(citations)})")
             except Exception as _e:

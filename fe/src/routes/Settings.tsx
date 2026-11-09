@@ -12,6 +12,7 @@ import { apiClient, type RecentAccountActivityItem, type Workspace } from '@/lib
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import type { AppOutletContext } from '@/App';
+import { AgentManager } from '@/components/agents/AgentManager';
 
 const activityIcons = {
   last_login: Activity,
@@ -32,7 +33,7 @@ const Settings = () => {
   const { user, logout, reloadUser } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const section = ['activity', 'archived'].includes(params.get('section') || '') ? params.get('section')! : 'profile';
+  const section = ['activity', 'archived', 'agents'].includes(params.get('section') || '') ? params.get('section')! : 'profile';
   useEffect(() => {
     if (params.get('section') === 'memory') navigate('/chat?memory=1', { replace: true });
   }, [params, navigate]);
@@ -223,6 +224,7 @@ const Settings = () => {
               <TabsTrigger value="profile" className="gap-1.5 px-2 text-xs sm:px-3 sm:text-sm"><UserRound className="hidden h-4 w-4 sm:block" /><span className="sm:hidden">{t.account.profile}</span><span className="hidden sm:inline">{t.settings.profileAndSettings}</span></TabsTrigger>
               <TabsTrigger value="activity" className="gap-1.5 px-2 text-xs sm:px-3 sm:text-sm"><Activity className="hidden h-4 w-4 sm:block" /><span className="sm:hidden">{t.settings.activityShort}</span><span className="hidden sm:inline">{t.settings.recentActivity}</span></TabsTrigger>
               <TabsTrigger value="archived" className="px-2 text-xs sm:px-3 sm:text-sm">{t.chat.viewArchive}</TabsTrigger>
+              <TabsTrigger value="agents" className="px-2 text-xs sm:px-3 sm:text-sm">Agents</TabsTrigger>
             </TabsList>
             <Button type="button" variant="outline" size="sm" disabled={profileLoading} onClick={() => void loadProfile()} className="shrink-0 gap-2" aria-label={t.account.refresh} title={t.account.refresh}>
               <RefreshCw className={`h-4 w-4 ${profileLoading ? 'animate-spin' : ''}`} /><span className="hidden sm:inline">{t.account.refresh}</span>
@@ -236,6 +238,7 @@ const Settings = () => {
           </div>
         )}
 
+        <TabsContent value="agents" className="mt-0"><AgentManager /></TabsContent>
         <TabsContent value="profile" className="mt-0">
           <div className="grid min-w-0 items-start gap-2 lg:grid-cols-2 lg:items-stretch">
             <div className="flex min-w-0 flex-col gap-2">

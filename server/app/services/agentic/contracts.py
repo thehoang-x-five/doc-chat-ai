@@ -308,6 +308,7 @@ class ExecutionContext(BaseModel):
     conversation_id: UUID | None = None
     request_message_id: UUID | None = None
     chat_mode: Literal["hybrid"] = "hybrid"
+    source_constraint: Literal["source_only"] | None = None
     model_requested: str | None = None
     # None means every accessible workspace document; an empty list is reserved
     # for an explicit learner-only run. Do not collapse these states.
@@ -321,6 +322,19 @@ class ExecutionContext(BaseModel):
     has_image: bool = False
     request_source: Literal["new_message", "edit_reprocess", "recovery"] = "new_message"
     edit_target_message_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validate_source_constraint(self):
+        if self.source_constraint == "source_only":
+            if self.workflow_variant != WorkflowVariant.P3 or self.has_image:
+                raise ValueError("source_only requires verified P3 execution without attached images")
+            if self.evidence_scope == "learner_only":
+                raise ValueError("source_only requires repository-document evidence")
+            if "policy_version" in self.model_fields_set and self.policy_version != "source-constraint:v1":
+                raise ValueError("Unsupported source_only policy version")
+            self.evidence_scope = "selected_documents" if self.document_ids else "all_documents"
+            self.policy_version = "source-constraint:v1"
+        return self
 
 
 class RunProvenance(BaseModel):

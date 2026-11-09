@@ -1,0 +1,541 @@
+{
+  "run_id": "5da3d0152978478ab47053e27a79f5e2",
+  "started_at": "2026-11-09T16:59:22.925899+00:00",
+  "finished_at": "2026-11-09T16:59:35.404531+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "scope": "Real serving HTTP, real PostgreSQL, disposable synthetic accounts; no live model generation claim",
+  "pass": true,
+  "failure": null,
+  "checks": [
+    {
+      "check": "real_serving_openapi",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_source_and_agent_contract_loaded",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "synthetic_fixture_created",
+      "pass": true,
+      "observed": {
+        "users": 2,
+        "workspaces": 2
+      }
+    },
+    {
+      "check": "actual_login_0",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_0",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "actual_login_1",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_1",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "sessions_are_service_issued_and_bounded",
+      "pass": true,
+      "observed": {
+        "active_sessions": 2,
+        "ttl_minutes": 20
+      }
+    },
+    {
+      "check": "actual_user_model_catalog",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "agent_catalog_served",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "agent_models_match_authenticated_catalog",
+      "pass": true,
+      "observed": {
+        "models": 0
+      }
+    },
+    {
+      "check": "catalog_capabilities_and_feature_truth",
+      "pass": true,
+      "observed": {
+        "capabilities": 4,
+        "direct_dispatch": false
+      }
+    },
+    {
+      "check": "create_auto_agent_0",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "persisted_auto_config_0",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "create_auto_agent_1",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "persisted_auto_config_1",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "list_two_agents",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "two_distinct_definitions",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "reload_configuration",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "reload_preserves_config",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "save_configuration_revision",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "revision_incremented",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "stale_config_revision_rejected",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "read_immutable_revision_history",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "historical_configuration_preserved",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "nonmember_catalog_denied",
+      "pass": true,
+      "observed": {
+        "status": 403,
+        "expected": 403
+      }
+    },
+    {
+      "check": "nonmember_configuration_denied",
+      "pass": true,
+      "observed": {
+        "status": 403,
+        "expected": 403
+      }
+    },
+    {
+      "check": "same_workspace_private_list",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "other_owner_private_list_empty",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "other_owner_private_config_denied",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "other_owner_revision_denied",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "create_members_conversation",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "invite_agent_0",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "invite_agent_1",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "room_public_identity_for_viewer",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "room_identity_does_not_disclose_config",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "viewer_cannot_invite",
+      "pass": true,
+      "observed": {
+        "status": 403,
+        "expected": 403
+      }
+    },
+    {
+      "check": "remove_room_agent",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "stale_membership_rejected",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "removed_membership_requires_explicit_reactivation",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "reactivate_current_membership",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "disable_agent",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "remove_disabled_membership",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "disabled_agent_cannot_be_invited",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "soft_delete_agent_0",
+      "pass": true,
+      "observed": {
+        "status": 204,
+        "expected": 204
+      }
+    },
+    {
+      "check": "soft_delete_agent_1",
+      "pass": true,
+      "observed": {
+        "status": 204,
+        "expected": 204
+      }
+    },
+    {
+      "check": "deleted_definition_hidden",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "deleted_definitions_not_listed",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "agent_list_empty_after_delete",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "deleted_agent_history_retained",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "delete_preserves_initial_revision",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "deleted_room_identities_retained",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "deleted_agents_removed_from_room",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "create_empty-source_conversation",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "dedicated_source_workspace_is_empty",
+      "pass": true,
+      "observed": {
+        "documents": 0
+      }
+    },
+    {
+      "check": "source_only_image_generation_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "source_only_attachment_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "legacy_rag_only_stream_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "legacy_rag_only_send_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "legacy_rag_only_edit_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "legacy_llm_only_stream_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "legacy_llm_only_send_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "legacy_llm_only_edit_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "source_only_real_sse_http",
+      "pass": true,
+      "observed": {
+        "status": 200
+      }
+    },
+    {
+      "check": "source_only_sse_completed_without_error",
+      "pass": true,
+      "observed": {
+        "event_counts": {
+          "progress": 1,
+          "run_started": 1,
+          "step_started": 1,
+          "evidence_found": 1,
+          "completed": 1,
+          "token": 1,
+          "metadata": 1,
+          "saved": 1,
+          "done": 1
+        },
+        "error_codes": []
+      }
+    },
+    {
+      "check": "empty_source_truthful_refusal",
+      "pass": true,
+      "observed": {
+        "citation_count": 0
+      }
+    },
+    {
+      "check": "reload_saved_source_only_history",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "source_only_metadata_persists",
+      "pass": true,
+      "observed": {
+        "assistants": 1
+      }
+    },
+    {
+      "check": "source_only_run_policy_persists",
+      "pass": true,
+      "observed": {
+        "runs": 1
+      }
+    },
+    {
+      "check": "exact_synthetic_fixture_cleanup",
+      "pass": true,
+      "observed": {
+        "users_remaining": 0,
+        "workspaces_remaining": 0
+      }
+    }
+  ],
+  "synthetic_user_ids": [
+    "a66fc1d1-c1e4-4369-b6ad-f0163cfa88ea",
+    "0c1b8c15-8c81-482e-ac05-6031fc5fd685"
+  ],
+  "synthetic_workspace_ids": [
+    "3400b320-d26a-48a8-9e7e-7e61e75cfea0",
+    "0e16f921-9bfb-4f33-8155-dcf79b5775e7"
+  ]
+}

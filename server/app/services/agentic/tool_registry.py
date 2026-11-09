@@ -74,6 +74,7 @@ class ToolRegistry:
         digest = hashlib.sha256(normalized.encode("utf-8")).hexdigest()
         scope = json.dumps({"run": str(context.run_id), "user": str(context.user_id),
                             "workspace": str(context.workspace_id), "mode": context.chat_mode,
+                            "source_constraint": context.source_constraint,
                             "documents": sorted(str(doc) for doc in context.document_ids) if context.document_ids is not None else None},
                            sort_keys=True, separators=(",", ":"))
         raw = f"{scope}:{step_key}:{definition.versioned_name}:{digest}"

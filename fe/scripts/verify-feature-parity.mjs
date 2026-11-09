@@ -79,7 +79,7 @@ function withoutStaticClasses(source) {
 }
 // The FE intentionally thins focus decoration; all other source remains comparable.
 function withThinFocus(source) {
-  return source.replace(/(focus(?:-visible|-within)?:)ring-2(?![\w-])/g, '$1ring-1')
+  return source.replace(/\r\n/g, '\n').replace(/(focus(?:-visible|-within)?:)ring-2(?![\w-])/g, '$1ring-1')
     .replace(/(focus(?:-visible|-within)?:)ring-offset-2(?![\w-])/g, '$1ring-offset-0');
 }
 assert.equal(withoutStaticClasses('<button className="old" onClick={save} />'), withoutStaticClasses('<button className="new" onClick={save} />'));
@@ -91,10 +91,12 @@ const aiAfter = await readFile(path.join(current, 'routes/AIConfig.tsx'), 'utf8'
 assert.equal(withThinFocus(withoutStaticClasses(aiAfter)), withThinFocus(withoutStaticClasses(aiBefore)), 'AIConfig business code changed beyond static presentation/focus decoration');
 // The review's optional instance ID prevents duplicate IDs in retained Learning tabs.
 function withoutReviewInstanceId(source) {
-  return source.replace('  panelId?: string;\n', '').replace("  panelId = 'learning-review',\n", '')
+  return source.replace(/\r\n/g, '\n').replace('  panelId?: string;\n', '').replace("  panelId = 'learning-review',\n", '')
     .replace('id={panelId} data-learning-review', 'id="learning-review"');
 }
 assert.notEqual(withoutReviewInstanceId('onClick={save}'), withoutReviewInstanceId('onClick={remove}'));
+assert.equal(withThinFocus('onClick={save}\r\n'), withThinFocus('onClick={save}\n'));
+assert.equal(withoutReviewInstanceId('  panelId?: string;\r\n'), '');
 for (const file of ['components/study/LearningReviewPanel.tsx', 'routes/Users.tsx']) {
   const after = await readFile(path.join(current, file), 'utf8');
   assert.equal(withThinFocus(file.endsWith('LearningReviewPanel.tsx') ? withoutReviewInstanceId(after) : after), withThinFocus(await readFile(path.join(original, file), 'utf8')), `Preserved business view changed: ${file}`);

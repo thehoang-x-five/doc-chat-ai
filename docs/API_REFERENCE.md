@@ -1,5 +1,28 @@
 # TheDocAI API Reference
 
+## Quản lý Agent cá nhân (09/11/2026)
+
+`/api/v1/agents` bổ sung cấu hình Agent owner-private trong workspace hiện tại.
+Đọc/ghi kiểm membership; ghi cần OWNER/EDITOR. Config/history của người khác
+trả 404; global admin không vượt private ownership. Đây là quản lý cấu hình,
+chưa chạy custom Agent trong Chat: `/catalog` công bố `direct_dispatch=false`.
+
+| Method | URL dưới `/agents` | Hợp đồng |
+|---|---|---|
+| GET | `/catalog` | capability/tool server-owned, icon allowlist, model text/thinking từ catalog thật theo user, mẫu cấu hình |
+| GET/POST | `` | list `items,total` / create UUID retry; name,description,icon,status,config |
+| GET/PUT/DELETE | `/{id}` | private read / full write + expected_revision / query expected_revision, soft-delete 204 |
+| GET | `/{id}/revisions` | full display/config snapshot bất biến, đọc được sau soft-delete |
+| POST | `/{id}/clone` | id mới, name, expected_revision; retry không tạo trùng |
+| GET/POST | `/conversations/{id}/members` | public identity / invite own enabled Agent |
+| PUT | `/conversations/{id}/members/{agent_id}` | status active/removed + expected_version |
+
+Tất cả nhận `workspace_id` query. Các list có limit 1..100, offset và tổng DB;
+member list thêm `include_removed`. Revision/version cũ hoặc ID retry khác nội
+dung trả 409. Payload lạ, tool không thuộc capability hoặc model không hợp lệ
+trả 422. Membership không lộ prompt/config/key và chưa cấp quyền execution.
+Chi tiết [backend và kiểm chứng](agent-build-2026-11-09/BACKEND.md).
+
 ## Lịch và việc học cá nhân (04/11/2026)
 
 Các URL dưới `/api/v1/learning/planner` yêu cầu phiên đăng nhập còn hiệu lực
@@ -278,6 +301,31 @@ Trace chỉ lưu summary có cấu trúc, evidence, quyết định, timing và 
 Tool Registry kiểm JSON schema đầu vào trước handler và schema `result.data` khi thành công. Sai schema trả `TOOL_INPUT_INVALID` hoặc `TOOL_OUTPUT_INVALID`, không trả nguyên input hay exception trong lỗi. Cache thành công tách theo run/user/workspace/Chat mode/nguồn đã chọn; các lời gọi cùng key được khóa trong tiến trình. Kết quả lỗi không bị cache vĩnh viễn. Đây là bảo vệ local, không thay thế ACL trong tool adapter, lease worker hoặc idempotency bền vững cho side effect.
 
 Multi-Agent P2 phân biệt ba phạm vi evidence nội bộ: `selected_documents`, `all_documents` và `learner_only`. API vẫn nhận `document_ids` như trước; backend xác định và lưu phạm vi trong AgentRun để audit, không chuyển `None` (toàn bộ kho) thành danh sách rỗng.
+
+### Ràng buộc bằng chứng tài liệu kho (09/11/2026)
+
+Stream, buffered Send và Edit nhận field tùy chọn
+`source_constraint: "source_only" | null` (mặc định `null`). Đây là constraint
+của một yêu cầu trong Chat thống nhất, không khôi phục source modes cũ. Server
+không tự suy field này từ lời nhắc. `document_ids` vẫn là ranh giới nguồn;
+`null`/`[]` vẫn dùng nguồn hợp lệ trong workspace theo normalization hiện có.
+
+Khi chọn `source_only`, server dùng P3 có kiểm claim/citation sau safety chung,
+kể cả caller gửi `execution_mode=fast|rag` hoặc variant khác. Metadata phản ánh
+P3 thực dùng; model chỉ định vẫn giữ nguyên. Không dùng learner-only/learner
+evidence, không chạy Study action hoặc lấy kiến thức model/web để thay tài liệu.
+Ảnh đính kèm/tạo ảnh và budget `max_agent_steps < 4` nhận `422` trong hợp đồng hẹp
+này. Request không có field giữ behavior hiện có.
+
+Không có evidence hợp lệ trả thông báo chưa đủ bằng chứng trong phạm vi đã truy
+xuất và gợi ý bổ sung nguồn/thu hẹp câu hỏi, không có citation. Có evidence một
+phần thì Critic có thể cho xuất phần kiểm chứng được. Tool/provider failure vẫn
+trả lỗi thực thi, không bị đổi thành no-source. Constraint/scope được lưu trong
+request metadata và P3 checkpoint; recovery/finalizer không được hạ constraint.
+Source-only bỏ qua cache câu trả lời thường và kiểm lại membership, tài liệu
+active, document selection cùng canonical Chunk trước khi công bố thành công.
+Retrieval/critic giữ RunBudget hiện có; đây chưa phải Research/web hoặc toàn bộ
+adaptive knowledge navigation. Xem [bàn giao/receipt](agent-build-2026-11-09/POLICY_AND_DOC_REVIEW.md).
 
 Trong kết quả Multi-Agent, mảng citation công khai chỉ chứa evidence thực sự được câu trả lời cuối tham chiếu bằng `[n]`. Finalizer ánh xạ lại marker và `display_index` liên tiếp từ 1 theo danh sách nguồn được xuất bản; frontend dùng field này thay vì tự suy vị trí hoặc loại citation theo score. Việc chọn nguồn thuộc backend quality/citation gate. Citation có chunk được lưu trong bảng quan hệ; toàn bộ mảng công khai đồng thời được lưu ở `message_metadata.agent_citations`, nên evidence URL/graph/multimodal không có chunk vẫn được khôi phục khi reload hoặc lazy-load. Response citation có thể có `chunk_id=null` và giữ `evidence_id`, `modality`, `locator`, `display_index`; modal nguồn hiển thị URL và timestamp khi locator cung cấp. Toàn bộ evidence đã truy xuất vẫn được giữ trong Agent Run để audit provenance, nhưng không bị trình bày nhầm như tài liệu đã được trích dẫn.
 

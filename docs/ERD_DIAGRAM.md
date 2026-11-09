@@ -1,5 +1,28 @@
 # TheDocAI ERD - Current Runtime
 
+## Bổ sung Agent cấu hình riêng (09/11/2026)
+
+Migration `dynamic_agent_definitions_v1` thêm `agent_definitions`,
+`agent_config_revisions` và `conversation_agent_memberships`. Definition theo
+owner/workspace, history append-only full snapshot có actor; membership dùng
+composite FK Agent/workspace và conversation/workspace để ngăn nối chéo tenant.
+Conversation thêm unique `(id,workspace_id)`. Delete Agent là soft-delete, giữ
+history; migration downgrade chỉ được kiểm trên DB dùng riêng.
+
+```mermaid
+erDiagram
+  users ||--o{ agent_definitions : owns
+  workspaces ||--o{ agent_definitions : scopes
+  agent_definitions ||--o{ agent_config_revisions : versions
+  agent_definitions ||--o{ conversation_agent_memberships : joins
+  conversations ||--o{ conversation_agent_memberships : contains
+```
+
+Đây là foundation cấu hình/membership, chưa thêm custom Agent execution hoặc
+Agent-to-Agent messages. [Schema/API/migration receipt](agent-build-2026-11-09/BACKEND.md).
+Các ảnh/schema manifest và tổng số bảng phía dưới là snapshot có ngày trước
+lát cắt này; chưa tái sinh để tránh thay bằng chứng lịch sử.
+
 ## Bổ sung lịch và việc học (04/11/2026)
 
 Migration `learning_planner_v1` thêm hai bảng cá nhân:

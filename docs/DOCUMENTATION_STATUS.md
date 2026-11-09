@@ -1,5 +1,13 @@
 # Trạng thái tài liệu và source
 
+**Bổ sung 10/11/2026:** [lát cắt Agent bắt đầu 09/11](agent-build-2026-11-09/README.md)
+thêm Agent definitions/config revisions/membership trong PostgreSQL, Settings
+Agent Manager ở `fe/` và typed `source_constraint="source_only"` qua P3.
+Chưa có custom Agent direct/auto dispatch, @mention hay Deep Research. API/ERD
+có phần bổ sung riêng; bản generated/snapshot lịch sử bên dưới vẫn giữ ngày.
+[Receipt](agent-build-2026-11-09/VERIFICATION.md) tách kiểm hẹp đã đạt với lỗi
+PDF/hash lịch sử có sẵn của docs gate, không gọi toàn bộ tài liệu đã xác minh.
+
 **Ngày rà soát: 26/10/2026.** Đây là audit tài liệu/cấu trúc, không phải một lượt
 nghiệm thu runtime mới. Không gọi AI, sửa dữ liệu người dùng hoặc đổi `.env`.
 

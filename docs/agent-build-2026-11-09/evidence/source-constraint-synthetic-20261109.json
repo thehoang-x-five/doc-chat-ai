@@ -1,0 +1,426 @@
+{
+  "scope": "Explicit synthetic Chat API/SSE fixtures; real pointer and keyboard. Tests request serialization and scoped UI state, not live retrieval, provider answers or backend enforcement.",
+  "checks": [
+    {
+      "name": "source_only_defaults_off",
+      "passed": true
+    },
+    {
+      "name": "default_send_omits_source_constraint_field",
+      "passed": true
+    },
+    {
+      "name": "checked_send_serializes_source_only",
+      "passed": true
+    },
+    {
+      "name": "source_constraint_survives_reload_in_same_workspace",
+      "passed": true
+    },
+    {
+      "name": "edit_serializes_source_only",
+      "passed": true
+    },
+    {
+      "name": "new_workspace_does_not_inherit_source_constraint",
+      "passed": true
+    },
+    {
+      "name": "return_to_workspace_restores_its_source_constraint",
+      "passed": true
+    },
+    {
+      "name": "principal_switch_clears_previous_source_constraint",
+      "passed": true
+    },
+    {
+      "name": "no_uncaught_browser_errors",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "no_unexpected_requests",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "unexpected": [],
+  "calls": [
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000011"
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000011",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000011/members",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000011/conversations",
+      "method": "GET",
+      "body": {},
+      "query": "?include_archived=false&limit=100&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000011&limit=100&skip=0"
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/models",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/stream",
+      "method": "POST",
+      "body": {
+        "question": "General explanation fixture",
+        "workspace_id": "29000000-0000-4000-8000-000000000011",
+        "conversation_id": "49000000-0000-4000-8000-000000000011",
+        "has_image": false,
+        "image_mime_type": "image/jpeg",
+        "image_generation_mode": false,
+        "execution_mode": "auto",
+        "agent_variant": "p3",
+        "approval_mode": "auto",
+        "idempotency_key": "c4e77ef1-d707-4e8f-80e6-49f776cc0c0a"
+      },
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/workspace/29000000-0000-4000-8000-000000000011/images",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000011/conversations",
+      "method": "GET",
+      "body": {},
+      "query": "?include_archived=false&limit=100&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/chat/stream",
+      "method": "POST",
+      "body": {
+        "question": "Find the fact only inside the selected repository documents.",
+        "workspace_id": "29000000-0000-4000-8000-000000000011",
+        "conversation_id": "49000000-0000-4000-8000-000000000011",
+        "has_image": false,
+        "image_mime_type": "image/jpeg",
+        "image_generation_mode": false,
+        "execution_mode": "auto",
+        "agent_variant": "p3",
+        "approval_mode": "auto",
+        "idempotency_key": "61d08274-848c-44e0-be50-19f7b7e347f2",
+        "source_constraint": "source_only"
+      },
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/workspace/29000000-0000-4000-8000-000000000011/images",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000011/conversations",
+      "method": "GET",
+      "body": {},
+      "query": "?include_archived=false&limit=100&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000011"
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000011",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000011/members",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000011/conversations",
+      "method": "GET",
+      "body": {},
+      "query": "?include_archived=false&limit=100&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000011&limit=100&skip=0"
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/models",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages/72737185-1730-481c-a1c6-8d4e33b89b69/edit",
+      "method": "PUT",
+      "body": {
+        "content": "Edited source-only prompt fixture",
+        "has_image": false,
+        "image_mime_type": "image/jpeg",
+        "image_generation_mode": false,
+        "execution_mode": "auto",
+        "agent_variant": "p3",
+        "approval_mode": "auto",
+        "idempotency_key": "51674def-1a23-46e3-ad79-ab9d0780e811",
+        "source_constraint": "source_only"
+      },
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/workspace/29000000-0000-4000-8000-000000000011/images",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/chat/conversations/49000000-0000-4000-8000-000000000011/messages",
+      "method": "GET",
+      "body": {},
+      "query": "?include_citations=true"
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000011/conversations",
+      "method": "GET",
+      "body": {},
+      "query": "?include_archived=false&limit=100&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000012"
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000012",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000012/members",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000012/conversations",
+      "method": "GET",
+      "body": {},
+      "query": "?include_archived=false&limit=100&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000012&limit=100&skip=0"
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000011"
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000011",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000011/members",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/learning/planner/reminders",
+      "method": "POST",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000011"
+    },
+    {
+      "endpoint": "/api/v1/categories/29000000-0000-4000-8000-000000000011",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces/29000000-0000-4000-8000-000000000011/members",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/chat/workspaces/29000000-0000-4000-8000-000000000011/conversations",
+      "method": "GET",
+      "body": {},
+      "query": "?include_archived=false&limit=100&offset=0"
+    },
+    {
+      "endpoint": "/api/v1/models",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/workspaces",
+      "method": "GET",
+      "body": {},
+      "query": ""
+    },
+    {
+      "endpoint": "/api/v1/documents",
+      "method": "GET",
+      "body": {},
+      "query": "?workspace_id=29000000-0000-4000-8000-000000000011&limit=100&skip=0"
+    },
+    {
+      "endpoint": "/api/v1/notifications/inbox",
+      "method": "GET",
+      "body": {},
+      "query": "?limit=10&offset=0"
+    }
+  ]
+}

@@ -38,7 +38,9 @@ workspace/thông báo ở sidebar. Ghi chú vẫn dùng API study-note Markdown 
 | Chọn nhóm tài liệu rỗng trong UI | Chặn trước khi tạo hội thoại/gửi request |
 | `document_ids=null` hoặc `[]` gửi trực tiếp | Giữ normalization của luồng Hybrid cũ: dùng nguồn được phép trong workspace; không hiểu là “cấm mọi tài liệu” |
 | Danh sách `document_ids` có phần tử | Giữ ACL và whitelist; không bỏ filter để tìm nguồn khác |
-| Không tìm đủ nguồn | Giữ cơ chế Hybrid hiện tại và giới hạn/attribution của prompt; không giả citation. P3 vẫn có gate claim–evidence và có thể trả phần có căn cứ hoặc từ chối |
+| Không tìm đủ nguồn, không có constraint | Giữ Hybrid và giới hạn/attribution của prompt; không giả citation. P3 có gate claim–evidence và có thể trả phần có căn cứ hoặc từ chối |
+| `source_constraint="source_only"` | Chỉ dùng bằng chứng tài liệu kho, giữ source whitelist; chạy P3 có Critic dù client chọn tuyến khác; không dùng kiến thức model/web/learner-only để lấp chỗ thiếu |
+| Source-only không tìm đủ bằng chứng | Trả phần đã kiểm chứng nếu có; không có evidence trả thông báo chưa đủ căn cứ trong phạm vi truy xuất, không gọi model để tự trả lời, không có citation giả. Lỗi tool/provider vẫn là lỗi |
 | Ảnh đính kèm | Vision; bổ sung ngữ cảnh tài liệu khi intent cần; request phức tạp có thể vào Agent |
 | Muốn tạo ảnh nhưng chưa bật cờ | Gợi ý bật tạo ảnh; không tự gọi image generation |
 | `image_generation_mode=true` | Giữ flow tạo ảnh/reference và model ảnh đã chọn |
@@ -49,8 +51,15 @@ workspace/thông báo ở sidebar. Ghi chú vẫn dùng API study-note Markdown 
 
 Nguồn đã chọn vẫn là ranh giới retrieval. Ràng buộc bằng chứng nêu trong câu hỏi
 không được hiểu là cho phép bịa nội dung, suy đoán mastery hoặc tìm web. Cơ chế
-structured source-policy theo yêu cầu là hạng mục nâng cấp riêng, không được
-coi đã hoàn tất chỉ vì bỏ combobox.
+typed source constraint đã được bổ sung hẹp ngày 09/11: Send/Edit/Stream nhận
+`source_constraint: "source_only" | null`, mặc định `null`; không suy constraint từ
+regex câu hỏi. Constraint được lưu trong request/checkpoint/cache identity,
+không được đổi khi recovery/finalize. Source-only dùng retrieval đa kênh và Critic
+bounded hiện có; không dùng lại cache câu trả lời thông thường. Trước công bố,
+server kiểm lại document scope/membership/tài liệu active và document của Chunk.
+Ảnh đính kèm/tạo ảnh không thuộc hợp đồng source-only hẹp này và nhận `422`.
+Đây chưa phải toàn bộ BUILD-53 adaptive search hoặc BUILD-70..74 Deep Research.
+Chi tiết và receipt của lượt xây nằm trong [thư mục bàn giao](agent-build-2026-11-09/POLICY_AND_DOC_REVIEW.md).
 
 ## Các chốt giữ nguyên
 

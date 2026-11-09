@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
+import unicodedata
 from uuid import UUID
 
 from sqlalchemy import select
@@ -13,9 +15,12 @@ from app.db.models import (
     AgentRun,
     Chunk,
     Citation,
+    Document,
+    DocumentVersion,
     Message,
     MessageRole,
     WorkflowOutbox,
+    WorkspaceUser,
 )
 from app.services.agentic.contracts import (
     AgentEventEnvelope,
@@ -25,6 +30,8 @@ from app.services.agentic.contracts import (
 from app.services.agentic.persistence import AgentRunRepository
 from app.services.agentic.workflow_engine import select_cited_evidence
 from app.services.agentic.citation_markers import remap_citation_markers
+from app.services.agentic.citation_markers import strip_citation_markers
+from app.services.agents.critic_agent import CriticVerificationAgent
 from app.services.notifications.notification_service import notify_pending_approvals
 
 
@@ -42,6 +49,49 @@ class AgenticResultFinalizer:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+
+    @staticmethod
+    def _source_only_claim_contract_ok(result: WorkflowResult) -> bool:
+        """Every retained fact must match a supported, document-backed claim.
+
+        Partial builders may change claim ordinals, citation placement and table
+        separators. Compare the retained text after those presentation changes,
+        preserving case, numbers, negation and mathematical punctuation. A
+        supported claim elsewhere in the answer cannot authorize another fact.
+        """
+        if result.verification is None or result.verification.decision_issues:
+            return False
+
+        def normalized(value: str) -> str:
+            value = unicodedata.normalize("NFC", strip_citation_markers(value)).strip()
+            value = re.sub(r"^(?:[-*+]\s+|\d+[.)]\s+)", "", value)
+            value = value.strip("|").replace("|", " — ")
+            value = re.sub(r"\s*—\s*", " ", value)
+            value = re.sub(r"\s+([.,!?;:])", r"\1", value)
+            return re.sub(r"\s+", " ", value).strip()
+
+        document_evidence = {item.id for item in result.evidence if item.document_id is not None}
+        supported_by_text: dict[str, set[UUID]] = {}
+        contradicted_text: set[str] = set()
+        for verified in result.verification.claims:
+            if verified.claim_type.value != "factual":
+                continue
+            text = normalized(verified.claim_text)
+            if verified.status.value == "contradicted":
+                contradicted_text.add(text)
+            if verified.status.value == "supported" and document_evidence.intersection(verified.evidence_ids):
+                supported_by_text.setdefault(text, set()).update(document_evidence.intersection(verified.evidence_ids))
+
+        facts = [claim for claim in CriticVerificationAgent.draft_claims(result.answer, result.evidence)
+                 if claim.claim_type.value == "factual"]
+        if not facts:
+            return False
+        for fact in facts:
+            text = normalized(fact.text)
+            support = supported_by_text.get(text, set())
+            if text in contradicted_text or not fact.evidence_ids or not set(fact.evidence_ids).issubset(support):
+                return False
+        return True
 
     @staticmethod
     def _canonical_publication(
@@ -116,6 +166,18 @@ class AgenticResultFinalizer:
                 .with_for_update()
             )
         ).scalar_one()
+        persisted_context = (run.state_json or {}).get("execution_context") or {}
+        persisted_constraint = persisted_context.get("source_constraint")
+        if persisted_constraint != context.source_constraint:
+            raise ValueError("Publication source constraint does not match the persisted run")
+        if context.source_constraint and (
+            sorted(persisted_context.get("document_ids") or []) != sorted(str(item) for item in context.document_ids or [])
+            or persisted_context.get("policy_version") != context.policy_version
+            or run.workspace_id != context.workspace_id
+            or run.user_id != context.user_id
+            or run.conversation_id != conversation_id
+        ):
+            raise ValueError("Publication document scope does not match the persisted run")
         if run.response_message_id is not None:
             message = await self.session.get(Message, run.response_message_id)
             if message is None:
@@ -147,6 +209,42 @@ class AgenticResultFinalizer:
             )
 
         canonical_answer, citations = self._canonical_publication(result)
+        if context.source_constraint == "source_only" and result.status == "completed":
+            if result.variant.value != "p3" or not citations or result.verification is None:
+                raise ValueError("source_only publication requires verified P3 document citations")
+            document_ids = {item.document_id for _, item in select_cited_evidence(result.answer, result.evidence)}
+            if not self._source_only_claim_contract_ok(result):
+                raise ValueError("source_only publication contains an unverified factual claim")
+            if None in document_ids or (context.document_ids and not document_ids.issubset(context.document_ids)):
+                raise ValueError("source_only citations exceed the requested document scope")
+            readable_documents = set((await self.session.execute(
+                select(Document.id)
+                .join(WorkspaceUser, WorkspaceUser.workspace_id == Document.workspace_id)
+                .where(
+                    Document.id.in_(document_ids),
+                    Document.workspace_id == context.workspace_id,
+                    WorkspaceUser.user_id == context.user_id,
+                    Document.status.not_in(["DELETED", "ARCHIVED"]),
+                )
+                .order_by(Document.id)
+                .with_for_update(of=[Document, WorkspaceUser])
+            )).scalars().all())
+            if readable_documents != document_ids:
+                raise ValueError("source_only document access changed before publication")
+            # A real Chunk ID must still belong to the same document; native
+            # image/table evidence may legitimately have no Chunk row.
+            chunk_document_pairs = set((await self.session.execute(
+                select(Chunk.id, DocumentVersion.document_id)
+                .join(DocumentVersion, DocumentVersion.id == Chunk.document_version_id)
+                .where(Chunk.id.in_([UUID(item["chunk_id"]) for item in citations if item.get("chunk_id")]))
+                .order_by(Chunk.id)
+                .with_for_update(of=[Chunk, DocumentVersion])
+            )).all())
+            if any(
+                item.get("chunk_id") and (UUID(item["chunk_id"]), UUID(item["document_id"])) not in chunk_document_pairs
+                for item in citations
+            ):
+                raise ValueError("source_only citation no longer resolves to its document")
         valid_chunk_ids = {
             UUID(item["chunk_id"])
             for item in citations
@@ -174,6 +272,8 @@ class AgenticResultFinalizer:
             "completion_tokens": result.completion_tokens,
             "execution_mode": "multi_agent",
             "agent_variant": result.variant.value,
+            "source_constraint": context.source_constraint,
+            "source_constraint_route": "verified_p3" if context.source_constraint else None,
             "agent_run_id": str(result.run_id),
             "agent_status": result.status,
             "agent_trace": trace,
@@ -184,6 +284,12 @@ class AgenticResultFinalizer:
             ),
             "agent_citations": citations,
             "quality": {
+                **({"source_policy": {
+                    "constraint": context.source_constraint,
+                    "allow_general_knowledge": False,
+                    "external_search_allowed": False,
+                    "evidence_unavailable": result.status == "refused" and not result.evidence,
+                }} if context.source_constraint else {}),
                 "agentic": {
                     "verification_action": (
                         verification.action.value if verification else None

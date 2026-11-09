@@ -5,11 +5,11 @@ kiểm chứng riêng: có code hoặc test đạt không đồng nghĩa đã ng
 
 ## Bắt đầu ở đây
 
-**Học cá nhân 04/11:** bản `fe/` đã bỏ dashboard Tiến độ, tách Học tập theo
-DeepTutor thành Bắt đầu học, Sách, Lộ trình, Luyện tập và Đọc học liệu.
-Trang chính chỉ có lối vào, bài đến lịch ôn và hoạt động đã học, không còn
-danh sách 16 tác vụ. Hai thư viện con giữ đủ các viewer; hồ sơ qua popover.
-Tạo Sách/Lộ trình chưa khả dụng, không có dữ liệu giả.
+**Học cá nhân, cập nhật theo chỉnh sửa mới nhất 04/11:** `fe/` mở Học tập với
+danh sách hoạt động bên trái và vùng làm bài bên phải, giữ đủ 16 loại Study.
+Hồ sơ là panel About-you; Calendar/Work dùng planner cá nhân đã lưu. Sách/Đọc
+không còn là đích của Learning; Sources vẫn giữ tài liệu gốc. Mục tiêu cá nhân,
+hoạt động quan sát và điểm thực hành được phân biệt, không dựng mastery path.
 Backend hành trình/phiên học/đánh giá nối tiếp được bổ sung vào plan chính dưới
 **LEARN-BE-01..11**, chưa triển khai. Xem mục 40–43 trong
 [nhật ký FE](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md)
@@ -25,6 +25,7 @@ không copy checklist sang thư mục mới làm hai bản tiến độ khác nh
 | Mở khi cần | Tài liệu nguồn | Trạng thái / cách dùng |
 |---|---|---|
 | **Làm gì tiếp theo** | [Plan triển khai chính](IMPLEMENTATION_PLAN.md) | BUILD/VERIFY và bổ sung 11 việc LEARN-BE; xây trên `fe/` trước, nghiệm thu tổng sau |
+| **Lát cắt Agent 09/11** | [Bàn giao implementation](agent-build-2026-11-09/README.md) | Agent Manager/configuration và typed source constraint; phạm vi, source tham khảo, kiểm thử và phần còn thiếu |
 | **Kiến trúc sẽ xây** | [Thiết kế tích hợp năm repo](research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md) | TARGET; giải thích runtime, knowledge, memory và Agent, không phải code đã có |
 | **Checklist 644 mục cũ** | [Plan kiểm chứng 24/10](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md) | Tạm dừng campaign; giữ ID/lịch sử, đối chiếu lại điều kiện sau nâng cấp |
 | **Lỗi và phần thiếu cần giữ** | [Tổng hợp phát hiện giữa kỳ](reports/midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md) | E/P/R/D/A; không bỏ quên khi xây mới hoặc lấy lỗi lịch sử làm lỗi hiện tại |

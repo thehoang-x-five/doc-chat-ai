@@ -413,6 +413,7 @@ export interface WorkspaceImage {
 
 export interface ChatStreamOptions {
   idempotencyKey?: string;
+  sourceConstraint?: 'source_only';
   model?: string;
   documentIds?: string[];
   workspaceId?: string;
@@ -1995,6 +1996,7 @@ class ApiClient {
       imageMimeType?: string;
       imageGenerationMode?: boolean;
       idempotencyKey?: string;
+      sourceConstraint?: 'source_only';
     }
   ): Promise<{ userMessage: Message; assistantMessage: Message }> {
     // Backend returns: { user_message: {...}, assistant_message: {...} }
@@ -2007,6 +2009,7 @@ class ApiClient {
         has_image: options?.hasImage,
         image_generation_mode: options?.imageGenerationMode || false,
         idempotency_key: options?.idempotencyKey,
+        source_constraint: options?.sourceConstraint,
       }),
     }, true, 180000); // 180 seconds timeout for RAG queries (can be slow on first request)
 
@@ -2049,6 +2052,7 @@ class ApiClient {
         max_replans: options.maxReplans,
         approval_mode: options.approvalMode || 'auto',
         idempotency_key: options.idempotencyKey,
+        source_constraint: options.sourceConstraint,
       }),
       signal: options.signal,
     });
@@ -2089,6 +2093,7 @@ class ApiClient {
         max_replans: options.maxReplans,
         approval_mode: options.approvalMode || 'auto',
         idempotency_key: options.idempotencyKey,
+        source_constraint: options.sourceConstraint,
       }),
       signal: options.signal,
     });

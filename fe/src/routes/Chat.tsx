@@ -95,6 +95,7 @@ interface ChatUiSnapshot {
   selectedModel: string;
   isImageGenMode: boolean;
   showMemorySidebar: boolean;
+  sourceOnly: boolean;
 }
 
 const loadChatUiSnapshot = (workspaceId?: string | null): Partial<ChatUiSnapshot> => {
@@ -291,6 +292,7 @@ export default function Chat() {
   const [selectedModel, setSelectedModel] = useState<string>(initialUi.selectedModel || 'auto');
   const [chatUiWorkspaceId, setChatUiWorkspaceId] = useState(initialWorkspaceId);
   const [isImageGenMode, setIsImageGenMode] = useState(Boolean(initialUi.isImageGenMode));
+  const [sourceOnly, setSourceOnly] = useState(initialUi.sourceOnly === true);
   const [showUploadPopover, setShowUploadPopover] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
@@ -410,6 +412,7 @@ export default function Chat() {
     setInput(snapshot.input || '');
     setSelectedModel(snapshot.selectedModel || 'auto');
     setIsImageGenMode(Boolean(snapshot.isImageGenMode));
+    setSourceOnly(snapshot.sourceOnly === true);
     setShowMemorySidebar(snapshot.showMemorySidebar ?? true);
     setChatUiWorkspaceId(selectedWorkspaceId);
   }, [selectedWorkspaceId]);
@@ -425,6 +428,7 @@ export default function Chat() {
       selectedModel,
       isImageGenMode,
       showMemorySidebar,
+      sourceOnly,
     };
     sessionStorage.setItem(getChatUiKey(selectedWorkspaceId), JSON.stringify(snapshot));
   }, [
@@ -433,6 +437,7 @@ export default function Chat() {
     selectedModel,
     selectedWorkspaceId,
     showMemorySidebar,
+    sourceOnly,
   ]);
 
   const {
@@ -944,6 +949,10 @@ export default function Chat() {
       !imageAttachment
     );
     const selectedDocumentIds = sourceIds(workspace.selection);
+    if (sourceOnly && (imageAttachment || isImageGenMode)) {
+      pushToast({ type: 'info', message: language === 'vi' ? 'Chỉ dùng tài liệu trong kho không hỗ trợ ảnh đính kèm hoặc tạo ảnh. Tắt ảnh hoặc bỏ yêu cầu chỉ dùng tài liệu trước khi gửi.' : 'Only repository documents does not support attached images or image generation. Remove the image or clear the document-only requirement before sending.' });
+      return;
+    }
     if (selectedDocumentIds?.length === 0) {
       pushToast({
         type: 'info',
@@ -1066,6 +1075,7 @@ export default function Chat() {
           idempotencyKey,
           model: selectedModel === 'auto' ? (isImageGenMode ? 'auto-image' : undefined) : selectedModel,
           documentIds: selectedDocumentIds,
+          sourceConstraint: sourceOnly ? 'source_only' : undefined,
           hasImage: !!currentImage,
           imageData: currentImage?.data,
           imageMimeType: currentImage?.mimeType,
@@ -1656,7 +1666,7 @@ export default function Chat() {
             <button type="button" data-chat-group-info disabled className="workspace-icon-button disabled:opacity-40" title={language === 'vi' ? 'Thông tin nhóm (chưa khả dụng)' : 'Group information (not available yet)'} aria-label={language === 'vi' ? 'Thông tin nhóm' : 'Group information'}><PanelRight size={16} strokeWidth={1.6} /></button>
           </div>
           {composerOptionsHost && createPortal(<div className="chat-composer-options">
-            <Popover open={location.pathname === '/chat' && sourcesOpen} onOpenChange={open => { closeAllDropdowns(); setSourcesOpen(open); }}><PopoverTrigger asChild><button type="button" data-chat-sources title={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} aria-label={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} className="chat-sources-trigger"><BookOpen size={15} strokeWidth={1.6} /><span>{language === 'vi' ? 'Nguồn' : 'Sources'}</span></button></PopoverTrigger><PopoverContent align="start" side="top" className="chat-source-popover w-[min(340px,calc(100vw-24px))] p-3"><SourceExplorer onOpen={() => setSourcesOpen(false)} /></PopoverContent></Popover>
+            <Popover open={location.pathname === '/chat' && sourcesOpen} onOpenChange={open => { closeAllDropdowns(); setSourcesOpen(open); }}><PopoverTrigger asChild><button type="button" data-chat-sources title={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} aria-label={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} className="chat-sources-trigger"><BookOpen size={15} strokeWidth={1.6} /><span>{language === 'vi' ? (sourceOnly ? 'Nguồn · Chỉ tài liệu' : 'Nguồn') : (sourceOnly ? 'Sources · Documents only' : 'Sources')}</span></button></PopoverTrigger><PopoverContent align="start" side="top" className="chat-source-popover w-[min(340px,calc(100vw-24px))] p-3"><SourceExplorer onOpen={() => setSourcesOpen(false)} /><div className="mt-3 border-t border-border pt-3"><label className="flex items-start gap-2 text-xs"><input data-chat-source-only type="checkbox" checked={sourceOnly} disabled={isLoading} onChange={event => setSourceOnly(event.target.checked)} /><span>{language === 'vi' ? 'Chỉ trả lời từ tài liệu trong kho' : 'Answer only from repository documents'}</span></label><p className="mt-1 pl-5 text-xs text-muted-foreground">{language === 'vi' ? 'Nếu nguồn đã chọn chưa đủ bằng chứng, Chat sẽ báo phần còn thiếu. Không tự tìm web.' : 'If selected sources lack evidence, Chat reports what is missing. Web search is not automatic.'}</p></div></PopoverContent></Popover>
 
 
             <div>

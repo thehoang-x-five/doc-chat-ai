@@ -8,7 +8,7 @@ from decimal import Decimal
 from typing import List, Optional
 
 from sqlalchemy import (
-    BigInteger, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey,
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, ForeignKeyConstraint,
     Index, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, func, text as sa_text
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -713,6 +713,7 @@ class Conversation(Base):
     
     __table_args__ = (
         Index("idx_conversations_workspace", "workspace_id"),
+        UniqueConstraint("id", "workspace_id", name="uq_conversations_id_workspace"),
     )
 
 
@@ -793,6 +794,101 @@ class Citation(Base):
 # =============================================================================
 # AGENTIC WORKFLOW TRACE MODELS
 # =============================================================================
+
+class AgentDefinition(Base):
+    """Owner-private Agent configuration; deleting retains immutable revisions."""
+    __tablename__ = "agent_definitions"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False
+    )
+    owner_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str] = mapped_column(String(1000), nullable=False)
+    icon: Mapped[str] = mapped_column(String(30), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    current_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    config_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    cloned_from_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    cloned_from_revision: Mapped[Optional[int]] = mapped_column(Integer)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("id", "workspace_id", name="uq_agent_definitions_id_workspace"),
+        CheckConstraint("status IN ('enabled','disabled')", name="ck_agent_definition_status"),
+        CheckConstraint("current_revision >= 1", name="ck_agent_definition_revision"),
+        Index("idx_agent_definitions_owner_scope", "owner_id", "workspace_id", "deleted_at", "updated_at"),
+    )
+
+
+class AgentConfigRevision(Base):
+    """Append-only full display and execution snapshot, without credentials."""
+    __tablename__ = "agent_config_revisions"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    agent_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["agent_id", "workspace_id"], ["agent_definitions.id", "agent_definitions.workspace_id"],
+            name="fk_agent_revision_scope", ondelete="CASCADE",
+        ),
+        UniqueConstraint("agent_id", "revision", name="uq_agent_config_revision"),
+        CheckConstraint("revision >= 1", name="ck_agent_config_revision"),
+    )
+
+
+class ConversationAgentMembership(Base):
+    """Public Agent identity in a workspace conversation; grants no execution."""
+    __tablename__ = "conversation_agent_memberships"
+
+    id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4
+    )
+    conversation_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    agent_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    added_by: Mapped[Optional[uuid_module.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["agent_id", "workspace_id"], ["agent_definitions.id", "agent_definitions.workspace_id"],
+            name="fk_conversation_agent_scope", ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["conversation_id", "workspace_id"], ["conversations.id", "conversations.workspace_id"],
+            name="fk_conversation_agent_conversation_scope", ondelete="CASCADE",
+        ),
+        UniqueConstraint("conversation_id", "agent_id", name="uq_conversation_agent_membership"),
+        CheckConstraint("status IN ('active','removed')", name="ck_conversation_agent_status"),
+        CheckConstraint("version >= 1", name="ck_conversation_agent_version"),
+        Index("idx_conversation_agents_scope", "workspace_id", "conversation_id", "status"),
+    )
+
 
 class AgentRun(Base):
     """Persistent, reproducible P0/P1 workflow execution."""

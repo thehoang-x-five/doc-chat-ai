@@ -1,0 +1,170 @@
+{
+  "baseline": "743fa4628e33438ed18732fcde14347d9901092e",
+  "scope": "Changed/new source and handoff docs; excludes receipt bytes. No commit created.",
+  "files": [
+    {
+      "path": "docs/API_REFERENCE.md",
+      "sha256": "f604926fcdd4e0579fec4e6d57f0c8a48a3a8dc9b4c82d468291b4a6694da71d"
+    },
+    {
+      "path": "docs/DOCUMENTATION_CATALOG.md",
+      "sha256": "ded7e00901cd72a54fc40821e10e3759fce10bbe8085bbcca84857c2ee33b44d"
+    },
+    {
+      "path": "docs/DOCUMENTATION_STATUS.md",
+      "sha256": "1616f334a1346ae1baa5894ac2eec8468dec55545e1bbb80369f12435613ed3a"
+    },
+    {
+      "path": "docs/ERD_DIAGRAM.md",
+      "sha256": "757481da1c1685de4c84fc7d4f681dd2758e7dda494d06aa3e80eec04e89ece4"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "sha256": "127fad30352f8c868962cab296387d13d5d521389cadfc48e5928cc3375da0f0"
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "9b2756caa52cc1fbb3de2d66880c69b650891a3b626786c5713a8af6e9fff148"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/BACKEND.md",
+      "sha256": "788fcf0264162d1f2127a9b9254aa7405cecc7e8842ca52986c92cf33ef75b1a"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/BROWSER_VERIFICATION.md",
+      "sha256": "3b212142f22ebcb02023f351437c08bd7c493a05f3d5dd8fe40d0b062edad169"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/DEEPTUTOR_REVIEW.md",
+      "sha256": "6c5243734aa4dd67afd0e44a1240adfd2ca461a13e6f9a1b900df780e03f3110"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/FRONTEND.md",
+      "sha256": "0f91483b9723136c2c3499858d9e1570eab62385193e6173ae5271da1eaa4d34"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/POLICY_AND_DOC_REVIEW.md",
+      "sha256": "3c7f7d4139fc733e44c3734077b3be6a9982af872363480a8f748b2e4bba66cf"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/README.md",
+      "sha256": "1b145e894950165758b107f1de30166216a9aaf758449ff004a103f3dfd97aac"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/SOURCE_CONSTRAINT_VERIFICATION.md",
+      "sha256": "0d3fd390959fb5d2ee6129694ba24db8173c2d26dc85c0be6217d8784b89a363"
+    },
+    {
+      "path": "docs/agent-build-2026-11-09/VERIFICATION.md",
+      "sha256": "53fb810c6bf37ae1144bd7520363911bfd9df7f2ece92481099f46688835c0cd"
+    },
+    {
+      "path": "docs/chat_modes_matrix.md",
+      "sha256": "beb4295659d080c7190f47f3e68375295eed3bda050e9821a57e3561ecc8c7d5"
+    },
+    {
+      "path": "fe/scripts/agents-browser.mjs",
+      "sha256": "4fb501556ffab9e2406c586b7a9bc35166f9714addc670db84ca7faf797777ba"
+    },
+    {
+      "path": "fe/scripts/source-constraint-browser.mjs",
+      "sha256": "026ec5c310740070eec6163fee2acf2a7bfb23a0e007f2b798c07ab8cb30ac5e"
+    },
+    {
+      "path": "fe/scripts/verify-feature-parity.mjs",
+      "sha256": "c6b67aa2cf3e03609f7aa00608ef938c8f21b4a1940f2a70f14cacb65b45a5fb"
+    },
+    {
+      "path": "fe/src/components/agents/AgentManager.tsx",
+      "sha256": "2a49e0d6fd0b319c421cbcc79d03e415100d96debe9b9f9489fb121f06bc4641"
+    },
+    {
+      "path": "fe/src/lib/agentsApi.ts",
+      "sha256": "33633f346a3922122c38e2858744221813189926f315b49c79981d1729ee18bf"
+    },
+    {
+      "path": "fe/src/lib/api.ts",
+      "sha256": "242381d5456065cd5c9ab72f3c6f845104d24db0912ff98f004577644457ed8a"
+    },
+    {
+      "path": "fe/src/routes/Chat.tsx",
+      "sha256": "a69b5358c1c8b2135d8ba2410804e2a5d3544245f11cd6b26014f9d03d0d589e"
+    },
+    {
+      "path": "fe/src/routes/Settings.tsx",
+      "sha256": "9691d89a9df4cbf36125acbd9674bf24db953300f65815ef5cf8d27ebc9f5cd9"
+    },
+    {
+      "path": "server/alembic/versions/add_dynamic_agent_definitions.py",
+      "sha256": "2e7a7888b1297859fe17badf64ca4fba9d22c3d34535da9a6114ab9cdecd9db2"
+    },
+    {
+      "path": "server/app/api/v1/__init__.py",
+      "sha256": "545542bc7f589eded7f3e8a9432974f33beede2eb375ef625065acd4e04cd0bb"
+    },
+    {
+      "path": "server/app/api/v1/agents.py",
+      "sha256": "a4727509b882140510118e827107f6eaaf91cb634449c94c6d83e83de8dce67e"
+    },
+    {
+      "path": "server/app/api/v1/chat.py",
+      "sha256": "92c626dc8a9ad6fffdf9d1b72e02620a7dd260bb32f890040ad121444c90e47d"
+    },
+    {
+      "path": "server/app/db/models.py",
+      "sha256": "1e86bc7e699475c1c8522bcd4562baf5fc6dbcf7105b45d04de6aa97ef858fb5"
+    },
+    {
+      "path": "server/app/schemas/agents.py",
+      "sha256": "55c689aa348f79371efbba3c1980984fbaba7e9e52b1528c33cb419890b2d0f9"
+    },
+    {
+      "path": "server/app/schemas/chat.py",
+      "sha256": "19a46b45dbcef0b3bb27e5a6b6993d6c72236c427d14f629aeaefd8f564118ad"
+    },
+    {
+      "path": "server/app/services/agentic/contracts.py",
+      "sha256": "9b8d5bbba52cc255fab19cfab33f949de52edf3556c54bbdc5021be76f215e40"
+    },
+    {
+      "path": "server/app/services/agentic/definitions.py",
+      "sha256": "05a02fba0b929589ebd874cacdb03d277c5abbf187e9fb5d389cb362dec7be07"
+    },
+    {
+      "path": "server/app/services/agentic/finalizer.py",
+      "sha256": "1caf5d2418d1bdb835ae9ec42897a9c9eded5aa98fabb22c7f55e034da95f589"
+    },
+    {
+      "path": "server/app/services/agentic/tool_registry.py",
+      "sha256": "4db70e1452cbfe1b3a22c1e62f1745c4167e29ca4b466f1ba64eb1e3e064afa5"
+    },
+    {
+      "path": "server/app/services/agentic/workflow_engine.py",
+      "sha256": "31700a0b15aa98e80266ee72113e2b8b61f5a53ef3443b2c984734b4894e4f10"
+    },
+    {
+      "path": "server/app/services/conversation/chat_pipeline.py",
+      "sha256": "f24ddaa0a4a958bd7da25f0ad121fd98cd2ad958bee3d10c36673bada4934f47"
+    },
+    {
+      "path": "server/evaluation/agent_build_live_smoke.py",
+      "sha256": "08e0130076e6a1f7b60654b8bbe78288a347fdb326d2c69763a959b463427a20"
+    },
+    {
+      "path": "server/tests/agentic/test_agent_definitions.py",
+      "sha256": "0f3a9ba119b51f586e44d39075d646ab86b77d93121da4a962465e5c5d7a56ca"
+    },
+    {
+      "path": "server/tests/chat_flow_contract.py",
+      "sha256": "a5aff5fc8898f6ee323afc935b21e2060529405f1131e2d84870e6184eec24cc"
+    },
+    {
+      "path": "server/tests/test_chat_modes_matrix.py",
+      "sha256": "cdbbb82654d0dbaa912bda20c34027398c55df9493c1658bb0e566ad37b3d39f"
+    },
+    {
+      "path": "server/tests/test_source_constraint.py",
+      "sha256": "2a3f809edf533cfe20e28cfdb88cf17b4db0504b7d9ae1df4b53384ad551bd21"
+    }
+  ]
+}

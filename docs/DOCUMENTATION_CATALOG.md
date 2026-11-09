@@ -24,6 +24,46 @@ for source review scope; inclusion here is not runtime verification.
 - [RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md](RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md)
 - [SYSTEM_ARCHITECTURE_DIAGRAM.md](SYSTEM_ARCHITECTURE_DIAGRAM.md)
 
+## agent-build-2026-11-09
+
+- [BACKEND.md](agent-build-2026-11-09/BACKEND.md)
+- [BROWSER_VERIFICATION.md](agent-build-2026-11-09/BROWSER_VERIFICATION.md)
+- [DEEPTUTOR_REVIEW.md](agent-build-2026-11-09/DEEPTUTOR_REVIEW.md)
+- [FRONTEND.md](agent-build-2026-11-09/FRONTEND.md)
+- [POLICY_AND_DOC_REVIEW.md](agent-build-2026-11-09/POLICY_AND_DOC_REVIEW.md)
+- [README.md](agent-build-2026-11-09/README.md)
+- [SOURCE_CONSTRAINT_VERIFICATION.md](agent-build-2026-11-09/SOURCE_CONSTRAINT_VERIFICATION.md)
+- [VERIFICATION.md](agent-build-2026-11-09/VERIFICATION.md)
+
+## agent-build-2026-11-09/evidence
+
+- [agents-model-synthetic-20261109.json](agent-build-2026-11-09/evidence/agents-model-synthetic-20261109.json)
+- [agents-synthetic-20261109.json](agent-build-2026-11-09/evidence/agents-synthetic-20261109.json)
+- [agents-synthetic-desktop-20261109.png](agent-build-2026-11-09/evidence/agents-synthetic-desktop-20261109.png)
+- [agents-synthetic-desktop-saved-20261109.png](agent-build-2026-11-09/evidence/agents-synthetic-desktop-saved-20261109.png)
+- [agents-synthetic-mobile-20261109.png](agent-build-2026-11-09/evidence/agents-synthetic-mobile-20261109.png)
+- [agents-synthetic-mobile-editor-20261109.png](agent-build-2026-11-09/evidence/agents-synthetic-mobile-editor-20261109.png)
+- [agents-synthetic-mobile-list-20261109.png](agent-build-2026-11-09/evidence/agents-synthetic-mobile-list-20261109.png)
+- [agents-synthetic-mobile-saved-20261109.png](agent-build-2026-11-09/evidence/agents-synthetic-mobile-saved-20261109.png)
+- [backend-agents.log](agent-build-2026-11-09/evidence/backend-agents.log)
+- [backend-agents.xml](agent-build-2026-11-09/evidence/backend-agents.xml)
+- [backend-regression-rerun.log](agent-build-2026-11-09/evidence/backend-regression-rerun.log)
+- [backend-regression-rerun.xml](agent-build-2026-11-09/evidence/backend-regression-rerun.xml)
+- [backend-source-only-rerun.log](agent-build-2026-11-09/evidence/backend-source-only-rerun.log)
+- [backend-source-only-rerun.xml](agent-build-2026-11-09/evidence/backend-source-only-rerun.xml)
+- [backend-source-regression.log](agent-build-2026-11-09/evidence/backend-source-regression.log)
+- [backend-source-regression.xml](agent-build-2026-11-09/evidence/backend-source-regression.xml)
+- [backend-static-contract-final.log](agent-build-2026-11-09/evidence/backend-static-contract-final.log)
+- [backend-static-contract-final.xml](agent-build-2026-11-09/evidence/backend-static-contract-final.xml)
+- [backend-test-summary-20261110.json](agent-build-2026-11-09/evidence/backend-test-summary-20261110.json)
+- [documentation-audit-20261110.json](agent-build-2026-11-09/evidence/documentation-audit-20261110.json)
+- [documentation-audit-final-20261110.json](agent-build-2026-11-09/evidence/documentation-audit-final-20261110.json)
+- [live-http-smoke-20261109.json](agent-build-2026-11-09/evidence/live-http-smoke-20261109.json)
+- [runtime-final-20261110.json](agent-build-2026-11-09/evidence/runtime-final-20261110.json)
+- [source-constraint-synthetic-20261109.json](agent-build-2026-11-09/evidence/source-constraint-synthetic-20261109.json)
+- [source-constraint-synthetic-chat-20261109.png](agent-build-2026-11-09/evidence/source-constraint-synthetic-chat-20261109.png)
+- [source-manifest-20261110.json](agent-build-2026-11-09/evidence/source-manifest-20261110.json)
+
 ## reports
 
 - [README.md](reports/README.md)
@@ -608,6 +648,271 @@ for source review scope; inclusion here is not runtime verification.
 - [README.md](research/reference-repo-reviews/evidence/2026-11-02/fe-workspace/README.md)
 - [result.json](research/reference-repo-reviews/evidence/2026-11-02/fe-workspace/result.json)
 - [study-mobile.png](research/reference-repo-reviews/evidence/2026-11-02/fe-workspace/study-mobile.png)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels
+
+- [chat-panel-images-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/chat-panel-images-desktop.png)
+- [chat-panel-images-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/chat-panel-images-mobile.png)
+- [chat-panel-memory-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/chat-panel-memory-desktop.png)
+- [chat-panel-memory-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/chat-panel-memory-mobile.png)
+- [chat-panel-search-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/chat-panel-search-desktop.png)
+- [chat-panel-search-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/chat-panel-search-mobile.png)
+- [post-fixture-failed.json](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/post-fixture-failed.json)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/result.json)
+- [search-toolbar-52px-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/search-toolbar-52px-desktop.png)
+- [search-toolbar-52px-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/search-toolbar-52px-mobile.png)
+- [toolbar-52px-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-chat-panels/toolbar-52px-result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection
+
+- [before-overflow-fix.json](research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection/before-overflow-fix.json)
+- [focus-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection/focus-dark.png)
+- [focus-light.png](research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection/focus-light.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection/result.json)
+- [study-select-all-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection/study-select-all-desktop.png)
+- [study-select-all-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection/study-select-all-mobile.png)
+- [study-tabs-regression.json](research/reference-repo-reviews/evidence/2026-11-03/fe-focus-source-selection/study-tabs-regression.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-jump-to
+
+- [download-wait-failed.json](research/reference-repo-reviews/evidence/2026-11-03/fe-jump-to/download-wait-failed.json)
+- [jump-to-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-jump-to/jump-to-dark.png)
+- [jump-to-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-jump-to/jump-to-desktop.png)
+- [jump-to-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-jump-to/jump-to-mobile.png)
+- [navigation-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-jump-to/navigation-mobile.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-jump-to/result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-memory-panel
+
+- [behavior-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-memory-panel/behavior-result.json)
+- [layout-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-memory-panel/layout-result.json)
+- [memory-config-compact.png](research/reference-repo-reviews/evidence/2026-11-03/fe-memory-panel/memory-config-compact.png)
+- [memory-dark-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-memory-panel/memory-dark-desktop.png)
+- [memory-recall-compact-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-memory-panel/memory-recall-compact-mobile.png)
+- [memory-recall-compact.png](research/reference-repo-reviews/evidence/2026-11-03/fe-memory-panel/memory-recall-compact.png)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions
+
+- [navigation-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/navigation-result.json)
+- [notebook-bulk-selection-toolbar.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-bulk-selection-toolbar.png)
+- [notebook-editor-assistant-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-editor-assistant-dark.png)
+- [notebook-page-menu.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-page-menu.png)
+- [notebook-panel-inline-editor.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-panel-inline-editor.png)
+- [notebook-panel-mobile-editor.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-panel-mobile-editor.png)
+- [notebook-search-focus-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-search-focus-dark.png)
+- [notebook-search-focus-light.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-search-focus-light.png)
+- [notebook-shelf-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-shelf-mobile.png)
+- [notebook-word-import.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/notebook-word-import.png)
+- [panel-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/panel-result.json)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-actions/result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion
+
+- [notebook-assistant-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/notebook-assistant-mobile.png)
+- [notebook-bulk-selection-toolbar.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/notebook-bulk-selection-toolbar.png)
+- [notebook-editor-assistant-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/notebook-editor-assistant-dark.png)
+- [notebook-editor-suggestion-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/notebook-editor-suggestion-dark.png)
+- [notebook-shelf-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/notebook-shelf-dark.png)
+- [notebook-shelf-light.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/notebook-shelf-light.png)
+- [notebook-shelf-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/notebook-shelf-mobile.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/result.json)
+- [study-tabs-regression.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-companion/study-tabs-regression.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-dock
+
+- [notebook-assistant-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-dock/notebook-assistant-mobile.png)
+- [notebook-editor-assistant-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-dock/notebook-editor-assistant-dark.png)
+- [notebook-panel-insert-menu.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-dock/notebook-panel-insert-menu.png)
+- [notebook-panel-mobile-insert-menu.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-dock/notebook-panel-mobile-insert-menu.png)
+- [page-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-dock/page-result.json)
+- [panel-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-dock/panel-result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel
+
+- [notebook-page-regression.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel/notebook-page-regression.json)
+- [notebook-panel-inline-editor.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel/notebook-panel-inline-editor.png)
+- [notebook-panel-mobile-editor.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel/notebook-panel-mobile-editor.png)
+- [notebook-panel-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel/notebook-panel-mobile.png)
+- [notebook-panel-recalled-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel/notebook-panel-recalled-dark.png)
+- [notebook-panel-recalled-light.png](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel/notebook-panel-recalled-light.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-notebook-panel/result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-reader-layout
+
+- [reader-expanded-wide.png](research/reference-repo-reviews/evidence/2026-11-03/fe-reader-layout/reader-expanded-wide.png)
+- [reader-headers-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-reader-layout/reader-headers-desktop.png)
+- [reader-headers-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-reader-layout/reader-headers-mobile.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-reader-layout/result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-right-panel-switch
+
+- [before-transition-fix.json](research/reference-repo-reviews/evidence/2026-11-03/fe-right-panel-switch/before-transition-fix.json)
+- [chat-header-panel-nonmodal-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-right-panel-switch/chat-header-panel-nonmodal-desktop.png)
+- [chat-header-panel-nonmodal-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-right-panel-switch/chat-header-panel-nonmodal-mobile.png)
+- [navigation-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-right-panel-switch/navigation-result.json)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-right-panel-switch/result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls
+
+- [category-summary.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/category-summary.png)
+- [dropzone-css-failed.json](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/dropzone-css-failed.json)
+- [mobile-position-failed.json](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/mobile-position-failed.json)
+- [multiple-files-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/multiple-files-desktop.png)
+- [reader-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/reader-mobile.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/result.json)
+- [source-history-dark.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/source-history-dark.png)
+- [source-history-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/source-history-desktop.png)
+- [source-progress-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/source-progress-desktop.png)
+- [source-upload-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/source-upload-desktop.png)
+- [source-upload-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/source-upload-mobile.png)
+- [sources-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/sources-desktop.png)
+- [sources-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-controls/sources-mobile.png)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-source-library
+
+- [category-summary.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-library/category-summary.png)
+- [multiple-files-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-library/multiple-files-desktop.png)
+- [reader-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-library/reader-mobile.png)
+- [refresh-timing-failed.json](research/reference-repo-reviews/evidence/2026-11-03/fe-source-library/refresh-timing-failed.json)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-source-library/result.json)
+- [sources-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-library/sources-desktop.png)
+- [sources-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-source-library/sources-mobile.png)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-study-navigation
+
+- [before-fix-loop.json](research/reference-repo-reviews/evidence/2026-11-03/fe-study-navigation/before-fix-loop.json)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-study-navigation/result.json)
+- [studio-navigation-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-navigation/studio-navigation-mobile.png)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-study-tabs-selects
+
+- [header-panels-regression.json](research/reference-repo-reviews/evidence/2026-11-03/fe-study-tabs-selects/header-panels-regression.json)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-study-tabs-selects/result.json)
+- [study-select-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-tabs-selects/study-select-mobile.png)
+- [study-tabs-overflow-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-tabs-selects/study-tabs-overflow-desktop.png)
+- [study-tabs-overflow-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-tabs-selects/study-tabs-overflow-mobile.png)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers
+
+- [before-header-correction.json](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/before-header-correction.json)
+- [gallery.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/gallery.png)
+- [index.html](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/index.html)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/result.json)
+- [viewer-desktop-annotated_reading.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-annotated_reading.png)
+- [viewer-desktop-audio_script.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-audio_script.png)
+- [viewer-desktop-canvas_board.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-canvas_board.png)
+- [viewer-desktop-case_study.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-case_study.png)
+- [viewer-desktop-compare_sources.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-compare_sources.png)
+- [viewer-desktop-exam_outline.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-exam_outline.png)
+- [viewer-desktop-faq.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-faq.png)
+- [viewer-desktop-five_min_lesson.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-five_min_lesson.png)
+- [viewer-desktop-flashcards.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-flashcards.png)
+- [viewer-desktop-key_concepts.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-key_concepts.png)
+- [viewer-desktop-mind_map.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-mind_map.png)
+- [viewer-desktop-mock_exam.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-mock_exam.png)
+- [viewer-desktop-quiz.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-quiz.png)
+- [viewer-desktop-study_guide.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-study_guide.png)
+- [viewer-desktop-study_plan.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-study_plan.png)
+- [viewer-desktop-summary.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-desktop-summary.png)
+- [viewer-mobile-annotated_reading.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-mobile-annotated_reading.png)
+- [viewer-mobile-audio_script.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-mobile-audio_script.png)
+- [viewer-mobile-five_min_lesson.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-mobile-five_min_lesson.png)
+- [viewer-mobile-flashcards.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-mobile-flashcards.png)
+- [viewer-mobile-quiz.png](research/reference-repo-reviews/evidence/2026-11-03/fe-study-viewers/viewer-mobile-quiz.png)
+
+## research/reference-repo-reviews/evidence/2026-11-03/fe-summary-handoff
+
+- [category-summary-pointer-desktop.png](research/reference-repo-reviews/evidence/2026-11-03/fe-summary-handoff/category-summary-pointer-desktop.png)
+- [category-summary-pointer-mobile.png](research/reference-repo-reviews/evidence/2026-11-03/fe-summary-handoff/category-summary-pointer-mobile.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-summary-handoff/result.json)
+- [sources-real-pointer-result.json](research/reference-repo-reviews/evidence/2026-11-03/fe-summary-handoff/sources-real-pointer-result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-chat-header-left
+
+- [chat-header-left-actions-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-chat-header-left/chat-header-left-actions-mobile.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-chat-header-left/result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub
+
+- [chat-header-actions-desktop.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub/chat-header-actions-desktop.png)
+- [chat-header-actions-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub/chat-header-actions-mobile.png)
+- [header-browser.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub/header-browser.json)
+- [learning-all-types-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub/learning-all-types-dark.png)
+- [learning-browser.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub/learning-browser.json)
+- [learning-hub-light.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub/learning-hub-light.png)
+- [learning-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-hub/learning-mobile.png)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail
+
+- [browser-result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/browser-result.json)
+- [demo-calendar-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-calendar-dark.png)
+- [demo-home-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-home-dark.png)
+- [demo-profile-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-profile-dark.png)
+- [demo-profile-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-profile-mobile.png)
+- [demo-quiz-configuration.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-quiz-configuration.png)
+- [demo-quiz-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-quiz-mobile.png)
+- [demo-quiz-split-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-quiz-split-dark.png)
+- [demo-result-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-result-dark.png)
+- [demo-studio-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-studio-dark.png)
+- [demo-studio-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-studio-mobile.png)
+- [demo-work-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/demo-work-dark.png)
+- [index.html](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/index.html)
+- [live-result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-master-detail/live-result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner
+
+- [index.html](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/index.html)
+- [learning-calendar-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-calendar-dark.png)
+- [learning-calendar-light.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-calendar-light.png)
+- [learning-calendar-mobile-320.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-calendar-mobile-320.png)
+- [learning-calendar-mobile-390.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-calendar-mobile-390.png)
+- [learning-case-practice.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-case-practice.png)
+- [learning-hub-light.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-hub-light.png)
+- [learning-practice-library.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-practice-library.png)
+- [learning-work-board-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/learning-work-board-dark.png)
+- [result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-planner/result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces
+
+- [browser-result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/browser-result.json)
+- [learning-all-types-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-all-types-dark.png)
+- [learning-books.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-books.png)
+- [learning-hub-light.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-hub-light.png)
+- [learning-mastery.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-mastery.png)
+- [learning-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-mobile.png)
+- [learning-new.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-new.png)
+- [learning-practice-library.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-practice-library.png)
+- [learning-reading.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-spaces/learning-reading.png)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook
+
+- [demo-artifact-tabs.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/demo-artifact-tabs.png)
+- [index.html](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/index.html)
+- [learning-selected-text-notebook.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/learning-selected-text-notebook.png)
+- [learning-tabs-receipt.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/learning-tabs-receipt.json)
+- [live-demo-receipt.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/live-demo-receipt.json)
+- [notebook-regression-receipt.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/notebook-regression-receipt.json)
+- [notebook-study-config-320.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/notebook-study-config-320.png)
+- [notebook-study-config-390.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/notebook-study-config-390.png)
+- [notebook-study-model-language.png](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/notebook-study-model-language.png)
+- [notebook-study-receipt.json](research/reference-repo-reviews/evidence/2026-11-04/fe-learning-tabs-notebook/notebook-study-receipt.json)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-notebook-hover
+
+- [notebook-insert-hover-preview.png](research/reference-repo-reviews/evidence/2026-11-04/fe-notebook-hover/notebook-insert-hover-preview.png)
+- [notebook-panel-insert-menu.png](research/reference-repo-reviews/evidence/2026-11-04/fe-notebook-hover/notebook-panel-insert-menu.png)
+- [page-result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-notebook-hover/page-result.json)
+- [panel-result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-notebook-hover/panel-result.json)
+
+## research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning
+
+- [backend-tests.xml](research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning/backend-tests.xml)
+- [browser-result.json](research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning/browser-result.json)
+- [learning-all-types-dark.png](research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning/learning-all-types-dark.png)
+- [learning-case-practice.png](research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning/learning-case-practice.png)
+- [learning-mobile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning/learning-mobile.png)
+- [learning-notification-inbox.png](research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning/learning-notification-inbox.png)
+- [learning-personal-profile.png](research/reference-repo-reviews/evidence/2026-11-04/fe-personal-learning/learning-personal-profile.png)
 
 ## specifications
 

@@ -333,6 +333,16 @@ class AgenticWorkflowExecution:
         self.session.expire_all()
         return event
 
+    def _draft_system_prompt(self) -> str:
+        prompt = DRAFT_SYSTEM_PROMPT
+        if self.context.source_constraint == "source_only":
+            prompt += (
+                "\nSource constraint: source_only. General model knowledge is not allowed. "
+                "Use only the supplied repository-document evidence for factual claims. "
+                "Do not use web, conversation memory or learner observations as factual sources."
+            )
+        return prompt
+
     def _provenance(self) -> RunProvenance:
         retrieval_config = {
             "graph_weight": settings.HYBRID_RAG_GRAPH_WEIGHT,
@@ -357,7 +367,7 @@ class AgenticWorkflowExecution:
             },
             prompt_versions={"draft": DRAFT_PROMPT_VERSION, "critic": CRITIC_PROMPT_VERSION},
             prompt_hashes={
-                "draft": self._hash(DRAFT_SYSTEM_PROMPT),
+                "draft": self._hash(self._draft_system_prompt()),
                 "critic": self._hash(CRITIC_SYSTEM_PROMPT),
             },
             tool_versions={
@@ -455,6 +465,7 @@ class AgenticWorkflowExecution:
         revision_note: str | None = None,
     ) -> tuple[str, str, str, int, int]:
         context_text = self._evidence_context(evidence)
+        system_prompt = self._draft_system_prompt()
         prompt = f"Question:\n{self._contextual_question()}\n\nEvidence:\n{context_text}"
         shape_requirements = self._request_shape_requirements(self.question)
         if shape_requirements:
@@ -486,7 +497,7 @@ class AgenticWorkflowExecution:
         visual_parts = await self._retrieved_visual_parts(evidence)
         input_tokens = estimate_tokens(
             [
-                {"role": "system", "content": DRAFT_SYSTEM_PROMPT},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},
             ]
         ) + (1024 * len(visual_parts))
@@ -512,7 +523,7 @@ class AgenticWorkflowExecution:
         raw, provider, model_used = await asyncio.wait_for(
             manager.generate_completion(
                 [
-                    {"role": "system", "content": DRAFT_SYSTEM_PROMPT},
+                    {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_content},
                 ],
                 model=self.context.model_requested,
@@ -1385,6 +1396,7 @@ class AgenticWorkflowExecution:
         needs_learning_decision = (
             self.context.workflow_variant in {WorkflowVariant.P2, WorkflowVariant.P3}
             and LearningDecisionPolicy().requires_decision(self.question)
+            and self.context.source_constraint is None
         )
         evidence_scope = self.context.evidence_scope
         if evidence_scope == "auto":
@@ -1400,6 +1412,10 @@ class AgenticWorkflowExecution:
             if persisted_run.variant != WorkflowVariant.P3.value:
                 raise ValueError("Only P3 runs support durable resume")
             resume_state = dict(persisted_run.state_json or {})
+            if (resume_state.get("execution_context") or {}).get("source_constraint") != self.context.source_constraint:
+                raise ValueError("Recovery source constraint does not match the persisted run")
+            if self.context.source_constraint and (resume_state.get("execution_context") or {}).get("policy_version") != self.context.policy_version:
+                raise ValueError("Recovery source policy version does not match the persisted run")
             typed_plan = TypedExecutionPlan(
                 goal=persisted_run.goal,
                 workflow_version=persisted_run.workflow_version,
