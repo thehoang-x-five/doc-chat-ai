@@ -865,17 +865,20 @@ def frontend_checks(label=None):
         raise ValueError("A simple unique evidence label is required")
     directory = CAMPAIGN.parent / label if label else CAMPAIGN / "frontend_after_layout_fix"
     directory.mkdir(exist_ok=False)
-    tests = sorted((ROOT / "frontend/src").rglob("*.test.ts"))
+    tests = sorted((ROOT / "fe/src").rglob("*.test.ts"))
+    if not tests:
+        raise RuntimeError("Current FE test tree is missing")
     commands = {
-        "tests": ["node", "--experimental-strip-types", "--test", *[str(p.relative_to(ROOT / "frontend")) for p in tests]],
+        "tests": ["node", "--experimental-strip-types", "--test", *[str(p.relative_to(ROOT / "fe")) for p in tests]],
         "lint": ["npm.cmd", "run", "lint"],
-        "typecheck": ["node", "node_modules/typescript/bin/tsc", "-b", "--pretty", "false"],
+        "typecheck": ["npm.cmd", "run", "typecheck"],
+        "parity": ["npm.cmd", "run", "test:parity"],
         "build": ["npm.cmd", "run", "build"],
     }
     receipts = {}
     def fingerprint():
-        files = sorted((ROOT / "frontend/src").rglob("*"))
-        files += [ROOT / f"frontend/{name}" for name in ("package.json", "package-lock.json", "tailwind.config.ts", "tsconfig.app.json")]
+        files = sorted((ROOT / "fe/src").rglob("*"))
+        files += [ROOT / f"fe/{name}" for name in ("package.json", "package-lock.json", "tailwind.config.ts", "tsconfig.app.json")]
         digest = hashlib.sha256()
         for source in files:
             if source.is_file():
@@ -885,12 +888,12 @@ def frontend_checks(label=None):
     before = fingerprint()
     for name, command in commands.items():
         with (directory / (name + ".log")).open("w", encoding="utf-8") as handle:
-            result = subprocess.run(command, cwd=ROOT / "frontend", stdout=handle,
+            result = subprocess.run(command, cwd=ROOT / "fe", stdout=handle,
                 stderr=subprocess.STDOUT, timeout=600)
         receipts[name] = result.returncode
         print(name, result.returncode, flush=True)
     save(directory / "receipt.json", {"exit_codes": receipts, "source_before": before,
-        "source_after": fingerprint(), "scope": "Frontend tests/lint/typecheck/build; not every browser state or acceptance criterion."})
+        "source_after": fingerprint(), "scope": "Current fe/ tests/lint/typecheck/parity/build; does not revalidate historical frontend/ receipts or every acceptance criterion."})
     if any(receipts.values()) or before != fingerprint():
         raise RuntimeError("Frontend verification failed or source changed during the run")
 
@@ -908,7 +911,7 @@ def snapshot(label=None):
         "status": row["State"]["Status"], "health": row["State"].get("Health", {}).get("Status"),
         "mounts": [{"type": mount["Type"], "destination": mount["Destination"]} for mount in row["Mounts"]]}
         for row in containers if row["Name"].startswith("/thedocai-")]
-    tracked = [ROOT / "frontend/package-lock.json", ROOT / "server/requirements.txt",
+    tracked = [ROOT / "fe/package-lock.json", ROOT / "server/requirements.txt",
                ROOT / "server/requirements-extra.txt", ROOT / "docker-compose.yml"]
     save(directory / "release_snapshot.json", {"measured_at": datetime.now(timezone.utc).isoformat(),
         "containers": rows, "file_hashes": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in tracked},
@@ -1312,4 +1315,6 @@ if __name__ == "__main__":
     parser.add_argument("--update-plan", action="store_true")
     parser.add_argument("--label", help="Unique directory for a new frontend or sanitized snapshot evidence run")
     args = parser.parse_args()
+    if args.action == "closeout" and not (ROOT / "frontend/src/App.tsx").is_file():
+        parser.error("Historical frontend/ closeout is retired in this checkout. Replay in its dated legacy checkout; use the frontend action for current fe/ gates. No ledger or checklist was changed.")
     {"frontend": lambda: frontend_checks(args.label), "snapshot": lambda: snapshot(args.label), "closeout": lambda: closeout(args.update_plan)}[args.action]()

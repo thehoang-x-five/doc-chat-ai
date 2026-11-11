@@ -129,8 +129,10 @@ class Smoke:
         self.check("agent_models_match_authenticated_catalog", actual == expected, models=len(actual))
         self.check("catalog_capabilities_and_feature_truth", len(catalog["capabilities"]) == 4
                    and catalog["features"].get("management") is True
-                   and catalog["features"].get("direct_dispatch") is False,
-                   capabilities=len(catalog["capabilities"]), direct_dispatch=False)
+                   and catalog["features"].get("direct_dispatch") is True
+                   and catalog.get("dispatch_capabilities") == ["CoordinatorAgent"]
+                   and catalog["features"].get("collaboration") is False,
+                   capabilities=len(catalog["capabilities"]), direct_dispatch=True, collaboration=False)
         templates = {item["id"]: item for item in catalog["templates"]}
         bodies = []
         for index, capability in enumerate(["CoordinatorAgent", "MultimodalEvidenceAgent"]):
@@ -184,6 +186,7 @@ class Smoke:
         self.check("room_identity_does_not_disclose_config", visible["total"] == 2 and all(
             not {"config", "instructions", "model", "tool_ids", "owner_id"}.intersection(item)
             for item in visible["items"]))
+        await self.direct_dispatch(owner, outsider, conversation, self.agent_ids[0], 2)
         await self.request(outsider, "viewer_cannot_invite", "POST", member_path, expected=403,
                            params=scope, json={"agent_id": str(self.agent_ids[0])})
         first_member = member_path + f"/{self.agent_ids[0]}"
@@ -214,6 +217,54 @@ class Smoke:
                                              params={**scope, "include_removed": "true"})
         self.check("deleted_agents_removed_from_room", len(removed_members["items"]) == 2 and all(
             item["status"] == "removed" and item["agent_status"] == "deleted" for item in removed_members["items"]))
+
+    async def direct_dispatch(self, owner, outsider, conversation, agent_id, revision):
+        body = {"question": "Explain alpha using repository evidence.", "workspace_id": str(self.workspace_ids[0]),
+                "conversation_id": conversation, "agent_id": str(agent_id), "agent_revision": revision,
+                "execution_mode": "fast", "agent_variant": "p0"}
+        await self.request(owner, "direct_missing_revision_rejected", "POST", "/api/v1/chat/stream", expected=422,
+                           json={key: value for key, value in body.items() if key != "agent_revision"})
+        await self.request(owner, "direct_unknown_agent_buffered_is_404_not_503", "POST", f"/api/v1/chat/conversations/{conversation}/messages",
+                           expected=404, json={"content": "Invalid target must not save a turn.", "agent_id": str(uuid4()), "agent_revision": 1})
+        for actor, client in [("owner", owner), ("foreign", outsider)]:
+            response = await client.post("/api/v1/chat/stream", json=body)
+            self.check(f"direct_{actor}_stream_http", response.status_code == 200, status=response.status_code)
+            events, kind = [], ""
+            for line in response.text.splitlines():
+                if line.startswith("event:"):
+                    kind = line[6:].strip()
+                elif line.startswith("data:"):
+                    events.append((kind, json.loads(line[5:].strip())))
+            errors = [data for event, data in events if event == "error"]
+            if actor == "foreign":
+                self.check("direct_other_owner_cannot_execute_private_agent", any(item.get("code") == "AGENT_DISPATCH_REJECTED" for item in errors)
+                           and not any(event == "saved" for event, _ in events))
+            else:
+                metadata = next((data for event, data in events if event == "metadata"), {})
+                self.check("direct_owner_uses_verified_p3_and_saved_identity", not errors and metadata.get("agent_status") == "refused"
+                           and metadata.get("responding_agent", {}).get("id") == str(agent_id)
+                           and metadata.get("responding_agent", {}).get("revision") == revision
+                           and metadata.get("agent_variant") == "p3" and metadata.get("source_constraint") == "source_only"
+                           and sum(event == "saved" for event, _ in events) == 1)
+                self.check("direct_public_events_do_not_contain_private_config", "Synthetic revised evidence instruction." not in response.text)
+        history = await self.request(owner, "direct_reload_message_history", "GET", f"/api/v1/chat/conversations/{conversation}/messages")
+        assistants = [item for item in history["items"] if item["role"] == "assistant"]
+        self.check("direct_reload_preserves_one_author", len(assistants) == 1 and assistants[0]["message_metadata"].get("responding_agent", {}).get("id") == str(agent_id))
+        async with AsyncSessionLocal() as db:
+            runs = list((await db.scalars(select(AgentRun).where(AgentRun.conversation_id == UUID(conversation)))).all())
+            self.check("direct_private_run_snapshot_persisted", len(runs) == 1
+                       and runs[0].state_json["execution_context"]["agent_snapshot"]["revision"] == revision)
+        sent = await self.request(owner, "direct_buffered_send", "POST", f"/api/v1/chat/conversations/{conversation}/messages",
+                                  expected=201, json={"content": "Explain beta using repository evidence.", "agent_id": str(agent_id), "agent_revision": revision})
+        self.check("direct_buffered_send_persists_author", sent["assistant_message"]["message_metadata"].get("responding_agent", {}).get("id") == str(agent_id))
+        edit = await owner.put(f"/api/v1/chat/conversations/{conversation}/messages/{sent['user_message']['id']}/edit",
+                               json={"content": "Explain gamma using repository evidence.", "agent_id": str(agent_id), "agent_revision": revision})
+        self.check("direct_edit_stream_success", edit.status_code == 200 and 'event: error' not in edit.text
+                   and 'event: saved' in edit.text and str(agent_id) in edit.text)
+        reloaded = await self.request(owner, "direct_edit_reload", "GET", f"/api/v1/chat/conversations/{conversation}/messages")
+        replies = [item for item in reloaded["items"] if item["role"] == "assistant"]
+        self.check("direct_edit_replaces_branch_and_preserves_author", len(replies) == 2
+                   and all(item["message_metadata"].get("responding_agent", {}).get("id") == str(agent_id) for item in replies))
 
     async def source_policy(self, owner: httpx.AsyncClient):
         workspace_id = self.workspace_ids[1]

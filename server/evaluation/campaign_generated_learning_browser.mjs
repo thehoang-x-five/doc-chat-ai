@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Real generated outputs and browser submissions; explicitly synthetic learner.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

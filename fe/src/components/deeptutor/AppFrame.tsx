@@ -17,7 +17,7 @@ export function AppFrame({ sidebar, reader, children }: {
   const mobile = useIsMobile();
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  useEffect(() => { setDrawer(false); }, [pathname]);
+  useEffect(() => { setDrawer(false); }, [pathname, search]);
   useEffect(() => {
     if (new URLSearchParams(search).get('materials') === '1') { setCollapsed(false); if (mobile) setDrawer(true); }
   }, [search, mobile]);

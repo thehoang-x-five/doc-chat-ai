@@ -18,9 +18,20 @@ from datetime import datetime
 from pathlib import Path
 import logging
 import re
+import unicodedata
 import yaml
 
 logger = logging.getLogger(__name__)
+
+
+def _keyword_matches(text: str, keyword: str) -> bool:
+    # Unicode word boundaries keep "kill" out of "skill" and "die" out of "gradient".
+    normalized = unicodedata.normalize("NFC", text).casefold()
+    words = unicodedata.normalize("NFC", keyword).casefold().split()
+    if not words:
+        return False
+    pattern = r"(?<!\w)" + r"\s+".join(re.escape(word) for word in words) + r"(?!\w)"
+    return re.search(pattern, normalized) is not None
 
 
 # =============================================================================
@@ -427,7 +438,7 @@ class GuardrailsService:
         for topic in blocked_topics:
             keywords = topic_keywords.get(topic, [topic])
             for keyword in keywords:
-                if keyword in text_lower:
+                if _keyword_matches(text_lower, keyword):
                     return GuardrailViolation(
                         rail_name="topic_restriction",
                         rail_type="input",
@@ -513,7 +524,7 @@ class GuardrailsService:
         ]
         
         text_lower = text.lower()
-        detected = [kw for kw in toxic_keywords if kw in text_lower]
+        detected = [kw for kw in toxic_keywords if _keyword_matches(text_lower, kw)]
         
         if detected:
             return GuardrailViolation(

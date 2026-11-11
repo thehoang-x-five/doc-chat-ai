@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Settings acceptance: real owned accounts/API reads plus labelled network/race faults.
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';

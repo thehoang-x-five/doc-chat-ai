@@ -10,11 +10,106 @@ from app.db.models import User
 from app.schemas.agents import (
     AgentClone, AgentCreate, AgentListResponse, AgentMemberCreate, AgentMemberListResponse,
     AgentMemberResponse, AgentMemberUpdate, AgentResponse, AgentRevisionListResponse, AgentUpdate,
+    AgentGroupUpdate, AgentGroupCreate, GroupWhiteboardPin, SkillCreate, SkillUpdate, AgentChatStart,
 )
 from app.services.agentic.definitions import AgentDefinitionRepository, agent_payload, catalog
 
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
+
+
+@router.get("/groups")
+async def list_groups(workspace_id: UUID, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                      db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.groups import AgentGroupRepository
+    return await AgentGroupRepository(db, user.id, workspace_id).directory(limit, offset)
+
+
+@router.post("/groups", status_code=201)
+async def create_group(body: AgentGroupCreate, workspace_id: UUID,
+                       db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.groups import AgentGroupRepository
+    return await AgentGroupRepository(db, user.id, workspace_id).create_group(body)
+
+
+@router.get("/skills")
+async def list_skills(workspace_id: UUID, limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0),
+                      db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.skill_repository import SkillRepository
+    return await SkillRepository(db, user.id, workspace_id).list_skills(limit, offset)
+
+
+@router.post("/skills", status_code=201)
+async def create_skill(body: SkillCreate, workspace_id: UUID,
+                       db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.skill_repository import SkillRepository
+    return await SkillRepository(db, user.id, workspace_id).write_skill(body)
+
+
+@router.get("/skills/{skill_id}")
+async def get_skill(skill_id: str, workspace_id: UUID,
+                    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.skills import validate_skill_ids
+    from fastapi import HTTPException
+    try:
+        validate_skill_ids([skill_id])
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    from app.services.agentic.skill_repository import SkillRepository
+    return await SkillRepository(db, user.id, workspace_id).get_skill(skill_id)
+
+
+@router.put("/skills/{skill_id}")
+async def update_skill(skill_id: UUID, body: SkillUpdate, workspace_id: UUID,
+                       db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.skill_repository import SkillRepository
+    return await SkillRepository(db, user.id, workspace_id).write_skill(body, str(skill_id))
+
+
+@router.delete("/skills/{skill_id}", status_code=204)
+async def delete_skill(skill_id: UUID, workspace_id: UUID, expected_revision: int = Query(ge=1),
+                       db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.skill_repository import SkillRepository
+    await SkillRepository(db, user.id, workspace_id).remove_skill(str(skill_id), expected_revision)
+    return Response(status_code=204)
+
+
+@router.get("/conversations/{conversation_id}/group")
+async def get_group(conversation_id: UUID, workspace_id: UUID,
+                    db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.groups import AgentGroupRepository
+    return await AgentGroupRepository(db, user.id, workspace_id).read(conversation_id)
+
+
+@router.put("/conversations/{conversation_id}/group")
+async def save_group(conversation_id: UUID, workspace_id: UUID, body: AgentGroupUpdate,
+                     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.groups import AgentGroupRepository
+    return await AgentGroupRepository(db, user.id, workspace_id).save_group(conversation_id, body)
+
+
+@router.get("/conversations/{conversation_id}/files")
+async def agent_files(conversation_id: UUID, workspace_id: UUID,
+                      limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                      db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.adapters.actor_files import list_actor_files
+    return await list_actor_files(db, user.id, workspace_id, conversation_id, limit, offset)
+
+
+@router.post("/conversations/{conversation_id}/whiteboard")
+async def pin_group_answer(conversation_id: UUID, workspace_id: UUID, body: GroupWhiteboardPin,
+                           db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.groups import AgentGroupRepository
+    return await AgentGroupRepository(db, user.id, workspace_id).pin_answer(conversation_id, body)
+
+
+@router.delete("/conversations/{conversation_id}/whiteboard/{entry_id}")
+async def unpin_group_answer(conversation_id: UUID, entry_id: UUID, workspace_id: UUID,
+                             expected_revision: int = Query(ge=1),
+                             db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    from app.services.agentic.groups import AgentGroupRepository
+    return await AgentGroupRepository(db, user.id, workspace_id).unpin_answer(
+        conversation_id, entry_id, expected_revision)
 
 
 @router.get("/catalog")
@@ -23,7 +118,7 @@ async def agent_catalog(
     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user),
 ):
     await AgentDefinitionRepository(db, user.id, workspace_id).access()
-    return await catalog(db, user.id)
+    return await catalog(db, user.id, workspace_id)
 
 
 @router.get("", response_model=AgentListResponse)
@@ -77,6 +172,19 @@ async def agent_revisions(
     db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user),
 ):
     return await AgentDefinitionRepository(db, user.id, workspace_id).revisions(agent_id, limit, offset)
+
+
+@router.post("/{agent_id}/conversations", status_code=201)
+async def start_agent_chat(agent_id: UUID, body: AgentChatStart, workspace_id: UUID,
+                          db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await AgentDefinitionRepository(db, user.id, workspace_id).start_chat(agent_id, body)
+
+
+@router.get("/{agent_id}/conversations")
+async def agent_chat_history(agent_id: UUID, workspace_id: UUID,
+                             limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                             db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await AgentDefinitionRepository(db, user.id, workspace_id).chat_history(agent_id, limit, offset)
 
 
 @router.get("/{agent_id}", response_model=AgentResponse)

@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Actual Học ngay interactions on labelled manual lifecycle fixtures, no generation.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

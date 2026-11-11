@@ -487,7 +487,7 @@ def source_hashes() -> dict:
     paths |= {Path(__file__).resolve(), ROOT / "scripts/render_report_diagrams.py"}
     paths |= set((ROOT / "server/app/services").rglob("*.py"))
     paths |= set((ROOT / "server/app/queue").rglob("*.py"))
-    paths |= {p for p in (ROOT / "frontend/src").rglob("*") if p.suffix in {".ts", ".tsx"}}
+    paths |= {p for p in (ROOT / "fe/src").rglob("*") if p.suffix in {".ts", ".tsx"}}
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(paths)}
 
 

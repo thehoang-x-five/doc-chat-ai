@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Read-only browser review of a completed owned Chat pilot; no provider calls.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

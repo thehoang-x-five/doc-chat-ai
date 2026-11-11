@@ -93,6 +93,11 @@ async def _resume_agent_run(run_id: UUID, *, delivery_id: str) -> dict:
                 context_payload = dict((run.state_json or {}).get("execution_context") or {})
                 context_payload["run_id"] = str(run.id)
                 context = ExecutionContext.model_validate(context_payload)
+                if context.group_snapshot or run.workflow_version.startswith(("agent-group:", "independent-agents:", "agent-actor:")):
+                    # Never replay a dynamic public conversation as the fixed DAG.
+                    # Keep the interrupted transcript for inspection and explicit retry.
+                    await repository.fail_run(run_id, "GROUP_PROCESS_INTERRUPTED_RETRY_REQUIRED")
+                    return {"status": "failed", "run_id": str(run_id), "message_id": None}
                 if context.request_source == "edit_reprocess":
                     await repository.fail_run(run_id, "EDIT_REPROCESS_ABORTED")
                     return {

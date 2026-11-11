@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Actual inbox interactions on a disposable campaign account; no provider calls.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Disabled input-video boundary, using only an existing disposable Settings fixture.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

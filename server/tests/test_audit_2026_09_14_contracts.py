@@ -39,17 +39,17 @@ def test_graph_search_uses_real_models_and_scoped_fields() -> None:
 
 
 def test_empty_category_filter_is_rejected_before_chat_is_created() -> None:
-    source = _read("frontend/src/routes/Chat.tsx")
+    source = _read("fe/src/routes/Chat.tsx")
 
-    guard_position = source.index("if (hasEmptyCategoryFilter)")
+    guard_position = source.index("if (selectedDocumentIds?.length === 0)")
     create_position = source.index("// Auto-create conversation if none selected")
     assert guard_position < create_position
-    assert "const hasEmptyCategoryFilter = !selectAllDocs" in source
+    assert "sourceIds(workspace.selection)" in source
     assert "messageCount: (c.messageCount || 0) + 2" not in source
 
 
 def test_complex_formats_use_their_product_renderers() -> None:
-    source = _read("frontend/src/components/common/DocumentViewer.tsx")
+    source = _read("fe/src/components/common/DocumentViewer.tsx")
 
     assert "ext === 'xlsx' || normalizedMime.includes('spreadsheetml.sheet')" in source
     assert "['pptx', 'rtf', 'odt'].includes(ext)" in source
@@ -59,7 +59,7 @@ def test_complex_formats_use_their_product_renderers() -> None:
 def test_study_media_export_uses_a_background_job_with_status() -> None:
     api_source = _read("server/app/api/v1/study.py")
     task_source = _read("server/app/queue/tasks/study.py")
-    frontend_source = _read("frontend/src/lib/api.ts")
+    frontend_source = _read("fe/src/lib/api.ts")
 
     assert '"/artifacts/{artifact_id}/export",' in api_source
     assert '"/artifacts/{artifact_id}/export/status",' in api_source
@@ -70,17 +70,20 @@ def test_study_media_export_uses_a_background_job_with_status() -> None:
     assert "getStudyArtifactExportStatus" in frontend_source
 
 
-def test_transform_categories_and_user_role_confirmation_are_wired() -> None:
-    transformations = _read("frontend/src/routes/Transformations.tsx")
-    knowledge_base = _read("frontend/src/routes/KnowledgeBase.tsx")
-    users = _read("frontend/src/routes/Users.tsx")
+def test_transform_categories_and_personal_workspace_controls_are_wired() -> None:
+    transformations = _read("fe/src/routes/Transformations.tsx")
+    knowledge_base = _read("fe/src/components/workspace/SourceLibrary.tsx")
+    workspaces = _read("fe/src/components/settings/WorkspaceSettings.tsx")
 
     assert "selectedCategoryId" in transformations
     assert "apiClient.getCategories(requestedWorkspaceId)" in transformations
     assert "apiClient.setDocumentCategory" in knowledge_base
     assert "WORKSPACE_DATA_CHANGED_EVENT" in knowledge_base
-    assert "type: 'role-change'" in users
-    assert "confirmRoleChange" in users
+    assert "row.ownerId === user?.id" in workspaces
+    assert "AlertDialog" in workspaces
+    assert "apiClient.deleteWorkspace" in workspaces
+    app = _read("fe/src/App.tsx")
+    assert "<Users" not in app
 
 
 def test_document_tags_are_retired_without_losing_source_scope() -> None:
@@ -89,7 +92,7 @@ def test_document_tags_are_retired_without_losing_source_scope() -> None:
     study_schema = _read("server/app/schemas/study.py")
     document_api = _read("server/app/api/v1/documents.py")
     retriever = _read("server/app/services/search/hybrid_retriever_service.py")
-    transformations = _read("frontend/src/routes/Transformations.tsx")
+    transformations = _read("fe/src/routes/Transformations.tsx")
     migration = _read("server/alembic/versions/remove_document_tags.py")
 
     assert "scope_tags" not in chat_schema

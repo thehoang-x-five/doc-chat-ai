@@ -2,8 +2,9 @@
 // Auth store using Zustand - similar to my-patients pattern
 import { create } from 'zustand';
 import { apiClient, type User } from './api';
+import { advanceSession, isCurrentSession, sessionGeneration } from './sessionScope';
+import { AUTH_STORAGE_KEY, readStoredSession, isTerminalAuthError } from './authSessionStorage';
 
-const AUTH_STORAGE_KEY = 'ocr-ink-auth';
 let profileReloadSequence = 0;
 export const LOGOUT_REVOCATION_WARNING_KEY = 'thedocai:logout-revocation-failed';
 export const LOGOUT_REVOCATION_WARNING_EVENT = 'thedocai:logout-revocation-warning';
@@ -21,7 +22,7 @@ interface AuthState {
 }
 
 interface AuthActions {
-  bootstrap: () => void;
+  bootstrap: () => Promise<void>;
   login: (email: string, password: string) => Promise<User>;
   register: (email: string, password: string, name: string) => Promise<User>;
   completeOAuthLogin: (code: string, browserNonce: string) => Promise<User>;
@@ -30,7 +31,7 @@ interface AuthActions {
   reloadUser: () => Promise<User | null>;
   handleUnauthorized: () => Promise<void>;
   clearError: () => void;
-  clearLocalSession: () => void;
+  clearLocalSession: (preserveStorage?: boolean) => void;
 }
 
 type AuthStore = AuthState & AuthActions;
@@ -41,17 +42,7 @@ function loadStoredAuth(): Partial<AuthState> {
   }
 
   try {
-    const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
-    if (!raw) {
-      return { user: null, accessToken: null, refreshToken: null, accessTokenExpiresAt: null };
-    }
-    const parsed = JSON.parse(raw);
-    return {
-      user: parsed.user || null,
-      accessToken: parsed.accessToken || null,
-      refreshToken: parsed.refreshToken || null,
-      accessTokenExpiresAt: parsed.accessTokenExpiresAt || null,
-    };
+    return readStoredSession();
   } catch {
     return { user: null, accessToken: null, refreshToken: null, accessTokenExpiresAt: null };
   }
@@ -91,23 +82,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   refreshing: false,
   refreshPromise: null,
 
-  bootstrap() {
-    if (get().bootstrapped) return;
+  async bootstrap() {
+    if (get().bootstrapped || get().loading) return;
     
     console.log('[AuthStore] Bootstrapping...');
     const stored = loadStoredAuth();
     
-    // Check if token is expired
-    let isExpired = false;
-    if (stored.accessToken && stored.accessTokenExpiresAt) {
-      const expMs = new Date(stored.accessTokenExpiresAt).getTime();
-      if (!Number.isNaN(expMs) && expMs <= Date.now()) {
-        isExpired = true;
-        console.log('[AuthStore] Token expired, clearing...');
-      }
-    }
-
-    if (isExpired) {
+    if (!stored.accessToken && !stored.refreshToken) {
       saveStoredAuth({});
       set({
         user: null,
@@ -124,15 +105,22 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       return;
     }
 
-    // Token still valid
-    set({
-      user: stored.user || null,
-      accessToken: stored.accessToken || null,
-      refreshToken: stored.refreshToken || null,
-      accessTokenExpiresAt: stored.accessTokenExpiresAt || null,
-      bootstrapped: true,
-    });
-    console.log('[AuthStore] Bootstrap complete - token valid:', !!stored.accessToken);
+    const generation = sessionGeneration();
+    set({ loading: true, error: null });
+    try {
+      // An expired access token may still have a valid rotating refresh token.
+      // Verify identity on the server before rendering private cached content.
+      const user = await apiClient.getMe();
+      if (!isCurrentSession(generation)) return;
+      const tokens = readStoredSession();
+      const auth = { ...tokens, user };
+      saveStoredAuth(auth);
+      set({ ...auth, bootstrapped: true, loading: false, error: null });
+    } catch (error) {
+      if (!isCurrentSession(generation)) return;
+      if (isTerminalAuthError(error)) get().clearLocalSession();
+      else set({ loading: false, error: error instanceof Error ? error.message : 'Unable to restore session' });
+    }
   },
 
   async login(email: string, password: string) {
@@ -149,7 +137,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         user,
         accessToken,
         refreshToken,
-        accessTokenExpiresAt: null, // Will be set from token if needed
+        accessTokenExpiresAt: readStoredSession().accessTokenExpiresAt,
       };
 
       saveStoredAuth(authState);
@@ -182,7 +170,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         user,
         accessToken,
         refreshToken,
-        accessTokenExpiresAt: null,
+        accessTokenExpiresAt: readStoredSession().accessTokenExpiresAt,
       };
 
       saveStoredAuth(authState);
@@ -210,7 +198,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         user,
         accessToken: localStorage.getItem('accessToken'),
         refreshToken: localStorage.getItem('refreshToken'),
-        accessTokenExpiresAt: null,
+        accessTokenExpiresAt: readStoredSession().accessTokenExpiresAt,
       };
 
       saveStoredAuth(authState);
@@ -231,10 +219,12 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   async refresh() {
+    const generation = sessionGeneration();
     try {
       console.log('[AuthStore] Attempting to refresh token...');
       // apiClient handles refresh internally
       const user = await apiClient.getMe();
+      if (!isCurrentSession(generation)) return;
       const accessToken = localStorage.getItem('accessToken');
       const refreshToken = localStorage.getItem('refreshToken');
       
@@ -242,22 +232,17 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         user,
         accessToken,
         refreshToken,
-        accessTokenExpiresAt: get().accessTokenExpiresAt,
+        accessTokenExpiresAt: readStoredSession().accessTokenExpiresAt,
       };
 
       saveStoredAuth(authState);
       set(authState);
       console.log('[AuthStore] Token refresh successful');
     } catch (error) {
-      // If refresh fails, clear everything and throw
+      if (!isCurrentSession(generation)) return;
+      // Transport failures are retryable, not evidence of an invalid session.
       console.error('[AuthStore] Token refresh failed:', error);
-      saveStoredAuth({});
-      set({
-        user: null,
-        accessToken: null,
-        refreshToken: null,
-        accessTokenExpiresAt: null,
-      });
+      if (isTerminalAuthError(error)) get().clearLocalSession();
       throw error;
     }
   },
@@ -281,7 +266,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       user,
       accessToken: localStorage.getItem('accessToken'),
       refreshToken: localStorage.getItem('refreshToken'),
-      accessTokenExpiresAt: get().accessTokenExpiresAt,
+      accessTokenExpiresAt: readStoredSession().accessTokenExpiresAt,
     };
     saveStoredAuth(authState);
     set(authState);
@@ -289,14 +274,12 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   async handleUnauthorized() {
+    const generation = sessionGeneration();
     const { bootstrapped, accessToken, refreshing, refreshPromise } = get();
 
     // Chưa bootstrap xong hoặc đã không có token thì bỏ qua
     if (!bootstrapped || !accessToken) {
       // Nếu đã bootstrap xong mà không có token -> đảm bảo đã logout
-      if (bootstrapped && !accessToken) {
-        saveStoredAuth({});
-      }
       return;
     }
     
@@ -319,6 +302,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       try {
         // Thử refresh token
         await get().refresh();
+        if (!isCurrentSession(generation)) return;
         const { accessToken: newToken } = get();
         
         // Nếu refresh thành công nhưng không có token mới -> logout ngay
@@ -327,11 +311,11 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
           await get().logout();
         }
       } catch (error) {
-        // Refresh thất bại -> logout ngay lập tức
-        console.error('[AuthStore] Token refresh failed - logging out:', error);
-        await get().logout();
+        if (!isCurrentSession(generation)) return;
+        if (isTerminalAuthError(error)) get().clearLocalSession();
+        else set({ error: error instanceof Error ? error.message : 'Session check unavailable' });
       } finally {
-        set({ refreshing: false, refreshPromise: null });
+        if (isCurrentSession(generation)) set({ refreshing: false, refreshPromise: null });
       }
     })();
 
@@ -375,9 +359,10 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ error: null });
   },
 
-  clearLocalSession() {
-    apiClient.clearTokens();
-    saveStoredAuth({});
+  clearLocalSession(preserveStorage = false) {
+    advanceSession();
+    apiClient.clearTokens(preserveStorage);
+    if (!preserveStorage) saveStoredAuth({});
     set({ user: null, accessToken: null, refreshToken: null, accessTokenExpiresAt: null,
       bootstrapped: true, loading: false, error: null, refreshing: false, refreshPromise: null });
   },

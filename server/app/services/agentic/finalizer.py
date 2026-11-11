@@ -167,6 +167,15 @@ class AgenticResultFinalizer:
             )
         ).scalar_one()
         persisted_context = (run.state_json or {}).get("execution_context") or {}
+        snapshot = context.agent_snapshot.model_dump(mode="json") if context.agent_snapshot else None
+        if persisted_context.get("agent_snapshot") != snapshot:
+            raise ValueError("Publication Agent does not match its persisted run snapshot")
+        group = context.group_snapshot.model_dump(mode="json") if context.group_snapshot else None
+        if persisted_context.get("group_snapshot") != group:
+            raise ValueError("Publication group does not match its persisted run snapshot")
+        if (snapshot or group) and (run.user_id != context.user_id or run.workspace_id != context.workspace_id
+                         or run.conversation_id != conversation_id):
+            raise ValueError("Publication Agent scope does not match its run")
         persisted_constraint = persisted_context.get("source_constraint")
         if persisted_constraint != context.source_constraint:
             raise ValueError("Publication source constraint does not match the persisted run")
@@ -209,12 +218,15 @@ class AgenticResultFinalizer:
             )
 
         canonical_answer, citations = self._canonical_publication(result)
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        await ensure_dispatch_valid(context, self.session, lock=True)
         if context.source_constraint == "source_only" and result.status == "completed":
             if result.variant.value != "p3" or not citations or result.verification is None:
                 raise ValueError("source_only publication requires verified P3 document citations")
-            document_ids = {item.document_id for _, item in select_cited_evidence(result.answer, result.evidence)}
             if not self._source_only_claim_contract_ok(result):
                 raise ValueError("source_only publication contains an unverified factual claim")
+        if citations and (context.source_constraint or snapshot or group):
+            document_ids = {item.document_id for _, item in select_cited_evidence(result.answer, result.evidence)}
             if None in document_ids or (context.document_ids and not document_ids.issubset(context.document_ids)):
                 raise ValueError("source_only citations exceed the requested document scope")
             readable_documents = set((await self.session.execute(
@@ -272,6 +284,12 @@ class AgenticResultFinalizer:
             "completion_tokens": result.completion_tokens,
             "execution_mode": "multi_agent",
             "agent_variant": result.variant.value,
+            "responding_agent": (context.agent_snapshot.public_identity() if context.agent_snapshot else
+                                 next(item for item in context.group_snapshot.members
+                                      if item.agent_id == context.group_snapshot.config.coordinator_id).public_identity()
+                                 if context.group_snapshot else None),
+            "collaboration": result.collaboration,
+            "group_revision": context.group_snapshot.revision if context.group_snapshot else None,
             "source_constraint": context.source_constraint,
             "source_constraint_route": "verified_p3" if context.source_constraint else None,
             "agent_run_id": str(result.run_id),

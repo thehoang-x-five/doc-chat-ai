@@ -8,6 +8,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, model_validator
+from app.schemas.agents import AgentAppearance, AgentConfig, AgentGroupConfig
 
 
 P0_P1_WORKFLOW_VERSION = "evidence-critic-p1:v6"
@@ -301,6 +302,33 @@ class RunBudget(BaseModel):
     max_cost_usd: float = Field(default=1.0, ge=0.0, le=100.0)
 
 
+class AgentExecutionSnapshot(BaseModel):
+    """Server-resolved private configuration; never serialize into public events."""
+
+    model_config = {"extra": "forbid"}
+    agent_id: UUID
+    revision: int = Field(ge=1)
+    membership_version: int = Field(ge=1)
+    name: str = Field(min_length=1, max_length=100)
+    icon: str
+    appearance: AgentAppearance = Field(default_factory=AgentAppearance)
+    config: AgentConfig
+    skills: list[dict[str, Any]] = Field(default_factory=list)
+
+    def public_identity(self, *, include_appearance: bool = True) -> dict[str, Any]:
+        identity = {"id": str(self.agent_id), "revision": self.revision, "name": self.name, "icon": self.icon}
+        if include_appearance:
+            identity["appearance"] = self.appearance.model_dump(mode="json")
+        return identity
+
+
+class GroupExecutionSnapshot(BaseModel):
+    revision: int = Field(ge=1)
+    config: AgentGroupConfig
+    members: list[AgentExecutionSnapshot] = Field(min_length=1, max_length=8)
+    skills: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class ExecutionContext(BaseModel):
     run_id: UUID = Field(default_factory=uuid4)
     user_id: UUID
@@ -310,6 +338,8 @@ class ExecutionContext(BaseModel):
     chat_mode: Literal["hybrid"] = "hybrid"
     source_constraint: Literal["source_only"] | None = None
     model_requested: str | None = None
+    agent_snapshot: AgentExecutionSnapshot | None = None
+    group_snapshot: GroupExecutionSnapshot | None = None
     # None means every accessible workspace document; an empty list is reserved
     # for an explicit learner-only run. Do not collapse these states.
     document_ids: list[UUID] | None = None
@@ -364,6 +394,7 @@ class AgentEventEnvelope(BaseModel):
         "resume_queued",
         "run_resumed",
         "step_started",
+        "agent_message",
         "evidence_found",
         "learning_decision",
         "approval_required",
@@ -396,3 +427,4 @@ class WorkflowResult(BaseModel):
     deferred_events: list[AgentEventEnvelope] = Field(default_factory=list)
     error_code: str | None = None
     latency_ms: int = 0
+    collaboration: list[dict[str, Any]] = Field(default_factory=list)

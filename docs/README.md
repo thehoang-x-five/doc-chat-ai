@@ -18,6 +18,15 @@ năng lực; không tuyên bố học máy hoặc cải thiện học tập đã
 
 ### Bảng điều hướng kế hoạch
 
+**Cập nhật 11/11:** [plan chính revision 3.3](IMPLEMENTATION_PLAN.md) hợp nhất
+DeepTutor/OpenAgents/xiajiao thành UAG-00..08, giữ ranh giới actor và memory.
+Đã nối phân công theo thành viên và ghim câu trả lời có provenance vào nhóm;
+[review mục 12](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#12-hợp-nhất-ngữ-cảnh-nhóm-và-provenance-1111)
+ghi receipt, module `group_whiteboard.py`, `GroupAnswerPin.tsx` và giới hạn.
+`capture_agent_reference_provenance.mjs` lưu 22 hash nguồn, commit, ba giấy phép
+và mapping đã làm/đề xuất; không phải backup hoặc proof đã port mọi capability.
+Hai repo tham khảo chưa xóa; phải hoàn tất kế thừa và bảo toàn thay đổi local trước.
+
 Ghim mục này khi làm dự án: plan xây mới, thiết kế và checklist cũ được đặt
 cạnh nhau qua các liên kết dưới đây. Mỗi tài liệu chỉ có **một bản nguồn**;
 không copy checklist sang thư mục mới làm hai bản tiến độ khác nhau.
@@ -26,6 +35,7 @@ không copy checklist sang thư mục mới làm hai bản tiến độ khác nh
 |---|---|---|
 | **Làm gì tiếp theo** | [Plan triển khai chính](IMPLEMENTATION_PLAN.md) | BUILD/VERIFY và bổ sung 11 việc LEARN-BE; xây trên `fe/` trước, nghiệm thu tổng sau |
 | **Lát cắt Agent 09/11** | [Bàn giao implementation](agent-build-2026-11-09/README.md) | Agent Manager/configuration và typed source constraint; phạm vi, source tham khảo, kiểm thử và phần còn thiếu |
+| **Repo tham khảo sau pull 10/11** | [Đối chiếu source mới](research/reference-repo-reviews/REFERENCE_REFRESH_2026_11_10.md) | DeepTutor/OpenAgents đổi lớn; cập nhật điều kiện trong plan, tách source mới khỏi container đang chạy |
 | **Kiến trúc sẽ xây** | [Thiết kế tích hợp năm repo](research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md) | TARGET; giải thích runtime, knowledge, memory và Agent, không phải code đã có |
 | **Checklist 644 mục cũ** | [Plan kiểm chứng 24/10](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md) | Tạm dừng campaign; giữ ID/lịch sử, đối chiếu lại điều kiện sau nâng cấp |
 | **Lỗi và phần thiếu cần giữ** | [Tổng hợp phát hiện giữa kỳ](reports/midterm/TONG_HOP_PHAT_HIEN_VA_DE_XUAT_2026_10_28.md) | E/P/R/D/A; không bỏ quên khi xây mới hoặc lấy lỗi lịch sử làm lỗi hiện tại |
@@ -49,9 +59,13 @@ riêng ở giao diện/API/runtime. Xem [ma trận hiện hành](chat_modes_matr
 Báo cáo giữa kỳ đang dùng bản V6 tại [mục lục báo cáo](reports/midterm/README.md);
 V5 và các receipt có ngày là snapshot trước thay đổi, không tự cập nhật theo source.
 
-**FE workspace song song:** [cách chạy `fe/`](../fe/README.md) và
+**FE hiện hành:** [cách chạy `fe/`](../fe/README.md) và
 [phạm vi/ma trận kiểm chứng](research/reference-repo-reviews/FE_WORKSPACE_IMPLEMENTATION_2026_11_02.md).
-Không thay deployment `frontend/` mặc định hoặc chứng nhận các năng lực TARGET.
+Từ 09/11, Compose mặc định phục vụ bản tĩnh `fe/` tại 5173; dev tại 5174.
+Thư mục `frontend/` đã xóa; cấu hình còn lại đã chuyển vào `fe/` theo yêu cầu. Xem
+[báo cáo gỡ mã cũ](reports/acceptance/LEGACY_FRONTEND_REMOVAL_2026_11_09.md).
+[Gate gỡ FE cũ](reports/acceptance/FE_STATE_CACHE_RETIREMENT_REVIEW_2026_11_09.md)
+ghi rõ phần đã kiểm và phần chưa đạt; không chứng nhận các năng lực TARGET.
 
 **Học liệu 03/11:** `fe/` thay trang Kho bằng cây nhãn/file trong sidebar Chat;
 giữ xóa hàng loạt, tóm tắt danh mục cũ và mở nhiều tab file trong Reader.
@@ -124,8 +138,8 @@ chưa dùng; không được dùng thay ERD runtime.
 Nội dung hai mục lục trước khi rút gọn được giữ trong
 [history](reports/history/DOCUMENTATION_INDEX_2026_10_26.md), không bị xóa.
 
-## Cập nhật FE song song
+## Cập nhật FE
 
 [Báo cáo tổng hợp Workspace, Sổ tay DeepTutor và Studio trong Chat](research/reference-repo-reviews/FE_WORKSPACE_CHANGELOG_2026_11_02.md)
 ghi các thay đổi UI trong `fe/`, URL tương thích và phạm vi kiểm thử. Không
-đồng nhất bản này với `frontend/` đang được triển khai mặc định.
+coi các receipt lịch sử của `frontend/` là nghiệm thu lại UI hiện hành.

@@ -4,8 +4,8 @@
 
 `/api/v1/agents` bổ sung cấu hình Agent owner-private trong workspace hiện tại.
 Đọc/ghi kiểm membership; ghi cần OWNER/EDITOR. Config/history của người khác
-trả 404; global admin không vượt private ownership. Đây là quản lý cấu hình,
-chưa chạy custom Agent trong Chat: `/catalog` công bố `direct_dispatch=false`.
+trả 404; global admin không vượt private ownership. Lát cắt 09/11 chỉ quản lý
+cấu hình; cập nhật 10–11/11 bên dưới đã bật direct dispatch và collaboration.
 
 | Method | URL dưới `/agents` | Hợp đồng |
 |---|---|---|
@@ -861,6 +861,123 @@ Các API quản trị workspace theo tài khoản nằm dưới `/api/v1/admin`:
 | `POST` | `/api/v1/workspaces/{workspace_id}/leave` | Thành viên hiện tại rời workspace; owner phải chuyển quyền hoặc xóa |
 
 ## Error contract
+
+### Direct Agent Chat (10/11/2026)
+
+`MessageCreate` (buffered Send/Edit) và `ChatStreamRequest` có cặp tùy chọn
+`agent_id: UUID` + `agent_revision: integer >= 1`. Phải gửi cả hai hoặc không
+gửi; extra fields vẫn bị cấm. Không gửi config/prompt/grants từ client làm quyền.
+Server kiểm membership workspace hiện tại, Agent của caller đang bật, revision
+và active conversation membership; không mượn credential của owner khác.
+
+Catalog công bố năm preset có direct dispatch và `collaboration=true`, gồm
+`AssistantAgent` tổng quát và bốn preset quyền vai trò cũ. Mọi preset dùng cùng
+actor loop cho direct/group; không chạy Reader/Planner/Critic theo thứ tự cố định.
+Không ép `source_only` khi chọn Agent; Chat thống nhất có thể giải thích/lập
+kế hoạch mà không bịa nguồn. Constraint nguồn vẫn là opt-in API riêng, không
+phải selector ba mode trên FE. Model/temperature/output cap lấy từ revision
+Agent đã lưu, trong ngân sách run chung. Ảnh đính kèm, sinh Study/ảnh và web
+chưa được nối vào runtime nhóm; không nhận một lệnh rồi giả vờ đã thực hiện.
+
+Snapshot private được lưu trong `AgentRun.state_json.execution_context.agent_snapshot`.
+Public Message/SSE chỉ thêm `responding_agent={id,revision,name,icon}`; không
+đưa instructions/config vào thread. Gỡ thành viên/disable/revision thay đổi
+giữa lượt chặn execution/publication. Recovery không được bỏ/đổi snapshot.
+Admission SSE lỗi có `code=AGENT_DISPATCH_REJECTED` hoặc `AGENT_GROUP_REJECTED`
+và `status`. Không có cặp Agent: nhóm đã bật dùng điều phối, nếu chưa bật nhóm
+thì dùng Chat hiện hành. `@` là địa chỉ Agent, không phải quyền cấp thêm tool.
+
+`GET/PUT /api/v1/agents/conversations/{conversation_id}/group?workspace_id=...`
+đọc/lưu `{revision, config}`. PUT gửi config cùng `expected_revision` (0 lúc
+chưa có record). Config gồm enabled, coordinator_id, skill_ids, document_ids,
+memory và max_rounds 1–4 (giới hạn peer calls trong request). Nhóm bật cần 2–8
+thành viên active, coordinator là AssistantAgent hoặc CoordinatorAgent;
+chỉ chủ conversation được quản lý/chạy Agent riêng của mình. Không đổi
+quyền đọc public Message của workspace. VIEWER không sửa; EDITOR khác cũng
+không được sửa nhóm hoặc đọc private config. Ghi cũ trả 409.
+
+**Ngữ cảnh nhóm, 11/11:** config thêm `member_instructions: {agent_uuid: text}`
+(tối đa tám, 1–3000 ký tự/mục, chỉ thành viên active), và `whiteboard: []`.
+Hướng dẫn này chỉ nằm trong inbox actor được chỉ định, không sửa Agent revision,
+không cấp tool và không đưa vào public events. JSON cũ mặc định hai field rỗng.
+
+| Method | Route dưới `/api/v1/agents/conversations/{id}` | Contract |
+|---|---|---|
+| POST | `/whiteboard?workspace_id=...` | `{expected_revision >= 1, source_message_id, quote?}`; Message assistant đã lưu trong đúng room, quote phải nguyên văn; nếu bỏ quote dùng toàn câu (vẫn giới hạn 4000) |
+| DELETE | `/whiteboard/{entry_id}?workspace_id=...&expected_revision=...` | Bỏ ghim theo CAS, trả `{revision, config}`; không xóa Message gốc |
+
+Server tạo entry `{id, source_message_id, source_hash, author_id, author_name,
+quote, pinned_at}`; không nhận tác giả/hash từ client. ID ổn định theo room/
+Message/quote; retry cùng pin với revision hiện tại không tạo bản trùng. Tối đa
+16 mục, 4000 ký tự/mục, tổng 16000 ký tự; vượt quota không tăng revision.
+PUT group phải giữ nguyên whiteboard hiện tại, không thay bằng mảng giả hoặc
+xóa qua PUT; dùng hai endpoint trên. Nguồn đổi nội dung/tác giả hoặc bị xóa trả
+409 khi admission và trước tool/publication; bỏ ghim để cấu hình chạy lại.
+Actor nhận đoạn ghim là context chưa kiểm chứng, bỏ citation marker cũ. Đây
+không phải tự ghi memory, chứng cứ factual hoặc quyền đọc private peer history.
+
+AgentConfig có thêm instruction skill_ids (built-in hoặc skill riêng), document_ids
+và memory. Chỉ runtime của chính Agent nhận private memory, kể cả khi nhận
+việc trong nhóm; không đưa vào prompt chung hoặc history của peer. Nhóm dùng
+shared memory và học liệu được gắn/chọn rõ ràng. Đây là bộ nhớ cấu hình
+được lưu, chưa phải tự trích xuất/ghi memory sau mỗi lượt.
+
+Public `agent_message` có id/author/recipient_id/reply_to/kind/content/sequence,
+actor_run_id và actor_session_id; file event có artifact ref server xác nhận;
+nội dung là sản phẩm công việc, không reasoning. Message cuối lưu collaboration
+và group_revision; finalizer giữ một answer/citation/outbox nguyên tử. Citation
+chỉ xuất khi thật sự dùng và được kiểm claim. Chưa có background continuation:
+restart giữa lượt đánh dấu `GROUP_PROCESS_INTERRUPTED_RETRY_REQUIRED`, không
+chạy nhầm fixed DAG hoặc báo DONE giả. Root workflow là independent-agents:v2,
+child delivery là agent-actor:v1; child không tự tạo Message cuối cho người dùng.
+History có giới hạn được đọc theo owner/workspace/conversation/Agent, không
+đọc toàn bộ lịch sử người khác hoặc nhận là nhiều worker nền đang chạy.
+
+`GET /api/v1/agents/conversations/{id}/files?workspace_id=...&limit=50&offset=0`
+trả `items,total` tệp của caller trong đúng conversation; limit 1–100. Mỗi item
+có id, filename, creator_agent_id, actor_run_id, size_bytes, created_at, draft.
+Tool nội bộ `create_text_file:v1` cần grant trong revision Agent, chỉ tạo `.md`
+an toàn, tối đa 64 KiB UTF-8. Tool không nhận path/workspace/owner từ model.
+File được lưu `agent_file`/`agent_draft`, không nằm trong list bài luyện tập;
+prepare/export/download dùng endpoint Study hiện hành có auth. Đây chưa phải
+tool tạo PDF/Word/ảnh/video hoặc skill có quyền thực thi tùy ý.
+
+### Danh bạ Agent/Nhóm Và SKILL.md (10/11)
+
+Các endpoint dưới đều cần JWT và `workspace_id`. READ cần membership hiện
+hành, WRITE cần OWNER/EDITOR; definitions/groups/custom skills riêng theo user.
+
+| Endpoint | Contract |
+|---|---|
+| `GET /api/v1/agents/groups` | `items,total`, limit 1–100/offset; chỉ nhóm của caller, không conversation đã xóa |
+| `POST /api/v1/agents/groups` | `id` UUID retry + group config có name/description + 2–8 member_ids; lưu conversation, members, group cùng transaction |
+| `POST /api/v1/agents/{id}/conversations` | `id` UUID retry + expected_revision; trả conversation_id, agent_id, agent_revision; không tự bật group |
+| `GET /api/v1/agents/{id}/conversations` | `items,total`, limit 1–100/offset; chỉ room do caller tạo, trong workspace hiện hành và Agent còn membership active; gồm cờ archived, loại room đã xóa |
+| `GET /api/v1/agents/skills` | Metadata built-in + custom của caller, phân trang; không tải toàn bộ instructions vào catalog |
+| `POST /api/v1/agents/skills` | `id` UUID retry, markdown `SKILL.md` tối đa 32 KiB UTF-8 |
+| `GET /api/v1/agents/skills/{id}` | Markdown, metadata, revision và SHA-256 version; built-in IDs explain/research/plan/review |
+| `PUT /api/v1/agents/skills/{uuid}` | id khớp URL + markdown + expected_revision; stale 409 |
+| `DELETE /api/v1/agents/skills/{uuid}` | expected_revision; soft-delete, không sửa cấu hình Agent/nhóm đang gắn |
+
+Group config có thêm name/description; đổi tên cập nhật cả Chat title. Agent
+write/response/member identity có `appearance: {color,image}`: color dạng hex
+6 ký tự; image là raster data URL PNG/JPEG/WebP nhỏ (không URL/SVG), server
+decode/re-encode 128×128, raw input tối đa 72 KiB và cạnh tối đa 512 pixel.
+Ảnh theo revision/clone/public identity, không đi vào prompt model.
+
+Skill write mới nhận frontmatter `name` slug lowercase 1–64 ký tự,
+`description` 1–1024, tùy chọn `license`, `compatibility`, `metadata` map chuỗi
+và `allowed-tools` dạng chuỗi; YAML duplicate keys bị từ chối. Tags mới nằm
+trong `metadata.tags` dạng chuỗi phân tách dấu phẩy. Dữ liệu legacy vẫn đọc
+được, không rewrite DB tự động. `allowed-tools` **không cấp quyền** hoặc cho
+chạy scripts. Đây là Markdown-only, không phải ZIP/script package runtime.
+Tối đa 16 skill bindings/Agent hoặc group. Nội dung/hash được snapshot riêng
+và kiểm lại trước calls/publication. Binding bị xóa hoặc đổi giữa lượt phải
+retry, không âm thầm dùng bản khác. Custom lưu Markdown trong PostgreSQL và
+nhập/xuất file; built-in đọc trực tiếp các `skill_packages/*/SKILL.md`.
+Actor nhận metadata manifest, dùng action typed `read_skill` với ID đã binding
+để nạp body cho riêng actor đó trong cùng step budget. Unbound skill bị từ chối;
+không có API đọc đường dẫn tùy ý hoặc tự tăng tool grants từ skill.
 
 Administrator avatar uploads must decode as a complete JPEG/PNG/WebP, be at most
 5 MB and contain at most 16 million pixels before storage/profile changes.

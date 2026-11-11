@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Read races and cancelled/failed confirmations on disposable principals only.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

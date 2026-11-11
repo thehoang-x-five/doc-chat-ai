@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/lib/auth';
+import { useAuth, useAuthStore } from '@/lib/auth';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -8,7 +8,8 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requireRole }: ProtectedRouteProps) {
-  const { user, isAuthenticated, isLoading, bootstrapped } = useAuth();
+  const { user, isAuthenticated, isLoading, bootstrapped, error } = useAuth();
+  const bootstrap = useAuthStore(state => state.bootstrap);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -21,6 +22,7 @@ export function ProtectedRoute({ children, requireRole }: ProtectedRouteProps) {
   }, [bootstrapped, isAuthenticated, isLoading, navigate, location]);
 
   // Show loading while bootstrapping auth state
+  if (!bootstrapped && !isLoading && error) return <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background p-4 text-sm" role="alert" data-auth-restore-error><p>Không thể kiểm tra phiên đăng nhập. Phiên đã lưu được giữ lại.</p><button type="button" className="rounded-md border border-border px-3 py-2" onClick={() => void bootstrap()}>Thử lại</button></div>;
   if (!bootstrapped || isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">

@@ -168,7 +168,7 @@ def source_files() -> tuple[list[Path], list[Path]]:
     ]
     frontend_files = [
         path
-        for source_root in (ROOT / "frontend" / "src", ROOT / "fe" / "src")
+        for source_root in (ROOT / "fe" / "src",)
         for path in source_root.rglob("*")
         if path.is_file() and path.suffix in {".ts", ".tsx", ".js", ".jsx"}
     ]
@@ -259,6 +259,9 @@ def build_inventory() -> str:
         "",
         "### scripts/generate_codebase_inventory.py",
         "- Regenerates this source inventory from the current backend and frontend trees.",
+        "",
+        "### scripts/capture_agent_reference_provenance.mjs",
+        "- Read-only selected Agent reference inspection: commit/source hashes, original root licenses, dirty-diff fingerprints and implemented/proposed destination mapping. Exclusive receipt creation, no archive, repo mutation or deletion.",
         "",
         "### scripts/maintain_documentation.py",
         "- AST literal version checks, Markdown parser link audit, classified relocation and historical-content preservation.",
@@ -367,7 +370,7 @@ def build_inventory() -> str:
         [
             "## Inventory scope",
             "",
-            "- Includes Python files under `server/`, TypeScript/JavaScript files under `frontend/src/` and `fe/src/`, and Node `.mjs` probes directly under `server/evaluation/` and `fe/scripts/`.",
+            "- Includes Python files under `server/`, current TypeScript/JavaScript files under `fe/src/`, and Node `.mjs` probes directly under `server/evaluation/` and `fe/scripts/`. Retired `frontend/` code is available only through the pinned Git baseline.",
             "- Excludes virtual environments, caches, generated bundles, object storage and dependencies.",
             "- Runtime behavior must still be verified in source; this file is an index, not architecture documentation.",
             "",

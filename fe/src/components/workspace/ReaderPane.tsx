@@ -28,6 +28,12 @@ function ReaderDocument({ target, active, expanded, onToggleExpand }: { target: 
   });
   const quote = target.citation?.citationData?.quote;
   const page = target.citation?.citationData ? formatCitationPages(target.citation.citationData) : null;
+  if (document.isError) return <section className="reader-document-panel" hidden={!active} role="tabpanel" id={`reader-panel-${readerKey(target)}`} aria-labelledby={`reader-tab-${readerKey(target)}`}>
+    <div role="alert" data-reader-load-error className="reader-excerpt text-sm text-muted-foreground">
+      <p>{vi ? 'Không tải được tài liệu. Kiểm tra kết nối và quyền truy cập.' : 'Could not load this document. Check your connection and access.'}</p>
+      <button type="button" onClick={() => void document.refetch()}>{vi ? 'Thử lại' : 'Retry'}</button>
+    </div>
+  </section>;
   return <section className="reader-document-panel" hidden={!active} role="tabpanel" id={`reader-panel-${readerKey(target)}`} aria-labelledby={`reader-tab-${readerKey(target)}`}>
     {target.citation && <div className="reader-tabs" role="tablist" aria-label={vi ? 'Nội dung nguồn' : 'Source content'}>
       <button role="tab" aria-selected={tab === 'source'} onClick={() => setTab('source')}>{vi ? 'Tài liệu gốc' : 'Original'}</button>

@@ -1,6 +1,15 @@
 import { startTransition, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ChatComposer } from '@/components/deeptutor/ChatComposer';
+import { ChatAgentPicker } from '@/components/agents/ChatAgentPicker';
+import { AgentGroupPanel } from '@/components/agents/AgentGroupPanel';
+import { GroupAnswerPin } from '@/components/agents/GroupAnswerPin';
+import { AgentAvatar } from '@/components/agents/AgentAvatar';
+import { AgentReplies } from '@/components/agents/AgentReplies';
+import { AgentRuntimeMenu } from '@/components/agents/AgentRuntimeMenu';
+import { readAgentTarget, writeAgentTarget } from '@/lib/agentTargetStorage';
+import { AGENT_DIRECTORY_CHANGED, agentsApi, type AgentDefinition } from '@/lib/agentsApi';
 import { SourceExplorer } from '@/components/workspace/SourceExplorer';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -11,6 +20,8 @@ import { useAuthStore } from '@/lib/authStore';
 import { apiClient, type AIModel, type Citation, type Workspace, type Conversation, type ChatStreamOptions, type ChatRuntimeMetadata, type ChatQualityWarning, type StudyToolCall, type WorkspaceImage } from '@/lib/api';
 import { getDisplayModels, getModelDisplayName, getSelectedModel, getSelectedModelName } from '@/lib/modelDisplay';
 import { useMessages } from '@/lib/hooks/useMessages';
+import { isResourceUnavailable } from '@/lib/resourceAccess';
+import { RefreshCw } from 'lucide-react';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { CONVERSATIONS_REMOVED_EVENT } from '@/lib/hooks/useConversationActions';
 import { invalidateToolSideEffects, queryClient, QUERY_KEYS } from '@/lib/queryClient';
@@ -26,14 +37,13 @@ import { CollapsibleCitations } from '@/components/chat/CollapsibleCitations';
 import { MessageContent } from '@/components/chat/MessageContent';
 import { StudyRunStatusCard } from '@/components/study/StudyRunStatusCard';
 import { ToolEvidencePopover } from '@/components/chat/ToolEvidencePopover';
-import { AgentTracePanel } from '@/components/chat/AgentTracePanel';
 import { LearningDecisionCard } from '@/components/chat/LearningDecisionCard';
 import { formatCitationPages, normalizeCitations, parseCitations, type Citation as NormalizedCitation, type ParsedCitation } from '@/utils/citationParser';
 import { globalAbortControllers, useChatStore } from '@/stores/chatStore';
 import { useWorkspace } from '@/components/workspace/WorkspaceContext';
 import { sourceIds } from '@/lib/workspaceModel';
 import { isCurrentSession, sessionGeneration } from '@/lib/sessionScope';
-import { BookOpen, Brain, GraduationCap, NotebookPen, FilePenLine, PanelRight, Lightbulb, SquareRadical, Map as MapIcon, Search } from 'lucide-react';
+import { History, Settings2, Users, BookOpen, Brain, GraduationCap, NotebookPen, FilePenLine, Lightbulb, SquareRadical, Map as MapIcon, Search } from 'lucide-react';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { Square, RotateCcw, Pencil, Check, X, Copy, MessageSquare, ChevronDown, Image as ImageIcon, Plus, FileText, Sparkles, ListChecks, ArrowUp } from 'lucide-react';
 import type { AppOutletContext } from '@/App';
@@ -95,7 +105,6 @@ interface ChatUiSnapshot {
   selectedModel: string;
   isImageGenMode: boolean;
   showMemorySidebar: boolean;
-  sourceOnly: boolean;
 }
 
 const loadChatUiSnapshot = (workspaceId?: string | null): Partial<ChatUiSnapshot> => {
@@ -191,9 +200,6 @@ function getInternalMetadata(message: ChatMessage): { label: 'processing' | 'sou
 
 function getModeLabel(message: ChatMessage): string | null {
   if (message.imageGenerationMode || message.messageMetadata?.image_generation_mode) return 'Image Gen';
-  const mode = message.mode || message.messageMetadata?.mode;
-  if (mode === 'hybrid') return 'Hybrid';
-  if (message.citations && message.citations.length > 0) return 'RAG';
   return null;
 }
 function formatChatDate(dateStr?: string | null): string {
@@ -292,7 +298,7 @@ export default function Chat() {
   const [selectedModel, setSelectedModel] = useState<string>(initialUi.selectedModel || 'auto');
   const [chatUiWorkspaceId, setChatUiWorkspaceId] = useState(initialWorkspaceId);
   const [isImageGenMode, setIsImageGenMode] = useState(Boolean(initialUi.isImageGenMode));
-  const [sourceOnly, setSourceOnly] = useState(initialUi.sourceOnly === true);
+  const [showAgentGroup, setShowAgentGroup] = useState(false);
   const [showUploadPopover, setShowUploadPopover] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
@@ -386,6 +392,83 @@ export default function Chat() {
     return workspaceId ? localStorage.getItem(getLastConversationKey(workspaceId)) : null;
   });
   const { setActiveConversationId } = workspace;
+  const agentScope = `${user?.id || ''}:${selectedWorkspaceId || ''}`;
+  const [agentTarget, setAgentTarget] = useState<{ scope: string; conversationId: string | null; agent: AgentDefinition | null } | null>(null);
+  const selectedAgent = agentTarget?.scope === agentScope && agentTarget.conversationId === currentConversationId ? agentTarget.agent : null;
+  const agentSelectionScope = `${agentScope}:${currentConversationId || 'new'}`;
+  const [pendingAgentScope, setPendingAgentScope] = useState<string | null>(null);
+  const [restoringAgentScope, setRestoringAgentScope] = useState<string | null>(null);
+  const selectingAgent = pendingAgentScope === agentSelectionScope || restoringAgentScope === agentSelectionScope;
+  const [agentLinkError, setAgentLinkError] = useState('');
+  useEffect(() => { setAgentLinkError(''); }, [agentScope, currentConversationId]);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!selectedWorkspaceId || !currentConversationId || workspace.workspaceId !== selectedWorkspaceId) { setRestoringAgentScope(null); return; }
+    const linkedId = params.get('agent_id');
+    const cached = readAgentTarget(sessionStorage, agentScope, currentConversationId);
+    const id = linkedId || cached?.id;
+    if (!id || (linkedId && (params.get('workspace_id') !== selectedWorkspaceId || params.get('conversation_id') !== currentConversationId))) { setRestoringAgentScope(null); return; }
+    if (!linkedId && selectedAgent?.id === cached?.id && selectedAgent?.current_revision === cached?.revision) { setRestoringAgentScope(null); return; }
+    const revision = linkedId ? Number(params.get('agent_revision')) : cached!.revision;
+    let active = true;
+    setRestoringAgentScope(agentSelectionScope);
+    setAgentLinkError('');
+    void (async () => {
+      const agent = await agentsApi.get(selectedWorkspaceId!, id);
+      const joined = await agentsApi.members(selectedWorkspaceId!, currentConversationId!);
+      if (agent.current_revision !== revision || agent.status !== 'enabled' || !joined.items.some(item => item.agent_id === id && item.status === 'active')) throw new Error(language === 'vi' ? 'Agent đã thay đổi hoặc không còn trong hội thoại. Chọn lại Agent.' : 'Agent changed or is no longer a member. Select it again.');
+      if (!active) return;
+      setRestoringAgentScope(null);
+      setAgentTarget({ scope: agentScope, conversationId: currentConversationId, agent });
+      writeAgentTarget(sessionStorage, agentScope, currentConversationId, agent);
+      if (linkedId) {
+        params.delete('agent_id'); params.delete('agent_revision');
+        navigate(`/chat?${params}`, { replace: true });
+      }
+    })().catch(cause => {
+      if (active) {
+        writeAgentTarget(sessionStorage, agentScope, currentConversationId, null);
+        setAgentTarget(null);
+        setAgentLinkError(cause instanceof Error ? cause.message : String(cause));
+      }
+    }).finally(() => { if (active) setRestoringAgentScope(old => old === agentSelectionScope ? null : old); });
+    return () => { active = false; };
+  }, [location.search, selectedWorkspaceId, currentConversationId, agentScope, language, navigate, workspace.workspaceId, agentSelectionScope, selectedAgent?.id, selectedAgent?.current_revision]);
+  const {
+    messages: rawMessages,
+    isLoading: isMessageLoading,
+    error: messagesError,
+    refetch: retryMessages,
+    setMessages: setCachedMessages,
+    addOptimisticMessage,
+    updateMessage: updateCachedMessage,
+    clearMessages
+  } = useMessages(currentConversationId);
+  const groupQueryKey = ['agent-group', agentScope, currentConversationId];
+  const groupQuery = useQuery({ queryKey: groupQueryKey,
+    queryFn: () => agentsApi.group(selectedWorkspaceId!, currentConversationId!),
+    enabled: Boolean(user && selectedWorkspaceId && currentConversationId && workspace.workspaceId === selectedWorkspaceId), retry: false });
+  const currentGroup = isResourceUnavailable(groupQuery.error) || isResourceUnavailable(messagesError) ? undefined : groupQuery.data;
+  const groupEnabled = Boolean(currentGroup?.config.enabled);
+  const hasAgentGroup = Boolean(currentGroup?.revision);
+  useEffect(() => {
+    if (!selectedWorkspaceId || !currentConversationId) return;
+    const refresh = () => { void queryClient.invalidateQueries({ queryKey: ['agent-group', agentScope, currentConversationId] }); };
+    if (location.pathname === '/chat') refresh();
+    window.addEventListener(AGENT_DIRECTORY_CHANGED, refresh);
+    return () => window.removeEventListener(AGENT_DIRECTORY_CHANGED, refresh);
+  }, [location.pathname, selectedWorkspaceId, currentConversationId, agentScope]);
+  useEffect(() => {
+    if (showAgentGroup && !hasAgentGroup && !groupQuery.isPending) {
+      setShowAgentGroup(false);
+      setMobileDetailsOpen(false);
+    }
+  }, [showAgentGroup, hasAgentGroup, groupQuery.isPending]);
+  const [dismissedMention, setDismissedMention] = useState<string | null>(null);
+  const mentionMatch = /(?:^|\s)@([^@\n]*)$/.exec(input);
+  const sendAdmission = useRef(false);
+  const currentAgentScope = useRef(agentScope);
+  currentAgentScope.current = agentScope;
   useEffect(() => {
     if (selectedWorkspaceId === workspace.workspaceId) setActiveConversationId(currentConversationId);
   }, [currentConversationId, selectedWorkspaceId, workspace.workspaceId, setActiveConversationId]);
@@ -412,7 +495,7 @@ export default function Chat() {
     setInput(snapshot.input || '');
     setSelectedModel(snapshot.selectedModel || 'auto');
     setIsImageGenMode(Boolean(snapshot.isImageGenMode));
-    setSourceOnly(snapshot.sourceOnly === true);
+    setShowAgentGroup(false);
     setShowMemorySidebar(snapshot.showMemorySidebar ?? true);
     setChatUiWorkspaceId(selectedWorkspaceId);
   }, [selectedWorkspaceId]);
@@ -428,7 +511,6 @@ export default function Chat() {
       selectedModel,
       isImageGenMode,
       showMemorySidebar,
-      sourceOnly,
     };
     sessionStorage.setItem(getChatUiKey(selectedWorkspaceId), JSON.stringify(snapshot));
   }, [
@@ -437,7 +519,6 @@ export default function Chat() {
     selectedModel,
     selectedWorkspaceId,
     showMemorySidebar,
-    sourceOnly,
   ]);
 
   const {
@@ -458,21 +539,12 @@ export default function Chat() {
   const streamProgress = currentConversationId ? progressMap[currentConversationId] || null : null;
   const elapsedTime = currentConversationId ? elapsedMap[currentConversationId] || 0 : 0;
 
-  // Message management with caching
-  const {
-    messages: rawMessages,
-    isLoading: isMessageLoading,
-    setMessages: setCachedMessages,
-    addOptimisticMessage,
-    updateMessage: updateCachedMessage,
-    clearMessages
-  } = useMessages(currentConversationId);
-
   // Cast raw messages to ChatMessage[] (types are compatible)
   const messages = rawMessages as ChatMessage[];
   const selectedDisplayModel = selectedModel === 'auto' ? 'auto' : selectedModel;
   const currentStreamContent = currentConversationId ? streamsMap[currentConversationId] || '' : '';
   const displayedMessages = useMemo(() => {
+    if (isResourceUnavailable(messagesError)) return [];
     if (!currentConversationId || !sendingMap[currentConversationId]) return messages;
     const localStreamingBubble = messages.find((message) => message.isLocalStreaming);
     const nonStreamingMessages = messages.filter((message) => !message.isLocalStreaming && !String(message.id).startsWith('streaming-'));
@@ -490,12 +562,13 @@ export default function Chat() {
     };
 
     return [...nonStreamingMessages, streamingMessage];
-  }, [currentConversationId, currentStreamContent, messages, selectedDisplayModel, sendingMap]);
+  }, [currentConversationId, currentStreamContent, messages, messagesError, selectedDisplayModel, sendingMap]);
 
   const isCurrentLoading = currentConversationId
     ? isMessageLoading || Boolean(localLoadingMap[currentConversationId]) || Boolean(sendingMap[currentConversationId])
     : false;
   const isLoading = isCurrentLoading;
+  const mentionQuery = !isLoading && location.pathname === '/chat' && dismissedMention !== input ? mentionMatch?.[1] ?? null : null;
 
   const setIsLoading = useCallback((loading: boolean) => {
     if (currentConversationId) {
@@ -939,7 +1012,7 @@ export default function Chat() {
   ) => {
     const requestGeneration = sessionGeneration();
     const currentInput = (overrideInput ?? input).trim();
-    if (!currentInput || isLoading || !selectedWorkspaceId || workspace.workspaceId !== selectedWorkspaceId) return;
+    if (!currentInput || isLoading || selectingAgent || sendAdmission.current || isResourceUnavailable(messagesError) || !selectedWorkspaceId || workspace.workspaceId !== selectedWorkspaceId) return;
 
     const editTarget = overrideEditTarget === undefined ? editingMessage : overrideEditTarget;
     const isRegenerating = Boolean(
@@ -949,8 +1022,19 @@ export default function Chat() {
       !imageAttachment
     );
     const selectedDocumentIds = sourceIds(workspace.selection);
-    if (sourceOnly && (imageAttachment || isImageGenMode)) {
-      pushToast({ type: 'info', message: language === 'vi' ? 'Chỉ dùng tài liệu trong kho không hỗ trợ ảnh đính kèm hoặc tạo ảnh. Tắt ảnh hoặc bỏ yêu cầu chỉ dùng tài liệu trước khi gửi.' : 'Only repository documents does not support attached images or image generation. Remove the image or clear the document-only requirement before sending.' });
+    if (new URLSearchParams(location.search).has('agent_id')) {
+      pushToast({ type: 'info', message: agentLinkError || (language === 'vi' ? 'Đang xác nhận Agent cho hội thoại…' : 'Verifying the conversation Agent…') });
+      return;
+    }
+    if (agentLinkError) { pushToast({ type: 'info', message: agentLinkError }); return; }
+    const targetAgent = selectedAgent;
+    const cachedTarget = currentConversationId ? readAgentTarget(sessionStorage, agentScope, currentConversationId) : null;
+    if (cachedTarget && targetAgent?.id !== cachedTarget.id) {
+      pushToast({ type: 'info', message: language === 'vi' ? 'Đang xác nhận Agent cho hội thoại…' : 'Verifying the conversation Agent…' });
+      return;
+    }
+    if (targetAgent && (imageAttachment || isImageGenMode)) {
+      pushToast({ type: 'info', message: language === 'vi' ? 'Luồng Agent hiện chưa nhận ảnh đính kèm. Hãy dùng nguồn học liệu hoặc Chat thông thường.' : 'Agent turns do not accept image attachments yet. Use document sources or normal Chat.' });
       return;
     }
     if (selectedDocumentIds?.length === 0) {
@@ -975,12 +1059,14 @@ export default function Chat() {
       : `chat-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
     // Auto-create conversation if none selected
+    sendAdmission.current = true;
     let convId = currentConversationId;
     if (isRegenerating && editTarget) {
       convId = currentConversationId;
     } else if (!convId) {
       try {
         const conv = await apiClient.createConversation(selectedWorkspaceId, 'New Chat');
+        if (!isCurrentSession(requestGeneration) || currentAgentScope.current !== agentScope) { sendAdmission.current = false; return; }
         // Optimistically add to cache
         queryClient.setQueryData(
           QUERY_KEYS.conversations(selectedWorkspaceId || ''),
@@ -990,11 +1076,25 @@ export default function Chat() {
         setCurrentConversationId(convId);
         localStorage.setItem(getLastConversationKey(selectedWorkspaceId), convId);
       } catch (error) {
+        sendAdmission.current = false;
         console.error('Failed to create conversation:', error);
         return;
       }
     }
 
+    if (targetAgent && convId) {
+      try {
+        await agentsApi.invite(selectedWorkspaceId, convId, targetAgent.id);
+        if (!isCurrentSession(requestGeneration) || currentAgentScope.current !== agentScope) { sendAdmission.current = false; return; }
+        setAgentTarget({ scope: agentScope, conversationId: convId, agent: targetAgent });
+        writeAgentTarget(sessionStorage, agentScope, convId, targetAgent);
+      } catch (cause) {
+        sendAdmission.current = false;
+        pushToast({ type: 'error', message: cause instanceof Error ? cause.message : String(cause) });
+        return;
+      }
+    }
+    if (!isCurrentSession(requestGeneration) || currentAgentScope.current !== agentScope) { sendAdmission.current = false; return; }
     const optimisticStartedAt = Date.now();
     const userMessage: ChatMessage = {
       id: isRegenerating && editTarget ? editTarget.id : `temp-${optimisticStartedAt}`,
@@ -1038,6 +1138,7 @@ export default function Chat() {
     setEditingMessage(null);
     setImageAttachment(null);
     setIsLoading(true);
+    sendAdmission.current = false;
 
     // Track last sent query for memory sidebar recall
     setLastSentQuery(currentInput);
@@ -1075,7 +1176,8 @@ export default function Chat() {
           idempotencyKey,
           model: selectedModel === 'auto' ? (isImageGenMode ? 'auto-image' : undefined) : selectedModel,
           documentIds: selectedDocumentIds,
-          sourceConstraint: sourceOnly ? 'source_only' : undefined,
+          agentId: targetAgent?.id,
+          agentRevision: targetAgent?.current_revision,
           hasImage: !!currentImage,
           imageData: currentImage?.data,
           imageMimeType: currentImage?.mimeType,
@@ -1143,6 +1245,10 @@ export default function Chat() {
                 const byId = new Map(existing.map((item) => [item.event_id, item]));
                 byId.set(event.event_id, event);
                 const trace = [...byId.values()].sort((a, b) => a.sequence - b.sequence);
+                const collaboration = [...message.messageMetadata?.collaboration ?? []];
+                if (event.event_type === 'agent_message' && typeof event.payload.id === 'string' && typeof event.payload.content === 'string' && event.payload.author && !collaboration.some(item => item.id === event.payload.id)) {
+                  collaboration.push(event.payload as unknown as NonNullable<ChatRuntimeMetadata['collaboration']>[number]);
+                }
                 return {
                   ...message,
                   messageMetadata: {
@@ -1151,6 +1257,7 @@ export default function Chat() {
                     agent_run_id: event.run_id,
                     agent_status: terminalStatus,
                     agent_trace: trace,
+                    collaboration,
                   },
                 };
               }) || [],
@@ -1547,11 +1654,12 @@ export default function Chat() {
     return () => window.removeEventListener(CONVERSATIONS_REMOVED_EVENT, removed);
   }, [selectedWorkspaceId, currentConversationId, location.pathname, navigate]);
 
-  const toggleDetails = (kind: 'memory' | 'notebook' | 'images' | 'search') => {
-    const active = kind === 'memory' ? showMemorySidebar : kind === 'notebook' ? showNotebookSidebar : kind === 'images' ? showImageGallery : showSearchPanel;
+  const toggleDetails = (kind: 'memory' | 'notebook' | 'images' | 'search' | 'group') => {
+    const active = kind === 'group' ? showAgentGroup : kind === 'memory' ? showMemorySidebar : kind === 'notebook' ? showNotebookSidebar : kind === 'images' ? showImageGallery : showSearchPanel;
     const open = !(mobileDetailsOpen && active);
     startTransition(() => {
       setMobileDetailsOpen(open);
+      setShowAgentGroup(open && kind === 'group');
       setShowMemorySidebar(open && kind === 'memory');
       setShowNotebookSidebar(open && kind === 'notebook');
       setShowImageGallery(open && kind === 'images');
@@ -1598,6 +1706,7 @@ export default function Chat() {
     startTransition(() => {
       setMobileDetailsOpen(true);
       setShowMemorySidebar(true);
+      setShowAgentGroup(false);
       setShowNotebookSidebar(false);
       setShowImageGallery(false);
       setShowSearchPanel(false);
@@ -1651,29 +1760,44 @@ export default function Chat() {
         {/* Header with controls */}
         <div className="chat-session-toolbar">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="chat-location-pill"><MessageSquare size={16} strokeWidth={1.6} />{language === 'vi' ? 'Chat' : 'Chat'}</span><span className="chat-location-divider">/</span>
+            <span className="chat-location-pill" title={selectedAgent && !hasAgentGroup ? selectedAgent.name : 'Chat'}>{selectedAgent && !hasAgentGroup ? <><AgentAvatar agent={selectedAgent} size={24} /><span className="hidden max-w-28 truncate md:block">{selectedAgent.name}</span></> : <><MessageSquare size={16} strokeWidth={1.6} />Chat</>}</span><span className="chat-location-divider">/</span>
             <div className="min-w-0">
-            <h1 className="chat-session-title" title={conversations.find(item => item.id === currentConversationId)?.title}>{conversations.find(item => item.id === currentConversationId)?.title || (language === 'vi' ? 'Hội thoại mới' : 'New chat')}</h1>
+            <h1 className="chat-session-title" title={currentGroup?.config.name || conversations.find(item => item.id === currentConversationId)?.title}>{currentGroup?.config.name || conversations.find(item => item.id === currentConversationId)?.title || (language === 'vi' ? 'Hội thoại mới' : 'New chat')}</h1>
             <p className="hidden text-xs text-muted-foreground md:block">{t.chat?.subtitle || 'Ask questions about your documents'}</p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2" data-chat-header-right>
+            {selectedAgent && !hasAgentGroup && <>
+              <button type="button" className="workspace-icon-button" data-agent-configure title={language === 'vi' ? 'Cấu hình Agent' : 'Configure Agent'} aria-label={language === 'vi' ? 'Cấu hình Agent' : 'Configure Agent'} disabled={isLoading} onClick={() => navigate(`/agents/${selectedAgent.id}?workspace_id=${selectedWorkspaceId}&tab=configure`)}><Settings2 size={16} /></button>
+              <button type="button" className="workspace-icon-button" data-agent-history-open title={language === 'vi' ? 'Lịch sử Agent' : 'Agent history'} aria-label={language === 'vi' ? 'Lịch sử Agent' : 'Agent history'} disabled={isLoading} onClick={() => navigate(`/agents/${selectedAgent.id}?workspace_id=${selectedWorkspaceId}&tab=history`)}><History size={16} /></button>
+            </>}
+            {hasAgentGroup && <button type="button" className={`workspace-icon-button ${groupEnabled ? 'text-primary' : ''}`} data-chat-group data-group-active={groupEnabled} disabled={!selectedWorkspaceId} aria-pressed={mobileDetailsOpen && showAgentGroup} onClick={() => toggleDetails('group')} title={language === 'vi' ? 'Hồ sơ nhóm' : 'Group profile'} aria-label={language === 'vi' ? 'Hồ sơ nhóm' : 'Group profile'}><Users size={16} strokeWidth={1.6} /></button>}
             <button type="button" className="workspace-icon-button" data-chat-images disabled={!selectedWorkspaceId} aria-pressed={mobileDetailsOpen && showImageGallery} onClick={() => toggleDetails('images')} title={t.chat.imageGallery} aria-label={t.chat.imageGallery}><ImageIcon size={16} strokeWidth={1.6} /></button>
             <button type="button" className="workspace-icon-button" data-chat-memory disabled={!selectedWorkspaceId} aria-pressed={mobileDetailsOpen && showMemorySidebar} onClick={() => toggleDetails('memory')} title={t.chat.memory} aria-label={t.chat.memory}><Brain size={16} strokeWidth={1.6} /></button>
             <button type="button" className="workspace-icon-button" data-chat-search disabled={!selectedWorkspaceId} aria-pressed={mobileDetailsOpen && showSearchPanel} onClick={() => toggleDetails('search')} title={language === 'vi' ? 'Tìm kiếm đa tầng' : 'Progressive search'} aria-label={language === 'vi' ? 'Tìm kiếm đa tầng' : 'Progressive search'}><Search size={16} strokeWidth={1.6} /></button>
             <button type="button" className="workspace-icon-button" data-chat-notebook disabled={!selectedWorkspaceId} aria-pressed={mobileDetailsOpen && showNotebookSidebar} onClick={() => toggleDetails('notebook')} title={language === 'vi' ? 'Sổ tay' : 'Notebook'} aria-label={language === 'vi' ? 'Sổ tay' : 'Notebook'}><NotebookPen size={16} strokeWidth={1.6} /></button>
-            <button type="button" data-chat-group-info disabled className="workspace-icon-button disabled:opacity-40" title={language === 'vi' ? 'Thông tin nhóm (chưa khả dụng)' : 'Group information (not available yet)'} aria-label={language === 'vi' ? 'Thông tin nhóm' : 'Group information'}><PanelRight size={16} strokeWidth={1.6} /></button>
           </div>
           {composerOptionsHost && createPortal(<div className="chat-composer-options">
-            <Popover open={location.pathname === '/chat' && sourcesOpen} onOpenChange={open => { closeAllDropdowns(); setSourcesOpen(open); }}><PopoverTrigger asChild><button type="button" data-chat-sources title={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} aria-label={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} className="chat-sources-trigger"><BookOpen size={15} strokeWidth={1.6} /><span>{language === 'vi' ? (sourceOnly ? 'Nguồn · Chỉ tài liệu' : 'Nguồn') : (sourceOnly ? 'Sources · Documents only' : 'Sources')}</span></button></PopoverTrigger><PopoverContent align="start" side="top" className="chat-source-popover w-[min(340px,calc(100vw-24px))] p-3"><SourceExplorer onOpen={() => setSourcesOpen(false)} /><div className="mt-3 border-t border-border pt-3"><label className="flex items-start gap-2 text-xs"><input data-chat-source-only type="checkbox" checked={sourceOnly} disabled={isLoading} onChange={event => setSourceOnly(event.target.checked)} /><span>{language === 'vi' ? 'Chỉ trả lời từ tài liệu trong kho' : 'Answer only from repository documents'}</span></label><p className="mt-1 pl-5 text-xs text-muted-foreground">{language === 'vi' ? 'Nếu nguồn đã chọn chưa đủ bằng chứng, Chat sẽ báo phần còn thiếu. Không tự tìm web.' : 'If selected sources lack evidence, Chat reports what is missing. Web search is not automatic.'}</p></div></PopoverContent></Popover>
-
-
+            <Popover open={location.pathname === '/chat' && sourcesOpen} onOpenChange={open => { closeAllDropdowns(); setSourcesOpen(open); }}><PopoverTrigger asChild><button type="button" data-chat-sources title={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} aria-label={language === 'vi' ? 'Chọn nguồn học liệu' : 'Select study sources'} className="chat-sources-trigger"><BookOpen size={15} strokeWidth={1.6} /><span>{language === 'vi' ? 'Nguồn' : 'Sources'}</span></button></PopoverTrigger><PopoverContent align="start" side="top" className="chat-source-popover w-[min(340px,calc(100vw-24px))] p-3"><SourceExplorer onOpen={() => setSourcesOpen(false)} /></PopoverContent></Popover>
+            {selectedWorkspaceId && <AgentRuntimeMenu active={location.pathname === '/chat'} key={`resources:${agentScope}:${currentConversationId || 'new'}`} workspaceId={selectedWorkspaceId} agent={selectedAgent} group={groupEnabled ? currentGroup?.config : undefined} disabled={isLoading || workspace.workspaceId !== selectedWorkspaceId} />}
+            {selectedWorkspaceId && <ChatAgentPicker active={location.pathname === '/chat'} placement="tray" key={`${agentScope}:${currentConversationId || 'new'}`} workspaceId={selectedWorkspaceId} conversationId={currentConversationId} selected={selectedAgent}
+              groupEnabled={groupEnabled}
+              onPendingChange={pending => setPendingAgentScope(old => pending ? agentSelectionScope : old === agentSelectionScope ? null : old)}
+              disabled={isLoading || workspace.workspaceId !== selectedWorkspaceId} mention={mentionQuery} onMentionClose={() => setDismissedMention(input)}
+              onSelect={agent => {
+                setAgentLinkError('');
+                if (currentConversationId) writeAgentTarget(sessionStorage, agentScope, currentConversationId, agent);
+                setAgentTarget({ scope: agentScope, conversationId: currentConversationId, agent });
+                const params = new URLSearchParams(location.search);
+                if (params.has('agent_id')) { params.delete('agent_id'); params.delete('agent_revision'); navigate(`/chat?${params}`, { replace: true }); }
+                if (mentionMatch) setInput(input.slice(0, mentionMatch.index).trimEnd());
+              }} />}
             <div>
-              <Popover open={location.pathname === '/chat' && showModelSelector} onOpenChange={open => { closeAllDropdowns(); setShowModelSelector(open); }}>
-                <PopoverTrigger asChild><button type="button" data-chat-model-toggle aria-label={language === 'vi' ? 'Chọn model AI' : 'Select AI model'} className="flex min-w-0 items-center gap-1 rounded-lg px-2.5 py-1 text-sm">
+              <Popover open={!selectedAgent && !groupEnabled && location.pathname === '/chat' && showModelSelector} onOpenChange={open => { closeAllDropdowns(); setShowModelSelector(open); }}>
+                <PopoverTrigger asChild><button type="button" disabled={Boolean(selectedAgent) || groupEnabled} data-chat-model-toggle aria-label={language === 'vi' ? 'Chọn model AI' : 'Select AI model'} className="flex min-w-0 items-center gap-1 rounded-lg px-2.5 py-1 text-sm disabled:opacity-60">
                   <span className="block max-w-[120px] truncate font-normal sm:max-w-[150px]" title={selectedModel === 'auto' ? (t.chat?.modelAuto || 'Auto') : getSelectedModelName(selectedModel, models)}>
-                    {selectedModel === 'auto' ? (t.chat?.modelAuto || 'Auto') : getSelectedModelName(selectedModel, models)}
+                    {groupEnabled ? (language === 'vi' ? 'Theo Agent' : 'Per Agent') : selectedAgent ? selectedAgent.config.model || 'Auto' : selectedModel === 'auto' ? (t.chat?.modelAuto || 'Auto') : getSelectedModelName(selectedModel, models)}
                   </span><ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
                 </button></PopoverTrigger>
                 <PopoverContent side="top" align="end" sideOffset={8} collisionPadding={12} className="chat-model-popover" data-chat-model-popover>
@@ -1695,7 +1819,11 @@ export default function Chat() {
 
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 pr-2 chat-scrollbar" data-chat-messages>
-          {displayedMessages.length === 0 ? (
+          {messagesError && <div role="alert" data-chat-load-error className="flex items-center justify-between gap-3 p-3 text-sm text-muted-foreground">
+            <span>{language === 'vi' ? 'Không tải được hội thoại. Kiểm tra kết nối và quyền truy cập.' : 'Could not load this conversation. Check your connection and access.'}</span>
+            <button type="button" className="workspace-icon-button" onClick={() => void retryMessages()} aria-label={language === 'vi' ? 'Thử lại' : 'Retry'} title={language === 'vi' ? 'Thử lại' : 'Retry'}><RefreshCw size={16} /></button>
+          </div>}
+          {displayedMessages.length === 0 && !messagesError ? (
             <div className="chat-empty-greeting">
               <div className="chat-welcome">
                 <BookOpen className="chat-welcome-mark" size={40} strokeWidth={1.5} />
@@ -1709,9 +1837,11 @@ export default function Chat() {
                 const isEditingThisMessage = Boolean(editDraft);
 
                 return (
-                  <div id={`message-${msg.id}`} key={msg.id} className={`flex group ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`flex flex-col ${msg.role === 'user' ? 'items-end max-w-[85%]' : 'items-start max-w-full sm:max-w-[85%]'} min-w-0`}>
-                      <div className={`relative w-full rounded-2xl px-3 py-3 sm:px-4 break-words ${msg.role === 'user'
+                  <div id={`message-${msg.id}`} key={msg.id} className={msg.role === 'user' ? 'flex group justify-end' : 'group space-y-4'}>
+                    {msg.role === 'assistant' && Boolean(msg.messageMetadata?.collaboration?.length) && <AgentReplies exchanges={msg.messageMetadata!.collaboration!} vi={language === 'vi'} />}
+                    <div className={`relative flex flex-col ${msg.role === 'user' ? 'items-end max-w-[85%]' : 'items-start max-w-full sm:max-w-[85%]'} ${msg.messageMetadata?.responding_agent ? 'pl-[38px]' : ''} min-w-0`}>
+                      {msg.role === 'assistant' && msg.messageMetadata?.responding_agent && <div className="absolute left-0 top-0"><AgentAvatar agent={msg.messageMetadata.responding_agent} /></div>}
+                      <div className={`relative w-full rounded-2xl ${msg.messageMetadata?.responding_agent ? 'p-0' : 'px-3 py-3 sm:px-4'} break-words ${msg.role === 'user'
                         ? 'bg-primary text-primary-foreground'
                         : 'border border-border/70 bg-muted/75 text-foreground shadow-sm'
                         } min-w-0`} style={{ wordWrap: 'break-word', overflowWrap: 'break-word' }}>
@@ -1730,6 +1860,7 @@ export default function Chat() {
                           </div>
                         )}
 
+                        {msg.role === 'assistant' && msg.messageMetadata?.responding_agent && <div data-responding-agent={msg.messageMetadata.responding_agent.id} className="mb-2 flex min-h-7 items-center gap-2 text-xs text-muted-foreground"><span>{msg.messageMetadata.responding_agent.name}</span></div>}
                         {/* Thinking indicator for streaming - shown INSTEAD of content when empty */}
                         {msg.role === 'assistant' && msg.content === '' && isStreaming ? (
                           <div className="flex items-center gap-3 py-2">
@@ -1843,14 +1974,6 @@ export default function Chat() {
                           />
                         )}
 
-                        {msg.role === 'assistant' && (
-                          <AgentTracePanel
-                            runId={msg.messageMetadata?.agent_run_id}
-                            status={msg.messageMetadata?.agent_status}
-                            events={msg.messageMetadata?.agent_trace}
-                          />
-                        )}
-
                         {/* Token Usage Display - Hidden by default, can enable for debugging */}
                       </div>
 
@@ -1943,6 +2066,7 @@ export default function Chat() {
                             title={language === 'vi' ? 'Viết vào Sổ tay' : 'Write to notebook'}
                             aria-label={language === 'vi' ? 'Viết vào Sổ tay' : 'Write to notebook'}><FilePenLine size={15} strokeWidth={1.6} /></button>
                           <ToolEvidencePopover toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
+                          {hasAgentGroup && currentGroup && selectedWorkspaceId && currentConversationId && !msg.isLocalStreaming && !String(msg.id).startsWith('streaming-') && <GroupAnswerPin key={`${agentScope}:${currentConversationId}:${msg.id}`} workspaceId={selectedWorkspaceId} conversationId={currentConversationId} messageId={msg.id} content={msg.content} group={currentGroup} active={location.pathname === '/chat'} disabled={isLoading || msg.status === 'pending' || msg.status === 'error' || !msg.content.trim()} onSaved={saved => queryClient.setQueryData(groupQueryKey, saved)} />}
                           {(() => {
                             const normalized = normalizeCitations(msg.citations);
                             if (normalized.length === 0) return null;
@@ -2028,9 +2152,20 @@ export default function Chat() {
             </div>
           )}
 
-          <ChatComposer value={input} onChange={value => { setInput(value); preVoiceInputRef.current = value; }}
+          {agentLinkError && <p role="alert" className="mb-2 text-xs text-destructive">{agentLinkError}<button className="ml-2 underline" onClick={() => { setAgentLinkError(''); navigate('/agents'); }}>{language === 'vi' ? 'Chọn lại Agent' : 'Choose Agent again'}</button></p>}
+          {selectedAgent && <div data-selected-agent className="mb-2 flex min-w-0 items-center gap-2 text-xs text-muted-foreground"><AgentAvatar agent={selectedAgent} size={20} /><span className="min-w-0 truncate" title={selectedAgent.name}>@{selectedAgent.name}</span><span className="min-w-0 truncate">· {selectedAgent.config.model || 'Auto'}</span><button className="workspace-icon-button" disabled={isLoading} onClick={() => { if (currentConversationId) writeAgentTarget(sessionStorage, agentScope, currentConversationId, null); setAgentTarget(null); }} title={language === 'vi' ? 'Bỏ chọn tác tử' : 'Clear agent'} aria-label={language === 'vi' ? 'Bỏ chọn tác tử' : 'Clear agent'}><X size={13} /></button></div>}
+          <ChatComposer value={input} onChange={value => { setInput(value); setDismissedMention(null); preVoiceInputRef.current = value; }}
+            onKeyDown={event => {
+              if (mentionQuery === null || event.nativeEvent.isComposing) return;
+              if (event.key === 'Escape') { event.preventDefault(); setDismissedMention(input); }
+              if ((event.key === 'Enter' && !event.shiftKey) || event.key === 'ArrowDown') {
+                event.preventDefault();
+                const option = document.querySelector<HTMLButtonElement>('[data-agent-option]:not([disabled])');
+                if (event.key === 'Enter') option?.click(); else option?.focus();
+              }
+            }}
             onSend={() => { void handleSend(); }} onStop={stopGeneration} disabled={isLoading} streaming={isStreaming}
-            sendDisabled={!isStreaming && (isLoading || !input.trim())}
+            sendDisabled={!isStreaming && (isLoading || selectingAgent || Boolean(agentLinkError) || !input.trim())}
             label={t.chat?.placeholder || 'Message'}
             placeholder={imageAttachment ? (t.chat?.askAboutImage || 'Ask about this image...') : (language === 'vi' ? 'Hôm nay tôi có thể giúp gì cho bạn?' : 'How can I help you today?')}
             contextHost={setComposerOptionsHost}>
@@ -2139,8 +2274,9 @@ export default function Chat() {
 
       {/* Search Panel - Right side (mutually exclusive with Memory) */}
       <ChatSidePanel mobile={isMobile} open={mobileDetailsOpen} onOpenChange={setMobileDetailsOpen}
-        title={showNotebookSidebar ? (language === 'vi' ? 'Sổ tay' : 'Notebook') : showSearchPanel ? t.common.search : showImageGallery ? t.chat.imageGallery : t.chat.memory}>
-      {showNotebookSidebar && selectedWorkspaceId && user && <NotebookSidebar
+        title={showAgentGroup ? (language === 'vi' ? 'Nhóm Agent' : 'Agent group') : showNotebookSidebar ? (language === 'vi' ? 'Sổ tay' : 'Notebook') : showSearchPanel ? t.common.search : showImageGallery ? t.chat.imageGallery : t.chat.memory}>
+      {showAgentGroup && hasAgentGroup && selectedWorkspaceId && user && <AgentGroupPanel key={`${agentScope}:${currentConversationId}`} workspaceId={selectedWorkspaceId} conversationId={currentConversationId} disabled={isLoading} savedGroup={currentGroup} onSaved={saved => { queryClient.setQueryData(groupQueryKey, saved); void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId) }); }} onClose={() => { setShowAgentGroup(false); setMobileDetailsOpen(false); }} />}
+      {!showAgentGroup && showNotebookSidebar && selectedWorkspaceId && user && <NotebookSidebar
         key={`${selectedWorkspaceId}:${user.id}`}
         workspaceId={selectedWorkspaceId} entityId={user.id} currentQuery={[...messages].reverse().find(message => message.role === 'user')?.content || ''}
         draftRequest={notebookDraftRequest?.workspaceId === selectedWorkspaceId && notebookDraftRequest.entityId === user.id ? notebookDraftRequest : undefined}
@@ -2148,7 +2284,7 @@ export default function Chat() {
         onClose={() => { setShowNotebookSidebar(false); setMobileDetailsOpen(false); }}
       />}
       {
-        showSearchPanel && selectedWorkspaceId && (
+        !showAgentGroup && showSearchPanel && selectedWorkspaceId && (
           <div className="chat-details-surface" data-chat-panel="search">
             <ProgressiveSearchUI
               key={selectedWorkspaceId}
@@ -2163,7 +2299,7 @@ export default function Chat() {
 
       {/* Memory Sidebar - Right side */}
       {
-        showMemorySidebar && selectedWorkspaceId && user && (
+        !showAgentGroup && showMemorySidebar && selectedWorkspaceId && user && (
           <MemorySidebar
             key={`${selectedWorkspaceId}:${user.id}`}
             workspaceId={selectedWorkspaceId}
@@ -2177,7 +2313,7 @@ export default function Chat() {
 
       {/* Image Gallery Panel - Right side */}
       {
-        showImageGallery && selectedWorkspaceId && (
+        !showAgentGroup && showImageGallery && selectedWorkspaceId && (
           <div className="chat-details-surface" data-chat-panel="images">
             {/* Header */}
             <header className="reader-toolbar chat-panel-header">

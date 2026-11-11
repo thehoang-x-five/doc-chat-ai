@@ -1,0 +1,73 @@
+{
+  "checked_at_utc": "2026-11-09T12:14:13.131Z",
+  "command": "docker exec thedocai-backend python -m evaluation.personal_settings_smoke",
+  "migration": "personal_preferences_v1",
+  "scope": "Live local API and PostgreSQL; owned disposable accounts/workspaces only; no AI, SMTP or OAuth claim.",
+  "checks": [
+    {
+      "name": "anonymous_preferences_rejected",
+      "passed": true
+    },
+    {
+      "name": "disposable_password_login",
+      "passed": true
+    },
+    {
+      "name": "disposable_password_login",
+      "passed": true
+    },
+    {
+      "name": "serving_preferences_defaults_loaded",
+      "passed": true
+    },
+    {
+      "name": "serving_preferences_saved",
+      "passed": true
+    },
+    {
+      "name": "stale_write_conflicts",
+      "passed": true
+    },
+    {
+      "name": "settings_roundtrip_and_cross_account_isolation",
+      "passed": true
+    },
+    {
+      "name": "reject_foreign_user_field",
+      "passed": true
+    },
+    {
+      "name": "serving_sync_creates_specific_reminders",
+      "passed": true
+    },
+    {
+      "name": "serving_sync_is_idempotent",
+      "passed": true
+    },
+    {
+      "name": "filtered_inbox_has_all_goals_and_task",
+      "passed": true
+    },
+    {
+      "name": "foreign_notification_cannot_be_marked",
+      "passed": true
+    },
+    {
+      "name": "mark_all_read",
+      "passed": true
+    },
+    {
+      "name": "unread_filter_and_total",
+      "passed": true
+    },
+    {
+      "name": "disposable_accounts_and_cascades_removed",
+      "passed": true
+    }
+  ],
+  "warnings": [
+    "Existing passlib/bcrypt version-metadata warning; login checks succeeded."
+  ],
+  "passed": 15,
+  "total": 15
+}

@@ -2,8 +2,7 @@
 // Data and routing stay on TheDocAI's existing workspace-scoped contracts.
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, FileText, Folder, MessageSquare, NotebookPen, Settings, ShieldCheck, SlidersHorizontal, SquarePen } from 'lucide-react';
-import { useAuth } from '@/lib/auth';
+import { Bot, BookOpen, FileText, Folder, MessageSquare, NotebookPen, Settings, SlidersHorizontal, SquarePen } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useConversations } from '@/lib/hooks/useConversations';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -14,7 +13,6 @@ import styles from '@/components/deeptutor/workspace.module.css';
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLocaleLowerCase();
 
 export function JumpToDialog({ onClose, returnFocus }: { onClose: () => void; returnFocus: HTMLElement | null }) {
-  const { user } = useAuth();
   const { language } = useI18n();
   const vi = language === 'vi';
   const { workspaceId, documents, documentsLoading, documentsError, refreshDocuments, openDocument } = useWorkspace();
@@ -31,9 +29,9 @@ export function JumpToDialog({ onClose, returnFocus }: { onClose: () => void; re
     { id: 'knowledge', label: vi ? 'Học liệu' : 'Resources', icon: Folder, path: '/chat?materials=1' },
     { id: 'notebook', label: vi ? 'Sổ tay' : 'Notebook', icon: NotebookPen, path: '/notebook' },
     { id: 'learning', label: vi ? 'Học tập' : 'Learning', icon: BookOpen, path: '/learning' },
-    { id: 'ai-config', label: vi ? 'Mô hình và kết nối' : 'Models and connections', icon: SlidersHorizontal, path: '/ai-config' },
+    { id: 'agents', label: vi ? 'Agent và nhóm' : 'Agents and groups', icon: Bot, path: '/agents' },
+    { id: 'ai-config', label: vi ? 'Mô hình và kết nối' : 'Models and connections', icon: SlidersHorizontal, path: '/settings?section=models' },
     { id: 'settings', label: vi ? 'Cài đặt' : 'Settings', icon: Settings, path: '/settings' },
-    ...(user?.role === 'admin' ? [{ id: 'users', label: vi ? 'Quản trị' : 'Administration', icon: ShieldCheck, path: '/users' }] : []),
   ].filter(item => matches(item.label));
   const rows = useMemo(() => conversations.filter(row => row.workspaceId === workspaceId && !row.isArchived)
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)), [conversations, workspaceId]);

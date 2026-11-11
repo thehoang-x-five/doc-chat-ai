@@ -9,6 +9,7 @@ slowapi==0.1.9  # Rate limiting
 
 # HTTP client
 httpx==0.28.1
+markdown-it-py==4.2.0  # Parse prose citations without corrupting code or links
 
 # Document processing
 docling==2.95.0

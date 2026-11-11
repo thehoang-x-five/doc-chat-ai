@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Read-only rendering of the actual post-practice Agent response, not a login test.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

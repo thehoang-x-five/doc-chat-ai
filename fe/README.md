@@ -1,7 +1,28 @@
 # TheDocAI Learning Workspace
 
-Frontend mới nằm cạnh `frontend/`; không thay thế dịch vụ FE đang chạy trong
-Compose. Bản này giữ các trang nghiệp vụ gốc và dùng shell học tập thống nhất.
+**09/11, Cài đặt và thông báo:** workspace menu mở Settings dùng chung cho
+tài khoản/workspace/AI. Giao diện có preview sáng/tối, chữ/giãn dòng, số dòng
+và ngắt dòng code; tùy chọn chữ/code lưu theo tài khoản. Trong Thông báo, bật
+nhắc học rồi lưu giờ/múi giờ và các loại cần nhắc. Mặc định tắt; không nhập lại
+cờ nhắc học localStorage cũ. Chuông có lọc/chưa đọc/tải thêm/chi tiết/thử lại.
+Chỉ kiểm nhắc khi ứng dụng mở, không gửi email hoặc push nền. Migration mới:
+`alembic upgrade head` thêm `personal_preferences_v1` trước khi chạy API mới.
+`node scripts/workspace-browser.mjs --settings-upgrade-only` kiểm UI với API
+doubles; `python -m evaluation.personal_settings_smoke` trong môi trường server
+kiểm HTTP/DB local bằng tài khoản và workspace tạm rồi tự dọn. Không gọi AI,
+OAuth hay SMTP, không sửa cấu hình người thật. Xem changelog mục 57.
+
+**09/11, chuyển deployment:** service Compose `frontend` hiện build từ `fe/`
+bằng `Dockerfile.production`, phục vụ bundle tĩnh qua Nginx tại cổng **5173**.
+Dev server vẫn dùng 5174. Đã gỡ toàn bộ runtime `frontend/` cũ (source/assets,
+dependencies/build/config): **143 file tracked**, không còn app cũ song song.
+Theo yêu cầu tiếp theo, `.env`/`.env.example` đã chuyển nguyên trạng vào `fe/`;
+thư mục `frontend/` đã xóa hoàn toàn. Ignore rules cũ đã có đủ trong
+`fe/.gitignore`, không ghi đè; README cũ chuyển thành
+`fe/LEGACY_FRONTEND_RETIREMENT.md`. Vite local nạp `.env`, Docker loại file
+này khỏi build context và vẫn dùng API proxy cùng origin. Xem
+[báo cáo chuyển đổi](../docs/reports/acceptance/FE_STATE_CACHE_RETIREMENT_REVIEW_2026_11_09.md)
+để phân biệt phần đã kiểm với gate còn mở.
 
 ## Chạy local
 
@@ -14,7 +35,7 @@ npm run dev
 Mặc định: `http://127.0.0.1:5174`. Cổng có `strictPort`; dùng `--port 5175` khi
 5174 đang được dùng. Vite proxy `/api` và `/health` đến `http://127.0.0.1:8000`.
 Backend cần được chạy bằng cấu hình dự án hiện có. Dependency của `fe` được
-cài riêng bằng lockfile; cài/build không sửa `frontend/node_modules`.
+cài riêng bằng lockfile; không còn `frontend/node_modules`.
 
 ```powershell
 $env:THEDOCAI_API_TARGET = 'http://127.0.0.1:8000'
@@ -22,16 +43,28 @@ npm run dev
 ```
 
 Nếu cần API khác origin khi build, dùng `VITE_API_BASE_URL` theo chính sách
-deployment. Không có `.env` hay key thật được chép vào app này.
+deployment. `fe/.env` là cấu hình FE đã chuyển theo yêu cầu chủ repo; biến
+`VITE_` là dữ liệu public của browser, không đặt API key/secret nhà cung cấp ở đó.
 
-Docker tùy chọn, không thay dịch vụ `frontend` mặc định:
+Chạy bản tĩnh mặc định từ thư mục gốc repo:
+
+```powershell
+docker compose up -d --build --no-deps frontend
+```
+
+Lệnh này chỉ rebuild FE, không restart backend/worker. FE không còn mount mã
+nguồn để hot reload; sửa UI cần build lại. Healthcheck `/healthz`, API health
+`/api/health`. `index.html`/deep links dùng `no-store`; assets có hash được cache
+immutable. API/upload/SSE được proxy về backend, không biến thành SPA HTML.
+Stack Compose vẫn mặc định dev ở backend, không phải chứng nhận production.
+
+Dev Docker tùy chọn, tách khỏi service tĩnh:
 
 ```powershell
 docker compose -f docker-compose.yml -f docker-compose.fe.yml --profile workspace-fe up -d fe
 ```
 
-File override khai báo proxy tới `backend:8000` trong network hiện có. Lượt xây
-UI chưa khởi động service Docker mới hoặc rebuild backend/worker.
+File override khai báo proxy tới `backend:8000` trong network hiện có.
 
 Google OAuth giữ nguyên nonce/origin validation phía server. Theo chấp thuận
 của người dùng, môi trường local đã thêm hai origin localhost/127.0.0.1:5174
@@ -40,6 +73,15 @@ allowlist tương ứng; không tắt nonce hay giả origin. Chưa xác nhận 
 consent thật từ app mới, không có key hoặc worker configuration được thay.
 
 ## Có gì trong bản mới
+
+**Cài đặt cá nhân 09/11:** Cài đặt, model/kết nối AI và workspace dùng chung
+`/settings?section=...`, header 52px và rail/detail gọn. Không còn entry Quản trị
+hoặc nhãn vai trò ở sidebar. `/users` và `/workspaces` là link tương thích tới
+workspace cá nhân; `/ai-config` tới models. Workspace tạo/đổi tên/xóa qua API
+self-service, không quản lý tài khoản khác. ACL/backend role/schema vẫn giữ;
+không mở quyền quản trị cho user hoặc xóa dữ liệu cũ. UI quản lý thành viên
+không nằm trong phần cài đặt cá nhân mới. `--settings-only` của browser harness
+kiểm UI và API doubles, không gọi mail/OAuth/provider thật.
 
 **Học tập 04/11, thay bản danh sách lọc tác vụ:** `/learning` có bốn khu như
 DeepTutor: Sách, Lộ trình, Luyện tập và Đọc; `/learning/new` là trang bắt đầu
@@ -214,8 +256,20 @@ Receipt/screenshot ở `test-results/`, bị ignore vì không phải dữ liệ
 Mọi API trong browser harness là double in-memory và request không dự kiến bị
 chặn; không gọi tài khoản, AI hay worker thật.
 
-`test:parity` kiểm route, API action và loại Study so với `frontend` hiện tại;
-đây là kiểm cấu trúc, không thay thế thao tác browser hay E2E backend.
+`test:parity` kiểm route/API action/16 loại Study với baseline Git đã pin tại
+`743fa4628e33438ed18732fcde14347d9901092e`, SHA-256 từng file trong
+`scripts/legacy-frontend-baseline.json`. Cần Git history chứa commit đó; không
+chạy lại capture để đổi baseline theo source mới. Không cần live `frontend/src`.
+Đây là kiểm cấu trúc, không thay thế browser/E2E. `npm test` tự tìm mọi
+`src/**/*.test.ts`, hiện 134 test; CI `frontend.yml` dùng cùng gate.
+`npm run test:retirement` kiểm không còn runtime/mount cũ và script lịch sử
+không chạy nhầm vào app mới. `node scripts/audit-legacy-retirement.mjs` đối
+chiếu vị trí thay thế/checksum của 144 file baseline, không phải semantic E2E.
+15 browser campaign cũ có guard; replay chúng trong checkout lịch sử riêng,
+không tạo lại frontend/src hoặc thay đường dẫn receipt cũ để nghiệm thu fe/.
+`node scripts/deployment-smoke.mjs` kiểm HTTP/cache/proxy/health bản tĩnh,
+không gọi AI hoặc chứng nhận throughput/SLO. Audit dependency dùng lockfile
+trong Node container riêng, không chạy `npm` trong Nginx đang phục vụ.
 
 Đợt shell đầu: 83 test tiện ích và 53 browser checks với API/SSE doubles đạt.
 Đợt Sổ tay/Studio: 87 test, 70/70 browser checks, lint/typecheck/build/parity đạt;
@@ -285,7 +339,8 @@ cột; bỏ layer màu/khung cũ còn xung đột. Xem mục 12 của báo cáo 
 92 unit tests và 138 browser checks đạt; parity/typecheck/lint/build đạt.
 Browser dùng API doubles, không chứng nhận provider/worker/Google consent thật.
 Đây chưa phải implementation Agent động/cộng tác; UI không giả nút hoặc dữ liệu
-Agent chưa có backend. Bản `frontend/` và deployment mặc định vẫn được giữ.
+Agent chưa có backend. Ghi chú này thuộc snapshot UI ban đầu; deployment
+mặc định đã chuyển sang `fe/` ngày 09/11 như phần đầu tài liệu.
 
 Đây là app FE chạy độc lập, chưa phải tuyên bố hoàn thành F0-F7 của
 [plan workspace](../docs/research/reference-repo-reviews/FRONTEND_UNIFIED_WORKSPACE_PLAN_2026_11_02.md).

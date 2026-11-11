@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   CheckCircle2,
   ChevronDown,
@@ -12,6 +13,8 @@ import {
   Loader2,
   MessageSquare,
   Plus,
+  Pencil,
+  PlugZap,
   RefreshCw,
   Search,
   Server,
@@ -184,7 +187,7 @@ const normalizeAccount = (account: RawCloudCodeAccount): CloudCodeAccount => ({
   createdAt: account.createdAt ?? account.created_at,
 });
 
-export default function AIConfig() {
+export default function AIConfig({ section = 'models' }: { section?: 'models' | 'accounts' | 'keys' }) {
   const { t } = useI18n();
   const labels = t.aiConfig;
   const { pushToast } = useOutletContext<AppOutletContext>();
@@ -701,32 +704,31 @@ export default function AIConfig() {
 
   if (isLoading) {
     return (
-      <div className="flex h-[calc(100vh-88px)] items-center justify-center">
+      <div className="settings-empty" role="status" aria-label={labels.title}>
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="workspace-models flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden xl:h-[calc(100vh-88px)]">
-      <header className="flex flex-none items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold">{labels.title}</h1>
-          <p className="truncate text-xs text-muted-foreground">{labels.subtitle}</p>
-        </div>
+    <div className="settings-ai" data-ai-section={section}>
+      <header className="settings-section-toolbar">
+        <span>{section === 'models' ? `${stats.availableModels}/${getDisplayModels(models).length} ${labels.availableModels}` : section === 'accounts' ? `${accounts.length} ${labels.cloudCodeAccounts}` : `${stats.validKeys}/${stats.configuredKeys} ${labels.validApiKeys}`}</span>
         <button
           type="button"
           onClick={refreshAll}
           disabled={isRefreshing}
-          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-primary/25 bg-primary/10 px-3 text-sm font-semibold text-primary transition hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+          title={labels.refresh}
+          aria-label={labels.refresh}
+          className="workspace-icon-button"
         >
           <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-          {labels.refresh}
         </button>
       </header>
 
-      <main className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2 overflow-hidden xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.8fr)_minmax(360px,0.95fr)]">
+      <div className="settings-ai-content">
         <Panel
+          active={section === 'models'}
           icon={<LayersIcon />}
           title={labels.modelsSection}
           subtitle={`${stats.availableModels}/${getDisplayModels(models).length} ${labels.availableModels}`}
@@ -756,15 +758,16 @@ export default function AIConfig() {
             </div>
           }
         >
-          <div className="space-y-2">
+          <SettingsRegistry items={visibleModels.map(model => ({ id: model.id, name: getModelDisplayName(model), detail: model.provider }))}>
             {visibleModels.map((model) => (
               <ModelRow key={model.id} model={model} labels={labels} />
             ))}
             {visibleModels.length === 0 && <EmptyState text={labels.noModels} />}
-          </div>
+          </SettingsRegistry>
         </Panel>
 
         <Panel
+          active={section === 'accounts'}
           icon={<Server className="h-4 w-4" />}
           title={labels.cloudCodeSection}
           subtitle={`${accounts.length} ${labels.cloudCodeAccounts}`}
@@ -773,6 +776,8 @@ export default function AIConfig() {
               type="button"
               onClick={handleStartOAuth}
               disabled={isStartingOAuth}
+              aria-label={labels.connectAccount}
+              title={labels.connectAccount}
               className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isStartingOAuth ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4 " />}
@@ -799,6 +804,7 @@ export default function AIConfig() {
         </Panel>
 
         <Panel
+          active={section === 'keys'}
           icon={<KeyRound className="h-4 w-4" />}
           title={labels.apiKeysSection}
           subtitle={`${stats.validKeys}/${stats.configuredKeys} ${labels.validApiKeys}`}
@@ -818,6 +824,8 @@ export default function AIConfig() {
                 <PopoverTrigger asChild>
                   <button
                     type="button"
+                    aria-label={labels.chooseProvider}
+                    title={labels.chooseProvider}
                     className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Plus className="h-4 w-4 " />
@@ -861,7 +869,7 @@ export default function AIConfig() {
             </div>
           }
         >
-          <div className="space-y-2">
+          <SettingsRegistry activeKey={editingProvider} items={visibleApiConfigs.map(config => ({ id: config.provider, name: config.name, detail: getSavedKey(config.provider)?.hasKey ? labels.saved : labels.notConfigured }))}>
             {visibleApiConfigs.map((config) => {
               const saved = getSavedKey(config.provider);
               const isEditing = editingProvider === config.provider;
@@ -904,9 +912,9 @@ export default function AIConfig() {
               );
             })}
             {visibleApiConfigs.length === 0 && <EmptyState text={labels.noApiKeyConfigs} />}
-          </div>
+          </SettingsRegistry>
         </Panel>
-      </main>
+      </div>
 
       {selectedAccount && (
         <AccountQuotaDialog
@@ -931,13 +939,26 @@ function LayersIcon() {
   return <Zap className="h-4 w-4" />;
 }
 
+function SettingsRegistry({ items, activeKey, children }: { items: Array<{ id: string; name: string; detail: string }>; activeKey?: string | null; children: React.ReactNode }) {
+  const [selected, setSelected] = useState('');
+  useEffect(() => { if (activeKey) setSelected(activeKey); }, [activeKey]);
+  const id = items.some(item => item.id === selected) ? selected : items[0]?.id;
+  const entries = Array.isArray(children) ? children.flat().filter(Boolean) : [children];
+  return <div className="settings-registry">
+    <div className="settings-registry-list" aria-label="Registry">{items.map(item => <button key={item.id} type="button" aria-pressed={id === item.id} onClick={() => setSelected(item.id)} title={item.name}><span>{item.name}</span><small>{item.detail}</small></button>)}</div>
+    <div className="settings-registry-detail">{entries.map((child, index) => <div key={items[index]?.id || index} hidden={!!items.length && items[index]?.id !== id}>{child}</div>)}</div>
+  </div>;
+}
+
 function Panel({
+  active,
   icon,
   title,
   subtitle,
   action,
   children,
 }: {
+  active: boolean;
   icon: React.ReactNode;
   title: string;
   subtitle?: string;
@@ -945,7 +966,7 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="model-panel flex min-h-0 min-w-0 flex-col overflow-hidden border-t border-border">
+    <section hidden={!active} className="settings-ai-panel">
       <div className="flex flex-none flex-wrap items-center gap-3 border-b border-border p-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</div>
@@ -1043,7 +1064,7 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
         : labels.filterText;
 
   return (
-    <article className="rounded-xl border border-border bg-background/60 p-3 transition hover:border-primary/30">
+    <article data-ai-model={model.id} className="rounded-md border border-border p-3 transition hover:border-primary/30">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -1064,7 +1085,7 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
           <span title={capacityNotice === 'freeAllowanceExhausted' ? labels.quotaFreeAllowanceHint : undefined}>{labels[capacityNotice]}</span>
         ) : model.quota !== undefined ? (
           <span title={model.quotaKind === 'free_allowance' ? labels.quotaFreeAllowanceHint : undefined}>
-            {model.quotaKind === 'free_allowance' ? labels.quotaFreeAllowance : model.quotaKind === 'daily_requests' ? labels.quotaDailyRequests : labels.quota} {model.quota}%
+            {model.quotaKind === 'free_allowance' ? labels.quotaFreeAllowance : model.quotaKind === 'daily_requests' ? labels.quotaDailyRequests : labels.quota} {Number(model.quota.toFixed(1))}%
           </span>
         ) : model.remainingCredits !== undefined ? (
           <span>{labels.creditsRemaining} {model.remainingCredits}</span>
@@ -1074,6 +1095,9 @@ function ModelRow({ model, labels }: { model: AIModel; labels: Record<string, st
           </span>
         )}
       </div>
+      {model.description && <p className="settings-caption">{model.description}</p>}
+      {!!model.recommendedFor?.length && <p className="settings-caption">{model.recommendedFor.join(' · ')}</p>}
+      <dl className="settings-model-details"><div><dt>ID</dt><dd>{model.id}</dd></div><div><dt>Provider</dt><dd>{model.provider}</dd></div><div><dt>{labels.filterModels}</dt><dd>{typeLabel}</dd></div><div><dt>{labels.available}</dt><dd>{labels[`providerStatus_${status}`]}</dd></div></dl>
     </article>
   );
 }
@@ -1105,6 +1129,7 @@ function AccountRow({
 
   return (
     <article
+      data-ai-account={account.id}
       role="button"
       tabIndex={0}
       aria-busy={busy}
@@ -1112,6 +1137,7 @@ function AccountRow({
         if (!busy && !isDeleteConfirmOpen && !isRevokeConfirmOpen) onViewQuota();
       }}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           if (!busy && !isDeleteConfirmOpen && !isRevokeConfirmOpen) onViewQuota();
@@ -1281,11 +1307,10 @@ function ApiKeyRow({
   const status = getProviderDisplayStatus({ status: saved?.status, configured: Boolean(saved?.hasKey), isValid: saved?.isValid });
 
   return (
-    <article className="relative overflow-hidden rounded-xl border border-border bg-background/60 p-3 transition hover:border-primary/30">
+    <article data-api-provider={config.provider} className="relative rounded-md border border-border p-3 transition hover:border-primary/30">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold">{config.name}</h3>
-          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{description}</p>
+          <h3 className="truncate text-sm" title={description}>{config.name}</h3>
         </div>
         <div className="max-w-[55%] shrink-0"><ProviderStatusBadge status={status} labels={labels} text={status === 'ready' ? labels.keyConnectionValid : undefined} hint={status === 'ready' ? labels.keyConnectionValidHint : undefined} /></div>
       </div>
@@ -1312,6 +1337,7 @@ function ApiKeyRow({
                 value={keyInput}
                 onChange={(event) => onKeyInput(index, event.target.value)}
                 type="password"
+                aria-label={`${config.name} API key ${index + 1}`}
                 placeholder={`${config.placeholder}${keyInputs.length > 1 ? ` · Key ${index + 1}` : ''}`}
                 autoComplete="new-password"
                 className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-card px-3 text-sm font-mono outline-none transition focus:border-primary/40 focus:ring-1 focus:ring-primary/10"
@@ -1358,10 +1384,11 @@ function ApiKeyRow({
             type="button"
             onClick={onEdit}
             disabled={isBusy}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-60"
+            className="workspace-icon-button border border-border"
+            title={saved?.hasKey ? labels.update : labels.addKey}
+            aria-label={saved?.hasKey ? labels.update : labels.addKey}
           >
-            <Plus className="h-4 w-4" />
-            {saved?.hasKey ? labels.update : labels.addKey}
+            <Pencil className="h-3.5 w-3.5" />
           </button>
           {saved?.hasKey && (
             <>
@@ -1369,9 +1396,11 @@ function ApiKeyRow({
                 type="button"
                 onClick={onTest}
                 disabled={isBusy}
-                className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium transition hover:bg-muted disabled:opacity-60"
+                className="workspace-icon-button border border-border"
+                title={labels.test}
+                aria-label={labels.test}
               >
-                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : labels.test}
+                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlugZap className="h-3.5 w-3.5" />}
               </button>
               <button
                 type="button"
@@ -1501,29 +1530,16 @@ function AccountQuotaDialog({
   onClose: () => void;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target) onClose();
-      }}
-    >
-      <section className="flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
-        <header className="flex flex-none items-start justify-between gap-4 border-b border-border px-5 py-4">
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="flex max-h-[82dvh] w-[calc(100%-24px)] max-w-2xl flex-col gap-0 overflow-hidden rounded-lg p-0">
+        <header className="flex h-[52px] flex-none items-center gap-4 border-b border-border px-4 pr-12">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Server className="h-4 w-4 text-primary" />
-              <h2 className="truncate text-base font-semibold">{labels.accountQuota}</h2>
+              <DialogTitle className="truncate text-sm font-normal">{labels.accountQuota}</DialogTitle>
             </div>
-            <p className="mt-1 truncate text-sm text-muted-foreground">{account.email}</p>
+            <DialogDescription className="truncate text-xs text-muted-foreground">{account.email}</DialogDescription>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-            aria-label={labels.close}
-          >
-            <XCircle className="h-5 w-5" />
-          </button>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
@@ -1587,8 +1603,8 @@ function AccountQuotaDialog({
             </div>
           ) : null}
         </div>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

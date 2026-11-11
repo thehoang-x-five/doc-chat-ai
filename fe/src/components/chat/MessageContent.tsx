@@ -21,6 +21,7 @@ import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typesc
 import { InlineCitation } from '@/components/chat/InlineCitation';
 import type { Citation, ParsedCitation } from '@/utils/citationParser';
 import { parseCitations } from '@/utils/citationParser';
+import { usePersonalPreferences, type PersonalPreferences } from '@/lib/personalPreferences';
 
 SyntaxHighlighter.registerLanguage('bash', bash);
 SyntaxHighlighter.registerLanguage('csharp', csharp);
@@ -42,6 +43,7 @@ SyntaxHighlighter.registerLanguage('ts', typescript);
 const INLINE_BREAK_TOKEN = '\uE000';
 
 interface MessageContentProps {
+  displayPreferences?: PersonalPreferences['display'];
   content: string;
   citations?: Citation[];
   paragraphCitations?: Record<string, number[]>;
@@ -94,7 +96,9 @@ function normalizeLatex(text: string): string {
     .replace(/\\\[(.+?)\\\]/gs, (_, expr) => `$$${expr}$$`);
 }
 
-export function MessageContent({ content, citations = [], paragraphCitations, onCitationClick }: MessageContentProps) {
+export function MessageContent({ content, citations = [], paragraphCitations, onCitationClick, displayPreferences }: MessageContentProps) {
+  const preferences = usePersonalPreferences();
+  const display = displayPreferences || preferences.data?.display;
   const [isDark, setIsDark] = useState(() =>
     typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
   );
@@ -166,6 +170,8 @@ export function MessageContent({ content, citations = [], paragraphCitations, on
           style={isDark ? vscDarkPlus : oneLight}
           language={match?.[1] || 'text'}
           PreTag="div"
+          showLineNumbers={display?.code_line_numbers || false}
+          wrapLongLines={display?.code_wrap || false}
           customStyle={{
             margin: 0,
             padding: '0.875rem 1rem',
@@ -184,7 +190,7 @@ export function MessageContent({ content, citations = [], paragraphCitations, on
         </code>
       );
     }
-  }), [isDark, renderWithCitations]);
+  }), [isDark, renderWithCitations, display?.code_line_numbers, display?.code_wrap]);
 
   return (
     <div className="chat-markdown prose prose-sm max-w-none break-words text-sm leading-relaxed text-foreground dark:prose-invert prose-headings:text-foreground prose-p:my-1 prose-p:text-foreground prose-ul:my-2 prose-ol:my-2 prose-li:text-foreground prose-pre:m-0 prose-pre:max-w-none prose-pre:overflow-visible prose-pre:bg-transparent prose-pre:p-0 prose-pre:text-inherit">

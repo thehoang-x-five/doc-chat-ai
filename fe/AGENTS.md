@@ -1,4 +1,126 @@
-# Parallel Learning Workspace
+# TheDocAI Learning Workspace
+
+Latest 11/11 group context: GroupAnswerPin opens a nonmodal bounded popover below
+persisted final assistant answers only in a saved group. Submit source Message ID,
+group revision and exact quote; server supplies provenance, never client author/hash.
+AgentGroupPanel has recipient-local assignments and pinned answers with Unverified
+label and CAS unpin. Preserve whiteboard on config PUT; show removable stale member
+assignments. Keep 52px dock, 14px regular header, compact 6px items and scoped async
+fences. Route exit closes pin popover; directory mutations/return to Chat revalidate
+the scoped group query. No notebook/private memory/old source modes are merged into
+this feature. Browser doubles and --whiteboard live follow-up have separate receipts.
+
+Latest 10/11 independent-Agent correction: AssistantAgent is available as a
+personal Agent and group lead; all direct/group targets use the same actor
+runtime. Public collaboration entries carry actual actor_run_id/session_id.
+Render server-confirmed file refs with AgentFileDownload, never model-supplied
+storage paths. Group profile lists paginated owner-scoped files; downloads use
+the existing authenticated Study export path. Keep ordinary Chat free of group
+profile. independent-agents-live.mjs verifies actual recipient runs, Markdown
+download and same-recipient history with a disposable service session; it is
+not Google consent or independent background/parallel worker proof. Do not
+restore a fixed role chain or the removed three Chat modes.
+
+Latest 10/11 profile follow-up: show the Chat header group profile only for a
+saved group revision, including paused groups, never ordinary/direct Chat.
+Overview shows actual members/coordinator/shared resources; gear opens config.
+Keep the nonmodal 52px dock and workspace/principal/conversation scoping.
+group-research-live observes cloned native fetch SSE (no response doubles),
+uses a service-issued disposable session in an approved-owner synthetic space,
+and only resumes verified turns from the same runtime version. Google consent,
+Internet Deep Research and generic Agent file authoring are not proved by it.
+
+Latest 10/11 directory/session follow-up: /agents has Personal/Groups/Skills,
+52px headers and the sidebar Bot in the former external gear slot. Settings
+remains in the workspace picker. Named groups persist atomically with selected
+members/coordinator; Agent cards open typed direct Chat targets. SKILL.md import,
+editing, export and CAS use real private APIs, not executable plugins. Keep
+missing/deleted resource bindings removable and do not restore old Chat modes.
+Auth bootstrap now verifies /auth/me before private UI. authSessionStorage owns
+consistent rotated token persistence. Expired access is refreshable; 429/5xx or
+network failures retain credentials behind the retry gate. navigator.locks
+serializes same-origin refreshes; other-account storage still detaches the tab.
+--auth-refresh-only covers reload/outage/rotation with labelled doubles; the
+auth-reload-live probe uses actual service sessions, Google exchange double only.
+
+Latest 10/11 group correction: Chat header opens AgentGroupPanel in the same
+nonmodal right dock, mutually exclusive with memory/notebook/images/search.
+Group settings/members/coordinator/shared skills/files/memory persist through
+the owner-scoped revision API. AgentManager edits private resources separately.
+The current group query is principal/workspace/conversation keyed. Group model
+control says Per Agent; @ selects a typed member target, not a Chat mode.
+Remove source-only chip/control and legacy Hybrid/RAG mode labels. Render only
+actual public work exchanges from agent_message/collaboration, never prompts
+or invented dialogue. Browser --chat-groups-only is explicit API/SSE doubles;
+do not claim live provider quality or all build milestones complete.
+
+Earlier direct-only snapshot (superseded): AgentManager lives in the existing Settings rail. Chat header
+picker and @ query use server catalog dispatch_capabilities, UUID plus revision,
+not display-name parsing as authority. Only CoordinatorAgent document-text dispatch
+is connected; other definitions remain configurable but disabled as direct targets.
+Guard async picker results by principal/workspace/conversation and preserve drafts
+on invite failure. Removed members require explicit CAS reactivation, not POST retry.
+Only public responding_agent identity appears above answers after SSE/reload.
+No private prompts in message events; no auto/collaboration claim. Browser fixture
+--chat-agents-only tests interaction/mobile, not live provider generation.
+
+Latest 09/11 migration overrides instructions below to preserve the old default
+deployment: Compose frontend now builds fe/Dockerfile.production, static Nginx
+on 5173, /healthz, no-store entry points and immutable hashed /assets. Dev
+remains 5174. API proxy disables response/request buffering for SSE/uploads.
+Do not run npm in Nginx; build/test this tree. All old frontend/ runtime has
+been removed at the owner's request, including the frontend/ directory itself.
+The owner explicitly requested moving .env/example here, byte-for-byte; the
+notice is LEGACY_FRONTEND_RETIREMENT.md, not an overwrite of README.md. The
+existing .gitignore already contains every old rule and remains unchanged.
+Vite local builds may load .env; Docker excludes it and keeps same-origin API.
+Never put provider secrets in VITE_ values or change environment tracking.
+Git baseline helpers pin 144 old files;
+test:parity needs commit 743fa4628e33438ed18732fcde14347d9901092e available.
+Default npm test discovers all test files, not a hand-maintained subset.
+test:retirement verifies removal/config/tooling boundaries; audit-legacy-retirement
+maps 144 pinned files to their existing fe/ replacement locations. These are
+structural checks, not proof of full semantic parity or production readiness.
+Never recapture/overwrite the pinned baseline. Legacy browser campaign scripts
+are guarded and must be replayed only in a separate dated legacy checkout.
+Session boundary detaches old cross-tab auth without deleting the other tab's
+new tokens; never adopt a user object from storage as verified identity.
+Learning revalidates on active return. Chat clears disk/cache after access
+denial/deletion; Reader must not render cached originals/excerpts on query
+failure. --resource-access-only verifies denial and retry using API doubles.
+--chat-core-only covers current Chat entry points. --study-viewers-only now
+uses Learning result tabs, not the removed Chat Studio header launcher.
+See the 09/11 retirement review for exact evidence and open gates; no blanket
+FE/644-item/production acceptance follows from unit/build/browser doubles.
+
+Latest 09/11 settings follow-up: use AppearanceSettings/NotificationSettings
+and the user-scoped /preferences query, not legacy localStorage reminder flags.
+Display text/code and reminders are server persisted with optimistic revisions;
+theme/language keep existing local behavior. PersonalDisplay applies content
+tokens without resizing navigation/header UI. Settings groups are Personal,
+AI/model and Data/system. Models/keys use a compact registry/detail; workspace
+details load real overview data on demand. Keep provider controller/ACL intact.
+NotificationBell owns filtered/paginated inbox, safe links, retry/error details,
+mark-read handling and visible-only sync. Do not silently suppress reminders
+because another unread object has the same type; do not call activity mastery.
+Run --settings-upgrade-only for the complete Settings regression; its doubles
+do not replace the live personal_settings_smoke API/DB check.
+
+Latest 09/11 Settings supersedes admin navigation and the old AI three-column
+page. One /settings?section=... rail/detail shell, 52px/14px regular header;
+account/appearance/security, personal workspaces, models/accounts/keys,
+activity/archive/system. Sidebar identity shows name/email, no global role.
+/users and /workspaces redirect to Settings/workspaces; /ai-config to models.
+Workspace create/rename/delete use self-service APIs and ownership checks,
+not admin endpoints or a cross-user list. Backend roles/schema/membership ACL
+stay intact; no permission bypass or data migration. Member/group UI is separate.
+AI mutations/OAuth/cache behavior and explicit delete confirmations remain.
+Quota uses the accessible Dialog; child account commands must not bubble Enter
+into opening quota. --settings-only exercises synthetic API doubles only.
+Settings/Manage workspaces are rows in the workspace picker, outside its
+scrolling workspace list. Remove the old two-button footer and external gear;
+creation lives in Settings/workspaces. Reserve Agent placement without a fake
+control. --workspace-menu-only covers keyboard, mobile and a long list.
 
 Latest 05/11 profile: goal/topic items use a light 6px frame, no separators,
 12px item titles below 13px section headings. Analysis is concise: explicit

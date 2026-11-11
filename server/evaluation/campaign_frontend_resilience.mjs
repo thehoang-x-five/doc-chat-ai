@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Labelled read-failure and expired-session controls; never invoke AI tools.
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';

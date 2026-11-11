@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Analytics practice panel against an actual generated quiz, synthetic learner only.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

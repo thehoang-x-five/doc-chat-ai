@@ -1,5 +1,144 @@
 # Repository Guidelines for TheDocAI
 
+Latest 11/11 group context: member_instructions is conversation-local and keyed
+by active Agent UUID; only that actor receives its assignment, never extra grants
+or a changed private config. Group whiteboard pins only persisted public assistant
+Messages in the same room. Server owns author/hash/time; POST/DELETE use group CAS,
+PUT cannot rewrite pins. Max 16 pins, 4000 chars each, 16000 total. Revalidate source
+hash/author/content at admission and before tools/publication; stale/deleted source
+blocks until unpinned. Strip old citation markers; pinned text is untrusted context,
+not factual evidence or extracted memory. Old group JSON defaults to empty fields.
+See canonical plan revision 3.3 and integration review section 12; UAG-00..08 are
+not all complete. Keep both reference repos until recoverable dirty-source archives
+and acceptance; provenance hash/license manifest alone is not a backup.
+
+Latest 10/11 independent-Agent correction supersedes the bounded role-loop notes
+below. Production Agent/direct/group Chat uses actor_execution.py, not the legacy
+GroupExecution. Each addressed delivery creates agent-actor:v1 with its own
+inbox/history/session/model/tool loop; independent-agents:v2 owns the shared
+budget and atomic publication. A peer call invokes the actual recipient runtime,
+not a supervisor-authored peer response. Histories are owner/workspace/conversation/
+Agent scoped; private configuration is never public event data. Group documents
+remain explicitly shared/selected; only that Agent receives its private memory.
+AssistantAgent is an optional grant preset, not a forced role stage. Markdown
+draft files require create_text_file:v1, persist as agent_file with creator/run
+provenance and real export/download. Skills never grant tools. No generic file,
+automatic memory extraction, parallel/distributed background-worker or durable
+resume claim. Recovery must not replay root or child actors as the fixed DAG.
+See integration review section 9 and docs/IMPLEMENTATION_PLAN.md revision 3.
+
+Earlier 10/11 source-gap/profile follow-up (historical): group execution v5 always reviews
+answer quality before retained citations reach Critic/finalizer. Scoped research
+has at most three distinct queries and reserves synthesis/review/verification
+plus pending peer work within the original budget. Retrieval errors are not
+empty-source fallbacks. No Internet tool/grant is implied by the research skill.
+Group profile uses saved revision > 0, not enabled: hide it in ordinary/direct
+Chat, retain it for paused configured groups. General Agent file authoring and
+independent background sessions remain unimplemented; do not equate Study or
+Markdown instructions with those tools. See integration review section 8.
+
+Latest 10/11 directory/auth follow-up: /agents owns Personal/Groups/Skills;
+sidebar Bot occupies the former external Settings slot. Settings stays in the
+workspace picker; old Settings/agents links redirect. Built-in skills are real
+skill_packages/*/SKILL.md; owner-private custom Markdown persists in agent_skills
+with CAS, import/export and bounded YAML metadata. Binding explicitly activates
+instructions, not executable grants; this is not DeepTutor read_skill-on-demand.
+Admission snapshots skill content/hash and rechecks before publication. Named
+group creation is atomic with members; private/shared resources remain separate.
+FE boot verifies /auth/me before private content, refreshes expired access tokens,
+persists rotated pairs in all auth keys, serializes same-origin tab refreshes and
+retains credentials on transient failures. Never turn outages into logout or
+adopt another account from storage. Auth restore retry is explicit. See the
+integration review sections 6-7 for current receipts and scope limits.
+
+Latest 10/11 group correction supersedes the earlier Coordinator/source-only
+slice: Chat remains unified; do not force source_only from Agent selection or
+restore the removed mode control. ConversationAgentGroup has owner-scoped CAS
+configuration. GroupExecution runs bounded real coordinator/peer exchanges with
+correlation IDs, shared budget, durable run/outbox, scoped retrieval and one
+atomic finalizer. All four roles retain their saved identity/config/model.
+Private Agent memory/files are not implicitly shared into group context. Group
+skills are versioned instruction skills, not arbitrary executable plugins.
+Agent/group/member/document scope is rechecked before calls and publication.
+Interrupted dynamic runs fail visibly with retry required; never resume them
+as the fixed research DAG. No claims of automatic memory extraction, background
+continuation, general artifact authoring or live model quality from test doubles.
+See docs/agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md.
+
+Earlier 10/11 direct-only snapshot (historical, superseded): Settings rail includes AgentManager; API registers
+both agents and preferences. Single Alembic head agents_preferences_merge_v1
+merges independent Agent/preferences branches without rewriting their history.
+Direct Chat currently supports CoordinatorAgent only, repository text/source_only
+through P3/Critic/finalizer; reject other capabilities and images, no silent fallback.
+agent_id and agent_revision are an inseparable typed pair on Send/Edit/SSE.
+Snapshot config is private run state, not an event; public responding_agent has
+ID/revision/name/icon only. Recheck current owner/workspace/member/config before
+tools, draft and publication; recovery cannot substitute or lose the snapshot.
+Chat picker/mention resolves IDs and explicit reactivation uses membership CAS.
+No auto routing or addressed peer collaboration claim. See docs/agent-build-2026-11-09/
+INTEGRATION_REVIEW_2026_11_10.md and the source refresh linked from the main plan.
+
+Latest 09/11 FE migration supersedes parallel/default-deployment notes below:
+the default Compose frontend builds fe/Dockerfile.production and serves static
+Vite assets through Nginx on host 5173 (container 80). Dev fe/ remains 5174.
+Do not run npm in the serving Nginx container; use fe/ gates or the isolated
+lockfile audit. The API still has development source mounts: this switch is
+not whole-stack production acceptance. Never restart active API/workers for
+an FE rebuild. At the owner's explicit request, the legacy frontend/ runtime
+has been removed: 143 tracked files plus node_modules/dist/build metadata.
+The owner then explicitly requested moving the remaining configuration into
+fe/ and removing the folder entirely. frontend/ no longer exists. Its .env and
+example moved byte-for-byte to fe/; existing fe/.gitignore already covers all
+old rules, and the notice is fe/LEGACY_FRONTEND_RETIREMENT.md. Never overwrite
+fe/README.md or server/.env, recreate frontend/, or add environment ignore rules.
+Preserve the moved configuration contents and intentional tracking policy.
+Parity reads the SHA-256 checked Git baseline at commit
+743fa4628e33438ed18732fcde14347d9901092e, not a mutable live legacy tree;
+CI needs that history. npm test discovers every fe/src/**/*.test.ts file.
+Run npm run test:retirement to verify no legacy runtime/source mount returns.
+Fifteen historical browser probes now import legacy_frontend_guard.mjs and
+refuse this checkout before test side effects. Historical 644 closeout/batch
+generation also refuses without legacy source; replay in a dated checkout.
+Do not silently substitute fe/ paths in old receipts. The removal is a code
+maintenance decision, not closure of the outstanding product/research gates.
+Cross-tab identity changes detach the old tab without adopting storage users
+or erasing the new tab's auth. Late auth responses are generation-fenced.
+Learning revalidates lists/details on return without resetting mounted drafts.
+Chat removes cached messages on 401/403/404/410; Reader hides old viewers and
+excerpts after load errors. Keep retry and visible failures. These fixes are
+FE state behavior, not changes to RAG, scoring or authorization on the server.
+Current receipts and unfinished gates live in docs/reports/acceptance/
+FE_STATE_CACHE_RETIREMENT_REVIEW_2026_11_09.md. Historical receipts do not
+certify this UI; Google doubles do not establish real consent/mail delivery.
+
+Latest 09/11 personal settings: /preferences stores explicit display/reminder
+settings by authenticated user, with revision-checked PUT and a dedicated
+personal_preferences_v1 migration. Never mix preferences with inferred mastery.
+fe/ NotificationBell uses /notifications/sync with the saved opt-in, timezone,
+hour and category flags. Calendar alerts use their session times independently
+of the digest hour. Generate per-object/revision, not one unread item per type;
+never include answers or infer mastery from opening/generating work. Sync is
+one transaction. Poll only while visible; no off-app push/email claim. Keep
+legacy reminder endpoints compatible but do not restore their FE polling.
+Inbox supports category/unread filters and pagination; failures retain rows
+and read mutations must succeed before showing success. Theme/language remain
+browser-local; text/code and reminder settings persist per account. Browser
+--settings-upgrade-only is API doubles, not live provider acceptance.
+
+Latest 09/11 Settings supersedes the old admin/three-column configuration UI:
+fe/ uses /settings?section=... for account, appearance, security, personal
+workspaces, models, Cloud Code, API keys, activity, archive and system health.
+Header is 52px/14px regular with a compact navigation rail/detail layout.
+Do not mount Users or expose global role labels/admin navigation; legacy
+/users and /workspaces redirect to personal workspaces, /ai-config to models.
+Self-service workspace CRUD keeps owner checks and delete confirmation.
+Do not drop backend role/schema or weaken ACL: personal use is not permission
+to manage other accounts. AI controller/OAuth/cache logic remains preserved.
+Use --settings-only for explicit browser API doubles, not live provider proof.
+Settings and Manage workspaces live in the workspace picker, not an external
+gear/utility popover. Only the workspace list scrolls; both action rows stay
+outside it. Creation lives in Settings/workspaces. No fake Agent placeholder.
+
 Latest 04/11 follow-up: remove the result-header Notebook/export button beside
 Close all and its selection-copy handler. Keep the page-header new Notebook
 draft button, list-item save actions and Chat answer-to-Notebook unchanged.
@@ -648,30 +787,16 @@ TheDocAI/
 │   ├── build_midterm_report.py # Source/evidence-grounded midterm DOCX, template layout and isolated Word PDF export
 │   ├── test_midterm_report.py # Report identity/layout/coverage/evidence/Word/PDF artifact checks
 │   └── generate_paper_review_workbook.py # Regenerates the thesis paper-review workbook
-├── fe/                       # Parallel learning-workspace UI; default deployment remains frontend/
+├── fe/                       # Current UI; static default on 5173, Vite dev on 5174
 │   ├── src/components/workspace/ # Shell, source explorer, scope and inline reader
 │   ├── src/lib/              # Preserved API plus session fencing and source-selection helpers
 │   ├── src/routes/           # Original business views, adapted Chat
 │   ├── scripts/              # Structural feature parity and isolated browser fixtures
+│   ├── Dockerfile.production # Static bundle + Nginx, default Compose on 5173
+│   ├── .env                  # Owner-requested move from frontend/.env; public FE config
+│   ├── .env.example          # Byte-preserved configuration example
+│   ├── LEGACY_FRONTEND_RETIREMENT.md # Moved legacy README; no frontend/ directory remains
 │   └── README.md             # Run/verification/limitations and upstream-reference policy
-├── frontend/                 # 💻 Web UI (React + Vite)
-│   ├── Dockerfile            # Vite Dev Server Setup (Hot Reload)
-│   ├── package.json          # Node dependencies & UI scripts
-│   ├── tailwind.config.ts    # Styling configuration & design tokens
-│   └── src/                  # Frontend Source Code
-│       ├── App.tsx           # Main React component, routing wrapper
-│       ├── main.tsx          # React DOM entry
-│       ├── routes/           # 🗺️ Core Pages (Dashboard, Chat, KnowledgeBase, Study Tools, MemoryManagement, AIConfig, Settings/Profile)
-│       ├── components/       # 🧩 UI Component folders (ai-config, auth, chat, common, layout, memori, search, study, ui)
-│       ├── hooks/            # 🪝 React Hooks (e.g., useMemori.ts)
-│       ├── lib/              # 🔌 Utilities & Connections
-│       │   ├── hooks/        # Conversation/message query and mutation hooks
-│       │   ├── i18n/         # Internationalization and translation files
-│       │   ├── multilingualSpeech.ts # Shared Vietnamese/English browser TTS segmentation
-│       │   ├── providerStatus.ts  # Shared five-state provider/model/credential UI mapping
-│       │   └── api.ts        # Axios client
-│       ├── utils/            # Shared TS utilities (file.ts)
-│       └── types/            # TypeScript interfaces
 └── server/                   # 🧠 Backend (FastAPI + Python)
     ├── Dockerfile            # Multi-layer build configuration
     ├── requirements.txt      # 📦 FROZEN – DO NOT EDIT (see §2 below)

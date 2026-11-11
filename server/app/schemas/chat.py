@@ -15,6 +15,16 @@ from app.core.config import settings
 _CHAT_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 
+def _validate_agent_dispatch(request) -> None:
+    if (request.agent_id is None) != (request.agent_revision is None):
+        raise ValueError("agent_id and agent_revision must be supplied together")
+    if request.agent_id is not None:
+        if request.has_image or request.image_data or request.image_generation_mode:
+            raise ValueError("Agent image attachments/generation are not connected yet; use document sources or normal Chat")
+        if request.max_agent_steps is not None and request.max_agent_steps < 4:
+            raise ValueError("Agent dispatch requires a budget of at least 4 workflow steps")
+
+
 def _validate_chat_image(image_data: str | None, image_mime_type: str | None) -> None:
     if not image_data:
         return
@@ -143,6 +153,8 @@ class MessageCreate(BaseModel):
         None, description="Require verified repository-document evidence; no model-knowledge or web fallback"
     )
     top_k: int = Field(5, ge=1, le=20)
+    agent_id: UUID | None = None
+    agent_revision: int | None = Field(None, ge=1, strict=True)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
     image_data: Optional[str] = Field(None, description="Base64 encoded image data")
@@ -157,6 +169,7 @@ class MessageCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_request(self):
+        _validate_agent_dispatch(self)
         if self.source_constraint == "source_only":
             if self.has_image or self.image_data or self.image_generation_mode:
                 raise ValueError("source_only currently supports repository-document answers without image attachments or image generation")
@@ -220,6 +233,8 @@ class ChatStreamRequest(BaseModel):
         None, description="Require verified repository-document evidence; no model-knowledge or web fallback"
     )
     top_k: int = Field(5, ge=1, le=20)
+    agent_id: UUID | None = None
+    agent_revision: int | None = Field(None, ge=1, strict=True)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
     # Image input support
@@ -237,6 +252,7 @@ class ChatStreamRequest(BaseModel):
 
     @model_validator(mode="after")
     def validate_request(self):
+        _validate_agent_dispatch(self)
         if self.source_constraint == "source_only":
             if self.has_image or self.image_data or self.image_generation_mode:
                 raise ValueError("source_only currently supports repository-document answers without image attachments or image generation")

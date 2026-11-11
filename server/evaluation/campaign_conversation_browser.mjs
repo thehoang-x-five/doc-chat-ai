@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Owned pagination and conversation state checks; one labelled pin-error double.
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';

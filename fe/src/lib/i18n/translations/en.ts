@@ -188,6 +188,7 @@
     filterApiKeys: 'Filter API keys',
 
     chooseProvider: 'Choose a provider for the new configuration',
+    connectAccount: 'Connect Google account',
     noApiKeyConfigs: 'No API key configurations yet. Add a provider to begin.',
     allProvidersConfigured: 'All supported providers are already configured.',
     noModels: 'No matching models.',

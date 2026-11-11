@@ -483,6 +483,7 @@ async def list_artifacts(
         select(StudyArtifact)
         .where(StudyArtifact.workspace_id == actual_workspace_id)
         .where(StudyArtifact.created_by == current_user.id)
+        .where(StudyArtifact.artifact_type != "agent_file")
         .order_by(StudyArtifact.created_at.desc())
     )
     if artifact_type:
@@ -506,6 +507,7 @@ async def list_artifact_summaries(
     filters = (
         StudyArtifact.workspace_id == actual_workspace_id,
         StudyArtifact.created_by == current_user.id,
+        StudyArtifact.artifact_type != "agent_file",
     )
     total = await db.scalar(select(func.count()).select_from(StudyArtifact).where(*filters))
     result = await db.execute(

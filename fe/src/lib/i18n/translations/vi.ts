@@ -188,6 +188,7 @@
     filterApiKeys: 'Lọc API key',
 
     chooseProvider: 'Chọn provider cho cấu hình mới',
+    connectAccount: 'Kết nối tài khoản Google',
     noApiKeyConfigs: 'Chưa có cấu hình API key. Hãy thêm provider để bắt đầu.',
     allProvidersConfigured: 'Tất cả provider được hỗ trợ đã được cấu hình.',
     noModels: 'Không có model phù hợp.',

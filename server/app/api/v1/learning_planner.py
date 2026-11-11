@@ -301,19 +301,23 @@ async def export_calendar(workspace_id: UUID, start: str, end: str, tzid: str = 
 @router.post("/reminders")
 async def reminders(workspace_id: UUID, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
     """Deliver explicitly configured reminders while the app is open; no push claim."""
-    from app.services.notifications.notification_service import _insert_notification
     await access(db, user.id, workspace_id)
-    now = datetime.now(timezone.utc)
-    items = await calendar_items(db, user.id, workspace_id, now - timedelta(minutes=15), now + timedelta(days=8), zone("UTC"))
+    count = await deliver_calendar_reminders(db, user.id, workspace_id, datetime.now(timezone.utc))
+    await db.commit()
+    return {"created": count}
+
+
+async def deliver_calendar_reminders(db, user_id, workspace_id, now):
+    from app.services.notifications.notification_service import _insert_notification
+    items = await calendar_items(db, user_id, workspace_id, now - timedelta(minutes=15), now + timedelta(days=8), zone("UTC"))
     count = 0
     for item in items:
         instant = datetime.combine(datetime.fromisoformat(item["start"]).date(), datetime.min.time(), zone(item["tzid"])) if item["all_day"] else parse_instant(item["start"])
         for minutes in item["reminders"]:
             due = instant - timedelta(minutes=minutes)
             if due <= now < instant + timedelta(minutes=15):
-                result = await db.execute(_insert_notification(key=f"study-event:{item['event_id']}:{item['occurrence_key']}:{minutes}", recipient=user.id,
-                    title="Lịch học sắp bắt đầu", message=item["title"], kind="learning_schedule", severity="info",
-                    action_url=f"/learning?panel=calendar&event={item['event_id']}&date={instant.date().isoformat()}&workspace_id={workspace_id}"))
+                result = await db.execute(_insert_notification(key=f"study-event:{item['event_id']}:{item['occurrence_key']}:{minutes}", recipient=user_id,
+                    title=f"Lịch học: {item['title']}"[:255], message=f"{'Bắt đầu lúc' if instant > now else 'Đã bắt đầu lúc'} {instant.astimezone(zone(item['tzid'])):%d/%m/%Y %H:%M} ({item['tzid']}). Nhắc trước {minutes} phút; mở lịch để xem buổi học.", kind="learning_schedule", severity="info",
+                    action_url=f"/learning?panel=calendar&event={item['event_id']}&date={instant.astimezone(zone(item['tzid'])).date().isoformat()}&workspace_id={workspace_id}"))
                 count += result.rowcount or 0
-    await db.commit()
-    return {"created": count}
+    return count

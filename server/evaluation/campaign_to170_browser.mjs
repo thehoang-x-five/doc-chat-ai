@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Real owned Memory controls; injected valid local sessions are not OAuth tests.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

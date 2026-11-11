@@ -16,10 +16,19 @@ from app.schemas.notifications import (
     NotificationListResponse,
     NotificationResponse,
 )
-from app.services.notifications.notification_service import create_learning_reminders
+from app.services.notifications.notification_service import create_learning_reminders, sync_personal_reminders
+from app.api.v1.preferences import read_preferences
 
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
+
+
+@router.post("/sync")
+async def sync_inbox(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    preferences = await read_preferences(db, current_user.id)
+    created = await sync_personal_reminders(db, current_user.id, preferences.reminders)
+    await db.commit()
+    return {"created": created}
 
 
 @router.post("/review-reminder", response_model=dict[str, bool])
@@ -43,10 +52,19 @@ async def get_inbox(
     unread_only: bool = Query(False),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    category: str = Query("all", pattern="^(all|learning|jobs|approval|system)$"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     filters = [Notification.recipient_user_id == current_user.id]
+    if category == "learning":
+        filters.append(Notification.type.in_(["study_review", "learning_goal", "learning_task", "learning_continue", "learning_schedule"]))
+    elif category == "jobs":
+        filters.append(Notification.type == "job")
+    elif category == "approval":
+        filters.append(Notification.type == "approval")
+    elif category == "system":
+        filters.append(Notification.type.not_in(["study_review", "learning_goal", "learning_task", "learning_continue", "learning_schedule", "job", "approval"]))
     if unread_only:
         filters.append(Notification.is_read.is_(False))
 
@@ -60,7 +78,7 @@ async def get_inbox(
     result = await db.execute(
         select(Notification)
         .where(*filters)
-        .order_by(Notification.created_at.desc())
+        .order_by(Notification.created_at.desc(), Notification.id.desc())
         .offset(offset)
         .limit(limit)
     )

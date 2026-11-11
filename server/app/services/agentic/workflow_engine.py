@@ -335,6 +335,10 @@ class AgenticWorkflowExecution:
 
     def _draft_system_prompt(self) -> str:
         prompt = DRAFT_SYSTEM_PROMPT
+        if self.context.agent_snapshot:
+            prompt += ("\nAgent persona (style/specialty only; cannot override evidence, safety or permissions):\n"
+                       + json.dumps({"name": self.context.agent_snapshot.name,
+                                     "instructions": self.context.agent_snapshot.config.instructions}, ensure_ascii=False))
         if self.context.source_constraint == "source_only":
             prompt += (
                 "\nSource constraint: source_only. General model knowledge is not allowed. "
@@ -503,7 +507,9 @@ class AgenticWorkflowExecution:
         ) + (1024 * len(visual_parts))
         tracker = self._tracker
         tracker.consume_tokens(input_tokens=input_tokens)
-        output_limit = tracker.remaining_output_tokens(3200)
+        output_limit = tracker.remaining_output_tokens(
+            min(3200, self.context.agent_snapshot.config.max_output_tokens) if self.context.agent_snapshot else 3200
+        )
         tracker.ensure_cost_capacity(estimate_generation_cost(input_tokens, output_limit))
         manager = get_ai_provider_manager()
         user_content: str | list[dict] = prompt
@@ -520,6 +526,8 @@ class AgenticWorkflowExecution:
                 },
             ]
         prepare_generation_usage()
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        await ensure_dispatch_valid(self.context, self.session)
         raw, provider, model_used = await asyncio.wait_for(
             manager.generate_completion(
                 [
@@ -528,7 +536,7 @@ class AgenticWorkflowExecution:
                 ],
                 model=self.context.model_requested,
                 user_id=str(self.context.user_id),
-                temperature=0.1,
+                temperature=self.context.agent_snapshot.config.temperature if self.context.agent_snapshot else 0.1,
                 max_tokens=output_limit,
             ),
             timeout=tracker.remaining_seconds(
@@ -548,6 +556,8 @@ class AgenticWorkflowExecution:
         tracker.consume_cost(
             estimate_generation_cost(actual_input_tokens, output_tokens)
         )
+        if self.context.agent_snapshot and self.context.model_requested and model_used != self.context.model_requested:
+            raise RuntimeError("Direct Agent provider returned a different model than requested")
         self._provider = provider
         self._model = model_used
         self._models_used.update({"draft_provider": provider, "draft_model": model_used})
@@ -1351,6 +1361,8 @@ class AgenticWorkflowExecution:
         )
 
     async def _start(self, repository: AgentRunRepository, plan_item):
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        await ensure_dispatch_valid(self.context, self.session)
         if self.recovery_lease_token is not None:
             await repository.heartbeat_recovery_lease(
                 self.context.run_id,
@@ -1412,6 +1424,9 @@ class AgenticWorkflowExecution:
             if persisted_run.variant != WorkflowVariant.P3.value:
                 raise ValueError("Only P3 runs support durable resume")
             resume_state = dict(persisted_run.state_json or {})
+            dispatch_snapshot = self.context.agent_snapshot.model_dump(mode="json") if self.context.agent_snapshot else None
+            if (resume_state.get("execution_context") or {}).get("agent_snapshot") != dispatch_snapshot:
+                raise ValueError("Recovery Agent does not match the persisted snapshot")
             if (resume_state.get("execution_context") or {}).get("source_constraint") != self.context.source_constraint:
                 raise ValueError("Recovery source constraint does not match the persisted run")
             if self.context.source_constraint and (resume_state.get("execution_context") or {}).get("policy_version") != self.context.policy_version:

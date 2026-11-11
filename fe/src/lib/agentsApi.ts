@@ -1,18 +1,25 @@
 import { apiClient } from './api';
+import type { AgentAppearance } from './agentIdentity';
 
 export type AgentIcon = 'bot' | 'book' | 'search' | 'graduation-cap' | 'shield';
 export interface AgentConfig {
   capability: string;
   instructions: string;
+  reply_language?: 'auto' | 'vi' | 'en' | 'zh' | 'ja' | 'ko';
+  response_style?: 'default' | 'concise' | 'step_by_step' | 'socratic';
   model: string | null;
   temperature: number;
   max_output_tokens: number;
   tool_ids: string[];
+  skill_ids?: string[];
+  document_ids?: string[];
+  memory?: string[];
 }
 export interface AgentWrite {
   name: string;
   description: string;
   icon: AgentIcon;
+  appearance?: AgentAppearance;
   status: 'enabled' | 'disabled';
   config: AgentConfig;
 }
@@ -33,7 +40,9 @@ export interface AgentRevision {
 }
 export interface AgentCatalog {
   schema_version: string;
-  features: { management: boolean; direct_dispatch: boolean; conversation_membership: boolean };
+  dispatch_capabilities?: string[];
+  features: { management: boolean; direct_dispatch: boolean; conversation_membership: boolean; collaboration?: boolean };
+  skills?: { id: string; name: string; description?: string; version: string }[];
   icons: AgentIcon[];
   capabilities: { id: string; version: string; tool_ids: string[] }[];
   models: { id: string; name: string; available?: boolean; availability_status?: string }[];
@@ -44,6 +53,7 @@ export interface AgentMember {
   name: string;
   description: string;
   icon: AgentIcon;
+  appearance?: AgentAppearance;
   status: 'active' | 'removed';
   version: number;
   agent_status: 'enabled' | 'disabled' | 'deleted';
@@ -51,18 +61,65 @@ export interface AgentMember {
   updated_at: string;
 }
 export type AgentPage<T> = { items: T[]; total: number };
+export interface AgentFile { id: string; filename: string; creator_agent_id: string; actor_run_id: string; size_bytes: number; created_at: string; draft: boolean }
+export interface AgentConversation { id: string; title: string; updated_at: string; archived: boolean }
+export interface GroupWhiteboardEntry {
+  id: string;
+  source_message_id: string;
+  source_hash: string;
+  author_id: string | null;
+  author_name: string;
+  quote: string;
+  pinned_at: string;
+}
+export interface AgentGroupConfig {
+  name?: string;
+  description?: string;
+  appearance?: AgentAppearance;
+  enabled: boolean;
+  coordinator_id: string | null;
+  skill_ids: string[];
+  document_ids: string[];
+  memory: string[];
+  member_instructions?: Record<string, string>;
+  whiteboard?: GroupWhiteboardEntry[];
+  max_rounds: number;
+}
+export interface AgentGroup { revision: number; config: AgentGroupConfig }
+export interface AgentGroupEntry extends AgentGroup { conversation_id: string; name: string; updated_at: string }
+export interface AgentSkill { id: string; name: string; description: string; tags: string[]; version: string; revision: number; builtin: boolean; markdown?: string }
 const scope = (workspaceId: string) => new URLSearchParams({ workspace_id: workspaceId });
 const base = '/api/v1/agents';
+export const AGENT_DIRECTORY_CHANGED = 'thedocai:agent-directory-changed';
+async function directoryMutation<T>(request: Promise<T>): Promise<T> {
+  const result = await request;
+  window.dispatchEvent(new Event(AGENT_DIRECTORY_CHANGED));
+  return result;
+}
 
 export const agentsApi = {
+  conversations: (workspaceId: string, agentId: string, offset = 0) => apiClient.request<AgentPage<AgentConversation>>(`${base}/${encodeURIComponent(agentId)}/conversations?${scope(workspaceId)}&limit=50&offset=${offset}`, {}, true),
+  files: (workspaceId: string, conversationId: string, offset = 0) => apiClient.request<AgentPage<AgentFile>>(`${base}/conversations/${encodeURIComponent(conversationId)}/files?${scope(workspaceId)}&limit=50&offset=${offset}`, {}, true),
+  get: (workspaceId: string, id: string) => apiClient.request<AgentDefinition>(`${base}/${encodeURIComponent(id)}?${scope(workspaceId)}`, {}, true),
+  startChat: (workspaceId: string, agent: AgentDefinition, id: string) => apiClient.request<{ conversation_id: string; agent_id: string; agent_revision: number }>(`${base}/${encodeURIComponent(agent.id)}/conversations?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ id, expected_revision: agent.current_revision }) }, true),
+  groups: (workspaceId: string, offset = 0) => apiClient.request<AgentPage<AgentGroupEntry>>(`${base}/groups?${scope(workspaceId)}&limit=50&offset=${offset}`, {}, true),
+  createGroup: (workspaceId: string, id: string, config: AgentGroupConfig, member_ids: string[]) => directoryMutation(apiClient.request<AgentGroupEntry>(`${base}/groups?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ id, ...config, member_ids }) }, true)),
+  skills: (workspaceId: string, offset = 0) => apiClient.request<AgentPage<AgentSkill>>(`${base}/skills?${scope(workspaceId)}&limit=100&offset=${offset}`, {}, true),
+  skill: (workspaceId: string, id: string) => apiClient.request<AgentSkill>(`${base}/skills/${encodeURIComponent(id)}?${scope(workspaceId)}`, {}, true),
+  saveSkill: (workspaceId: string, id: string, markdown: string, revision?: number) => apiClient.request<AgentSkill>(`${base}/skills${revision ? `/${encodeURIComponent(id)}` : ''}?${scope(workspaceId)}`, { method: revision ? 'PUT' : 'POST', body: JSON.stringify({ id, markdown, ...(revision ? { expected_revision: revision } : {}) }) }, true),
+  removeSkill: (workspaceId: string, skill: AgentSkill) => apiClient.request<void>(`${base}/skills/${encodeURIComponent(skill.id)}?${scope(workspaceId)}&expected_revision=${skill.revision}`, { method: 'DELETE' }, true),
+  group: (workspaceId: string, conversationId: string) => apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/group?${scope(workspaceId)}`, {}, true),
+  saveGroup: (workspaceId: string, conversationId: string, group: AgentGroup) => directoryMutation(apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/group?${scope(workspaceId)}`, { method: 'PUT', body: JSON.stringify({ ...group.config, expected_revision: group.revision }) }, true)),
+  pinAnswer: (workspaceId: string, conversationId: string, revision: number, messageId: string, quote?: string) => directoryMutation(apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/whiteboard?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ expected_revision: revision, source_message_id: messageId, ...(quote === undefined ? {} : { quote }) }) }, true)),
+  unpinAnswer: (workspaceId: string, conversationId: string, revision: number, entryId: string) => directoryMutation(apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/whiteboard/${encodeURIComponent(entryId)}?${scope(workspaceId)}&expected_revision=${revision}`, { method: 'DELETE' }, true)),
   catalog: (workspaceId: string) => apiClient.request<AgentCatalog>(`${base}/catalog?${scope(workspaceId)}`, {}, true),
   list: (workspaceId: string, offset = 0) => apiClient.request<AgentPage<AgentDefinition>>(`${base}?${scope(workspaceId)}&limit=50&offset=${offset}`, {}, true),
-  create: (workspaceId: string, id: string, value: AgentWrite) => apiClient.request<AgentDefinition>(`${base}?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ id, ...value }) }, true),
-  update: (workspaceId: string, id: string, expected_revision: number, value: AgentWrite) => apiClient.request<AgentDefinition>(`${base}/${encodeURIComponent(id)}?${scope(workspaceId)}`, { method: 'PUT', body: JSON.stringify({ expected_revision, ...value }) }, true),
-  clone: (workspaceId: string, agent: AgentDefinition, id: string, name: string) => apiClient.request<AgentDefinition>(`${base}/${encodeURIComponent(agent.id)}/clone?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ id, name, expected_revision: agent.current_revision }) }, true),
-  remove: (workspaceId: string, agent: AgentDefinition) => apiClient.request<void>(`${base}/${encodeURIComponent(agent.id)}?${scope(workspaceId)}&expected_revision=${agent.current_revision}`, { method: 'DELETE' }, true),
+  create: (workspaceId: string, id: string, value: AgentWrite) => directoryMutation(apiClient.request<AgentDefinition>(`${base}?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ id, ...value }) }, true)),
+  update: (workspaceId: string, id: string, expected_revision: number, value: AgentWrite) => directoryMutation(apiClient.request<AgentDefinition>(`${base}/${encodeURIComponent(id)}?${scope(workspaceId)}`, { method: 'PUT', body: JSON.stringify({ expected_revision, ...value }) }, true)),
+  clone: (workspaceId: string, agent: AgentDefinition, id: string, name: string) => directoryMutation(apiClient.request<AgentDefinition>(`${base}/${encodeURIComponent(agent.id)}/clone?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ id, name, expected_revision: agent.current_revision }) }, true)),
+  remove: (workspaceId: string, agent: AgentDefinition) => directoryMutation(apiClient.request<void>(`${base}/${encodeURIComponent(agent.id)}?${scope(workspaceId)}&expected_revision=${agent.current_revision}`, { method: 'DELETE' }, true)),
   revisions: (workspaceId: string, id: string, offset = 0) => apiClient.request<AgentPage<AgentRevision>>(`${base}/${encodeURIComponent(id)}/revisions?${scope(workspaceId)}&limit=20&offset=${offset}`, {}, true),
-  members: (workspaceId: string, conversationId: string) => apiClient.request<AgentPage<AgentMember>>(`${base}/conversations/${encodeURIComponent(conversationId)}/members?${scope(workspaceId)}`, {}, true),
+  members: (workspaceId: string, conversationId: string, offset = 0, includeRemoved = false) => apiClient.request<AgentPage<AgentMember>>(`${base}/conversations/${encodeURIComponent(conversationId)}/members?${scope(workspaceId)}&limit=50&offset=${offset}&include_removed=${includeRemoved}`, {}, true),
   invite: (workspaceId: string, conversationId: string, agent_id: string) => apiClient.request<AgentMember>(`${base}/conversations/${encodeURIComponent(conversationId)}/members?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ agent_id }) }, true),
   setMembership: (workspaceId: string, conversationId: string, member: AgentMember, status: AgentMember['status']) => apiClient.request<AgentMember>(`${base}/conversations/${encodeURIComponent(conversationId)}/members/${encodeURIComponent(member.agent_id)}?${scope(workspaceId)}`, { method: 'PUT', body: JSON.stringify({ status, expected_version: member.version }) }, true),
 };

@@ -13,11 +13,10 @@ try {
     docker compose exec -T backend alembic check
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-    docker compose exec -T frontend npm run lint
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-    docker compose exec -T frontend npm run build
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    foreach ($step in @('test', 'typecheck', 'lint', 'test:parity', 'build')) {
+        npm --prefix fe run $step
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
 } finally {
     Pop-Location
 }

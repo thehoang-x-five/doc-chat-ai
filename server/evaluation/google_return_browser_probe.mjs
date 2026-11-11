@@ -10,8 +10,8 @@ const output = path.resolve('server/evaluation/results/final_verification_campai
 await mkdir(output);
 const result = { scope: 'Local browser regression on both loopback origins. Newly registered password user; Google start/return/exchange are explicit browser doubles, NOT real Google consent or verified Google identity.',
   checks: [], phases: [], error_type: null };
-result.source_files = ['frontend/src/routes/AuthCallback.tsx', 'frontend/src/routes/Login.tsx',
-  'frontend/src/lib/authStore.ts', 'frontend/src/lib/api.ts'];
+result.source_files = ['fe/src/routes/AuthCallback.tsx', 'fe/src/routes/Login.tsx',
+  'fe/src/lib/authStore.ts', 'fe/src/lib/api.ts'];
 async function fingerprint() {
   const hash = createHash('sha256');
   for (const file of result.source_files) { hash.update(file); hash.update(await readFile(file)); }
@@ -92,7 +92,7 @@ try {
           button?.click(); return Boolean(button);
         });
         check(name + '_google_button', clicked);
-        await page.waitForFunction(() => location.pathname === '/dashboard', { timeout: 30000 });
+        await page.waitForFunction(() => location.pathname === '/chat', { timeout: 30000 });
         check(name + '_origin_bound', startOriginCorrect);
         check(name + '_one_exchange_with_verifier', exchanges === 1 && verifierMatched);
         check(name + '_no_error', !await page.evaluate(() => document.body.innerText.includes('Không thể hoàn tất đăng nhập Google')));

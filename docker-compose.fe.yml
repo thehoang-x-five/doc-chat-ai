@@ -1,4 +1,4 @@
-# Optional parallel FE; the original frontend service is unchanged.
+# Optional Vite dev service on 5174; the default frontend serves static fe/ on 5173.
 # docker compose -f docker-compose.yml -f docker-compose.fe.yml --profile workspace-fe up -d fe
 services:
   fe:

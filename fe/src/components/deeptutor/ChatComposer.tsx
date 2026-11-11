@@ -1,11 +1,11 @@
 // Adapted from DeepTutor ChatComposer.tsx / ChatComposer.module.css (Apache-2.0).
 // Business actions are supplied by TheDocAI; no upstream transport/store is used.
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type KeyboardEventHandler } from 'react';
 import { ArrowUp, Loader2, Square } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import styles from './workspace.module.css';
 
-export function ChatComposer({ value, onChange, onSend, onStop, disabled, streaming, sendDisabled, placeholder, label, contextHost, children }: {
+export function ChatComposer({ value, onChange, onSend, onStop, disabled, streaming, sendDisabled, placeholder, label, contextHost, children, onKeyDown }: {
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
@@ -17,6 +17,7 @@ export function ChatComposer({ value, onChange, onSend, onStop, disabled, stream
   label: string;
   contextHost: (node: HTMLDivElement | null) => void;
   children: ReactNode;
+  onKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>;
 }) {
   const { language } = useI18n();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -32,6 +33,8 @@ export function ChatComposer({ value, onChange, onSend, onStop, disabled, stream
       placeholder={placeholder} disabled={disabled} className={styles.composerInput}
       onChange={event => onChange(event.target.value)}
       onKeyDown={event => {
+        onKeyDown?.(event);
+        if (event.defaultPrevented) return;
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
           event.preventDefault();
           onSend();
@@ -46,7 +49,7 @@ export function ChatComposer({ value, onChange, onSend, onStop, disabled, stream
         </button>
       </div>
     </div>
-    <div ref={contextHost} className={`chat-composer-options-host ${styles.composerContext}`} />
     </div>
+    <div ref={contextHost} className={`chat-composer-options-host ${styles.composerContext} ${styles.composerTray}`} />
   </div>;
 }

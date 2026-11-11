@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, BookOpen, BriefcaseBusiness, CalendarDays, Check, CheckCheck, ChevronsUpDown, Info, LogOut, Moon, Plus, Search, Settings2, Sun, Clock3, Target, CirclePlay } from 'lucide-react';
+import { BookOpen, BriefcaseBusiness, Check, ChevronsUpDown, LogOut, Moon, Search, Settings, Settings2, Sun } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth';
-import { apiClient, type AppNotification, type Workspace } from '@/lib/api';
+import { apiClient, type Workspace } from '@/lib/api';
 import type { Language } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import {
   Command,
   CommandEmpty,
@@ -15,14 +14,14 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandSeparator,
 } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CreateWorkspaceDialog, ManageWorkspaceDialog } from '@/components/layout/WorkspaceDialogs';
 import { QUERY_KEYS } from '@/lib/queryClient';
 import { cn } from '@/lib/utils';
 import type { ToastMessage } from '@/types';
-import { isCurrentSession, sessionGeneration } from '@/lib/sessionScope';
-import { plannerApi } from '@/lib/learningPlanner';
+import NotificationBell from '@/components/settings/NotificationBell';
+import '@/components/settings/settings.css';
 
 interface HeaderProps {
   compact?: boolean;
@@ -34,7 +33,6 @@ interface HeaderProps {
 }
 
 const WORKSPACE_CHANGED_EVENT = 'workspace-changed';
-const reviewPreferenceKey = (userId: string) => `thedocai:study-reminders:${userId}`;
 
 const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, theme, pushToast }: HeaderProps) => {
   useLocation();
@@ -47,23 +45,7 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
     () => localStorage.getItem('currentWorkspaceId')
   );
   const [workspacePopoverOpen, setWorkspacePopoverOpen] = useState(false);
-  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
-  const [manageWorkspaceOpen, setManageWorkspaceOpen] = useState(false);
-  const [notificationPopoverOpen, setNotificationPopoverOpen] = useState(false);
   const [logoutPopoverOpen, setLogoutPopoverOpen] = useState(false);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [notificationsLoading, setNotificationsLoading] = useState(false);
-  const [reviewRemindersEnabled, setReviewRemindersEnabled] = useState(false);
-  const lastReviewCheckRef = useRef('');
-  const notificationRequest = useRef(0);
-
-  useEffect(() => {
-    setReviewRemindersEnabled(Boolean(userId && localStorage.getItem(reviewPreferenceKey(userId)) === '1'));
-    lastReviewCheckRef.current = '';
-    notificationRequest.current += 1;
-    setNotifications([]); setUnreadCount(0); setNotificationPopoverOpen(false); setNotificationsLoading(false);
-  }, [userId]);
 
   const workspacesQuery = useQuery({
     queryKey: QUERY_KEYS.workspaces(),
@@ -94,45 +76,6 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
     }
   }, [broadcastWorkspace, currentWorkspace, currentWorkspaceId, workspaces, workspacesQuery.isSuccess]);
 
-  const loadNotifications = useCallback(async (showLoading = false) => {
-    if (!userId) return;
-    const generation = sessionGeneration();
-    const requestId = ++notificationRequest.current;
-    const current = () => isCurrentSession(generation) && requestId === notificationRequest.current;
-    if (showLoading) setNotificationsLoading(true);
-    try {
-      const now = new Date();
-      const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
-      const checkKey = `${userId}:${today}:${now.getHours()}`;
-      if (currentWorkspace && document.visibilityState === 'visible') {
-        try { await plannerApi.reminders(currentWorkspace.id); } catch { /* Retry configured calendar reminders on the next inbox poll. */ }
-        if (!current()) return;
-      }
-      if (userId && reviewRemindersEnabled && now.getHours() >= 18 && lastReviewCheckRef.current !== checkKey) {
-        try {
-          await apiClient.createReviewReminder(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
-          lastReviewCheckRef.current = checkKey;
-        } catch {
-          // The inbox remains available while the reminder check retries later.
-        }
-      }
-      const res = await apiClient.getNotifications({ limit: 10 });
-      if (!current()) return;
-      setNotifications(res.items);
-      setUnreadCount(res.unreadCount);
-    } catch {
-      // Keep the last successfully loaded inbox during a network outage.
-    } finally {
-      if (showLoading && current()) setNotificationsLoading(false);
-    }
-  }, [reviewRemindersEnabled, userId, currentWorkspace]);
-
-  useEffect(() => {
-    if (!user) return;
-    void loadNotifications();
-    const timer = window.setInterval(() => { void loadNotifications(); }, 60000);
-    return () => window.clearInterval(timer);
-  }, [loadNotifications, user]);
 
   useEffect(() => {
     const handleWorkspaceChanged = (event: Event) => {
@@ -171,10 +114,6 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
     setWorkspacePopoverOpen(false);
   };
 
-  const handleWorkspaceRemoved = (workspaceId: string) => {
-    const next = workspaces.find((item) => item.id !== workspaceId);
-    broadcastWorkspace(next?.id || null);
-  };
 
   const getInitials = (name: string) => {
     if (!name) return 'U';
@@ -183,84 +122,9 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
     return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   };
 
-  const getRoleDisplay = (role: string) => {
-    const roleMap: Record<string, { en: string; vi: string }> = {
-      admin: { en: 'Administrator', vi: 'Quản trị viên' },
-      user: { en: 'User', vi: 'Người dùng' },
-      owner: { en: 'Owner', vi: 'Chủ sở hữu' },
-      member: { en: 'Member', vi: 'Thành viên' },
-      viewer: { en: 'Viewer', vi: 'Người xem' },
-    };
-    return roleMap[role]?.[language] || role;
-  };
 
-  const formatNotificationTime = (value?: string) => {
-    if (!value) return '';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '';
-    const diffMs = Date.now() - date.getTime();
-    const minutes = Math.max(0, Math.floor(diffMs / 60000));
-    if (minutes < 1) return language === 'vi' ? 'Vừa xong' : 'Just now';
-    if (minutes < 60) return language === 'vi' ? `${minutes} phút trước` : `${minutes}m ago`;
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) return language === 'vi' ? `${hours} giờ trước` : `${hours}h ago`;
-    return date.toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US');
-  };
-
-  const notificationTone = (severity: AppNotification['severity']) => {
-    switch (severity) {
-      case 'success':
-        return 'bg-emerald-500/15 text-emerald-500';
-      case 'warning':
-        return 'bg-amber-500/15 text-amber-500';
-      case 'error':
-        return 'bg-destructive/15 text-destructive';
-      default:
-        return 'bg-primary/15 text-primary';
-    }
-  };
-
-  const handleNotificationClick = async (notification: AppNotification) => {
-    const generation = sessionGeneration();
-    if (!notification.isRead) {
-      try {
-        const updated = await apiClient.markNotificationRead(notification.id);
-        if (!isCurrentSession(generation)) return;
-        setNotifications((items) => items.map((item) => item.id === updated.id ? updated : item));
-        setUnreadCount((count) => Math.max(0, count - 1));
-      } catch {
-        // Keep the inbox usable even if mark-read fails.
-      }
-    }
-    if (notification.actionUrl) {
-      if (!isCurrentSession(generation)) return;
-      const url = new URL(notification.actionUrl, window.location.origin);
-      if (url.origin !== window.location.origin || !notification.actionUrl.startsWith('/') || notification.actionUrl.startsWith('//')) return;
-      const targetWorkspace = url.searchParams.get('workspace_id');
-      if (targetWorkspace && !workspaces.some(workspace => workspace.id === targetWorkspace)) {
-        pushToast({ type: 'error', message: language === 'vi' ? 'Bạn không còn quyền mở kho học liệu này.' : 'You no longer have access to this workspace.' });
-        return;
-      }
-      if (targetWorkspace) broadcastWorkspace(targetWorkspace);
-      setNotificationPopoverOpen(false);
-      navigate(url.pathname + url.search + url.hash);
-    }
-  };
-
-  const handleMarkAllRead = async () => {
-    const generation = sessionGeneration();
-    try {
-      await apiClient.markAllNotificationsRead();
-      if (!isCurrentSession(generation)) return;
-      setNotifications((items) => items.map((item) => ({ ...item, isRead: true })));
-      setUnreadCount(0);
-    } catch {
-      if (isCurrentSession(generation)) pushToast({ type: 'error', message: language === 'vi' ? 'Chưa cập nhật được thông báo. Hãy thử lại.' : 'Could not update notifications. Please retry.' });
-    }
-  };
 
   const userName = user?.name || t.header?.guest || 'Guest';
-  const userRole = user?.role || 'user';
 
   return (
     <>
@@ -286,7 +150,7 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
             )}
             <div className="min-w-0 text-left leading-tight">
               <p className="truncate text-sm font-semibold text-foreground group-hover:text-primary">{userName}</p>
-              <p className="truncate text-xs text-muted-foreground">{getRoleDisplay(userRole)}</p>
+              <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
             </div>
           </button>}
 
@@ -317,68 +181,46 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
                   <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[280px] p-0" align="start">
+              <PopoverContent data-workspace-popover className="w-[280px] max-w-[calc(100vw-24px)] p-0" align="start">
                 <Command>
                   <CommandInput placeholder={t.workspace.searchPlaceholder} />
-                  <CommandList>
+                  <CommandList className="max-h-none overflow-visible">
                     <CommandEmpty>
                       {t.workspace.noWorkspaceMatches}
                     </CommandEmpty>
-                    <CommandGroup heading={t.workspace.yourWorkspaces}>
+                    <CommandGroup data-workspace-options heading={t.workspace.yourWorkspaces} className="max-h-[min(260px,calc(100dvh-240px))] overflow-y-auto overscroll-contain">
                       {workspaces.map((workspace) => (
                         <CommandItem
                           key={workspace.id}
-                          value={`${workspace.name} ${workspace.memberCount ?? ''}`}
+                          value={`${workspace.id} ${workspace.name}`}
+                          data-workspace-choice={workspace.id}
                           onSelect={() => handleSelectWorkspace(workspace)}
                           className={cn(
                             'gap-2 data-[selected=true]:bg-muted data-[selected=true]:text-foreground',
                             currentWorkspace?.id === workspace.id && 'bg-muted/70'
                           )}
                         >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-medium text-foreground">
-                            {workspace.name.charAt(0).toUpperCase()}
-                          </span>
+                          <BookOpen className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.6} />
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">{workspace.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {workspace.memberCount ?? 0} {t.workspace.memberUnit}
-                            </p>
+                            <p className="truncate text-[13px] font-normal">{workspace.name}</p>
                           </div>
                           <Check className={cn('h-4 w-4 text-primary', currentWorkspace?.id === workspace.id ? 'opacity-100' : 'opacity-0')} />
                         </CommandItem>
                       ))}
                     </CommandGroup>
+                    <CommandGroup>
+                      <CommandItem data-workspace-manage value={language === 'vi' ? 'Quản lý workspace' : 'Manage workspaces'} onSelect={() => { setWorkspacePopoverOpen(false); navigate('/settings?section=workspaces'); }} className="gap-2 text-[13px] text-muted-foreground">
+                        <Settings2 className="h-4 w-4" /><span>{language === 'vi' ? 'Quản lý workspace' : 'Manage workspaces'}</span>
+                      </CommandItem>
+                    </CommandGroup>
+                    <CommandSeparator />
+                    <CommandGroup>
+                      <CommandItem data-workspace-settings value={t.settings.title} onSelect={() => { setWorkspacePopoverOpen(false); navigate('/settings'); }} className="gap-2 text-[13px]">
+                        <Settings className="h-4 w-4" /><span>{t.settings.title}</span>
+                      </CommandItem>
+                    </CommandGroup>
                   </CommandList>
                 </Command>
-                <div className="grid grid-cols-2 gap-2 border-t border-border p-2">
-                  <Button
-                    type="button"
-                    variant="default"
-                    size="sm"
-                    className="h-9 justify-center rounded-lg"
-                    onClick={() => {
-                      setWorkspacePopoverOpen(false);
-                      setCreateWorkspaceOpen(true);
-                    }}
-                  >
-                    <Plus className="h-4 w-4" />
-                    {t.workspace.createShort}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-9 justify-center rounded-lg"
-                    disabled={!currentWorkspace}
-                    onClick={() => {
-                      setWorkspacePopoverOpen(false);
-                      setManageWorkspaceOpen(true);
-                    }}
-                  >
-                    <Settings2 className="h-4 w-4" />
-                    {t.workspace.settingsShort}
-                  </Button>
-                </div>
               </PopoverContent>
             </Popover>
           </div>
@@ -397,104 +239,7 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
         </div>}
 
         <div className="workspace-notification-group flex flex-shrink-0 items-center gap-2 pl-2 text-sm">
-          <Popover
-            open={notificationPopoverOpen}
-            onOpenChange={(open) => {
-              setNotificationPopoverOpen(open);
-              if (open) void loadNotifications(true);
-            }}
-          >
-            <PopoverTrigger asChild>
-              <button
-                className="workspace-notification-trigger relative flex h-10 w-10 items-center justify-center rounded-full border border-border transition hover:bg-muted"
-                aria-label={t.header.notifications}
-              >
-                <Bell className="h-[18px] w-[18px]" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                    {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
-                )}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[min(360px,calc(100vw-24px))] p-0" align="end">
-              <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold">{language === 'vi' ? 'Thông báo' : 'Notifications'}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {unreadCount > 0
-                      ? (language === 'vi' ? `${unreadCount} chưa đọc` : `${unreadCount} unread`)
-                      : (language === 'vi' ? 'Không có thông báo chưa đọc' : 'No unread notifications')}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 gap-1 rounded-lg px-2 text-xs"
-                  disabled={unreadCount === 0}
-                  onClick={handleMarkAllRead}
-                >
-                  <CheckCheck className="h-4 w-4" />
-                  {language === 'vi' ? 'Đã đọc' : 'Read all'}
-                </Button>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium">{t.header.studyReminders}</p>
-                  <p className="text-[11px] text-muted-foreground">{t.header.studyRemindersTime}</p>
-                </div>
-                <Switch
-                  checked={reviewRemindersEnabled}
-                  onCheckedChange={(checked) => {
-                    setReviewRemindersEnabled(checked);
-                    if (checked) lastReviewCheckRef.current = '';
-                    if (user) localStorage.setItem(reviewPreferenceKey(user.id), checked ? '1' : '0');
-                  }}
-                  aria-label={t.header.studyReminders}
-                />
-              </div>
-              <div className="max-h-[380px] overflow-y-auto p-2">
-                {notificationsLoading ? (
-                  <div className="px-3 py-8 text-center text-sm text-muted-foreground">
-                    {language === 'vi' ? 'Đang tải thông báo...' : 'Loading notifications...'}
-                  </div>
-                ) : notifications.length === 0 ? (
-                  <div className="px-3 py-8 text-center text-sm text-muted-foreground">
-                    {language === 'vi' ? 'Chưa có thông báo nào.' : 'No notifications yet.'}
-                  </div>
-                ) : (
-                  notifications.map((notification) => (
-                    <button
-                      key={notification.id}
-                      data-notification-type={notification.type}
-                      type="button"
-                      onClick={() => handleNotificationClick(notification)}
-                      className="flex w-full gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-muted/80"
-                    >
-                      <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full', notificationTone(notification.severity))}>
-                        {notification.type === 'learning_schedule' ? <CalendarDays className="h-4 w-4" /> : notification.type === 'study_review' ? <Clock3 className="h-4 w-4" /> : notification.type === 'learning_goal' ? <Target className="h-4 w-4" /> : notification.type === 'learning_continue' ? <CirclePlay className="h-4 w-4" /> : <Info className="h-4 w-4" />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-start justify-between gap-2">
-                          <span className={cn('line-clamp-1 text-sm', notification.isRead ? 'font-medium text-foreground' : 'font-semibold text-foreground')}>
-                            {notification.title}
-                          </span>
-                          {!notification.isRead && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />}
-                        </span>
-                        <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-                          {notification.message}
-                        </span>
-                        <span className="mt-1 block text-[11px] text-muted-foreground/80">
-                          {formatNotificationTime(notification.createdAt)}
-                        </span>
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <NotificationBell key={userId} />
           {!compact && onToggleTheme && (
             <button
               onClick={onToggleTheme}
@@ -562,25 +307,6 @@ const Header = ({ compact = false, searchQuery, onSearchChange, onToggleTheme, t
         </div>
       </div>
     </div>
-    <CreateWorkspaceDialog
-      open={createWorkspaceOpen}
-      onOpenChange={setCreateWorkspaceOpen}
-      pushToast={pushToast}
-      onCreated={(workspace) => broadcastWorkspace(workspace.id)}
-    />
-    <ManageWorkspaceDialog
-      open={manageWorkspaceOpen}
-      onOpenChange={setManageWorkspaceOpen}
-      workspace={currentWorkspace}
-      currentUserId={user?.id}
-      pushToast={pushToast}
-      onUpdated={(workspace) => {
-        queryClient.setQueryData<Workspace[]>(QUERY_KEYS.workspaces(), (items = []) =>
-          items.map((item) => item.id === workspace.id ? workspace : item)
-        );
-      }}
-      onRemoved={handleWorkspaceRemoved}
-    />
     </>
   );
 };

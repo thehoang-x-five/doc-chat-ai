@@ -11,7 +11,7 @@ const output = path.resolve('server/evaluation/results/final_verification_campai
 await mkdir(output);
 const result = { checks: [], error_type: null, sessions_revoked: false,
   scope: 'Two real Chrome form logins and API password change revoke both sessions; service-issued undelivered OTP. No email, Google consent or all-application cache claim.' };
-result.source_files = ['frontend/src/routes/Login.tsx', 'frontend/src/lib/authStore.ts', 'frontend/src/lib/api.ts',
+result.source_files = ['fe/src/routes/Login.tsx', 'fe/src/lib/authStore.ts', 'fe/src/lib/api.ts', 'fe/src/lib/installSessionBoundary.ts',
   'server/app/api/v1/auth.py', 'server/app/services/auth/auth_service.py'];
 async function fingerprint() {
   const h = createHash('sha256');
@@ -48,7 +48,7 @@ try {
     await page.type('#email', email);
     await page.type('#password', password);
     await page.click('button[type="submit"]');
-    await page.waitForFunction(() => location.pathname === '/dashboard', { timeout: 30000 });
+    await page.waitForFunction(() => location.pathname === '/chat', { timeout: 30000 });
     const token = await page.evaluate(() => ({ token: localStorage.getItem('accessToken'), refresh: localStorage.getItem('refreshToken') }));
     if (!token.token || !token.refresh) throw new Error('Session unavailable');
     secrets.push(token.token, token.refresh);

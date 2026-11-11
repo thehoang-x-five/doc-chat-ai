@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_KEYS } from '../queryClient';
 import { apiClient } from '@/lib/api';
 import { useAuthStore } from '@/lib/authStore';
+import { isResourceUnavailable } from '../resourceAccess';
 
 export interface Message {
     id: string;
@@ -84,7 +85,16 @@ export function useMessages(conversationId: string | null) {
             if (!conversationId) {
                 return [];
             }
-            const msgs = await apiClient.getMessages(conversationId, { includeCitations: true });
+            let msgs: NormalizedMessage[];
+            try {
+                msgs = await apiClient.getMessages(conversationId, { includeCitations: true });
+            } catch (error) {
+                if (isResourceUnavailable(error)) {
+                    localStorage.removeItem(`messages_${useAuthStore.getState().user?.id || 'anonymous'}_${conversationId}`);
+                    queryClient.setQueryData(QUERY_KEYS.messages(conversationId), []);
+                }
+                throw error;
+            }
             const mapped = msgs.map((m: NormalizedMessage) => ({
                 id: m.id,
                 role: m.role,
@@ -141,7 +151,8 @@ export function useMessages(conversationId: string | null) {
         staleTime: 30_000,
         gcTime: 10 * 60_000,
         refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
+        refetchOnReconnect: true,
+        retry: (attempt, error) => !isResourceUnavailable(error) && attempt < 2,
     });
 
     // Optimistic update: add message to cache before API response
@@ -198,7 +209,7 @@ export function useMessages(conversationId: string | null) {
     };
 
     return {
-        messages: query.data || [],
+        messages: isResourceUnavailable(query.error) ? [] : query.data || [],
         isLoading: query.isLoading,
         isFetching: query.isFetching,
         error: query.error,

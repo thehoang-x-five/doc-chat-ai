@@ -2,14 +2,14 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import ts from '../../frontend/node_modules/typescript/lib/typescript.js';
+import ts from '../../fe/node_modules/typescript/lib/typescript.js';
 
 const options = new Map();
 for (let index = 2; index < process.argv.length; index += 2) {
   options.set(process.argv[index], process.argv[index + 1]);
 }
 if (!options.get('--output')) throw new Error('Provide --output for a new prompt snapshot');
-const sourcePath = path.resolve('frontend/src/routes/Transformations.tsx');
+const sourcePath = path.resolve('fe/src/lib/studyTaskCatalog.ts');
 const source = await readFile(sourcePath, 'utf8');
 const tree = ts.createSourceFile(sourcePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const arrays = new Map();
@@ -42,7 +42,7 @@ for (const row of (arrays.get('transformations') || []).map(fields)) {
 }
 if (Object.keys(instructions).length !== 16) throw new Error('Expected all sixteen UI tasks');
 const result = {
-  schema_version: 'study-ui-prompts:v1', language: 'vi', source: 'frontend/src/routes/Transformations.tsx',
+  schema_version: 'study-ui-prompts:v1', language: 'vi', source: 'fe/src/lib/studyTaskCatalog.ts',
   source_sha256: createHash('sha256').update(source).digest('hex'), instructions,
   scope: 'Vietnamese static UI defaults; counts/options remain runner request fields',
 };

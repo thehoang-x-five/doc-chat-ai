@@ -22,8 +22,8 @@ def source_policy_values(expression: ast.expr) -> tuple[bool, bool]:
 
 
 def test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint():
-    api_ts = read("frontend/src/lib/api.ts")
-    chat_tsx = read("frontend/src/routes/Chat.tsx")
+    api_ts = read("fe/src/lib/api.ts")
+    chat_tsx = read("fe/src/routes/Chat.tsx")
 
     assert "/api/v1/chat/stream" in api_ts
     assert "sendMessageStream" in api_ts
@@ -50,7 +50,7 @@ def test_backend_direct_endpoint_removed_from_chat_api_and_schema():
 
 def test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id():
     chat_api = read("server/app/api/v1/chat.py")
-    api_ts = read("frontend/src/lib/api.ts")
+    api_ts = read("fe/src/lib/api.ts")
 
     assert "@router.post(" in chat_api
     assert '"/stream"' in chat_api
@@ -273,8 +273,8 @@ def test_rag_citations_use_one_persisted_display_order_end_to_end():
     pipeline = read("server/app/services/conversation/chat_pipeline.py")
     models = read("server/app/db/models.py")
     chat_api = read("server/app/api/v1/chat.py")
-    parser = read("frontend/src/utils/citationParser.ts")
-    modal = read("frontend/src/components/chat/CitationModal.tsx")
+    parser = read("fe/src/utils/citationParser.ts")
+    modal = read("fe/src/components/chat/CitationModal.tsx")
 
     assert 'citation["display_index"] = display_index' in pipeline
     assert 'f"[Source {display_index}]' in pipeline

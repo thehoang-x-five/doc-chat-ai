@@ -45,6 +45,16 @@ class AgentCapabilityRegistry:
 def build_product_agent_registry() -> AgentCapabilityRegistry:
     registry = AgentCapabilityRegistry()
     registry.register(AgentCapability(
+        name="AssistantAgent", version="independent-assistant:v1",
+        supported_tasks=frozenset({"chat", "use_tools", "collaborate", "author"}),
+        allowed_tools=frozenset({"search_semantic_evidence:v2", "search_lexical_evidence:v2",
+            "search_relational_evidence:v2", "search_multimodal_evidence:v2",
+            "search_visual_evidence:v2", "search_table_evidence:v2", "search_temporal_evidence:v2",
+            "get_learner_profile:v1", "create_text_file:v1"}),
+        input_schema="AgentInbox", output_schema="AgentAction", max_steps=8, timeout_seconds=180,
+        risk="write",
+    ))
+    registry.register(AgentCapability(
         name="CoordinatorAgent",
         version="coordinator:v4",
         supported_tasks=frozenset({"supervise", "synthesize", "revise"}),

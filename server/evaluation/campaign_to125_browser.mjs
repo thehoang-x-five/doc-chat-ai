@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Separate real browser contexts and negative file selection, with no write forwarding.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

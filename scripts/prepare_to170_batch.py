@@ -18,6 +18,8 @@ CASES = ["READY-01", "READY-04", "READY-05", "READY-07", "ENV-02", "ENV-04", "EN
 
 
 def run(label):
+    if not (ROOT / "frontend/src/App.tsx").is_file():
+        raise RuntimeError("Historical frontend/ batch is retired. Replay in its dated checkout; current fe/ checks live under fe/scripts. No batch evidence was created.")
     out = BASE / label
     out.mkdir(exist_ok=False)
     source = runtime_fingerprint()

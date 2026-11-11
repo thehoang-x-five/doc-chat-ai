@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { BookOpen, NotebookPen, MessageSquare, ChevronsLeft, PanelLeftOpen, Settings, ShieldCheck, SlidersHorizontal, Search, House, Folder, SquarePen, X } from 'lucide-react';
+import { Bot, BookOpen, NotebookPen, MessageSquare, ChevronsLeft, PanelLeftOpen, Search, House, Folder, SquarePen, X } from 'lucide-react';
+import { AgentSidebar } from '@/components/agents/AgentSidebar';
 import { AppFrame } from '@/components/deeptutor/AppFrame';
 import { ConversationTimeline } from '@/components/deeptutor/ConversationTimeline';
 import styles from '@/components/deeptutor/workspace.module.css';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -17,19 +17,18 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { JumpToDialog } from './JumpToDialog';
 
 const icons = { chat: MessageSquare, sources: Folder, notebook: NotebookPen, learning: BookOpen };
-type SidebarSection = 'home' | 'resources';
+type SidebarSection = 'home' | 'resources' | 'agents';
 
 function SidebarAccount({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
   const { user } = useAuth();
   const { language } = useI18n();
   if (!user) return null;
   const name = user.name?.trim() || user.email;
-  const role = user.role === 'admin' ? (language === 'vi' ? 'Quản trị viên' : 'Administrator') : (language === 'vi' ? 'Người dùng' : 'User');
   const initials = name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase();
   return <NavLink to="/settings" onClick={onNavigate} data-sidebar-account className={compact ? styles.accountCompact : styles.account}
-    title={`${name} · ${role}`} aria-label={`${language === 'vi' ? 'Tài khoản' : 'Account'}: ${name}, ${role}`}>
+    title={name} aria-label={`${language === 'vi' ? 'Tài khoản' : 'Account'}: ${name}`}>
     <Avatar key={user.id} className={styles.accountAvatar}><AvatarImage src={user.avatarUrl} alt="" referrerPolicy="no-referrer" /><AvatarFallback>{initials}</AvatarFallback></Avatar>
-    {!compact && <span className={styles.accountIdentity}><span data-account-name>{name}</span><span data-account-role>{role}</span></span>}
+    {!compact && <span className={styles.accountIdentity}><span data-account-name>{name}</span><span>{user.email}</span></span>}
   </NavLink>;
 }
 
@@ -40,6 +39,7 @@ function WorkspaceNavigation({ close, controls, onCollapse, onSearch }: { close?
   const navigate = useNavigate();
   const { pathname, search: routeSearch } = useLocation();
   const [selection, setSelection] = useState<{ pathname: string; section: SidebarSection } | null>(null);
+  useEffect(() => { const params = new URLSearchParams(routeSearch); if (params.has('agent_id') || params.get('agent_group') === '1') setSelection(null); }, [routeSearch]);
   const previousSourcesIntent = useRef('');
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);
@@ -47,11 +47,9 @@ function WorkspaceNavigation({ close, controls, onCollapse, onSearch }: { close?
     if (intent !== previousSourcesIntent.current && params.get('materials') === '1') setSelection({ pathname, section: 'resources' });
     previousSourcesIntent.current = intent;
   }, [pathname, routeSearch]);
-  const routeSection = pathname === '/knowledge' || new URLSearchParams(routeSearch).get('materials') === '1' ? 'resources' : 'home';
+  const routeSection = pathname === '/agents' || pathname.startsWith('/agents/') || new URLSearchParams(routeSearch).has('agent_id') || new URLSearchParams(routeSearch).get('agent_group') === '1' ? 'agents' : pathname === '/knowledge' || new URLSearchParams(routeSearch).get('materials') === '1' ? 'resources' : 'home';
   const section = selection?.pathname === pathname ? selection.section : routeSection;
   const setSection = (next: SidebarSection) => setSelection({ pathname, section: next });
-  const [utilitiesOpen, setUtilitiesOpen] = useState(false);
-  const closeUtilities = () => { setUtilitiesOpen(false); close?.(); };
   const vi = language === 'vi';
   const freshChat = () => {
     if (!workspaceId) return;
@@ -69,16 +67,12 @@ function WorkspaceNavigation({ close, controls, onCollapse, onSearch }: { close?
     <div className={styles.categoryTabs} role="group" aria-label={vi ? 'Không gian làm việc' : 'Workspace navigation'}>
       <button type="button" data-sidebar-home aria-pressed={section === 'home'} onClick={() => setSection('home')} title={vi ? 'Trang chính' : 'Home'} aria-label={vi ? 'Trang chính' : 'Home'}><House size={18} strokeWidth={1.6} />{section === 'home' && <span>{vi ? 'Trang chính' : 'Home'}</span>}</button>
       <button type="button" data-sidebar-resources data-sidebar-sources aria-pressed={section === 'resources'} onClick={() => setSection('resources')} title={vi ? 'Học liệu' : 'Resources'} aria-label={vi ? 'Học liệu' : 'Resources'}><Folder size={18} strokeWidth={1.6} />{section === 'resources' && <span>{vi ? 'Học liệu' : 'Resources'}</span>}</button>
-      <Popover open={utilitiesOpen} onOpenChange={setUtilitiesOpen}><PopoverTrigger asChild><button type="button" data-workspace-menu className={styles.utilityTrigger} title={vi ? 'Cấu hình' : 'Utilities'} aria-label={vi ? 'Cấu hình' : 'Utilities'}><Settings size={17} strokeWidth={1.6} /></button></PopoverTrigger><PopoverContent align="end" className="w-64 p-2">
-      <nav className="workspace-utilities" aria-label={vi ? 'Cấu hình' : 'Utilities'}>
-      <NavLink to="/ai-config" onClick={closeUtilities} className={({ isActive }) => `workspace-nav-link ${isActive ? 'is-active' : ''}`}><SlidersHorizontal size={17} /><span>{vi ? 'Mô hình & kết nối' : 'Models & connections'}</span></NavLink>
-      {user?.role === 'admin' && <NavLink to="/users" onClick={closeUtilities} className={({ isActive }) => `workspace-nav-link ${isActive ? 'is-active' : ''}`}><ShieldCheck size={17} /><span>{vi ? 'Quản trị' : 'Administration'}</span></NavLink>}
-      <NavLink to="/settings" onClick={closeUtilities} className={({ isActive }) => `workspace-nav-link ${isActive ? 'is-active' : ''}`}><Settings size={17} /><span>{vi ? 'Cài đặt tài khoản' : 'Account settings'}</span></NavLink>
-      </nav></PopoverContent></Popover>
+      <NavLink to="/agents" data-sidebar-agents className={styles.utilityTrigger} onClick={() => { setSelection({ pathname: '/agents', section: 'agents' }); close?.(); }} title={vi ? 'Agent và nhóm' : 'Agents and groups'} aria-label={vi ? 'Agent và nhóm' : 'Agents and groups'}><Bot size={18} strokeWidth={1.6} /></NavLink>
     </div>
     <div className={styles.sidebarScroll}>
       <div hidden={section !== 'resources'} className="source-library-host"><SourceLibrary key={`${user?.id}:${workspaceId}`} onOpen={close} /></div>
-      {section !== 'resources' && <>
+      {section === 'agents' && <AgentSidebar onNavigate={close} />}
+      {section === 'home' && <>
         <nav className="workspace-nav" aria-label={vi ? 'Điều hướng chính' : 'Main navigation'}>
           <NavLink to="/chat" onClick={close} className={({ isActive }) => `workspace-nav-link ${isActive ? 'is-active' : ''}`}><MessageSquare size={18} strokeWidth={1.6} /><span>{vi ? 'Hội thoại' : 'Chat'}</span></NavLink>
           <h2 className={styles.workspaceHeading}>{vi ? 'Không gian học tập' : 'Workspace'}</h2>
@@ -120,6 +114,7 @@ export function WorkspaceShell({ children, workspaceControls }: { children: Reac
         <button type="button" className="workspace-icon-button" onClick={toggle} aria-label={language === 'vi' ? 'Mở điều hướng' : 'Expand navigation'} title={language === 'vi' ? 'Mở điều hướng' : 'Expand navigation'}><PanelLeftOpen size={19} /></button>
         <button type="button" data-sidebar-search className="workspace-icon-button" onClick={openSearch} title={language === 'vi' ? 'Chuyển nhanh' : 'Jump to'} aria-label={language === 'vi' ? 'Chuyển nhanh' : 'Jump to'} aria-haspopup="dialog"><Search size={18} /></button>
         {workspaceNavigation.map(item => { const Icon = icons[item.icon]; return <NavLink key={item.path} to={item.path} className="workspace-icon-button" title={language === 'vi' ? item.vi : item.en} aria-label={language === 'vi' ? item.vi : item.en}><Icon size={18} /></NavLink>; })}
+        <NavLink to="/agents" data-sidebar-agents className="workspace-icon-button" title={language === 'vi' ? 'Agent và nhóm' : 'Agents and groups'} aria-label={language === 'vi' ? 'Agent và nhóm' : 'Agents and groups'}><Bot size={18} /></NavLink>
         <SidebarAccount compact />
         <div hidden>{workspaceControls}</div>
       </> : <WorkspaceNavigation controls={workspaceControls} onCollapse={close ? undefined : toggle} close={close} onSearch={openSearch} />}

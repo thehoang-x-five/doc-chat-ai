@@ -11,7 +11,7 @@ import pytest_asyncio
 from pydantic import ValidationError
 from sqlalchemy import delete, select
 
-from app.db.models import AgentRun, Document, Message, MessageRole
+from app.db.models import AgentRun, Document, Message, MessageRole, User, Workspace, WorkspaceUser
 from app.schemas.chat import ChatStreamRequest, MessageCreate
 from app.services.agentic.contracts import (
     ClaimVerification, Evidence, ExecutionContext, RunBudget, ToolResult,
@@ -22,6 +22,37 @@ from app.services.agentic.tool_registry import ToolDefinition
 from app.services.agentic.workflow_engine import AgenticWorkflowExecution
 from app.services.agents.critic_agent import CriticVerificationAgent
 from app.services.conversation.chat_pipeline import ChatPipeline, StreamEventType
+
+
+@pytest_asyncio.fixture
+async def source_principal():
+    from app.db.session import AsyncSessionLocal
+
+    user_id, workspace_id = uuid4(), uuid4()
+    async with AsyncSessionLocal() as db:
+        db.add(User(id=user_id, email=f"source-scope-{user_id}@example.test", password_hash="unused"))
+        await db.flush()
+        db.add(Workspace(id=workspace_id, name="Source constraint test", owner_id=user_id))
+        await db.flush()
+        db.add(WorkspaceUser(workspace_id=workspace_id, user_id=user_id, role="OWNER"))
+        await db.commit()
+    try:
+        yield user_id, workspace_id
+    finally:
+        async with AsyncSessionLocal() as db:
+            await db.execute(delete(Workspace).where(Workspace.id == workspace_id))
+            await db.execute(delete(User).where(User.id == user_id))
+            await db.commit()
+
+
+@pytest_asyncio.fixture
+async def user_id(source_principal):
+    return source_principal[0]
+
+
+@pytest_asyncio.fixture
+async def workspace_id(source_principal):
+    return source_principal[1]
 
 
 @pytest_asyncio.fixture

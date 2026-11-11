@@ -110,7 +110,8 @@ async def test_crud_retry_revision_clone_soft_delete_and_history(agent_scope):
     history = (await scope.client.get(f"/agents/{first['id']}/revisions", params=scope.query)).json()
     assert history["total"] == 2
     assert [item["snapshot"]["name"] for item in history["items"]] == ["Renamed", value["name"]]
-    assert history["items"][1]["snapshot"]["config"] == value["config"]
+    from app.schemas.agents import AgentConfig
+    assert history["items"][1]["snapshot"]["config"] == AgentConfig.model_validate(value["config"]).model_dump(mode="json")
     clone_body = {"id": str(uuid4()), "name": "A separate helper", "expected_revision": 2}
     clone = await scope.client.post(f"/agents/{first['id']}/clone", params=scope.query, json=clone_body)
     assert clone.status_code == 201, clone.text
@@ -235,8 +236,9 @@ async def test_catalog_model_scope_and_invalid_manual_selections(agent_scope):
     response = await scope.client.get("/agents/catalog", params=scope.query)
     assert response.status_code == 200
     data = response.json()
-    assert data["features"] == {"management": True, "direct_dispatch": False, "conversation_membership": True}
-    assert len(data["templates"]) == 4
+    assert data["features"] == {"management": True, "direct_dispatch": True, "conversation_membership": True, "collaboration": True}
+    assert set(data["dispatch_capabilities"]) == {"AssistantAgent", "CoordinatorAgent", "MultimodalEvidenceAgent", "LearningDecisionAgent", "CriticVerificationAgent"}
+    assert {item["config"]["capability"] for item in data["templates"]} == set(data["dispatch_capabilities"])
     assert scope.models == [scope.users[0]]
     for model in ["not-registered", "fixture-disabled", "image-generator"]:
         value = body()

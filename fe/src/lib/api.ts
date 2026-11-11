@@ -1,5 +1,7 @@
 
 import { assertCurrentSession, isCurrentSession, sessionGeneration } from './sessionScope';
+import type { AgentIdentity } from './agentIdentity';
+import { AUTH_STORAGE_KEY, readStoredSession, writeStoredTokens, tokenSubject, isTerminalAuthError, TOKENS_REFRESHED_EVENT } from './authSessionStorage';
 
 // Backend API configuration
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -306,6 +308,9 @@ export interface ChatRuntimeMetadata {
   execution_mode?: 'auto' | 'fast' | 'rag' | 'multi_agent';
   agent_variant?: 'p0' | 'p1' | 'p2' | 'p3';
   agent_run_id?: string;
+  responding_agent?: AgentIdentity | null;
+  collaboration?: Array<{ id: string; author: AgentIdentity; kind: string; content: string; recipient_id: string | null; reply_to: string | null; sequence: number; actor_run_id?: string; actor_session_id?: string; artifact?: { artifact_id: string; filename: string; draft: boolean } }>;
+  group_revision?: number | null;
   agent_status?: string;
   agent_trace?: AgentEventEnvelope[];
   learning_decision?: LearningDecision;
@@ -354,7 +359,7 @@ export interface AgentEventEnvelope {
   schema_version: string;
   run_id: string;
   sequence: number;
-  event_type: 'run_started' | 'resume_queued' | 'run_resumed' | 'step_started' | 'evidence_found' | 'learning_decision' | 'approval_required' | 'approval_resolved' | 'verification' | 'replanned' | 'completed' | 'failed';
+  event_type: 'run_started' | 'resume_queued' | 'run_resumed' | 'step_started' | 'agent_message' | 'evidence_found' | 'learning_decision' | 'approval_required' | 'approval_resolved' | 'verification' | 'replanned' | 'completed' | 'failed';
   occurred_at: string;
   payload: Record<string, unknown>;
 }
@@ -412,6 +417,8 @@ export interface WorkspaceImage {
 }
 
 export interface ChatStreamOptions {
+  agentId?: string;
+  agentRevision?: number;
   idempotencyKey?: string;
   sourceConstraint?: 'source_only';
   model?: string;
@@ -752,15 +759,15 @@ class ApiClient {
   }
 
   private loadTokens() {
-    this.accessToken = localStorage.getItem('accessToken');
-    this.refreshToken = localStorage.getItem('refreshToken');
+    const saved = readStoredSession();
+    this.accessToken = saved.accessToken;
+    this.refreshToken = saved.refreshToken;
   }
 
-  private saveTokens(tokens: AuthTokens) {
+  private saveTokens(tokens: AuthTokens, user?: User) {
     this.accessToken = tokens.accessToken;
     this.refreshToken = tokens.refreshToken;
-    localStorage.setItem('accessToken', tokens.accessToken);
-    localStorage.setItem('refreshToken', tokens.refreshToken);
+    writeStoredTokens(tokens, user);
   }
 
   public setTokens(tokens: AuthTokens) {
@@ -772,12 +779,15 @@ class ApiClient {
     return `${this.baseUrl}/api/v1/auth/google/login?${params}`;
   }
 
-  public clearTokens() {
+  public clearTokens(preserveStorage = false) {
     this.accessToken = null;
     this.refreshToken = null;
     this.refreshPromise = null;
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    if (!preserveStorage) {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    }
   }
 
   private emitUnauthorized() {
@@ -975,7 +985,7 @@ class ApiClient {
       refreshToken: data.refresh_token,
       tokenType: data.token_type,
       expiresIn: data.expires_in,
-    });
+    }, this.normalizeUser(data.user));
 
     return this.normalizeUser(data.user);
   }
@@ -998,7 +1008,7 @@ class ApiClient {
         refreshToken: data.refresh_token,
         tokenType: data.token_type,
         expiresIn: data.expires_in,
-      });
+      }, this.normalizeUser(data.user));
       return this.normalizeUser(data.user);
     } catch (error) {
       if (isCurrentSession(generation)) this.clearTokens();
@@ -1027,7 +1037,18 @@ class ApiClient {
   private async refreshAccessToken(): Promise<boolean> {
     if (this.refreshPromise) return this.refreshPromise;
     const generation = sessionGeneration();
-    const pending = (async () => {
+    const originalToken = this.accessToken;
+    const adoptRotation = () => {
+      const saved = readStoredSession();
+      const subject = tokenSubject(originalToken);
+      if (!subject || !saved.accessToken || !saved.refreshToken || saved.accessToken === originalToken || tokenSubject(saved.accessToken) !== subject) return false;
+      this.accessToken = saved.accessToken; this.refreshToken = saved.refreshToken;
+      window.dispatchEvent(new Event(TOKENS_REFRESHED_EVENT));
+      return true;
+    };
+    const rotate = async () => {
+      assertCurrentSession(generation);
+      if (adoptRotation()) return true;
       try {
         const data = await this.request<{
           access_token: string;
@@ -1045,13 +1066,18 @@ class ApiClient {
           refreshToken: data.refresh_token,
           tokenType: data.token_type,
           expiresIn: data.expires_in,
-        });
+        }, this.normalizeUser(data.user));
+        window.dispatchEvent(new Event(TOKENS_REFRESHED_EVENT));
         return true;
-      } catch {
-        if (isCurrentSession(generation)) this.clearTokens();
-        return false;
+      } catch (error) {
+        assertCurrentSession(generation);
+        if (adoptRotation()) return true;
+        if (isTerminalAuthError(error)) { this.clearTokens(); return false; }
+        throw error;
       }
-    })();
+    };
+    // Refresh tokens are single-use. Serialize rotation across tabs, then reread.
+    const pending = navigator.locks ? navigator.locks.request('thedocai:refresh-token', rotate) : rotate();
     this.refreshPromise = pending;
 
     try {
@@ -1077,9 +1103,10 @@ class ApiClient {
     }));
   }
 
-  async getNotifications(options: { unreadOnly?: boolean; limit?: number; offset?: number } = {}): Promise<NotificationListResponse> {
+  async getNotifications(options: { unreadOnly?: boolean; limit?: number; offset?: number; category?: string } = {}): Promise<NotificationListResponse> {
     const query = new URLSearchParams();
     if (options.unreadOnly) query.set('unread_only', 'true');
+    if (options.category) query.set('category', options.category);
     query.set('limit', String(options.limit ?? 20));
     query.set('offset', String(options.offset ?? 0));
     const data = await this.request<any>(`/api/v1/notifications/inbox?${query}`, {}, true);
@@ -1997,6 +2024,8 @@ class ApiClient {
       imageGenerationMode?: boolean;
       idempotencyKey?: string;
       sourceConstraint?: 'source_only';
+      agentId?: string;
+      agentRevision?: number;
     }
   ): Promise<{ userMessage: Message; assistantMessage: Message }> {
     // Backend returns: { user_message: {...}, assistant_message: {...} }
@@ -2010,6 +2039,8 @@ class ApiClient {
         image_generation_mode: options?.imageGenerationMode || false,
         idempotency_key: options?.idempotencyKey,
         source_constraint: options?.sourceConstraint,
+        agent_id: options?.agentId,
+        agent_revision: options?.agentRevision,
       }),
     }, true, 180000); // 180 seconds timeout for RAG queries (can be slow on first request)
 
@@ -2053,6 +2084,8 @@ class ApiClient {
         approval_mode: options.approvalMode || 'auto',
         idempotency_key: options.idempotencyKey,
         source_constraint: options.sourceConstraint,
+        agent_id: options.agentId,
+        agent_revision: options.agentRevision,
       }),
       signal: options.signal,
     });
@@ -2094,6 +2127,8 @@ class ApiClient {
         approval_mode: options.approvalMode || 'auto',
         idempotency_key: options.idempotencyKey,
         source_constraint: options.sourceConstraint,
+        agent_id: options.agentId,
+        agent_revision: options.agentRevision,
       }),
       signal: options.signal,
     });
@@ -2225,6 +2260,7 @@ class ApiClient {
                 case 'resume_queued':
                 case 'run_resumed':
                 case 'step_started':
+                case 'agent_message':
                 case 'evidence_found':
                 case 'learning_decision':
                 case 'approval_required':

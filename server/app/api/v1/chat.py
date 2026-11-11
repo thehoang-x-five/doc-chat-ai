@@ -1317,6 +1317,8 @@ async def edit_message_and_reprocess(
                 idempotency_key=data.idempotency_key,
                 execution_mode=data.execution_mode,
                 source_constraint=data.source_constraint,
+                agent_id=data.agent_id,
+                agent_revision=data.agent_revision,
                 agent_variant=data.agent_variant,
                 max_agent_steps=data.max_agent_steps,
                 max_replans=data.max_replans,
@@ -1514,6 +1516,8 @@ async def send_message(
                 idempotency_key=data.idempotency_key,
                 execution_mode=data.execution_mode,
                 source_constraint=data.source_constraint,
+                agent_id=data.agent_id,
+                agent_revision=data.agent_revision,
                 agent_variant=data.agent_variant,
                 max_agent_steps=data.max_agent_steps,
                 max_replans=data.max_replans,
@@ -1548,6 +1552,8 @@ async def send_message(
                 if error_code == "DUPLICATE_IN_FLIGHT"
                 else status.HTTP_503_SERVICE_UNAVAILABLE
             )
+            if error_code == "AGENT_DISPATCH_REJECTED" and terminal_error.get("status") in {403, 404, 409, 422}:
+                status_code = terminal_error["status"]
             raise HTTPException(
                 status_code=status_code,
                 detail={
@@ -1688,6 +1694,8 @@ async def stream_query(
                         idempotency_key=data.idempotency_key,
                         execution_mode=data.execution_mode,
                         source_constraint=data.source_constraint,
+                        agent_id=data.agent_id,
+                        agent_revision=data.agent_revision,
                         agent_variant=data.agent_variant,
                         max_agent_steps=data.max_agent_steps,
                         max_replans=data.max_replans,

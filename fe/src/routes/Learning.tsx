@@ -105,8 +105,10 @@ function LearningLibrary({ workspaceId, userId, active }: { workspaceId: string 
   const dataKey = [...scope, 'practice'];
   const data = useQuery({ queryKey: dataKey, queryFn: () => loadLearningData(workspaceId!, userId), enabled: Boolean(workspaceId && userId) });
   useEffect(() => {
-    if (active) void client.invalidateQueries({ queryKey: [...scope, 'practice'] });
-  }, [active, client, scope]);
+    if (!active) return;
+    void client.invalidateQueries({ queryKey: scope });
+    void client.invalidateQueries({ queryKey: ['learning-artifact', workspaceId, userId] });
+  }, [active, client, scope, workspaceId, userId]);
   const artifacts = useInfiniteQuery({ queryKey: [...scope, 'artifacts'], initialPageParam: 0,
     queryFn: ({ pageParam }) => apiClient.listStudyArtifactSummaries(workspaceId!, 100, pageParam),
     getNextPageParam: (last, pages) => { const loaded = pages.reduce((sum, page) => sum + page.items.length, 0); return last.items.length && loaded < last.total ? loaded : undefined; },

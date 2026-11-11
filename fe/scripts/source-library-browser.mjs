@@ -51,6 +51,7 @@ try {
     const body = request.postData() && request.headers()['content-type']?.includes('application/json') ? JSON.parse(request.postData()) : {};
     const respond = (data, status = 200, type = 'application/json') => request.respond({ status, contentType: type, body: type === 'application/json' ? JSON.stringify(data) : data });
     calls.push({ endpoint, method, body, query: url.search });
+    if (endpoint === '/api/v1/preferences' && method === 'GET') return respond({ revision: 0, display: { text_size: 14, line_spacing: 'normal', code_wrap: false, code_line_numbers: false }, reminders: { enabled: false, hour: 18, timezone: 'Asia/Bangkok', reviews: true, goals: true, tasks: true, unfinished: true, calendar: true } });
     if (endpoint === '/api/v1/auth/me') return respond({ id: uid, full_name: 'Source Fixture', email: 'source@example.invalid', role_global: 'user' });
     if (endpoint === '/api/v1/workspaces') return respond({ workspaces: [workspace], total: 1 });
     if (endpoint.endsWith('/members')) return respond([{ user_id: uid, role, full_name: 'Source Fixture', email: 'source@example.invalid' }]);
@@ -295,12 +296,9 @@ try {
   check('deleting_label_keeps_source_files', !cats.some(cat => cat.id === catId) && !docs.some(doc => doc.deleted) && docs[1].category_id === null);
   const baseCount = docs.length;
   for (let index = 0; index < 120; index++) docs.push({ ...docs[0], id: crypto.randomUUID(), title: `Page fixture ${index}.txt`, deleted: false });
-  const paged = await page.evaluate(async workspaceId => {
-    const suffix = '/src/lib/api.ts';
-    const url = performance.getEntriesByType('resource').find(entry => new URL(entry.name).pathname === suffix)?.name || suffix;
-    const { apiClient } = await import(url);
-    return (await apiClient.getDocuments(workspaceId)).map(doc => doc.id);
-  }, ws);
+  await page.locator('[aria-label="Làm mới học liệu"]').click();
+  await page.waitForFunction(count => document.querySelectorAll('[data-source-id]').length === count, {}, docs.length);
+  const paged = await page.$$eval('[data-source-id]', elements => elements.map(el => el.dataset.sourceId));
   check('source_catalog_fetches_beyond_first_50_or_100_items', paged.length === docs.length && new Set(paged).size === docs.length && calls.some(call => call.query.includes('skip=100')));
   docs.splice(baseCount);
   role = 'VIEWER';

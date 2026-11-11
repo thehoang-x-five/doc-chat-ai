@@ -4,12 +4,175 @@
 [Thiết kế tích hợp](research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md) ·
 [Checklist 644 mục cũ](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
 
-**Cập nhật:** 02/11/2026. **Revision:** 2.0 — triển khai trước, nghiệm thu tổng sau.
+**Cập nhật:** 11/11/2026. **Revision:** 3.3 — Hợp nhất DeepTutor, OpenAgents và xiajiao.
 **Bổ sung 04/11/2026:** backlog Trợ lý Sổ tay dùng chung runtime Chat/Agent tại
 [giai đoạn 6A](#giai-đoạn-6a--trợ-lý-sổ-tay-dùng-chung-runtime-chatagent).
 Đây là phần làm sau; chưa triển khai hoặc nghiệm thu bởi lượt bổ sung plan.
 **Trạng thái:** TARGET / NOT IMPLEMENTED đối với mọi ô chưa tích bên dưới.
-Lượt này chỉ lập kế hoạch; không chạy tiếp chiến dịch 644 mục hoặc triển khai runtime.
+Ghi chú chỉ-lập-kế-hoạch ngày 02/11 là lịch sử; các lát cắt triển khai tiếp được ghi theo ngày bên dưới.
+
+## Lộ Trình Hợp Nhất 11/11
+
+Đây là thứ tự triển khai hiện hành, ưu tiên hơn các ghi chú lịch sử bên dưới.
+DeepTutor là trục UX và runtime theo ngữ cảnh; OpenAgents bổ sung delivery,
+approval và work-thread; xiajiao bổ sung các pattern memory/tool/scheduling.
+Không ghép ba backend, không thay auth/provider/storage của TheDocAI và không
+biến nhiều Agent thành một model đóng nhiều vai. FE chỉ ở `fe/`, cổng5173.
+
+### Ranh Giới Dùng Chung
+
+- Cùng executor/tool contract cho các actor và các bề mặt Chat/Sổ tay/Học tập;
+  mỗi actor vẫn có ID, session/history, config revision, model/grants riêng.
+  Chat thường hiện chưa dùng đủ actor loop; thống nhất phải chuyển từng contract
+  với parity/recovery test, không xóa workflow đang phục vụ trước khi thay được.
+- Persona là phong cách; skill là hướng dẫn versioned; tool là executor có quyền;
+  capability là hành vi theo ngữ cảnh. Chọn skill không tự cấp shell/web/MCP.
+- Memory có provenance: cá nhân, quan hệ Agent–user, shared group, summary run
+  và learner observation là các scope khác nhau. Không dùng summary/ghi nhớ làm
+  citation hoặc bằng chứng đã học. Không tự chia sẻ private memory của thành viên.
+- Group coordinator giao việc thực; không bắt chạy đủ bốn vai trò. Các cách
+  thảo luận song song/tuần tự/phản biện là tùy chọn có budget chung, không phải
+  ba mode nguồn cũ. Chỉ công khai work product, không công khai private reasoning.
+- Approval/resume phải có record revision/expiry/actor/server acknowledgement.
+  LLM có thể đề xuất hành động, không quyết định quyền. Đổi scope/revoke/Stop
+  chặn tool/publication; mất mạng không tự retry thao tác có tác dụng phụ.
+
+### Các Gói Nghiệm Thu
+
+Mỗi gói chỉ được chốt khi có FE + API/executor + fault/ACL tests + receipt.
+Các số kiểm của lát cắt cũ không thay thế kiểm của gói mới.
+
+| Gói | Kết quả cần có | Source chính / BUILD tương ứng | Trạng thái khi cập nhật |
+|---|---|---|---|
+| UAG-00 Nền và nguồn gốc | Manifest repo/commit/license/file mapping; không phụ thuộc runtime vào repo tham khảo; lưu thay đổi local trước retirement | Cả ba repo; BUILD-00..03/81/84 | Đã lưu manifest 22 source và ba giấy phép; archive/retirement chưa làm |
+| UAG-01 Runtime và vòng đời | Executor context dùng chung từng phần, submission idempotency, Stop ack, durable waiting/reply, reconnect cursor và supersede; không replay dynamic actor thành fixed DAG | DeepTutor app/service + TurnLifecycle; OpenAgents completion/message delivery/outbox; BUILD-14/21/23/24/30..34 | Actor riêng đã có; thống nhất toàn bộ/continuation còn mở |
+| UAG-02 Nhóm có ngữ cảnh | Hướng dẫn theo thành viên trong nhóm, whiteboard ghim public answer có tác giả/source hash, task/assignee/deadline/need-input, tổng quan và cây ngữ cảnh có ACL | DeepTutor group modes/memory; OpenAgents thread_collaboration/tasks; BUILD-20/25/40/41/45 | Instructions + whiteboard đã nối FE/API/actor và kiểm; task/explorer/modes còn mở |
+| UAG-03 Memory và context | Agent đọc/ghi/tìm memory, duyệt provenance, dedup không ghi đè mù, retention/delete; trace→summary→profile có audit/undo; nén history giữ exact recall và source boundaries | DeepTutor partner_memory/memory/context_builder; xiajiao memory tools; BUILD-40/41/81 | Memory config/history đã có; vòng tool/consolidation còn mở |
+| UAG-04 Dito và artifacts | note_read/note_suggest, proposal block có CAS/accept/reject; thread neo selection; dùng Study executor và artifact refs/version; TXT/JSON/CSV rồi export Office/PDF thật | DeepTutor notes/proposals/file_tools; OpenAgents artifacts; NOTE-01..07/BUILD-42..45 | UI + Study cards đã có; shared Chat runtime/block proposals còn mở |
+| UAG-05 Học cá nhân | Objective/session, giải thích→hint→luyện assisted→independent assessment→observation→ôn tập; profile phân biệt tự khai/engagement/bằng chứng; không dựng lại page Books/Reading đã bỏ | DeepTutor mastery/policy/assessment/scheduler; BUILD-60..65/LEARN-BE | UI planner/practice có; hành trình backend còn mở |
+| UAG-06 Research | Clarification→outline approval→bounded subtopics→internal/external evidence→report; thiếu tài liệu không tự mở web; domain/egress consent/source snapshot/cancel | DeepTutor research pipeline/primitives; BUILD-50..56/70..74 | Internal bounded search có; full/web Research còn mở |
+| UAG-07 Mở rộng có quyền | Persona Markdown; deferred schema loading; ZIP skill resources được kiểm bytes/path/symlink/bomb/hash/license; HTTP/MCP có secret/SSRF/approval; lịch chạy owner/timezone/idempotency/cancel | DeepTutor persona/deferred_tools/cron; OpenAgents skill installer; xiajiao HTTP/MCP/scheduler | Chưa hoàn tất; không bật exec/script từ skill |
+| UAG-08 Channels và chốt | Channels phù hợp, Sync browsers opt-in theo account; E2E thật của các gói trên, restart/two-worker/cost/rollback và retirement reference | DeepTutor partner channels/web_continuity; OpenAgents connector; VERIFY-90..92 | Chưa hoàn tất |
+
+### Điều Kiện Xóa Hai Repo Tham Khảo
+
+Yêu cầu chủ repo: sau khi hoàn tất kế thừa, xóa đúng
+`C:/Users/THINKPAD/Documents/GitHub/xiajiao` và
+`C:/Users/THINKPAD/Documents/GitHub/openagents`; giữ nguyên DeepTutor.
+Đây là bước cuối UAG-08, không phải xóa trước để coi là xong.
+
+1. Lưu manifest SHA/remote/license và mapping source→module TheDocAI; giữ notice
+   MIT/Apache-2.0 khi sao chép đoạn đáng kể, lưu receipt và giấy phép ngoại lệ.
+2. Bảo toàn commit và thay đổi chưa commit bằng archive ngoài hai thư mục, có
+   hash/kiểm đọc lại. Hiện xiajiao có `community-topics.json` sửa local,
+   openagents có `workspace/frontend/next.config.mjs` sửa local. Không bỏ chúng.
+3. Chốt các gói đã thống nhất, ghi rõ capability cố ý loại bỏ; kiểm không còn
+   import/mount/process/runtime đọc source từ hai repo. Không đổi link lịch sử
+   thành bằng chứng mới hoặc xóa các container/volume/dữ liệu ngoài yêu cầu.
+4. Xác minh absolute paths không là symlink/junction hoặc trỏ ra ngoài đúng
+   hai thư mục. Xóa bằng PowerShell `Remove-Item -LiteralPath` sau kiểm tra,
+   không dùng glob/computed parent hoặc tác động `DeepTutor`/`doc-chat-ai`.
+
+Chưa đạt các gate này thì giữ repo và báo trạng thái thật. Không hứa đã hoàn
+thành toàn hệ hoặc xóa dữ liệu chưa bảo toàn chỉ vì một lát cắt đã PASS.
+
+**Lát cắt hợp nhất 11/11 đã làm:** `member_instructions` theo UUID thành viên,
+chỉ tới đúng actor trong room, không sửa private config/model/grants. Hồ sơ nhóm
+có phân công; dưới public assistant answer có ghim vào bộ nhớ nhóm. Server đọc
+Message thật trong cùng room, ghi tác giả/source hash/thời điểm/đoạn nguyên văn;
+CAS cho ghim/bỏ ghim, không cho PUT config tự sửa provenance. Giới hạn 16 mục,
+4.000 ký tự/mục, tổng 16.000; nguồn đổi/xóa chặn lượt mới và publication cho tới
+khi bỏ ghim lỗi. Context ghim chưa phải evidence/citation hoặc memory tự trích.
+Không ghim private actor history/reasoning và chưa ghim từng peer event riêng.
+
+Backend regression **527/527**, HTTP thật **43/43**; browser/API thật v19
+**25/25** kiểm ghim/F5/mobile/bỏ ghim trên câu trả lời model cũ, không gọi AI mới.
+Chi tiết/source/receipt tại [review mục 12](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#12-hợp-nhất-ngữ-cảnh-nhóm-và-provenance-1111).
+Đây là hoàn thành phần instructions + curated whiteboard, không đóng toàn bộ
+UAG-02 hay UAG-00..08. Hai repo xiajiao/openagents vẫn giữ vì còn backlog và
+thay đổi local chưa được archive có thể phục hồi. Manifest hash không phải backup.
+
+**Tiếp nối 11/11 — tạo và sử dụng Agent theo Partners:** đối chiếu wizard
+Identity/Soul/Mind/Library/Review, tạo nhóm, header Partner và ComposerTray
+của DeepTutor v1.7.2. Tạo Agent có năm bước, ảnh/màu, hướng dẫn, model/tool,
+ngôn ngữ/phong cách, tài nguyên riêng và xác nhận; chuyển bước không lưu sớm
+hoặc mất bản nháp. Ngôn ngữ/phong cách là enum được kiểm schema, snapshot theo
+revision và đưa vào system context của đúng actor, không sửa JSON tool contract.
+Nhóm có ảnh/màu và preview thành viên thật; không dựng chế độ thảo luận giả.
+
+Header Agent có tạo hội thoại, Chat/Cấu hình/Lịch sử và menu liên kết riêng,
+xuất cấu hình có cảnh báo dữ liệu riêng, tải hội thoại, nhân bản, bật/tạm dừng,
+xóa có xác nhận. Lịch sử có lưu trữ/khôi phục. Cấu hình giữ bản nháp khi đổi
+tab nội bộ và đồng bộ revision cho header sau lưu. Thanh dưới ô Chat có nguồn,
+kỹ năng/công cụ đã cấp, chọn Agent/nhóm và model; không phục hồi ba mode cũ.
+Kỹ năng/công cụ tại đây là kiểm tra binding hiện tại, không phải UI cấp quyền
+hoặc MCP connector chưa có backend. Nhóm trong picker mở đúng hội thoại nhóm,
+không mặc nhiên mời toàn bộ nhóm vào một room khác.
+
+Backend regression phạm vi này **502/502**; HTTP thật **65/65**, dùng dữ liệu
+synthetic và kiểm cleanup. Receipt, browser cuối và các giới hạn tại
+[review tích hợp mục 11](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#11-wizard-nhóm-và-thanh-công-cụ-chat-1111).
+Channels/MCP, Sync browsers, persona tùy chỉnh của Chat mặc định, narrow tool
+grant theo từng lượt, memory extraction, background mailbox/resume và toàn bộ
+group Tasks/Data/Context vẫn mở. Không tích các BUILD tổng hoặc tuyên bố
+100% DeepTutor parity chỉ từ lát cắt UI/runtime preferences này.
+
+**Tiếp nối 11/11 — giao diện Partners và skills:** đã thêm ảnh/màu riêng theo
+revision Agent; fallback chữ viết tắt ổn định. Sidebar có Agent, Nhóm và Hội thoại;
+trang `/agents/:id` có Chat/Cấu hình/Lịch sử, Chat đang mở có lối vào cấu hình và
+lịch sử Agent. Mỗi delivery thật hiển thị trả lời/tệp riêng có tác giả, không
+gập vào khối bước đa tác tử cũ; dữ liệu trace vẫn giữ ở backend. API lịch sử chỉ
+trả conversation do chính người gọi tạo, không suy quyền từ một UUID Agent.
+`max_rounds` hiện là **tổng số lần gọi peer tối đa trong mỗi yêu cầu** (1–4),
+không phải số Agent bắt buộc trả lời; điều khiển nằm trong Nâng cao.
+
+Skill mới dùng YAML `name` dạng slug, `description`, các trường tùy chọn của
+Agent Skills và Markdown body; built-in khớp tên thư mục. Skill cũ vẫn đọc được,
+không sửa âm thầm dữ liệu DB; lần lưu mới phải dùng định dạng chuẩn. Actor chỉ
+nhận manifest mô tả ban đầu và gọi `read_skill` đúng ID đã gắn khi cần. Không cấp
+shell/tool/credential từ `allowed-tools` hoặc nội dung skill. Đây là hỗ trợ
+**Markdown-only**, chưa có runtime thực thi `scripts/` hay nhập ZIP tài nguyên.
+
+Nguồn đối chiếu: DeepTutor `PartnerSeat`, `PartnerAvatar`, trang Partners và
+`services/skill/runtime.py`; xiajiao `llm.js`/`call-agent.js`; OpenAgents
+`skill_catalog.py`, `skill_registry.py`, `custom_skills.py`. Đây là tích hợp vào
+PostgreSQL/ACL/provider TheDocAI, không nhập nguyên ba backend. Channels bên
+ngoài, Sync browsers, tự trích memory, mailbox/resume, group Tasks/Data/Context
+và mọi công cụ Chat/Study chưa được chuyển hết. Các mục này vẫn mở, không
+tuyên bố 100% tương đương DeepTutor hoặc đóng checklist 644. Xem review tích hợp
+mục 10 cho source mapping, kết quả thật và lỗi đã phát hiện trong lượt này.
+Đã sửa guardrails khớp chuỗi con `kill` trong `skill` (và output `die` trong
+`gradient`): giữ rail, đổi sang Unicode word boundaries và thêm regression.
+Kết quả chốt phạm vi này: backend 489/489, FE 143 unit, live v8 23/23 và v13
+22/22 có kiểm `read_skill`/file/run thật; v9 19/19 read-only xác nhận cache/F5
+và UI mobile. Đây không phải tick đủ các BUILD tổng hoặc 644 tiêu chí cũ.
+
+**Chốt lại kiến trúc 10/11 theo yêu cầu chủ repo:** không coi một model điều
+phối sinh các bước Reader/Planner/Critic là hệ nhiều Agent độc lập. Đường Chat
+có Agent/nhóm nay dùng `IndependentAgentExecution` và `AgentActor`, không gọi
+`GroupExecution`. Mỗi lần nhận việc có child run/inbox/model/tool loop riêng;
+lịch sử phiên bền theo user + workspace + conversation + Agent. `call_agent`
+gọi runtime thực của người nhận rồi trả work product có correlation/run ID.
+Điều phối là một Agent được chọn, không phải chuỗi vai trò bắt buộc. Chọn trực
+tiếp một thành viên thì thành viên đó nhận lượt đầu, không ép đi qua trưởng nhóm.
+`AssistantAgent` là preset quyền tổng quát; các preset vai trò cũ vẫn tương thích.
+
+Căn cứ: DeepTutor `services/partners/runtime.py` dùng cùng Chat engine cho
+Partner; xiajiao `services/llm.js` + `services/tools/call-agent.js` chạy model,
+tools và history của Agent đích; OpenAgents `completion_routing.py` đối chiếu
+request/result và quyền. Không sao chép cơ chế file/RAM thiếu ACL của upstream.
+Tool `create_text_file:v1` chỉ tạo bản nháp Markdown được lưu thật, có creator,
+actor run, parent run, tải xuống và danh sách trong hồ sơ nhóm. Skill Markdown
+không tự cấp quyền này. Bộ nhớ riêng chỉ đưa cho đúng Agent; tài liệu nhóm phải
+chia sẻ/chọn rõ, không tự thừa hưởng toàn bộ kho riêng của thành viên.
+
+Đây là **phiên Agent độc lập được gọi theo địa chỉ trong một request có giới
+hạn**, chưa phải worker tự chạy nền vô hạn hoặc thực thi song song/phân tán.
+Shared budget, kiểm chứng citation và một atomic finalizer vẫn bắt buộc.
+Tự trích xuất memory, durable background inbox/resume, Tasks/Data/Context đầy đủ,
+file tổng quát ngoài Markdown và benchmark nghiên cứu vẫn còn trong backlog;
+không đóng toàn bộ BUILD hoặc checklist 644 từ lát cắt này. Receipt và giới hạn
+mới nhất nằm ở [review tích hợp mục 9](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#9-sửa-kiến-trúc-agent-độc-lập).
 
 **Triển khai tiếp 09/11/2026:** [bàn giao lát cắt Agent](agent-build-2026-11-09/README.md)
 ghi phần đầu BUILD-00/01/10–13: cấu hình Agent/revision/membership và Agent Manager
@@ -18,7 +181,42 @@ ghi phần đầu BUILD-00/01/10–13: cấu hình Agent/revision/membership và
 và skill runtime vẫn còn việc. Các ô tổng chưa được tích chỉ vì có phần quản lý.
 Kết quả thực chạy và giới hạn nằm trong [receipt](agent-build-2026-11-09/VERIFICATION.md).
 
+**Đối chiếu sau pull 10/11/2026:** [source refresh và ảnh hưởng](research/reference-repo-reviews/REFERENCE_REFRESH_2026_11_10.md)
+chốt DeepTutor `60fb3bdfd` (v1.7.2), OpenAgents `e1b90295a`; ba repo khác không
+đổi HEAD so với baseline. Đây là cập nhật căn cứ/điều kiện triển khai, không
+đánh dấu BUILD-14/15 hoặc cộng tác đã xong. Agent Manager đã ghép vào Settings
+rail mới của `fe/`; thêm merge migration Agent/preferences, không khôi phục frontend/.
+[Review tích hợp 10/11](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md)
+ghi phần tích hợp và bản sửa đúng hướng nhóm sau phản hồi người dùng.
+**Bản sửa 10/11:** đã nối cấu hình nhóm có điều phối, giao việc/hỏi/phản biện
+theo Agent ID, thread công việc thật, tài nguyên/bộ nhớ nhóm tách Agent riêng,
+ngân sách chung và atomic finalizer. Không ép Agent sang source-only hoặc trả
+lại ba mode Chat. Các kết quả kiểm tra có scope được ghi trong review trên;
+không đóng các ô BUILD tổng còn thiếu continuation, memory extraction,
+artifact workflows, Stop acknowledgement và kiểm ngữ nghĩa model thật.
+
 ## 1. Quyết định và thứ tự ưu tiên
+
+**Lịch sử 10/11 — danh bạ và Markdown skills (cơ chế nạp đã thay ở 11/11):** `fe/agents` nay là route
+`/agents` với Cá nhân/Nhóm/Skills, lối vào Bot ở vị trí Settings ngoài sidebar
+cũ; Settings vẫn trong workspace picker. Tạo nhóm có tên/thành viên/điều phối
+và tài nguyên chung được lưu nguyên tử. Built-in là file `SKILL.md`, custom
+Markdown nhập/sửa/xuất từ API riêng với revision/hash snapshot. Binding hiện
+kích hoạt instruction trực tiếp trong ngân sách run, chưa phải tải skill theo
+tool `read_skill`, plugin thực thi hoặc đầy đủ group Tasks/Data/Context như ảnh.
+Không đóng các ô BUILD tổng từ số test. Review tích hợp mục 6–7 ghi cả sửa
+lỗi F5/refresh được người dùng báo trong lượt này và giới hạn kiểm Google.
+
+**Lịch sử trước sửa Agent độc lập 10/11 — hồ sơ nhóm và thiếu bằng chứng:** header chỉ có Hồ sơ nhóm
+khi conversation có cấu hình nhóm đã lưu (revision > 0), không đặt trên Chat
+thường. Hồ sơ mở tổng quan, cấu hình nằm sau icon riêng. Runtime nhóm tìm nguồn
+được cấp quyền dù điều phối dừng giao việc sớm; tối đa ba query, không tự cấp
+quyền Internet. Kiến thức nền không thay thế dữ kiện còn thiếu của tài liệu.
+Chat riêng theo Agent đã nối, nhưng chưa phải nhiều phiên tự chủ nền đầy đủ.
+Tạo/lưu file tổng quát bởi Agent vẫn thuộc BUILD-42..45, chưa được đóng nhờ
+Study hoặc nội dung Markdown trong tin nhắn. Bốn SKILL.md mặc định là hướng
+dẫn, không phải bốn Agent hay giới hạn số skill; có thể nhập skill Markdown
+riêng nhưng không tự thêm quyền tool. Receipt mới tại review tích hợp mục 8.
 
 Xây trên backend TheDocAI và **UI mới `fe/`**, không tạo ứng dụng thứ ba hoặc ghép
 năm backend tham khảo. Mục tiêu đầu tiên là người dùng tạo Agent, thêm vào hội
@@ -26,8 +224,9 @@ thoại, giao việc và nhận kết quả thật được lưu; tiếp theo m�
 bộ nhớ, tri thức, đa phương thức và nghiên cứu sâu.
 
 - Giữ auth/workspace/provider, PostgreSQL, Redis/Celery, MinIO, Neo4j và Study.
-- `fe/` là đích phát triển UI mới; `frontend/` vẫn là app/deployment cũ, chỉ nhận
-  sửa tương thích cần thiết trong chuyển tiếp. Chuyển deployment là việc riêng.
+- `fe/` là UI hiện hành và deployment Compose mặc định tại 5173 từ 09/11;
+  thư mục `frontend/` đã xóa ngày 09/11; cấu hình còn lại chuyển sang fe/
+  theo yêu cầu chủ repo, không phục vụ hoặc phát triển app thứ hai.
 - Giữ Chat thống nhất Học liệu + AI. Không khôi phục `rag_only`, `llm_only` hoặc
   combobox Strict/Hybrid/Open trong master prompt. Yêu cầu chỉ dùng nguồn đã chọn
   phải thành ràng buộc typed được server thực thi, không chỉ nhắc trong prompt.
@@ -45,10 +244,12 @@ bộ nhớ, tri thức, đa phương thức và nghiên cứu sâu.
 fe/ Chat + Agent picker + @mention + Studio + Reader
   -> admission: user/workspace/conversation/source/model/permissions
   -> goal + requirements + budget + Agent config snapshots
-  -> Supervisor -> typed task scheduler <-> addressed Agent messages
-       -> Evidence / Analysis / Tutor / Learning capabilities
-       -> tools: navigation/retrieval/OCR/ASR/Study/export
-       -> Critic: claim, evidence, requirements, privacy, action policy
+  -> addressed delivery broker + shared bounded request budget
+       -> Agent A: own inbox/session/history/model -> action/tool loop
+       -> Agent B: own inbox/session/history/model -> action/tool loop
+       -> call_agent(request ID) -> actual recipient -> correlated work product
+       -> own grants + explicit shared sources, not fixed role stages
+  -> publication gate: cited claims + evidence + action/source policy
   -> atomic finalizer: một final answer + citations + run + outbox
   -> FE: kết quả chính, thẻ Agent có định danh, nguồn, artifact thật
 ```
@@ -87,6 +288,26 @@ còn lại có source cục bộ ở đường dẫn mới hoặc đã được 
 | OpenKB | Catalog/tree/concept → đọc trang/ảnh gốc | Tham khảo `openkb/agent/query.py`, indexer/compiler; giữ ACL, dependency invalidation và canonical Evidence của TheDocAI. |
 | Multimodal-Video-RAG | Frame/ASR/OCR/interval/cross-modal design | Chưa copy source khi chưa xác minh LICENSE; triển khai độc lập phần cần thiết, không nhập Qdrant/Milvus hoặc timestamp suy đoán. |
 
+### 2.1. Điều kiện bổ sung từ source mới ngày 10/11
+
+Giữ ID/backlog hiện có; các dòng dưới đây bổ sung điều kiện cho đúng công việc,
+không tạo bản checklist song song. Chi tiết diff và baseline trong source refresh.
+
+| Công việc hiện có | Điều kiện bổ sung phải thực hiện và kiểm |
+|---|---|
+| BUILD-13/14 | Agent ID độc lập tên Unicode/đụng tên; caller + membership + revision được kiểm trước model/tool và publication. Chỉ bật picker/mention khi direct dispatch đã chạy thật, không nhận field rồi bỏ qua. |
+| BUILD-20/23/24/25 | Chống replay message/handoff cũ khi reconnect; đối chiếu correlation/request revision; một final owner. Không công khai private reasoning từ upstream transcript UI. |
+| BUILD-31/33 | Stop cần server acknowledgement và giải phóng ownership trước khi cho lượt mới chạy; xử lý Stop khi lượt chưa nhận ID, reconnect lỗi và terminal đến muộn. Đóng pane không phải Stop. |
+| BUILD-40/41 và NOTE-03/04/07 | Đọc Sổ tay không sửa ngầm; summary stream lỗi không cập nhật thành công. Kết quả trích xuất memory giữ provenance và scope riêng. |
+| BUILD-50/53 | Regression lexical với dotted identifiers; thay embedding phải kiểm query/passage roles, dimensions và version/reindex. Không coi retrieval khác model trên index cũ là đối sánh công bằng. |
+| BUILD-61/63/64 và LEARN-BE | Bài/card cũ, retry trùng và câu trả lời bổ sung cần revision/idempotency; chấm với ngữ cảnh đúng nhưng phân biệt assisted với independent. Citation/rubric mismatch chỉ sửa hữu hạn; thất bại giữ ungraded. |
+| BUILD-11/14/23 | Router đọc đúng text block của provider; verdict rỗng/parse lỗi không coi là quyết định hợp lệ. Recovery token phải nằm trong cùng ngân sách, không tự tăng vì upstream có tùy chọn mới. |
+| BUILD-12/14/40 | Nếu cache quyền: key gồm principal/scope/generation, invalidation sau commit và bypass khi có pending writes; vẫn recheck khi revoke giữa lượt. Không port nguyên ORM hooks của OpenAgents sang async ORM. |
+
+Connector CLI/host shell, marketplace và Next.js shell không thành dependency
+bắt buộc. Git source mới khác container tham khảo: DeepTutor đang chạy image
+1.7.1; việc cập nhật runtime cần lượt vận hành riêng có bảo toàn data volume.
+
 ## 3. Hợp đồng cần chốt trước implementation
 
 Đây là **thiết kế mục tiêu**, không phải bảng/field/endpoint hiện hành.
@@ -95,7 +316,7 @@ còn lại có source cục bộ ở đường dẫn mới hoặc đã được 
 |---|---|
 | AgentDefinition / AgentConfigRevision | ID, owner/workspace, tên/avatar, mô tả, role, prompt, model policy, generation settings, status, skills/tools, memory/knowledge grants. Sửa tạo revision; run chụp revision bất biến. |
 | Built-in và user Agent | Bốn role nền vẫn có handler server-owned. Người dùng tạo persona/Agent động từ capability được cấp; không thay code handler bằng prompt, không tắt safety Critic/finalizer. |
-| Skill / Tool / Workflow | Skill là capability có version/schema/permission; Tool là thao tác executor cụ thể; Workflow là task/dependency/budget. DB chỉ cấp quyền tới registry server-owned, không nhận executable code/tool URL tùy ý. |
+| Skill / Tool / Workflow | Skill là gói hướng dẫn `SKILL.md` có metadata/version/hash; Tool là thao tác executor có schema và quyền riêng; Workflow là task/dependency/budget. Gắn skill không cấp tool hay quyền tạo file. DB chỉ tham chiếu registry server-owned, không nhận executable code/tool URL tùy ý. |
 | ConversationAgentMembership | Invite/remove, quyền đọc/write/share, revision và trạng thái; khác thành viên người dùng của workspace. Không thay contract shared Chat hiện hành thành private mà thiếu migration/policy. |
 | AgentMessage / Task | Sender/recipient ID, kind, run/task/request revision, correlation, artifact refs, audience, public summary, schema version, sequence, idempotency và deadline/hop count. Model không tự cấp sender/quyền. |
 | Request execution | `auto`, `direct` và `collaborative` là giá trị đề xuất của trường mới `collaboration_strategy`, không dùng lại `execution_mode`/`chat_mode`. `auto` mặc định; @mention chọn Agent ID qua UI, server kiểm membership. |
@@ -142,15 +363,89 @@ tri thức dẫn xuất không phải factual source độc lập nếu thiếu 
 
 ## 4. Backlog triển khai theo thứ tự
 
-**UI để làm sau theo ảnh menu DeepTutor mới:** trong menu chọn workspace có
+**Runtime FE cũ đã gỡ (09/11); gate nghiệm thu rộng CHƯA ĐÓNG HẾT.**
+[Báo cáo state/cache và dependency](reports/acceptance/FE_STATE_CACHE_RETIREMENT_REVIEW_2026_11_09.md)
+giữ nguyên snapshot 18/20 ban đầu. Hai lỗi đã sửa; lượt mới state/cache 21/21,
+cache mất quyền/tải lại 22/22. Unit 134/134, lint/typecheck/parity/build đạt.
+Compose đã chuyển sang bản tĩnh `fe/` tại 5173; đã xóa 143 file runtime cũ,
+node_modules/dist/metadata sau đối chiếu 144 file baseline (giữ .gitignore).
+15 browser probes UI cũ được chặn trước khi chạy; closeout/batch cũ chỉ replay
+ở checkout lịch sử, không đổi path trong receipt thành fe/ để giả nghiệm thu.
+Các gate rộng dưới đây vẫn để mở nơi chưa đủ bằng chứng, không tick toàn bộ
+chỉ vì đã đổi deployment. Chi tiết receipt và phạm vi nằm trong báo cáo.
+
+- [ ] **FE-RETIRE-01** Sửa cross-tab identity/session boundary và các race
+  login/refresh/logout, không nhận user từ storage làm bằng chứng xác thực.
+  Đã sửa cross-tab và generation fences, kiểm logout/late request/token mới;
+  còn ma trận refresh/logout đang chờ đồng thời và same-user/new-session.
+- [ ] **FE-RETIRE-02** Revalidate Learning khi quay lại, giữ tab/bài chưa lưu;
+  kiểm cập nhật/xóa từ client khác và các cache detail/list liên quan.
+  Đã kiểm đổi tên khi quay lại, giữ quiz/case draft; còn remote deletion/progress.
+- [ ] **FE-RETIRE-03** Kiểm cache khi mất quyền/401/403/404/offline/reconnect,
+  response muộn và tất cả flow FE mới; tách doubles khỏi live acceptance.
+  Đã kiểm Chat 403/404/410, Reader 403/404/503 và retry; Settings/Sources/
+  Memory/Notebook/16 viewers có receipt UI. Chưa đủ toàn bộ offline/live-provider.
+- [ ] **FE-RETIRE-04** Chuyển parity/contract tests và gate đang đọc frontend
+  cũ sang fe/baseline đã pin, CI chạy đủ test files; giữ receipt lịch sử.
+  Đã chuyển parity, 51 backend contracts, gate FE/quality/audit/build-report;
+  thêm CI đầy đủ (chưa chạy trên GitHub). Script chiến dịch lịch sử còn phụ
+  thuộc snapshot cũ, không đổi đường dẫn để giả nghiệm thu hệ thống mới.
+- [ ] **FE-RETIRE-05** Chuyển Compose/build/mount/healthcheck/URL triển khai,
+  xác minh OAuth/email/deep-links/SSE/upload/static cache và có rollback.
+  Đã chuyển frontend/build/proxy, HTTP smoke 14/14, real password 10/10,
+  Google return doubles 86/86; giữ image rollback. Chưa retest consent/mail
+  thật hoặc diễn tập rollback. API đang chạy còn mount cũ đến lần recreate sau.
+- [x] **FE-RETIRE-06** Theo yêu cầu gỡ mã cũ ngày 09/11, xóa runtime frontend
+  sau đối chiếu baseline/thay thế và giữ nguyên `.env`/tracking. Đây là gỡ mã,
+  không tự đóng các gate nghiệm thu FE-RETIRE-01..05 ở trên. Bản thay thế là
+  fe/; rollback dùng Git/image, không giữ app cũ song song. Xem
+  [receipt sau xóa](reports/acceptance/LEGACY_FRONTEND_REMOVAL_2026_11_09.md).
+  Theo yêu cầu tiếp theo, .env/example đã chuyển nguyên trạng vào fe/, ignore
+  rules gộp theo bản fe/ đã có đủ và README cũ đổi tên để không ghi đè README
+  mới; thư mục frontend/ không còn. Server .env và Login.tsx không đổi.
+
+Đây là backlog chuyển đổi/kiểm hồi quy FE, không cộng tick vào 644 tiêu chí
+hoặc BUILD Agent. Lượt triển khai sửa state FE, tooling và deployment; không
+đổi RAG/chunk/embedding/scoring/ACL. `.env` và Login.tsx giữ nguyên.
+
+**Bổ sung 09/11, Cài đặt / nhắc học cá nhân:** giao diện chia nhóm Cá nhân,
+AI & model, Dữ liệu & hệ thống; model/provider có list/detail, workspace có
+thông tin và số liệu thật, lịch sử hoạt động có tìm/lọc. Tùy chọn chữ/code và
+nhắc học lưu bằng `/preferences` theo tài khoản, có revision chống ghi đè;
+theme/ngôn ngữ vẫn giữ cơ chế cục bộ. Chuông có lọc, tải thêm, xem chi tiết,
+thử lại và liên kết cấu hình. `/notifications/sync` phát nhắc theo từng bộ thẻ,
+chủ đề, mục tiêu, việc học, bài có tiến độ và buổi học, trong scope cá nhân/kho.
+Thông báo không chứa bài làm, không suy ra năng lực từ hoạt động; chỉ kiểm
+khi ứng dụng mở, không phải push/email nền. Migration `personal_preferences_v1`
+chỉ thêm bảng cấu hình. Không tích thêm checklist 644 hoặc BUILD Agent từ
+những kiểm thử Settings này. Kết quả kiểm và giới hạn tại changelog mục 57.
+
+Các phần Settings của DeepTutor chưa có contract tương ứng vẫn để sau:
+Agent Manager/công cụ của từng Agent thuộc BUILD-13/45, routing model theo
+tác vụ và learner-preferences cần API riêng; không dựng công tắc giả hoặc
+cho sửa điểm mastery. Không mở CLI/network/security controls tham khảo nếu
+backend TheDocAI chưa thực thi được.
+
+**Cập nhật 09/11, thay ưu tiên giao diện cũ:** `fe/` gom Cài đặt, cấu hình AI
+và workspace cá nhân tại `/settings?section=...`, bố cục rail/detail và header
+52px. Bỏ entry Quản trị/nhãn vai trò trong shell và Jump to; `/users` và
+`/workspaces` chuyển tới workspace cá nhân, `/ai-config` chuyển tới models.
+Workspace dùng API self-service, không dùng API admin để quản lý kho người
+khác. Backend global-role/schema và membership ACL vẫn giữ cho tương thích
+và bảo vệ dữ liệu; đây không phải migration xóa vai trò hay cấp quyền admin
+cho mọi tài khoản. UI cá nhân không cung cấp quản lý thành viên/chuyển owner.
+Các API cộng tác đang có không bị xóa; đưa UI chia sẻ vào group khi làm
+BUILD-13/14 sau khi chốt quyền. Agent Manager vẫn chưa được triển khai.
+
+**Tham chiếu menu DeepTutor:** trong menu chọn workspace có
 danh sách kho, dấu chọn kho hiện tại, mục **Manage workspaces** và **Settings**.
 Manage workspaces là nơi quản lý các kho, không phải nút mở danh sách hội thoại
-hoặc Agent Manager. Đợt hiện tại giữ nguyên dialog/quyền workspace đang có.
+hoặc Agent Manager. Nút quản lý hiện dẫn tới Cài đặt / Workspace thay dialog cũ.
 Theo yêu cầu riêng tiếp theo, sách trên sidebar bật/tắt Studio bên phải; icon
 header cũ dành cho thông tin chung, thành viên và cài đặt group chat (BUILD-13/14).
 Hiện icon này vô hiệu hóa, chưa có dữ liệu/chức năng nhóm; không dựng panel giả.
-Chưa port toàn bộ giao diện Settings của DeepTutor. Khi làm phần này phải giữ
-create/update/member/delete và kiểm quyền owner/member, đổi kho không làm rò
+Không port toàn bộ backend Settings của DeepTutor. Giữ create/update/delete
+cá nhân, API member và kiểm quyền owner/member; đổi kho không làm rò
 nguồn, bản nháp, memory hoặc request cũ. Chat hiện có một bộ chọn Nguồn ở composer;
 danh mục giữ trong Kho, không lọc ngầm thêm ở Chat. Ảnh/bộ nhớ/tìm kiếm trên header
 mới ở mức chuyển vị trí control hiện có; các tab Tệp/Ngữ cảnh nhóm sẽ bổ sung scope Agent/nhóm và
@@ -178,7 +473,7 @@ nghiệm thu tổng ở giai đoạn 9, không chạy trước toàn bộ backlo
 - [ ] **BUILD-10** Thêm AgentDefinition/config revisions/membership và repository: tạo, sửa, clone, disable, soft-delete; retained runs vẫn đọc đúng config lịch sử.
 - [ ] **BUILD-11** Thêm skills catalog, skill/tool grants và model capability validation; seed template Agent idempotent, không hardcode danh sách Agent của user.
 - [ ] **BUILD-12** Xây API quản lý Agent và thành viên Agent của conversation: validate scope, revision conflict, audit; avatar qua storage/validation hiện có.
-- [ ] **BUILD-13** Thêm Agent Manager trong Settings của `fe/`; Chat có picker/thành viên và @mention accessible, lưu Agent IDs thay vì parse tên làm quyền.
+- [ ] **BUILD-13** Agent Manager tại `/agents` của `fe/` (Settings ở workspace popover); Chat có picker/thành viên và @mention accessible, lưu Agent IDs thay vì parse tên làm quyền.
 - [ ] **BUILD-14** Nối direct dispatch: @Agent → snapshot config/source/model → handler thật → stream → Message/AgentRun/citations; reload còn đúng Agent và kết quả.
 - [ ] **BUILD-15** Nối gửi tự động tối thiểu: chọn Agent phù hợp có quyền từ DB; câu xã giao/metadata vẫn tuyến rẻ, không chạy đủ bốn role hoặc bốn LLM cho mọi câu.
 
@@ -193,7 +488,7 @@ persist/reload; outsider và Agent disable bị chặn. Không cần full 644 đ
 
 - [ ] **BUILD-20** Thêm AgentMessage/task artifact store và addressed dispatcher; request/result/question/challenge/handoff thành record bền vững. Có read model công việc theo conversation với assignee/status/due date khi được đặt; không chat giả từ step label hoặc đồng nhất mọi technical step với user task.
 - [ ] **BUILD-21** Refactor executor theo task_type/capability handler từng phần; giữ registry hiện có, validation DAG, không xóa toàn bộ engine trước khi có lát cắt thay thế.
-- [ ] **BUILD-22** Supervisor tạo requirement checklist và bounded plan; Evidence instances chia nguồn/nhiệm vụ; Critic request đọc lại đúng claim; observations quyết định task tiếp theo.
+- [ ] **BUILD-22** Agent điều phối được chọn tạo requirement checklist/bounded plan và giao việc cho actor độc lập theo năng lực/grants; recipient tự chọn model/tool/history của mình. Review đọc đúng claim, observations quyết định việc tiếp; không áp chuỗi Supervisor/Evidence/Critic bắt buộc cho mọi yêu cầu.
 - [ ] **BUILD-23** Dynamic task revision tạo cạnh mới hợp lệ; lease/fencing/idempotency, concurrency và deadline/token/cost/hop budgets dùng chung cho cả run.
 - [ ] **BUILD-24** Giữ Send/Edit locking, branch CAS, stage result/Study intent, final response/citation/terminal/outbox cùng transaction; không peer nào tự publish câu trả lời chính.
 - [ ] **BUILD-25** `fe/` hiển thị thread công việc theo Agent ID, task, nguồn và public result; tab Nhiệm vụ có lọc/người nhận/trạng thái và liên kết bàn giao/kết quả. Một final answer, progress khác terminal, lỗi/quota khác refusal; tổng quan lấy số thực từ server.
@@ -404,7 +699,7 @@ không có model fallback giả danh citation. Thiếu provider search thì feat
 - [ ] **BUILD-81** Version workflow/agent/prompt/tool/policy/model/retrieval/decision; per-call usage/cost có nguồn, unknown khác zero; audit không lưu secret hoặc CoT.
 - [ ] **BUILD-82** Sửa các lỗi media/security còn mở theo cause; giữ gates nguồn/số/OCR, export MP3/MP4 thật, triage advisory theo immutable image, không reset Job ERROR.
 - [ ] **BUILD-83** FE/BE API compatibility, lazy modules/session fences/draft/cross-tab và VI/EN/theme; parity là business actions, không ép layout `/fe` giống `frontend/`.
-- [ ] **BUILD-84** Cập nhật Docker build/entrypoint để chọn `fe/` khi rollout được duyệt; giữ tag/image/cấu hình rollback, không xóa `frontend/` hoặc tự đổi production origins.
+- [ ] **BUILD-84** Docker mặc định đã dùng `fe/`, runtime cũ đã gỡ theo yêu cầu 09/11; còn diễn tập rollback từ Git/image và kiểm deployment tổng, không tự đổi production origins.
 
 **Chạm:** quality feedback/monitoring, db/migrations, providers usage, Study media,
 Dockerfile/Compose khi tới rollout; docs current-state/API/ERD/UML theo source thật.

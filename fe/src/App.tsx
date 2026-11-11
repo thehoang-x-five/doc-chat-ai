@@ -16,6 +16,7 @@ import { useToastQueue } from '@/hooks/useToastQueue';
 import { I18nProvider } from '@/lib/i18n';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import PersonalDisplay from '@/components/settings/PersonalDisplay';
 import type { ToastMessage } from '@/types';
 
 const authenticatedRouteLoaders = {
@@ -23,17 +24,16 @@ const authenticatedRouteLoaders = {
   chat: () => import('@/routes/Chat'),
   knowledge: () => import('@/routes/KnowledgeBase'),
   aiConfig: () => import('@/routes/AIConfig'),
-  users: () => import('@/routes/Users'),
   analytics: () => import('@/routes/Analytics'),
   learning: () => import('@/routes/Learning'),
   transformations: () => import('@/routes/Transformations'),
 };
 
 const Settings = lazy(authenticatedRouteLoaders.settings);
+const Agents = lazy(() => import('@/routes/Agents'));
+const AgentDetail = lazy(() => import('@/routes/AgentDetail'));
 const Chat = lazy(authenticatedRouteLoaders.chat);
 const KnowledgeBase = lazy(authenticatedRouteLoaders.knowledge);
-const AIConfig = lazy(authenticatedRouteLoaders.aiConfig);
-const Users = lazy(authenticatedRouteLoaders.users);
 const Analytics = lazy(authenticatedRouteLoaders.analytics);
 const Learning = lazy(authenticatedRouteLoaders.learning);
 const Notebook = lazy(() => import('@/routes/Notebook'));
@@ -53,8 +53,7 @@ const AuthenticatedRouteGate = ({ children }: { children: ReactNode }) => {
 };
 
 const WorkspaceRouteRedirect = () => {
-  const { user } = useAuth();
-  return <Navigate to={user?.role === 'admin' ? '/users' : '/chat'} replace />;
+  return <Navigate to="/settings?section=workspaces" replace />;
 };
 
 function LegacyStudyRedirect() {
@@ -95,6 +94,7 @@ const AppLayout = () => {
 
   return (
     <WorkspaceProvider key={user?.id}>
+      <PersonalDisplay key={user?.id} />
       <WorkspaceShell workspaceControls={<Header compact
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -173,18 +173,16 @@ const App = () => (
               <Route path="/knowledge" element={<KnowledgeBase />} />
               <Route path="/transformations" element={<LegacyStudyRedirect />} />
               <Route path="/notebook" element={<Notebook />} />
-              <Route path="/ai-config" element={<AIConfig />} />
+              <Route path="/ai-config" element={<Navigate to="/settings?section=models" replace />} />
               <Route path="/account" element={<Navigate to="/settings" replace />} />
-              <Route path="/users" element={
-                <ProtectedRoute requireRole="admin">
-                  <Users />
-                </ProtectedRoute>
-              } />
+              <Route path="/users" element={<WorkspaceRouteRedirect />} />
               <Route path="/workspaces" element={<WorkspaceRouteRedirect />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/learning/*" element={null} />
               <Route path="/memory" element={<LegacyMemoryRedirect />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/agents" element={<Agents />} />
+              <Route path="/agents/:agentId" element={<AgentDetail />} />
               <Route path="/help" element={<Navigate to="/settings" replace />} />
               </Route>
             </Route>

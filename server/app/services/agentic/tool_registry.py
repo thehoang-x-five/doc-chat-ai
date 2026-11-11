@@ -90,6 +90,8 @@ class ToolRegistry:
         timeout_seconds: float | None = None,
     ) -> tuple[ToolResult, str]:
         definition = self.definition(versioned_name)
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        await ensure_dispatch_valid(context)
         started = time.perf_counter()
         input_validator, output_validator = self._validators[versioned_name]
         try:

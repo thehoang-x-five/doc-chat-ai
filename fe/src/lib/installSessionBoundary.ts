@@ -4,8 +4,18 @@ import { advanceSession } from './sessionScope';
 import { globalAbortControllers, useChatStore } from '@/stores/chatStore';
 import { useBubbleStore } from '@/stores/bubbleStore';
 import { useTransformationsStore } from '@/stores/transformationsStore';
+import { readStoredSession, tokenSubject, TOKENS_REFRESHED_EVENT } from './authSessionStorage';
 
 export function installSessionBoundary() {
+  const refreshed = () => {
+    const state = useAuthStore.getState();
+    const saved = readStoredSession();
+    if (state.user?.id && saved.user?.id === state.user.id && tokenSubject(saved.accessToken) === state.user.id) {
+      useAuthStore.setState({ accessToken: saved.accessToken, refreshToken: saved.refreshToken,
+        accessTokenExpiresAt: saved.accessTokenExpiresAt });
+    }
+  };
+  window.addEventListener(TOKENS_REFRESHED_EVENT, refreshed);
   const unsubscribe = useAuthStore.subscribe((state, previous) => {
     if (state.user?.id === previous.user?.id) return;
     advanceSession();
@@ -26,8 +36,21 @@ export function installSessionBoundary() {
     }
   });
   const storageChanged = (event: StorageEvent) => {
-    if (event.key === 'ocr-ink-auth' && !event.newValue) useAuthStore.getState().clearLocalSession();
+    if (event.storageArea !== localStorage || (event.key !== null && event.key !== 'ocr-ink-auth')) return;
+    const state = useAuthStore.getState();
+    if (!state.user && !state.accessToken) return;
+    let sameToken = false;
+    try { sameToken = Boolean(event.newValue && JSON.parse(event.newValue).accessToken === state.accessToken); }
+    catch { /* Invalid cross-tab auth is not a session grant. */ }
+    const saved = readStoredSession();
+    const sameRotation = state.user?.id && saved.user?.id === state.user.id
+      && tokenSubject(saved.accessToken) === state.user.id && tokenSubject(state.accessToken) === state.user.id;
+    if (!sameToken && !sameRotation) {
+      // Detach this tab without revoking or erasing the other tab's new login.
+      // A storage payload is not a verified identity; do not adopt its user.
+      useAuthStore.getState().clearLocalSession(true);
+    }
   };
   window.addEventListener('storage', storageChanged);
-  return () => { unsubscribe(); window.removeEventListener('storage', storageChanged); };
+  return () => { unsubscribe(); window.removeEventListener('storage', storageChanged); window.removeEventListener(TOKENS_REFRESHED_EVENT, refreshed); };
 }

@@ -6,6 +6,13 @@
 
 **Ngày đối chiếu:** 02/11/2026. **Trạng thái:** TARGET / PROPOSED, chưa triển khai bởi báo cáo này.
 
+**Ưu tiên hiện hành 11/11:** [plan chính revision3.3](../../IMPLEMENTATION_PLAN.md)
+và [review tích hợp mục12](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#12-hợp-nhất-ngữ-cảnh-nhóm-và-provenance-1111)
+thay các giả định lịch sử bên dưới. Agent có runtime/session/model riêng, không
+ép chuỗi bốn vai; FE phục vụ chỉ còn `fe/`, `frontend/` đã gỡ. Có group-local
+assignment và curated public-answer whiteboard; các UAG khác còn mở. Giữ DeepTutor;
+chỉ xóa xiajiao/openagents sau hoàn thành kế thừa và archive sửa local.
+
 Đây là bản thiết kế tổng hợp sau khi đọc năm báo cáo khảo sát và đối chiếu các đường source liên quan trong DeepTutor, Xiajiao, OpenAgents, OpenKB, Multimodal-Video-RAG và TheDocAI. Năm báo cáo gốc được giữ nguyên làm hồ sơ nguồn; tài liệu này thống nhất quyết định kiến trúc và thứ tự triển khai, không cộng kết quả kiểm thử upstream thành kết quả tích hợp.
 
 Bổ sung [khảo sát FE và kế hoạch workspace thống nhất](FRONTEND_UNIFIED_WORKSPACE_PLAN_2026_11_02.md)
@@ -40,6 +47,11 @@ Không ghép năm ứng dụng thành năm dịch vụ bắt buộc. TheDocAI ti
 **Phạm vi thay đổi: lớn nhưng chia được theo miền.** Không chỉ sửa prompt hay bổ sung vài tool: cần mở rộng runtime, hợp đồng dữ liệu, vòng đời knowledge, ingestion, giao diện cộng tác và đánh giá nghiên cứu. Không cần viết lại auth, provider manager, toàn bộ Chat hoặc thay cơ sở dữ liệu.
 
 ## 2. Snapshot và căn cứ
+
+**Đọc tiếp bản cập nhật 10/11:** [source sau pull và ảnh hưởng lên plan](REFERENCE_REFRESH_2026_11_10.md).
+Bảng bên dưới là snapshot khảo sát 01–02/11, không ghi đè các commit lịch sử.
+Agent Manager đã được ghép vào Settings mới của `fe/`; frontend/ đã xóa ngày
+09/11. Các mô tả còn giữ frontend/ ở phần khảo sát cũ không phải hướng triển khai hiện hành.
 
 ### 2.1. Phiên bản source đã đối chiếu
 

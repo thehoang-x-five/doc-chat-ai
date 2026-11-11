@@ -80,6 +80,9 @@
 ### scripts/generate_codebase_inventory.py
 - Regenerates this source inventory from the current backend and frontend trees.
 
+### scripts/capture_agent_reference_provenance.mjs
+- Read-only selected Agent reference inspection: commit/source hashes, original root licenses, dirty-diff fingerprints and implemented/proposed destination mapping. Exclusive receipt creation, no archive, repo mutation or deletion.
+
 ### scripts/maintain_documentation.py
 - AST literal version checks, Markdown parser link audit, classified relocation and historical-content preservation.
 - Functions: checked_path, digest, read_literal, audit_contracts, planned_moves, destinations, local_target, rewrite_references, reorganize, verify_preservation, archive_index, repair_relocated_links, write_catalog, main.
@@ -138,7 +141,7 @@
 ### scripts/plot_submission_evidence.py
 - Plots saved component and local-smoke measurements with explicit sample scope; functions: `save`, `plot`.
 
-## Backend (Python) - 710 files
+## Backend (Python) - 754 files
 
 ### server/alembic/__init__.py
 - No top-level classes or functions.
@@ -161,6 +164,14 @@
 
 ### server/alembic/versions/__init__.py
 - No top-level classes or functions.
+
+### server/alembic/versions/add_agent_appearance.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_agent_markdown_skills.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
 
 ### server/alembic/versions/add_agent_recovery_lease_and_idempotency.py
 - **Top-level functions:**
@@ -192,7 +203,15 @@
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
+### server/alembic/versions/add_conversation_agent_groups.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
 ### server/alembic/versions/add_document_categories.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/alembic/versions/add_dynamic_agent_definitions.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
@@ -268,6 +287,10 @@
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
+### server/alembic/versions/add_personal_preferences.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
 ### server/alembic/versions/add_processing_progress.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
@@ -308,6 +331,10 @@
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
+### server/alembic/versions/merge_agents_personal_preferences.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
 ### server/alembic/versions/remove_document_tags.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
@@ -336,6 +363,10 @@
 ### server/app/api/v1/agent_runs.py
 - **Top-level functions:**
   - `_stage_approved_study_job`, `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`, `get_agent_run_decisions`, `get_agent_run_recommendations`, `get_agent_run_approvals`, `resolve_agent_approval`
+
+### server/app/api/v1/agents.py
+- **Top-level functions:**
+  - `list_groups`, `create_group`, `list_skills`, `create_skill`, `get_skill`, `update_skill`, `delete_skill`, `get_group`, `save_group`, `agent_files`, `pin_group_answer`, `unpin_group_answer`, `agent_catalog`, `list_agents`, `create_agent`, `conversation_agents`, `add_conversation_agent`, `update_conversation_agent`, `agent_revisions`, `start_agent_chat`, `agent_chat_history`, `get_agent`, `update_agent`, `clone_agent`, `delete_agent`
 
 ### server/app/api/v1/analytics.py
 - **Top-level functions:**
@@ -431,7 +462,7 @@
 
 ### server/app/api/v1/learning_planner.py
 - **Top-level functions:**
-  - `access`, `scoped`, `row`, `payload`, `validate_link`, `create_once`, `tasks`, `create_task`, `update_task`, `delete_task`, `validate_task`, `timing`, `create_event`, `occurrence`, `update_event`, `delete_event`, `bounds`, `calendar_items`, `calendar`, `export_calendar`, `reminders`
+  - `access`, `scoped`, `row`, `payload`, `validate_link`, `create_once`, `get_goal`, `create_goal`, `update_goal`, `tasks`, `create_task`, `update_task`, `delete_task`, `validate_task`, `timing`, `create_event`, `occurrence`, `update_event`, `delete_event`, `bounds`, `calendar_items`, `calendar`, `export_calendar`, `reminders`, `deliver_calendar_reminders`
 
 ### server/app/api/v1/memori.py
 - **Classes:**
@@ -465,13 +496,17 @@
 
 ### server/app/api/v1/notifications.py
 - **Top-level functions:**
-  - `review_reminder`, `get_inbox`, `create_notification`, `mark_read`, `mark_all_read`
+  - `sync_inbox`, `review_reminder`, `get_inbox`, `create_notification`, `mark_read`, `mark_all_read`
 
 ### server/app/api/v1/oauth.py
 - **Classes:**
   - `OAuthCallbackResponse`
 - **Top-level functions:**
   - `google_login`, `google_callback`, `list_accounts`
+
+### server/app/api/v1/preferences.py
+- **Top-level functions:**
+  - `read_preferences`, `get_preferences`, `update_preferences`
 
 ### server/app/api/v1/providers.py
 - **Classes:**
@@ -584,6 +619,7 @@
 - **Classes:**
   - `Base`
   - `User`
+  - `UserPreference`
   - `RefreshToken`
   - `Notification`
   - `Workspace`
@@ -601,6 +637,11 @@
   - `Conversation`
   - `Message`
   - `Citation`
+  - `AgentDefinition`
+  - `AgentConfigRevision`
+  - `ConversationAgentMembership`
+  - `AgentSkill`
+  - `ConversationAgentGroup`
   - `AgentRun`
   - `AgentStep`
   - `AgentToolCall`
@@ -804,6 +845,32 @@
   - `ResolveApprovalRequest`
   - `StudyRecommendationResponse`
 
+### server/app/schemas/agents.py
+- **Classes:**
+  - `StrictAgentModel`
+  - `AgentConfig` (methods: registered_tools_only)
+  - `AgentAppearance` (methods: raster_avatar)
+  - `AgentWrite`
+  - `AgentCreate`
+  - `AgentUpdate`
+  - `AgentClone`
+  - `AgentChatStart`
+  - `AgentResponse`
+  - `AgentListResponse`
+  - `AgentRevisionResponse`
+  - `AgentRevisionListResponse`
+  - `AgentMemberCreate`
+  - `AgentMemberUpdate`
+  - `AgentMemberResponse`
+  - `AgentMemberListResponse`
+  - `GroupWhiteboardEntry`
+  - `GroupWhiteboardPin`
+  - `AgentGroupConfig` (methods: valid_group)
+  - `AgentGroupUpdate`
+  - `AgentGroupCreate` (methods: distinct_members)
+  - `SkillCreate` (methods: markdown_package)
+  - `SkillUpdate`
+
 ### server/app/schemas/analytics.py
 - **Classes:**
   - `UsagePeriod`
@@ -861,7 +928,7 @@
   - `ChatStreamRequest` (methods: validate_request)
   - `ConversationStatsResponse`
 - **Top-level functions:**
-  - `_validate_chat_image`
+  - `_validate_agent_dispatch`, `_validate_chat_image`
 
 ### server/app/schemas/common.py
 - **Classes:**
@@ -890,6 +957,9 @@
 
 ### server/app/schemas/learning_planner.py
 - **Classes:**
+  - `GoalWrite` (methods: aware_target)
+  - `GoalCreate`
+  - `GoalUpdate` (methods: aware_revision)
   - `TaskWrite` (methods: link_pair)
   - `TaskCreate`
   - `TaskUpdate`
@@ -902,6 +972,14 @@
   - `NotificationCreateRequest`
   - `NotificationResponse`
   - `NotificationListResponse`
+
+### server/app/schemas/preferences.py
+- **Classes:**
+  - `DisplayPreferences`
+  - `ReminderPreferences` (methods: valid_zone)
+  - `PersonalPreferences`
+  - `PreferenceUpdate`
+  - `PreferenceResponse`
 
 ### server/app/schemas/study.py
 - **Classes:**
@@ -956,8 +1034,25 @@
 ### server/app/services/agentic/__init__.py
 - No top-level classes or functions.
 
+### server/app/services/agentic/actor_execution.py
+- **Classes:**
+  - `ActorDeliveryError`
+  - `StrictAction`
+  - `ToolAction`
+  - `PeerAction`
+  - `ReadSkillAction`
+  - `FinishAction`
+  - `AgentActor` (methods: __init__, checkpoint, load_history, messages, bound_skills, read_skill, generate, use_tool, run)
+  - `IndependentAgentExecution` (methods: __init__, documents, provenance, message, add_evidence, deliver, drive, stream)
+- **Top-level functions:**
+  - `parse_action`
+
 ### server/app/services/agentic/adapters/__init__.py
 - No top-level classes or functions.
+
+### server/app/services/agentic/adapters/actor_files.py
+- **Top-level functions:**
+  - `register_actor_file_tools`, `list_actor_files`
 
 ### server/app/services/agentic/adapters/learner_tools.py
 - **Top-level functions:**
@@ -975,6 +1070,10 @@
   - `build_product_agent_registry`
 - **Purpose:** versioned capability registry used by the P3 Supervisor before execution.
 
+### server/app/services/agentic/avatar.py
+- **Top-level functions:**
+  - `normalize_avatar`
+
 ### server/app/services/agentic/budget.py
 - **Classes:**
   - `BudgetExceeded` (methods: __init__)
@@ -985,7 +1084,7 @@
 
 ### server/app/services/agentic/citation_markers.py
 - **Top-level functions:**
-  - `_expanded_marker_indices`, `citation_indices`, `remap_citation_markers`, `strip_citation_markers`
+  - `_protect_inline`, `_prose_markers`, `_rewrite`, `_expanded_marker_indices`, `citation_indices`, `remap_citation_markers`, `strip_citation_markers`
 
 ### server/app/services/agentic/contracts.py
 - **Classes:**
@@ -1001,6 +1100,11 @@
   - `LearningSignal`
   - `LearnerConceptState`
   - `LearnerGoalState`
+  - `LearnerChatRequest`
+  - `LearnerRecentActivity`
+  - `LearnerContext`
+  - `LearnerQuizTrend`
+  - `LearnerSuggestedStep`
   - `LearnerProfile`
   - `LearningActionCandidate`
   - `LearningDecision`
@@ -1012,16 +1116,48 @@
   - `AgentStepPlan`
   - `TypedExecutionPlan`
   - `RunBudget`
-  - `ExecutionContext`
+  - `AgentExecutionSnapshot` (methods: public_identity)
+  - `GroupExecutionSnapshot`
+  - `ExecutionContext` (methods: validate_source_constraint)
   - `RunProvenance`
   - `AgentEventEnvelope`
   - `WorkflowResult`
 
+### server/app/services/agentic/definitions.py
+- **Classes:**
+  - `AgentDefinitionRepository` (methods: __init__, access, agent, dispatch_snapshot, conversation, check_revision, append_revision, validate_configuration, list, start_chat, chat_history, create, save, clone, remove, revisions, members, add_member, save_member)
+- **Top-level functions:**
+  - `model_catalog`, `catalog`, `snapshot`, `agent_payload`, `member_payload`
+
+### server/app/services/agentic/dispatch.py
+- **Top-level functions:**
+  - `ensure_dispatch_valid`
+
 ### server/app/services/agentic/finalizer.py
 - **Classes:**
   - `FinalizedAgentResponse`
-  - `AgenticResultFinalizer` (methods: __init__, _canonical_publication, _event_summaries, finalize)
+  - `AgenticResultFinalizer` (methods: __init__, _source_only_claim_contract_ok, _canonical_publication, _event_summaries, finalize)
 - **Runtime contract:** atomically and idempotently commits the assistant message, citations, deferred learning rows, terminal AgentRun and terminal outbox event.
+
+### server/app/services/agentic/group_execution.py
+- **Classes:**
+  - `Delegation`
+  - `CoordinatorChoice`
+  - `PeerReply`
+  - `FinalReview`
+  - `GroupExecution` (methods: __init__, _payload, _call, _message, _structured_call, _target, _documents, _retrieve, _reader, _read_step, _research, stream)
+- **Top-level functions:**
+  - `parse_json`
+
+### server/app/services/agentic/group_whiteboard.py
+- **Top-level functions:**
+  - `source_answer`, `make_entry`, `validate_entries`
+
+### server/app/services/agentic/groups.py
+- **Classes:**
+  - `AgentGroupRepository` (methods: validate_member_instructions, directory, create_group, group, read, save_group, pin_answer, unpin_answer, _members, execution_snapshot)
+- **Top-level functions:**
+  - `validate_documents`
 
 ### server/app/services/agentic/outbox_dispatcher.py
 - **Classes:**
@@ -1052,6 +1188,22 @@
   - `RouteDecision`
   - `ComplexityRouter` (methods: route)
 
+### server/app/services/agentic/response_preferences.py
+- **Top-level functions:**
+  - `response_preferences_prompt`
+
+### server/app/services/agentic/skill_repository.py
+- **Classes:**
+  - `SkillRepository` (methods: list_skills, get_skill, write_skill, remove_skill)
+- **Top-level functions:**
+  - `summary`
+
+### server/app/services/agentic/skills.py
+- **Classes:**
+  - `UniqueKeysLoader` (methods: construct_mapping)
+- **Top-level functions:**
+  - `parse_skill`, `validate_skill_ids`, `resolve_skills`, `skill_instructions`, `skill_manifest`, `check_skill_snapshot`
+
 ### server/app/services/agentic/token_usage.py
 - **Top-level functions:**
   - `_encoding`, `estimate_tokens`, `generation_usage`, `prepare_generation_usage`
@@ -1063,7 +1215,7 @@
 
 ### server/app/services/agentic/workflow_engine.py
 - **Classes:**
-  - `AgenticWorkflowExecution` (methods: __init__, _canonicalize_evidence, _remap_learning_decision, _analyze_attached_image, _contextual_question, _hash, _terminalize_run, _provenance, _evidence_context, _retrieved_visual_parts, _draft, _citation_indices, _deduplicate_adjacent_citation_markers, _substantive_segments, _normalized_tokens, _retain_primary_learning_evidence, _citation_contract_ok, _claim_citation_contract_ok, _clean_partial_item, _repair_verified_citations, _build_verified_partial_answer, _build_verified_table_partial, _verified_partial_contract_ok, _verified_answer_candidate, _verification_unavailable, _revision_preserves_structure, _answer_structure_complete, _normalize_request_text, _request_shape_requirements, _answer_matches_question_shape, _answer_satisfies_request_shape, _mixed_verification_needs_revision, _refusal, _start, _complete_step, stream)
+  - `AgenticWorkflowExecution` (methods: __init__, _canonicalize_evidence, _remap_learning_decision, _analyze_attached_image, _contextual_question, _hash, _terminalize_run, _draft_system_prompt, _provenance, _evidence_context, _retrieved_visual_parts, _draft, _citation_indices, _deduplicate_adjacent_citation_markers, _substantive_segments, _normalized_tokens, _retain_primary_learning_evidence, _citation_contract_ok, _claim_citation_contract_ok, _clean_partial_item, _repair_verified_citations, _build_verified_partial_answer, _build_verified_table_partial, _verified_partial_contract_ok, _verified_answer_candidate, _verification_unavailable, _revision_preserves_structure, _answer_structure_complete, _normalize_request_text, _request_shape_requirements, _answer_matches_question_shape, _answer_satisfies_request_shape, _mixed_verification_needs_revision, _refusal, _start, _complete_step, stream)
 - **Top-level functions:**
   - `select_cited_evidence`
 - **Runtime contract:** executes P0/P1/P2/P3 with hard step/tool/token/time/estimated-cost budgets, sentence-level claim citation gates, bounded re-plan, user-scoped conversation context and structured trace only.
@@ -1580,6 +1732,12 @@
 - **Top-level functions:**
   - `zone`, `parse_date`, `parse_instant`, `format_instant`, `to_wall`, `from_wall`, `parse_rule`, `format_rule`, `_parse_until`, `_until_text`, `shift_weekdays`, `_as_utc`, `_rule_bound`, `normalize_rule`, `expand`, `truncate_before`, `continuation`
 
+### server/app/services/learner/context_service.py
+- **Classes:**
+  - `LearnerContextService` (methods: __init__, load)
+- **Top-level functions:**
+  - `explicit_requests`
+
 ### server/app/services/learner/decision_engine.py
 - **Classes:**
   - `LearningDecisionEngine` (methods: _minutes, _difficulty, _normalize, _is_vietnamese, is_reliable_concept, has_reliable_profile, _concepts_relevant_to_goal, has_reliable_profile_for_goal, rank, diagnose)
@@ -1592,7 +1750,7 @@
 - **Classes:**
   - `LearnerProfileService` (methods: __init__, estimate_mastery, load)
 - **Top-level functions:**
-  - `concept_key`, `_aware`, `_attempt_time`
+  - `concept_key`, `_aware`, `_attempt_time`, `quiz_trend`
 
 ### server/app/services/memori/__init__.py
 - **Top-level functions:**
@@ -1695,7 +1853,7 @@
 
 ### server/app/services/notifications/notification_service.py
 - **Top-level functions:**
-  - `_insert_notification`, `_job_notification`, `notify_terminal_job_sync`, `notify_terminal_job`, `notify_pending_approvals`, `create_review_reminder`, `_card_due`, `create_learning_reminders`
+  - `_insert_notification`, `_job_notification`, `notify_terminal_job_sync`, `notify_terminal_job`, `notify_pending_approvals`, `create_review_reminder`, `_card_due`, `_label`, `_progress_started`, `sync_personal_reminders`, `create_learning_reminders`
 
 ### server/app/services/quality/__init__.py
 - **Top-level functions:**
@@ -1760,6 +1918,8 @@
   - `GuardrailViolation`
   - `GuardrailResult`
   - `GuardrailsService` (methods: __init__, reload_config, _get_default_config, check_input, check_output, _check_jailbreak, _check_pii, _check_topic, _check_toxic, _check_prompt_injection, _check_sql_injection, _check_toxicity, _check_bias, _check_factuality, _check_pii_leakage, _check_hallucination, _get_error_message, get_violations_log, get_stats)
+- **Top-level functions:**
+  - `_keyword_matches`
 
 ### server/app/services/quality/hallucination_checker.py
 - **Classes:**
@@ -2280,6 +2440,29 @@
 
 ### server/evaluation/__init__.py
 - No top-level classes or functions.
+
+### server/evaluation/agent_build_live_smoke.py
+- **Classes:**
+  - `SmokeFailure`
+  - `Smoke` (methods: __init__, check, request, seed, authenticate, create_conversation, agents, direct_dispatch, source_policy, cleanup, run)
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/agent_directory_live_smoke.py
+- **Classes:**
+  - `DirectorySmoke` (methods: agents)
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/agent_group_live_smoke.py
+- **Classes:**
+  - `GroupSmoke` (methods: agents, source_policy)
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/agent_group_provider_smoke.py
+- **Top-level functions:**
+  - `run`, `main`
 
 ### server/evaluation/campaign_admin_probe.py
 - **Top-level functions:**
@@ -3419,6 +3602,10 @@
 - **Top-level functions:**
   - `run`, `parse_args`
 
+### server/evaluation/group_research_browser_fixture.py
+- **Top-level functions:**
+  - `bootstrap`
+
 ### server/evaluation/internet_course_e2e.py
 - **Top-level functions:**
   - `_save_checkpoint`, `_new_conversation`, `_actionable_steps`, `_run_turn`, `_cases`, `run`, `parse_args`
@@ -3461,6 +3648,10 @@
 ### server/evaluation/multimodalqa_scoring.py
 - **Top-level functions:**
   - `_load_module`, `official_mmqa_scores`, `main`
+
+### server/evaluation/personal_settings_smoke.py
+- **Top-level functions:**
+  - `main`
 
 ### server/evaluation/prepare_public_benchmarks.py
 - **Top-level functions:**
@@ -3508,6 +3699,14 @@
   - `BenchmarkPrediction`
   - `EvaluationRunProvenance`
   - `EvaluationMetrics`
+
+### server/evaluation/seed_agent_review_database.py
+- **Top-level functions:**
+  - `main`
+
+### server/evaluation/seed_learning_ui_demo.py
+- **Top-level functions:**
+  - `seed`
 
 ### server/evaluation/study_all_types_e2e.py
 - **Top-level functions:**
@@ -3619,6 +3818,26 @@
 ### server/tests/agentic/__init__.py
 - No top-level classes or functions.
 
+### server/tests/agentic/test_agent_definitions.py
+- **Top-level functions:**
+  - `agent_scope`, `body`, `create`, `test_crud_retry_revision_clone_soft_delete_and_history`, `test_owner_private_scopes_roles_and_revocation`, `test_membership_public_identity_cas_disabled_and_deleted`, `test_simultaneous_create_and_revision_update_are_serialized`, `test_catalog_model_scope_and_invalid_manual_selections`, `test_model_discovery_uses_authenticated_user_and_filters_image_models`, `test_saved_manual_model_survives_quota_loss_and_create_retry`, `test_database_revisions_immutable_and_tenant_foreign_keys`, `test_strict_configuration_schema`
+
+### server/tests/agentic/test_agent_directory_skills.py
+- **Top-level functions:**
+  - `test_skill_package_rejects_invalid_or_executable_metadata`, `test_builtins_are_real_markdown_packages_with_content_hashes`, `test_skill_crud_revision_acl_retry_catalog_and_snapshot`, `test_group_directory_creation_is_atomic_private_and_retryable`, `test_personal_chat_targets_exact_owned_agent_without_group`, `test_custom_markdown_reaches_runtime_not_public_metadata`
+
+### server/tests/agentic/test_agent_groups.py
+- **Top-level functions:**
+  - `room`, `fake_provider`, `test_private_resource_validation`, `test_group_config_is_strict`, `test_group_admission_owner_acl_and_cas`, `test_group_current_scope_is_rechecked`, `test_real_peer_question_and_final_publication_with_private_memory_isolation`, `test_forged_handoff_is_not_a_model_call`, `test_no_evidence_does_not_force_source_only_and_fake_citation_fails`, `test_revocation_after_generation_blocks_atomic_publication`, `test_pipeline_routes_configured_group_without_explicit_mode`, `test_bound_documents_cannot_cross_workspace`, `test_group_citations_require_scoped_retrieval_and_claim_verification`, `test_group_budget_is_shared_not_reset_per_agent`, `test_coordinator_finishing_early_still_searches_original_request`, `test_focused_research_is_scoped_deduplicated_and_bounded`, `test_retrieval_outage_is_not_silently_reported_as_missing_evidence`, `test_explicit_source_constraint_can_publish_honest_missing_source_limitation`, `test_incidental_source_citation_cannot_bypass_answer_review`, `test_plain_provider_reply_gets_one_typed_repair_within_original_budget`
+
+### server/tests/agentic/test_agent_identity_skills_v3.py
+- **Top-level functions:**
+  - `avatar`, `test_avatar_rejects_active_remote_and_invalid_images`, `test_avatar_normalization_is_small_idempotent_and_strips_metadata`, `test_avatar_persists_clones_and_snapshot_prevents_forgery`, `test_history_is_owner_scoped_and_deleted_rooms_are_absent`, `test_new_skills_require_standard_names`, `test_legacy_skills_stay_readable_but_new_writes_are_standard`, `test_bound_skill_loads_on_demand_without_new_tool_grants`
+
+### server/tests/agentic/test_agent_response_preferences.py
+- **Top-level functions:**
+  - `test_response_preferences_reject_free_form_directives`, `test_default_preferences_preserve_existing_behavior`, `test_preferences_persist_clone_snapshot_and_actor_context`, `test_group_appearance_persists_without_becoming_actor_prompt`
+
 ### server/tests/agentic/test_agent_runs_api.py
 - **Top-level functions:**
   - `workspace_membership`, `_provenance`, `test_agent_run_trace_api_enforces_acl_and_event_cursor`, `test_run_owner_can_resolve_learning_decision_approval`
@@ -3627,9 +3846,17 @@
 - **Top-level functions:**
   - `test_agent_citations_without_chunks_survive_message_reload`, `test_relational_citation_position_wins_over_metadata_fallback`, `test_sparse_agent_markers_are_remapped_to_dense_public_indices`
 
+### server/tests/agentic/test_citation_markdown.py
+- **Top-level functions:**
+  - `test_code_links_and_escaped_text_are_preserved`, `test_rewrite_only_prose_and_keep_unicode_line_endings`, `test_invalid_prose_citation_remains_detectable`
+
 ### server/tests/agentic/test_contracts_router_budget.py
 - **Top-level functions:**
   - `test_router_routes_complex_goals_and_honors_execution_choice`, `test_router_sends_personalized_learning_decisions_to_multi_agent`, `test_budget_hard_limits_are_enforced`, `test_budget_tracker_exposes_remaining_global_deadline`, `test_budget_tracker_caps_each_generation_by_remaining_output_tokens`, `test_budget_tracker_does_not_record_rejected_provider_input`, `test_budget_tracker_rejects_generation_before_projected_cost_overrun`, `test_tool_registry_reuses_result_for_same_idempotency_key`, `test_verification_contract_rejects_incomplete_action_payloads`, `test_release_gate_rejects_an_uncited_or_unverified_second_claim`, `test_p2_plan_cannot_truncate_the_verification_step`, `_registry_with_product_tools`, `test_p3_supervisor_builds_valid_parallel_dag_with_mandatory_critic`, `test_p3_plan_validator_rejects_cycles_and_unregistered_tools`, `test_conversation_history_is_context_not_factual_evidence`, `test_attached_image_becomes_scoped_evidence_without_persisting_raw_data`
+
+### server/tests/agentic/test_direct_agent_dispatch.py
+- **Top-level functions:**
+  - `coordinator`, `test_direct_request_rejects_ambiguous_or_unsupported_input`, `test_dispatch_snapshot_is_private_and_scoped_to_owner`, `test_all_agent_roles_keep_their_configured_identity`, `test_dispatch_rechecks_revoke_and_snapshot_at_execution`, `test_direct_pipeline_allows_background_without_forcing_source_only`, `test_direct_supported_answer_uses_config_and_finalizer_rejects_removed_member`, `test_invalid_target_does_not_persist_a_turn`, `test_recovery_rejects_losing_or_replacing_private_agent_snapshot`
 
 ### server/tests/agentic/test_evaluation_metrics.py
 - **Top-level functions:**
@@ -3638,6 +3865,14 @@
 ### server/tests/agentic/test_evidence_and_critic.py
 - **Top-level functions:**
   - `_evidence`, `test_evidence_merge_deduplicates_chunk_and_keeps_provenance`, `test_evidence_agent_selects_tools_from_goal_semantics`, `test_vietnamese_model_word_does_not_route_to_visual_retrieval`, `test_evidence_agent_distinguishes_table_output_from_source_table`, `test_evidence_agent_routes_explicit_spreadsheet_formats_to_table_channel`, `test_evidence_agent_uses_native_assets_only_for_explicit_multimodal_goal`, `test_time_budget_is_not_misrouted_as_audio_timestamp_search`, `test_semantic_tool_alias_executes_text_channels`, `test_evidence_agent_focuses_colon_led_concept_list_for_retrieval`, `test_evidence_agent_never_uses_prior_answer_list_as_current_retrieval_query`, `test_evidence_agent_keeps_normal_instruction_as_retrieval_query`, `test_coordinator_plan_exposes_the_goal_selected_evidence_strategy`, `test_critic_downgrades_supported_claim_without_evidence`, `test_critic_rejects_out_of_range_evidence_index`, `test_critic_normalizes_provider_scalar_collections_and_confidence_labels`, `test_critic_invalid_confidence_variants_fail_to_zero`, `test_critic_rejects_supported_claim_without_claim_text`, `test_claim_catalog_splits_contrasting_clauses_without_splitting_table_rows`, `test_claim_catalog_keeps_question_mark_inside_markdown_table_row`, `test_claim_catalog_keeps_short_cited_answers`, `test_short_cited_answers_still_require_claim_level_support`, `test_short_citation_without_text_or_valid_source_cannot_pass`, `test_compound_citation_markers_map_to_every_evidence_item`, `test_claim_catalog_classifies_plan_duration_and_profile_gap_safely`, `test_claim_catalog_treats_source_policy_and_future_personalization_as_limitations`, `test_claim_catalog_treats_runtime_source_gap_phrases_as_limitations`, `test_document_wide_absence_is_a_factual_claim_not_an_exempt_limitation`, `test_scoped_retrieval_gaps_remain_limitations`, `test_vietnamese_excerpt_gap_does_not_claim_global_document_absence`, `test_scoped_evidence_reference_does_not_exempt_a_negative_scientific_fact`, `test_refusing_to_assert_global_absence_is_itself_a_limitation`, `test_visual_identification_policy_is_a_recommendation_not_a_source_fact`, `test_claim_catalog_treats_runtime_partial_answer_gaps_as_limitations`, `test_claim_catalog_classifies_single_and_ranged_timed_activities_as_recommendations`, `test_claim_catalog_classifies_minute_first_schedule_as_recommendation`, `test_critic_does_not_refuse_grounded_table_with_provisional_plan`, `test_critic_accepts_when_typed_factual_contract_is_fully_supported`, `test_critic_treats_explicit_revised_answer_as_revision`, `test_critic_never_accepts_a_cited_limitation_as_a_factual_answer`, `test_mixed_table_row_keeps_its_facts_under_the_critic_gate`, `test_table_containing_only_cited_limitations_is_not_a_factual_answer`, `test_critic_keeps_bounded_recovery_for_limitation_only_draft`, `test_critic_extracts_json_after_provider_preamble_and_wrapper_object`, `test_critic_repairs_minor_json_syntax_but_typed_parser_remains_fail_closed`, `test_critic_retries_one_invalid_provider_contract_without_visual_payload`, `test_claim_gate_uses_stable_ids_instead_of_provider_paraphrase`, `test_citation_repair_preserves_semicolon_claim_boundaries_and_ids`, `test_critic_releases_supported_partial_answer_with_explicit_limits_and_advice`, `test_partial_answer_rebuilds_missing_inline_citations_and_drops_false_approval`, `test_verified_partial_release_does_not_rehash_normalized_markdown_table_claims`, `test_citation_repair_targets_each_repeated_claim_occurrence_once`, `test_markdown_table_header_is_not_treated_as_a_factual_claim`, `test_missing_source_definition_is_a_limitation_and_preserves_table_shape`, `test_citation_release_removes_unverified_extras_even_when_one_source_matches`, `test_table_partial_does_not_release_an_unverified_clause_in_a_supported_row`, `test_table_release_rejects_truncated_rows_even_when_critic_marks_supported`, `test_table_release_accepts_escaped_pipes_and_closed_rows`, `test_verified_table_partial_redacts_only_the_unsafe_row`, `test_verified_table_partial_keeps_limitations_and_requested_plan_duration`, `test_revision_guard_rejects_collapsed_table_and_accepts_preserved_structure`, `test_release_integrity_gate_rejects_truncated_answers`, `test_release_integrity_gate_accepts_balanced_cited_answer`, `test_revision_can_replace_an_incomplete_unrequested_table_with_complete_prose`, `test_request_shape_gate_rejects_short_multi_part_and_missing_table`, `test_request_shape_gate_allows_explicitly_limited_partial`, `test_request_shape_gate_accepts_vietnamese_confidence_synonym`, `test_request_shape_gate_requires_requested_plan_and_duration`, `test_cited_limitation_alone_does_not_satisfy_factual_release_contract`, `test_critic_turns_provider_output_overrun_into_controlled_refusal`, `test_critic_receives_the_same_labeled_visual_evidence`, `test_agent_context_cannot_be_supplied_by_tool_input`, `test_only_evidence_explicitly_cited_by_the_answer_is_published`, `test_adjacent_duplicate_citations_are_normalized_without_reordering_sources`, `test_retrieval_adapter_preserves_typed_multimodal_locators`
+
+### server/tests/agentic/test_group_context_whiteboard.py
+- **Top-level functions:**
+  - `path`, `saved_answer`, `pin`, `test_pin_roundtrip_server_provenance_and_cas`, `test_pin_rejects_nonpublic_or_forged_sources`, `test_whiteboard_owner_only_even_for_workspace_editor`, `test_source_change_blocks_admission_and_finalization_until_unpinned`, `test_assignment_is_recipient_local_not_private_configuration_or_tool_grant`, `test_assignments_and_whiteboard_cannot_be_forged_by_config_put`, `test_legacy_message_metadata_is_safe`, `test_existing_groups_without_new_json_fields_still_dispatch`, `test_whiteboard_total_context_limit_does_not_advance_revision`, `test_inactive_assignment_is_explicitly_removable`, `test_whiteboard_schema_caps_and_identity`
+
+### server/tests/agentic/test_independent_actors.py
+- **Top-level functions:**
+  - `actors`, `provider`, `run`, `test_actual_recipient_runs_own_session_and_publishes_once`, `test_agent_creates_real_scoped_markdown_and_http_lists_it`, `test_unauthorized_delivery_cannot_start_another_model`, `test_grants_are_per_actor_not_skills_or_peer_grants`, `test_file_paths_and_unsupported_formats_are_rejected`, `test_own_history_survives_and_never_replays_peer_tool_transcript`, `test_budget_is_shared_across_children_and_no_user_response_on_failure`, `test_cancel_closes_parent_and_live_child`, `test_only_typed_actions_are_executable`, `test_peer_provider_failure_is_local_not_an_impersonated_reply`, `test_member_revocation_during_model_call_closes_runs_without_publication`, `test_dynamic_search_and_publication_gate_use_canonical_evidence`, `test_each_actor_uses_its_configured_model_without_substitution`, `test_peer_cannot_cycle_back_to_an_ancestor`, `test_direct_group_target_is_published_as_recipient_not_group_leader`
 
 ### server/tests/agentic/test_learning_decision.py
 - **Top-level functions:**
@@ -3678,7 +3913,7 @@
 
 ### server/tests/chat_flow_contract.py
 - **Top-level functions:**
-  - `read`, `between`, `test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint`, `test_backend_direct_endpoint_removed_from_chat_api_and_schema`, `test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id`, `test_cache_key_is_privacy_safe_and_mode_scoped`, `test_cache_hit_runs_output_safety_before_metadata`, `test_synthetic_graph_citation_ids_are_not_persisted_to_db`, `test_request_and_runtime_message_metadata_fields_are_persisted`, `test_empty_document_filter_uses_existing_hybrid_normalization`, `test_safe_chitchat_does_not_fall_through_to_retrieval`, `test_unified_chat_keeps_tools_and_conversation_context`, `test_function_registry_is_not_used_inside_chat_pipeline`, `test_image_generation_requires_explicit_opt_in`, `test_image_generation_mode_must_bypass_tool_layer_before_generation`, `test_rag_pipeline_contains_required_backbone_steps`, `test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls`, `test_rag_citations_use_one_persisted_display_order_end_to_end`, `test_unified_chat_preserves_corrective_and_general_knowledge_attribution`, `test_main_sse_stream_owns_database_session_for_generator_lifetime`, `test_edit_sse_stream_owns_database_session_for_generator_lifetime`, `test_database_dependency_shields_connection_close_on_stream_disconnect`, `test_agent_workflow_terminalizes_async_generator_close`
+  - `read`, `between`, `source_policy_values`, `test_frontend_uses_stream_endpoint_and_no_direct_chat_endpoint`, `test_backend_direct_endpoint_removed_from_chat_api_and_schema`, `test_stream_and_edit_endpoints_pass_mode_image_and_edit_user_id`, `test_cache_key_is_privacy_safe_and_mode_scoped`, `test_cache_hit_runs_output_safety_before_metadata`, `test_synthetic_graph_citation_ids_are_not_persisted_to_db`, `test_request_and_runtime_message_metadata_fields_are_persisted`, `test_empty_document_filter_uses_existing_hybrid_normalization`, `test_safe_chitchat_does_not_fall_through_to_retrieval`, `test_unified_chat_keeps_tools_and_conversation_context`, `test_function_registry_is_not_used_inside_chat_pipeline`, `test_image_generation_requires_explicit_opt_in`, `test_image_generation_mode_must_bypass_tool_layer_before_generation`, `test_rag_pipeline_contains_required_backbone_steps`, `test_evidence_first_rag_avoids_normal_path_intermediate_llm_calls`, `test_rag_citations_use_one_persisted_display_order_end_to_end`, `test_unified_chat_preserves_corrective_and_general_knowledge_attribution`, `test_main_sse_stream_owns_database_session_for_generator_lifetime`, `test_edit_sse_stream_owns_database_session_for_generator_lifetime`, `test_database_dependency_shields_connection_close_on_stream_disconnect`, `test_agent_workflow_terminalizes_async_generator_close`
 
 ### server/tests/conftest.py
 - **Classes:**
@@ -3750,13 +3985,17 @@
 - **Top-level functions:**
   - `_create_user`, `test_admin_workspace_service_creates_and_lists_workspace`, `test_admin_workspace_service_transfers_owner_and_updates_membership`, `test_admin_workspace_service_does_not_remove_owner`, `test_admin_workspace_service_rejects_inactive_owner`, `test_workspace_member_can_leave_after_owner_transfer`, `test_workspace_owner_must_transfer_before_leaving`, `test_workspace_name_rejects_whitespace_only`
 
+### server/tests/test_agent_preferences_migration_merge.py
+- **Top-level functions:**
+  - `alembic`, `test_migrations_have_one_head`, `test_agent_preferences_merge_preserves_both_parent_revisions`, `test_current_head_is_reachable_from_either_feature_branch`
+
 ### server/tests/test_ai_provider_manager_auto.py
 - **Top-level functions:**
   - `test_auto_model_sentinel_uses_provider_rotation`, `test_auto_completion_and_stream_work_on_python_310`, `test_runtime_observation_records_only_scoped_model_outcomes`, `test_provider_setup_failure_preserves_original_error`, `test_byok_success_observation_uses_requested_model_not_provider_context`, `test_specific_model_is_preserved`, `test_groq_vision_route_matches_current_catalog`, `test_removed_gemini_pro_api_route_cannot_be_selected`, `test_cloudcode_without_accounts_raises_before_stream_output`, `test_auto_stream_skips_empty_chunks_and_tries_next_provider`, `test_missing_cloudcode_account_does_not_disable_provider_for_other_users`, `test_strict_stream_error_does_not_poison_shared_provider`, `test_auto_completion_returns_cloudcode_runtime_model`, `test_auto_completion_deadline_cancels_slow_provider_without_fallback`, `test_auto_deadline_also_covers_periodic_health_check`, `test_auto_stream_deadline_only_applies_before_first_chunk`, `test_cloudcode_quota_error_does_not_disable_whole_provider`
 
 ### server/tests/test_audit_2026_09_14_contracts.py
 - **Top-level functions:**
-  - `_read`, `test_model_catalog_excludes_retired_models_and_checks_provider_catalog`, `test_chat_and_study_recall_use_separate_memory_types`, `test_graph_search_uses_real_models_and_scoped_fields`, `test_empty_category_filter_is_rejected_before_chat_is_created`, `test_complex_formats_use_their_product_renderers`, `test_study_media_export_uses_a_background_job_with_status`, `test_transform_categories_and_user_role_confirmation_are_wired`, `test_document_tags_are_retired_without_losing_source_scope`
+  - `_read`, `test_model_catalog_excludes_retired_models_and_checks_provider_catalog`, `test_chat_and_study_recall_use_separate_memory_types`, `test_graph_search_uses_real_models_and_scoped_fields`, `test_empty_category_filter_is_rejected_before_chat_is_created`, `test_complex_formats_use_their_product_renderers`, `test_study_media_export_uses_a_background_job_with_status`, `test_transform_categories_and_personal_workspace_controls_are_wired`, `test_document_tags_are_retired_without_losing_source_scope`
 
 ### server/tests/test_auth_identity_acceptance.py
 - **Top-level functions:**
@@ -3855,6 +4094,10 @@
 - **Top-level functions:**
   - `test_identical_text_in_two_explicit_sources_keeps_both_identities_and_paths`, `test_explicit_source_preserves_chunker_configuration_and_async_chunker`, `test_explicit_sources_reject_misaligned_or_duplicate_identity`, `test_failed_graph_insert_is_not_reported_as_success`, `test_legacy_sdk_and_content_identity_keep_existing_raw_path`, `test_incomplete_graph_provenance_fails_closed`, `test_actual_lightrag_sdk_preserves_duplicate_sources_and_delete_isolation`
 
+### server/tests/test_guardrails_keyword_boundaries.py
+- **Top-level functions:**
+  - `test_benign_learning_terms_are_not_restricted_substrings`, `test_actual_restricted_words_and_unicode_phrases_stay_detected`, `test_output_rail_still_detects_real_toxic_tokens`, `test_live_skill_question_passes_configured_input_rails`, `test_custom_keyword_matching_does_not_treat_regex_as_code`
+
 ### server/tests/test_hybrid_retriever_graph.py
 - **Top-level functions:**
   - `test_hybrid_candidate_pool_is_deep_but_bounded_for_agent_reranking`, `test_cross_encoder_cannot_drop_top_lexical_evidence`, `test_bm25_fallback_tokenizer_removes_unicode_punctuation`, `test_bm25_tokenizes_each_chunk_only_once_per_query`, `test_postgres_fts_query_is_bounded_and_uses_or_semantics`, `test_bm25_prefers_indexed_postgres_fts`, `test_graph_search_requests_text_context_without_intermediate_answer`, `test_graph_workspace_namespace_is_stable_and_isolated`, `test_graph_evidence_similarity_prefers_source_overlap`, `test_graph_timeout_keeps_warmup_running`
@@ -3863,13 +4106,17 @@
 - **Top-level functions:**
   - `test_table_case_scope_matches_its_declared_metadata_sources`, `test_image_case_does_not_force_a_landmark_absent_from_the_fixture`, `test_conversation_creation_refreshes_auth_before_sending_the_request`, `test_localized_markdown_steps_keep_their_content`, `test_step_heading_does_not_hide_a_missing_body`, `test_nested_items_and_duplicate_step_numbers_do_not_inflate_count`, `test_bulleted_localized_steps_are_counted_without_counting_body_bullets`, `test_interrupted_evaluation_preserves_incomplete_progress`
 
+### server/tests/test_learner_context.py
+- **Top-level functions:**
+  - `test_explicit_teaching_requests_only`, `test_quiz_trend_uses_same_scale_valid_time_and_deduped_attempts`, `test_context_live_scoping_corrections_activity_and_no_grade`
+
 ### server/tests/test_learning_decision_benchmark.py
 - **Top-level functions:**
   - `test_student_split_is_deterministic_and_has_no_identity_overlap`, `test_current_response_cannot_change_its_prediction_or_another_students_history`, `test_smoothed_mastery_avoids_certainty_after_single_observation`, `test_scenarios_use_real_agent_and_versioned_tools`, `test_time_limit_uses_tightest_goal_and_does_not_exceed_five_minutes`
 
 ### server/tests/test_learning_planner.py
 - **Top-level functions:**
-  - `event`, `test_reject_invalid_event`, `test_wallclock_dst_and_z_python310`, `test_reject_invalid_work`, `test_migration_upgrade_downgrade_in_isolated_schema`, `planner`, `test_work_crud_acl_retry_versions_pagination`, `test_recurring_override_series_export_and_delete`, `test_linked_work_all_day_bounds_and_reminder_dedup`
+  - `event`, `test_reject_invalid_event`, `test_wallclock_dst_and_z_python310`, `test_reject_invalid_work`, `test_migration_upgrade_downgrade_in_isolated_schema`, `planner`, `test_personal_goal_settings_scope_retry_and_conflict`, `test_reject_invalid_personal_goal`, `test_work_crud_acl_retry_versions_pagination`, `test_recurring_override_series_export_and_delete`, `test_linked_work_all_day_bounds_and_reminder_dedup`
 
 ### server/tests/test_learning_reminders.py
 - **Top-level functions:**
@@ -3907,6 +4154,10 @@
 - **Top-level functions:**
   - `test_profile_uses_authenticated_user_and_workspace_acl`, `test_profile_denies_nonmember_before_read`, `test_summary_pagination_is_personal_and_excludes_document_bodies`, `test_study_confirmation_preserves_answers_and_does_not_create_mastery`, `test_existing_progress_save_keeps_manual_completion`, `test_foreign_artifact_returns_404_without_write`, `test_completion_cannot_be_a_client_grade`, `test_postgres_summary_and_profile_queries_execute_without_writes`
 
+### server/tests/test_personal_settings_notifications.py
+- **Top-level functions:**
+  - `test_preferences_reject_unbounded_unknown_or_foreign_fields`, `test_progress_requires_actual_unfinished_response`, `test_disabled_reminders_make_no_queries`, `test_settings_api_persistence_revision_validation_and_principal_scope`, `test_specific_reminders_own_data_deadlines_replay_and_preference_categories`, `test_inbox_filters_and_read_boundary_are_scoped`, `test_calendar_reminders_across_authorized_workspaces_before_digest_hour`, `test_inbox_pagination_is_stable_for_equal_creation_times`
+
 ### server/tests/test_personal_surface_acceptance.py
 - **Top-level functions:**
   - `test_recall_defaults_to_authenticated_entity_not_workspace`, `test_recall_foreign_conversation_rejected_before_search`, `test_invalid_quiz_score_rejected_by_schema`, `test_invalid_quiz_attempt_does_not_mutate_assessment`, `test_waiting_practice_write_refreshes_preloaded_state`
@@ -3942,6 +4193,10 @@
 ### server/tests/test_semantic_splitter_offline.py
 - **Top-level functions:**
   - `test_missing_local_nltk_uses_fallback_without_download`, `test_offline_sentence_offsets_and_spelling_are_preserved`, `test_available_local_tokenizer_remains_enabled`
+
+### server/tests/test_source_constraint.py
+- **Top-level functions:**
+  - `source_principal`, `user_id`, `workspace_id`, `source_run_cleanup`, `_request`, `test_constraint_is_optional_and_does_not_restore_source_modes`, `test_source_only_rejects_unsupported_image_and_unverified_budget`, `test_source_constraint_separates_cache_and_persists_typed_recovery_scope`, `_register_result`, `test_real_pipeline_source_only_uses_p3_and_saves_truthful_no_evidence`, `test_real_pipeline_source_only_failure_is_an_error_not_missing_evidence`, `test_source_only_draft_prompt_and_provenance_are_actual_and_model_is_preserved`, `test_source_only_checkpoint_recovers_without_policy_downgrade_or_duplicate_publication`, `test_source_only_publication_rejects_unverified_or_non_document_output`, `test_source_only_supported_answer_is_verified_and_rechecks_document_access`, `test_source_only_rechecks_each_retained_fact_without_borrowing_support`, `test_source_only_allows_existing_verified_partial_builders`
 
 ### server/tests/test_structured_overview.py
 - **Top-level functions:**
@@ -4026,10 +4281,43 @@
 - **Top-level functions:**
   - `test_workspace_list_returns_loaded_member_count`, `test_workspace_detail_overrides_serialized_member_count_once`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
 
-## Frontend (TypeScript/JavaScript) - 295 files
+## Frontend (TypeScript/JavaScript) - 209 files
 
 ### fe/src/App.tsx
 - **Exports:** `App`, `AppOutletContext`
+
+### fe/src/components/agents/AgentAppearanceEditor.tsx
+- **Exports:** `AgentAppearanceEditor`
+
+### fe/src/components/agents/AgentAvatar.tsx
+- **Exports:** `AgentAvatar`
+
+### fe/src/components/agents/AgentFileDownload.tsx
+- **Exports:** `AgentFileDownload`, `AgentFiles`
+
+### fe/src/components/agents/AgentGroupPanel.tsx
+- **Exports:** `AgentGroupPanel`
+
+### fe/src/components/agents/AgentManager.tsx
+- **Exports:** `AgentManager`
+
+### fe/src/components/agents/AgentReplies.tsx
+- **Exports:** `AgentReplies`
+
+### fe/src/components/agents/AgentResources.tsx
+- **Exports:** `AgentResources`
+
+### fe/src/components/agents/AgentRuntimeMenu.tsx
+- **Exports:** `AgentRuntimeMenu`
+
+### fe/src/components/agents/AgentSidebar.tsx
+- **Exports:** `AgentSidebar`
+
+### fe/src/components/agents/ChatAgentPicker.tsx
+- **Exports:** `ChatAgentPicker`
+
+### fe/src/components/agents/GroupAnswerPin.tsx
+- **Exports:** `GroupAnswerPin`
 
 ### fe/src/components/auth/ForgotPasswordForm.tsx
 - **Exports:** `ForgotPasswordForm`
@@ -4109,8 +4397,20 @@
 ### fe/src/components/layout/WorkspaceDialogs.tsx
 - **Exports:** `CreateWorkspaceDialog`, `ManageWorkspaceDialog`
 
+### fe/src/components/learning/LearnerAnalysis.tsx
+- **Exports:** `LearnerAnalysis`
+
+### fe/src/components/learning/LearningGoalSettings.tsx
+- **Exports:** `LearningGoalSettings`
+
+### fe/src/components/learning/LearningItemActions.tsx
+- **Exports:** `LearningItemActions`
+
 ### fe/src/components/learning/LearningPlanner.tsx
 - **Exports:** `LearningLink`, `LearningPlanner`
+
+### fe/src/components/learning/LearningProfile.tsx
+- **Exports:** `LearningProfile`
 
 ### fe/src/components/memori/MemoryGraph.tsx
 - **Exports:** `MemoryGraph`
@@ -4130,6 +4430,9 @@
 ### fe/src/components/notebook/NotePageEditor.tsx
 - **Exports:** `NotePageEditor`
 
+### fe/src/components/notebook/NoteStudyTasks.tsx
+- **Exports:** `NoteStudyTasks`
+
 ### fe/src/components/notebook/NotebookNotes.tsx
 - **Exports:** `NotebookNotes`
 
@@ -4144,6 +4447,24 @@
 
 ### fe/src/components/search/ProgressiveSearchUI.tsx
 - **Exports:** `ProgressiveSearchUI`
+
+### fe/src/components/settings/AccountSettings.tsx
+- **Exports:** `AccountSettings`
+
+### fe/src/components/settings/AppearanceSettings.tsx
+- **Exports:** `AppearanceSettings`
+
+### fe/src/components/settings/NotificationBell.tsx
+- **Exports:** `NotificationBell`
+
+### fe/src/components/settings/NotificationSettings.tsx
+- **Exports:** `NotificationSettings`
+
+### fe/src/components/settings/PersonalDisplay.tsx
+- **Exports:** `PersonalDisplay`
+
+### fe/src/components/settings/WorkspaceSettings.tsx
+- **Exports:** `WorkspaceSettings`
 
 ### fe/src/components/study/ArtifactViewer.tsx
 - **Exports:** `ArtifactProgress`, `ArtifactRenderPayload`, `ArtifactSection`, `ArtifactSources`, `ArtifactViewer`
@@ -4343,11 +4664,32 @@
 ### fe/src/hooks/useVoiceRecorder.ts
 - **Exports:** `useVoiceRecorder`
 
+### fe/src/lib/agentIdentity.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/agentIdentity.ts
+- **Exports:** `AgentAppearance`, `AgentIdentity`, `agentColor`, `agentInitials`
+
+### fe/src/lib/agentTargetStorage.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/agentTargetStorage.ts
+- **Exports:** `agentTargetKey`, `readAgentTarget`, `writeAgentTarget`
+
+### fe/src/lib/agentsApi.ts
+- **Exports:** `AGENT_DIRECTORY_CHANGED`, `AgentCatalog`, `AgentConfig`, `AgentConversation`, `AgentDefinition`, `AgentFile`, `AgentGroup`, `AgentGroupConfig`, `AgentGroupEntry`, `AgentIcon`, `AgentMember`, `AgentPage`, `AgentRevision`, `AgentSkill`, `AgentWrite`, `GroupWhiteboardEntry`, `agentsApi`
+
 ### fe/src/lib/api.ts
 - **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `PersonalLearnerProfile`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
 
 ### fe/src/lib/auth.tsx
 - **Exports:** `AuthProvider`, `useAuth`, `useAuthStore`
+
+### fe/src/lib/authSessionStorage.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/authSessionStorage.ts
+- **Exports:** `AUTH_STORAGE_KEY`, `TOKENS_REFRESHED_EVENT`, `isTerminalAuthError`, `readStoredSession`, `tokenSubject`, `writeStoredTokens`
 
 ### fe/src/lib/authStore.ts
 - **Exports:** `LOGOUT_REVOCATION_WARNING_EVENT`, `LOGOUT_REVOCATION_WARNING_KEY`, `useAuthStore`
@@ -4376,17 +4718,23 @@
 ### fe/src/lib/installSessionBoundary.ts
 - **Exports:** `installSessionBoundary`
 
+### fe/src/lib/learnerProfileAnalysis.ts
+- **Exports:** `ConceptAssessment`, `conceptAssessment`, `learnerProfileAnalysis`
+
 ### fe/src/lib/learningLibrary.ts
 - **Exports:** `LearningSurface`, `learningPage`, `learningSurface`, `learningSurfaces`
 
 ### fe/src/lib/learningPlanner.ts
-- **Exports:** `CalendarData`, `EventInput`, `LearningWork`, `StudyEvent`, `WorkInput`, `dayDate`, `localDay`, `plannerApi`, `shiftDay`, `workInput`, `workLink`
+- **Exports:** `CalendarData`, `EventInput`, `GoalInput`, `LearningWork`, `PersonalGoal`, `StudyEvent`, `WorkInput`, `dayDate`, `localDay`, `plannerApi`, `shiftDay`, `workInput`, `workLink`
 
 ### fe/src/lib/learningProgress.test.ts
 - No explicit named export detected.
 
 ### fe/src/lib/learningProgress.ts
 - **Exports:** `LearningArtifactType`, `LearningAttempt`, `artifactLearningState`, `cardNeedsReview`, `learningActivityDays`, `learningArtifactTypes`, `learningAttempts`, `localLearningDate`
+
+### fe/src/lib/learningTabs.ts
+- **Exports:** `LearningTab`, `closeLearningTab`, `learningTab`, `learningTabParams`, `requestedLearningTab`
 
 ### fe/src/lib/mathSecurity.test.ts
 - No explicit named export detected.
@@ -4433,8 +4781,14 @@
 ### fe/src/lib/notebookMarkdown.ts
 - **Exports:** `NoteMarkdown`, `joinNoteMarkdown`, `splitNoteMarkdown`
 
+### fe/src/lib/notebookStudy.ts
+- **Exports:** `NotebookStudyType`, `notebookStudySource`, `notebookStudyTypes`, `studyRunLearningUrl`
+
 ### fe/src/lib/notebookWord.worker.ts
 - No explicit named export detected.
+
+### fe/src/lib/personalPreferences.ts
+- **Exports:** `PersonalPreferences`, `preferenceKey`, `usePersonalPreferences`
 
 ### fe/src/lib/providerStatus.test.ts
 - No explicit named export detected.
@@ -4445,6 +4799,12 @@
 ### fe/src/lib/queryClient.ts
 - **Exports:** `QUERY_KEYS`, `WORKSPACE_DATA_CHANGED_EVENT`, `invalidateToolSideEffects`, `queryClient`
 
+### fe/src/lib/resourceAccess.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/resourceAccess.ts
+- **Exports:** `isResourceUnavailable`
+
 ### fe/src/lib/sessionScope.ts
 - **Exports:** `advanceSession`, `assertCurrentSession`, `isCurrentSession`, `sessionGeneration`
 
@@ -4453,6 +4813,9 @@
 
 ### fe/src/lib/sourceLibrary.ts
 - **Exports:** `isSourceReady`, `normalizeSourceSearch`, `selectSourceGroup`, `sourceBusy`, `sourceGroups`, `sourceProgress`, `sourceStatus`
+
+### fe/src/lib/studyTaskCatalog.ts
+- **Exports:** `SummaryLevel`, `TransformationConfig`, `TransformationId`, `summaryLevels`, `summaryPrompt`, `transformations`
 
 ### fe/src/lib/utils.ts
 - **Exports:** `cn`
@@ -4464,7 +4827,7 @@
 - **Exports:** `SourceSelection`, `memorySettingsUrl`, `sameWorkspace`, `sourceIds`, `studyChatUrl`, `toggleSource`, `workspaceNavigation`
 
 ### fe/src/lib/workspaceStudy.ts
-- **Exports:** `StudyLaunch`, `StudyViewState`, `scopedStudyLaunch`
+- **Exports:** `StudyActivity`, `StudyLaunch`, `StudyViewState`, `scopedStudyLaunch`
 
 ### fe/src/main.tsx
 - No explicit named export detected.
@@ -4474,6 +4837,12 @@
 
 ### fe/src/routes/AIConfig.tsx
 - **Exports:** `AIConfig`
+
+### fe/src/routes/AgentDetail.tsx
+- **Exports:** `AgentDetail`
+
+### fe/src/routes/Agents.tsx
+- **Exports:** `Agents`
 
 ### fe/src/routes/Analytics.tsx
 - **Exports:** `Analytics`
@@ -4541,385 +4910,52 @@
 ### fe/src/vite-env.d.ts
 - No explicit named export detected.
 
-### frontend/src/App.tsx
-- **Exports:** `App`, `AppOutletContext`
+## Node evaluation probes - 44 files
 
-### frontend/src/components/auth/ForgotPasswordForm.tsx
-- **Exports:** `ForgotPasswordForm`
+### fe/scripts/agents-browser.mjs
+- Executable Node probe; no top-level function declaration detected.
 
-### frontend/src/components/auth/OtpVerificationModal.tsx
-- **Exports:** `OtpVerificationModal`
+### fe/scripts/audit-legacy-retirement.mjs
+- **Top-level functions:** `verifyTracked`
 
-### frontend/src/components/auth/ProtectedRoute.tsx
-- **Exports:** `ProtectedRoute`
+### fe/scripts/auth-reload-live.mjs
+- Executable Node probe; no top-level function declaration detected.
 
-### frontend/src/components/auth/RegisterForm.tsx
-- **Exports:** `RegisterForm`
+### fe/scripts/capture-learning-demo.mjs
+- Executable Node probe; no top-level function declaration detected.
 
-### frontend/src/components/chat/AgentTracePanel.tsx
-- **Exports:** `AgentTracePanel`
+### fe/scripts/capture-legacy-baseline.mjs
+- Executable Node probe; no top-level function declaration detected.
 
-### frontend/src/components/chat/CitationModal.tsx
-- **Exports:** `CitationModal`
+### fe/scripts/deployment-smoke.mjs
+- **Top-level functions:** `check`
 
-### frontend/src/components/chat/CollapsibleCitations.tsx
-- **Exports:** `CollapsibleCitations`
+### fe/scripts/group-research-live.mjs
+- **Top-level functions:** `request`, `screenshot`
 
-### frontend/src/components/chat/FeedbackButtons.tsx
-- **Exports:** `FeedbackButtons`
+### fe/scripts/independent-agents-live.mjs
+- **Top-level functions:** `request`, `shot`, `pickAgent`, `send`, `runs`, `revalidate`, `verifyPinnedAnswer`
 
-### frontend/src/components/chat/FloatingChatBubble.tsx
-- **Exports:** `FloatingChatBubble`
+### fe/scripts/legacy-baseline.mjs
+- Executable Node probe; no top-level function declaration detected.
 
-### frontend/src/components/chat/InlineCitation.tsx
-- **Exports:** `InlineCitation`
+### fe/scripts/reference-refresh-snapshot.mjs
+- Executable Node probe; no top-level function declaration detected.
 
-### frontend/src/components/chat/LearningDecisionCard.tsx
-- **Exports:** `LearningDecisionCard`
+### fe/scripts/run-unit-tests.mjs
+- **Top-level functions:** `discover`
 
-### frontend/src/components/chat/MessageContent.tsx
-- **Exports:** `MessageContent`
-
-### frontend/src/components/chat/SpeakerButton.tsx
-- **Exports:** `SpeakerButton`
-
-### frontend/src/components/chat/ToolEvidencePopover.tsx
-- **Exports:** `ToolEvidencePopover`
-
-### frontend/src/components/chat/VoiceMicButton.tsx
-- **Exports:** `VoiceMicButton`
-
-### frontend/src/components/common/DocumentViewer.tsx
-- **Exports:** `DocumentViewer`, `FILE_INPUT_ACCEPT`, `SUPPORTED_EXTENSIONS`
-
-### frontend/src/components/common/ImageLightbox.tsx
-- **Exports:** `ImageLightbox`
-
-### frontend/src/components/common/Toast.tsx
-- **Exports:** `Toast`
-
-### frontend/src/components/layout/Header.tsx
-- **Exports:** `Header`
-
-### frontend/src/components/layout/Sidebar.tsx
-- **Exports:** `Sidebar`
-
-### frontend/src/components/layout/WorkspaceDialogs.tsx
-- **Exports:** `CreateWorkspaceDialog`, `ManageWorkspaceDialog`
-
-### frontend/src/components/memori/FactManagementPanel.tsx
-- **Exports:** `FactManagementPanel`
-
-### frontend/src/components/memori/KnowledgeGraphView.tsx
-- **Exports:** `KnowledgeGraphView`
-
-### frontend/src/components/memori/MemorySidebar.tsx
-- **Exports:** `MemorySidebar`
-
-### frontend/src/components/search/ProgressiveSearchUI.tsx
-- **Exports:** `ProgressiveSearchUI`
-
-### frontend/src/components/study/ArtifactViewer.tsx
-- **Exports:** `ArtifactProgress`, `ArtifactRenderPayload`, `ArtifactSection`, `ArtifactSources`, `ArtifactViewer`
-
-### frontend/src/components/study/LearningReviewPanel.tsx
-- **Exports:** `LearningReviewPanel`
-
-### frontend/src/components/study/StudyRunStatusCard.tsx
-- **Exports:** `StudyRunStatusCard`
-
-### frontend/src/components/ui/accordion.tsx
-- **Exports:** `Accordion`, `AccordionContent`, `AccordionItem`, `AccordionTrigger`
-
-### frontend/src/components/ui/alert-dialog.tsx
-- **Exports:** `AlertDialog`, `AlertDialogAction`, `AlertDialogCancel`, `AlertDialogContent`, `AlertDialogDescription`, `AlertDialogFooter`, `AlertDialogHeader`, `AlertDialogOverlay`, `AlertDialogPortal`, `AlertDialogTitle`, `AlertDialogTrigger`
-
-### frontend/src/components/ui/alert.tsx
-- **Exports:** `Alert`, `AlertDescription`, `AlertTitle`
-
-### frontend/src/components/ui/aspect-ratio.tsx
-- **Exports:** `AspectRatio`
-
-### frontend/src/components/ui/avatar.tsx
-- **Exports:** `Avatar`, `AvatarFallback`, `AvatarImage`
-
-### frontend/src/components/ui/badge.tsx
-- **Exports:** `Badge`, `BadgeProps`, `badgeVariants`
-
-### frontend/src/components/ui/breadcrumb.tsx
-- **Exports:** `Breadcrumb`, `BreadcrumbEllipsis`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbList`, `BreadcrumbPage`, `BreadcrumbSeparator`
-
-### frontend/src/components/ui/button.tsx
-- **Exports:** `Button`, `ButtonProps`, `buttonVariants`
-
-### frontend/src/components/ui/calendar.tsx
-- **Exports:** `Calendar`, `CalendarProps`
-
-### frontend/src/components/ui/card.tsx
-- **Exports:** `Card`, `CardContent`, `CardDescription`, `CardFooter`, `CardHeader`, `CardTitle`
-
-### frontend/src/components/ui/carousel.tsx
-- **Exports:** `Carousel`, `CarouselContent`, `CarouselItem`, `CarouselNext`, `CarouselPrevious`
-
-### frontend/src/components/ui/chart.tsx
-- **Exports:** `ChartConfig`, `ChartContainer`, `ChartLegend`, `ChartLegendContent`, `ChartStyle`, `ChartTooltip`, `ChartTooltipContent`
-
-### frontend/src/components/ui/checkbox.tsx
-- **Exports:** `Checkbox`
-
-### frontend/src/components/ui/collapsible.tsx
-- **Exports:** `Collapsible`, `CollapsibleContent`, `CollapsibleTrigger`
-
-### frontend/src/components/ui/command.tsx
-- **Exports:** `Command`, `CommandDialog`, `CommandEmpty`, `CommandGroup`, `CommandInput`, `CommandItem`, `CommandList`, `CommandSeparator`, `CommandShortcut`
-
-### frontend/src/components/ui/context-menu.tsx
-- **Exports:** `ContextMenu`, `ContextMenuCheckboxItem`, `ContextMenuContent`, `ContextMenuGroup`, `ContextMenuItem`, `ContextMenuLabel`, `ContextMenuPortal`, `ContextMenuRadioGroup`, `ContextMenuRadioItem`, `ContextMenuSeparator`, `ContextMenuShortcut`, `ContextMenuSub`, `ContextMenuSubContent`, `ContextMenuSubTrigger`, `ContextMenuTrigger`
-
-### frontend/src/components/ui/dialog.tsx
-- **Exports:** `Dialog`, `DialogClose`, `DialogContent`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogOverlay`, `DialogPortal`, `DialogTitle`, `DialogTrigger`
-
-### frontend/src/components/ui/drawer.tsx
-- **Exports:** `Drawer`, `DrawerClose`, `DrawerContent`, `DrawerDescription`, `DrawerFooter`, `DrawerHeader`, `DrawerOverlay`, `DrawerPortal`, `DrawerTitle`, `DrawerTrigger`
-
-### frontend/src/components/ui/dropdown-menu.tsx
-- **Exports:** `DropdownMenu`, `DropdownMenuCheckboxItem`, `DropdownMenuContent`, `DropdownMenuGroup`, `DropdownMenuItem`, `DropdownMenuLabel`, `DropdownMenuPortal`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuSeparator`, `DropdownMenuShortcut`, `DropdownMenuSub`, `DropdownMenuSubContent`, `DropdownMenuSubTrigger`, `DropdownMenuTrigger`
-
-### frontend/src/components/ui/form.tsx
-- **Exports:** `Form`, `FormControl`, `FormDescription`, `FormField`, `FormItem`, `FormLabel`, `FormMessage`, `useFormField`
-
-### frontend/src/components/ui/hover-card.tsx
-- **Exports:** `HoverCard`, `HoverCardContent`, `HoverCardTrigger`
-
-### frontend/src/components/ui/input-otp.tsx
-- **Exports:** `InputOTP`, `InputOTPGroup`, `InputOTPSeparator`, `InputOTPSlot`
-
-### frontend/src/components/ui/input.tsx
-- **Exports:** `Input`
-
-### frontend/src/components/ui/label.tsx
-- **Exports:** `Label`
-
-### frontend/src/components/ui/menubar.tsx
-- **Exports:** `Menubar`, `MenubarCheckboxItem`, `MenubarContent`, `MenubarGroup`, `MenubarItem`, `MenubarLabel`, `MenubarMenu`, `MenubarPortal`, `MenubarRadioGroup`, `MenubarRadioItem`, `MenubarSeparator`, `MenubarShortcut`, `MenubarSub`, `MenubarSubContent`, `MenubarSubTrigger`, `MenubarTrigger`
-
-### frontend/src/components/ui/navigation-menu.tsx
-- **Exports:** `NavigationMenu`, `NavigationMenuContent`, `NavigationMenuIndicator`, `NavigationMenuItem`, `NavigationMenuLink`, `NavigationMenuList`, `NavigationMenuTrigger`, `NavigationMenuViewport`, `navigationMenuTriggerStyle`
-
-### frontend/src/components/ui/pagination.tsx
-- **Exports:** `Pagination`, `PaginationContent`, `PaginationEllipsis`, `PaginationItem`, `PaginationLink`, `PaginationNext`, `PaginationPrevious`
-
-### frontend/src/components/ui/popover.tsx
-- **Exports:** `Popover`, `PopoverContent`, `PopoverTrigger`
-
-### frontend/src/components/ui/progress.tsx
-- **Exports:** `Progress`
-
-### frontend/src/components/ui/radio-group.tsx
-- **Exports:** `RadioGroup`, `RadioGroupItem`
-
-### frontend/src/components/ui/resizable.tsx
-- **Exports:** `ResizableHandle`, `ResizablePanel`, `ResizablePanelGroup`
-
-### frontend/src/components/ui/scroll-area.tsx
-- **Exports:** `ScrollArea`, `ScrollBar`
-
-### frontend/src/components/ui/select.tsx
-- **Exports:** `Select`, `SelectContent`, `SelectGroup`, `SelectItem`, `SelectLabel`, `SelectScrollDownButton`, `SelectScrollUpButton`, `SelectSeparator`, `SelectTrigger`, `SelectValue`
-
-### frontend/src/components/ui/separator.tsx
-- **Exports:** `Separator`
-
-### frontend/src/components/ui/sheet.tsx
-- **Exports:** `Sheet`, `SheetClose`, `SheetContent`, `SheetDescription`, `SheetFooter`, `SheetHeader`, `SheetOverlay`, `SheetPortal`, `SheetTitle`, `SheetTrigger`
-
-### frontend/src/components/ui/sidebar.tsx
-- **Exports:** `Sidebar`, `SidebarContent`, `SidebarFooter`, `SidebarGroup`, `SidebarGroupAction`, `SidebarGroupContent`, `SidebarGroupLabel`, `SidebarHeader`, `SidebarInput`, `SidebarInset`, `SidebarMenu`, `SidebarMenuAction`, `SidebarMenuBadge`, `SidebarMenuButton`, `SidebarMenuItem`, `SidebarMenuSkeleton`, `SidebarMenuSub`, `SidebarMenuSubButton`, `SidebarMenuSubItem`, `SidebarProvider`, `SidebarRail`, `SidebarSeparator`, `SidebarTrigger`, `useSidebar`
-
-### frontend/src/components/ui/skeleton.tsx
-- **Exports:** `Skeleton`
-
-### frontend/src/components/ui/slider.tsx
-- **Exports:** `Slider`
-
-### frontend/src/components/ui/sonner.tsx
-- **Exports:** `Toaster`, `toast`
-
-### frontend/src/components/ui/switch.tsx
-- **Exports:** `Switch`
-
-### frontend/src/components/ui/table.tsx
-- **Exports:** `Table`, `TableBody`, `TableCaption`, `TableCell`, `TableFooter`, `TableHead`, `TableHeader`, `TableRow`
-
-### frontend/src/components/ui/tabs.tsx
-- **Exports:** `Tabs`, `TabsContent`, `TabsList`, `TabsTrigger`
-
-### frontend/src/components/ui/textarea.tsx
-- **Exports:** `Textarea`, `TextareaProps`
-
-### frontend/src/components/ui/toast.tsx
-- **Exports:** `Toast`, `ToastAction`, `ToastClose`, `ToastDescription`, `ToastProvider`, `ToastTitle`, `ToastViewport`
-
-### frontend/src/components/ui/toaster.tsx
-- **Exports:** `Toaster`
-
-### frontend/src/components/ui/toggle-group.tsx
-- **Exports:** `ToggleGroup`, `ToggleGroupItem`
-
-### frontend/src/components/ui/toggle.tsx
-- **Exports:** `Toggle`, `toggleVariants`
-
-### frontend/src/components/ui/tooltip.tsx
-- **Exports:** `Tooltip`, `TooltipContent`, `TooltipProvider`, `TooltipTrigger`
-
-### frontend/src/components/ui/use-toast.ts
-- **Exports:** `toast`, `useToast`
-
-### frontend/src/hooks/use-mobile.tsx
-- **Exports:** `useIsMobile`
-
-### frontend/src/hooks/use-toast.ts
-- **Exports:** `reducer`, `toast`, `useToast`
-
-### frontend/src/hooks/useMemori.ts
-- **Exports:** `useMemori`
-
-### frontend/src/hooks/useToastQueue.ts
-- **Exports:** `useToastQueue`
-
-### frontend/src/hooks/useVoiceRecorder.ts
-- **Exports:** `useVoiceRecorder`
-
-### frontend/src/lib/api.ts
-- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
-
-### frontend/src/lib/auth.tsx
-- **Exports:** `AuthProvider`, `useAuth`, `useAuthStore`
-
-### frontend/src/lib/authStore.ts
-- **Exports:** `LOGOUT_REVOCATION_WARNING_EVENT`, `LOGOUT_REVOCATION_WARNING_KEY`, `useAuthStore`
-
-### frontend/src/lib/hooks/useConversations.ts
-- **Exports:** `Conversation`, `useConversations`
-
-### frontend/src/lib/hooks/useMessages.ts
-- **Exports:** `Message`, `useMessages`
-
-### frontend/src/lib/i18n/index.tsx
-- **Exports:** `I18nProvider`, `Language`, `Translations`, `useI18n`, `useTranslation`
-
-### frontend/src/lib/i18n/translations/en.ts
-- **Exports:** `en`
-
-### frontend/src/lib/i18n/translations/vi.ts
-- **Exports:** `vi`
-
-### frontend/src/lib/mathSecurity.test.ts
-- No explicit named export detected.
-
-### frontend/src/lib/modelDisplay.test.ts
-- No explicit named export detected.
-
-### frontend/src/lib/modelDisplay.ts
-- **Exports:** `getCapacityNotice`, `getDisplayModels`, `getModelDisplayName`, `getSelectedModel`, `getSelectedModelName`
-
-### frontend/src/lib/multilingualSpeech.ts
-- **Exports:** `SpeechLanguage`, `SpeechLanguageAnalysis`, `SpeechSegment`, `analyzeSpeechLanguages`, `buildSpeechSegments`, `detectSpeechLanguage`, `loadSpeechVoices`, `selectSpeechPersona`, `selectSpeechPersonas`, `selectSpeechVoice`, `stripSpeechMarkdown`
-
-### frontend/src/lib/providerStatus.test.ts
-- No explicit named export detected.
-
-### frontend/src/lib/providerStatus.ts
-- **Exports:** `ProviderDisplayStatus`, `ProviderStatusInput`, `getProviderDisplayStatus`
-
-### frontend/src/lib/queryClient.ts
-- **Exports:** `QUERY_KEYS`, `WORKSPACE_DATA_CHANGED_EVENT`, `invalidateToolSideEffects`, `queryClient`
-
-### frontend/src/lib/utils.ts
-- **Exports:** `cn`
-
-### frontend/src/main.tsx
-- No explicit named export detected.
-
-### frontend/src/pages/NotFound.tsx
-- **Exports:** `NotFound`
-
-### frontend/src/routes/AIConfig.tsx
-- **Exports:** `AIConfig`
-
-### frontend/src/routes/Analytics.tsx
-- **Exports:** `Analytics`
-
-### frontend/src/routes/AuthCallback.tsx
-- **Exports:** `AuthCallback`
-
-### frontend/src/routes/Chat.tsx
-- **Exports:** `Chat`
-
-### frontend/src/routes/Dashboard.tsx
-- **Exports:** `Dashboard`
-
-### frontend/src/routes/KnowledgeBase.tsx
-- **Exports:** `KnowledgeBase`
-
-### frontend/src/routes/Login.tsx
-- **Exports:** `Login`
-
-### frontend/src/routes/MemoryManagement.tsx
-- **Exports:** `MemoryManagement`
-
-### frontend/src/routes/Settings.tsx
-- **Exports:** `Settings`
-
-### frontend/src/routes/Transformations.tsx
-- **Exports:** `Transformations`
-
-### frontend/src/routes/Users.tsx
-- **Exports:** `Users`
-
-### frontend/src/stores/bubbleStore.ts
-- **Exports:** `useBubbleStore`
-
-### frontend/src/stores/chatStore.ts
-- **Exports:** `ChatProgress`, `globalAbortControllers`, `useChatStore`
-
-### frontend/src/stores/transformationsStore.ts
-- **Exports:** `TransformationsUiSnapshot`, `useTransformationsStore`
-
-### frontend/src/types.ts
-- **Exports:** `ALLOWED_EXTENSIONS`, `ALLOWED_TYPES`, `BatchJob`, `BoundingBox`, `ConvertOptions`, `DocumentIntelligence`, `HighlightMatch`, `LayoutSettings`, `MAX_FILE_SIZE`, `OcrBlock`, `OcrLanguage`, `OcrLayoutPage`, `OcrLine`, `OcrMode`, `OcrPage`, `OcrResult`, `OcrSettings`, `OcrWord`, `OutputFormat`, `OutputOptions`, `PostProcessing`, `PreprocessSettings`, `ProcessStatus`, `ProgressState`, `RegionBox`, `RegionSelection`, `SecuritySettings`, `StructuredResult`, `TabType`, `ThemeMode`, `ToastMessage`
-
-### frontend/src/types/memori.ts
-- **Exports:** `MemoriFact`, `MemoriStats`, `MemoriTriple`, `MemorySourceType`, `MemoryType`, `PendingMemoryFact`, `RecallRequest`, `RecallResponse`
-
-### frontend/src/utils/citationParser.test.ts
-- No explicit named export detected.
-
-### frontend/src/utils/citationParser.ts
-- **Exports:** `Citation`, `ParseResult`, `ParsedCitation`, `formatCitationPages`, `formatRelevance`, `getCitationPages`, `getRelevanceColor`, `groupCitationsByDocument`, `normalizeCitation`, `normalizeCitations`, `parseCitations`, `stripGeneratedReferenceSection`, `truncateText`
-
-### frontend/src/utils/error.ts
-- **Exports:** `translateErrorMessage`
-
-### frontend/src/utils/file.ts
-- **Exports:** `FileValidationErrorCode`, `FileValidationResult`, `createObjectUrl`, `downloadBlob`, `findMatches`, `formatBytes`, `generateId`, `getFileExtension`, `isImageFile`, `isPdfFile`, `readFileAsText`, `revokeObjectUrl`, `validateFile`
-
-### frontend/src/utils/sourceUrls.test.ts
-- No explicit named export detected.
-
-### frontend/src/utils/sourceUrls.ts
-- **Exports:** `isYoutubeUrl`
-
-### frontend/src/vite-env.d.ts
-- No explicit named export detected.
-
-## Node evaluation probes - 30 files
+### fe/scripts/source-constraint-browser.mjs
+- Executable Node probe; no top-level function declaration detected.
 
 ### fe/scripts/source-library-browser.mjs
 - **Top-level functions:** `fingerprint`
 
 ### fe/scripts/verify-feature-parity.mjs
-- **Top-level functions:** `actions`, `withoutStaticClasses`, `withThinFocus`, `rendererBehavior`
+- **Top-level functions:** `actions`, `withoutStaticClasses`, `withThinFocus`, `aiController`, `aiInteractions`, `withoutReviewInstanceId`, `rendererBehavior`
+
+### fe/scripts/verify-retirement.mjs
+- Executable Node probe; no top-level function declaration detected.
 
 ### fe/scripts/workspace-browser.mjs
 - **Top-level functions:** `fingerprint`
@@ -4990,6 +5026,9 @@
 ### server/evaluation/google_return_browser_probe.mjs
 - **Top-level functions:** `fingerprint`
 
+### server/evaluation/legacy_frontend_guard.mjs
+- Executable Node probe; no top-level function declaration detected.
+
 ### server/evaluation/live_auth_browser_probe_20261019.mjs
 - Executable Node probe; no top-level function declaration detected.
 
@@ -5007,6 +5046,6 @@
 
 ## Inventory scope
 
-- Includes Python files under `server/`, TypeScript/JavaScript files under `frontend/src/` and `fe/src/`, and Node `.mjs` probes directly under `server/evaluation/` and `fe/scripts/`.
+- Includes Python files under `server/`, current TypeScript/JavaScript files under `fe/src/`, and Node `.mjs` probes directly under `server/evaluation/` and `fe/scripts/`. Retired `frontend/` code is available only through the pinned Git baseline.
 - Excludes virtual environments, caches, generated bundles, object storage and dependencies.
 - Runtime behavior must still be verified in source; this file is an index, not architecture documentation.

@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { legacyFiles, readLegacy } from './legacy-baseline.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const original = path.resolve(root, '../frontend/src');
 const current = path.join(root, 'src');
 const methods = source => new Set([...source.matchAll(/apiClient\.([\w]+)\s*\(/g)].map(match => match[1]));
-const routes = await readdir(path.join(original, 'routes'));
+const routes = legacyFiles().filter(file => /^routes\/[^/]+\.tsx$/.test(file)).map(file => path.basename(file));
 let checked = 0;
 for (const file of routes.filter(file => file.endsWith('.tsx'))) {
-  const before = await readFile(path.join(original, 'routes', file), 'utf8');
+  const before = await readLegacy(`routes/${file}`);
   // Legacy analytics routes redirect; existing personal practice lives in Learning.
-  const relocatedRoute = file === 'MemoryManagement.tsx' ? 'components/memori/MemorySidebar.tsx' : `routes/${['Dashboard.tsx', 'Analytics.tsx'].includes(file) ? 'Learning.tsx' : file}`;
+  const relocatedRoute = file === 'Settings.tsx' ? 'components/settings/AccountSettings.tsx' : file === 'MemoryManagement.tsx' ? 'components/memori/MemorySidebar.tsx' : `routes/${['Dashboard.tsx', 'Analytics.tsx'].includes(file) ? 'Learning.tsx' : file}`;
   const after = await readFile(path.join(current, relocatedRoute), 'utf8');
   const actual = methods(after);
   for (const method of methods(before)) {
@@ -42,7 +42,7 @@ for (const file of routes.filter(file => file.endsWith('.tsx'))) {
   checked++;
 }
 const app = await readFile(path.join(root, 'src/App.tsx'), 'utf8');
-const oldApp = await readFile(path.join(original, 'App.tsx'), 'utf8');
+const oldApp = await readLegacy('App.tsx');
 for (const match of oldApp.matchAll(/<Route path="([^"]+)"/g)) assert(app.includes(`path="${match[1]}"`), `Route missing: ${match[1]}`);
 function actions(source) {
   const ast = ts.createSourceFile('Transformations.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -54,7 +54,7 @@ function actions(source) {
   walk(ast);
   return result;
 }
-const beforeActions = actions(await readFile(path.join(original, 'routes/Transformations.tsx'), 'utf8'));
+const beforeActions = actions(await readLegacy('routes/Transformations.tsx'));
 assert.equal(beforeActions.length, 16);
 const taskCatalog = await readFile(path.join(current, 'lib/studyTaskCatalog.ts'), 'utf8');
 assert.deepEqual(actions(taskCatalog), beforeActions);
@@ -86,9 +86,37 @@ assert.equal(withoutStaticClasses('<button className="old" onClick={save} />'), 
 assert.notEqual(withoutStaticClasses('<button className="old" onClick={save} />'), withoutStaticClasses('<button className="new" onClick={remove} />'));
 assert.equal(withThinFocus('focus-visible:ring-2 focus:ring-offset-2 border-2'), 'focus-visible:ring-1 focus:ring-offset-0 border-2');
 assert.notEqual(withThinFocus('onClick={save} focus:ring-2'), withThinFocus('onClick={remove} focus:ring-1'));
-const aiBefore = await readFile(path.join(original, 'routes/AIConfig.tsx'), 'utf8');
+const aiBefore = await readLegacy('routes/AIConfig.tsx');
 const aiAfter = await readFile(path.join(current, 'routes/AIConfig.tsx'), 'utf8');
-assert.equal(withThinFocus(withoutStaticClasses(aiAfter)), withThinFocus(withoutStaticClasses(aiBefore)), 'AIConfig business code changed beyond static presentation/focus decoration');
+// Settings now owns presentation. Preserve every AI state/effect/handler before
+// the loading/render branch, rather than requiring the retired three-column JSX.
+function aiController(source) {
+  const ast = ts.createSourceFile('AIConfig.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  assert.equal(ast.parseDiagnostics.length, 0);
+  const controller = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'AIConfig');
+  const printer = ts.createPrinter({ removeComments: true });
+  const boundary = controller.body.statements.findIndex(node => ts.isIfStatement(node) && node.expression.getText(ast) === 'isLoading');
+  assert(boundary > 0, 'Missing AI loading boundary');
+  return controller.body.statements.slice(0, boundary).map(node => printer.printNode(ts.EmitHint.Unspecified, node, ast)).join('\n');
+}
+assert.equal(aiController(aiAfter), aiController(aiBefore), 'AI state/effects/mutations/OAuth/cache controller changed');
+function aiInteractions(source) {
+  const ast = ts.createSourceFile('AIConfig.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const printer = ts.createPrinter({ removeComments: true });
+  const handlers = [];
+  function visit(node) {
+    if (ts.isJsxAttribute(node) && /^(onClick|onChange|onConfirm|onCancel|onSave|onTest|onDelete|onEdit|onRemove|onRefresh|onSetDefault|onRevokeSharing|onViewQuota|onKeyInput|onAddKey|onRemoveKey|onAccountId|disabled|value|type)$/.test(node.name.getText(ast))) handlers.push(printer.printNode(ts.EmitHint.Unspecified, node, ast));
+    ts.forEachChild(node, visit);
+  }
+  visit(ast); return handlers;
+}
+const newInteractions = aiInteractions(aiAfter);
+for (const handler of aiInteractions(aiBefore)) {
+  if (handler === 'onClick={onClose}') {
+    assert(aiAfter.includes('<Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>'), 'Quota dialog close must remain wired');
+  } else assert(newInteractions.includes(handler), `AI interaction removed: ${handler}`);
+}
+assert.notEqual(aiController(aiAfter.replace('await apiClient.saveApiKey', 'await apiClient.deleteApiKey')), aiController(aiBefore), 'Controller guard must detect changed mutations');
 // The review's optional instance ID prevents duplicate IDs in retained Learning tabs.
 function withoutReviewInstanceId(source) {
   return source.replace(/\r\n/g, '\n').replace('  panelId?: string;\n', '').replace("  panelId = 'learning-review',\n", '')
@@ -99,7 +127,7 @@ assert.equal(withThinFocus('onClick={save}\r\n'), withThinFocus('onClick={save}\
 assert.equal(withoutReviewInstanceId('  panelId?: string;\r\n'), '');
 for (const file of ['components/study/LearningReviewPanel.tsx', 'routes/Users.tsx']) {
   const after = await readFile(path.join(current, file), 'utf8');
-  assert.equal(withThinFocus(file.endsWith('LearningReviewPanel.tsx') ? withoutReviewInstanceId(after) : after), withThinFocus(await readFile(path.join(original, file), 'utf8')), `Preserved business view changed: ${file}`);
+  assert.equal(withThinFocus(file.endsWith('LearningReviewPanel.tsx') ? withoutReviewInstanceId(after) : after), withThinFocus(await readLegacy(file)), `Preserved business view changed: ${file}`);
 }
 function rendererBehavior(source) {
   const ast = ts.createSourceFile('renderer.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -131,12 +159,20 @@ function rendererBehavior(source) {
 }
 assert.notDeepEqual(rendererBehavior('function View(){return <button onClick={save}/>;}'), rendererBehavior('function View(){return <button onClick={remove}/>;}'));
 const rendererPath = 'components/study/ArtifactViewer.tsx';
-assert.deepEqual(rendererBehavior(await readFile(path.join(current, rendererPath), 'utf8')), rendererBehavior(await readFile(path.join(original, rendererPath), 'utf8')), 'Renderer non-JSX logic or interactive handlers changed beyond the allowed default panel visibility');
+assert.deepEqual(rendererBehavior(await readFile(path.join(current, rendererPath), 'utf8')), rendererBehavior(await readLegacy(rendererPath)), 'Renderer non-JSX logic or interactive handlers changed beyond the allowed default panel visibility');
 for (const destination of ['<Notebook', '<Learning active={isLearning}', '<LegacyStudyRedirect', '<LegacyMemoryRedirect', '<StudyDock']) assert(app.includes(destination), `Relocated surface missing: ${destination}`);
 assert(app.includes('path="/learning/*"') && app.includes('path="/analytics"'));
 const analyticsRedirect = await readFile(path.join(current, 'routes/Analytics.tsx'), 'utf8');
 assert(analyticsRedirect.includes('/learning${search}${hash}'), 'Legacy learning links must retain quiz/deck/artifact/workspace parameters and hash');
 const settings = await readFile(path.join(current, 'routes/Settings.tsx'), 'utf8');
+assert(settings.includes('<AIConfig section=') && settings.includes('<WorkspaceSettings'), 'Personal AI/workspaces belong inside Settings');
+assert(!app.includes('requireRole="admin"') && !app.includes('<Users'), 'Retired admin UI must not be mounted');
+assert(app.includes('<Navigate to="/settings?section=models" replace />') && app.includes('<Navigate to="/settings?section=workspaces" replace />'), 'Retired settings URLs need compatible personal destinations');
+const workspaceSettings = await readFile(path.join(current, 'components/settings/WorkspaceSettings.tsx'), 'utf8');
+for (const action of ['getWorkspaces', 'createWorkspace', 'updateWorkspace', 'deleteWorkspace']) assert(methods(workspaceSettings).has(action), `Personal workspace action missing: ${action}`);
+assert(![...methods(workspaceSettings)].some(method => /Admin/.test(method)), 'Personal workspace UI must not call cross-account admin APIs');
+const settingsShell = await readFile(path.join(current, 'components/workspace/WorkspaceShell.tsx'), 'utf8');
+assert(!settingsShell.includes('data-account-role') && !settingsShell.includes('to="/users"'), 'Retired global-role UI restored');
 assert(!settings.includes('<MemoryPreferences') && !settings.includes('value="memory"') && settings.includes('/chat?memory=1'));
 const memoryPanel = await readFile(path.join(current, 'components/memori/MemorySidebar.tsx'), 'utf8');
 for (const method of ['listFacts', 'recallFacts', 'getKnowledgeGraph', 'getMemoryStats', 'addFacts', 'pinFact', 'updateFactImportance', 'deleteFact', 'deleteFacts', 'listPendingMemoryFacts', 'approvePendingMemoryFact', 'rejectPendingMemoryFact']) assert(methods(memoryPanel).has(method), `Relocated memory action missing: ${method}`);

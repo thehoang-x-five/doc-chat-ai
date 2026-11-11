@@ -1836,3 +1836,402 @@ Phạm vi trung thực: đây là ngữ cảnh có quy tắc và dữ liệu th�
 LLM suy luận toàn văn hay toàn bộ DeepTutor mastery_profile**. Chưa tự ghi
 ưu tiên lâu dài, chưa gắn toàn bộ bằng chứng theo từng mục tiêu, chưa đánh
 giá learning gain. LEARN-BE-02/05/09 chỉ tiến thêm một phần, không tích hết.
+
+## 56. Cài đặt cá nhân thống nhất và menu workspace (09/11)
+
+- Tham khảo rail/detail của DeepTutor `web/components/settings/WorkspaceShell.tsx`.
+  Cài đặt dùng một header 52px/14px thường, nội dung bên phải cuộn riêng:
+  hồ sơ, giao diện, bảo mật, workspace, models, Cloud Code, API key, hoạt động,
+  lưu trữ và kết nối hệ thống. Không còn trang AI ba cột hoặc mục Quản trị.
+- Di chuyển phần tài khoản sang `components/settings/AccountSettings.tsx`;
+  giữ OTP/đổi mật khẩu, logout, language/theme, lịch sử và hội thoại lưu trữ.
+  Bỏ nhãn vai trò trong hồ sơ/sidebar. `WorkspaceSettings.tsx` tạo/đổi tên/xóa
+  qua API self-service, kiểm owner và xác nhận xóa; không dùng API admin.
+  API lỗi không xóa item hoặc bản nháp. Tạo kho nằm trong Cài đặt / Workspace.
+- `AIConfig.tsx` hiển thị từng mục models/accounts/keys trong khung chung;
+  giữ nguyên controller state/effect/OAuth/cache và các handler mutations.
+  Giữ tìm/lọc, nhiều key, kiểm Account ID, test key và quyền account theo API.
+  Quota đổi sang Dialog accessible, Escape đóng; Enter trên nút con không mở
+  kèm quota. Các icon có tên/tooltip, model quota được làm tròn khi hiển thị.
+- Workspace popover có danh sách kho/dấu chọn, dòng Quản lý workspace và
+  Cài đặt theo DeepTutor; bỏ hai nút footer cũ và bánh răng ngoài sidebar.
+  Vị trí ngoài để dành Agent, chưa có nút/Agent giả. Dòng quản lý/cài đặt nằm
+  ngoài vùng cuộn danh sách kho. Mobile đóng drawer khi đổi mục cùng trang.
+- URL `/ai-config` chuyển tới `/settings?section=models`; `/users` và
+  `/workspaces` tới `/settings?section=workspaces`. Không mount Users cũ.
+  Backend role/schema và ACL vẫn giữ, không cấp admin cho mọi người hoặc
+  khẳng định đã xóa mô hình quyền server. UI thành viên/chia sẻ nhóm để sau.
+
+Kiểm: Settings **57/57 browser checks** với API doubles, ảnh desktop/mobile
+320/390px, theme/language, lỗi lưu key/xóa kho, xác nhận, quyền và link cũ:
+`fe/test-results/workspace-2026-11-09T11-29-25.626Z`.
+Menu workspace có lượt riêng **15/15** keyboard/mobile/route, trước bổ sung
+stress danh sách dài: `fe/test-results/workspace-2026-11-09T11-34-27.437Z`.
+Sau bổ sung, **17/17** với 26 workspace; cuộn danh sách thật bằng mouse wheel
+và đo vị trí Cài đặt không đổi, desktop/mobile vẫn thao tác được:
+`fe/test-results/workspace-2026-11-09T11-36-49.752Z`.
+Các lượt lỗi trước vẫn được giữ, gồm lỗi code đã sửa và race harness khi
+chưa đợi menu/dialog hoàn tất. Không xóa receipt để đổi thống kê.
+
+FE 119 unit tests, typecheck, lint, structural parity và build đạt. Parity
+so sánh AST toàn controller AI trước nhánh render và giữ handler/value/disabled,
+không ép JSX cũ phải còn nguyên. Build còn cảnh báo bundle lớn có sẵn.
+Không sửa `.env`, không restart backend/worker, không đổi key/tài khoản/dữ
+liệu thật. Đây là kiểm UI/doubles, không phải live Google/SMTP/provider hoặc
+nghiệm thu lại toàn campaign/research; không cộng tick vào 644 tiêu chí.
+
+## 57. Cài đặt chi tiết và chuông nhắc học có căn cứ (09/11)
+
+- Đối chiếu các mục navigation/Appearance/Workspace/Models của DeepTutor;
+  áp dụng theo contract TheDocAI, không nhập backend auth/SQLite hoặc dựng
+  cấu hình CLI/network/Agent chưa hoạt động. Rail chia Cá nhân, AI & model,
+  Dữ liệu & hệ thống; header/điều hướng giữ kích thước cũ đã thống nhất.
+- `AppearanceSettings.tsx` có preview sáng/tối, ngôn ngữ, cỡ chữ/giãn dòng
+  nội dung Markdown Chat, số dòng và ngắt dòng code. Theme/ngôn ngữ giữ
+  cơ chế browser-local; chữ/code lưu theo tài khoản qua `/preferences`.
+  `PersonalDisplay.tsx` chỉ áp dụng token nội dung, không phóng to navigation.
+- Models/API keys dùng registry trái và chi tiết phải; hiển thị ID/provider,
+  loại/status và mô tả nếu catalog có. Không tự bịa context window/capability.
+  Quota, nhiều key, Account ID, test key và controller AI giữ nguyên. Workspace
+  mở chi tiết ngày tạo/policy và số liệu overview thật, tải khi được mở.
+  Hoạt động có tìm/lọc trong tối đa 50 bản ghi API gần nhất, không gọi là toàn
+  bộ audit history hoặc thống kê năng lực.
+- Thêm `UserPreference`, migration `personal_preferences_v1` sau
+  `learning_planner_v1`, schema/API GET/PUT `/preferences`. Chủ thể lấy từ
+  phiên đăng nhập; không nhận user ID tùy ý. PUT khóa theo user và kiểm revision;
+  ghi đè từ tab cũ trả 409. Chỉ chấp nhận các trường/giá trị hiển thị, múi giờ
+  IANA và giờ 0..23 đã định nghĩa. Không sửa `.env` hoặc schema quyền.
+- `NotificationSettings.tsx` lưu bật/tắt, giờ, múi giờ và từng loại nhắc:
+  ôn thẻ/chủ đề, mục tiêu, việc học, bài đang làm dở, buổi học. Mặc định tắt;
+  không tự chuyển cờ localStorage cũ thành chấp thuận mới. Bật và Lưu trong
+  Cài đặt / Thông báo để dùng. Không thay cấu hình người thật khi kiểm thử.
+- `/notifications/sync` phát riêng từng đối tượng/revision; một mục tiêu chưa
+  đọc không chặn mục tiêu khác. Tên bài/mục tiêu/việc học, hạn/trạng thái hoặc
+  mốc đã lưu và workspace có trong nhắc tương ứng. Nhắc buổi học đúng lịch đã
+  cấu hình, không chờ giờ tổng hợp; kiểm tất cả workspace đang có quyền.
+  Đồng bộ cùng giao dịch, ID ổn định chống phát lặp qua ngày/đã đọc.
+  Chỉ nhắc bài có câu trả lời/checklist thật đã lưu, không nhắc chỉ tạo/mở bài;
+  không đưa bài làm vào thông báo và không suy ra mastery từ hoạt động.
+- `NotificationBell.tsx` thay polling/render cũ trong Header: lọc loại/chưa đọc,
+  20 item mỗi lượt và tải thêm, thời điểm đầy đủ, mở rộng chi tiết, đọc một/tất
+  cả, mở nội dung và tới cấu hình. API lỗi giữ danh sách và có thử lại; lỗi
+  ghi đã đọc không giả thành công hoặc tự chuyển trang. Link chỉ nội bộ, các
+  response bị chặn khi đổi phiên. Chỉ đồng bộ mỗi phút lúc tab đang hiển thị;
+  không tuyên bố push/email khi đóng app. Inbox sắp xếp thêm ID để phân trang
+  ổn định khi nhiều bản ghi cùng thời gian tạo.
+
+**Kiểm chứng của snapshot mới:**
+
+- FE **85/85 browser checks**, 28 ảnh, desktop/mobile 320/390px, không có
+  uncaught error hoặc API không khai báo. Có kiểm lưu/reload, 409, timezone sai,
+  lỗi key/xóa workspace, quota, model detail, lọc/tải thêm/đọc/retry và Escape.
+  Lượt dùng API doubles: `fe/test-results/workspace-2026-11-09T12-09-07.291Z`.
+  Hash source trước/sau bằng nhau; các receipt lỗi/harness trước vẫn giữ.
+- Backend **34 tests** đạt, có PostgreSQL/HTTP trong process: tách user, schema,
+  lưu cấu hình, revision, nhiều mục tiêu, bài chưa bắt đầu/đã nộp, chống lặp,
+  category/ACL, lịch nhiều workspace trước giờ tổng hợp, cùng timestamp phân
+  trang. JUnit: `evidence/2026-11-09-personal-settings.xml`.
+- Smoke **15/15 kiểm API/DB local đang phục vụ** qua
+  `evaluation.personal_settings_smoke`: hai tài khoản/workspace tạm, login,
+  lưu/đọc, 409/422, sync ba nhắc cụ thể, lọc, chống lặp, foreign read 404 và
+  đọc tất cả. Dọn tài khoản/workspace và dữ liệu cascade sau lượt thử.
+  Receipt sau API reload cuối: `evidence/2026-11-09-personal-settings-live.json`.
+- FE **119 unit tests**, typecheck, lint, structural parity, build đạt.
+  Build vẫn cảnh báo chunk >500 KB. Password smoke có cảnh báo tương thích
+  version metadata bcrypt/passlib sẵn có; login vẫn đạt, không đổi dependency
+  trong container đang phục vụ chỉ để tắt cảnh báo.
+
+Migration đã áp dụng; API được nạp lại riêng sau khi kiểm 0 job active và
+không có key stream Chat active trong Redis. Worker, cổng FE **5174**, key/
+tài khoản provider và dữ liệu học thật giữ nguyên. Cold start đầu tiên chưa
+sẵn sàng đã làm smoke kết nối thất bại; chỉ lượt sau API healthy mới đạt,
+không tính lần thất bại thành PASS.
+
+Giới hạn: nhắc là snapshot theo dữ liệu/thời điểm phát, không phải Agent hiểu
+toàn bộ hành vi. Giữ thông báo lịch sử, không viết lại/xóa hàng loạt thông báo
+cũ; chưa có bộ giải quyết tự động mọi nhắc cũ khi đích thay đổi. Truy vấn có
+giới hạn (tối đa 200 deck, 100 chủ đề/mục tiêu/việc/bài mỗi loại; lịch theo
+contract planner), không phải soak/load hoặc cam kết phủ dữ liệu vô hạn.
+Legacy reminder endpoints còn cho client cũ, FE mới không poll chúng. Agent
+Manager, model routing theo tác vụ và learner preferences đầy đủ vẫn thuộc
+plan xây Agent; không tích thêm 644 tiêu chí hoặc đánh đồng nghiên cứu/SLO.
+
+## 58. Rà soát cache/state trước khi bỏ frontend cũ (09/11)
+
+**Chưa thể xóa `frontend/`.** Không sửa runtime, Docker hoặc `.env` trong
+lượt này. Thêm probe `--state-cache-only` và
+[báo cáo audit](../../reports/acceptance/FE_STATE_CACHE_RETIREMENT_REVIEW_2026_11_09.md),
+backlog FE-RETIRE-01..06 ở implementation plan.
+
+Probe **18/20**, còn hai FAIL đã tái hiện: tab khác đăng nhập tài khoản mới
+không vô hiệu hóa phiên/cache của tab cũ; Learning giữ list artifact cũ khi
+rời trang rồi quay lại. Logout trực tiếp/cross-tab, chặn response cũ, abort
+stream, reset cache/timer/Studio/Bubble và giữ Chat draft/tab Learning đạt.
+Receipt `fe/test-results/workspace-2026-11-09T12-21-33.461Z`; API doubles,
+StorageEvent thật giữa hai tab, source hashes không đổi, không lỗi JS/API
+ngoài fixture. Receipt trước có lỗi singleton Vite trong probe, không dùng
+phần cross-tab đó làm bằng chứng; lỗi probe đã sửa trước lượt kết luận.
+
+Chạy cả **14 file unit test: 132/132 đạt**, parity đạt 11 route/16 Study types.
+Hai FAIL tích hợp không được miễn vì unit/parity đạt. Compose mặc định,
+mount contract tests và parity vẫn phụ thuộc frontend cũ; `fe/` còn là dev
+service tùy chọn. Chưa chuyển default deployment hoặc nghiệm thu toàn bộ FE.
+
+## 59. Chuyển default sang fe và gỡ dần mã cũ (09/11)
+
+Mục 58 là snapshot trước sửa; giữ nguyên receipt FAIL. Đã sửa **state FE**:
+đổi auth từ tab khác tách phiên/cache cũ nhưng giữ token mới ở storage;
+response auth đến muộn có generation fence. Learning tải lại list/detail
+khi quay về, giữ runtime/tab/bài làm. Chat xóa cache sau 401/403/404/410,
+Reader không hiện bản gốc/đoạn trích cũ khi query lỗi; đều có retry rõ ràng.
+Không đổi RAG, chunk, embedding, scoring hoặc ACL. `Login.tsx`, `.env` và
+chính sách tracking giữ nguyên. Các thay đổi BE preferences/notifications ở
+mục 57 không phải phần bắt buộc của việc thay UI.
+
+Default Compose hiện build `fe/Dockerfile.production`, chạy bundle tĩnh qua
+Nginx trên **5173**, dev 5174 giữ nguyên. Có `/healthz`, API proxy không
+buffer SSE/upload, HTML no-store và asset hash immutable. Chỉ reload FE,
+không restart API/worker trong lượt chuyển này. Container tạm 5175 đã dọn.
+Image Vite cũ giữ tag `thedocai-frontend-rollback:20261109`, chưa diễn tập
+rollback; cần Compose/port cũ, không dùng mapping Nginx 80 cho image Vite.
+
+Parity chuyển sang baseline Git pin 144 file/checksum, không dùng cây
+frontend đang sửa làm chuẩn. npm test tự tìm tất cả test: **134/134**; thêm
+CI FE đầy đủ (chưa chạy trên GitHub). Chuyển 51 backend contract tests, gate
+FE/quality và nguồn báo cáo hiện hành sang fe/. Audit npm dùng lockfile
+trong Node container riêng vì Nginx không có npm. Không chạy lại scanner
+để chứng nhận image/OS trong lượt này.
+
+**Mới xóa 5 file unit trùng**, sau đối chiếu đúng bản fe/: mathSecurity,
+modelDisplay, providerStatus, citationParser, sourceUrls. Runtime/config cũ
+còn giữ cho các gate chuyển đổi chưa đóng. Mount cũ đã bỏ trong Compose,
+API container đang chạy vẫn giữ đến lần recreate có kiểm soát sau; contract
+tests lần này dùng source snapshot copy vào `/fe/src`, không phải mount live.
+
+Receipt/phạm vi chi tiết tại
+[báo cáo chuyển FE](../../reports/acceptance/FE_STATE_CACHE_RETIREMENT_REVIEW_2026_11_09.md):
+state/cache **21/21**, cache resource **22/22**, current Chat **12/12**,
+16 viewer tabs **58/58**, Settings **85/85**, Sources **47/47**, Memory
+**47/47**, Notebook **62/62** đều là browser/API doubles, khác snapshot.
+Password/change-password thật **10/10**, Google return **86/86** có Google
+doubles, không phải consent thật. HTTP deployment **14/14**, unit/lint/
+typecheck/parity/build đạt, backend contracts **51 passed**.
+
+Không tuyên bố toàn bộ FE/644 tiêu chí/production đã đạt. Còn auth race rộng,
+offline/reconnect, remote deletion/progress và live provider/media/upload,
+Google consent/mail, phân loại script lịch sử và diễn tập rollback. Build
+vẫn cảnh báo chunk >500 kB. Chỉ gỡ tiếp phần runtime sau gate tương ứng.
+
+## 60. Gỡ Hết Runtime Frontend Cũ Theo Yêu Cầu (09/11)
+
+Đã xóa **143 file tracked**, toàn bộ `frontend/src`, `public`, `node_modules`,
+`dist`, cấu hình build và tsbuildinfo cũ. Chỉ còn `.env`, `.env.example`,
+`.gitignore` cũ và README bảo toàn cấu hình theo yêu cầu tracking trước đó;
+không còn app cũ chạy song song. Không sửa Login.tsx, .env hoặc logic BE.
+Các nội dung “còn giữ runtime” ở mục 58/59 là snapshot trước lượt gỡ này.
+
+Đã đối chiếu 144 file baseline với fe/; parity dùng Git/checksum nên vẫn chạy
+sau xóa. 15 probes UI cũ có guard và historical closeout/batch từ chối chạy
+nhầm trên checkout mới trước side effects; không đổi bằng chứng lịch sử.
+Thêm `test:retirement` vào CI FE. Không cần restart API/worker hoặc đổi port.
+
+Sau xóa: **134/134 unit**, lint/typecheck/parity/build đạt, **28/28** removal
+boundaries, **51** backend contracts, **12/12** Chat browser/API doubles và
+**14/14** HTTP deployment. Docker image build từ fe/ thành công. Build còn
+cảnh báo chunk >500 kB/glob deprecated; không coi là scanner production đạt.
+
+[Báo cáo gỡ mã và receipt](../../reports/acceptance/LEGACY_FRONTEND_REMOVAL_2026_11_09.md)
+ghi ngoại lệ cấu hình và giới hạn kiểm chứng. FE-RETIRE-06 chỉ tích việc gỡ mã;
+các gate rộng/644/nghiên cứu không đổi. Tiếp tục Agent tại BUILD-01..03 trong
+implementation plan, duy nhất trên fe/, không khôi phục cây UI cũ.
+
+## 61. Chuyển Cấu Hình Và Xóa Hẳn Thư Mục Frontend (09/11)
+
+Theo yêu cầu tiếp theo của chủ repo, đã chuyển byte-for-byte `.env` và
+`.env.example` từ frontend/ sang fe/. Không có file đích trùng để ghi đè;
+không đổi giá trị hoặc in cấu hình ra log. Mọi ignore rule cũ đã có trong
+fe/.gitignore, giữ nguyên file đó. README cũ chuyển thành
+`fe/LEGACY_FRONTEND_RETIREMENT.md` để giữ README hiện hành. Sau khi kiểm rỗng,
+đã **xóa cả thư mục frontend/**; không còn ngoại lệ giữ cấu hình ở đường dẫn cũ.
+
+Cập nhật `test:retirement` kiểm folder không tồn tại, file mẫu/notice ở fe/,
+ignore rules và Docker loại `.env` khỏi build context: **31/31 đạt**.
+Kiểm load cấu hình Vite, API health HTTP 200 và CORS cho dev 5174 đạt;
+HTTP deployment 5173 vẫn **14/14**. Vite local có thể nạp file mới, còn bản
+Docker đang phục vụ không đổi. Không sửa server/.env, Login.tsx hoặc backend.
+
+Snapshot mục 60 và receipt 28/28 được giữ nguyên; trạng thái cuối là toàn bộ
+folder đã xóa. Chi tiết và receipt cập nhật ở báo cáo gỡ runtime.
+Sau di chuyển, unit **134/134**, lint/typecheck/parity/build đạt; gate receipt
+`20261109_final_frontend_folder_removal_v1`, source hash trước/sau không đổi.
+
+## 62. Nhóm Agent Trên Chat Hiện Hành (10/11)
+
+Ghép Agent Manager vào Settings rail và thêm cấu hình kỹ năng, học liệu, bộ nhớ
+riêng. Header Chat mở khung nhóm trong right dock hiện có, không modal/đen nền;
+member, điều phối, shared skills/files/memory được lưu bằng API CAS thật.
+Chọn Agent không ép Chỉ học liệu; đã bỏ chip/checkbox constraint nguồn và nhãn
+Hybrid/RAG cũ. Cấu hình model nhóm hiển thị Theo Agent; @ dùng UUID/revision.
+Thread lưu tác giả, người nhận, request/reply và tồn tại sau reload.
+
+Browser static 5173: nhóm **17 đạt**, Chat hiện có **12 đạt**, deployment
+**14 đạt**, FE unit **134 đạt**, lint/typecheck/build/parity/retirement đạt.
+Browser là API/SSE doubles, không bằng chứng model thật. Backend bổ sung
+**330 regression đạt** và HTTP thật **33 đạt**; provider planning smoke thật
+được ghi riêng, không suy thành toàn bộ group workspace/644/production đã xong.
+
+[Review và phần còn thiếu](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md)
+đối chiếu đúng bộ 5 ảnh Phòng Marketing: Chat, Files, Tasks, Data, Context.
+Chưa đủ các group tabs/task board/artifact/context explorer như ảnh gốc.
+Chỉ dùng fe/, không khôi phục frontend/ và không đổi port cũ.
+
+## 63. Danh Bạ Agent/Nhóm Và Kỹ Năng Markdown (10/11)
+
+Bot ở vị trí Settings ngoài sidebar cũ mở `/agents`: Cá nhân/Nhóm/Skills,
+header 52px, thẻ gọn theo DeepTutor, mobile 390/320px không cuộn ngang.
+Agent cá nhân mở typed Chat; nhóm đặt tên/tạo thành viên + điều phối + tài
+nguyên chung lưu nguyên tử. Nhóm cũ hiện trong danh bạ. Settings giữ trong
+workspace popover, không quản trị/global role. Built-in `SKILL.md` thật;
+custom nhập/sửa/xuất Markdown, CAS và content-hash snapshot qua API riêng.
+
+431 backend regressions đạt, HTTP thật 54 đạt; browser directory 18 và
+Chat groups 17 đạt trên static 5173. Xem review tích hợp mục 6; chưa đóng các
+gate group Tasks/Data/Context explorer, continuation hoặc memory extraction.
+
+## 64. F5 Không Được Tự Xóa Phiên Còn Refresh Token (10/11)
+
+Sau phản hồi Google tại localhost:5173, tái hiện bootstrap xóa phiên do expiry
+metadata cũ. Đồng bộ token rotation vào record reload, kiểm identity server
+trước UI riêng, refresh access hết hạn và serialize giữa tab. Outage/429/5xx
+giữ credentials + retry; revoked/401/403 vẫn chặn; đổi tài khoản vẫn hủy cache.
+Không đổi `Login.tsx`, `.env`, port hoặc nới server ACL.
+
+139 unit + lint/typecheck/build đạt; auth browser 16, state/cache 21,
+deployment 14 đạt. Phiên thật trên localhost/127.0.0.1 kiểm 22 bước đạt;
+Google exchange là double, không gọi là đã kiểm consent Google thật.
+Chi tiết receipt FAIL trước sửa và PASS sau sửa ở review tích hợp mục 7.
+
+## 65. Chat Agent Độc Lập Và Tệp Nhóm (10/11)
+
+Đường Chat có Agent/nhóm chuyển từ role loop sang actor sessions riêng, dùng
+chung engine giữa direct/group. Thêm preset Assistant độc lập, chọn được làm
+trưởng nhóm. UI vẫn là fe/ ở 5173, không phục hồi ba chế độ hoặc frontend/.
+Public exchanges gắn đúng author/run/session; file Markdown draft được server
+lưu mới có nút tải, hồ sơ nhóm có danh sách phân trang. Reload hồ sơ tải lại cả
+file. Draft file không chen vào danh sách bài luyện tập. Direct Beta trong nhóm
+phải hiện tên Beta, đã bổ sung hồi quy sau lỗi phát hiện ở E2E thật.
+
+Xem [review tích hợp mục 9](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#9-sửa-kiến-trúc-agent-độc-lập)
+và plan chính revision 3. Các receipt lỗi giữ nguyên; đây chưa phải đầy đủ group
+Tasks/Data/Context, background worker hoặc toàn bộ tools Chat/Study trong actor.
+
+Chốt 11/11: backend 440/440 (23 actor cases), FE 139 unit + typecheck/lint/build;
+browser target/mention/race 23, group 18 đạt (doubles). Hai lượt model thật xác
+nhận Alpha gọi Beta để lưu/tải Markdown, rồi Beta dùng lại đúng history/session.
+Receipt v5 giữ một FAIL geometry kiểm ngay sau resize; v6 kiểm tiếp read-only
+13/13 từ đúng Message/run/file, chờ layout ổn định 1440/390/320 và không gọi
+model lại. Có sửa target-selection race, không để gửi bằng Agent cũ lúc đang
+xác nhận Agent mới. Receipt/ảnh và các giới hạn được ghi ở mục 9 review tích hợp.
+
+## 66. Agent Có Avatar Và Tin Trả Lời Riêng (11/11)
+
+Đối chiếu Partners/GroupRound/PartnerSeat và skill runtime DeepTutor, actual
+recipient call của xiajiao, skill package/completion contracts OpenAgents.
+Không nhập nguyên backend tham khảo hoặc bỏ ACL/provider TheDocAI.
+
+- Thêm ảnh đại diện raster/màu/fallback riêng cho Agent ở danh bạ, picker, nhóm
+  và trả lời; ảnh gắn revision/clone, không đưa base64 vào model context.
+- Trả lời/tệp mỗi actor run hiện riêng, có tác giả/avatar và copy. Bỏ phần
+  discussion gập và trace vai trò cũ dưới câu trả lời Agent; không xóa dữ liệu
+  trace backend. Peer work product không mượn nguồn của final answer.
+- Sidebar có Agent/Nhóm/Hội thoại; trang chi tiết có Chat/Cấu hình/Lịch sử,
+  header 52px. API lịch sử owner-scoped, có phân trang và mở đúng conversation.
+- Sửa header cấu hình bị lặp, route chi tiết thừa padding, cập nhật sidebar
+  sau navigation/mutation, target selection qua F5. Cache chỉ lưu ID/revision
+  theo principal/workspace/conversation; server kiểm lại trước khi khôi phục,
+  không âm thầm gửi bằng Agent mặc định nếu khôi phục lỗi. Bỏ chọn cũng xóa cache.
+- Skill Markdown mới theo slug/frontmatter chuẩn, built-in khớp thư mục;
+  tương thích đọc dữ liệu cũ. `read_skill` nạp riêng skill đã binding, không
+  cấp tool/script/credential. Giới hạn peer call chuyển vào Nâng cao.
+
+Backend hồi quy cuối 489/489, focused actor 38/38 và guardrails/quality 49/49;
+FE 143 unit, tsc/lint/build đạt. Bổ sung sửa topic/toxicity rail chặn nhầm
+`kill` trong `skill`, `die` trong `gradient`; không tắt kiểm tra an toàn.
+Browser doubles cuối: picker/mention/race 23/23, group 19/19, directory 18/18.
+Live v8 **23/23** trên hai lượt model thật: avatar upload/F5, Alpha gọi Beta,
+file Markdown thực 80 byte, Beta dùng lại session, lịch sử và mobile. Live v9
+**19/19** kiểm tiếp read-only trên dữ liệu v8, gồm target F5/clear cache, cấu
+hình 1440/390/320, sidebar và file bytes; không gọi model lại.
+V7 FAIL do icon Bot sót đã sửa; các receipt lỗi vẫn giữ. Các lượt mở rộng riêng
+được ghi tại [review tích hợp mục 10](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#10-danh-tính-trả-lời-riêng-và-skills-1111).
+V13 **22/22** kiểm thêm một lượt model thật gọi `read_skill` đúng actor, không
+tạo file mới. V10/V11 lỗi chờ harness, V12 phát hiện guardrail false positive;
+giữ cả refusal cũ, không xem SSE `saved` là proof có Agent run.
+
+Không tuyên bố full DeepTutor parity, Channels/Sync browsers, tự trích memory,
+mailbox chạy nền hoặc toàn bộ group Tasks/Data/Context đã hoàn tất. Plan chính
+revision 3.1 giữ rõ phần này; không tăng tick checklist 644 từ các số test trên.
+
+## 67. Wizard Agent Và Thanh Công Cụ Hội Thoại (11/11)
+
+Đọc wizard Partners/new, Groups/new, trang Partner và ComposerTray/AnswerModeMenu
+của DeepTutor v1.7.2; chuyển pattern vào FE mới, không nhập Next.js/file-store
+hoặc dựng Channels/Sync browsers chưa có backend.
+
+- Tạo Agent năm bước, giữ draft, ảnh/màu, hướng dẫn, model/tool, ngôn ngữ/phong
+  cách, tài nguyên và Review trước lưu. Sửa Next tái sử dụng thành submit gây
+  lưu sớm; kiểm browser bắt buộc không có API write khi chỉ đến Review.
+- Nhóm có ảnh/màu, chọn thành viên/điều phối và preview đúng người đã chọn;
+  lưu appearance cùng group config. Không đưa base64 avatar vào model prompt.
+- Header Agent 52px có Chat/Cấu hình/Lịch sử, hội thoại mới và menu liên kết
+  riêng, xuất cấu hình có cảnh báo, tải hội thoại, clone, pause/enable và xóa.
+  Lịch sử có lưu trữ/khôi phục. Bỏ nút clone/delete lặp trong form chi tiết.
+- Form giữ draft khi chuyển tab, đồng bộ revision sau save và pause/enable;
+  chặn lifecycle khi dirty. Sửa lỗi form còn revision cũ sau bật/tạm dừng.
+- Thanh dưới composer có Sources, kiểm tra skill/tool được cấp, chọn Agent/nhóm,
+  lối tạo Agent/nhóm và model. Popover đóng khi rời Chat; không phục hồi ba mode
+  cũ, không tự cấp grant hoặc gọi group link là mời nhóm vào room hiện tại.
+- Ngôn ngữ/phong cách lưu thật qua schema/API/snapshot/runtime riêng; default
+  tương thích config cũ. Markdown download giữ tác giả metadata, không gán mọi
+  tin cho Agent hiện tại. Không sửa Login/auth hoặc port **5173**.
+
+Backend 502/502, HTTP thật 65/65, FE unit 143/143, typecheck/lint/build đạt.
+Browser directory mở rộng **63/63**, API doubles với ảnh 1440/390/320, có
+assert revision/draft/conflict. Các receipt lỗi trước sửa được giữ nguyên.
+Parity structural 11 routes/16 Study types và retirement31 đạt; đây không
+phải full behavior parity/SLO/644 acceptance. Receipt và phần chưa chuyển
+nằm ở [review tích hợp mục 11](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#11-wizard-nhóm-và-thanh-công-cụ-chat-1111),
+backlog chính là [plan revision 3.2](../../IMPLEMENTATION_PLAN.md).
+
+Hồi quy cuối: picker23, group19, Chat core12 đạt (doubles). Live read-only
+v15 **19/19** đối chiếu dữ liệu model thật v8, actor/session, file bytes/hash,
+F5 và mobile; không gọi thêm model. V14 giữ lỗi harness chưa chờ Chat mount.
+13 dịch vụ healthy, không có job/run đang chạy; container pytest đã dừng.
+
+## 68. Phân Công Agent Và Bộ Nhớ Nhóm Có Nguồn (11/11)
+
+- Hồ sơ nhóm có phân công theo thành viên, lưu riêng trong conversation, không
+  sửa private Agent config. Agent nhận đúng assignment của mình trong inbox.
+- Dưới final answer có icon ghim, mở popover không modal, quote nguyên văn và
+  xác nhận. Server lấy Message trong đúng room, tác giả/hash/thời điểm; client
+  không giả provenance. Ghim/bỏ ghim dùng group revision; config PUT giữ pins.
+- Overview có câu đã ghim, tác giả/ngày/nhãn chưa kiểm chứng và icon bỏ ghim.
+  Header52, chữ nhỏ regular, item6px; kiểm 1440/390/320. Không thêm nguồn này
+  vào Sổ tay, private memory hoặc coi là citation đã xác minh.
+- Nguồn bị sửa/xóa làm Agent chặn lượt mới/publication, không dùng quote stale
+  âm thầm; vẫn cho mở hồ sơ/bỏ ghim để xử lý. Max16, 4000 ký tự/mục, tổng16000.
+- Route exit đóng popover và fence response muộn. Query nhóm revalidate theo
+  user/workspace/conversation khi quay lại Chat hoặc có directory mutation,
+  tránh giữ revision cũ nếu pin đã commit lúc đang ở trang khác.
+- Khi đọc bị 401/403/404/410, ẩn hồ sơ/nút ghim và xóa private state trong panel;
+  outage503 giữ dữ liệu. Revalidate thành công mới phục hồi; không sửa auth.
+
+Backend527/527, HTTP thật43/43, FE143 unit và build/typecheck/lint đạt. Browser
+doubles cuối **34/34**, API thật v19 **25/25** xác nhận trên model output đã có; không
+gọi AI mới. V16 giữ FAIL timing và cleanup pin thành công, không sửa receipt.
+Receipt late-response/route-cache/ACL cuối `workspace-2026-11-11T14-29-52.811Z`
+đạt34/34; lần `14-21-57.674Z` giữ FAIL do kiểm trước exit animation kết thúc.
+Chat core12/12 tại `workspace-2026-11-11T14-30-35.089Z`, đều dưới `fe/test-results/`.
+Xem [review tích hợp mục12](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#12-hợp-nhất-ngữ-cảnh-nhóm-và-provenance-1111)
+và [plan revision3.3](../../IMPLEMENTATION_PLAN.md). UAG khác còn mở; hai repo
+tham khảo chưa xóa vì chưa hoàn thành kế thừa và archive sửa local.

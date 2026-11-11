@@ -39,7 +39,7 @@ USE_CASE_PROSE = {
         "Hệ thống duy trì ít nhất một tài khoản quản trị đang hoạt động.",
 }
 SOURCE_FILES = [
-    "AGENTS.md", "docker-compose.yml", "frontend/src/App.tsx",
+    "AGENTS.md", "docker-compose.yml", "fe/src/App.tsx",
     "docs/RESEARCH_PROBLEM_AND_EXPERIMENT_PROTOCOL.md", "docs/FOUR_AGENT_PRODUCT_ARCHITECTURE_REPORT.md",
     "docs/DOCUMENT_PREPROCESSING_PIPELINE.md", "docs/SYSTEM_ARCHITECTURE_DIAGRAM.md",
     "docs/AUTO_MODEL_ROUTER_ARCHITECTURE.md", "docs/research/LEARNING_DECISION_PROTOCOL.md",

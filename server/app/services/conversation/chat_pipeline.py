@@ -96,6 +96,7 @@ class StreamEventType(str, Enum):
     RESUME_QUEUED = "resume_queued"
     RUN_RESUMED = "run_resumed"
     STEP_STARTED = "step_started"
+    AGENT_MESSAGE = "agent_message"
     EVIDENCE_FOUND = "evidence_found"
     LEARNING_DECISION = "learning_decision"
     APPROVAL_REQUIRED = "approval_required"
@@ -1417,6 +1418,8 @@ class ChatPipeline:
         approval_mode: str = "auto",
         source_constraint: Optional[str] = None,
         evaluation_mode: bool = False,
+        agent_id: Optional[UUID] = None,
+        agent_revision: Optional[int] = None,
         **kwargs
     ) -> AsyncGenerator[StreamEvent, None]:
         """
@@ -1441,6 +1444,8 @@ class ChatPipeline:
         self._memory_extraction_context = None
         self._memory_extraction_queued = False
         self._evaluation_mode = evaluation_mode
+        self._dispatch_snapshot = None
+        self._group_snapshot = None
         model_context_token = current_model_used.set(None)
         provider_context_token = current_provider_used.set(None)
         logger.info(f"[{trace_id}] Stream start — q='{query[:50]}' ws={workspace_id}")
@@ -1448,6 +1453,10 @@ class ChatPipeline:
         try:
             if source_constraint not in {None, "source_only"}:
                 raise ValueError("Unsupported source constraint")
+            if (agent_id is None) != (agent_revision is None):
+                raise ValueError("agent_id and agent_revision must be supplied together")
+            if agent_id and (has_image or image_data or image_generation_mode):
+                raise ValueError("Direct Agent dispatch only supports document text answers")
             if source_constraint == "source_only" and (has_image or image_data or image_generation_mode):
                 raise ValueError("source_only supports repository-document answers without image attachments or generation")
             # Progress: Starting (includes trace_id for debugging)
@@ -1478,6 +1487,8 @@ class ChatPipeline:
                     max_replans=max_replans,
                     approval_mode=approval_mode,
                     source_constraint=source_constraint,
+                    agent_id=agent_id,
+                    agent_revision=agent_revision,
                 ):
                     if event.type == StreamEventType.TOKEN:
                         buffered_content += str((event.data or {}).get("content") or "")
@@ -1615,6 +1626,8 @@ class ChatPipeline:
             source_constraint=source_constraint,
             policy_version="source-constraint:v1" if source_constraint else "agentic-policy:v1",
             model_requested=model,
+            agent_snapshot=getattr(self, "_dispatch_snapshot", None),
+            group_snapshot=getattr(self, "_group_snapshot", None),
             document_ids=list(document_ids) if document_ids is not None else None,
             evidence_scope=evidence_scope,
             workflow_variant=variant,
@@ -1657,7 +1670,11 @@ class ChatPipeline:
             if not self._is_blocked_history_message(message)
             and message.role in {MessageRole.USER, MessageRole.ASSISTANT, "user", "assistant"}
         )
-        execution = AgenticWorkflowExecution(
+        execution_class = AgenticWorkflowExecution
+        if context.agent_snapshot or context.group_snapshot:
+            from app.services.agentic.actor_execution import IndependentAgentExecution
+            execution_class = IndependentAgentExecution
+        execution = execution_class(
             self.session,
             context=context,
             question=query,
@@ -1714,14 +1731,22 @@ class ChatPipeline:
                 "payload": deferred.payload,
             })
 
-        finalized = await AgenticResultFinalizer(self.session).finalize(
-            result=result,
-            context=context,
-            conversation_id=conversation_id,
-            requested_model=model,
-            event_summaries=event_summaries,
-            commit=context.request_source != "edit_reprocess",
-        )
+        try:
+            finalized = await AgenticResultFinalizer(self.session).finalize(
+                result=result,
+                context=context,
+                conversation_id=conversation_id,
+                requested_model=model,
+                event_summaries=event_summaries,
+                commit=context.request_source != "edit_reprocess",
+            )
+        except Exception:
+            await self.session.rollback()
+            from app.services.agentic.persistence import AgentRunRepository
+            failure = await AgentRunRepository(self.session).fail_run(context.run_id, "AGENT_PUBLICATION_REJECTED")
+            yield StreamEvent(type=StreamEventType.FAILED, data=failure.model_dump(mode="json"))
+            yield StreamEvent(type=StreamEventType.ERROR, data={"message": "Không thể xuất bản kết quả Agent. Hãy tải lại cấu hình và thử lại.", "code": "AGENT_PUBLICATION_REJECTED"})
+            return
         assistant_msg = finalized.message
         citations = finalized.citations
         metadata = finalized.metadata
@@ -1773,6 +1798,8 @@ class ChatPipeline:
         max_replans: Optional[int] = None,
         approval_mode: str = "auto",
         source_constraint: Optional[str] = None,
+        agent_id: Optional[UUID] = None,
+        agent_revision: Optional[int] = None,
     ) -> AsyncGenerator[StreamEvent, None]:
         """
         Stream response with conversation context and full pipeline.
@@ -1937,6 +1964,38 @@ class ChatPipeline:
             )
             return
 
+        from fastapi import HTTPException
+        from app.services.agentic.groups import AgentGroupRepository
+        try:
+            self._group_snapshot = await AgentGroupRepository(self.session, user_id, workspace_id).execution_snapshot(conversation_id)
+            if self._group_snapshot and (has_image or image_data or image_generation_mode):
+                raise HTTPException(422, "Group image attachments are not connected yet; use a document source or normal Chat")
+        except HTTPException as exc:
+            yield StreamEvent(type=StreamEventType.ERROR, data={
+                "message": str(exc.detail), "code": "AGENT_GROUP_REJECTED", "status": exc.status_code,
+            })
+            return
+
+        if agent_id:
+            from fastapi import HTTPException
+            from app.services.agentic.definitions import AgentDefinitionRepository
+
+            try:
+                self._dispatch_snapshot = await AgentDefinitionRepository(
+                    self.session, user_id, workspace_id
+                ).dispatch_snapshot(conversation_id, agent_id, agent_revision)
+                if self._group_snapshot and agent_id not in {item.agent_id for item in self._group_snapshot.members}:
+                    raise HTTPException(409, "Addressed Agent must belong to the configured group")
+            except HTTPException as exc:
+                yield StreamEvent(type=StreamEventType.ERROR, data={
+                    "message": str(exc.detail), "code": "AGENT_DISPATCH_REJECTED", "status": exc.status_code,
+                })
+                return
+            model = self._dispatch_snapshot.config.model
+            self._current_request_metadata.update({
+                "requested_agent": self._dispatch_snapshot.public_identity(), "model_requested": model,
+            })
+
         # Acquire the distributed processing lock before persisting a new turn.
         # Otherwise concurrent retries create duplicate user/assistant bubbles
         # even when Redis correctly reports that one request is already running.
@@ -1964,6 +2023,10 @@ class ChatPipeline:
             agent_variant=agent_variant,
             source_constraint=source_constraint,
         )
+        if self._dispatch_snapshot:
+            lock_cache_query += f"|agent:{agent_id}:{self._dispatch_snapshot.revision}"
+        if self._group_snapshot:
+            lock_cache_query += f"|group:{self._group_snapshot.revision}"
         try:
             from app.services.infrastructure.redis_manager import get_redis
             from app.services.conversation.dedup_cache import DedupCache
@@ -2055,7 +2118,7 @@ class ChatPipeline:
             from app.services.conversation.dedup_cache import DedupCache
             
             redis_client = await get_redis()
-            if redis_client and not study_action_requested and not self._evaluation_mode and source_constraint is None:
+            if redis_client and not study_action_requested and not self._evaluation_mode and source_constraint is None and self._dispatch_snapshot is None and self._group_snapshot is None:
                 dedup_cache = DedupCache(redis_client)
                 cached_result = await dedup_cache.get(user_id, workspace_id, cache_query)
                 if cached_result:
@@ -2303,10 +2366,10 @@ class ChatPipeline:
         )
         # Repository-only answers require the existing claim verifier. Do not let
         # greeting, tool, vision or Study shortcuts turn this into a prompt hint.
-        effective_variant = "p3" if source_constraint == "source_only" else agent_variant
+        effective_variant = "p3" if source_constraint == "source_only" or self._dispatch_snapshot or self._group_snapshot else agent_variant
         effective_route = (
             ExecutionMode.MULTI_AGENT
-            if source_constraint == "source_only"
+            if source_constraint == "source_only" or self._dispatch_snapshot or self._group_snapshot
             else route_decision.route
         )
         self._current_request_metadata.update({
@@ -2323,7 +2386,7 @@ class ChatPipeline:
             },
             "approval_mode": approval_mode,
         })
-        if source_constraint == "source_only" or (
+        if source_constraint == "source_only" or self._dispatch_snapshot or self._group_snapshot or (
             route_decision.route == ExecutionMode.MULTI_AGENT
             and not study_action_requested
             and not image_generation_mode

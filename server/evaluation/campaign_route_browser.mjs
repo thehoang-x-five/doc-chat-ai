@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Direct-route/refresh/auth-gate acceptance; no AI, uploads or content mutation.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

@@ -1,3 +1,4 @@
+import './legacy_frontend_guard.mjs';
 // Remaining route read-error/recovery checks, using owned labelled API fixtures.
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';

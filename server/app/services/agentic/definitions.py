@@ -17,6 +17,8 @@ from app.db.models import (
 from app.schemas.agents import AGENT_ICONS, AgentCreate, AgentWrite
 from app.services.agentic.agent_registry import build_product_agent_registry
 
+DIRECT_DISPATCH_CAPABILITIES = ("AssistantAgent", "CoordinatorAgent", "MultimodalEvidenceAgent", "LearningDecisionAgent", "CriticVerificationAgent")
+
 
 async def model_catalog(db: AsyncSession, user_id: UUID) -> list[dict]:
     """Reuse the current authenticated user's connected provider model catalog."""
@@ -32,7 +34,8 @@ async def model_catalog(db: AsyncSession, user_id: UUID) -> list[dict]:
             for item in result.models if item.type in {"text", "thinking"}]
 
 
-async def catalog(db: AsyncSession, user_id: UUID) -> dict:
+async def catalog(db: AsyncSession, user_id: UUID, workspace_id: UUID | None = None) -> dict:
+    from app.services.agentic.skills import SKILLS, SKILL_VERSION
     registry = build_product_agent_registry()
     capabilities = [
         {"id": item.name, "version": item.version, "tool_ids": sorted(item.allowed_tools),
@@ -41,6 +44,7 @@ async def catalog(db: AsyncSession, user_id: UUID) -> dict:
     ]
     templates = []
     for capability, name, description, icon in [
+        ("AssistantAgent", "Independent assistant", "Own chat session, tools, files and addressed collaboration.", "bot"),
         ("CoordinatorAgent", "Study assistant", "Plan and explain within the configured scope.", "bot"),
         ("MultimodalEvidenceAgent", "Evidence reader", "Find and read authorized evidence.", "search"),
         ("LearningDecisionAgent", "Learning guide", "Use observed learning evidence for recommendations.", "graduation-cap"),
@@ -50,22 +54,30 @@ async def catalog(db: AsyncSession, user_id: UUID) -> dict:
             "capability": capability, "tool_ids": sorted(registry.get(capability).allowed_tools),
         })
         templates.append({"id": capability, **item.model_dump(mode="json")})
+    skills = [{"id": key, "name": item["name"], "version": item["version"]} for key, item in SKILLS.items()]
+    if workspace_id:
+        from app.services.agentic.skill_repository import SkillRepository
+        skills = (await SkillRepository(db, user_id, workspace_id).list_skills())["items"]
     return {
         "schema_version": "agent-definitions:v1",
-        "features": {"management": True, "direct_dispatch": False, "conversation_membership": True},
+        "features": {"management": True, "direct_dispatch": True, "conversation_membership": True,
+                     "collaboration": True},
+        "skills": skills,
+        "dispatch_capabilities": list(DIRECT_DISPATCH_CAPABILITIES),
         "icons": AGENT_ICONS, "capabilities": capabilities,
         "models": await model_catalog(db, user_id), "templates": templates,
     }
 
 
 def snapshot(body: AgentWrite) -> dict:
-    return body.model_dump(mode="json", include={"name", "description", "icon", "status", "config"})
+    return body.model_dump(mode="json", include={"name", "description", "icon", "appearance", "status", "config"})
 
 
 def agent_payload(item: AgentDefinition) -> dict:
     return {
         "id": item.id, "workspace_id": item.workspace_id, "owner_id": item.owner_id,
         "name": item.name, "description": item.description, "icon": item.icon, "status": item.status,
+        "appearance": item.appearance_json,
         "current_revision": item.current_revision, "config": item.config_json,
         "created_at": item.created_at, "updated_at": item.updated_at,
     }
@@ -75,6 +87,7 @@ def member_payload(item: ConversationAgentMembership, agent: AgentDefinition) ->
     return {
         "agent_id": item.agent_id, "name": agent.name, "description": agent.description,
         "icon": agent.icon, "status": item.status, "version": item.version,
+        "appearance": agent.appearance_json,
         "agent_status": "deleted" if agent.deleted_at is not None else agent.status,
         "added_at": item.added_at, "updated_at": item.updated_at,
     }
@@ -112,6 +125,32 @@ class AgentDefinitionRepository:
             raise HTTPException(404, "Agent not found")
         return item
 
+    async def dispatch_snapshot(self, conversation_id: UUID, agent_id: UUID, expected_revision: int):
+        from app.services.agentic.contracts import AgentExecutionSnapshot
+
+        await self.access()
+        item = await self.agent(agent_id)
+        await self.conversation(conversation_id)
+        self.check_revision(item, expected_revision)
+        member = await self.db.scalar(select(ConversationAgentMembership).where(
+            ConversationAgentMembership.workspace_id == self.workspace_id,
+            ConversationAgentMembership.conversation_id == conversation_id,
+            ConversationAgentMembership.agent_id == agent_id,
+            ConversationAgentMembership.status == "active",
+        ).execution_options(populate_existing=True))
+        if item.status != "enabled" or member is None:
+            raise HTTPException(409, "Agent must be enabled and an active conversation member")
+        body = AgentWrite(name=item.name, description=item.description, icon=item.icon,
+                          appearance=item.appearance_json, status=item.status, config=item.config_json)
+        if body.config.capability not in DIRECT_DISPATCH_CAPABILITIES:
+            raise HTTPException(422, "This Agent capability does not support direct Chat dispatch yet")
+        await self.validate_configuration(body)
+        from app.services.agentic.skills import resolve_skills
+        return AgentExecutionSnapshot(agent_id=item.id, revision=item.current_revision,
+                                      membership_version=member.version, name=item.name,
+                                      icon=item.icon, appearance=body.appearance, config=body.config,
+                                      skills=await resolve_skills(self.db, self.user_id, self.workspace_id, body.config.skill_ids))
+
     async def conversation(self, conversation_id: UUID, *, write: bool = False) -> Conversation:
         query = select(Conversation).where(
             Conversation.id == conversation_id, Conversation.workspace_id == self.workspace_id,
@@ -122,6 +161,13 @@ class AgentDefinitionRepository:
         item = await self.db.scalar(query.execution_options(populate_existing=True))
         if item is None:
             raise HTTPException(404, "Conversation not found")
+        if write:
+            from app.db.models import ConversationAgentGroup
+            group_owner = await self.db.scalar(select(ConversationAgentGroup.owner_id).where(
+                ConversationAgentGroup.conversation_id == conversation_id,
+                ConversationAgentGroup.workspace_id == self.workspace_id))
+            if group_owner is not None and group_owner != self.user_id:
+                raise HTTPException(403, "Only the group owner can change its membership")
         return item
 
     @staticmethod
@@ -136,6 +182,10 @@ class AgentDefinitionRepository:
         ))
 
     async def validate_configuration(self, body: AgentWrite, *, existing_model: str | None = None) -> None:
+        from app.services.agentic.groups import validate_documents
+        from app.services.agentic.skills import resolve_skills
+        await validate_documents(self.db, self.workspace_id, body.config.document_ids)
+        await resolve_skills(self.db, self.user_id, self.workspace_id, body.config.skill_ids)
         if body.config.model is None:
             return
         models = await model_catalog(self.db, self.user_id)
@@ -157,6 +207,46 @@ class AgentDefinitionRepository:
         ).limit(limit).offset(offset))).all()
         return {"items": [agent_payload(item) for item in rows], "total": total}
 
+    async def start_chat(self, agent_id, body):
+        await self.access(write=True)
+        agent = await self.agent(agent_id, write=True)
+        self.check_revision(agent, body.expected_revision)
+        if agent.status != "enabled":
+            raise HTTPException(409, "Agent is disabled")
+        await self.db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+                              {"key": f"agent-group:{body.id}"})
+        existing = await self.db.get(Conversation, body.id)
+        if existing:
+            member = await self.db.scalar(select(ConversationAgentMembership).where(
+                ConversationAgentMembership.conversation_id == body.id,
+                ConversationAgentMembership.agent_id == agent_id))
+            if (existing.created_by != self.user_id or existing.workspace_id != self.workspace_id
+                    or existing.deleted_at or not member or member.status != "active"):
+                raise HTTPException(409, "Request identifier unavailable")
+        else:
+            self.db.add(Conversation(id=body.id, workspace_id=self.workspace_id, created_by=self.user_id, title=agent.name))
+            await self.db.flush()
+            self.db.add(ConversationAgentMembership(conversation_id=body.id, agent_id=agent_id,
+                workspace_id=self.workspace_id, status="active", version=1, added_by=self.user_id))
+            await self.db.commit()
+        return {"conversation_id": body.id, "agent_id": agent.id, "agent_revision": agent.current_revision}
+
+    async def chat_history(self, agent_id: UUID, limit: int, offset: int) -> dict:
+        await self.access()
+        await self.agent(agent_id)
+        # Only the caller's rooms; being an editor or knowing an Agent ID is not a history grant.
+        query = select(Conversation).join(ConversationAgentMembership,
+            (ConversationAgentMembership.conversation_id == Conversation.id)
+            & (ConversationAgentMembership.workspace_id == Conversation.workspace_id)).where(
+            Conversation.workspace_id == self.workspace_id, Conversation.created_by == self.user_id,
+            Conversation.deleted_at.is_(None), ConversationAgentMembership.agent_id == agent_id,
+            ConversationAgentMembership.status == "active")
+        total = await self.db.scalar(select(func.count()).select_from(query.subquery()))
+        rows = list(await self.db.scalars(query.order_by(Conversation.updated_at.desc(), Conversation.id)
+                                       .limit(limit).offset(offset)))
+        return {"items": [{"id": row.id, "title": row.title, "updated_at": row.updated_at,
+                           "archived": row.is_archived} for row in rows], "total": total}
+
     async def create(self, body: AgentCreate, *, clone_id: UUID | None = None, clone_revision: int | None = None) -> dict:
         await self.access(write=True)
         # Serialize retries before checking the ID, including attempts from other owners.
@@ -172,13 +262,13 @@ class AgentDefinitionRepository:
             initial = await self.db.scalar(select(AgentConfigRevision.snapshot_json).where(
                 AgentConfigRevision.agent_id == body.id, AgentConfigRevision.revision == 1,
             ))
-            if initial != value:
+            if not initial or snapshot(AgentWrite.model_validate(initial)) != value:
                 raise HTTPException(409, "Request identifier already used for another configuration")
             return agent_payload(existing)
         await self.validate_configuration(body)
         item = AgentDefinition(
             id=body.id, workspace_id=self.workspace_id, owner_id=self.user_id,
-            current_revision=1, config_json=value["config"],
+            current_revision=1, config_json=value["config"], appearance_json=value["appearance"],
             cloned_from_id=clone_id, cloned_from_revision=clone_revision,
             **{key: value[key] for key in ("name", "description", "icon", "status")},
         )
@@ -199,6 +289,7 @@ class AgentDefinitionRepository:
             value[key] for key in ("name", "description", "icon", "status")
         )
         item.config_json = value["config"]
+        item.appearance_json = value["appearance"]
         item.current_revision += 1
         item.updated_at = datetime.now(timezone.utc)
         self.append_revision(item, value)
@@ -230,7 +321,7 @@ class AgentDefinitionRepository:
         self.check_revision(item, body.expected_revision)
         clone_body = AgentCreate(
             id=body.id, name=body.name, description=item.description, icon=item.icon,
-            status="enabled", config=item.config_json,
+            appearance=item.appearance_json, status="enabled", config=item.config_json,
         )
         return await self.create(clone_body, clone_id=item.id, clone_revision=item.current_revision)
 
@@ -247,7 +338,7 @@ class AgentDefinitionRepository:
         item.status = "disabled"
         item.current_revision += 1
         value = {key: getattr(item, key) for key in ("name", "description", "icon", "status")}
-        value.update(config=item.config_json, deleted=True)
+        value.update(config=item.config_json, appearance=item.appearance_json, deleted=True)
         self.append_revision(item, value)
         await self.db.execute(update(ConversationAgentMembership).where(
             ConversationAgentMembership.agent_id == item.id,

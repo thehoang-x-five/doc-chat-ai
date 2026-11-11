@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import (
     Document, DocumentVersion, HumanApproval, Job, JobStatus, JobType, LearnerMastery,
-    Notification, WorkspaceUser, LearningGoal, StudyArtifact, StudyFlashcardDeck,
+    Notification, Workspace, WorkspaceUser, LearningGoal, LearningTask, StudyArtifact, StudyFlashcardDeck, LearningConcept,
 )
 
 
@@ -173,6 +173,88 @@ def _card_due(card: object, now: datetime) -> bool:
         return (due if due.tzinfo else due.replace(tzinfo=timezone.utc)) <= now
     except ValueError:
         return False
+
+
+def _label(value: object, fallback: str) -> str:
+    return " ".join(str(value or fallback).split())[:140]
+
+
+def _progress_started(meta: object) -> bool:
+    if not isinstance(meta, dict):
+        return False
+    progress = meta.get("learning_progress")
+    if not isinstance(progress, dict) or not progress or progress.get("submitted") is True:
+        return False
+    status = meta.get("study_status")
+    if isinstance(status, dict) and status.get("status") == "completed":
+        return False
+    return bool(isinstance(progress.get("response"), str) and progress["response"].strip()) or any(
+        isinstance(progress.get(key), dict) and any(value is True or isinstance(value, str) and value.strip() for value in progress[key].values())
+        for key in ("answers", "completed_tasks", "mastered_topics", "checked_criteria")
+    )
+
+
+async def sync_personal_reminders(session: AsyncSession, user_id: UUID, preferences, *, now: datetime | None = None) -> int:
+    """Explicit per-object reasons; no answer text, grades inferred from activity, or global-type suppression."""
+    if not preferences.enabled:
+        return 0
+    now = now or datetime.now(timezone.utc)
+    local_now = now.astimezone(ZoneInfo(preferences.timezone))
+    membership = select(WorkspaceUser.workspace_id).where(WorkspaceUser.user_id == user_id)
+    names = dict((await session.execute(select(Workspace.id, Workspace.name).where(Workspace.id.in_(membership)))).all())
+    created = 0
+
+    async def emit(kind, object_id, revision, title, reason, workspace_id, query):
+        nonlocal created
+        # A source revision is the notification identity, not the current date:
+        # an unchanged overdue item never creates one new notification per day.
+        key = f"personal:{kind}:{object_id}:{revision}"
+        result = await session.execute(_insert_notification(
+            key=key, recipient=user_id, title=title[:255],
+            message=f"{reason}\nWorkspace: {_label(names.get(workspace_id), 'Workspace')}",
+            kind=kind, severity="warning" if kind in ("learning_task", "learning_goal") else "info",
+            action_url=f"/learning?workspace_id={workspace_id}&{query}",
+        ))
+        created += result.rowcount or 0
+
+    if preferences.calendar:
+        # Each configured occurrence has its own stable key, including timezone.
+        from app.api.v1.learning_planner import deliver_calendar_reminders
+        for workspace_id in names:
+            created += await deliver_calendar_reminders(session, user_id, workspace_id, now)
+    if local_now.hour < preferences.hour:
+        return created
+    if preferences.reviews:
+        decks = (await session.scalars(select(StudyFlashcardDeck).where(StudyFlashcardDeck.created_by == user_id, StudyFlashcardDeck.workspace_id.in_(membership)).order_by(StudyFlashcardDeck.updated_at.desc().nullslast(), StudyFlashcardDeck.id).limit(200))).all()
+        for deck in decks:
+            cards = [card for card in (deck.cards_json or []) if _card_due(card, now)]
+            if not cards:
+                continue
+            due_stamps = sorted(str(card.get("next_review_at") or card.get("last_reviewed_at") or "initial-review") for card in cards)
+            # Include all due IDs/times without retaining card content in keys.
+            from hashlib import sha256
+            signature = sha256(repr(due_stamps).encode()).hexdigest()[:20]
+            await emit("study_review", deck.id, signature, f"Ôn thẻ: {_label(deck.title, 'Flashcard')}", f"{len(cards)} thẻ đã đến lịch ôn trong bộ này.", deck.workspace_id, f"deck={deck.id}&type=flashcards&view=practice")
+        concepts = (await session.execute(select(LearnerMastery, LearningConcept).join(LearningConcept, LearningConcept.id == LearnerMastery.concept_id).where(LearnerMastery.user_id == user_id, LearnerMastery.workspace_id.in_(membership), LearningConcept.workspace_id == LearnerMastery.workspace_id, LearnerMastery.next_review_at <= now).order_by(LearnerMastery.next_review_at).limit(100))).all()
+        for mastery, concept in concepts:
+            await emit("study_review", mastery.id, str(mastery.next_review_at), f"Đến lịch ôn: {_label(concept.title, 'Chủ đề')}", f"Lịch ôn đã ghi nhận: {mastery.next_review_at.astimezone(ZoneInfo(preferences.timezone)):%d/%m/%Y %H:%M} ({preferences.timezone}).", mastery.workspace_id, "view=profile&focus=review")
+    if preferences.goals:
+        goals = (await session.scalars(select(LearningGoal).where(LearningGoal.user_id == user_id, LearningGoal.workspace_id.in_(membership), LearningGoal.status == "active", LearningGoal.target_at >= now - timedelta(days=7), LearningGoal.target_at <= now + timedelta(days=3)).order_by(LearningGoal.target_at).limit(100))).all()
+        for goal in goals:
+            due = goal.target_at.astimezone(ZoneInfo(preferences.timezone))
+            await emit("learning_goal", goal.id, str(goal.target_at), f"{'Mục tiêu quá hạn' if goal.target_at < now else 'Mục tiêu gần hạn'}: {_label(goal.title, 'Mục tiêu')}", f"Hạn {due:%d/%m/%Y %H:%M} ({preferences.timezone}). Xem lại mục tiêu và thời gian còn lại; đây không phải đánh giá năng lực.", goal.workspace_id, f"view=profile&goal={goal.id}")
+    if preferences.tasks:
+        tasks = (await session.scalars(select(LearningTask).where(LearningTask.user_id == user_id, LearningTask.workspace_id.in_(membership), LearningTask.archived.is_(False), LearningTask.status != "done", LearningTask.due_date <= local_now.date() + timedelta(days=1)).order_by(LearningTask.due_date).limit(100))).all()
+        for task in tasks:
+            await emit("learning_task", task.id, f"{task.due_date}:{task.version}", f"{'Việc học quá hạn' if task.due_date < local_now.date() else 'Việc học đến hạn'}: {_label(task.title, 'Việc học')}", f"Hạn {task.due_date:%d/%m/%Y}. Trạng thái: {'đang làm' if task.status == 'doing' else 'cần làm'}.", task.workspace_id, f"panel=tasks&task={task.id}")
+    if preferences.unfinished:
+        activities = (await session.scalars(select(StudyArtifact).where(StudyArtifact.created_by == user_id, StudyArtifact.workspace_id.in_(membership), StudyArtifact.updated_at >= now - timedelta(days=30), StudyArtifact.updated_at <= now - timedelta(days=1)).order_by(StudyArtifact.updated_at.desc()).limit(100))).all()
+        for artifact in activities:
+            if not _progress_started(artifact.meta_json):
+                continue
+            stamp = (artifact.meta_json or {}).get("progress_updated_at") or artifact.updated_at.isoformat()
+            await emit("learning_continue", artifact.id, stamp, f"Tiếp tục: {_label(artifact.title, 'Bài học')}", f"Có bài làm đã lưu, chưa nộp/hoàn tất. Lưu gần nhất {artifact.updated_at.astimezone(ZoneInfo(preferences.timezone)):%d/%m/%Y %H:%M}; không phải chỉ mở hoặc tạo bài.", artifact.workspace_id, f"view=practice&type={artifact.artifact_type}&artifact={artifact.id}")
+    return created
 
 
 async def create_learning_reminders(session: AsyncSession, user_id: UUID, timezone_name: str) -> bool:

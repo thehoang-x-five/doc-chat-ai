@@ -286,12 +286,6 @@
 .workspace-main h1 { font-size: 21px; font-weight: 500; line-height: 1.35; }
 .workspace-main h2 { font-size: 16px; }
 .workspace-main[data-route='/settings'], .workspace-main[data-route='/ai-config'], .workspace-main[data-route='/users'] { background: hsl(var(--background)); }
-.workspace-settings > div > header, .workspace-models > header { padding-bottom: 20px; }
-.workspace-settings section[aria-labelledby^='settings-'] { border: 0; border-top: 1px solid hsl(var(--border)); border-radius: 0; background: transparent; }
-.workspace-settings section[aria-labelledby^='settings-'] > div:first-child { background: transparent; padding-top: 16px; padding-bottom: 16px; }
-.workspace-models > main { gap: 24px; }
-.workspace-models .model-panel > div:first-child { min-height: 68px; padding-left: 0; padding-right: 0; }
-.workspace-models .model-panel > div:last-child { padding-left: 0; padding-right: 0; }
 .knowledge-categories { border-right: 1px solid hsl(var(--border)); padding-right: 16px; }
 .workspace-main [data-chat-main] > div:first-child p { display: none; }
 .workspace-main .chat-scrollbar { background: transparent; border-color: transparent; box-shadow: none; }

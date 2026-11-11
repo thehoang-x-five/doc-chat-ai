@@ -1,8 +1,13 @@
 # Cài đặt TheDocAI
 
-## FE workspace song song
+## Frontend hiện hành
 
-Ứng dụng mới ở `fe/`, không thay `frontend/` hoặc service Compose mặc định.
+Từ 09/11, service Compose `frontend` build `fe/Dockerfile.production` và chạy
+Nginx/bundle tĩnh tại cổng 5173. Thư mục `frontend/` đã xóa hoàn toàn;
+`.env` và ví dụ đã chuyển nguyên trạng sang `fe/` theo yêu cầu chủ repo.
+README cũ ở `fe/LEGACY_FRONTEND_RETIREMENT.md`, ignore rules đã có đủ trong
+`fe/.gitignore`. Vite local nạp `.env`; Docker loại nó khỏi build context.
+FE tĩnh không cần `node_modules` hoặc bind mount lúc chạy.
 Chạy `cd fe`, `npm ci`, `npm run dev` để mở `http://127.0.0.1:5174`.
 Vite proxy `/api` tới backend local 8000; không cần chép `.env`/key thật.
 Docker tùy chọn dùng `docker-compose.fe.yml` cùng Compose gốc và profile
@@ -39,7 +44,12 @@ Sau khi sửa `.env`, chạy `docker compose up -d --no-deps --force-recreate ba
 
 `docker-compose.yml` mặc định `APP_ENV=dev` và có bind mount phục vụ phát triển. Không dùng cấu hình này làm bằng chứng production readiness. Ở `APP_ENV=prod`, backend từ chối khởi động nếu `MALWARE_SCAN_MODE` khác `required` hoặc không kết nối được ClamAV; cần triển khai scanner và cấu hình kết nối trước khi đổi môi trường.
 
-Frontend Docker bật `CHOKIDAR_USEPOLLING=true` (1 giây) để Vite nhận thay đổi file qua bind mount Windows. Chạy ngoài Docker không bật polling mặc định. Khi đổi biến môi trường này, chỉ cần `docker compose up -d --no-deps frontend`, không rebuild backend.
+Frontend Docker mặc định không dùng Vite/polling/hot reload. Khi sửa UI, chạy
+`docker compose up -d --build --no-deps frontend`; không restart API/worker.
+Healthcheck là `/healthz`; `/api/health` kiểm backend qua proxy. Entry HTML
+không cache; chỉ `/assets/` có hash được cache immutable. `fe/nginx.conf` giữ
+API buffering tắt cho SSE, giới hạn request 100 MB; giới hạn nghiệp vụ backend
+vẫn được thực thi riêng. Dev server ngoài Docker vẫn có hot reload tại 5174.
 
 Email OTP cần SMTP thật trong `server/.env`: host, tài khoản, App Password hoặc
 credential do nhà cung cấp cấp và From được phép gửi. Không dùng giá trị mẫu.
@@ -111,8 +121,9 @@ Provider runtime hiện tại: OpenRouter dùng key cá nhân trên trang Cấu 
 
 Không commit `server/.env`. Trước production cần thay đổi ít nhất:
 
-Theo yêu cầu của chủ repo ngày 25/10, `server/.env` và `frontend/.env` được theo
-dõi Git; các rule ignore và thao tác bỏ theo dõi do agent thêm đã được hoàn tác.
+Theo yêu cầu của chủ repo ngày 25/10, `server/.env` và FE `.env` được theo
+dõi Git; ngày 09/11 chủ repo yêu cầu chuyển `frontend/.env` sang `fe/.env`.
+Không tự thêm ignore, bỏ theo dõi hoặc sửa nội dung trong quá trình chuyển.
 Kiểm tra secret trước khi commit/push; `.env.example` dùng để hướng dẫn cấu hình.
 Bỏ theo dõi file không xóa secret khỏi lịch sử
 Git hoặc remote cũ. Nếu từng chia sẻ secret thật, phải xoay credential liên quan
@@ -224,12 +235,12 @@ Không dùng `docker compose down -v` trừ khi chủ động muốn xóa Postgr
 ## Chạy frontend ngoài Docker
 
 ```powershell
-cd frontend
-npm install
+cd fe
+npm ci
 npm run dev
 ```
 
-Vite chạy mặc định tại `http://localhost:5173`.
+Vite chạy mặc định tại `http://127.0.0.1:5174`; không chiếm cổng bản tĩnh 5173.
 
 ## Chạy backend ngoài Docker
 

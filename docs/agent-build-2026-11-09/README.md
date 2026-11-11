@@ -4,6 +4,31 @@
 
 ## Điểm bắt đầu và phạm vi
 
+**Trạng thái mới nhất 11/11:** xem [review mục 11](INTEGRATION_REVIEW_2026_11_10.md#11-wizard-nhóm-và-thanh-công-cụ-chat-1111)
+và [plan chính revision 3.3](../IMPLEMENTATION_PLAN.md). Wizard Agent năm bước,
+ảnh/màu nhóm, menu lifecycle/header và composer tray đã nối API hiện có;
+ngôn ngữ/phong cách có schema/snapshot/runtime riêng. Backend 502/502, HTTP thật
+65/65 và browser directory 63/63 (API doubles); phần chưa chuyển vẫn ghi rõ.
+Xem thêm [review mục 10](INTEGRATION_REVIEW_2026_11_10.md#10-danh-tính-trả-lời-riêng-và-skills-1111)
+cho runtime Agent độc
+lập, avatar/revision, trả lời riêng, sidebar Agent/Nhóm, cấu hình/lịch sử và
+target qua F5, skills Markdown đọc theo nhu cầu. Đã sửa guardrail chặn nhầm
+`skill` do chuỗi con `kill`; hồi quy 489/489 và live v8/v13 có kiểm run/file/
+skill thật. Chưa nhận toàn bộ DeepTutor Channels/Sync/background/group workflows
+đã chuyển xong; phần bàn giao gốc và các receipt lỗi vẫn giữ nguyên bên dưới.
+
+**Lịch sử 10/11:** Agent Manager đã chuyển từ Settings sang
+`/agents` (Cá nhân/Nhóm/Skills), mở bằng Bot trên sidebar. Có nhóm đặt tên và
+skill `SKILL.md` thật; xem [review mục 6–7](INTEGRATION_REVIEW_2026_11_10.md)
+cho receipt hiện hành và bản sửa giữ phiên khi F5. Phần bàn giao gốc dưới đây
+là lịch sử, không mô tả toàn bộ capability/UI đang phục vụ.
+
+**Cập nhật tích hợp 10/11 trên máy THINKPAD:** [review mới](INTEGRATION_REVIEW_2026_11_10.md)
+ghi việc ghép vào Settings mới, migration merge và sửa lại runtime nhóm có
+điều phối sau phản hồi người dùng; không giữ hướng direct/source-only ban đầu.
+Các số kiểm/feature flags ở phần bàn giao dưới đây là snapshot của thành viên
+trước tích hợp; không ghi đè receipt đó hoặc phục hồi frontend/ theo mô tả cũ.
+
 Source bắt đầu ở commit `743fa4628e33438ed18732fcde14347d9901092e`, working tree
 sạch. Thực hiện trên `server/` và **`fe/`**, giữ `frontend/` cùng deployment mặc
 định. Không sửa `.env`, xóa volume hoặc thay receipt/nghiên cứu lịch sử.

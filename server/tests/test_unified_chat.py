@@ -102,7 +102,8 @@ def test_new_request_metadata_and_cache_are_unified_and_scoped():
 
 def test_serving_source_contains_no_removed_mode_flags_or_selector():
     root = Path(__file__).resolve().parents[1]
-    for folder, suffixes in ((root / "app", {".py"}), (root.parent / "frontend/src", {".ts", ".tsx"})):
+    for folder, suffixes in ((root / "app", {".py"}), (root.parent / "fe/src", {".ts", ".tsx"})):
+        assert folder.is_dir(), f"Serving source tree missing: {folder}"
         for path in folder.rglob("*"):
             if path.suffix not in suffixes:
                 continue

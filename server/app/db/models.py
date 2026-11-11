@@ -73,6 +73,15 @@ class User(Base):
     )
 
 
+class UserPreference(Base):
+    """Explicit personal settings, separate from inferred learner observations."""
+    __tablename__ = "user_preferences"
+    user_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    settings_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+
 class RefreshToken(Base):
     """Refresh token for JWT authentication."""
     __tablename__ = "refresh_tokens"
@@ -809,6 +818,7 @@ class AgentDefinition(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str] = mapped_column(String(1000), nullable=False)
     icon: Mapped[str] = mapped_column(String(30), nullable=False)
+    appearance_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=sa_text("'{}'::jsonb"))
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     current_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     config_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
@@ -887,6 +897,43 @@ class ConversationAgentMembership(Base):
         CheckConstraint("status IN ('active','removed')", name="ck_conversation_agent_status"),
         CheckConstraint("version >= 1", name="ck_conversation_agent_version"),
         Index("idx_conversation_agents_scope", "workspace_id", "conversation_id", "status"),
+    )
+
+
+class AgentSkill(Base):
+    """Owner-private SKILL.md source; grants remain on AgentConfig."""
+    __tablename__ = "agent_skills"
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    owner_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    markdown: Mapped[str] = mapped_column(Text, nullable=False)
+    deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    __table_args__ = (CheckConstraint("revision >= 1", name="ck_agent_skill_revision"),
+                      Index("idx_agent_skills_owner", "workspace_id", "owner_id"))
+
+
+class ConversationAgentGroup(Base):
+    """One revisioned, owner-managed collaboration policy per conversation."""
+    __tablename__ = "conversation_agent_groups"
+
+    conversation_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    owner_id: Mapped[uuid_module.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    config_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["conversation_id", "workspace_id"], ["conversations.id", "conversations.workspace_id"],
+            name="fk_agent_group_conversation_scope", ondelete="CASCADE",
+        ),
+        CheckConstraint("revision >= 1", name="ck_agent_group_revision"),
+        Index("idx_agent_groups_owner", "workspace_id", "owner_id"),
     )
 
 
