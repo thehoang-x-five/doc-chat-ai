@@ -889,7 +889,13 @@ plan chính revision3.5 vẫn là nơi duy nhất quản lý UAG, không dựng 
   Receipt `server/evaluation/results/local-fe-package-20261113-v1.json` PASS,
   bundle128 files; không mutate file của container đang phục vụ.
 
-Trạng thái deploy/E2E cuối được cập nhật sau lượt kiểm mới, không thay receipt
+Đã restart API/Agentic sau gate jobs/runs/worker active/reserved/scheduled/
+broker unacked đều0. FE5173 chạy image candidate offline đã kiểm hash, cả ba
+dịch vụ healthy. E2E mới nhãn20261113-v2 đang kiểm model thật; v1 giữ lỗi harness
+chờ disabled sớm khi save đang xử lý, session revoked, chưa gọi AI. Đã đổi
+sang chờ HTTP200 + kết thúc saving, không sửa UI để hợp test sai.
+
+Trạng thái E2E cuối được cập nhật sau lượt kiểm mới, không thay receipt
 model v2 thành v3. Runtime v3 chưa đồng nghĩa đã nối mọi Study/image tool,
 durable waiting/resume, graph Memori adapter hoặc hoàn thành UAG-01/03/04.
 Không thêm migration trong phần full-flow, không sửa Login/.env/cổng, không

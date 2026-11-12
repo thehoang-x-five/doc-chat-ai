@@ -1,6 +1,6 @@
 # Đọc trước khi tiếp nhận TheDocAI
 
-**Cập nhật: 12/11/2026, Asia/Bangkok.** Đây là bản định hướng và bàn giao công
+**Cập nhật: 13/11/2026, Asia/Bangkok.** Đây là bản định hướng và bàn giao công
 việc đang làm, không phải một plan thứ hai hoặc chứng nhận hoàn thành sản phẩm.
 Người tiếp nhận, kể cả AI coding agent, đọc tài liệu này trước khi sửa source.
 Nếu source/receipt mới hơn khác mô tả bên dưới, kiểm tra và cập nhật bàn giao;
@@ -145,9 +145,19 @@ người dùng yêu cầu tạo chính tài liệu bàn giao này **trước khi
 - FE: 143 unit, typecheck, lint và production build đạt; vẫn có cảnh báo bundle
   lớn hơn 500KiB. Chưa suy ra SLO hoặc toàn UI đã được kiểm browser trong phiên này.
 
-**Tại thời điểm ghi mục này:** code mới ở working tree, chưa commit/push. Chưa
-xác nhận deploy bản full-flow mới lên dịch vụ và chưa có E2E model thật cho v3.
-Không chạy lại probe model thật rồi gán receipt v2 cũ thành v3.
+**Triển khai13/11:** code ở working tree, chưa commit/push. Đã restart đúng API
+và worker Agent sau gate jobs/runs/worker active/reserved/scheduled/broker
+unacked đều0; FE mới đang phục vụ5173 và ba dịch vụ healthy. Build Compose
+thông thường bị Docker Hub DNS chặn. Bản thay thế build Vite cục bộ, đóng gói
+trên Nginx image hiện có, kiểm config/hash và giữ rollback, không sửa container
+đang chạy. Receipt `server/evaluation/results/local-fe-package-20261113-v1.json`.
+
+**E2E v3 đang kiểm:** `independent-agents-live-20261113-v1.json` giữ lỗi test
+chờ nút disabled thay vì HTTP save, chưa gọi AI; session đã revoked. Test đã
+sửa chờ HTTP200 rồi mới kiểm revision. Lượt mới nhãn `20261113-v2` đang chạy
+với `--personal-memori`: hai Agent thật, file/history và Memori synthetic có
+embedding thật ở workspace test. Chưa kết luận PASS khi chưa có receipt cuối;
+không gán output/receipt v2 của runtime cũ thành bằng chứng v3.
 
 ## 6. Tiếp theo cần làm
 
@@ -157,10 +167,11 @@ Không chạy lại probe model thật rồi gán receipt v2 cũ thành v3.
    lỗi thực. Giữ nguyên thay đổi người dùng có trước, không reset working tree.
 2. Hoàn tất docs audit của phiên: review tích hợp mới, API/tool contract, ma trận
    Chat, manual tests, inventory và ghi trạng thái triển khai thực tế.
-3. Chỉ restart API/worker khi jobs/runs, broker unacked và worker
+3. Đã đưa bản này lên API/Agentic/FE. Các lần restart tiếp chỉ được làm khi
+   jobs/runs, broker unacked và worker
    active/reserved/scheduled đều rỗng. Không cài pytest/dependency vào serving
    services; dùng helper test cách ly. Bản này không thêm migration mới.
-4. Build/đưa FE mới lên đúng 5173, kiểm browser desktop/mobile, quyền Memori
+4. Hoàn tất lượt browser/model đang chạy trên FE5173, kiểm desktop/mobile, quyền Memori
    mặc định tắt, nhóm/direct, F5 và các pane. Chạy bounded E2E mới với model
    thật và kiểm DB child runs, session, lưu/tải tệp; ghi rõ dữ liệu synthetic,
    cleanup, chi phí/giới hạn và phần chỉ dùng doubles.
