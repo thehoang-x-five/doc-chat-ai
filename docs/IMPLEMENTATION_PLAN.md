@@ -4,7 +4,7 @@
 [Thiết kế tích hợp](research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md) ·
 [Checklist 644 mục cũ](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
 
-**Cập nhật:** 11/11/2026. **Revision:** 3.3 — Hợp nhất DeepTutor, OpenAgents và xiajiao.
+**Cập nhật:** 13/11/2026. **Revision:** 3.5 — Nối full-flow Chat và Memori cá nhân có quyền.
 **Bổ sung 04/11/2026:** backlog Trợ lý Sổ tay dùng chung runtime Chat/Agent tại
 [giai đoạn 6A](#giai-đoạn-6a--trợ-lý-sổ-tay-dùng-chung-runtime-chatagent).
 Đây là phần làm sau; chưa triển khai hoặc nghiệm thu bởi lượt bổ sung plan.
@@ -12,6 +12,15 @@
 Ghi chú chỉ-lập-kế-hoạch ngày 02/11 là lịch sử; các lát cắt triển khai tiếp được ghi theo ngày bên dưới.
 
 ## Lộ Trình Hợp Nhất 11/11
+
+Tiếp nhận công việc qua [bàn giao phiên hiện hành](READ_FIRST_CURRENT_WORK.md),
+không tạo plan rời. Tiếp nối12–13/11 đã nối public Chat context/ranh giới Edit
+và published-parent actor history, dùng chung output sanitizer cho public Agent
+events/Markdown, thêm `personal_memori_search:v1` opt-in tái sử dụng Memori cá
+nhân. Direct-only, không Edit/nhóm, không cấp mặc định, recheck content hash
+trước tool/model/publication. Đây không phải consolidation/graph adapter/undo,
+không đưa private memory vào nhóm hoặc đóng UAG-01/03. Backend633/633 và FE143
+unit đạt trong phạm vi hồi quy; trạng thái deploy/E2E mới ghi ở review mục14.
 
 Đây là thứ tự triển khai hiện hành, ưu tiên hơn các ghi chú lịch sử bên dưới.
 DeepTutor là trục UX và runtime theo ngữ cảnh; OpenAgents bổ sung delivery,
@@ -44,10 +53,10 @@ Các số kiểm của lát cắt cũ không thay thế kiểm của gói mới.
 
 | Gói | Kết quả cần có | Source chính / BUILD tương ứng | Trạng thái khi cập nhật |
 |---|---|---|---|
-| UAG-00 Nền và nguồn gốc | Manifest repo/commit/license/file mapping; không phụ thuộc runtime vào repo tham khảo; lưu thay đổi local trước retirement | Cả ba repo; BUILD-00..03/81/84 | Đã lưu manifest 22 source và ba giấy phép; archive/retirement chưa làm |
+| UAG-00 Nền và nguồn gốc | Manifest repo/commit/license/file mapping; không phụ thuộc runtime vào repo tham khảo; lưu thay đổi local trước retirement | Cả ba repo; BUILD-00..03/81/84 | Đã lưu manifest/license và archive hai repo, giải nén kiểm byte + Git; retirement/acceptance tổng còn mở |
 | UAG-01 Runtime và vòng đời | Executor context dùng chung từng phần, submission idempotency, Stop ack, durable waiting/reply, reconnect cursor và supersede; không replay dynamic actor thành fixed DAG | DeepTutor app/service + TurnLifecycle; OpenAgents completion/message delivery/outbox; BUILD-14/21/23/24/30..34 | Actor riêng đã có; thống nhất toàn bộ/continuation còn mở |
 | UAG-02 Nhóm có ngữ cảnh | Hướng dẫn theo thành viên trong nhóm, whiteboard ghim public answer có tác giả/source hash, task/assignee/deadline/need-input, tổng quan và cây ngữ cảnh có ACL | DeepTutor group modes/memory; OpenAgents thread_collaboration/tasks; BUILD-20/25/40/41/45 | Instructions + whiteboard đã nối FE/API/actor và kiểm; task/explorer/modes còn mở |
-| UAG-03 Memory và context | Agent đọc/ghi/tìm memory, duyệt provenance, dedup không ghi đè mù, retention/delete; trace→summary→profile có audit/undo; nén history giữ exact recall và source boundaries | DeepTutor partner_memory/memory/context_builder; xiajiao memory tools; BUILD-40/41/81 | Memory config/history đã có; vòng tool/consolidation còn mở |
+| UAG-03 Memory và context | Agent đọc/ghi/tìm memory, duyệt provenance, dedup không ghi đè mù, retention/delete; trace→summary→profile có audit/undo; nén history giữ exact recall và source boundaries | DeepTutor partner_memory/memory/context_builder; xiajiao memory tools; BUILD-40/41/81 | Đã kiểm memory_read/search/propose, review/expiry/delete/audit FE/API/tool; consolidation/summary/profile/undo còn mở |
 | UAG-04 Dito và artifacts | note_read/note_suggest, proposal block có CAS/accept/reject; thread neo selection; dùng Study executor và artifact refs/version; TXT/JSON/CSV rồi export Office/PDF thật | DeepTutor notes/proposals/file_tools; OpenAgents artifacts; NOTE-01..07/BUILD-42..45 | UI + Study cards đã có; shared Chat runtime/block proposals còn mở |
 | UAG-05 Học cá nhân | Objective/session, giải thích→hint→luyện assisted→independent assessment→observation→ôn tập; profile phân biệt tự khai/engagement/bằng chứng; không dựng lại page Books/Reading đã bỏ | DeepTutor mastery/policy/assessment/scheduler; BUILD-60..65/LEARN-BE | UI planner/practice có; hành trình backend còn mở |
 | UAG-06 Research | Clarification→outline approval→bounded subtopics→internal/external evidence→report; thiếu tài liệu không tự mở web; domain/egress consent/source snapshot/cancel | DeepTutor research pipeline/primitives; BUILD-50..56/70..74 | Internal bounded search có; full/web Research còn mở |
@@ -73,8 +82,36 @@ Yêu cầu chủ repo: sau khi hoàn tất kế thừa, xóa đúng
    hai thư mục. Xóa bằng PowerShell `Remove-Item -LiteralPath` sau kiểm tra,
    không dùng glob/computed parent hoặc tác động `DeepTutor`/`doc-chat-ai`.
 
+Gate bảo toàn đã thực hiện 12/11: `scripts/archive_agent_reference_repos.mjs`
+tạo archive ngoài GitHub, giải nén giữ lại và so SHA256 mọi file không thuộc
+dependency/cache có thể cài lại, so HEAD + dirty Git state. Xiajiao271 file,
+OpenAgents4819 file; giữ cả `.git`, local changes và ignored data/config. Manifest
+chi tiết có thể chứa đường dẫn riêng tư nên chỉ nằm cùng backup; receipt công
+khai chỉ hash/count/trạng thái tại
+[archive receipt](research/reference-repo-reviews/evidence/2026-11-12/agent-reference-archives-20261112-v1.json).
+Đây không phải xác nhận các gói UAG khác đã xong. Hai repo chưa xóa; DeepTutor
+không được ghi/chuyển/xóa bởi script này.
+
 Chưa đạt các gate này thì giữ repo và báo trạng thái thật. Không hứa đã hoàn
 thành toàn hệ hoặc xóa dữ liệu chưa bảo toàn chỉ vì một lát cắt đã PASS.
+
+**Tiếp nối 12/11 — reviewed memory:** `agent_memory_entries` tách riêng memory
+runtime đã duyệt khỏi memory cấu hình revision Agent và whiteboard. Mỗi record
+thuộc một Agent riêng hoặc một conversation nhóm, theo owner/workspace. Tool
+`memory_read:v1`/`memory_search:v1` chỉ đọc approved chưa hết hạn; `memory_propose:v1`
+chỉ đề xuất nguyên văn user request, không nâng private peer data thành group
+memory. Không tự cấp ba tool mới cho Agent/template cũ; phải chọn grant rõ ràng.
+Proposal có nguồn, chờ chủ sở hữu duyệt và thông báo cần duyệt không chứa quote.
+Ghim whiteboard chưa kiểm chứng không tự thành reviewed memory hoặc mastery.
+
+FE có icon Bộ nhớ Agent và Bộ nhớ đã duyệt của nhóm, tìm/lọc, tạo thủ công,
+expiry, approve/reject/delete/CAS và metadata audit. Content/quote bị xóa khỏi
+record khi delete; audit chỉ giữ hash/action/time. Không hứa xóa nội dung đã
+xuất hiện trong tin nhắn hoặc private run trace cũ. Recall result không replay
+nguyên văn trong history lượt sau; revision/expiry/revoke recheck trước calls/
+publication. Migration thêm hai bảng; rollback chỉ diễn tập trên DB test.
+Đây không phải tự consolidation L1→L3, semantic/vector recall, undo hoặc hoàn
+thành toàn UAG-03. Receipt cuối được ghi tại review tích hợp mục13.
 
 **Lát cắt hợp nhất 11/11 đã làm:** `member_instructions` theo UUID thành viên,
 chỉ tới đúng actor trong room, không sửa private config/model/grants. Hồ sơ nhóm

@@ -8,14 +8,14 @@ import { fileURLToPath } from 'node:url';
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const label = process.argv[2];
 if (!label || !/^[a-z0-9_-]+$/.test(label)) throw new Error('Unique receipt label required');
-const target = path.join(project, 'docs/research/reference-repo-reviews/evidence/2026-11-11', `agent-provenance-${label}.json`);
+const target = path.join(project, 'docs/research/reference-repo-reviews/evidence/2026-11-12', `agent-provenance-${label}.json`);
 const hash = value => createHash('sha256').update(value).digest('hex');
 const entries = [
   ['DeepTutor', 'Apache-2.0', [
     ['deeptutor/services/partners/runtime.py', 'server/app/services/agentic/actor_execution.py', 'Adapted pattern: independent recipient using existing provider infrastructure; ordinary Chat unification pending'],
     ['deeptutor/services/partner_groups/memory.py', 'server/app/services/agentic/group_whiteboard.py', 'Adapted pattern: curated public answer pins, owner/CAS/source-hash checks; not the upstream file store or tombstone log'],
     ['deeptutor/services/partner_groups/modes.py', 'docs/IMPLEMENTATION_PLAN.md', 'Proposed UAG-02: explicit budgeted discussion modes'],
-    ['deeptutor/tools/partner_memory.py', 'docs/IMPLEMENTATION_PLAN.md', 'Proposed UAG-03: scoped memory read/write/search'],
+    ['deeptutor/tools/partner_memory.py', 'server/app/services/agentic/adapters/actor_memory.py', 'Adapted scope pattern: explicit read/search/propose grants, owner-reviewed SQL entries, no default filesystem writes'],
     ['deeptutor/services/memory/paths.py', 'docs/IMPLEMENTATION_PLAN.md', 'Proposed UAG-03: trace, summary, profile with audit'],
     ['deeptutor/notes/proposals.py', 'docs/IMPLEMENTATION_PLAN.md', 'Proposed UAG-04: block proposals with accept/reject and CAS'],
     ['deeptutor/learning/policy.py', 'docs/IMPLEMENTATION_PLAN.md', 'Proposed UAG-05: learning stages, not engagement as mastery'],
@@ -37,10 +37,11 @@ const entries = [
     ['server/services/llm.js', 'server/app/services/agentic/actor_execution.py', 'Adapted pattern: recipient-specific model, tools and history'],
     ['server/services/tools/call-agent.js', 'server/app/services/agentic/actor_execution.py', 'Adapted pattern: actual recipient call; shared budget and no ancestor cycle'],
     ['server/services/memory.js', 'docs/IMPLEMENTATION_PLAN.md', 'Proposed UAG-03: hybrid memory recall; exclude blind similarity overwrite'],
+    ['server/services/tools/memory-write.js', 'server/app/services/agentic/memory_repository.py', 'Adapted context-owned scope: private/group targets, exact dedup and human review rather than blind memory overwrite'],
     ['server/services/task-scheduler.js', 'docs/IMPLEMENTATION_PLAN.md', 'Proposed UAG-07: scheduled Agent/group execution; exclude RAM timer durability claims'],
   ]],
 ];
-const receipt = { measured_at_utc: new Date().toISOString(), scope: 'Selected source hashes, original root licenses, local-change fingerprints and conceptual source-to-target mapping. Not complete source audit, recoverable archive, upstream test acceptance or permission to delete repos.', canonical_plan: 'docs/IMPLEMENTATION_PLAN.md revision 3.3', repositories: [] };
+const receipt = { measured_at_utc: new Date().toISOString(), scope: 'Selected source hashes, original root licenses, local-change fingerprints and conceptual source-to-target mapping. Not complete source audit, recoverable archive, upstream test acceptance or permission to delete repos.', canonical_plan: 'docs/IMPLEMENTATION_PLAN.md revision 3.4', repositories: [] };
 for (const [name, spdx, mapping] of entries) {
   const cwd = path.join(path.dirname(project), name);
   const git = (...args) => execFileSync('git', args, { cwd });

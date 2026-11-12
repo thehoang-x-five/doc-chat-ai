@@ -13,7 +13,8 @@ import { AGENT_DIRECTORY_CHANGED, agentsApi, type AgentDefinition } from '@/lib/
 import { SourceExplorer } from '@/components/workspace/SourceExplorer';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetTitle } from '@/components/ui/sheet';
+import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useI18n } from '@/lib/i18n';
 import { useAuthStore } from '@/lib/authStore';
@@ -227,27 +228,19 @@ function ChatSidePanel({ mobile, open, onOpenChange, title, side = 'right', chil
   side?: 'left' | 'right';
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (mobile || !open) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"], [data-note-insert-menu]')) return;
-      onOpenChange(false);
-    };
-    window.addEventListener('keydown', escape);
-    return () => window.removeEventListener('keydown', escape);
-  }, [mobile, open, onOpenChange]);
-  if (!mobile) return open ? <aside className="chat-details-dock" data-chat-details aria-label={title}><div className="chat-details-body">{children}</div></aside> : null;
+  // Keep one content tree across responsive layouts so drafts and filters survive resizing.
   return (
     <Sheet modal={false} open={open} onOpenChange={onOpenChange}>
-      <SheetContent side={side} aria-describedby={undefined} data-chat-details
+      <SheetPrimitive.Content aria-describedby={undefined} data-chat-details
         onEscapeKeyDown={event => { if (document.querySelector('[data-note-insert-menu]')) event.preventDefault(); }}
         onInteractOutside={event => event.preventDefault()}
-        className="chat-details-sheet flex flex-col gap-0 p-0 [&>button]:hidden">
+        onOpenAutoFocus={event => { if (!mobile) event.preventDefault(); }}
+        className={mobile ? `chat-details-sheet fixed inset-y-0 ${side === 'left' ? 'left-0' : 'right-0'} z-50 flex flex-col gap-0 p-0 outline-none` : 'chat-details-dock outline-none'}>
         <SheetTitle className="sr-only">{title}</SheetTitle>
         <div className="chat-details-body">
           {children}
         </div>
-      </SheetContent>
+      </SheetPrimitive.Content>
     </Sheet>
   );
 }
@@ -299,6 +292,7 @@ export default function Chat() {
   const [chatUiWorkspaceId, setChatUiWorkspaceId] = useState(initialWorkspaceId);
   const [isImageGenMode, setIsImageGenMode] = useState(Boolean(initialUi.isImageGenMode));
   const [showAgentGroup, setShowAgentGroup] = useState(false);
+  const [groupMemoryRequest, setGroupMemoryRequest] = useState<string | null>(null);
   const [showUploadPopover, setShowUploadPopover] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(null);
@@ -1658,6 +1652,7 @@ export default function Chat() {
     const active = kind === 'group' ? showAgentGroup : kind === 'memory' ? showMemorySidebar : kind === 'notebook' ? showNotebookSidebar : kind === 'images' ? showImageGallery : showSearchPanel;
     const open = !(mobileDetailsOpen && active);
     startTransition(() => {
+      setGroupMemoryRequest(null);
       setMobileDetailsOpen(open);
       setShowAgentGroup(open && kind === 'group');
       setShowMemorySidebar(open && kind === 'memory');
@@ -1673,6 +1668,25 @@ export default function Chat() {
       }
     });
   };
+
+  const consumedGroupRequest = useRef('');
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (location.pathname !== '/chat' || params.get('agent_group') !== '1' || !hasAgentGroup || groupQuery.isFetching
+        || params.get('workspace_id') !== selectedWorkspaceId || params.get('conversation_id') !== currentConversationId
+        || workspace.workspaceId !== selectedWorkspaceId || chatUiWorkspaceId !== selectedWorkspaceId) return;
+    const requestKey = `${location.key}:${selectedWorkspaceId}:${currentConversationId}`;
+    if (consumedGroupRequest.current === requestKey) return;
+    consumedGroupRequest.current = requestKey;
+    startTransition(() => {
+      setGroupMemoryRequest(params.get('group_memory') === '1' ? params.get('review_memory') || requestKey : null);
+      setMobileDetailsOpen(true); setShowAgentGroup(true); setShowMemorySidebar(false);
+      setShowNotebookSidebar(false); setShowImageGallery(false); setShowSearchPanel(false); setSourcesOpen(false);
+      workspace.closeReader();
+      for (const key of ['agent_group', 'group_memory', 'review_memory', 'study', 'tab', 'run']) params.delete(key);
+      navigate({ pathname: '/chat', search: params.toString() }, { replace: true, state: null });
+    });
+  }, [location.pathname, location.search, location.key, hasAgentGroup, groupQuery.isFetching, selectedWorkspaceId, currentConversationId, workspace, chatUiWorkspaceId, navigate]);
 
   const writeAnswerToNotebook = (content: string) => {
     if (!selectedWorkspaceId || !user || !content.trim()) return;
@@ -2275,7 +2289,7 @@ export default function Chat() {
       {/* Search Panel - Right side (mutually exclusive with Memory) */}
       <ChatSidePanel mobile={isMobile} open={mobileDetailsOpen} onOpenChange={setMobileDetailsOpen}
         title={showAgentGroup ? (language === 'vi' ? 'Nhóm Agent' : 'Agent group') : showNotebookSidebar ? (language === 'vi' ? 'Sổ tay' : 'Notebook') : showSearchPanel ? t.common.search : showImageGallery ? t.chat.imageGallery : t.chat.memory}>
-      {showAgentGroup && hasAgentGroup && selectedWorkspaceId && user && <AgentGroupPanel key={`${agentScope}:${currentConversationId}`} workspaceId={selectedWorkspaceId} conversationId={currentConversationId} disabled={isLoading} savedGroup={currentGroup} onSaved={saved => { queryClient.setQueryData(groupQueryKey, saved); void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId) }); }} onClose={() => { setShowAgentGroup(false); setMobileDetailsOpen(false); }} />}
+      {showAgentGroup && hasAgentGroup && selectedWorkspaceId && user && <AgentGroupPanel key={`${agentScope}:${currentConversationId}`} workspaceId={selectedWorkspaceId} conversationId={currentConversationId} memoryRequest={groupMemoryRequest} disabled={isLoading} savedGroup={currentGroup} onSaved={saved => { queryClient.setQueryData(groupQueryKey, saved); void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.conversations(selectedWorkspaceId) }); }} onClose={() => { setShowAgentGroup(false); setMobileDetailsOpen(false); }} />}
       {!showAgentGroup && showNotebookSidebar && selectedWorkspaceId && user && <NotebookSidebar
         key={`${selectedWorkspaceId}:${user.id}`}
         workspaceId={selectedWorkspaceId} entityId={user.id} currentQuery={[...messages].reverse().find(message => message.role === 'user')?.content || ''}

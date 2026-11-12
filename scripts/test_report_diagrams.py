@@ -102,6 +102,10 @@ class ReportDiagramTests(unittest.TestCase):
         self.assertIn("workspace_graph_publications", schema["tables"])
         self.assertIn("learner_mastery", schema["tables"])
         self.assertIn("memori_fact_graph_links", schema["tables"])
+        self.assertTrue({"agent_definitions", "conversation_agent_groups", "agent_skills",
+                         "agent_memory_entries", "agent_memory_audit", "learning_tasks",
+                         "learning_calendar_events", "user_preferences"} <= set(schema["tables"]))
+        self.assertFalse(any(ref.startswith("frontend/") for row in diagrams.report_coverage()["figures"] for ref in row["refs"]))
 
     def test_nullable_and_unique_foreign_keys(self):
         metadata = MetaData()

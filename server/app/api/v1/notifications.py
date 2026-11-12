@@ -62,9 +62,9 @@ async def get_inbox(
     elif category == "jobs":
         filters.append(Notification.type == "job")
     elif category == "approval":
-        filters.append(Notification.type == "approval")
+        filters.append(Notification.type.in_(["approval", "agent_memory"]))
     elif category == "system":
-        filters.append(Notification.type.not_in(["study_review", "learning_goal", "learning_task", "learning_continue", "learning_schedule", "job", "approval"]))
+        filters.append(Notification.type.not_in(["study_review", "learning_goal", "learning_task", "learning_continue", "learning_schedule", "job", "approval", "agent_memory"]))
     if unread_only:
         filters.append(Notification.is_read.is_(False))
 

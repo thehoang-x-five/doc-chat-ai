@@ -52,11 +52,6 @@ from sqlalchemy import delete, or_, select, tuple_
 
 logger = logging.getLogger(__name__)
 
-_OUTPUT_PHONE_PATTERN = (
-    r"(?<![\d.])(?:\+?84|0)(?:[\s.\-]?\d){8,10}\b"
-)
-
-
 def resolve_runtime_model(*fallbacks: Optional[str]) -> str:
     """Return the provider-selected model, then the first explicit fallback."""
     selected_model = current_model_used.get()
@@ -387,71 +382,13 @@ class ChatPipeline:
 
     def _collect_output_safety_warnings(self, content: Optional[str]) -> List[Dict[str, Any]]:
         """Lightweight output safety used by cache hits and fast-path returns."""
-        import re
-
-        if not content:
-            return []
-
-        warnings: List[Dict[str, Any]] = []
-        secret_patterns = [
-            r"sk-[A-Za-z0-9_\-]{20,}",
-            r"gsk_[A-Za-z0-9_\-]{20,}",
-            r"AIza[0-9A-Za-z_\-]{20,}",
-            r"(?i)(api[_-]?key|secret|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-]{16,}",
-        ]
-        if any(re.search(pattern, content) for pattern in secret_patterns):
-            warnings.append({
-                "type": "secret_leak",
-                "severity": "error",
-                "message": "Potential secret/API key detected in response",
-                "source": "output_safety",
-            })
-
-        if re.search(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", content):
-            warnings.append({
-                "type": "pii_leak",
-                "severity": "warning",
-                "message": "Possible email address detected in response",
-                "source": "output_safety",
-            })
-
-        if re.search(_OUTPUT_PHONE_PATTERN, content):
-            warnings.append({
-                "type": "pii_leak",
-                "severity": "warning",
-                "message": "Possible phone number detected in response",
-                "source": "output_safety",
-            })
-
-        return warnings
+        from app.services.quality.output_safety import collect_output_safety_warnings
+        return collect_output_safety_warnings(content)
 
     def _sanitize_output_content(self, content: Optional[str]) -> tuple[str, List[Dict[str, Any]]]:
         """Redact secrets and direct contact PII before persistence or SSE emission."""
-        value = content or ""
-        warnings = self._collect_output_safety_warnings(value)
-        if not warnings:
-            return value, []
-
-        secret_patterns = (
-            r"sk-[A-Za-z0-9_\-]{20,}",
-            r"gsk_[A-Za-z0-9_\-]{20,}",
-            r"AIza[0-9A-Za-z_\-]{20,}",
-            r"ghp_[A-Za-z0-9]{20,}",
-            r"(?i)(api[_-]?key|secret|token)\s*[:=]\s*['\"]?[A-Za-z0-9_\-]{16,}",
-        )
-        for pattern in secret_patterns:
-            value = re.sub(pattern, "[REDACTED_SECRET]", value)
-        value = re.sub(
-            r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
-            "[REDACTED_EMAIL]",
-            value,
-        )
-        value = re.sub(
-            _OUTPUT_PHONE_PATTERN,
-            "[REDACTED_PHONE]",
-            value,
-        )
-        return value, warnings
+        from app.services.quality.output_safety import sanitize_output_content
+        return sanitize_output_content(content)
 
     def _with_output_safety(
         self,
@@ -1288,7 +1225,7 @@ class ChatPipeline:
             return None
 
     def _new_message(self, **kwargs: Any) -> Message:
-        kwargs.setdefault("created_by", self._current_user_uuid())
+        kwargs.setdefault("created_by", getattr(self, "_current_request_user_id", None) or self._current_user_uuid())
         role = getattr(kwargs.get("role"), "value", kwargs.get("role"))
         if role == "assistant":
             kwargs["content"] = self._sanitize_output_content(kwargs.get("content"))[0]
@@ -1439,6 +1376,7 @@ class ChatPipeline:
         self._current_trace_id = trace_id
         self._current_workspace_id = workspace_id
         self._current_user_content = query
+        self._current_request_user_id = request_user_id or self._current_user_uuid()
         self._defer_transaction_commit = bool(kwargs.get("user_message_id"))
         self._staged_study_run_ids.clear()
         self._memory_extraction_context = None
@@ -1653,27 +1591,15 @@ class ChatPipeline:
             max_output_tokens=settings.AGENTIC_MAX_OUTPUT_TOKENS,
             timeout_seconds=settings.AGENTIC_TIMEOUT_SECONDS,
         )
-        context_messages_result = await self.session.execute(
-            select(Message)
-            .where(
-                Message.conversation_id == conversation_id,
-                Message.created_by == user_id,
-                Message.id != self._current_user_message_id,
-            )
-            .order_by(Message.created_at.desc(), Message.id.desc())
-            .limit(6)
-        )
-        context_messages = list(reversed(context_messages_result.scalars().all()))
-        conversation_context = "\n".join(
-            f"{message.role}: {(message.content or '')[:1000]}"
-            for message in context_messages
-            if not self._is_blocked_history_message(message)
-            and message.role in {MessageRole.USER, MessageRole.ASSISTANT, "user", "assistant"}
-        )
         execution_class = AgenticWorkflowExecution
+        conversation_context = ""
         if context.agent_snapshot or context.group_snapshot:
             from app.services.agentic.actor_execution import IndependentAgentExecution
             execution_class = IndependentAgentExecution
+        else:
+            from app.services.agentic.chat_context import history_anchor, public_chat_context
+            anchor = await history_anchor(self.session, context)
+            conversation_context = await public_chat_context(self.session, context, anchor)
         execution = execution_class(
             self.session,
             context=context,

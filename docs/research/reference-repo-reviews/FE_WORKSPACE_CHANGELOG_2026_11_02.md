@@ -2235,3 +2235,45 @@ Chat core12/12 tại `workspace-2026-11-11T14-30-35.089Z`, đều dưới `fe/te
 Xem [review tích hợp mục12](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#12-hợp-nhất-ngữ-cảnh-nhóm-và-provenance-1111)
 và [plan revision3.3](../../IMPLEMENTATION_PLAN.md). UAG khác còn mở; hai repo
 tham khảo chưa xóa vì chưa hoàn thành kế thừa và archive sửa local.
+
+## 69. Bộ Nhớ Agent/Nhóm Có Duyệt Và State Pane (12/11)
+
+- Agent detail có icon Brain, hồ sơ nhóm có bộ nhớ chung riêng với whiteboard
+  và config memory. List search/status cùng hàng, tạo manual với expiry, nguồn
+  proposal, approve/reject, xác nhận xóa và audit metadata; header52, item6px,
+  chữ regular, kiểm1440/390/320. Không thêm page Memory cũ hoặc tab giả.
+- API owner/workspace/target, grant memory tools rõ ràng; pending không recall,
+  expiry/delete/revision được recheck trước publication. View chỉ đọc không ghi.
+- Link chuông mở đúng pending, consume group intent một lần và giữ room/sidebar;
+  đóng rồi mở lại không tự lặp URL/pending cũ. Notification không chứa private quote.
+- Sửa list loading làm textarea disabled/mất chữ khi đang gõ; tách saving khỏi
+  background loading. Sửa pane remount khi đổi mobile/desktop làm mất filter/draft:
+  dùng một Radix nonmodal tree, desktop push Chat, mobile full, không dim/overlay.
+  Vẫn chuyển pane loại trừ nhau, Escape và tương tác Chat bình thường trên desktop.
+- Browser memory28, pane42, group34, Chatcore12 đạt với API doubles. Browser/API
+  thật34 đạt; tạo/xóa hai memory synthetic, audit/F5/scope/mobile, revoke session;
+  không gọi model mới, chỉ đối chiếu hai lượt model cũ. FE143 unit và tsc/lint/build
+  đạt; các run lỗi input/remount/timing giữ nguyên, không sửa receipt cho PASS.
+- [Review mục13](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#13-bộ-nhớ-agent-và-nhóm-có-duyệt-1211)
+  ghi tất cả receipt, migration/backup và các gói plan còn mở. Xiajiao/OpenAgents
+  đã archive và giải nén đối chiếu byte/Git ngoài dự án, chưa xóa; giữ DeepTutor.
+  Toàn plan chưa100%; API snapshot/Word/PDF cũ vẫn có docs gate cần tái xuất.
+
+Hồi quy backend cuối559/559 tại `reviewed-agent-memory-regressions-20261112-v4.xml`
+(server/evaluation/results), gồm xóa/expiry trong model call. Migration serving
+đã ở `reviewed_agent_memory_v1`, có backup PostgreSQL ngoài Git trước upgrade.
+
+## 70. Full-Flow Chat Và Memori Cá Nhân Có Quyền (12–13/11)
+
+- AssistantAgent có lựa chọn “Tìm Memori cá nhân (Chat riêng)” trong cấu hình
+  công cụ; mặc định tắt, không lấy skill làm grant. Backend dùng semantic recall
+  Memori sẵn có, không tạo thêm page/kho memory, không quảng bá quyền này trong nhóm.
+- Actor v3 nhận public Chat context đúng current/Edit boundary; lịch sử riêng
+  chỉ dùng run có response parent đã công bố còn trong nhánh hiện hành.
+- Output sanitizer chung cho Chat/peer events/Markdown, trước lưu/phát công khai.
+  Không đổi Login/auth/.env, không phục hồi selector mode hoặc nút Studio ở Chat.
+- FE143 unit, typecheck/lint/build đạt; backend633/633 là regression test riêng,
+  không chứng minh model quality. Trạng thái deploy/E2E mới ghi ở
+  [review mục14](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#agent-full-flow-2026-11-13).
+- [Đọc trước khi tiếp nhận](../../READ_FIRST_CURRENT_WORK.md) là điểm bắt đầu cho
+  người/AI làm tiếp; plan3.5 vẫn là nguồn kế hoạch duy nhất, UAG tổng còn mở.

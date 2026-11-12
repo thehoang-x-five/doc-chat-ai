@@ -1,5 +1,51 @@
 # Checklist test Chat thủ công
 
+## Full Flow Agent Và Memori Cá Nhân (12–13/11)
+
+- Chat thường có sẵn nội dung, chọn Agent rồi hỏi tiếp: leader hiểu public
+  history của đúng room/user, không cần mở một Chat khác. Peer chỉ nhận việc
+  được giao; không tự nhận private history hoặc Memori của leader.
+- Edit tin nhắn cũ: không đọc target cũ/nhánh tương lai/rolling memory phát
+  sinh từ tương lai. Sau commit, run của nhánh response đã xóa không vào actor
+  history; lỗi/cancel giữ nhánh cũ và không replay run chưa công bố ở lượt sau.
+- Cấu hình AssistantAgent: quyền “Tìm Memori cá nhân (Chat riêng)” ban đầu
+  tắt. Bật, lưu, F5 rồi dùng trong direct Chat; không bật tự động cho template
+  hoặc Agent cũ. Hồ sơ nhóm không hiện trong direct Chat thông thường.
+- Recall trả đúng facts cá nhân đã duyệt trong workspace, không lẫn pending,
+  study, tài khoản hoặc kho khác. Không biến facts thành citation học liệu.
+- Nhóm không quảng bá/đọc personal Memori; grant Chat riêng không phải đồng ý
+  chia sẻ vào nhóm. Edit không dùng tool này để lấp ngữ cảnh nhánh cũ.
+- Xóa/sửa fact trong lúc model chạy và ngay trước finalizer: chặn công bố
+  stale output; raw recall không xuất hiện lại trong history lượt sau.
+- Secret/email/phone trong peer reply hoặc file draft bị redact trước lưu và
+  phát SSE; dữ liệu số học thông thường không bị xóa nhầm. Đây không phải DLP
+  tổng quát hoặc chứng minh model không thể suy ra thông tin nhạy cảm.
+
+Receipt hồi quy `chat-agent-full-flow-regressions-20261112-v2.xml` ghi633/633,
+provider/embedding boundaries dùng doubles. Không coi đó là E2E model thật;
+đọc [bàn giao hiện hành](READ_FIRST_CURRENT_WORK.md) và review tích hợp mục14.
+
+## Bộ Nhớ Agent Và Nhóm (12/11)
+
+- `/agents/:id` → icon Bộ nhớ: tạo ghi nhớ thủ công, tìm/lọc, xem thêm và audit;
+  chuyển Cấu hình/Lịch sử rồi quay lại giữ draft. Header52, chữ nhỏ regular,
+  kiểm 1440/390/320, VI/EN và sáng/tối. Chỉ owner/editor có nút ghi khả dụng.
+- Hồ sơ nhóm trong Chat → icon Brain: bộ nhớ chung tách khỏi private Agent,
+  whiteboard và memory cấu hình cũ. Không thêm overlay/dim hay mở hai pane.
+- Cấp `memory_read/search/propose:v1` rõ ràng cho Agent khi cần; skill không cấp
+  quyền. Tool chỉ đọc approved chưa hết hạn. Proposal là quote nguyên văn user,
+  pending không được coi là đã nhớ; kiểm approve/reject, stale409 và retry.
+- Chuông → Cần duyệt: thông báo không chứa quote. Link private/nhóm mở đúng
+  danh sách pending; intent nhóm dùng một lần, giữ workspace/conversation,
+  đóng rồi mở lại không tự phát lại hoặc nhảy URL cũ.
+- Hai Agent/owner/kho không thấy private memory của nhau. 403 xóa UI cache;
+  503 giữ item/draft và cho retry, không logout. Viewer không ghi được qua API.
+- Delete xác nhận rồi xóa content/source quote; audit chỉ metadata. Tin nhắn gốc
+  và trace cũ không bị xóa. Nội dung raw recall không replay vào turn tiếp theo;
+  revoke/delete/expiry khi đang chạy chặn publication dùng revision cũ.
+- Đây là checklist, không phải chứng nhận toàn plan. Receipt tự động và giới hạn
+  model/provider nằm trong review tích hợp mục13; migration downgrade chỉ DB test.
+
 ## Học tập hai cột (điều chỉnh mới nhất 04/11)
 
 - Mở `/learning`: danh sách bài và tìm/lọc bên trái, khung làm bài bên phải.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Archive, Copy, Download, History, Link2, Loader2, MessageSquare, MoreHorizontal, Play, Plus, RefreshCw, Settings2, Square, Trash2 } from 'lucide-react';
+import { Archive, Brain, Copy, Download, History, Link2, Loader2, MessageSquare, MoreHorizontal, Play, Plus, RefreshCw, Settings2, Square, Trash2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentsApi, type AgentConversation, type AgentDefinition } from '@/lib/agentsApi';
 import { useAuth } from '@/lib/auth';
@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 import { useWorkspace } from '@/components/workspace/WorkspaceContext';
 import { AgentAvatar } from '@/components/agents/AgentAvatar';
 import { AgentManager } from '@/components/agents/AgentManager';
+import { AgentMemoryPanel } from '@/components/agents/AgentMemoryPanel';
 import { apiClient } from '@/lib/api';
 import { downloadBlob } from '@/utils/file';
 import { isCurrentSession, sessionGeneration } from '@/lib/sessionScope';
@@ -30,7 +31,7 @@ function ScopedAgentDetail({ workspaceId, agentId, userId }: { workspaceId: stri
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const requested = params.get('tab');
-  const tab = requested === 'configure' || requested === 'history' ? requested : 'chat';
+  const tab = requested === 'configure' || requested === 'history' || requested === 'memory' ? requested : 'chat';
   const [agent, setAgent] = useState<AgentDefinition | null>(null);
   const [rooms, setRooms] = useState<AgentConversation[]>([]);
   const [total, setTotal] = useState(0);
@@ -90,7 +91,7 @@ function ScopedAgentDetail({ workspaceId, agentId, userId }: { workspaceId: stri
     <header className="agents-page-header agent-detail-header min-w-0 gap-2">
       <Link to="/agents" className="shrink-0 text-muted-foreground">Agent</Link><span className="text-muted-foreground">/</span>
       {agent && <><AgentAvatar agent={agent} size={24} /><span className="min-w-0 flex-1 truncate text-sm" title={agent.name}>{agent.name}</span></>}
-      <nav className="ml-auto flex shrink-0 items-center gap-1" aria-label={vi ? 'Trang Agent' : 'Agent views'}>{([['chat', MessageSquare, 'Chat'], ['configure', Settings2, vi ? 'Cấu hình' : 'Configure'], ['history', History, vi ? 'Lịch sử' : 'History']] as const).map(([key, Icon, title]) => <Link key={key} to={`/agents/${agentId}?workspace_id=${workspaceId}&tab=${key}`} className={`workspace-icon-button ${tab === key ? 'text-primary' : ''}`} aria-current={tab === key ? 'page' : undefined} title={title} aria-label={title}><Icon size={16} /></Link>)}</nav>
+      <nav className="ml-auto flex shrink-0 items-center gap-1" aria-label={vi ? 'Trang Agent' : 'Agent views'}>{([['chat', MessageSquare, 'Chat'], ['configure', Settings2, vi ? 'Cấu hình' : 'Configure'], ['memory', Brain, vi ? 'Bộ nhớ Agent' : 'Agent memory'], ['history', History, vi ? 'Lịch sử' : 'History']] as const).map(([key, Icon, title]) => <Link key={key} data-agent-detail-tab={key} to={`/agents/${agentId}?workspace_id=${workspaceId}&tab=${key}`} className={`workspace-icon-button ${tab === key ? 'text-primary' : ''}`} aria-current={tab === key ? 'page' : undefined} title={title} aria-label={title}><Icon size={16} /></Link>)}</nav>
       <button type="button" className="workspace-icon-button" data-agent-detail-new disabled={!agent || busy || configDirty || !canWrite || agent.status !== 'enabled'} onClick={() => void newChat()} title={vi ? 'Hội thoại mới' : 'New chat'} aria-label={vi ? 'Hội thoại mới' : 'New chat'}><Plus size={16} /></button>
       <DropdownMenu modal={false}><DropdownMenuTrigger asChild><button type="button" className="workspace-icon-button" data-agent-detail-actions disabled={!agent || busy || configDirty} aria-label={vi ? 'Thao tác Agent' : 'Agent actions'} title={vi ? 'Thao tác Agent' : 'Agent actions'}><MoreHorizontal size={16} /></button></DropdownMenuTrigger><DropdownMenuContent align="end" data-agent-detail-menu>
         <DropdownMenuItem disabled={!agent || busy} onSelect={() => void perform(async () => { await navigator.clipboard.writeText(`${location.origin}/agents/${agentId}?workspace_id=${encodeURIComponent(workspaceId)}`); if (isActive()) setNotice(vi ? 'Đã sao chép liên kết riêng.' : 'Private link copied.'); })}><Link2 size={15} className="mr-2" />{vi ? 'Sao chép liên kết' : 'Copy private link'}</DropdownMenuItem>
@@ -107,6 +108,7 @@ function ScopedAgentDetail({ workspaceId, agentId, userId }: { workspaceId: stri
       {error && <div role="alert" className="flex items-center gap-2 text-sm text-destructive"><span className="min-w-0 flex-1 break-words">{error}</span><button type="button" className="workspace-icon-button" aria-label={vi ? 'Thử lại' : 'Retry'} onClick={() => setRevision(old => old + 1)}><RefreshCw size={16} /></button></div>}
       {!agent && !error && <Loader2 role="status" className="animate-spin" size={18} />}
       <div hidden={tab !== 'configure'}>{agent && <AgentManager key={agent.current_revision} focusedAgentId={agentId} onSaved={setAgent} onDirtyChange={setConfigDirty} />}</div>
+      {agent && <div hidden={tab !== 'memory'}><AgentMemoryPanel workspaceId={workspaceId} targetId={agentId} scope="agent" reviewRequest={params.get('review_memory')} canWrite={canWrite && !running} active={tab === 'memory'} /></div>}
       {agent && tab === 'chat' && <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-4">
         <AgentAvatar agent={agent} size={56} /><h1 className="max-w-full break-words text-lg font-normal">{agent.name}</h1>
         <p className="max-w-lg break-words text-center text-sm text-muted-foreground">{agent.description}</p>

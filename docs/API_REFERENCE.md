@@ -2,6 +2,67 @@
 
 ## Quản lý Agent cá nhân (09/11/2026)
 
+### Chat Context Và Personal Memori (12–13/11)
+
+Đường Agent trực tiếp/nhóm dùng `independent-agents:v3`, không phải fixed
+research DAG của Chat thường. Giữ Send/Edit/SSE hiện có, không thêm mode nguồn.
+Leader nhận tối đa sáu public Message đúng user/room trước current USER hoặc
+target Edit; không lấy staged/blocked hoặc nhánh tương lai. Private actor history
+chỉ dùng run có parent đã công bố và response còn tồn tại trong nhánh hiện hành.
+
+`personal_memori_search:v1` là tool read-only của capability `AssistantAgent`,
+**mặc định không được cấp**, kể cả template mới. Input chỉ `{query,limit?}`:
+query1–200, limit1–8/default5; không nhận user/entity/workspace/Agent ID từ model.
+Tool dùng `MemoriManager.recall_for_query` và semantic search sẵn có, chỉ facts
+`memory_type=memory` của authenticated user trong workspace. Pending/study không
+được đọc. Output `{items:[{id,content}],scope:"personal",untrusted_context:true}`
+không có Evidence/citation. Đây không phải tool ghi facts hoặc truy hồi graph.
+
+Group từ chối `PERSONAL_MEMORI_DIRECT_CHAT_ONLY`; Edit trả
+`PERSONAL_MEMORI_SKIPPED_FOR_EDIT`; không grant trả `AGENT_TOOL_NOT_GRANTED`.
+Group không quảng bá tool này trong actor inbox dù thành viên có grant khi Chat
+riêng. Xóa/sửa/chuyển scope fact đã đọc làm run bị chặn trước model/tool và tại
+atomic finalizer; recheck dùng content hash, không phụ thuộc cache invalidation.
+Raw recall không được phát thành SSE hoặc replay sang lượt sau. Lời đáp công
+khai cũ vẫn là history, không hứa xóa ngược mọi thông tin từng xuất hiện.
+
+Public Agent messages và Markdown draft dùng cùng output sanitizer như Chat;
+redaction diễn ra trước outbox/file persistence. Bộ lọc này không thay citation
+verification, toàn bộ safety rails hay hệ DLP tổng quát. Không thêm schema DB
+trong lượt full-flow này; migration reviewed-memory trước đó vẫn giữ nguyên.
+
+### Reviewed Memory (12/11)
+
+`/api/v1/agents/memory/{scope_kind}/{scope_id}` cần `workspace_id` và phiên hiện
+hành; kind là `agent` hoặc `group`. Chỉ owner của Agent/conversation được đọc,
+ghi cần OWNER/EDITOR workspace. Group phải có record cấu hình đã lưu.
+
+| Method | Suffix | Contract |
+|---|---|---|
+| GET | rỗng | `status=approved|pending|rejected`, query literal tối đa200, limit1–100/default25, offset; trả items/total; chủ sở hữu vẫn thấy entry hết hạn để xóa |
+| POST | rỗng | `{id?,content,expiry_days?}`; 1–2000 ký tự, expiry1–3650 hoặc null; tạo thủ công approved, không nhận provenance/status từ client |
+| POST | `/{entry_id}/review` | `{expected_revision,action:approve|reject|delete}`; CAS, approve/reject chỉ pending, retry quyết định đã commit idempotent |
+| GET | `/{entry_id}/history` | Metadata audit: revision/action/content_hash/occurred_at, không có content snapshot |
+
+Recall tools chỉ lấy approved chưa hết hạn, tối đa20 item/lần; scope được server
+giới hạn đúng Agent hoặc nhóm hiện hành. Proposal tool cần grant rõ, chỉ nhận
+nguyên văn từ user request gốc, tạo pending và notification cần duyệt cùng
+transaction. API review resolve notification tương ứng. Không đưa quote vào
+notification. Max500 entry chưa xóa mỗi scope, exact NFC-content dedup không
+ghi đè theo similarity; không dùng skill/LLM để tự duyệt hay cấp grant.
+
+Notification type `agent_memory` thuộc category `approval` (không phải `system`).
+Action URL private dùng `tab=memory&review_memory={entry_id}`; group dùng
+`agent_group=1&group_memory=1&review_memory={entry_id}` cùng workspace/conversation.
+FE mở danh sách pending; group opener consume một lần, không biến thành URL redirect
+thường trực hoặc tự cấp quyền đọc entry. Approval vẫn kiểm scope/revision trên server.
+
+Delete xóa content/provenance quote trên record, giữ hash/action/time để audit;
+không xóa tin nhắn hoặc trace đã lưu. Recall revision được kiểm lại trước
+calls/publication; entry xóa/hết hạn làm lượt đang dùng fail-closed. History
+actor không replay raw memory read result sang lượt sau. Schema mới
+`reviewed_agent_memory_v1`; không thay Memori notebook/facts hoặc config memory cũ.
+
 `/api/v1/agents` bổ sung cấu hình Agent owner-private trong workspace hiện tại.
 Đọc/ghi kiểm membership; ghi cần OWNER/EDITOR. Config/history của người khác
 trả 404; global admin không vượt private ownership. Lát cắt 09/11 chỉ quản lý

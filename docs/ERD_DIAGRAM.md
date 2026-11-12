@@ -1,5 +1,32 @@
 # TheDocAI ERD - Current Runtime
 
+## Bộ nhớ Agent/Nhóm có duyệt (12/11/2026)
+
+Head `reviewed_agent_memory_v1` nối sau `agent_appearance_v1`, thêm
+`agent_memory_entries` và `agent_memory_audit`. Mỗi entry có owner/workspace,
+revision, status, content/hash, provenance và expiry; CHECK XOR bắt buộc đúng một
+target Agent riêng hoặc conversation nhóm. Composite FK target/workspace chặn
+nối chéo kho. Audit unique(entry_id,revision) giữ action/hash/time, không giữ
+bản sao nội dung; trigger chặn UPDATE audit. Delete API xóa content/provenance
+và để lại tombstone/audit, không xóa tin nhắn hay trace lịch sử.
+
+```mermaid
+erDiagram
+  users ||--o{ agent_memory_entries : owns
+  workspaces ||--o{ agent_memory_entries : scopes
+  agent_definitions o|--o{ agent_memory_entries : private_target
+  conversations o|--o{ agent_memory_entries : shared_group_target
+  agent_memory_entries ||--o{ agent_memory_audits : records
+```
+
+`memory_propose:v1` tạo pending + Notification trong cùng transaction; approved
+unexpired mới được tool đọc. CAS review và kiểm lại revision/expiry trước
+model/tool/publication không phải durable continuation hay consolidation.
+Đây là delta mới nhất; ảnh/schema xuất trước đây dưới đây giữ nguyên ngày,
+không phải sơ đồ đầy đủ đã tái sinh cho head mới. Các phần Agent foundation
+09/11 bên dưới là lịch sử; runtime độc lập hiện được mô tả trong
+[review tích hợp](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md).
+
 ## Bổ sung Agent cấu hình riêng (09/11/2026)
 
 Migration `dynamic_agent_definitions_v1` thêm `agent_definitions`,

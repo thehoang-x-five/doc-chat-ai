@@ -1,7 +1,7 @@
 @startuml chat_full_flow
 !theme plain
 scale max 3800*3800
-title TheDocAI — Chat Flow (Chat thống nhất — 2026-11-02)
+title TheDocAI — Chat Flow (Chat thống nhất + Agent độc lập — 2026-11-12)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -13,6 +13,8 @@ skinparam noteBorderColor #FBC02D
 ' 26/10 contract check: cache policy v12-unified-chat; Critic v9; P3 workflow v14.
 ' Every factual marker must belong to that claim's verified evidence.
 ' Partial tables redact unverifiable/insufficient rows; see 07_agent_full_flow.
+' 12/11: independent-agents:v3 is addressed execution, not the fixed research DAG.
+' Runtime evidence and remaining gates: integration review section 14.
 
 |#E3F2FD|Frontend (Chat.tsx)|
 start
@@ -57,8 +59,9 @@ end note
   note right
     Responsive Chat: below 768px viewport / 840px available width,
     conversation and auxiliary
-    panels use modal Sheets; the answer/composer retain width.
-    Desktop keeps side panels. Citation source popovers are
+    auxiliary Chat panels are nonmodal, without a dark overlay.
+    Desktop panels push the Chat area; mobile panels fill available width.
+    Only one auxiliary panel is open. Citation source popovers are
     bounded by the viewport. No change to source policy/ACL.
   end note
 
@@ -77,6 +80,7 @@ end note
       PUT /api/v1/chat/conversations/{id}
           /messages/{msg_id}/edit
       { content, model?, document_ids?,
+        agent_id? + agent_revision? (inseparable typed pair),
         image_generation_mode,
         **hasImage**, **imageData**, **imageMimeType** }
       SSE streaming
@@ -90,7 +94,7 @@ end note
       POST /api/v1/chat/stream
       { question, workspace_id,
         conversation_id, model?,
-        document_ids?,
+        document_ids?, agent_id? + agent_revision?,
         image_generation_mode,
         **hasImage**, **imageData**, **imageMimeType** }
       SSE streaming
@@ -193,7 +197,8 @@ endif
   image_generation_mode,
   has_image, image_data, image_mime_type,
   execution_mode, agent_variant,
-  max_agent_steps, max_replans, approval_mode
+  max_agent_steps, max_replans, approval_mode,
+  agent_id, agent_revision
 );
 
 |#FFF9C4|ChatPipeline.stream_response|
@@ -223,6 +228,14 @@ endif
 note right
   Never use conversation.created_by for personal memory.
   Shared-workspace members keep isolated Memory/Memori.
+end note
+:Resolve owner/workspace-scoped Agent/group snapshots,
+current membership, config revision and model;
+note right
+  Group profile belongs only to a configured group room.
+  Agent selection never forces source_only or restores old modes.
+  Group image requests are explicitly rejected until connected.
+  Private instructions/memory are never public event payloads.
 end note
 :Build processing key from conversation, mode,
 model, document IDs, image and query hashes;
@@ -312,7 +325,64 @@ partition "?b PII Redaction" #FCE4EC {
   endif
 }
 
-partition "Complexity Router + P0/P1/P2/P3" #DDEBFF {
+if (Addressed Agent or enabled group?) then (yes)
+  partition "Independent Agents — independent-agents:v3" #E0F2F1 {
+    :Bypass answer cache; keep common auth, locks,
+    input guardrails and PII checks;
+    :Create root AgentRun with shared step/tool/token/time/cost budget;
+    :Load bounded public Chat context for the addressed leader only;
+    :Cut history strictly before current USER / edit target;
+    :Load only this actor's private session history whose parent
+    has a surviving, published response in the current branch;
+    note right
+      Unpublished/failed parents, staged edit responses and
+      deleted/superseded future branches cannot enter history.
+      Blocked messages and obsolete citation markers are excluded.
+      Peers receive their addressed task, not the leader's history.
+    end note
+    :Start actual recipient's child AgentRun, inbox,
+    model, grants, skill manifest and private history;
+    while (Recipient chooses next typed action?) is (tool / skill / peer)
+      :Recheck current owner/workspace/member/config,
+      documents, skills, whiteboard and memory reads;
+      if (read_skill?) then (yes)
+        :Load only bound SKILL.md body; never grant tools from Markdown;
+      elseif (call_agent?) then (yes)
+        :Validate recipient, cycles/depth and shared peer budget;
+        :Run that peer's own model/tool loop;
+        :Emit attributed public work product with correlation IDs;
+      else (tool)
+        :Validate explicit grant + JSON schema + scope + deadline;
+        :Execute scoped retrieval / learner / Markdown file / memory tool;
+        note right
+          memory_read/search: approved, unexpired Agent or group scope.
+          memory_propose: exact original USER quote, pending owner review.
+          personal_memori_search: separately granted existing personal
+          Memori semantic recall; direct Chat only, skipped for edits.
+          Never copy personal facts into group memory implicitly.
+          Recheck memory revision/content/delete before calls/publication.
+          Raw recall is not replayed into next-turn private history.
+          Context/memory/whiteboard are not factual citations or mastery.
+        end note
+      endif
+    endwhile (finish / ask human)
+    :Verify retained document citations; reject invalid/unverified sources;
+    :Finalizer rechecks scope and memory under transaction locks;
+    :Atomically publish one ASSISTANT Message + citations,
+    terminal root run and outbox; edits stay staged until API branch CAS;
+    :Emit attributed agent_message events and final SAVED/DONE;
+    note right
+      wait asks a question and ends this turn; durable waiting/resume
+      is NOT implemented. Interrupted dynamic runs fail visibly;
+      never replay them as a fixed P3 DAG. Image/Study parity,
+      general exports, consolidation/undo and web research remain open.
+      See the current implementation plan and integration review.
+    end note
+  }
+  stop
+endif
+
+partition "Complexity Router + P0/P1/P2/P3 (ordinary Chat research runtime)" #DDEBFF {
   :ComplexityRouter.route(question, requested mode,
   selected documents, image flags);
   note right
@@ -1139,7 +1209,7 @@ partition "? Background Post-Processing" #E0E0E0 {
     note right
       The worker stores only MemoriPendingFact rows.
       Candidates cannot be recalled or added to the graph.
-      The user must approve each candidate on /memory;
+      The user approves each candidate in Chat's Memori review popover;
       approval then queues embedding/triple enrichment.
       Extraction/enrichment workers use the same
       authenticated user provider scope and reset it.
@@ -1162,7 +1232,8 @@ partition "⑨ Monitoring" #CFD8DC {
 partition "⑨b Stale Agent Run Reconciliation" #CFD8DC {
   :Background loop locks stale running/resume_queued AgentRun rows
   with SKIP LOCKED;
-  if (Non-edit P3 and resume attempts remain?) then (yes)
+  if (Fixed-DAG non-edit P3, not group/independent/actor,
+  and resume attempts remain?) then (yes)
     :Close stale attempt, clear lease and set resume_queued;
     :Enqueue resume_agent_run on Celery agentic queue;
     :CAS resume_queued -> running and acquire
@@ -1183,7 +1254,7 @@ partition "⑨b Stale Agent Run Reconciliation" #CFD8DC {
         the exhausted delivery exits without changing it.
       end note
     endif
-  else (legacy/exhausted/edit)
+  else (dynamic actor / legacy / exhausted / edit)
     :Mark run failed with AGENT_PROCESS_INTERRUPTED;
   endif
   note right
@@ -1212,7 +1283,9 @@ partition "Workflow Outbox Dispatch" #E8F5E9 {
 stop
 
 legend right
-  **TheDocAI Chat Pipeline — Verified P3 Integration (2026-09-28)**
+  **TheDocAI Chat Pipeline — Current runtime map (2026-11-12)**
+  Current source map, not a full-plan acceptance certificate.
+  Independent actors and the ordinary Chat research DAG remain distinct.
   |= Mode |= Endpoint |= Key Behavior |
   | 🔄 Hybrid | POST /api/v1/chat/stream | Docs + AI + memori + graph + internal tools; complex attached-image requests can produce bounded visual Evidence |
   | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Simple requests use existing vision flow; complex Hybrid agent flow stores hash/MIME + analysis, never raw base64; generation requires image_generation_mode |

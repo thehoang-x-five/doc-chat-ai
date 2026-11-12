@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, Loader2, Pin, Plus, RefreshCw, Save, Settings2, Trash2, Users, X } from 'lucide-react';
+import { Brain, Check, ChevronLeft, Loader2, Pin, Plus, RefreshCw, Save, Settings2, Trash2, Users, X } from 'lucide-react';
 import { AgentAvatar } from './AgentAvatar';
 import { AgentAppearanceEditor } from './AgentAppearanceEditor';
 import { Link } from 'react-router-dom';
@@ -10,15 +10,24 @@ import { AgentResources } from './AgentResources';
 import { AgentFiles } from './AgentFileDownload';
 import { useWorkspace } from '@/components/workspace/WorkspaceContext';
 import { isResourceUnavailable } from '@/lib/resourceAccess';
+import { AgentMemoryPanel } from './AgentMemoryPanel';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/auth';
+import { apiClient } from '@/lib/api';
 
-export function AgentGroupPanel({ workspaceId, conversationId, onClose, disabled, onSaved, savedGroup }: {
+export function AgentGroupPanel({ workspaceId, conversationId, onClose, disabled, onSaved, savedGroup, memoryRequest }: {
   workspaceId: string; conversationId: string | null; onClose: () => void; disabled: boolean;
   onSaved?: (group: AgentGroup) => void;
   savedGroup?: AgentGroup;
+  memoryRequest?: string | null;
 }) {
   const { language } = useI18n();
   const vi = language === 'vi';
   const { documents } = useWorkspace();
+  const { user } = useAuth();
+  const access = useQuery({ queryKey: ['agent-write-access', user?.id, workspaceId], queryFn: () => apiClient.getWorkspaceMembers(workspaceId), enabled: Boolean(user) });
+  const role = access.data?.find(member => member.userId === user?.id)?.role;
+  const canWrite = role === 'OWNER' || role === 'EDITOR';
   const [group, setGroup] = useState<AgentGroup | null>(null);
   const [catalog, setCatalog] = useState<AgentCatalog | null>(null);
   const [agents, setAgents] = useState<AgentDefinition[]>([]);
@@ -27,6 +36,8 @@ export function AgentGroupPanel({ workspaceId, conversationId, onClose, disabled
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(Boolean(memoryRequest));
+  useEffect(() => { if (memoryRequest) { setMemoryOpen(true); setEditing(false); } }, [memoryRequest]);
   const [filesRevision, setFilesRevision] = useState(0);
   const generation = useRef(0);
   useEffect(() => () => { generation.current++; }, []);
@@ -101,7 +112,7 @@ export function AgentGroupPanel({ workspaceId, conversationId, onClose, disabled
   const roles: Record<string, string> = vi ? { AssistantAgent: 'Trợ lý độc lập', CoordinatorAgent: 'Điều phối', MultimodalEvidenceAgent: 'Phân tích học liệu', LearningDecisionAgent: 'Kế hoạch học tập', CriticVerificationAgent: 'Kiểm chứng' } : { AssistantAgent: 'Independent assistant', CoordinatorAgent: 'Coordinator', MultimodalEvidenceAgent: 'Evidence', LearningDecisionAgent: 'Learning decisions', CriticVerificationAgent: 'Verification' };
   return <div className="chat-details-surface" data-chat-panel="group">
     <header className="reader-toolbar chat-panel-header"><Users size={16} /><h3>{vi ? 'Hồ sơ nhóm' : 'Group profile'}</h3>
-      {group && <button className="workspace-icon-button" data-group-settings aria-pressed={editing} aria-label={vi ? 'Cấu hình nhóm' : 'Group settings'} title={vi ? 'Cấu hình nhóm' : 'Group settings'} onClick={() => setEditing(value => !value)}>{editing ? <ChevronLeft size={15} /> : <Settings2 size={15} />}</button>}
+      {group && <><button type="button" className={`workspace-icon-button ${memoryOpen ? 'text-primary' : ''}`} data-group-reviewed-memory aria-pressed={memoryOpen} aria-label={vi ? 'Bộ nhớ đã duyệt của nhóm' : 'Reviewed group memory'} title={vi ? 'Bộ nhớ đã duyệt của nhóm' : 'Reviewed group memory'} onClick={() => { setMemoryOpen(value => !value); setEditing(false); }}><Brain size={15} /></button><button className="workspace-icon-button" data-group-settings aria-pressed={editing} aria-label={vi ? 'Cấu hình nhóm' : 'Group settings'} title={vi ? 'Cấu hình nhóm' : 'Group settings'} onClick={() => { setEditing(value => !value); setMemoryOpen(false); }}>{editing ? <ChevronLeft size={15} /> : <Settings2 size={15} />}</button></>}
       <button className="workspace-icon-button" disabled={busy || dirty} aria-label={vi ? 'Tải lại nhóm' : 'Reload group'} title={vi ? 'Tải lại nhóm' : 'Reload group'} onClick={() => void load()}><RefreshCw size={15} /></button>
       <button className="workspace-icon-button" disabled={disabled || busy || !dirty} aria-label={vi ? 'Lưu cấu hình nhóm' : 'Save group'} title={vi ? 'Lưu cấu hình nhóm' : 'Save group'} onClick={() => void save()}><Save size={15} /></button>
       <button className="workspace-icon-button" onClick={onClose} aria-label={vi ? 'Đóng' : 'Close'} title={vi ? 'Đóng' : 'Close'}><X size={16} /></button>
@@ -110,7 +121,8 @@ export function AgentGroupPanel({ workspaceId, conversationId, onClose, disabled
       {!conversationId && <p className="text-sm text-muted-foreground">{vi ? 'Tạo hội thoại trước khi cấu hình nhóm.' : 'Create a conversation before configuring its group.'}</p>}
       {error && <p role="alert" className="break-words text-xs text-destructive">{error}</p>}
       {busy && <Loader2 size={16} className="animate-spin" />}
-      {group && !editing && <div data-group-overview className="space-y-5">
+      {group && memoryOpen && conversationId && <AgentMemoryPanel key={`${workspaceId}:${conversationId}`} workspaceId={workspaceId} targetId={conversationId} scope="group" reviewRequest={memoryRequest} canWrite={canWrite && !disabled} />}
+      {group && !editing && !memoryOpen && <div data-group-overview className="space-y-5">
         <AgentAvatar agent={{ id: conversationId || 'group', name: group.config.name || (vi ? 'Nhóm Agent' : 'Agent group'), appearance: group.config.appearance }} size={40} />
         {conversationId && <AgentFiles key={`${conversationId}:${filesRevision}`} workspaceId={workspaceId} conversationId={conversationId} />}
         <section className="space-y-2">

@@ -63,7 +63,7 @@ SECTION_NOTES: dict[str, list[str]] = {
     "server/evaluation/runner.py": [
         "- **Purpose:** runs B0-B3/P0-P3 on the same locked JSONL split and writes predictions, metrics and reproducibility provenance; support is not evidence of scientific superiority.",
     ],
-    "server/app/services/conversation/parallel_memory_executor.py": [
+    "server/app/services/conversation/parallel_executor.py": [
         "- **Runtime note:** optional heavy imports are offloaded so recall timeouts cannot block the async event loop.",
     ],
     "server/app/services/core/rag/service.py": [
@@ -262,6 +262,14 @@ def build_inventory() -> str:
         "",
         "### scripts/capture_agent_reference_provenance.mjs",
         "- Read-only selected Agent reference inspection: commit/source hashes, original root licenses, dirty-diff fingerprints and implemented/proposed destination mapping. Exclusive receipt creation, no archive, repo mutation or deletion.",
+        "",
+        "### scripts/archive_agent_reference_repos.mjs",
+        "- Recoverable private archives of xiajiao/openagents outside GitHub, including .git/local/ignored data. Verifies restored byte hashes and Git state; excludes only untracked reinstallable dependencies/caches, rejects links and existing output. Never deletes references or touches DeepTutor.",
+        "- Functions: hash, within, plainDirectory, fileHash, snapshot, git.",
+        "",
+        "### scripts/package_local_fe_bundle.mjs",
+        "- Offline fallback: rebuild Vite locally, reject links/source drift, package content-addressed assets over the serving Nginx image, verify config/index hash and retain rollback tag. Writes an exclusive receipt; never restarts services or changes ports/dependencies.",
+        "- Functions: run, files, fingerprint, sourceFingerprint.",
         "",
         "### scripts/maintain_documentation.py",
         "- AST literal version checks, Markdown parser link audit, classified relocation and historical-content preservation.",

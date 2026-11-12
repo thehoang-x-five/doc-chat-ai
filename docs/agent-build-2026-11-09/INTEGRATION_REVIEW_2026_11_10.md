@@ -711,3 +711,186 @@ Không xóa `xiajiao`/`openagents`: còn phần kế thừa và thay đổi loca
 toàn (`community-topics.json`, `workspace/frontend/next.config.mjs`). Manifest
 chỉ lưu fingerprint và license, **không phải recoverable archive**. Xóa chỉ sau
 các gate cuối trong plan; DeepTutor giữ nguyên theo yêu cầu chủ repo.
+
+## 13. Bộ Nhớ Agent Và Nhóm Có Duyệt (12/11)
+
+Phần mới nhất của [plan revision3.4](../IMPLEMENTATION_PLAN.md), tiếp nối mục12.
+Đã nối FE/API/actor memory có duyệt; **không phải hoàn tất toàn UAG-03 hay cả plan**.
+Các giới hạn chưa có memory tools/archive ở mục12 là snapshot lịch sử trước lát cắt này.
+
+### Contract Và UI
+
+- `AgentMemoryEntry` thuộc owner/workspace và đúng một target: Agent riêng hoặc
+  conversation nhóm. Migration `reviewed_agent_memory_v1` thêm entries + audit,
+  composite FK, status/revision/XOR constraints; audit append-only metadata.
+- API `agents/memory/{agent|group}/{id}` có literal search, status, pagination,
+  tạo thủ công, review/delete bằng CAS và lịch sử. Owner đọc; ghi cần OWNER/EDITOR.
+  ID retry + exact NFC-content dedup, không ghi đè theo similarity; max500 entry
+  chưa xóa mỗi scope. Client không được giả status/provenance.
+- `memory_read:v1`/`memory_search:v1` chỉ đọc approved chưa hết hạn, scope lấy
+  từ actor context, không nhận Agent ID tùy ý. `memory_propose:v1` chỉ nhận quote
+  nguyên văn của root user request; private peer/config/recall không tự nâng
+  thành shared memory. Proposal pending cần chủ sở hữu duyệt, không coi là đã nhớ.
+- Ba tool mới là grant tường minh của AssistantAgent, không bật mặc định hoặc
+  sửa config Agent đã có. Skill không cấp quyền. Group không tự chia memory riêng.
+- Lưu read revision trong context và kiểm lại trước tool/model/publication.
+  Xóa/expiry trong model call làm run fail, không phát stale response hay lưu
+  answer. Raw recall có marker không replay vào history turn sau. Không hứa
+  xóa public messages/private trace lịch sử, hoặc xóa mọi suy luận từng sinh từ nhớ.
+- Delete xóa content/source quote của entry, giữ tombstone + hash/action/time.
+  Reject giữ proposal để chủ sở hữu xem; expiry loại khỏi actor recall nhưng
+  chủ sở hữu còn xem/xóa được. Chưa có sửa nội dung/undo/semantic recall/consolidation.
+- Notification pending được tạo cùng transaction, nội dung không chứa quote;
+  duyệt/bỏ qua/xóa resolve đúng notification. Link mở pending private hoặc pane
+  nhóm; consume opener một lần, giữ room/workspace và lựa chọn sidebar Agent.
+- `AgentMemoryPanel` dùng header52, icon nhỏ, search/status cùng hàng, expiry,
+  nguồn, approve/reject/delete confirmation và audit. Giữ draft qua tab riêng;
+  409 giữ draft, 503 giữ item, 401/403/404/410 xóa private UI cache.
+- Đã sửa hai lỗi bắt qua browser thật: background list fetch vô hiệu hóa ô đang
+  gõ làm mất ký tự; đổi desktop/mobile remount pane làm reset filter/draft.
+  ChatSidePanel nay dùng một Radix nonmodal content tree inline cho cả hai layout,
+  không overlay/dim, desktop đẩy Chat, mobile full width, vẫn Escape và menu focus.
+
+### Kiểm Chứng
+
+- Focused memory **11/11** tại
+  `server/evaluation/results/reviewed-agent-memory-20261112-v6.xml`, có hai test
+  xóa/expiry giữa model call. Model-boundary doubles, DB/HTTP thật trong test riêng.
+  V1 giữ lỗi ORM `updated_at` expired sau commit; sửa bằng refresh rõ ràng.
+  V5 giữ hai lỗi assertion nhầm public task request trước recall là stale response;
+  v6 kiểm đúng response/content/Message/run, không xóa public request hợp lệ.
+- Regression **557/557** v3 gồm agentic, source/unified/keyword/migration/notification:
+  `server/evaluation/results/reviewed-agent-memory-regressions-20261112-v3.xml`.
+  Regression cuối **559/559**, thêm hai ca in-flight:
+  `server/evaluation/results/reviewed-agent-memory-regressions-20261112-v4.xml`.
+  Một cảnh báo Starlette/httpx deprecation còn lại; không đổi dependency/auth.
+- HTTP đang phục vụ **42/42**:
+  `server/evaluation/results/reviewed-agent-memory-live-20261112-v1.json`.
+  Tài khoản/workspace disposable, login dịch vụ thật, proposal fixture được ghi
+  rõ không phải model inference; cleanup users/workspaces=0, không gọi provider.
+- Browser memory **28/28**, gồm gõ trong background fetch và giữ state responsive:
+  `fe/test-results/workspace-2026-11-11T19-02-55.318Z/result.json`.
+  API/SSE doubles không phải provider acceptance. Group regression **34/34**
+  `19-04-20.322Z`, Chat core **12/12** `19-04-30.423Z`, header panes **42/42**
+  `19-05-21.917Z` cùng thư mục `fe/test-results/workspace-.../result.json`.
+  Header harness cũ đòi Studio/group-info đã bị người dùng bỏ: giữ receipt FAIL
+  `19-04-09.874Z`, cập nhật assertions đúng bốn nút và chuyển pane hiện hành,
+  không phục hồi nút cũ chỉ để test qua.
+- Browser với API thật **34/34**:
+  `server/evaluation/results/independent-agents-live-20261112-v6.json`.
+  Kiểm tạo memory private/shared từ UI, F5, target isolation, real delete/audit,
+  1440/390/320 và deep-link; hai memory synthetic đã xóa, session revoked.
+  Đối chiếu hai output model cũ v8/child sessions/file bytes, **không gọi model mới**;
+  đây không chứng minh model tự đề xuất memory hay chất lượng ghi nhớ dài hạn.
+  V1..v5 giữ nguyên lỗi sidebar/harness timing/input/remount; mọi session revoked,
+  v5 đã cleanup đủ hai memory dù assertion UI cuối fail.
+- FE unit **143/143**, typecheck/lint/production build đạt. Chunk >500KiB còn cảnh
+  báo; không suy ra performance/SLO. Parity structural11 routes/16types và
+  retirement31 đạt, không phải full-product/644 acceptance.
+- ERD generator **18/18** sau bổ sung bảng Agent/planner/memory/preferences và
+  sửa refs `frontend/` sang `fe/`. Không tái sinh/ghi đè ảnh/PDF/receipt lịch sử.
+  Receipt riêng `server/evaluation/results/reviewed-memory-erd-generator-20261112-v1.xml`.
+  Gate docs tổng vẫn **18 pass,16 setup errors** do OpenAPI snapshot cũ không
+  khớp source routes; receipt
+  `server/evaluation/results/reviewed-memory-doc-generators-20261112-v1.xml`.
+  API_REFERENCE/ERD/manual test/inventory đã cập nhật; snapshot/Word/PDF toàn bộ
+  cần một đợt tái xuất có receipt mới, không coi chúng đã đồng bộ chỉ vì Markdown sửa.
+
+Ảnh API thật: [private desktop](../research/reference-repo-reviews/evidence/2026-11-11/independent-20261112-v6/08-private-memory-real-api.png),
+[shared320](../research/reference-repo-reviews/evidence/2026-11-11/independent-20261112-v6/09-shared-memory-320.png).
+
+### Migration Và Bảo Toàn Source
+
+Đã upgrade/downgrade/re-upgrade trên DB test riêng; phục vụ chỉ upgrade sau
+active jobs/runs=0, broker unacked=0 và sáu workers active/reserved/scheduled=0.
+Backup trước upgrade nằm ngoài Git:
+`C:/Users/THINKPAD/Documents/TheDocAI-backups/2026-11-12/thedocai-pre-reviewed-memory-20261112-v1.dump`,
+46,945,641 bytes, SHA256
+`cf6cd531bd02c9b06d3f3b073533c00e7130a1fac84b1ec6fb1d2e25abe0ae91`.
+`pg_restore -l` đọc được TOC; chưa diễn tập full restore trên DB phục vụ.
+API/Agentic đã restart đúng dịch vụ, FE static vẫn **5173**, không sửa Login/auth/.env.
+
+`archive_agent_reference_repos.mjs` đã tạo archive và giữ verified restore ở
+`C:/Users/THINKPAD/Documents/TheDocAI-reference-backups/20261112-v1`.
+So SHA256 từng file + HEAD/dirty Git, source trước/sau không đổi: xiajiao271
+file, openagents4819. Giữ `.git`, local edits và ignored data/config, loại các
+dependency/cache cài lại được sau khi kiểm không có tracked file thuộc exclusion.
+Không đưa nội dung private configs vào Git; receipt công khai chỉ counts/hashes:
+[archive](../research/reference-repo-reviews/evidence/2026-11-12/agent-reference-archives-20261112-v1.json).
+Manifest mới [23 source/ba license](../research/reference-repo-reviews/evidence/2026-11-12/agent-provenance-20261112-v1.json)
+ghi memory patterns đã adapted, không có fetch/pull hoặc ghép upstream filesystem.
+
+**Chưa xóa hai repo.** Bảo toàn đã đạt nhưng kế thừa/acceptance tổng chưa xong:
+durable approvals/mailbox/resume, shared ordinary-Chat/Dito engine, group task/
+context explorer/modes, memory consolidation/undo, learning journey, external
+Research, ZIP/HTTP/MCP/schedules/channels vẫn theo ô chưa tích của plan3.4.
+DeepTutor giữ nguyên. Không tuyên bố100% từ kết quả của riêng lát cắt này.
+
+Chốt lượt: 13 dịch vụ TheDocAI healthy, active jobs/runs=0, không còn nội dung
+memory synthetic của lượt browser; test helper `thedocai-agent-review-20261110`
+đã dừng. Không có browser/pytest/build cần thiết còn chạy; không commit/push
+hoặc xóa repo/volume. FE vẫn tại `http://localhost:5173`.
+
+<a id="agent-full-flow-2026-11-13"></a>
+
+## 14. Full Flow Chat, Actor History Và Personal Memori (12–13/11)
+
+Yêu cầu: đối chiếu `docs/uml/06_chat_full_flow.puml`, giữ backbone Chat khi
+nối Agent độc lập và làm rõ quan hệ với Memori đã có. Điểm tiếp nhận cho
+người/AI khác là [READ_FIRST_CURRENT_WORK.md](../READ_FIRST_CURRENT_WORK.md);
+plan chính revision3.5 vẫn là nơi duy nhất quản lý UAG, không dựng plan thứ hai.
+
+### Phát Hiện Và Sửa
+
+- Branch Agent rẽ trước normal Memori recall. Actor trước đây bỏ qua
+  `conversation_context` từ Chat và private session history có thể lấy child
+  completed nhưng parent chưa công bố hoặc response thuộc nhánh đã bị Edit xóa.
+  `chat_context.py` nay dùng cùng current/Edit boundary cho ordinary research
+  DAG và actor; actor tự nạp public history đã scoped, chỉ đưa cho leader.
+  Private history join parent completed + surviving public Message, trước anchor;
+  loại blocked/staged, không replay memory-result thô hoặc citation số lượt cũ.
+- `independent-agents:v3` giữ actor delivery riêng, model/grants/session độc lập,
+  budget chung và atomic finalizer. Không thay bằng chuỗi cố định bốn vai.
+  `_new_message` giữ authenticated request_user_id khi caller truyền rõ để
+  author USER không phụ thuộc duy nhất vào HTTP contextvar.
+- `personal_memori_search:v1` nối **MemoriManager hiện có**, không thêm kho
+  personal mới, không thay pending review/graph của normal Chat. Tool opt-in
+  AssistantAgent, template cũ/mới mặc định tắt, query/limit bounded, chỉ memory
+  facts đúng authenticated user/workspace, không nhận arbitrary entity ID.
+  Group không quảng bá tool và server vẫn từ chối nếu model cố gọi; Edit bỏ qua.
+  Recheck content hash trước calls/publication, kể cả independent-session delete
+  sau draft. Raw recall chỉ vào current actor context, không thành Evidence/mastery.
+- Phát hiện public `agent_message` và file draft chưa qua sanitizer của Chat.
+  Tách `quality/output_safety.py` dùng chung trước event/outbox/file persistence;
+  final reply cũng sanitize trước công bố. Giữ số tiền có phân cách hàng nghìn;
+  sửa secret-only `ghp_` trước đây không tạo warning nếu thiếu loại PII khác.
+  Đây là deterministic redaction hiện có, không tuyên bố DLP toàn diện.
+- UI quyền Memori có nhãn rõ Chat riêng; không tự bật grant. Hai UML qua
+  `PlantUML -checkonly`, phân biệt custom actor và normal research DAG, đúng
+  nonmodal pane, nơi duyệt memory và dynamic-run fail thay vì fixed-DAG resume.
+
+### Kiểm Chứng Và Triển Khai
+
+- Focused v2 **65/65** tại
+  `server/evaluation/results/chat-actor-memori-20261112-v2.xml`; v1 hai lỗi còn
+  lưu để đối chiếu. Bộ rộng sau thêm output-safety tests đạt **633/633**,
+  no skipped/errors, tại `chat-agent-full-flow-regressions-20261112-v2.xml`.
+  V1 rộng sai tên file test nên no tests ran, không lấy làm PASS.
+- Có10 ca actor-context và9 ca personal Memori trong bộ633. DB thật cách ly;
+  model boundary và embedding test là doubles. Không chứng minh model quality.
+- FE143 unit, typecheck/lint/build đạt. Cảnh báo bundle500KiB còn, không thay
+  model/auth/dependency để làm đẹp kết quả. Java checkonly hai UML đạt, chưa
+  tái xuất/ghi đè Word/PDF/SVG lịch sử hoặc đóng docs gate tổng cũ.
+- Build Compose thông thường bị Docker Hub DNS chặn ở node22/nginx1.28 metadata.
+  Dùng `scripts/package_local_fe_bundle.mjs` rebuild Vite và đóng gói trên
+  đúng image Nginx hiện phục vụ, không tải dependency/base mới. Bundle chuyển
+  sang root content-addressed, giữ proxy/header/health, kiểm nginx config và
+  SHA index từ candidate container không network; giữ image rollback.
+  Receipt `server/evaluation/results/local-fe-package-20261113-v1.json` PASS,
+  bundle128 files; không mutate file của container đang phục vụ.
+
+Trạng thái deploy/E2E cuối được cập nhật sau lượt kiểm mới, không thay receipt
+model v2 thành v3. Runtime v3 chưa đồng nghĩa đã nối mọi Study/image tool,
+durable waiting/resume, graph Memori adapter hoặc hoàn thành UAG-01/03/04.
+Không thêm migration trong phần full-flow, không sửa Login/.env/cổng, không
+xóa hai repo tham khảo. Quyền memory vẫn tách cá nhân/Agent/nhóm.

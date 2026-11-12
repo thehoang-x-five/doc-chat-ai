@@ -39,7 +39,7 @@ function WorkspaceNavigation({ close, controls, onCollapse, onSearch }: { close?
   const navigate = useNavigate();
   const { pathname, search: routeSearch } = useLocation();
   const [selection, setSelection] = useState<{ pathname: string; section: SidebarSection } | null>(null);
-  useEffect(() => { const params = new URLSearchParams(routeSearch); if (params.has('agent_id') || params.get('agent_group') === '1') setSelection(null); }, [routeSearch]);
+  useEffect(() => { const params = new URLSearchParams(routeSearch); if (params.has('agent_id') || params.get('agent_group') === '1') setSelection({ pathname, section: 'agents' }); }, [pathname, routeSearch]);
   const previousSourcesIntent = useRef('');
   useEffect(() => {
     const params = new URLSearchParams(routeSearch);

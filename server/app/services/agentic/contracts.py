@@ -340,6 +340,8 @@ class ExecutionContext(BaseModel):
     model_requested: str | None = None
     agent_snapshot: AgentExecutionSnapshot | None = None
     group_snapshot: GroupExecutionSnapshot | None = None
+    memory_read_revisions: dict[UUID, int] = Field(default_factory=dict)
+    personal_memori_read_hashes: dict[int, str] = Field(default_factory=dict)
     # None means every accessible workspace document; an empty list is reserved
     # for an explicit learner-only run. Do not collapse these states.
     document_ids: list[UUID] | None = None

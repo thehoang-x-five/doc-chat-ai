@@ -937,6 +937,44 @@ class ConversationAgentGroup(Base):
     )
 
 
+class AgentMemoryEntry(Base):
+    """Reviewed context scoped to one private Agent or one shared group."""
+    __tablename__ = "agent_memory_entries"
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    workspace_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    owner_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    agent_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    conversation_id: Mapped[Optional[uuid_module.UUID]] = mapped_column(UUID(as_uuid=True))
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    provenance_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    __table_args__ = (
+        ForeignKeyConstraint(["agent_id", "workspace_id"], ["agent_definitions.id", "agent_definitions.workspace_id"], ondelete="CASCADE"),
+        ForeignKeyConstraint(["conversation_id", "workspace_id"], ["conversations.id", "conversations.workspace_id"], ondelete="CASCADE"),
+        CheckConstraint("(agent_id IS NULL) <> (conversation_id IS NULL)", name="ck_agent_memory_one_scope"),
+        CheckConstraint("status IN ('pending','approved','rejected','deleted')", name="ck_agent_memory_status"),
+        CheckConstraint("revision >= 1", name="ck_agent_memory_revision"),
+        Index("idx_agent_memory_scope", "owner_id", "workspace_id", "agent_id", "conversation_id", "status"),
+    )
+
+
+class AgentMemoryAudit(Base):
+    """Metadata-only history; deleting memory must not retain its text here."""
+    __tablename__ = "agent_memory_audit"
+    id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid_module.uuid4)
+    entry_id: Mapped[uuid_module.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agent_memory_entries.id", ondelete="CASCADE"), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    action: Mapped[str] = mapped_column(String(20), nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (UniqueConstraint("entry_id", "revision", name="uq_agent_memory_audit_revision"),)
+
+
 class AgentRun(Base):
     """Persistent, reproducible P0/P1 workflow execution."""
     __tablename__ = "agent_runs"

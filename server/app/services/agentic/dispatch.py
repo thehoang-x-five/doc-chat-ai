@@ -37,10 +37,11 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
             raise HTTPException(409, "Group membership changed during execution")
         for member in sorted(group.members, key=lambda item: str(item.agent_id)):
             member_context = context.model_copy(update={"group_snapshot": None, "agent_snapshot": member,
-                                                        "model_requested": member.config.model})
+                                                        "model_requested": member.config.model, "memory_read_revisions": {}})
             await ensure_dispatch_valid(member_context, session, lock=lock)
         await validate_documents(session, context.workspace_id, group.config.document_ids, lock=lock)
         await check_skill_snapshot(session, context, group.config.skill_ids, group.skills, lock=lock)
+        await validate_memory_reads(context, session, lock=lock)
         return
     if (snapshot.config.capability not in DIRECT_DISPATCH_CAPABILITIES
             or context.model_requested != snapshot.config.model):
@@ -83,3 +84,24 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
     await validate_documents(session, context.workspace_id, snapshot.config.document_ids, lock=lock)
     from app.services.agentic.skills import check_skill_snapshot
     await check_skill_snapshot(session, context, snapshot.config.skill_ids, snapshot.skills, lock=lock)
+    await validate_memory_reads(context, session, lock=lock)
+
+
+async def validate_memory_reads(context, session, *, lock=False):
+    from datetime import datetime, timezone
+    from app.db.models import AgentMemoryEntry
+    from app.services.agentic.adapters.personal_memori import validate_personal_memori_reads
+    await validate_personal_memori_reads(context, session, lock=lock)
+    group, snapshot = context.group_snapshot, context.agent_snapshot
+    allowed_agents = {item.agent_id for item in group.members} if group else {snapshot.agent_id}
+    for entry_id, revision in sorted(context.memory_read_revisions.items(), key=lambda item: str(item[0])):
+        query = select(AgentMemoryEntry).where(AgentMemoryEntry.id == entry_id,
+            AgentMemoryEntry.owner_id == context.user_id, AgentMemoryEntry.workspace_id == context.workspace_id)
+        if lock:
+            query = query.with_for_update()
+        entry = await session.scalar(query.execution_options(populate_existing=True))
+        if (entry is None or entry.revision != revision or entry.status != "approved"
+                or entry.expires_at and entry.expires_at <= datetime.now(timezone.utc)
+                or entry.agent_id and entry.agent_id not in allowed_agents
+                or entry.conversation_id and (group is None or entry.conversation_id != context.conversation_id)):
+            raise HTTPException(409, "Agent memory changed or expired during execution")

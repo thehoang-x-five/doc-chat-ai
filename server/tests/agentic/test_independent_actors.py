@@ -157,6 +157,8 @@ async def test_own_history_survives_and_never_replays_peer_tool_transcript(agent
     provider(monkeypatch, [{"action": "finish", "content": "ALPHA-SESSION-MEMORY"}])
     first, _ = await run(db_session, context, question="Remember my morning plan")
     assert first.result.status == "completed"
+    await AgenticResultFinalizer(db_session).finalize(result=first.result, context=context,
+        conversation_id=agent_scope.conversation, requested_model=None)
     context = context.model_copy(update={"run_id": uuid4()})
     mock = provider(monkeypatch, [
         {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Prepare an exercise"},

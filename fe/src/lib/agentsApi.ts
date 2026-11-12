@@ -86,6 +86,14 @@ export interface AgentGroupConfig {
   max_rounds: number;
 }
 export interface AgentGroup { revision: number; config: AgentGroupConfig }
+export type AgentMemoryScope = 'agent' | 'group';
+export type AgentMemoryStatus = 'approved' | 'pending' | 'rejected' | 'deleted';
+export interface AgentMemoryEntry {
+  id: string; revision: number; status: AgentMemoryStatus; content: string; content_hash: string;
+  expires_at: string | null; created_at: string; updated_at: string;
+  provenance: { source: 'manual' | 'agent_proposal' | 'deleted'; actor_id?: string; actor_run_id?: string; conversation_id?: string; source_quote?: string };
+}
+export interface AgentMemoryAudit { revision: number; action: string; content_hash: string; occurred_at: string }
 export interface AgentGroupEntry extends AgentGroup { conversation_id: string; name: string; updated_at: string }
 export interface AgentSkill { id: string; name: string; description: string; tags: string[]; version: string; revision: number; builtin: boolean; markdown?: string }
 const scope = (workspaceId: string) => new URLSearchParams({ workspace_id: workspaceId });
@@ -98,6 +106,10 @@ async function directoryMutation<T>(request: Promise<T>): Promise<T> {
 }
 
 export const agentsApi = {
+  memories: (workspaceId: string, kind: AgentMemoryScope, target: string, status: Exclude<AgentMemoryStatus, 'deleted'>, query = '', offset = 0) => apiClient.request<AgentPage<AgentMemoryEntry>>(`${base}/memory/${kind}/${encodeURIComponent(target)}?${scope(workspaceId)}&status=${status}&query=${encodeURIComponent(query)}&limit=25&offset=${offset}`, {}, true),
+  addMemory: (workspaceId: string, kind: AgentMemoryScope, target: string, id: string, content: string, expiry_days: number | null) => apiClient.request<AgentMemoryEntry>(`${base}/memory/${kind}/${encodeURIComponent(target)}?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ id, content, expiry_days }) }, true),
+  reviewMemory: (workspaceId: string, kind: AgentMemoryScope, target: string, entry: AgentMemoryEntry, action: 'approve' | 'reject' | 'delete') => apiClient.request<AgentMemoryEntry>(`${base}/memory/${kind}/${encodeURIComponent(target)}/${encodeURIComponent(entry.id)}/review?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ expected_revision: entry.revision, action }) }, true),
+  memoryHistory: (workspaceId: string, kind: AgentMemoryScope, target: string, id: string) => apiClient.request<{ items: AgentMemoryAudit[] }>(`${base}/memory/${kind}/${encodeURIComponent(target)}/${encodeURIComponent(id)}/history?${scope(workspaceId)}`, {}, true),
   conversations: (workspaceId: string, agentId: string, offset = 0) => apiClient.request<AgentPage<AgentConversation>>(`${base}/${encodeURIComponent(agentId)}/conversations?${scope(workspaceId)}&limit=50&offset=${offset}`, {}, true),
   files: (workspaceId: string, conversationId: string, offset = 0) => apiClient.request<AgentPage<AgentFile>>(`${base}/conversations/${encodeURIComponent(conversationId)}/files?${scope(workspaceId)}&limit=50&offset=${offset}`, {}, true),
   get: (workspaceId: string, id: string) => apiClient.request<AgentDefinition>(`${base}/${encodeURIComponent(id)}?${scope(workspaceId)}`, {}, true),

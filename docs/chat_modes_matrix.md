@@ -4,6 +4,15 @@ Contract hiện hành ngày **02/11/2026**. Chat chỉ còn một luồng **Họ
 Tên file được giữ để các liên kết cũ không hỏng. Bản trước thay đổi được lưu ở
 [snapshot lịch sử](reports/history/CHAT_MODES_MATRIX_BEFORE_UNIFICATION_2026_11_02.md).
 
+**Bổ sung hiện hành 12–13/11:** Agent trực tiếp/nhóm dùng independent actor v3,
+không buộc bốn capability DAG. Public Chat history có ranh giới Send/Edit;
+private actor history chỉ dùng nhánh đã công bố còn tồn tại. Personal Memori
+được nối qua `personal_memori_search:v1` có grant rõ, mặc định tắt, chỉ direct
+Chat và không Edit; nhóm dùng memory nhóm, không tự nhận memory cá nhân. Đây
+không phải khôi phục ba mode cũ. Chi tiết contract tại [API](API_REFERENCE.md)
+và [full flow](uml/06_chat_full_flow.puml). Ghi chú Studio/app song song cũ bên
+dưới là lịch sử UI: `frontend/` đã bỏ, Learning hiện sở hữu Studio/kết quả.
+
 ## Phạm vi thay đổi
 
 - Bỏ selector, trạng thái chọn mode và truyền cờ ở Chat chính, bubble và API client.

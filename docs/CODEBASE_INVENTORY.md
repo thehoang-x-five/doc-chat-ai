@@ -83,6 +83,14 @@
 ### scripts/capture_agent_reference_provenance.mjs
 - Read-only selected Agent reference inspection: commit/source hashes, original root licenses, dirty-diff fingerprints and implemented/proposed destination mapping. Exclusive receipt creation, no archive, repo mutation or deletion.
 
+### scripts/archive_agent_reference_repos.mjs
+- Recoverable private archives of xiajiao/openagents outside GitHub, including .git/local/ignored data. Verifies restored byte hashes and Git state; excludes only untracked reinstallable dependencies/caches, rejects links and existing output. Never deletes references or touches DeepTutor.
+- Functions: hash, within, plainDirectory, fileHash, snapshot, git.
+
+### scripts/package_local_fe_bundle.mjs
+- Offline fallback: rebuild Vite locally, reject links/source drift, package content-addressed assets over the serving Nginx image, verify config/index hash and retain rollback tag. Writes an exclusive receipt; never restarts services or changes ports/dependencies.
+- Functions: run, files, fingerprint, sourceFingerprint.
+
 ### scripts/maintain_documentation.py
 - AST literal version checks, Markdown parser link audit, classified relocation and historical-content preservation.
 - Functions: checked_path, digest, read_literal, audit_contracts, planned_moves, destinations, local_target, rewrite_references, reorganize, verify_preservation, archive_index, repair_relocated_links, write_catalog, main.
@@ -141,7 +149,7 @@
 ### scripts/plot_submission_evidence.py
 - Plots saved component and local-smoke measurements with explicit sample scope; functions: `save`, `plot`.
 
-## Backend (Python) - 754 files
+## Backend (Python) - 764 files
 
 ### server/alembic/__init__.py
 - No top-level classes or functions.
@@ -295,6 +303,10 @@
 - **Top-level functions:**
   - `upgrade`, `downgrade`
 
+### server/alembic/versions/add_reviewed_agent_memory.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
 ### server/alembic/versions/add_rolling_conversation_summaries.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
@@ -366,7 +378,7 @@
 
 ### server/app/api/v1/agents.py
 - **Top-level functions:**
-  - `list_groups`, `create_group`, `list_skills`, `create_skill`, `get_skill`, `update_skill`, `delete_skill`, `get_group`, `save_group`, `agent_files`, `pin_group_answer`, `unpin_group_answer`, `agent_catalog`, `list_agents`, `create_agent`, `conversation_agents`, `add_conversation_agent`, `update_conversation_agent`, `agent_revisions`, `start_agent_chat`, `agent_chat_history`, `get_agent`, `update_agent`, `clone_agent`, `delete_agent`
+  - `list_memory`, `create_memory`, `review_memory`, `memory_history`, `memory_repository`, `list_groups`, `create_group`, `list_skills`, `create_skill`, `get_skill`, `update_skill`, `delete_skill`, `get_group`, `save_group`, `agent_files`, `pin_group_answer`, `unpin_group_answer`, `agent_catalog`, `list_agents`, `create_agent`, `conversation_agents`, `add_conversation_agent`, `update_conversation_agent`, `agent_revisions`, `start_agent_chat`, `agent_chat_history`, `get_agent`, `update_agent`, `clone_agent`, `delete_agent`
 
 ### server/app/api/v1/analytics.py
 - **Top-level functions:**
@@ -642,6 +654,8 @@
   - `ConversationAgentMembership`
   - `AgentSkill`
   - `ConversationAgentGroup`
+  - `AgentMemoryEntry`
+  - `AgentMemoryAudit`
   - `AgentRun`
   - `AgentStep`
   - `AgentToolCall`
@@ -864,6 +878,8 @@
   - `AgentMemberResponse`
   - `AgentMemberListResponse`
   - `GroupWhiteboardEntry`
+  - `AgentMemoryCreate`
+  - `AgentMemoryResolve`
   - `GroupWhiteboardPin`
   - `AgentGroupConfig` (methods: valid_group)
   - `AgentGroupUpdate`
@@ -1054,9 +1070,17 @@
 - **Top-level functions:**
   - `register_actor_file_tools`, `list_actor_files`
 
+### server/app/services/agentic/adapters/actor_memory.py
+- **Top-level functions:**
+  - `register_actor_memory_tools`
+
 ### server/app/services/agentic/adapters/learner_tools.py
 - **Top-level functions:**
   - `register_learner_tools`
+
+### server/app/services/agentic/adapters/personal_memori.py
+- **Top-level functions:**
+  - `fact_digest`, `scoped_facts`, `validate_personal_memori_reads`, `register_personal_memori_tool`
 
 ### server/app/services/agentic/adapters/retrieval_tools.py
 - **Top-level functions:**
@@ -1081,6 +1105,10 @@
   - `BudgetTracker` (methods: __init__, check_deadline, remaining_seconds, consume_step, consume_replan, consume_tool_call, consume_tokens, reconcile_generation_tokens, remaining_output_tokens, consume_cost, ensure_cost_capacity)
 - **Top-level functions:**
   - `estimate_generation_cost`
+
+### server/app/services/agentic/chat_context.py
+- **Top-level functions:**
+  - `blocked_history`, `before_message`, `history_anchor`, `public_chat_context`
 
 ### server/app/services/agentic/citation_markers.py
 - **Top-level functions:**
@@ -1131,7 +1159,7 @@
 
 ### server/app/services/agentic/dispatch.py
 - **Top-level functions:**
-  - `ensure_dispatch_valid`
+  - `ensure_dispatch_valid`, `validate_memory_reads`
 
 ### server/app/services/agentic/finalizer.py
 - **Classes:**
@@ -1158,6 +1186,12 @@
   - `AgentGroupRepository` (methods: validate_member_instructions, directory, create_group, group, read, save_group, pin_answer, unpin_answer, _members, execution_snapshot)
 - **Top-level functions:**
   - `validate_documents`
+
+### server/app/services/agentic/memory_repository.py
+- **Classes:**
+  - `AgentMemoryRepository` (methods: __init__, access, query, list, create, resolve, history)
+- **Top-level functions:**
+  - `payload`
 
 ### server/app/services/agentic/outbox_dispatcher.py
 - **Classes:**
@@ -1396,6 +1430,7 @@
   - `ParallelMemoryExecutor` (methods: __init__, execute_memory_recall, _cancel_and_drain, _get_memory_context, _get_memori_context, _get_graph_context)
 - **Top-level functions:**
   - `_import_module`
+- **Runtime note:** optional heavy imports are offloaded so recall timeouts cannot block the async event loop.
 
 ### server/app/services/conversation/rolling_summary_service.py
 - **Classes:**
@@ -1926,6 +1961,10 @@
   - `EntailmentResult`
   - `HallucinationCheckResult` (methods: to_dict)
   - `HallucinationChecker` (methods: __init__, check_faithfulness, _check_sentence, _check_with_llm, _check_with_heuristic, _split_sentences)
+
+### server/app/services/quality/output_safety.py
+- **Top-level functions:**
+  - `collect_output_safety_warnings`, `sanitize_output_content`
 
 ### server/app/services/quality/policy_service.py
 - **Classes:**
@@ -2463,6 +2502,12 @@
 ### server/evaluation/agent_group_provider_smoke.py
 - **Top-level functions:**
   - `run`, `main`
+
+### server/evaluation/agent_memory_live_smoke.py
+- **Classes:**
+  - `MemorySmoke` (methods: agents, source_policy)
+- **Top-level functions:**
+  - `main`
 
 ### server/evaluation/campaign_admin_probe.py
 - **Top-level functions:**
@@ -3842,6 +3887,10 @@
 - **Top-level functions:**
   - `workspace_membership`, `_provenance`, `test_agent_run_trace_api_enforces_acl_and_event_cursor`, `test_run_owner_can_resolve_learning_decision_approval`
 
+### server/tests/agentic/test_chat_actor_context.py
+- **Top-level functions:**
+  - `message`, `test_actor_sees_public_chat_before_current_turn_but_peer_gets_only_task`, `test_private_actor_history_requires_surviving_published_parent`, `test_edit_missing_or_foreign_boundary_fails_before_provider`, `test_shared_context_helper_uses_same_edit_cutoff_as_actor`, `test_chat_and_actor_outputs_share_redaction_before_events_and_draft_storage`, `test_secret_only_response_is_redacted_without_needing_another_warning`
+
 ### server/tests/agentic/test_chat_citation_metadata.py
 - **Top-level functions:**
   - `test_agent_citations_without_chunks_survive_message_reload`, `test_relational_citation_position_wins_over_metadata_fallback`, `test_sparse_agent_markers_are_remapped_to_dense_public_indices`
@@ -3888,6 +3937,14 @@
 ### server/tests/agentic/test_persistence.py
 - **Top-level functions:**
   - `_provenance`, `test_run_outbox_checkpoint_and_lease_are_persistent`, `test_failed_finalization_emits_only_failed_terminal_event`, `test_recovery_claim_is_exclusive_across_concurrent_deliveries`, `test_exhausted_delivery_cannot_fail_a_newly_claimed_run`, `test_replayed_evidence_and_verification_are_idempotent`
+
+### server/tests/agentic/test_personal_memori_adapter.py
+- **Top-level functions:**
+  - `direct`, `facts`, `test_existing_semantic_recall_is_scoped_and_requires_opt_in`, `test_personal_memori_does_not_leak_into_groups_edits_or_ungranted_actors`, `test_changed_personal_fact_blocks_publication_even_after_model_returns`, `test_finalizer_rechecks_memori_and_raw_recall_is_not_next_turn_history`, `test_personal_memori_revoked_after_draft_blocks_atomic_finalizer`
+
+### server/tests/agentic/test_reviewed_agent_memory.py
+- **Top-level functions:**
+  - `endpoint`, `add`, `review`, `test_private_and_group_memory_are_independent_and_owner_only`, `test_manual_memory_retry_dedup_pagination_and_literal_search`, `test_agent_proposal_needs_review_before_recall_and_delete_erases_text`, `test_model_cannot_promote_private_or_invented_context_to_group`, `test_expired_rejected_and_deleted_memory_never_recalled`, `test_real_actor_uses_only_own_memory_tool_and_not_replays_deleted_recall`, `test_audit_rows_cannot_be_rewritten`, `test_memory_revoked_during_model_call_blocks_publication`, `test_viewer_owner_cannot_write_memory`
 
 ### server/tests/agentic/test_tool_registry_boundaries.py
 - **Top-level functions:**
@@ -4281,7 +4338,7 @@
 - **Top-level functions:**
   - `test_workspace_list_returns_loaded_member_count`, `test_workspace_detail_overrides_serialized_member_count_once`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
 
-## Frontend (TypeScript/JavaScript) - 209 files
+## Frontend (TypeScript/JavaScript) - 210 files
 
 ### fe/src/App.tsx
 - **Exports:** `App`, `AppOutletContext`
@@ -4300,6 +4357,9 @@
 
 ### fe/src/components/agents/AgentManager.tsx
 - **Exports:** `AgentManager`
+
+### fe/src/components/agents/AgentMemoryPanel.tsx
+- **Exports:** `AgentMemoryPanel`
 
 ### fe/src/components/agents/AgentReplies.tsx
 - **Exports:** `AgentReplies`
@@ -4677,7 +4737,7 @@
 - **Exports:** `agentTargetKey`, `readAgentTarget`, `writeAgentTarget`
 
 ### fe/src/lib/agentsApi.ts
-- **Exports:** `AGENT_DIRECTORY_CHANGED`, `AgentCatalog`, `AgentConfig`, `AgentConversation`, `AgentDefinition`, `AgentFile`, `AgentGroup`, `AgentGroupConfig`, `AgentGroupEntry`, `AgentIcon`, `AgentMember`, `AgentPage`, `AgentRevision`, `AgentSkill`, `AgentWrite`, `GroupWhiteboardEntry`, `agentsApi`
+- **Exports:** `AGENT_DIRECTORY_CHANGED`, `AgentCatalog`, `AgentConfig`, `AgentConversation`, `AgentDefinition`, `AgentFile`, `AgentGroup`, `AgentGroupConfig`, `AgentGroupEntry`, `AgentIcon`, `AgentMember`, `AgentMemoryAudit`, `AgentMemoryEntry`, `AgentMemoryScope`, `AgentMemoryStatus`, `AgentPage`, `AgentRevision`, `AgentSkill`, `AgentWrite`, `GroupWhiteboardEntry`, `agentsApi`
 
 ### fe/src/lib/api.ts
 - **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `PersonalLearnerProfile`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
@@ -4934,7 +4994,7 @@
 - **Top-level functions:** `request`, `screenshot`
 
 ### fe/scripts/independent-agents-live.mjs
-- **Top-level functions:** `request`, `shot`, `pickAgent`, `send`, `runs`, `revalidate`, `verifyPinnedAnswer`
+- **Top-level functions:** `request`, `shot`, `saveAgent`, `pickAgent`, `send`, `runs`, `revalidate`, `verifyReviewedMemory`, `verifyPinnedAnswer`, `verifyPersonalMemori`
 
 ### fe/scripts/legacy-baseline.mjs
 - Executable Node probe; no top-level function declaration detected.

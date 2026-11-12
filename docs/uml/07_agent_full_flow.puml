@@ -1,6 +1,6 @@
 @startuml agent_full_flow
 !theme plain
-title TheDocAI - Current Four-Agent Chat Runtime (P0/P1/P2/P3, 2026-09-28)
+title TheDocAI - Ordinary Chat Research DAG (P0/P1/P2/P3, updated 2026-11-12)
 scale max 3800*3800
 
 skinparam backgroundColor #FFFFFF
@@ -12,8 +12,15 @@ skinparam noteBorderColor #C69A31
 
 |#E8F3FC|Chat.tsx / API|
 start
+note right
+  This is the fixed capability research workflow, not personal/group
+  Agent execution. Addressed actors use IndependentAgentExecution v3,
+  each with its own model/session/tools; see 06_chat_full_flow.puml.
+  Ordinary Chat is unified: no legacy three-source-mode selector.
+  This map is not acceptance of all UAG-00..08 plan packages.
+end note
 :User sends a prompt with workspace, conversation,
-chat mode, model, document IDs and execution_mode;
+model, document IDs and execution_mode;
 :POST /api/v1/chat/stream with agent_variant
 (default p3), max_agent_steps, max_replans,
 approval_mode and top_k;
@@ -74,8 +81,9 @@ workspace_id, conversation_id, request_message_id,
 chat_mode, document_ids, model, variant, approval_mode);
 :Construct RunBudget from request overrides and
 AGENTIC_* settings; top_k clamped to 1..20;
-:Load up to six prior messages authored by the
-authenticated user as context-only history;
+:Load up to six public prior messages scoped to the
+authenticated user, strictly before the current/edit target;
+:Exclude blocked/staged messages and obsolete citation numbers;
 :Instantiate AgenticWorkflowExecution(session,
 context, question, budget, top_k, trace_id,
 conversation_context, attached image data/MIME);

@@ -125,13 +125,16 @@ async def test_direct_pipeline_allows_background_without_forcing_source_only(age
     assert provider.generate_completion.await_args.kwargs["model"] == "fixture-text"
     run = await db_session.get(AgentRun, UUID(metadata["agent_run_id"]))
     assert run.state_json["execution_context"]["agent_snapshot"]["config"]["instructions"].startswith("PRIVATE")
-    assert run.workflow_version == "independent-agents:v2"
+    assert run.workflow_version == "independent-agents:v3"
     assert len(run.state_json["actor_runs"]) == 1
     assert "PRIVATE" not in json.dumps([event.data for event in events], ensure_ascii=False, default=str)
     db_session.expire_all()
     rows = list((await db_session.scalars(select(Message).where(Message.conversation_id == scope.conversation, Message.role == MessageRole.ASSISTANT))).all())
     assert len(rows) == 1
     assert rows[0].message_metadata["responding_agent"]["id"] == agent["id"]
+    user_rows = list(await db_session.scalars(select(Message).where(Message.conversation_id == scope.conversation,
+        Message.role == MessageRole.USER)))
+    assert len(user_rows) == 1 and user_rows[0].created_by == scope.users[0]
     assert provider.generate_completion.await_count == 1
 
 

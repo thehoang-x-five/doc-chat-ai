@@ -190,7 +190,7 @@
       "refs": [
         "server/app/api/v1/study.py",
         "server/app/services/study/study_practice_service.py",
-        "frontend/src/routes/Transformations.tsx"
+        "fe/src/routes/Learning.tsx"
       ],
       "topics": [
         "Hydration / workspace",
@@ -223,7 +223,7 @@
         "server/app/api/v1/models.py",
         "server/app/api/v1/apikeys.py",
         "server/app/api/v1/cloudcode.py",
-        "frontend/src/routes/AIConfig.tsx"
+        "fe/src/routes/AIConfig.tsx"
       ],
       "topics": [
         "Keys / OAuth / scope",
@@ -289,7 +289,7 @@
         "server/app/api/v1/analytics.py",
         "server/app/api/v1/notifications.py",
         "server/app/main.py",
-        "frontend/src/routes/Analytics.tsx"
+        "fe/src/routes/Analytics.tsx"
       ],
       "topics": [
         "Analytics / errors",
@@ -319,7 +319,7 @@
       "title": "21. Ca sử dụng và tác nhân",
       "canonical": "01_system_architecture_full",
       "refs": [
-        "frontend/src/App.tsx",
+        "fe/src/App.tsx",
         "server/app/main.py",
         "server/app/api/v1/admin.py"
       ],
@@ -337,7 +337,7 @@
       "canonical": "01_system_architecture_full",
       "refs": [
         "docker-compose.yml",
-        "frontend/Dockerfile",
+        "fe/Dockerfile.production",
         "server/Dockerfile"
       ],
       "topics": [

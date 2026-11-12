@@ -5,6 +5,11 @@ kiểm chứng riêng: có code hoặc test đạt không đồng nghĩa đã ng
 
 ## Bắt đầu ở đây
 
+**Tiếp nhận dự án hoặc phiên làm việc:** đọc
+[Đọc trước khi tiếp nhận TheDocAI](READ_FIRST_CURRENT_WORK.md).
+Tài liệu chỉ dẫn thứ tự đọc, ý định người dùng, việc đã làm/đang dở, receipt,
+trạng thái triển khai và bước tiếp tục; plan chính bên dưới vẫn là nguồn kế hoạch duy nhất.
+
 **Học cá nhân, cập nhật theo chỉnh sửa mới nhất 04/11:** `fe/` mở Học tập với
 danh sách hoạt động bên trái và vùng làm bài bên phải, giữ đủ 16 loại Study.
 Hồ sơ là panel About-you; Calendar/Work dùng planner cá nhân đã lưu. Sách/Đọc
@@ -17,6 +22,22 @@ và [hợp đồng API bổ sung](API_REFERENCE.md). Tự xác nhận đã học
 năng lực; không tuyên bố học máy hoặc cải thiện học tập đã được thực nghiệm.
 
 ### Bảng điều hướng kế hoạch
+
+**Full-flow12–13/11:** [plan3.5](IMPLEMENTATION_PLAN.md),
+[review mục14](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#agent-full-flow-2026-11-13)
+và [bàn giao hiện hành](READ_FIRST_CURRENT_WORK.md) ghi actor v3, history đúng
+nhánh và cầu nối Memori cá nhân có quyền. Backend633/633 là hồi quy test riêng,
+không tự chứng minh deployment/model quality; đọc trạng thái triển khai cuối ở bàn giao.
+
+**Bổ sung 12/11:** [plan revision3.4](IMPLEMENTATION_PLAN.md) nối reviewed
+memory riêng của Agent và shared group qua `memory_repository.py`, ba actor
+memory tools và `AgentMemoryPanel.tsx`. Chủ sở hữu duyệt proposal, quản lý expiry/
+delete/audit; skill không tự cấp quyền. Gói consolidation/resume/Dito/Research
+chưa hoàn tất; không dùng lát cắt này để gọi toàn hệ100% hoặc xóa reference sớm.
+Receipt mới tại [review mục13](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#13-bộ-nhớ-agent-và-nhóm-có-duyệt-1211).
+Hai repo đã có archive/verified restore bên ngoài GitHub; giữ local edits/ignored
+data, chưa retirement. ERD generator bao phủ schema mới, API snapshot/Word/PDF
+lịch sử vẫn cần tái xuất; không đánh dấu docs gate tổng PASS.
 
 **Cập nhật 11/11:** [plan chính revision 3.3](IMPLEMENTATION_PLAN.md) hợp nhất
 DeepTutor/OpenAgents/xiajiao thành UAG-00..08, giữ ranh giới actor và memory.

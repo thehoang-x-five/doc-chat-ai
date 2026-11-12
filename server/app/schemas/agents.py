@@ -152,6 +152,17 @@ class GroupWhiteboardEntry(StrictAgentModel):
     pinned_at: datetime
 
 
+class AgentMemoryCreate(StrictAgentModel):
+    id: UUID = Field(default_factory=uuid4)
+    content: str = Field(min_length=1, max_length=2000)
+    expiry_days: int | None = Field(default=None, ge=1, le=3650, strict=True)
+
+
+class AgentMemoryResolve(StrictAgentModel):
+    expected_revision: int = Field(ge=1, strict=True)
+    action: Literal["approve", "reject", "delete"]
+
+
 class GroupWhiteboardPin(StrictAgentModel):
     expected_revision: int = Field(ge=1, strict=True)
     source_message_id: UUID

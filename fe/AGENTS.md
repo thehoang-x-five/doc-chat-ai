@@ -1,5 +1,20 @@
 # TheDocAI Learning Workspace
 
+Latest 12/11: Agent detail has a Brain memory view; group profile Brain opens
+reviewed shared memory, separate from whiteboard/config memory. AgentMemoryPanel
+is owner/workspace/target scoped, has literal search/status/retention, pending
+review, delete confirmation and metadata audit. Preserve form on CAS errors and
+own-tab changes, clear private state on definitive access denial. Keep 52px
+headers/compact icon controls/mobile320; no restoration of legacy Memory page.
+Notification deep-links group via one-shot agent_group intent and group_memory;
+consume the opener only after current scoped group loads, no redirect loop.
+Review links open pending, not approved; consume group_memory/review_memory with
+agent_group in one transition, preserving the sidebar Agent selection afterward.
+Keep a memory draft mounted across its own Agent tabs, never across principals.
+ChatSidePanel now uses one inline Radix nonmodal Content tree across desktop/
+mobile (no Portal or overlay). Do not reintroduce responsive remounts that lose
+filters/drafts. Keep desktop pushing Chat, mobile fixed/full width and Escape.
+
 Latest 11/11 group context: GroupAnswerPin opens a nonmodal bounded popover below
 persisted final assistant answers only in a saved group. Submit source Message ID,
 group revision and exact quote; server supplies provenance, never client author/hash.

@@ -51,7 +51,7 @@ async def catalog(db: AsyncSession, user_id: UUID, workspace_id: UUID | None = N
         ("CriticVerificationAgent", "Evidence reviewer", "Review claims against their evidence.", "shield"),
     ]:
         item = AgentWrite(name=name, description=description, icon=icon, config={
-            "capability": capability, "tool_ids": sorted(registry.get(capability).allowed_tools),
+            "capability": capability, "tool_ids": sorted(registry.get(capability).allowed_tools - {"memory_read:v1", "memory_search:v1", "memory_propose:v1", "personal_memori_search:v1"}),
         })
         templates.append({"id": capability, **item.model_dump(mode="json")})
     skills = [{"id": key, "name": item["name"], "version": item["version"]} for key, item in SKILLS.items()]

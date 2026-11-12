@@ -8,6 +8,7 @@ from app.db.models import StudyArtifact
 from app.services.agentic.contracts import ToolResult
 from app.services.agentic.definitions import AgentDefinitionRepository
 from app.services.agentic.tool_registry import ToolDefinition
+from app.services.quality.output_safety import sanitize_output_content
 
 
 def register_actor_file_tools(registry, session, parent_run_id):
@@ -18,6 +19,10 @@ def register_actor_file_tools(registry, session, parent_run_id):
                 or filename.startswith('.') or any(ord(c) < 32 for c in filename)
                 or len(content.encode("utf-8")) > 65536):
             return ToolResult(success=False, error_code="AGENT_FILE_INPUT_INVALID")
+        safe_filename, _ = sanitize_output_content(filename)
+        if safe_filename != filename:
+            return ToolResult(success=False, error_code="AGENT_FILE_SENSITIVE_NAME")
+        content, warnings = sanitize_output_content(content)
         agent_id = context.agent_snapshot.agent_id
         digest = hashlib.sha256((filename + "\0" + content).encode()).hexdigest()
         artifact_id = uuid5(context.run_id, "file:" + digest)
@@ -27,7 +32,8 @@ def register_actor_file_tools(registry, session, parent_run_id):
                 artifact_type="agent_file", title=filename[:-3], content_markdown=content, source_mode="agent_draft",
                 document_ids=[], source_chunks_json=[], meta_json={"filename": filename, "draft": True,
                     "creator_agent_id": str(agent_id), "actor_run_id": str(context.run_id),
-                    "parent_run_id": str(parent_run_id), "conversation_id": str(context.conversation_id)})
+                    "parent_run_id": str(parent_run_id), "conversation_id": str(context.conversation_id),
+                    "output_safety": warnings})
             session.add(artifact)
         await session.commit()
         return ToolResult(success=True, data={"artifact_id": str(artifact_id), "filename": filename,

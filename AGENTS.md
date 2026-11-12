@@ -1,5 +1,37 @@
 # Repository Guidelines for TheDocAI
 
+Start any handoff with docs/READ_FIRST_CURRENT_WORK.md. It records the user's
+independent-Agent intent, reading order, current in-flight work, verified receipts
+and deployment gaps. Update its current-session and next-step sections after
+continuing; it is an orientation index, not a second implementation plan.
+
+Latest full-flow12–13/11: independent-agents:v3 uses bounded public Chat history
+strictly before the current/edit target; peers receive only their addressed task.
+Replay private actor history only when its completed parent has a surviving,
+published response in the current branch. personal_memori_search:v1 is opt-in
+AssistantAgent access to existing personal Memori semantic facts, direct-only,
+not Edit/group, never a default template grant. Recheck owner/workspace/content
+hash before calls/publication and do not replay raw recall. output_safety.py is
+shared by Chat and public actor messages/Markdown persistence. This is not all
+Chat/Study/image/Dito parity or durable continuation. Read handoff before release.
+
+Latest 12/11 reviewed memory: AgentMemoryEntry is owner/workspace scoped and has
+exactly one private Agent or group conversation target. memory_read/search:v1
+read approved unexpired entries only; memory_propose:v1 requires explicit grant
+and an exact quote of the original user request, pending owner review. Never
+enable these tools implicitly on old definitions/templates or treat skills as
+grants. Metadata-only audit, CAS review, expiry/deletion and current read revision
+checks before tool/model/publication are required. Recall results marked
+memory_context are not replayed as next-turn history. Delete erases memory text/
+quote, not historical public messages/private run traces. Notification contains
+no quote and resolves with review. Migration reviewed_agent_memory_v1 is additive;
+test downgrade only on isolated agent_review_* DB. Consolidation, semantic/vector
+recall, undo, durable continuation and all UAG packages remain unclosed.
+Reference preservation uses scripts/archive_agent_reference_repos.mjs: private
+archives and verified restores outside GitHub retain .git/local/ignored data;
+only reinstallable deps/caches excluded after checking no tracked files match.
+No reference deletion or full-plan acceptance is implied by a verified archive.
+
 Latest 11/11 group context: member_instructions is conversation-local and keyed
 by active Agent UUID; only that actor receives its assignment, never extra grants
 or a changed private config. Group whiteboard pins only persisted public assistant

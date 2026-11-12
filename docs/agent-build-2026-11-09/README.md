@@ -4,6 +4,23 @@
 
 ## Điểm bắt đầu và phạm vi
 
+**Đọc trước khi tiếp nhận:** [bàn giao phiên hiện tại](../READ_FIRST_CURRENT_WORK.md)
+giải thích mục tiêu nhiều Agent độc lập, thứ tự đọc, phần full-flow Chat/Memori
+đang làm và các gate triển khai/E2E chưa chốt. Các số kiểm bên dưới là lịch sử
+đúng từng phiên, không tự xác nhận working tree mới đã deploy.
+
+**Tiếp nối12–13/11:** [review mục14](INTEGRATION_REVIEW_2026_11_10.md#agent-full-flow-2026-11-13)
+ghi actor v3, public/branch-safe history, Memori cá nhân opt-in và output safety
+dùng chung. Hồi quy mới633/633 không thay E2E model thật hoặc đóng toàn UAG.
+
+**Mới nhất 12/11:** [review mục13](INTEGRATION_REVIEW_2026_11_10.md#13-bộ-nhớ-agent-và-nhóm-có-duyệt-1211)
+và [plan chính revision3.4](../IMPLEMENTATION_PLAN.md). Đã nối memory Agent/nhóm
+có duyệt, provenance/expiry/CAS/audit, notification và UI compact. Browser/API
+thật34/34, HTTP42/42; các hạn chế model/continuation/consolidation ghi rõ ở review.
+Regression backend cuối559/559; FE143 unit, memory browser28, panes42 đạt.
+Đã archive/giải nén đối chiếu hai repo tham khảo, chưa xóa vì cả plan còn mở.
+Các số kiểm và giới hạn bên dưới giữ nguyên ngày lịch sử, không thay receipt cũ.
+
 **Trạng thái mới nhất 11/11:** xem [review mục 11](INTEGRATION_REVIEW_2026_11_10.md#11-wizard-nhóm-và-thanh-công-cụ-chat-1111)
 và [plan chính revision 3.3](../IMPLEMENTATION_PLAN.md). Wizard Agent năm bước,
 ảnh/màu nhóm, menu lifecycle/header và composer tray đã nối API hiện có;

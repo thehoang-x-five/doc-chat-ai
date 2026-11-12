@@ -11,11 +11,48 @@ from app.schemas.agents import (
     AgentClone, AgentCreate, AgentListResponse, AgentMemberCreate, AgentMemberListResponse,
     AgentMemberResponse, AgentMemberUpdate, AgentResponse, AgentRevisionListResponse, AgentUpdate,
     AgentGroupUpdate, AgentGroupCreate, GroupWhiteboardPin, SkillCreate, SkillUpdate, AgentChatStart,
+    AgentMemoryCreate, AgentMemoryResolve,
 )
 from app.services.agentic.definitions import AgentDefinitionRepository, agent_payload, catalog
 
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
+
+
+@router.get("/memory/{scope_kind}/{scope_id}")
+async def list_memory(scope_kind: str, scope_id: UUID, workspace_id: UUID,
+                      status: str = Query("approved", pattern="^(approved|pending|rejected)$"),
+                      query: str = Query("", max_length=200), limit: int = Query(25, ge=1, le=100), offset: int = Query(0, ge=0),
+                      db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).list(status, query, limit, offset)
+
+
+@router.post("/memory/{scope_kind}/{scope_id}", status_code=201)
+async def create_memory(scope_kind: str, scope_id: UUID, workspace_id: UUID, body: AgentMemoryCreate,
+                        db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).create(
+        body.id, body.content, expiry_days=body.expiry_days)
+
+
+@router.post("/memory/{scope_kind}/{scope_id}/{entry_id}/review")
+async def review_memory(scope_kind: str, scope_id: UUID, entry_id: UUID, workspace_id: UUID, body: AgentMemoryResolve,
+                        db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).resolve(entry_id, body)
+
+
+@router.get("/memory/{scope_kind}/{scope_id}/{entry_id}/history")
+async def memory_history(scope_kind: str, scope_id: UUID, entry_id: UUID, workspace_id: UUID,
+                         db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)):
+    return await memory_repository(db, user.id, workspace_id, scope_kind, scope_id).history(entry_id)
+
+
+def memory_repository(db, user_id, workspace_id, scope_kind, scope_id):
+    from fastapi import HTTPException
+    from app.services.agentic.memory_repository import AgentMemoryRepository
+    if scope_kind not in {"agent", "group"}:
+        raise HTTPException(422, "Memory scope must be agent or group")
+    return AgentMemoryRepository(db, user_id, workspace_id,
+        **({"agent_id": scope_id} if scope_kind == "agent" else {"conversation_id": scope_id}))
 
 
 @router.get("/groups")

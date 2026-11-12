@@ -27,16 +27,18 @@ UML = ROOT / "docs/uml"
 OUTPUT = UML / "report"
 SVG_NS = "{http://www.w3.org/2000/svg}"
 GROUPS = {
-    "01_identity": ("Danh tính và quyền workspace", "users refresh_tokens notifications workspaces workspace_users"),
+    "01_identity": ("Danh tính và quyền workspace", "users refresh_tokens notifications workspaces workspace_users user_preferences"),
     "02_knowledge": ("Học liệu, phiên bản và neo trích dẫn", "document_categories documents document_versions chunks graph_chunk_mappings"),
     "03_multimodal": ("Chỉ mục đa phương thức và xuất bản Graph", "multimodal_assets multimodal_asset_embeddings document_index_capabilities embedding_models chunk_embeddings workspace_graph_publications"),
     "04_conversation": ("Hội thoại, thông điệp và trích dẫn", "conversations messages citations conversation_summaries summaries"),
     "05_agent": ("Agent, trạng thái và dấu vết bền vững", "agent_runs agent_steps agent_tool_calls agent_evidence agent_decisions human_approvals workflow_outbox"),
-    "06_learning": ("Hồ sơ người học và quyết định", "learning_concepts learner_mastery learning_observations learning_goals study_recommendations"),
+    "06_learning": ("Hồ sơ người học và quyết định", "learning_concepts learner_mastery learning_observations learning_goals study_recommendations learning_tasks learning_calendar_events"),
     "07_study": ("Tác vụ học tập và sử dụng AI", "jobs study_quiz_sets study_flashcard_decks study_artifacts ai_usage function_calls"),
     "08_memory": ("Bộ nhớ cá nhân và bằng chứng đồ thị", "memori_entities memori_entity_facts memori_pending_facts memori_entity_preferences memori_entity_attributes memori_knowledge_graph memori_fact_graph_links"),
     "09_memory_runtime": ("Phiên và bản ghi xử lý bộ nhớ", "memori_processes memori_process_attributes memori_sessions memori_conversations memori_conversation_messages"),
     "10_support": ("Trích xuất và thống kê pattern", "extraction_templates extraction_results pattern_feedback pattern_metrics routing_adjustments meta_pattern_usage"),
+    "11_agent_identity": ("Agent riêng, nhóm và kỹ năng", "agent_definitions agent_config_revisions conversation_agent_memberships conversation_agent_groups agent_skills"),
+    "12_agent_memory": ("Bộ nhớ Agent và nhóm có duyệt", "agent_memory_entries agent_memory_audit"),
 }
 
 
@@ -300,9 +302,9 @@ def write_gallery(rows: list[dict], word_name: str) -> None:
              "<p><strong>Phân biệt:</strong> bốn bảng telemetry trong ERD hiện chưa có caller DB. <a href='../targets/README.md'>ERD mục tiêu để triển khai</a> | <a href='../targets/rag_telemetry_target_full.png'>Ảnh toàn bộ TARGET</a>. Đây là đề xuất, chưa có trong runtime.</p>",
              "<p>Tên bảng, cột và định danh code giữ nguyên. ERD plate giữ PK/FK và hai cột nghiệp vụ; mọi cột / quan hệ nằm trong ERD toàn bộ và từ điển. Bản trình bày không khẳng định bao phủ mọi nhánh runtime.</p>",
              "<section id='erd-toan-bo'><h2>ERD toàn bộ trong một ảnh</h2>",
-             "<p>57 bảng, mọi cột và 105 FK khai báo. Ảnh lớn để nhìn / zoom tổng thể, không phải một trang A4 có chữ đọc rõ.</p>",
+             "<p>Mọi bảng, cột và FK của schema đã xuất. Ảnh lớn để nhìn / zoom tổng thể, không phải một trang A4 có chữ đọc rõ.</p>",
              "<p><a href='posters/erd_all_tables.png'>Mở ảnh PNG gốc</a> | <a href='svg/erd_all_tables.svg'>SVG phóng to</a> | <a href='pdf/erd_all_tables.pdf'>PDF vector</a></p>",
-             f"<a href='posters/erd_all_tables.png'><img width='{poster['width']}' height='{poster['height']}' src='posters/erd_all_tables.png' alt='Toàn bộ ERD: 57 bảng và 105 khóa ngoại'></a></section>",
+             f"<a href='posters/erd_all_tables.png'><img width='{poster['width']}' height='{poster['height']}' src='posters/erd_all_tables.png' alt='Toàn bộ ERD của schema đã xuất'></a></section>",
              "<nav aria-label='Mục lục sơ đồ'><h2>Mục lục</h2><ol>"]
     for row in coverage["figures"]:
         lines.append(f"<li><a href='#{escape(row['name'])}'>{escape(row['title'])}</a></li>")
@@ -342,7 +344,7 @@ def write_coverage(coverage: dict) -> None:
     lines += ["", "## Không lược bỏ nội dung gốc", "",
               "Mười flow kỹ thuật gốc vẫn có bản SVG/PDF đầy đủ riêng, giữ cả note và nhánh chi tiết.",
               "Hình tiếng Việt chia các miền dài thành nhiều hình; không thay thế từng câu lệnh / mọi early return.",
-              "ERD plate là phép chiếu cột; 57 bảng và 105 FK đầy đủ nằm trong ERD toàn bộ và từ điển.",
+              "ERD plate là phép chiếu cột; toàn bộ bảng và FK của schema đã xuất nằm trong ERD toàn bộ và từ điển.",
               "Không dịch tên bảng / cột thành định danh khác, không biến JSON ID thành SQL FK.", "",
               "## Giới hạn kiến trúc giữ nguyên", "",
               "- P3 initial chạy trong request; recovery worker có lease/checkpoint, không resume giữa token.",
