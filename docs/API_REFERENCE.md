@@ -350,12 +350,45 @@ Trace P0-P3 yêu cầu JWT, chủ sở hữu run và membership workspace còn h
 | Method | Path | Mục đích |
 |---|---|---|
 | `GET` | `/api/v1/agent-runs/{run_id}` | Trạng thái, plan, budget và provenance của run |
+| `GET` | `/api/v1/agent-runs?conversation_id=UUID&limit=10` | Owner của room còn quyền workspace; mới nhất trước, tối đa50 independent roots; lifecycle metadata, không private config/history |
+| `POST` | `/api/v1/agent-runs/{run_id}/stop` | Cancel independent root/open children và outbox nguyên tử; retry cancelled trả cùng event, terminal khác409; sai owner hoặc mất quyền404 |
 | `GET` | `/api/v1/agent-runs/{run_id}/steps` | Các step đã thực thi theo thứ tự |
 | `GET` | `/api/v1/agent-runs/{run_id}/events?after_sequence=0` | Event versioned để reload/reconnect và khử trùng theo sequence |
 | `GET` | `/api/v1/agent-runs/{run_id}/decisions` | Claim verification và learning decision đã lưu |
 | `GET` | `/api/v1/agent-runs/{run_id}/recommendations` | Đề xuất học tập cùng confidence, alternatives và trạng thái |
 | `GET` | `/api/v1/agent-runs/{run_id}/approvals` | Approval thuộc run theo workspace ACL |
 | `POST` | `/api/v1/agent-runs/{run_id}/approvals/{approval_id}` | Chủ run approve/reject; thao tác idempotent và được ghi event |
+
+Lifecycle list trả mảng `AgentRunControlResponse`: `id`, `conversation_id`,
+`request_message_id`, `response_message_id`, `status`, `state_version`,
+`event_sequence`, `error_code`, `created_at`, `updated_at`. Hai Message ID và
+`error_code` có thể `null`; không trả private config/history. `conversation_id`
+là query bắt buộc; `limit` mặc định 10, nhận 1–50. FE dùng type `AgentRunControl`.
+
+Stop không yêu cầu request body; response là envelope `AgentEventResponse`
+gồm `event_id`, `schema_version`, `run_id`, `sequence`, `occurred_at`,
+`event_type="failed"` và `payload` có `status="cancelled"`,
+`error_code="CLIENT_CANCELLED"`. Chỉ root `independent-agents:v2` hoặc
+`independent-agents:v3` được Stop; gọi bằng child `agent-actor:v1` hoặc fixed
+research run trả 409. Run không tồn tại, sai owner hoặc mất quyền workspace/room
+trả 404. Cancelled retry trả lại cùng terminal event; completed/refused/failed
+trả 409 và giữ kết quả đã công bố.
+
+**Stop/reconnect13/11:** actor dùng `parent_run_id` để kiểm tra root trước
+model/tool/peer; admission, Markdown writes và publication giữ root lock tới
+commit. Server acknowledgement là terminal event có `status=cancelled`,
+`error_code=CLIENT_CANCELLED`; không khẳng định provider đã hủy compute từ xa.
+Late failure/cancel không đổi trạng thái terminal. FE đọc metadata sau F5,
+drain event pages bằng `after_sequence`, không tự chạy lại model. Chỉ fixed
+research P3 có recovery bên dưới; interrupted dynamic actors fail visibly,
+không queue/replay như fixed DAG. `wait` chưa có durable continuation.
+
+Sau audit14/11: terminal root/child từ chối cả merge checkpoint và raw CAS,
+không chỉ chặn finalizer. Public peer event kiểm actor/group/document/skill/
+memory scope dưới transaction lock trước commit. Run bị xóa sau authorization
+trả404. FE không gửi fixed research P3 tới independent Stop; khi selected Agent
+chưa có root, báo chưa xác nhận và giữ stream để thử lại, chưa phải durable
+pre-admission cancellation. Trace terminal vẫn drain quá1.000 events.
 
 Trace chỉ lưu summary có cấu trúc, evidence, quyết định, timing và error; không lưu hoặc trả chain-of-thought. Assistant message, citation rows, learning recommendation/approval, terminal AgentRun và đúng một outbox event `completed` hoặc `failed` được commit trong cùng transaction; `AgentRun.response_message_id` liên kết run với câu trả lời đã lưu. Outbox được phát theo sequence của từng run vào Redis stream `agent-workflow-events:v1`; event hết retry cascade các successor pending sang `dead_letter`. P3 khởi chạy trong request nhưng stale non-edit run có bounded Celery recovery. Worker phải CAS-claim tokenized run lease trước khi restore `result_ready` hoặc replay bằng stable Evidence/operation IDs; delivery trùng không chạy workflow. Không resume giữa token và client disconnect vẫn cancel.
 

@@ -1,5 +1,27 @@
 # Checklist test Chat thủ công
 
+## Independent Agent Stop/reconnect (13/11)
+
+- Dừng khi model đang trả lời hoặc vừa nhận peer task: server ack chỉ sau root,
+  open children và terminal outbox cùng commit; không có late peer/file/answer.
+- Dừng ngay trước publication, kể cả Session đã cache root running: finalizer
+  không xuất bản; late failure không đổi cancelled thành failed.
+- Hai tab Stop cùng run: cùng event ID; completed run trả409, không mất answer.
+- Stop503 giữ trạng thái đang chạy và nút retry. Chỉ abort stream sau ack.
+- F5 khi đang chạy: đọc lifecycle metadata, không resubmit prompt. Trace hơn100
+  events drain đúng cursor, mở lại không trùng, terminal ngừng poll; 320px không
+  tràn và trace card có vùng cuộn.
+- Gỡ quyền workspace/room: không tải controls/events bằng cache cũ. Thay scope
+  trong lúc chờ ack không xóa stream/draft của room mới.
+- Stale dynamic run fail visibly; không queue như research DAG. `wait` hiện vẫn
+  là câu hỏi kết thúc lượt; chưa nghiệm thu durable reply/resume.
+- Audit14/11: terminal checkpoint/phase/history không đổi sau Stop, kể cả CAS
+  đúng version; gỡ peer ngay trước công bố chặn peer response/outbox, không chỉ
+  chặn answer cuối. Xóa root giữa auth và lock trả404. Fixed-P3 Chat Stop vẫn
+  abort local ngay cả khi cache còn root independent cũ running. Selected Agent
+  trước root không tự báo thành công; báo chưa xác nhận để thử lại. Trace terminal
+  có1.206 events phải tải hết sau F5.
+
 ## Full Flow Agent Và Memori Cá Nhân (12–13/11)
 
 - Chat thường có sẵn nội dung, chọn Agent rồi hỏi tiếp: leader hiểu public
@@ -377,7 +399,7 @@ Các test auth/browser ở `evaluation/live_auth_browser_probe_20261019.md` ch�
 | Edit message lịch sử thuộc mode cũ | Chạy luồng thống nhất, chỉ thay nhánh sau thành công; không kế thừa citation cũ |
 | Đang stream, chuyển conversation rồi quay lại | Thinking bubble nằm sau đúng user message |
 | Đang stream, chuyển page rồi quay lại | Nội dung/progress vẫn đúng conversation |
-| Bấm Stop | Chỉ dừng stream hiện tại, giữ phần phản hồi đã sinh (hoặc trạng thái đã dừng), không tạo error bubble thừa; backend giải phóng rate-limit slot và provider context mà không phát sinh orphan task |
+| Bấm Stop trong Chat thường | Abort stream hiện tại, giữ phần phản hồi đã sinh (hoặc trạng thái đã dừng), không tạo error bubble thừa; backend dọn rate-limit slot/provider context của request. Agent độc lập tuân theo mục Independent Agent Stop/reconnect ở đầu tài liệu: chờ server ack; chưa có root thì giữ stream và báo thử lại. Không suy ra provider từ xa đã ngừng compute |
 | Bấm sửa tin nhắn ngay sau khi Stop ở giai đoạn đang suy nghĩ | Mở được trình sửa; gửi lại sẽ thay thế nhánh hội thoại phía sau, không tạo bubble người dùng trùng |
 | Refresh ngay sau `saved` | Message vẫn đúng thứ tự, không bị nhân đôi |
 | Đăng nhập rồi quan sát Network trước khi chuyển page lần đầu | Các route protected được tải một lần tại màn hình chờ sau xác thực; chuyển page không tải route chunk lần đầu nữa |

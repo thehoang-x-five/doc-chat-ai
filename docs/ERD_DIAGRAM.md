@@ -74,6 +74,11 @@ ghi. Đây là việc và lịch do người dùng quản lý, không phải lea
 Tài liệu này mô tả ORM trong `server/app/db/models.py`, bao gồm persistence
 P0-P3, learner model, recommendation, approval, recovery lease và outbox.
 
+Stop/reconnect13/11 dùng các cột `AgentRun.status/state_version/state_json` và
+`WorkflowOutbox` hiện có; không thêm bảng hay migration. Child lưu root pointer
+ngay tại admission; Stop cancel root/open children/event trong cùng transaction.
+Đây chưa phải schema record durable human wait/reply/resume.
+
 **Phân biệt hiện hành / đề xuất:** bốn bảng `pattern_feedback`, `pattern_metrics`,
 `routing_adjustments`, `meta_pattern_usage` hiện có ORM/migration nhưng chưa có
 caller DB trong runtime; feedback và monitor hiện dùng RAM. Chúng đứng riêng

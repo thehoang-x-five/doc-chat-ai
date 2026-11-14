@@ -13,6 +13,7 @@ from app.db.models import (
     AgentDecision,
     AgentEvidence,
     AgentRun,
+    Conversation,
     AgentStep,
     HumanApproval,
     StudyRecommendation,
@@ -25,6 +26,7 @@ from app.schemas.agentic import (
     AgentEventListResponse,
     AgentEventResponse,
     AgentRunResponse,
+    AgentRunControlResponse,
     AgentStepResponse,
     HumanApprovalResponse,
     ResolveApprovalRequest,
@@ -35,6 +37,53 @@ from app.services.study.study_transformation_service import StudyTransformationS
 
 
 router = APIRouter(prefix="/agent-runs", tags=["agent-runs"])
+
+
+@router.get("", response_model=list[AgentRunControlResponse])
+async def list_conversation_runs(
+    conversation_id: UUID,
+    limit: int = Query(default=10, ge=1, le=50),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    conversation = await db.scalar(select(Conversation).join(WorkspaceUser,
+        WorkspaceUser.workspace_id == Conversation.workspace_id).where(
+        Conversation.id == conversation_id, Conversation.created_by == current_user.id,
+        Conversation.deleted_at.is_(None), WorkspaceUser.user_id == current_user.id))
+    if conversation is None:
+        raise HTTPException(404, "Conversation not found")
+    from app.services.agentic.lifecycle import INDEPENDENT_VERSIONS
+    return list(await db.scalars(select(AgentRun).where(
+        AgentRun.conversation_id == conversation_id, AgentRun.user_id == current_user.id,
+        AgentRun.workspace_id == conversation.workspace_id,
+        AgentRun.workflow_version.in_(INDEPENDENT_VERSIONS),
+    ).order_by(AgentRun.created_at.desc(), AgentRun.id).limit(limit)))
+
+
+@router.post("/{run_id}/stop", response_model=AgentEventResponse)
+async def stop_agent_run(
+    run_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    run = await _authorized_run(db, run_id, current_user)
+    if run.conversation_id is None or not await db.scalar(select(Conversation.id).where(
+        Conversation.id == run.conversation_id, Conversation.created_by == current_user.id,
+        Conversation.deleted_at.is_(None), Conversation.workspace_id == run.workspace_id,
+    )):
+        raise HTTPException(404, "Conversation not found")
+    from app.services.agentic.lifecycle import stop_independent_run
+    from app.services.agentic.persistence import StateConflict
+    try:
+        event = await stop_independent_run(db, run_id)
+        return event.model_dump()
+    except StateConflict as exc:
+        await db.rollback()
+        raise HTTPException(409, str(exc)) from exc
+    except LookupError as exc:
+        # Workspace/room erasure may remove the run after authorization.
+        await db.rollback()
+        raise HTTPException(404, "Agent run not found") from exc
 
 
 _APPROVAL_ARTIFACT_TYPES = {

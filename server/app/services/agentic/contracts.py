@@ -331,6 +331,8 @@ class GroupExecutionSnapshot(BaseModel):
 
 class ExecutionContext(BaseModel):
     run_id: UUID = Field(default_factory=uuid4)
+    # Actor deliveries share the root's durable cancellation fence.
+    parent_run_id: UUID | None = None
     user_id: UUID
     workspace_id: UUID
     conversation_id: UUID | None = None

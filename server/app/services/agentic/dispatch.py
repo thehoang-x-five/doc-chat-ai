@@ -17,6 +17,8 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
         async with AsyncSessionLocal() as db:
             await ensure_dispatch_valid(context, db, lock=lock)
         return
+    from app.services.agentic.lifecycle import check_run_active
+    await check_run_active(context, session, lock=lock)
     if group is not None:
         from app.schemas.agents import AgentGroupConfig
         from app.services.agentic.skills import check_skill_snapshot

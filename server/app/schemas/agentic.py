@@ -32,6 +32,21 @@ class AgentRunResponse(BaseModel):
     model_config = {"from_attributes": True, "populate_by_name": True}
 
 
+class AgentRunControlResponse(BaseModel):
+    """Public lifecycle metadata, never private actor configuration/history."""
+    id: UUID
+    conversation_id: UUID
+    request_message_id: UUID | None
+    response_message_id: UUID | None
+    status: str
+    state_version: int
+    event_sequence: int
+    error_code: str | None
+    created_at: datetime
+    updated_at: datetime
+    model_config = {"from_attributes": True}
+
+
 class AgentStepResponse(BaseModel):
     id: UUID
     run_id: UUID

@@ -900,3 +900,28 @@ model v2 thành v3. Runtime v3 chưa đồng nghĩa đã nối mọi Study/image
 durable waiting/resume, graph Memori adapter hoặc hoàn thành UAG-01/03/04.
 Không thêm migration trong phần full-flow, không sửa Login/.env/cổng, không
 xóa hai repo tham khảo. Quyền memory vẫn tách cá nhân/Agent/nhóm.
+
+## 15. Tiếp Nhận Commit Và Stop/reconnect Trên Máy thuyv (13/11)
+
+Đã fetch/pull ff-only; HEAD/origin `2cb4aad` sau `330ab63`. Đọc
+[READ_FIRST_CURRENT_WORK](../READ_FIRST_CURRENT_WORK.md) rồi đối chiếu source.
+Receipt E2E v3 `20261113-v2` nhắc ở mục14 chưa có tại checkout này; không gán
+PASS hoặc suy ra process từ máy THINKPAD đang chạy trên máy khác.
+
+Đã nối public lifecycle list và atomic root/child Stop API; actor parent pointer
+và root lock bảo vệ admission, provider/tool, file và publication. Refresh ORM
+rows tránh cached running state; fail/cancel terminal đơn điệu. Dynamic stale
+runs không queue fixed-DAG recovery. FE chờ server ack, F5 đọc trạng thái và
+drain trace cursor nhiều trang, có outage retry/ACL/mobile320.
+
+Plan duy nhất đã lên3.6. Source, receipt lỗi/đạt, backup và deployment thực tế
+tại [báo cáo13/11](../agent-build-2026-11-13/README.md). Lát cắt này không đóng
+durable wait/reply/approval/resume/supersede, Dito, consolidation hoặc toàn UAG.
+
+**Chốt14/11:** sửa thêm terminal checkpoint freeze/public peer scope, run erasure,
+early Stop và fixed-P3 routing, terminal trace1.206 events. Source cuối đạt625/625
+BE,143/143 FE unit,23/23 lifecycle +12/12 Chat +34/34 group browser doubles,
+25/25 serving HTTP không gọi AI,14/14 deployment. FE đã phục vụ5173 với image
+`64b9169e...`;13 dịch vụ healthy, fixture đã cleanup, helper/Vite/browser dừng.
+Đọc [receipt14/11](../agent-build-2026-11-13/VERIFICATION_2026_11_14.md) để phân
+biệt test doubles/HTTP/model gate và xem các phần còn mở. Chưa commit/push.

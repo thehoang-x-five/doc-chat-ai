@@ -8,6 +8,7 @@ import { GroupAnswerPin } from '@/components/agents/GroupAnswerPin';
 import { AgentAvatar } from '@/components/agents/AgentAvatar';
 import { AgentReplies } from '@/components/agents/AgentReplies';
 import { AgentRuntimeMenu } from '@/components/agents/AgentRuntimeMenu';
+import { AgentTracePanel } from '@/components/chat/AgentTracePanel';
 import { readAgentTarget, writeAgentTarget } from '@/lib/agentTargetStorage';
 import { AGENT_DIRECTORY_CHANGED, agentsApi, type AgentDefinition } from '@/lib/agentsApi';
 import { SourceExplorer } from '@/components/workspace/SourceExplorer';
@@ -390,6 +391,22 @@ export default function Chat() {
   const [agentTarget, setAgentTarget] = useState<{ scope: string; conversationId: string | null; agent: AgentDefinition | null } | null>(null);
   const selectedAgent = agentTarget?.scope === agentScope && agentTarget.conversationId === currentConversationId ? agentTarget.agent : null;
   const agentSelectionScope = `${agentScope}:${currentConversationId || 'new'}`;
+  const runControlKey = ['agent-run-control', agentScope, currentConversationId];
+  const runControlQuery = useQuery({ queryKey: runControlKey,
+    queryFn: () => apiClient.listConversationAgentRuns(currentConversationId!),
+    enabled: Boolean(user && selectedWorkspaceId && currentConversationId
+      && workspace.workspaceId === selectedWorkspaceId && location.pathname === '/chat'),
+    retry: false, refetchOnMount: 'always', refetchIntervalInBackground: false,
+    refetchInterval: query => query.state.data?.some(run => run.status === 'running') ? 2000 : false,
+  });
+  const visibleRuns = isResourceUnavailable(runControlQuery.error) ? [] : runControlQuery.data || [];
+  const unfinishedRun = visibleRuns[0]?.response_message_id ? undefined : visibleRuns[0];
+  const [stoppingRun, setStoppingRun] = useState<string | null>(null);
+  const [stopError, setStopError] = useState<{ scope: string; text: string } | null>(null);
+  const liveAgentRuns = useRef(new Map<string, string>());
+  const activeChatScope = useRef(agentSelectionScope);
+  activeChatScope.current = agentSelectionScope;
+  useEffect(() => { liveAgentRuns.current.clear(); setStopError(null); setStoppingRun(null); }, [agentScope]);
   const [pendingAgentScope, setPendingAgentScope] = useState<string | null>(null);
   const [restoringAgentScope, setRestoringAgentScope] = useState<string | null>(null);
   const selectingAgent = pendingAgentScope === agentSelectionScope || restoringAgentScope === agentSelectionScope;
@@ -870,10 +887,45 @@ export default function Chat() {
     return last?.role === 'user' ? last : null;
   })();
 
-  const stopGeneration = () => {
+  const stopGeneration = async () => {
     if (!currentConversationId) return;
     const conversationId = currentConversationId;
-    const stoppedContent = currentStreamedContentRef.current || (t.chat?.stoppedGenerating || '(Đã dừng tạo phản hồi)');
+    const startedScope = agentSelectionScope;
+    const generation = sessionGeneration();
+    if (stoppingRun === conversationId) return;
+    setStoppingRun(conversationId);
+    setStopError(null);
+    try {
+      // Independent runs need a server acknowledgement before transport abort.
+      // Ordinary Chat retains its local transport Stop.
+      let runId = liveAgentRuns.current.get(conversationId)
+        || ((!isStreaming || selectedAgent || groupEnabled)
+          ? visibleRuns.find(run => run.status === 'running')?.id : undefined);
+      if (!runId && (selectedAgent || groupEnabled)) {
+        const runs = await apiClient.listConversationAgentRuns(conversationId);
+        if (!isCurrentSession(generation)) return;
+        queryClient.setQueryData(['agent-run-control', agentScope, conversationId], runs);
+        runId = runs.find(run => run.status === 'running')?.id;
+        if (!runId) {
+          setStopError({ scope: startedScope, text: language === 'vi'
+            ? 'Chưa xác nhận được lượt Agent để dừng. Hãy thử lại.'
+            : 'The Agent run is not confirmed yet. Please retry Stop.' });
+          return;
+        }
+      }
+      if (runId) await apiClient.stopAgentRun(runId);
+      if (!isCurrentSession(generation)) return;
+      liveAgentRuns.current.delete(conversationId);
+      void queryClient.invalidateQueries({ queryKey: ['agent-run-control', agentScope, conversationId] });
+    } catch {
+      if (isCurrentSession(generation)) setStopError({ scope: startedScope,
+        text: language === 'vi' ? 'Chưa xác nhận được lệnh dừng. Hãy thử lại.' : 'Stop was not confirmed. Please retry.' });
+      return;
+    } finally {
+      if (isCurrentSession(generation)) setStoppingRun(value => value === conversationId ? null : value);
+    }
+    const stillActive = activeChatScope.current === startedScope;
+    const stoppedContent = (stillActive ? currentStreamedContentRef.current : '') || (t.chat?.stoppedGenerating || '(Đã dừng tạo phản hồi)');
 
     globalAbortControllers.get(conversationId)?.abort();
     globalAbortControllers.delete(conversationId);
@@ -895,8 +947,10 @@ export default function Chat() {
     clearProgress(conversationId);
     clearStream(conversationId);
     clearElapsed(conversationId);
-    currentStreamedContentRef.current = '';
-    setIsLoading(false);
+    if (stillActive) {
+      currentStreamedContentRef.current = '';
+      setIsLoading(false);
+    }
   };
 
   const handleRetryLastUserMessage = async () => {
@@ -1226,6 +1280,14 @@ export default function Chat() {
             );
           },
           onAgentEvent: (event) => {
+            if (currentAgentScope.current !== agentScope) return;
+            if (event.event_type === 'run_started'
+              && ['independent-agents:v2', 'independent-agents:v3'].includes(String(event.payload.workflow_version))) {
+              liveAgentRuns.current.set(convId!, event.run_id);
+            }
+            if ((event.event_type === 'completed' || event.event_type === 'failed')
+              && liveAgentRuns.current.get(convId!) === event.run_id) liveAgentRuns.current.delete(convId!);
+            void queryClient.invalidateQueries({ queryKey: ['agent-run-control', agentScope, convId] });
             clearProgress(convId!);
             const terminalStatus = ['completed', 'failed'].includes(event.event_type)
               && typeof event.payload?.status === 'string'
@@ -2131,6 +2193,17 @@ export default function Chat() {
 
         {/* Input Area */}
         <div className="chat-composer-shell">
+          {unfinishedRun && !isStreaming && <div data-agent-run-control className="mb-2 rounded-lg border border-border px-3 py-2 text-xs">
+            <div className="flex items-center gap-2"><span>{unfinishedRun.status === 'running'
+              ? (language === 'vi' ? 'Agent đang xử lý trên server.' : 'Agent is running on the server.')
+              : unfinishedRun.status === 'cancelled'
+                ? (language === 'vi' ? 'Đã dừng Agent.' : 'Agent stopped.')
+                : (language === 'vi' ? 'Agent chưa hoàn tất. Có thể gửi lại yêu cầu.' : 'Agent did not finish. You can retry the request.')}</span>
+              {unfinishedRun.status === 'running' && <button className="workspace-icon-button ml-auto" disabled={stoppingRun === currentConversationId}
+                onClick={() => { void stopGeneration(); }} title={language === 'vi' ? 'Dừng Agent' : 'Stop Agent'} aria-label={language === 'vi' ? 'Dừng Agent' : 'Stop Agent'}><Square size={13} /></button>}
+            </div><div className="max-h-48 overflow-y-auto"><AgentTracePanel runId={unfinishedRun.id} status={unfinishedRun.status} /></div>
+          </div>}
+          {stopError?.scope === agentSelectionScope && <p role="alert" className="mb-2 text-xs text-destructive">{stopError.text}</p>}
           {latestUserWithoutAssistant && (
             <div className="mb-2 flex items-center justify-between rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-sm font-medium">
               <span className="text-yellow-700 dark:text-yellow-300">
@@ -2178,7 +2251,7 @@ export default function Chat() {
                 if (event.key === 'Enter') option?.click(); else option?.focus();
               }
             }}
-            onSend={() => { void handleSend(); }} onStop={stopGeneration} disabled={isLoading} streaming={isStreaming}
+            onSend={() => { void handleSend(); }} onStop={() => { void stopGeneration(); }} disabled={isLoading || Boolean(stoppingRun && stoppingRun === currentConversationId)} streaming={isStreaming}
             sendDisabled={!isStreaming && (isLoading || selectingAgent || Boolean(agentLinkError) || !input.trim())}
             label={t.chat?.placeholder || 'Message'}
             placeholder={imageAttachment ? (t.chat?.askAboutImage || 'Ask about this image...') : (language === 'vi' ? 'Hôm nay tôi có thể giúp gì cho bạn?' : 'How can I help you today?')}

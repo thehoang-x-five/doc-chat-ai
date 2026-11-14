@@ -2277,3 +2277,32 @@ Hồi quy backend cuối559/559 tại `reviewed-agent-memory-regressions-2026111
   [review mục14](../../agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#agent-full-flow-2026-11-13).
 - [Đọc trước khi tiếp nhận](../../READ_FIRST_CURRENT_WORK.md) là điểm bắt đầu cho
   người/AI làm tiếp; plan3.5 vẫn là nguồn kế hoạch duy nhất, UAG tổng còn mở.
+
+## 13/11 — Stop có xác nhận và khôi phục run sau F5
+
+- Chat đọc metadata root theo principal/workspace/conversation; sau F5 không
+  resubmit prompt. Stop chờ server ack trước abort, outage giữ retry; late ack
+  của room cũ không xóa state stream/draft của room mới.
+- AgentTracePanel drain mọi page cursor, khử trùng, tiếp tục khi mở lại, chỉ
+  poll khi open/visible/chưa terminal. Card có vùng cuộn cho mobile320.
+- Kết quả trước audit13/11: browser `--agent-lifecycle-only` dùng doubles15/15;
+  Chat core12/12, FE143
+  unit, typecheck/lint/local build đạt. Deployment/receipt cuối và giới hạn tại
+  [báo cáo13/11](../../agent-build-2026-11-13/README.md), plan chính3.6.
+- Không đổi Login/auth/.env/cổng hoặc mở lại Studio/source modes. Durable
+  human continuation và các gói chưa tích vẫn còn mở.
+
+## 14/11 — Audit Stop và trace terminal, FE mới đã phục vụ5173
+
+- Chỉ map independent v2/v3 vào server Stop; fixed-P3/Chat thường giữ local
+  abort, kể cả cache còn root independent running cũ. Agent chưa xác nhận root
+  báo retry, không abort hoặc tự nhận đã dừng. ACK phải đến trước transport abort.
+- Trace terminal hơn1.000 events tiếp tục bounded passes cho tới hết; kiểm1.206
+  events, không resubmit model. Giữ scope fences, mobile320 và ACL cache hiding.
+- Source cuối: FE143/143 unit, lint/TypeScript, parity11 route/16 types và
+  retirement31/31 đạt. Browser doubles23/23 lifecycle,12/12 Chat core,34/34 nhóm;
+  HTTP Docker25/25 không gọi AI. Receipt và lỗi cũ giữ tại
+  [báo cáo14/11](../../agent-build-2026-11-13/VERIFICATION_2026_11_14.md).
+- Docker FE image `64b9169e...` đã phục vụ5173, deployment14/14,13 dịch vụ
+  healthy. Không restart API/workers cho FE build; helper/Vite/browser đã dừng.
+  Durable wait/reply/resume và toàn bộ UAG vẫn còn mở; không sửa login/env/cổng.

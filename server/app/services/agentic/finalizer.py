@@ -163,7 +163,7 @@ class AgenticResultFinalizer:
             await self.session.execute(
                 select(AgentRun)
                 .where(AgentRun.id == result.run_id)
-                .with_for_update()
+                .with_for_update().execution_options(populate_existing=True)
             )
         ).scalar_one()
         persisted_context = (run.state_json or {}).get("execution_context") or {}
@@ -217,6 +217,8 @@ class AgenticResultFinalizer:
                 already_finalized=True,
             )
 
+        if run.status != "running":
+            raise ValueError("Agent run is no longer active")
         canonical_answer, citations = self._canonical_publication(result)
         from app.services.agentic.dispatch import ensure_dispatch_valid
         await ensure_dispatch_valid(context, self.session, lock=True)

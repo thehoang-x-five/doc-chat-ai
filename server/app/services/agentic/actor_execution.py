@@ -90,6 +90,7 @@ class AgentActor:
         self.run_id = uuid4()
         self.session_id = uuid5(runtime.context.conversation_id, str(agent.agent_id))
         self.context = runtime.context.model_copy(update={"run_id": self.run_id,
+            "parent_run_id": runtime.context.run_id,
             "agent_snapshot": agent, "model_requested": agent.config.model,
             "document_ids": runtime.documents(agent)})
         self.history, self.visible_evidence, self.files = [], set(), []
@@ -255,6 +256,7 @@ class AgentActor:
         result, key = await self.registry.execute(action.tool, context=self.context,
             step_key=f"actor-tool:{self.sequence}", tool_input=action.arguments,
             timeout_seconds=runtime.tracker.remaining_seconds())
+        await ensure_dispatch_valid(self.context, runtime.session)
         definition = self.registry.definition(action.tool)
         await runtime.repository.record_tool_call(run_id=self.run_id, step_id=step_id,
             tool_name=definition.name, tool_version=definition.version, risk=definition.risk,
@@ -273,6 +275,9 @@ class AgentActor:
         runtime = self.runtime
         await self.load_history()
         self.history.append({"role": "user", "content": self.task})
+        # Recipient admission and its parent pointer commit under the root lock,
+        # so Stop cannot miss a newly created child between create/checkpoint.
+        await ensure_dispatch_valid(self.context, runtime.session, lock=True)
         await runtime.repository.create_run(context=self.context, goal=self.task, plan=[], budget=runtime.budget,
             provenance=runtime.provenance(ACTOR_WORKFLOW_VERSION), trace_id=runtime.trace_id)
         runtime.open_children.add(self.run_id)
@@ -362,6 +367,9 @@ class IndependentAgentExecution:
             code_commit_sha=os.environ.get("GIT_COMMIT_SHA", "unknown"))
 
     async def message(self, actor, content, kind, *, recipient=None, artifact=None):
+        # Public peer output must retain its current actor/resource scope as
+        # well as the root Stop fence through the outbox transaction.
+        await ensure_dispatch_valid(actor.context, self.session, lock=True)
         content, warnings = sanitize_output_content(content)
         row = {"id": str(uuid4()), "author": actor.agent.public_identity(), "kind": kind,
             "actor_run_id": str(actor.run_id), "actor_session_id": str(actor.session_id),
@@ -382,6 +390,7 @@ class IndependentAgentExecution:
         return row
 
     async def add_evidence(self, actor, child_step, evidence):
+        await ensure_dispatch_valid(actor.context, self.session)
         existing = {e.id: i for i, e in enumerate(self.evidence, 1)}
         for item in evidence:
             if item.document_id is None or (actor.context.document_ids is not None and item.document_id not in actor.context.document_ids):
@@ -481,8 +490,11 @@ class IndependentAgentExecution:
             for child in self.open_children:
                 await self.repository.fail_run(child, code)
             event = await self.repository.fail_run(self.context.run_id, code)
+            stopped = event.payload.get("status") == "cancelled"
+            if stopped:
+                code = event.payload.get("error_code") or "CLIENT_CANCELLED"
             self.result = WorkflowResult(run_id=self.context.run_id, route="multi_agent", variant=self.context.workflow_variant,
-                status="cancelled" if isinstance(exc, asyncio.CancelledError) else "failed", answer="", error_code=code,
+                status="cancelled" if stopped or isinstance(exc, asyncio.CancelledError) else "failed", answer="", error_code=code,
                 usage=asdict(self.tracker.usage), collaboration=self.transcript)
             await self.events.put(event)
         finally:

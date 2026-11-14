@@ -374,6 +374,11 @@ if (Addressed Agent or enabled group?) then (yes)
     note right
       wait asks a question and ends this turn; durable waiting/resume
       is NOT implemented. Interrupted dynamic runs fail visibly;
+      Server Stop atomically cancels root/open children/outbox.
+      Root cancellation fence guards admission, model/tool, file and
+      public publication; remote provider compute may still finish.
+      F5 discovers the latest root and drains event cursor pages,
+      without resubmitting the prompt. Stop outage keeps explicit retry.
       never replay them as a fixed P3 DAG. Image/Study parity,
       general exports, consolidation/undo and web research remain open.
       See the current implementation plan and integration review.

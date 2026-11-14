@@ -13,6 +13,9 @@ from app.services.quality.output_safety import sanitize_output_content
 
 def register_actor_file_tools(registry, session, parent_run_id):
     async def create(context, values):
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        # Hold the root fence until the artifact transaction commits.
+        await ensure_dispatch_valid(context, session, lock=True)
         await AgentDefinitionRepository(session, context.user_id, context.workspace_id).access(write=True)
         filename, content = values["filename"], values["content"]
         if (not filename.endswith(".md") or any(c in filename for c in '/\\')

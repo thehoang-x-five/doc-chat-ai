@@ -23,6 +23,13 @@ năng lực; không tuyên bố học máy hoặc cải thiện học tập đã
 
 ### Bảng điều hướng kế hoạch
 
+**Tiếp nối13/11 trên máy thuyv:** [plan3.6](IMPLEMENTATION_PLAN.md) và
+[báo cáo tiếp nhận/Stop/reconnect](agent-build-2026-11-13/README.md) ghi hai
+commit đã pull, root/child Stop fence, F5 và trace cursor. Durable continuation
+và toàn bộ UAG chưa hoàn tất; xem receipt/deployment thực tế trong báo cáo.
+Kết quả mới nhất và các sửa audit ở
+[bàn giao14/11](agent-build-2026-11-13/VERIFICATION_2026_11_14.md).
+
 **Full-flow12–13/11:** [plan3.5](IMPLEMENTATION_PLAN.md),
 [review mục14](agent-build-2026-11-09/INTEGRATION_REVIEW_2026_11_10.md#agent-full-flow-2026-11-13)
 và [bàn giao hiện hành](READ_FIRST_CURRENT_WORK.md) ghi actor v3, history đúng

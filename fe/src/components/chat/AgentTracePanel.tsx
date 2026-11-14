@@ -16,6 +16,7 @@ import {
 import { apiClient, type AgentEventEnvelope } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { isResourceUnavailable } from '@/lib/resourceAccess';
 
 interface AgentTracePanelProps {
   runId?: string;
@@ -91,34 +92,67 @@ export function AgentTracePanel({ runId, status, events = [] }: AgentTracePanelP
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const attemptedRunId = useRef<string | undefined>(undefined);
+  const cursor = useRef(0);
+  const receivedTerminal = useRef(false);
 
   useEffect(() => {
-    attemptedRunId.current = undefined;
+    cursor.current = 0;
+    receivedTerminal.current = false;
     setPersistedEvents([]);
     setLoadFailed(false);
   }, [runId]);
 
   useEffect(() => {
-    if (!open || !runId || attemptedRunId.current === runId) return;
+    if (!open || !runId) return;
     let active = true;
-    attemptedRunId.current = runId;
-    setLoading(true);
-    setLoadFailed(false);
-    void apiClient.getAgentRunEvents(runId)
-      .then(({ items }) => {
-        if (active) setPersistedEvents(items);
-      })
-      .catch(() => {
-        if (active) setLoadFailed(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    let fetching = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = async () => {
+      if (!active || fetching || document.hidden) return;
+      fetching = true;
+      setLoading(true);
+      setLoadFailed(false);
+      let morePages = false;
+      try {
+        // Drain every page in order; cursor advances only after an accepted page.
+        // A bounded pass avoids monopolizing the browser on a large old trace.
+        for (let page = 0; page < 10; page++) {
+          morePages = false;
+          const { items, next_sequence } = await apiClient.getAgentRunEvents(runId, cursor.current);
+          if (!active) return;
+          setPersistedEvents(previous => [...previous, ...items]);
+          const advanced = next_sequence > cursor.current;
+          cursor.current = Math.max(cursor.current, next_sequence);
+          if (items.some(event => event.event_type === 'completed' || event.event_type === 'failed')) receivedTerminal.current = true;
+          morePages = items.length === 100 && advanced;
+          if (!morePages) break;
+        }
+      } catch (error) {
+        if (!active) return;
+        setLoadFailed(true);
+        if (isResourceUnavailable(error)) {
+          setPersistedEvents([]);
+          cursor.current = 0;
+          receivedTerminal.current = true;
+        }
+      } finally {
+        fetching = false;
+        if (active) {
+          setLoading(false);
+          // A terminal run can still have unread pages after this bounded pass.
+          if (!receivedTerminal.current && (morePages || !['completed', 'refused', 'failed', 'cancelled'].includes(status || ''))) timer = setTimeout(() => { void load(); }, 2000);
+        }
+      }
+    };
+    const visible = () => { if (!document.hidden) { clearTimeout(timer); void load(); } };
+    void load();
+    document.addEventListener('visibilitychange', visible);
     return () => {
       active = false;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', visible);
     };
-  }, [loadAttempt, open, runId]);
+  }, [loadAttempt, open, runId, status]);
 
   const ordered = useMemo(() => {
     const deduplicated = new Map<string, AgentEventEnvelope>();
@@ -141,7 +175,7 @@ export function AgentTracePanel({ runId, status, events = [] }: AgentTracePanelP
     || visibleStatus;
 
   return (
-    <div className="mt-2 border-t border-border/70 pt-2">
+    <div data-agent-trace className="mt-2 border-t border-border/70 pt-2">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -178,7 +212,7 @@ export function AgentTracePanel({ runId, status, events = [] }: AgentTracePanelP
                 title={t.chat.agentTrace.retry}
                 aria-label={t.chat.agentTrace.retry}
                 onClick={() => {
-                  attemptedRunId.current = undefined;
+                  receivedTerminal.current = false;
                   setLoadAttempt((value) => value + 1);
                 }}
               >
@@ -208,7 +242,7 @@ export function AgentTracePanel({ runId, status, events = [] }: AgentTracePanelP
               ? `${payload.count} ${t.chat.agentTrace.evidence}`
               : '';
             return (
-              <div key={event.event_id || event.sequence} className="flex min-w-0 items-start gap-2 text-xs">
+              <div key={event.event_id || event.sequence} data-agent-trace-sequence={event.sequence} className="flex min-w-0 items-start gap-2 text-xs">
                 <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <div className="text-foreground/90">{label}</div>

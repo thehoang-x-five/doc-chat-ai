@@ -1,6 +1,6 @@
 # Đọc trước khi tiếp nhận TheDocAI
 
-**Cập nhật: 13/11/2026, Asia/Bangkok.** Đây là bản định hướng và bàn giao công
+**Cập nhật: 14/11/2026, Asia/Saigon.** Đây là bản định hướng và bàn giao công
 việc đang làm, không phải một plan thứ hai hoặc chứng nhận hoàn thành sản phẩm.
 Người tiếp nhận, kể cả AI coding agent, đọc tài liệu này trước khi sửa source.
 Nếu source/receipt mới hơn khác mô tả bên dưới, kiểm tra và cập nhật bàn giao;
@@ -88,11 +88,49 @@ Chi tiết nằm ở review mục 13, không cộng các tổng test thành acce
 
 ## 5. Phiên hiện tại đang làm gì
 
-Yêu cầu hiện tại của chủ repo: đọc full flow Chat, nối hệ Agent mới đầy đủ vào
-dự án và giải thích memory nâng cao có trùng Memori của Chat không. Sau đó
-người dùng yêu cầu tạo chính tài liệu bàn giao này **trước khi tiếp tục**.
+**Phiên Stop/reconnect14/11 là trạng thái hiện hành:** chủ repo yêu cầu tiếp tục
+và ghi Markdown cho người khác. Fetch lại xác nhận origin vẫn `2cb4aad`; phần
+Stop/reconnect mới còn trong working tree, chưa commit/push. Đã sửa phân biệt
+Stop Chat thường/independent, retry khi chưa có root, terminal trace hơn1.000
+events, terminal checkpoint freeze, peer publication scope và run erasure404.
+Trạng thái cụ thể/receipt mới tại
+[VERIFICATION_2026_11_14.md](agent-build-2026-11-13/VERIFICATION_2026_11_14.md).
+Không tính lượt Docker/CDP bị ngắt vì RAM là đạt, không suy live model từ doubles.
 
-### Đã sửa trong working tree của phiên
+- Backend source cuối v6 đạt **625/625**, không skip/error:
+  `server/evaluation/results/agent-lifecycle-regression-20261114-v6.xml`.
+  PostgreSQL test cách ly thật; model actions dùng doubles.
+- Serving HTTP/PostgreSQL đạt **25/25**, đã cleanup đúng fixture synthetic:
+  `server/evaluation/results/agent-lifecycle-live-20261114-v2.json`.
+  Probe kiểm lifecycle/ACL/outbox, không gọi model sinh câu trả lời.
+- FE cuối đạt143/143 unit, TypeScript app/Node, lint, parity, retirement31/31;
+  browser lifecycle23/23, Chat core12/12, nhóm34/34 bằng API/SSE doubles.
+- API và worker Agentic đã reload sau khi xác nhận idle. FE source cuối14/11
+  đã build và phục vụ5173, image `64b9169e...`, deployment14/14; cả13 dịch vụ
+  healthy. API/workers không restart cho FE build. Helper/Vite/browser đã dừng,
+  fixture HTTP đã cleanup; không có E2E gọi model thật đang chạy trên máy này.
+
+**Tiếp nhận mới13/11 trên máy `thuyv`:** HEAD/origin `2cb4aad` (`77709`), trước
+đó `330ab63`; fetch + pull ff-only đã xác nhận đầy đủ. Full-flow bên dưới nay
+đã commit từ máy THINKPAD, không phải thay đổi chưa commit trên máy này.
+Đã xây tiếp Stop có server ack và root/child fence, F5 root metadata và trace
+cursor; source/receipt/deploy hiện hành ghi tại
+[agent-build-2026-11-13/README.md](agent-build-2026-11-13/README.md).
+Không có receipt `independent-agents-live-20261113-v2.json` trong checkout này;
+chưa được gán PASS cho lượt E2E đã bàn giao là đang chạy trên máy khác.
+Các mô tả “đang chạy”/deployment ở đoạn lịch sử dưới đây không chứng nhận máy
+`thuyv`. Bảy bản nháp local cũ được bảo toàn trong `server/drafts/agent-build-2026-11-13/`;
+không import memory cũ hay chạy notebook migration parent không tồn tại.
+
+Yêu cầu full-flow12–13/11 trước đó: đọc full flow Chat, nối hệ Agent mới vào
+dự án và giải thích memory nâng cao có trùng Memori của Chat không. Người dùng
+đã yêu cầu tạo tài liệu bàn giao này trước khi tiếp tục; phiên14/11 đang nối
+tiếp bằng lát cắt Stop/reconnect và các kiểm chứng ghi phía trên.
+
+### Lịch sử full-flow12–13/11 đã có trong commit `2cb4aad`
+
+Các mục dưới đây thuộc full-flow được tiếp nhận từ THINKPAD, không phải danh
+sách thay đổi Stop/reconnect chưa commit của phiên14/11.
 
 1. `IndependentAgentExecution` thành `independent-agents:v3`. Leader nhận
    public Chat history có giới hạn, đúng user/workspace/conversation và trước
@@ -120,6 +158,7 @@ người dùng yêu cầu tạo chính tài liệu bàn giao này **trước khi
 | Nơi | Chịu trách nhiệm |
 |---|---|
 | `server/app/api/v1/chat.py` | Auth/provider scope, Send/Edit, lock, branch CAS/rollback và SSE |
+| `server/app/api/v1/agent_runs.py`, `server/app/services/agentic/lifecycle.py` | Public root metadata, owner-scoped atomic Stop và root/child cancellation fence |
 | `server/app/services/conversation/chat_pipeline.py` | Luồng Chat chung, guardrails, routing, RAG/Study/image và chuyển sang actor |
 | `server/app/services/agentic/actor_execution.py` | Independent root/child, addressed peers, private history/model/tools, public work product |
 | `server/app/services/agentic/chat_context.py` | Public history và current/Edit boundary dùng chung |
@@ -130,8 +169,10 @@ người dùng yêu cầu tạo chính tài liệu bàn giao này **trước khi
 | `server/app/services/quality/output_safety.py` | Output sanitizer chung, không thay mọi rail/safety policy |
 | `fe/src/routes/Chat.tsx`, `AgentDetail.tsx`, `fe/src/components/agents/` | Chat/panes, directory/wizard, group profile, runtime menu, reviewed-memory UI |
 | `server/tests/agentic/test_chat_actor_context.py`, `test_personal_memori_adapter.py` | Test mới của phiên full-flow |
+| `server/tests/agentic/test_actor_lifecycle.py`, `server/evaluation/agent_lifecycle_live_smoke.py` | Race/ACL/checkpoint/publication và serving HTTP của Stop/reconnect; model doubles hoặc không gọi model |
+| `fe/scripts/workspace-browser.mjs --agent-lifecycle-only` | F5, cursor1.206 events, early Stop/ACK order, fixed-P3 Stop, retry/mobile/ACL bằng API/SSE doubles |
 
-### Kiểm chứng đã xong của phiên
+### Kiểm chứng lịch sử của full-flow12–13/11
 
 - Focused Chat/actor/Memori **65/65**: `server/evaluation/results/chat-actor-memori-20261112-v2.xml`.
   V1 giữ hai lỗi đã sửa, không xóa receipt thất bại.
@@ -145,38 +186,59 @@ người dùng yêu cầu tạo chính tài liệu bàn giao này **trước khi
 - FE: 143 unit, typecheck, lint và production build đạt; vẫn có cảnh báo bundle
   lớn hơn 500KiB. Chưa suy ra SLO hoặc toàn UI đã được kiểm browser trong phiên này.
 
-**Triển khai13/11:** code ở working tree, chưa commit/push. Đã restart đúng API
-và worker Agent sau gate jobs/runs/worker active/reserved/scheduled/broker
-unacked đều0; FE mới đang phục vụ5173 và ba dịch vụ healthy. Build Compose
-thông thường bị Docker Hub DNS chặn. Bản thay thế build Vite cục bộ, đóng gói
-trên Nginx image hiện có, kiểm config/hash và giữ rollback, không sửa container
-đang chạy. Receipt `server/evaluation/results/local-fe-package-20261113-v1.json`.
+**Lịch sử triển khai13/11 trên THINKPAD:** tại lúc ghi receipt, code còn trong
+working tree; sau đó full-flow đã vào commit `2cb4aad`. API và worker Agent từng
+được restart sau gate jobs/runs/worker active/reserved/scheduled/broker unacked
+đều0; FE5173 và ba dịch vụ healthy tại thời điểm đó. Build Compose thông thường
+bị Docker Hub DNS chặn; bản thay thế build Vite cục bộ, đóng gói trên Nginx image
+hiện có, kiểm config/hash và giữ rollback. Receipt
+`server/evaluation/results/local-fe-package-20261113-v1.json` mô tả máy/phiên đó,
+không chứng nhận trạng thái deploy hiện tại trên máy `thuyv`.
 
-**E2E v3 đang kiểm:** `independent-agents-live-20261113-v1.json` giữ lỗi test
+**Lịch sử E2E v3 từ THINKPAD:** `independent-agents-live-20261113-v1.json` giữ lỗi test
 chờ nút disabled thay vì HTTP save, chưa gọi AI; session đã revoked. Test đã
-sửa chờ HTTP200 rồi mới kiểm revision. Lượt mới nhãn `20261113-v2` đang chạy
-với `--personal-memori`: hai Agent thật, file/history và Memori synthetic có
-embedding thật ở workspace test. Chưa kết luận PASS khi chưa có receipt cuối;
-không gán output/receipt v2 của runtime cũ thành bằng chứng v3.
+sửa chờ HTTP200 rồi mới kiểm revision. Lượt nhãn `20261113-v2` đã được bàn giao
+là khởi chạy với `--personal-memori`: hai Agent thật, file/history và Memori
+synthetic có embedding thật ở workspace test. Checkout này chưa có receipt cuối
+hoặc bằng chứng process đó còn chạy; không kết luận PASS và không coi đây là
+process hiện hành trên máy `thuyv`. Không gán receipt v2 của runtime cũ cho v3.
 
 ## 6. Tiếp theo cần làm
 
+Lát cắt Stop/reconnect14/11 đã hoàn tất source, các gate cuối, rollout FE5173 và
+cleanup theo [báo cáo14/11](agent-build-2026-11-13/VERIFICATION_2026_11_14.md).
+Không có test/E2E đang chạy phải chờ; thay đổi chưa commit/push. Không đóng UAG
+tổng vì riêng Stop/reconnect đạt.
+
+Sau lát cắt Stop/reconnect, tiếp tục UAG-01 durable wait/reply/approval/resume
+và supersede theo đúng canonical plan revision3.6. Cần serialized actor stack,
+CAS/idempotency/expiry, cùng budget và đúng recipient; không replay root hoặc
+child từ đầu như fixed DAG. Hoàn tất browser/provider v3 mới với receipt riêng;
+không coi kiểm Stop bằng doubles là quality/continuation acceptance.
+Trạng thái checks, container và backup của lần tiếp nhận này ở báo cáo14/11
+liên kết tại mục5; giữ các receipt lỗi và phần chưa xong trong đó.
+
 Ưu tiên gần, sau tài liệu này:
 
-1. Kiểm tra diff và ranh giới Send/Edit/publication; cập nhật test nếu phát hiện
-   lỗi thực. Giữ nguyên thay đổi người dùng có trước, không reset working tree.
-2. Hoàn tất docs audit của phiên: review tích hợp mới, API/tool contract, ma trận
-   Chat, manual tests, inventory và ghi trạng thái triển khai thực tế.
-3. Đã đưa bản này lên API/Agentic/FE. Các lần restart tiếp chỉ được làm khi
-   jobs/runs, broker unacked và worker
+1. Đọc diff Stop/reconnect và receipt14/11 rồi tiếp tục UAG-01 durable
+   wait/reply/approval/resume, có serialized actor stack và resume CAS/idempotency;
+   không replay actor từ đầu hoặc đổi label `wait` để giả continuation.
+2. Giữ root cancellation fence và ACK semantics khi thêm lifecycle mới; xử lý
+   rõ Stop trước admission, expiry/supersede, current branch/resource revocation
+   và shared budget. Test PostgreSQL/race/restart trước live model acceptance.
+3. Giữ docs audit đã cập nhật: review tích hợp, API/tool contract, ma trận Chat,
+   manual tests, inventory và report14/11. Source BE/FE hiện đã được phục vụ;
+   không restart lại chỉ để làm mới status.
+   Mọi restart API/worker tiếp theo cần jobs/runs, broker unacked và worker
    active/reserved/scheduled đều rỗng. Không cài pytest/dependency vào serving
-   services; dùng helper test cách ly. Bản này không thêm migration mới.
-4. Hoàn tất lượt browser/model đang chạy trên FE5173, kiểm desktop/mobile, quyền Memori
-   mặc định tắt, nhóm/direct, F5 và các pane. Chạy bounded E2E mới với model
-   thật và kiểm DB child runs, session, lưu/tải tệp; ghi rõ dữ liệu synthetic,
-   cleanup, chi phí/giới hạn và phần chỉ dùng doubles.
-5. Ghi receipt mới không ghi đè receipt cũ; cập nhật tài liệu này với kết quả
-   và điểm dừng thật. Không tuyên bố hoàn tất 100% chỉ từ regression đạt.
+   services; dùng helper test cách ly. Lát cắt này không thêm migration.
+4. Live v3 model acceptance vẫn mở; script cũ yêu cầu approved workspace
+   `huhuhu`, hiện máy này không có. Không tự dùng tài khoản/workspace thật khác
+   để ép probe chạy. Khi có test scope phù hợp, chạy bounded E2E riêng cho
+   child runs/session/file/history/Memori và ghi receipt, cleanup, chi phí.
+5. Ghi receipt mới không ghi đè receipt cũ; cập nhật mục5–6 với kết quả và điểm
+   dừng thật, gồm helper/browser/process còn chạy. Không tuyên bố hoàn tất100%
+   hoặc gọi doubles là live model-quality/continuation acceptance.
 
 Sau đó tiếp tục **theo UAG-00..08 trong plan chính**, không dựng plan rời:
 durable approval/wait/reply/resume/reconnect/Stop; hợp nhất dần Chat và Dito;
@@ -203,14 +265,18 @@ Memori vào actor**. Không nhầm limitation này với việc cả project ch�
 
 ## 8. Source tham khảo và bảo toàn
 
-- Giữ DeepTutor tại `C:/Users/THINKPAD/Documents/GitHub/DeepTutor`.
+- Repo trên máy `thuyv` nằm dưới `C:/Users/thuyv/OneDrive/Tài liệu/GitHub/`:
+  giữ nguyên `DeepTutor`, `openagents` và `xiajiao`. Không dùng đường dẫn máy
+  THINKPAD làm đường dẫn thao tác trên máy này.
 - Người dùng cho phép xóa xiajiao/openagents **sau khi hoàn tất kế thừa và kiểm
   chứng**, không phải xóa ngay để coi là hoàn thành. Hiện chưa xóa hai repo.
-- Đã có archive và verified restore tại
+- Lịch sử THINKPAD12/11 có archive và verified restore tại
   `C:/Users/THINKPAD/Documents/TheDocAI-reference-backups/20261112-v1`;
-  giữ cả `.git`, local edits và ignored data/config cần thiết.
-- Xiajiao có sửa local `community-topics.json`; OpenAgents có
-  `workspace/frontend/next.config.mjs`. Không bỏ các thay đổi này.
+  giữ cả `.git`, local edits và ignored data/config cần thiết. Receipt đó không
+  chứng minh đã có backup local trên máy `thuyv`.
+- Tại lúc archive trên THINKPAD, Xiajiao có sửa local `community-topics.json`;
+  OpenAgents có `workspace/frontend/next.config.mjs`. Bảo toàn bản archive đó;
+  không suy ra working tree của các repo trên máy này có cùng dirty state.
 - Provenance/license mapping và receipt archive ở
   `docs/research/reference-repo-reviews/evidence/2026-11-12/`. Hash manifest
   không thay backup; archive không thay nghiệm thu toàn bộ UAG.

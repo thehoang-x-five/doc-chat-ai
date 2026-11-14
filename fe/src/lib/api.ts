@@ -387,6 +387,19 @@ export interface AgentRun {
   completed_at?: string;
 }
 
+export interface AgentRunControl {
+  id: string;
+  conversation_id: string;
+  request_message_id: string | null;
+  response_message_id: string | null;
+  status: string;
+  state_version: number;
+  event_sequence: number;
+  error_code: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface AgentStep {
   id: string;
   run_id: string;
@@ -2335,6 +2348,15 @@ class ApiClient {
 
   async getAgentRun(runId: string): Promise<AgentRun> {
     return this.request<AgentRun>(`/api/v1/agent-runs/${runId}`, {}, true);
+  }
+
+  async listConversationAgentRuns(conversationId: string): Promise<AgentRunControl[]> {
+    const query = new URLSearchParams({ conversation_id: conversationId });
+    return this.request<AgentRunControl[]>(`/api/v1/agent-runs?${query}`, {}, true);
+  }
+
+  async stopAgentRun(runId: string): Promise<AgentEventEnvelope> {
+    return this.request<AgentEventEnvelope>(`/api/v1/agent-runs/${runId}/stop`, { method: 'POST' }, true);
   }
 
   async getAgentRunSteps(runId: string): Promise<AgentStep[]> {

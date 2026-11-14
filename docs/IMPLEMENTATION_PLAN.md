@@ -4,7 +4,7 @@
 [Thiết kế tích hợp](research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md) ·
 [Checklist 644 mục cũ](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
 
-**Cập nhật:** 13/11/2026. **Revision:** 3.5 — Nối full-flow Chat và Memori cá nhân có quyền.
+**Cập nhật:** 14/11/2026. **Revision:** 3.6 — Stop có server ack và reconnect cursor cho independent actors.
 **Bổ sung 04/11/2026:** backlog Trợ lý Sổ tay dùng chung runtime Chat/Agent tại
 [giai đoạn 6A](#giai-đoạn-6a--trợ-lý-sổ-tay-dùng-chung-runtime-chatagent).
 Đây là phần làm sau; chưa triển khai hoặc nghiệm thu bởi lượt bổ sung plan.
@@ -30,6 +30,18 @@ biến nhiều Agent thành một model đóng nhiều vai. FE chỉ ở `fe/`, 
 
 ### Ranh Giới Dùng Chung
 
+Tiếp nhận trên máy `thuyv` tại HEAD `2cb4aad`: đã nối Stop root/children/outbox
+nguyên tử, cancellation fence tại admission/model/tool/file/publication, metadata
+khôi phục sau F5 và trace cursor nhiều trang. Chi tiết/receipt tại
+[báo cáo13/11](agent-build-2026-11-13/README.md). Không thêm migration cho Stop;
+durable wait/reply/approval/resume và supersede vẫn mở. Không đóng UAG-01 hoặc
+đổi `wait` thành continuation chỉ từ Stop/reconnect.
+
+Audit14/11 bổ sung frozen terminal checkpoints, khóa scope trước public peer
+publication, phân biệt fixed-P3 Stop và retry trước khi có root. Trace terminal
+tiếp tục sau1.000 events. [Receipt14/11](agent-build-2026-11-13/VERIFICATION_2026_11_14.md)
+phân biệt source cuối, test doubles, serving HTTP và live-provider gate còn mở.
+
 - Cùng executor/tool contract cho các actor và các bề mặt Chat/Sổ tay/Học tập;
   mỗi actor vẫn có ID, session/history, config revision, model/grants riêng.
   Chat thường hiện chưa dùng đủ actor loop; thống nhất phải chuyển từng contract
@@ -54,7 +66,7 @@ Các số kiểm của lát cắt cũ không thay thế kiểm của gói mới.
 | Gói | Kết quả cần có | Source chính / BUILD tương ứng | Trạng thái khi cập nhật |
 |---|---|---|---|
 | UAG-00 Nền và nguồn gốc | Manifest repo/commit/license/file mapping; không phụ thuộc runtime vào repo tham khảo; lưu thay đổi local trước retirement | Cả ba repo; BUILD-00..03/81/84 | Đã lưu manifest/license và archive hai repo, giải nén kiểm byte + Git; retirement/acceptance tổng còn mở |
-| UAG-01 Runtime và vòng đời | Executor context dùng chung từng phần, submission idempotency, Stop ack, durable waiting/reply, reconnect cursor và supersede; không replay dynamic actor thành fixed DAG | DeepTutor app/service + TurnLifecycle; OpenAgents completion/message delivery/outbox; BUILD-14/21/23/24/30..34 | Actor riêng đã có; thống nhất toàn bộ/continuation còn mở |
+| UAG-01 Runtime và vòng đời | Executor context dùng chung từng phần, submission idempotency, Stop ack, durable waiting/reply, reconnect cursor và supersede; không replay dynamic actor thành fixed DAG | DeepTutor app/service + TurnLifecycle; OpenAgents completion/message delivery/outbox; BUILD-14/21/23/24/30..34 | Actor riêng, Stop ack/fence và reconnect cursor đã nối; thống nhất toàn bộ/wait/reply/continuation/supersede còn mở |
 | UAG-02 Nhóm có ngữ cảnh | Hướng dẫn theo thành viên trong nhóm, whiteboard ghim public answer có tác giả/source hash, task/assignee/deadline/need-input, tổng quan và cây ngữ cảnh có ACL | DeepTutor group modes/memory; OpenAgents thread_collaboration/tasks; BUILD-20/25/40/41/45 | Instructions + whiteboard đã nối FE/API/actor và kiểm; task/explorer/modes còn mở |
 | UAG-03 Memory và context | Agent đọc/ghi/tìm memory, duyệt provenance, dedup không ghi đè mù, retention/delete; trace→summary→profile có audit/undo; nén history giữ exact recall và source boundaries | DeepTutor partner_memory/memory/context_builder; xiajiao memory tools; BUILD-40/41/81 | Đã kiểm memory_read/search/propose, review/expiry/delete/audit FE/API/tool; consolidation/summary/profile/undo còn mở |
 | UAG-04 Dito và artifacts | note_read/note_suggest, proposal block có CAS/accept/reject; thread neo selection; dùng Study executor và artifact refs/version; TXT/JSON/CSV rồi export Office/PDF thật | DeepTutor notes/proposals/file_tools; OpenAgents artifacts; NOTE-01..07/BUILD-42..45 | UI + Study cards đã có; shared Chat runtime/block proposals còn mở |
@@ -65,16 +77,24 @@ Các số kiểm của lát cắt cũ không thay thế kiểm của gói mới.
 
 ### Điều Kiện Xóa Hai Repo Tham Khảo
 
-Yêu cầu chủ repo: sau khi hoàn tất kế thừa, xóa đúng
+Yêu cầu chủ repo được ghi trên máy THINKPAD ngày 12/11 (lịch sử): sau khi hoàn tất kế thừa, xóa đúng
 `C:/Users/THINKPAD/Documents/GitHub/xiajiao` và
 `C:/Users/THINKPAD/Documents/GitHub/openagents`; giữ nguyên DeepTutor.
 Đây là bước cuối UAG-08, không phải xóa trước để coi là xong.
 
+Máy `thuyv` hiện dùng các repo dưới
+`C:/Users/thuyv/OneDrive/Tài liệu/GitHub/`. Đường dẫn và archive THINKPAD bên
+dưới không phải đường dẫn thao tác hoặc chứng nhận backup local trên máy này.
+Chưa có repo nào được xóa; trước retirement phải kiểm lại đúng absolute paths,
+working tree và backup của máy thực hiện theo các gate sau.
+
 1. Lưu manifest SHA/remote/license và mapping source→module TheDocAI; giữ notice
    MIT/Apache-2.0 khi sao chép đoạn đáng kể, lưu receipt và giấy phép ngoại lệ.
 2. Bảo toàn commit và thay đổi chưa commit bằng archive ngoài hai thư mục, có
-   hash/kiểm đọc lại. Hiện xiajiao có `community-topics.json` sửa local,
-   openagents có `workspace/frontend/next.config.mjs` sửa local. Không bỏ chúng.
+   hash/kiểm đọc lại. Tại lúc archive ngày 12/11 trên THINKPAD, xiajiao có
+   `community-topics.json` sửa local và openagents có
+   `workspace/frontend/next.config.mjs` sửa local. Không bỏ các bản đó; kiểm lại
+   dirty state hiện hành trên máy thực hiện, không suy ra từ snapshot lịch sử.
 3. Chốt các gói đã thống nhất, ghi rõ capability cố ý loại bỏ; kiểm không còn
    import/mount/process/runtime đọc source từ hai repo. Không đổi link lịch sử
    thành bằng chứng mới hoặc xóa các container/volume/dữ liệu ngoài yêu cầu.
@@ -82,7 +102,7 @@ Yêu cầu chủ repo: sau khi hoàn tất kế thừa, xóa đúng
    hai thư mục. Xóa bằng PowerShell `Remove-Item -LiteralPath` sau kiểm tra,
    không dùng glob/computed parent hoặc tác động `DeepTutor`/`doc-chat-ai`.
 
-Gate bảo toàn đã thực hiện 12/11: `scripts/archive_agent_reference_repos.mjs`
+Gate bảo toàn đã thực hiện trên THINKPAD ngày 12/11: `scripts/archive_agent_reference_repos.mjs`
 tạo archive ngoài GitHub, giải nén giữ lại và so SHA256 mọi file không thuộc
 dependency/cache có thể cài lại, so HEAD + dirty Git state. Xiajiao271 file,
 OpenAgents4819 file; giữ cả `.git`, local changes và ignored data/config. Manifest

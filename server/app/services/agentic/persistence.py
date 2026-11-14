@@ -55,6 +55,7 @@ class AgentRunRepository:
     async def _locked_run(self, run_id: UUID) -> AgentRun:
         result = await self.session.execute(
             select(AgentRun).where(AgentRun.id == run_id).with_for_update()
+            .execution_options(populate_existing=True)
         )
         run = result.scalar_one_or_none()
         if run is None:
@@ -152,6 +153,7 @@ class AgentRunRepository:
                 "checkpoint_phase": "planned",
                 "resume_attempts": 0,
                 "execution_context": context.model_dump(mode="json"),
+                **({"parent_run_id": str(context.parent_run_id)} if context.parent_run_id else {}),
             },
             plan_json=[item.model_dump(mode="json") for item in plan],
             budget_json=budget.model_dump(mode="json"),
@@ -177,6 +179,8 @@ class AgentRunRepository:
 
     async def start_step(self, run_id: UUID, plan: AgentStepPlan) -> tuple[AgentStep, AgentEventEnvelope]:
         run = await self._locked_run(run_id)
+        if run.status != "running":
+            raise StateConflict("Cannot start a step on an inactive Agent run")
         latest = (
             await self.session.execute(
                 select(AgentStep)
@@ -244,6 +248,8 @@ class AgentRunRepository:
     ) -> int:
         """Merge a restart-safe checkpoint without replacing unrelated state."""
         run = await self._locked_run(run_id)
+        if run.status != "running":
+            raise StateConflict("Cannot checkpoint an inactive Agent run")
         run.state_version += 1
         run.state_json = {
             **(run.state_json or {}),
@@ -450,9 +456,13 @@ class AgentRunRepository:
         output_tokens: int = 0,
         cost_usd: float = 0.0,
     ) -> None:
-        step = await self.session.get(AgentStep, step_id)
+        step = await self.session.scalar(select(AgentStep).where(AgentStep.id == step_id)
+            .with_for_update().execution_options(populate_existing=True))
         if step is None:
             raise LookupError(f"Agent step not found: {step_id}")
+        if step.status == "cancelled":
+            # Stop has already acknowledged this step. Late results are ignored.
+            return
         step.status = "failed" if error_code else "completed"
         step.output_summary = output_summary[:2000]
         step.confidence = confidence
@@ -925,6 +935,8 @@ class AgentRunRepository:
 
     async def fail_run(self, run_id: UUID, error_code: str) -> AgentEventEnvelope:
         run = await self._locked_run(run_id)
+        if run.status in {"completed", "refused", "failed", "cancelled"}:
+            return await self.terminal_event(run_id)
         await self._close_running_steps(run_id, status="failed", error_code=error_code)
         run.status = "failed"
         run.error_code = error_code
@@ -977,6 +989,7 @@ class AgentRunRepository:
             )
             if (
                 run.variant == "p3"
+                and not run.workflow_version.startswith(("independent-agents:", "agent-actor:"))
                 and resume_attempts < settings.AGENTIC_MAX_RESUME_ATTEMPTS
                 and not is_edit_reprocess
             ):
@@ -1042,8 +1055,19 @@ class AgentRunRepository:
                 resume_agent_run.apply_async(args=[str(run_id)], queue="agentic")
         return len(runs)
 
-    async def cancel_run(self, run_id: UUID, error_code: str = "CLIENT_CANCELLED") -> AgentEventEnvelope:
+    async def terminal_event(self, run_id: UUID) -> AgentEventEnvelope:
+        row = await self.session.scalar(select(WorkflowOutbox).where(
+            WorkflowOutbox.run_id == run_id, WorkflowOutbox.event_type.in_(["completed", "failed"])
+        ).order_by(WorkflowOutbox.sequence.desc()).limit(1))
+        if row is None:
+            raise StateConflict("Terminal Agent run has no terminal event")
+        return AgentEventEnvelope(event_id=row.event_id, run_id=run_id, sequence=row.sequence,
+            event_type=row.event_type, occurred_at=row.created_at, payload=row.payload_json)
+
+    async def cancel_run(self, run_id: UUID, error_code: str = "CLIENT_CANCELLED", *, commit: bool = True) -> AgentEventEnvelope:
         run = await self._locked_run(run_id)
+        if run.status in {"completed", "refused", "failed", "cancelled"}:
+            return await self.terminal_event(run_id)
         await self._close_running_steps(run_id, status="cancelled", error_code=error_code)
         run.status = "cancelled"
         run.error_code = error_code
@@ -1060,13 +1084,17 @@ class AgentRunRepository:
             {"status": "cancelled", "error_code": error_code, "retryable": True},
         )
         self.session.add(outbox)
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
+        else:
+            await self.session.flush()
         return envelope
 
     async def checkpoint(self, run_id: UUID, expected_version: int, state_json: dict[str, Any]) -> int:
         result = await self.session.execute(
             update(AgentRun)
-            .where(AgentRun.id == run_id, AgentRun.state_version == expected_version)
+            .where(AgentRun.id == run_id, AgentRun.state_version == expected_version,
+                   AgentRun.status == "running")
             .values(state_json=jsonable_encoder(state_json), state_version=expected_version + 1)
         )
         if result.rowcount != 1:

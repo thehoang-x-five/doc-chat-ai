@@ -5,6 +5,23 @@ independent-Agent intent, reading order, current in-flight work, verified receip
 and deployment gaps. Update its current-session and next-step sections after
 continuing; it is an orientation index, not a second implementation plan.
 
+Latest14/11 audit: terminal checkpoints are frozen, including raw CAS. Public
+peer events revalidate actor/group/resources/memory under publication locks,
+not only the root status. FE routes only independent workflow IDs to Stop;
+ordinary research Chat keeps local abort even with stale actor metadata. A
+selected Agent without a confirmed root reports unconfirmed Stop and retains
+retry/stream; this is not pre-admission cancellation or durable continuation.
+Current receipts and exact limits: docs/agent-build-2026-11-13/VERIFICATION_2026_11_14.md.
+
+Latest13/11 Stop/reconnect: /agent-runs/{id}/stop atomically cancels independent
+root/children/outbox. Actor parent_run_id shares its root cancellation fence,
+including admission, calls, Markdown writes and publication. Refresh locked ORM
+rows; late fail/cancel cannot overwrite terminal states. Dynamic stale runs
+cannot enter fixed-DAG recovery. FE discovers root after F5 and drains trace
+cursors. Durable wait/reply/resume remains open. Preserve obsolete drafts in
+server/drafts/agent-build-2026-11-13; never register those models/migration.
+Read docs/agent-build-2026-11-13/README.md for receipts and deployment status.
+
 Latest full-flow12–13/11: independent-agents:v3 uses bounded public Chat history
 strictly before the current/edit target; peers receive only their addressed task.
 Replay private actor history only when its completed parent has a surviving,

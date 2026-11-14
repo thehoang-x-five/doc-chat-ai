@@ -15,6 +15,11 @@ dưới là lịch sử UI: `frontend/` đã bỏ, Learning hiện sở hữu St
 
 ## Phạm vi thay đổi
 
+**Vòng đời13/11:** independent Agent có server Stop ack, root/child fence và
+F5 metadata/cursor trace. Lỗi Stop giữ retry; client không tự chạy lại model khi
+reload. Đây không phải một source mode mới hay durable wait/resume. Fixed DAG
+vẫn dùng recovery riêng; interrupted dynamic actors không được replay thành DAG.
+
 - Bỏ selector, trạng thái chọn mode và truyền cờ ở Chat chính, bubble và API client.
 - Bỏ hai cờ `rag_only` / `llm_only` khỏi schema, API, pipeline và finalizer.
   Client gửi các field cũ, kể cả `false`, nhận HTTP 422; không âm thầm đổi policy.

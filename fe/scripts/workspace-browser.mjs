@@ -19,11 +19,12 @@ const workspaceMenuOnly = process.argv.includes('--workspace-menu-only');
 const stateCacheOnly = process.argv.includes('--state-cache-only');
 const resourceAccessOnly = process.argv.includes('--resource-access-only');
 const chatCoreOnly = process.argv.includes('--chat-core-only');
+const agentLifecycleOnly = process.argv.includes('--agent-lifecycle-only');
 const chatGroupsOnly = process.argv.includes('--chat-groups-only');
 const authRefreshOnly = process.argv.includes('--auth-refresh-only');
 const agentMemoryOnly = process.argv.includes('--agent-memory-only');
 const agentDirectoryOnly = process.argv.includes('--agent-directory-only') || agentMemoryOnly;
-const chatAgentsOnly = process.argv.includes('--chat-agents-only') || chatGroupsOnly || agentDirectoryOnly;
+const chatAgentsOnly = process.argv.includes('--chat-agents-only') || chatGroupsOnly || agentDirectoryOnly || agentLifecycleOnly;
 const settingsUpgradeFast = process.argv.includes('--settings-upgrade-fast');
 const settingsUpgradeOnly = process.argv.includes('--settings-upgrade-only') || settingsUpgradeFast;
 const settingsOnly = process.argv.includes('--settings-only') || workspaceMenuOnly || settingsUpgradeOnly;
@@ -86,6 +87,14 @@ const extraConversations = [];
 let failConversationNote = false;
 const citation = { document_id: docId, document_title: document.title, chunk_id: '50000000-0000-4000-8000-000000000001', quote: 'Bằng chứng từ học liệu kiểm thử.', display_index: 1, page: 1, relevance_score: .8 };
 const messages = [{ id: '60000000-0000-4000-8000-000000000001', conversation_id: convId, role: 'user', content: 'Tóm tắt học liệu kiểm thử.', created_at: stamp }, { id: '60000000-0000-4000-8000-000000000002', conversation_id: convId, role: 'assistant', content: 'Nội dung kiểm thử có nguồn [1].', citations: [citation], created_at: stamp, message_metadata: { mode: 'hybrid' } }];
+const lifecycleRun = { id: 'a9300000-0000-4000-8000-000000000001', conversation_id: convId,
+  request_message_id: messages[0].id, response_message_id: null, status: 'running', state_version: 8,
+  event_sequence: 205, error_code: null, created_at: stamp, updated_at: stamp };
+const lifecycleEvents = Array.from({ length: 205 }, (_, index) => ({ event_id: `lifecycle-${index + 1}`,
+  run_id: lifecycleRun.id, schema_version: 'agent-event:v1', sequence: index + 1, occurred_at: stamp,
+  event_type: index ? 'step_started' : 'run_started', payload: { step_key: 'actor', agent: 'Synthetic actor' } }));
+let lifecycleReadStatus = 200, lifecycleStopStatus = 503;
+const lifecycleCursors = [], lifecycleStops = [];
 let streamRequests = [];
 const dispatchAgent = { id: 'a9000000-0000-4000-8000-000000000001', workspace_id: ws, owner_id: uid, name: 'Trợ lý học tập', description: 'Synthetic Coordinator', icon: 'bot', status: 'enabled', current_revision: 3,
   config: { capability: 'CoordinatorAgent', instructions: 'PRIVATE FIXTURE - never public', model: 'fixture-model', temperature: .2, max_output_tokens: 720, tool_ids: [] }, created_at: stamp, updated_at: stamp };
@@ -641,9 +650,24 @@ try {
         noteRequests.push(JSON.parse(request.postData()));
         return respond({ saved: true, already_saved: false });
       }
+      if (agentLifecycleOnly && endpoint === `/api/v1/agent-runs/${lifecycleRun.id}/stop` && method === 'POST') {
+        lifecycleStops.push(lifecycleStopStatus);
+        if (lifecycleStopStatus !== 200) return respond({ detail: 'Explicit Stop outage fixture' }, lifecycleStopStatus);
+        lifecycleRun.status = 'cancelled'; lifecycleRun.error_code = 'CLIENT_CANCELLED'; lifecycleRun.state_version++;
+        const event = { ...lifecycleEvents[0], event_id: 'lifecycle-stop', sequence: 206, event_type: 'failed', payload: { status: 'cancelled', error_code: 'CLIENT_CANCELLED' } };
+        if (!lifecycleEvents.some(item => item.event_id === event.event_id)) lifecycleEvents.push(event);
+        return respond(event);
+      }
       if (method !== 'GET') {
         result.unhandled.push({ method, endpoint });
         return respond({ detail: 'Mutation blocked by frontend fixture harness' }, 503);
+      }
+      if (endpoint === '/api/v1/agent-runs') return lifecycleReadStatus === 200
+        ? respond(agentLifecycleOnly ? [lifecycleRun] : []) : respond({ detail: 'Run access revoked' }, lifecycleReadStatus);
+      if (agentLifecycleOnly && endpoint === `/api/v1/agent-runs/${lifecycleRun.id}/events`) {
+        const cursor = Number(url.searchParams.get('after_sequence') || 0); lifecycleCursors.push(cursor);
+        const items = lifecycleEvents.filter(event => event.sequence > cursor).slice(0, 100);
+        return respond({ items, next_sequence: items.at(-1)?.sequence || cursor });
       }
       if (endpoint === '/api/v1/workspaces') return respond({ workspaces: [workspace], total: 1 });
       if (endpoint.endsWith('/overview')) return settingsScenario === 'overview-offline' ? respond({ detail: 'Overview unavailable' }, 503) : respond({ document_count: 1, ready_document_count: 1, conversation_count: 1, memory_count: 0, artifact_count: 0, member_count: 1 });
@@ -781,6 +805,188 @@ try {
     useAuthStore.setState({ user });
   }, user);
   const originalProfile = await page.evaluate(() => JSON.parse(localStorage.getItem('ocr-ink-auth')).user);
+  if (agentLifecycleOnly) {
+    await page.waitForSelector('[data-agent-run-control]');
+    check('f5_discovers_running_agent_without_new_model_call', streamRequests.length === 0);
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-agent-run-control] button[aria-label="Dừng Agent"]');
+    check('running_control_survives_reload', await page.$eval('[data-agent-run-control]', element => element.textContent.includes('đang xử lý')));
+    await page.click('[data-agent-run-control] [data-agent-trace] button[aria-expanded]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-agent-run-control] [data-agent-trace-sequence]').length === 205);
+    check('trace_drains_multiple_cursor_pages', lifecycleCursors.includes(100) && lifecycleCursors.includes(200), lifecycleCursors);
+    await page.click('[data-agent-run-control] [data-agent-trace] button[aria-expanded]');
+    const tailPage = page.waitForResponse(response => response.url().includes('after_sequence=205'));
+    await page.click('[data-agent-run-control] [data-agent-trace] button[aria-expanded]');
+    await tailPage;
+    await page.waitForFunction(() => document.querySelectorAll('[data-agent-run-control] [data-agent-trace-sequence]').length === 205);
+    check('reopening_trace_deduplicates_and_keeps_cursor', lifecycleCursors.includes(205));
+    await page.setViewport({ width: 320, height: 812 });
+    check('lifecycle_control_fits_mobile320', await page.$eval('[data-agent-run-control]', element => { const rect = element.getBoundingClientRect(); return rect.left >= 0 && rect.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }));
+    await page.screenshot({ path: path.join(output, 'lifecycle-mobile320.png') }); result.screenshots.push('lifecycle-mobile320.png');
+    await page.click('[data-agent-run-control] button[aria-label="Dừng Agent"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('[role=alert]')].some(element => element.textContent.includes('Chưa xác nhận')));
+    check('stop_outage_preserves_running_state_and_retry', lifecycleRun.status === 'running' && lifecycleStops.length === 1);
+    lifecycleStopStatus = 200;
+    await page.click('[data-agent-run-control] button[aria-label="Dừng Agent"]');
+    await page.waitForFunction(() => document.querySelector('[data-agent-run-control]')?.textContent.includes('Đã dừng Agent'));
+    check('stop_ui_changes_only_after_server_ack', lifecycleStops.join(',') === '503,200' && lifecycleRun.status === 'cancelled');
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.waitForFunction(() => document.querySelector('[data-agent-run-control]')?.textContent.includes('Đã dừng Agent'));
+    check('cancelled_state_survives_f5_without_reexecution', streamRequests.length === 0 && !await page.$('[data-agent-run-control] button[aria-label="Dừng Agent"]'));
+    const terminalEvent = lifecycleEvents.pop();
+    lifecycleEvents.push(...Array.from({ length: 1000 }, (_, index) => ({ ...lifecycleEvents[0],
+      event_id: `lifecycle-${index + 206}`, sequence: index + 206, event_type: 'step_started',
+    })), { ...terminalEvent, sequence: 1206 });
+    lifecycleRun.event_sequence = 1206;
+    lifecycleCursors.length = 0;
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.waitForSelector('[data-agent-run-control]');
+    await page.click('[data-agent-run-control] [data-agent-trace] button[aria-expanded]');
+    await page.waitForFunction(() => document.querySelectorAll('[data-agent-run-control] [data-agent-trace-sequence]').length === 1206);
+    check('terminal_trace_continues_beyond_bounded_pass', lifecycleCursors.includes(1000) && lifecycleCursors.includes(1200)
+      && Boolean(await page.$('[data-agent-run-control] [data-agent-trace-sequence="1206"]')), lifecycleCursors);
+    check('large_terminal_trace_does_not_resubmit_model_request', streamRequests.length === 0);
+    lifecycleReadStatus = 403;
+    await page.reload({ waitUntil: 'networkidle2' });
+    check('revoked_run_access_hides_cached_controls', !await page.$('[data-agent-run-control]'));
+    await page.setViewport({ width: 1440, height: 960 });
+    await page.click('[data-chat-agents]');
+    await page.waitForSelector(`[data-agent-option="${dispatchAgent.id}"]`);
+    await page.click(`[data-agent-option="${dispatchAgent.id}"]`);
+    await page.waitForSelector('[data-selected-agent]');
+    // Exercise the interval before independent run_started, with a real picker
+    // and an open native stream; neither Stop may reach an actual backend/model.
+    await page.evaluate(async ({ conversationId, occurredAt }) => {
+      const suffix = '/src/lib/queryClient.ts';
+      const moduleUrl = performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname === suffix).at(-1)?.name || suffix;
+      const { queryClient, QUERY_KEYS } = await import(moduleUrl);
+      const originalFetch = window.fetch;
+      const runId = 'a9500000-0000-4000-8000-000000000001';
+      const envelope = { run_id: runId, schema_version: 'agent-event:v1', occurred_at: occurredAt };
+      const probe = window.__earlyAgentStopProbe = { aborted: false, calls: 0, listReads: 0, stopRequests: [], order: [],
+        observed: () => queryClient.getQueryData(QUERY_KEYS.messages(conversationId))?.some(message => message.messageMetadata?.agent_trace?.some(event => event.run_id === runId)),
+        pending: () => queryClient.getQueryData(QUERY_KEYS.messages(conversationId))?.some(message => message.role === 'assistant' && message.status === 'pending' && message.isLocalStreaming),
+        restore: () => { window.fetch = originalFetch; },
+      };
+      window.fetch = async (input, options = {}) => {
+        const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+        if (url.pathname === '/api/v1/agent-runs' && (!options.method || options.method === 'GET')) {
+          probe.listReads++;
+          return new Response('[]', { headers: { 'Content-Type': 'application/json' } });
+        }
+        if (/\/api\/v1\/agent-runs\/[^/]+\/stop$/.test(url.pathname)) {
+          probe.stopRequests.push(url.pathname);
+          probe.order.push('stop-request');
+          return new Promise(resolve => {
+            probe.acknowledge = () => {
+              probe.order.push('stop-ack');
+              resolve(new Response(JSON.stringify({ ...envelope, event_id: 'early-agent-stop-ack', sequence: 2,
+                event_type: 'failed', payload: { status: 'cancelled', error_code: 'CLIENT_CANCELLED' } }),
+              { headers: { 'Content-Type': 'application/json' } }));
+            };
+          });
+        }
+        if (url.pathname === '/api/v1/chat/stream' && options.method === 'POST') {
+          probe.calls++;
+          probe.agentId = JSON.parse(options.body).agent_id;
+          const stream = new ReadableStream({ start(controller) {
+            probe.emitRoot = () => controller.enqueue(new TextEncoder().encode(`event: run_started\ndata: ${JSON.stringify({
+              ...envelope, event_id: 'early-agent-root', sequence: 1, event_type: 'run_started',
+              payload: { workflow_version: 'independent-agents:v3' },
+            })}\n\n`));
+            options.signal.addEventListener('abort', () => {
+              probe.order.push('abort');
+              probe.aborted = true;
+              controller.error(new DOMException('Explicit fixture Agent Stop', 'AbortError'));
+            }, { once: true });
+          } });
+          return new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } });
+        }
+        return originalFetch(input, options);
+      };
+    }, { conversationId: convId, occurredAt: stamp });
+    await page.locator('[data-chat-input]').fill('Selected Agent Stop before root confirmation');
+    await page.click('[data-chat-send]');
+    await page.waitForFunction(() => window.__earlyAgentStopProbe.calls === 1 && document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Dừng tạo');
+    await page.click('[data-chat-send][aria-label="Dừng tạo"]');
+    await page.waitForFunction(() => [...document.querySelectorAll('[role=alert]')].some(element => element.textContent.includes('Chưa xác nhận được lượt Agent')));
+    const earlyStop = await page.evaluate(() => {
+      const probe = window.__earlyAgentStopProbe;
+      return { aborted: probe.aborted, listReads: probe.listReads, stopRequests: probe.stopRequests.length,
+        pending: probe.pending(), agentId: probe.agentId, stopAvailable: document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Dừng tạo' };
+    });
+    check('selected_agent_early_stop_checks_empty_roots_once', earlyStop.listReads === 1 && earlyStop.agentId === dispatchAgent.id, earlyStop);
+    check('unconfirmed_agent_stop_preserves_stream_and_retry', !earlyStop.aborted && !earlyStop.stopRequests && earlyStop.pending && earlyStop.stopAvailable, earlyStop);
+    await page.evaluate(() => window.__earlyAgentStopProbe.emitRoot());
+    await page.waitForFunction(() => window.__earlyAgentStopProbe.observed());
+    await page.click('[data-chat-send][aria-label="Dừng tạo"]');
+    await page.waitForFunction(() => window.__earlyAgentStopProbe.stopRequests.length === 1 && typeof window.__earlyAgentStopProbe.acknowledge === 'function');
+    check('confirmed_agent_stop_waits_for_ack_before_abort', await page.evaluate(() => !window.__earlyAgentStopProbe.aborted && window.__earlyAgentStopProbe.pending()));
+    await page.evaluate(() => window.__earlyAgentStopProbe.acknowledge());
+    await page.waitForFunction(() => window.__earlyAgentStopProbe.aborted && document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Gửi tin nhắn');
+    const acknowledgedStop = await page.evaluate(() => {
+      const probe = window.__earlyAgentStopProbe;
+      probe.restore();
+      return { order: probe.order, stopRequests: probe.stopRequests, calls: probe.calls };
+    });
+    check('independent_root_ack_precedes_transport_abort', acknowledgedStop.order.join(',') === 'stop-request,stop-ack,abort'
+      && acknowledgedStop.stopRequests[0].endsWith('/a9500000-0000-4000-8000-000000000001/stop') && acknowledgedStop.calls === 1, acknowledgedStop);
+    await page.locator('[aria-label="Bỏ chọn tác tử"]').click();
+    await page.waitForFunction(() => !document.querySelector('[data-selected-agent]') && !document.querySelector('[data-chat-model-toggle]')?.disabled);
+    // Keep a fixed-research SSE open until the real composer Stop aborts it.
+    // This fetch/ReadableStream double must never reach a model or independent Stop.
+    await page.evaluate(async ({ conversationId, occurredAt, staleRoot }) => {
+      const suffix = '/src/lib/queryClient.ts';
+      const moduleUrl = performance.getEntriesByType('resource').filter(entry => new URL(entry.name).pathname === suffix).at(-1)?.name || suffix;
+      const { queryClient, QUERY_KEYS } = await import(moduleUrl);
+      const originalFetch = window.fetch;
+      const runId = 'a9400000-0000-4000-8000-000000000001';
+      const probe = window.__ordinaryStopProbe = { aborted: false, calls: 0, stopRequests: [],
+        observed: () => queryClient.getQueryData(QUERY_KEYS.messages(conversationId))?.some(message => message.messageMetadata?.agent_trace?.some(event => event.run_id === runId))
+          && queryClient.getQueriesData({ queryKey: ['agent-run-control'] }).some(([, rows]) => rows?.some(row => row.id === staleRoot.id && row.status === 'running')),
+        restore: () => { window.fetch = originalFetch; },
+      };
+      window.fetch = async (input, options = {}) => {
+        const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+        if (url.pathname === '/api/v1/agent-runs' && (!options.method || options.method === 'GET')) {
+          return new Response(JSON.stringify([staleRoot]), { headers: { 'Content-Type': 'application/json' } });
+        }
+        if (/\/api\/v1\/agent-runs\/[^/]+\/stop$/.test(url.pathname)) {
+          probe.stopRequests.push(url.pathname);
+          return new Response(JSON.stringify({ detail: 'Fixed research is not an independent root' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
+        }
+        if (url.pathname === '/api/v1/chat/stream' && options.method === 'POST') {
+          probe.calls++;
+          const event = { event_id: 'ordinary-stop-fixture', run_id: runId, schema_version: 'agent-event:v1',
+            sequence: 1, occurred_at: occurredAt, event_type: 'run_started', payload: { workflow_version: 'supervisor-dag-p3:v14' } };
+          const stream = new ReadableStream({ start(controller) {
+            controller.enqueue(new TextEncoder().encode(`event: run_started\ndata: ${JSON.stringify(event)}\n\n`));
+            options.signal.addEventListener('abort', () => {
+              probe.aborted = true;
+              controller.error(new DOMException('Explicit fixture transport Stop', 'AbortError'));
+            }, { once: true });
+          } });
+          return new Response(stream, { headers: { 'Content-Type': 'text/event-stream' } });
+        }
+        return originalFetch(input, options);
+      };
+    }, { conversationId: convId, occurredAt: stamp, staleRoot: { ...lifecycleRun, status: 'running' } });
+    await page.locator('[data-chat-input]').fill('Fixed research local Stop regression');
+    await page.click('[data-chat-send]');
+    await page.waitForFunction(() => window.__ordinaryStopProbe.observed());
+    await page.click('[data-chat-send][aria-label="Dừng tạo"]');
+    await page.waitForFunction(() => window.__ordinaryStopProbe.aborted && document.querySelector('[data-chat-send]')?.getAttribute('aria-label') === 'Gửi tin nhắn');
+    const ordinaryStop = await page.evaluate(() => {
+      const probe = window.__ordinaryStopProbe;
+      probe.restore();
+      return { aborted: probe.aborted, calls: probe.calls, stopRequests: probe.stopRequests };
+    });
+    check('fixed_research_stop_keeps_local_transport_behavior', ordinaryStop.aborted && ordinaryStop.calls === 1, ordinaryStop);
+    check('fixed_research_run_started_never_calls_independent_stop', ordinaryStop.stopRequests.length === 0 && lifecycleStops.join(',') === '503,200', ordinaryStop);
+    check('no_uncaught_browser_errors', result.errors.length === 0, result.errors);
+    check('no_fixture_requests_escaped_or_were_unhandled', result.unhandled.length === 0, result.unhandled);
+    return;
+  }
   if (authRefreshOnly) {
     result.scope += ' Same-origin session reload/rotation, expiry, temporary failures and cross-tab serialization; auth endpoints are explicit doubles, not real Google consent.';
     check('expired_access_refreshes_instead_of_forcing_login', authRefreshCalls === 1 && new URL(page.url()).pathname === '/chat');

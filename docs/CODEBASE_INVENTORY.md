@@ -374,6 +374,7 @@
 
 ### server/app/api/v1/agent_runs.py
 - **Top-level functions:**
+  - `list_conversation_runs`, `stop_agent_run` (public root metadata and atomic Stop)
   - `_stage_approved_study_job`, `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`, `get_agent_run_decisions`, `get_agent_run_recommendations`, `get_agent_run_approvals`, `resolve_agent_approval`
 
 ### server/app/api/v1/agents.py
@@ -851,6 +852,7 @@
 ### server/app/schemas/agentic.py
 - **Classes:**
   - `AgentRunResponse`
+  - `AgentRunControlResponse`
   - `AgentStepResponse`
   - `AgentEventResponse`
   - `AgentEventListResponse`
@@ -1198,13 +1200,15 @@
   - `WorkflowOutboxDispatcher` (methods: dispatch_once)
 
 ### server/app/services/agentic/persistence.py
+Includes `terminal_event` and monotonic fail/cancel; locked rows refresh ORM
+state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Classes:**
   - `StateConflict`
   - `LeaseConflict`
   - `AgentRunRepository` (methods: __init__, _locked_run, _event_by_idempotency_key, _new_event, create_run, start_step, merge_checkpoint, claim_recovery_run, resume_run, heartbeat_recovery_lease, release_recovery_lease, fail_queued_recovery, latest_step, complete_step, record_tool_call, persist_evidence, record_verification, record_learning_decision, record_replan, record_approval_resolution, complete_run, _close_running_steps, fail_run, reconcile_stale_runs, cancel_run, checkpoint, acquire_step_lease, heartbeat_step_lease)
 - **Top-level functions:**
   - `_now`
-- **Runtime contract:** persists owner-scoped runs, versioned step attempts, evidence, decisions and outbox events; stale P3 runs are queued for bounded recovery while legacy variants fail closed.
+- **Runtime contract:** persists owner-scoped runs, versioned step attempts, evidence, decisions and outbox events; stale fixed P3 supports bounded recovery, while independent/actor runs fail visibly without DAG replay. Terminal fail/cancel preserves prior terminal events.
 
 ### server/app/services/agentic/plan_validator.py
 - **Classes:**
@@ -4393,6 +4397,7 @@
 
 ### fe/src/components/chat/AgentTracePanel.tsx
 - **Exports:** `AgentTracePanel`
+- Drains cursor pages, deduplicates, polls only open/visible/nonterminal runs.
 
 ### fe/src/components/chat/CitationModal.tsx
 - **Exports:** `CitationModal`
@@ -4740,7 +4745,8 @@
 - **Exports:** `AGENT_DIRECTORY_CHANGED`, `AgentCatalog`, `AgentConfig`, `AgentConversation`, `AgentDefinition`, `AgentFile`, `AgentGroup`, `AgentGroupConfig`, `AgentGroupEntry`, `AgentIcon`, `AgentMember`, `AgentMemoryAudit`, `AgentMemoryEntry`, `AgentMemoryScope`, `AgentMemoryStatus`, `AgentPage`, `AgentRevision`, `AgentSkill`, `AgentWrite`, `GroupWhiteboardEntry`, `agentsApi`
 
 ### fe/src/lib/api.ts
-- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `PersonalLearnerProfile`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
+- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentRunControl`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `PersonalLearnerProfile`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
+- **Lifecycle methods:** `apiClient.listConversationAgentRuns`, `apiClient.stopAgentRun`.
 
 ### fe/src/lib/auth.tsx
 - **Exports:** `AuthProvider`, `useAuth`, `useAuthStore`
@@ -5019,6 +5025,26 @@
 
 ### fe/scripts/workspace-browser.mjs
 - **Top-level functions:** `fingerprint`
+- `--agent-lifecycle-only` passed **23/23** on final source (14/11): F5 without resubmission, cursor/dedup including 1,206 terminal events, Stop outage/retry, selected-Agent early Stop without a root, server ACK before transport abort, fixed-P3 local Stop despite a stale cached independent root, mobile 320px and ACL. Real browser with explicit API/SSE doubles; no live model generation or whole-UAG acceptance. See [14-Nov verification](agent-build-2026-11-13/VERIFICATION_2026_11_14.md).
+
+### server/app/services/agentic/lifecycle.py
+- **Functions:** `check_run_active`, `stop_independent_run`.
+- **Constants:** `TERMINAL_STATUSES`, `INDEPENDENT_VERSIONS`.
+- Root cancellation fence across actor admission/model/tool/file/publication; atomic root/child/outbox Stop. No durable wait/resume claim.
+
+### server/scripts/bootstrap_agent_test_database.py
+- **Function:** `bootstrap`; CLI `python -m scripts.bootstrap_agent_test_database`.
+- Refuses non-`agent_review_*` DB; synthetic owner/workspace/membership for legacy fixtures, no provider call.
+
+### server/tests/agentic/test_actor_lifecycle.py
+- Nine real PostgreSQL tests cover Stop during provider/admission, cached finalizer, concurrent retry/terminal/checkpoint stability, peer revocation before publication, owner/revocation/cursor/privacy, run erasure404, and stale dynamic-run recovery exclusion. Model actions are doubles.
+
+### server/evaluation/agent_lifecycle_live_smoke.py
+- **Class:** `LifecycleSmoke` (methods: `agents`, `source_policy`), **function:** `main`.
+- Real serving HTTP/login/PostgreSQL, synthetic root/child/steps, Stop/retry/owner ACL/cursor and exact fixture cleanup; no model generation. Reuses `agent_build_live_smoke.Smoke` without changing auth or credentials.
+
+### server/drafts/agent-build-2026-11-13/
+- Seven previously untracked unfinished files preserved outside app registration/Alembic; see its README.
 
 ### server/evaluation/campaign_admin_browser.mjs
 - **Top-level functions:** `fingerprint`, `request`, `select`, `openDisable`

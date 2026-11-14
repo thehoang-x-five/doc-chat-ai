@@ -1,5 +1,17 @@
 # TheDocAI Learning Workspace
 
+Latest14/11 audit: map only independent-agents:v2/v3 run_started IDs to server
+Stop. Ordinary fixed P3 Stop must remain local, including stale actor cache.
+Before a selected Agent's root is confirmed, report retry without abort/success.
+Terminal traces over1,000 events continue bounded cursor passes until drained.
+
+Latest13/11 Stop/reconnect: only load public root metadata for the active
+principal/workspace/conversation. Await server Stop acknowledgement before
+aborting Agent SSE; outages retain retry and active state. F5 never resubmits
+the model request. Trace drains cursor pages and polls only open/visible runs
+until terminal; bound the composer card trace scroll on mobile. Keep async
+scope fences. This is not durable human wait/reply/resume.
+
 Latest 12/11: Agent detail has a Brain memory view; group profile Brain opens
 reviewed shared memory, separate from whiteboard/config memory. AgentMemoryPanel
 is owner/workspace/target scoped, has literal search/status/retention, pending
