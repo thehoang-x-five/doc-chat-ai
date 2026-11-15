@@ -236,10 +236,13 @@ def test_rag_pipeline_contains_required_backbone_steps():
         "EvidenceFirstRAGOrchestrator",
         "EvidenceBundle",
         "processing_evidence",
-        "ai_manager.stream_chat_completion",
+        "self._turn_executor(manager=ai_manager).completion_stream",
     ]
     for symbol in required_symbols:
         assert symbol in pipeline
+    runtime = read("server/app/services/conversation/turn_runtime.py")
+    assert "self.manager().stream_chat_completion" in runtime
+    assert "user_id=str(self.scope.user_id)" in runtime
     prompt_call = next(node for node in ast.walk(ast.parse(pipeline))
                        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                        and node.func.attr == "build_rag_prompt")
@@ -286,7 +289,8 @@ def test_rag_citations_use_one_persisted_display_order_end_to_end():
     )
     assert "await self._filter_persistable_citations" in source_filter_block
     assert "self._relevant_citations(raw_citations" in source_filter_block
-    assert "ai_manager.stream_chat_completion" in pipeline
+    assert "self._turn_executor(manager=ai_manager).completion_stream" in pipeline
+    assert "self.manager().stream_chat_completion" in read("server/app/services/conversation/turn_runtime.py")
     assert "rag_service.query_stream" not in pipeline
     assert "orchestration_prebuilt_answer or" not in pipeline
 

@@ -1,5 +1,29 @@
 # Tiếp nhận commit và tiếp tục vòng đời Agent — 13/11/2026
 
+**Tiếp nối mới15/11:** [Hoàn tất riêng từng Agent](PER_AGENT_COMPLETION_2026_11_15.md)
+thay parent-save gate: toolbar/footer riêng ngay khi peer xong, bằng public outbox.
+Nguồn yếu/web đã được duyệt triển khai:
+[báo cáo source policy](SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md), plan chính3.10.
+[Bản đề xuất](SOURCE_POLICY_RESEARCH_PLAN_2026_11_15.md) giữ bối cảnh lịch sử.
+
+**Sửa UI response15/11:** [Thanh nút đồng nhất cho mọi Agent](RESPONSE_ACTIONS_2026_11_15.md)
+bỏ hr/khối phân công, chỉ hiện nút sau khi lưu; peer có đúng feedback/pin target.
+
+**Tiếp nối15/11:** [Nhóm có liên kết và response đồng bộ](TEAM_CONTEXT_2026_11_15.md)
+có public team context, verified summary, activity thật và response/actions dùng
+chung. PARITY-01/02 đã kiểm; tool parity và durable wait vẫn mở trong plan3.8.
+
+**Hợp nhất lõi14/11 mới nhất:** [Shared Turn Runtime](SHARED_TURN_RUNTIME_2026_11_14.md)
+là bản tổng hợp cho Chat thường, Agent riêng, nhóm và Sổ tay;
+[PUML06 chung](../uml/06_chat_full_flow.puml) là bản đồ source hiện hành.
+Receipt Stop/pull cũ bên dưới không tự chứng nhận migration, deployment hoặc
+mọi năng lực của đợt hợp nhất.
+
+**Tiếp nhận THINKPAD14/11 sau push `bbd6809`:** đọc
+[pull review trên THINKPAD](PULL_REVIEW_THINKPAD_2026_11_14.md) cho race kiểm
+quyền Stop đã sửa, test và deployment máy này. Nội dung bên dưới giữ bối cảnh
+lịch sử của máy `thuyv`, không phải trạng thái container hiện tại trên THINKPAD.
+
 **Tiếp tục14/11:** đọc [kiểm chứng và sửa sau audit](VERIFICATION_2026_11_14.md)
 để xem kết quả cuối, các lỗi đã sửa và giới hạn còn mở. Folder giữ ngày
 khởi đầu13/11; không suy trạng thái mới từ receipt cũ.

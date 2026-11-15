@@ -65,7 +65,9 @@ export interface AgentFile { id: string; filename: string; creator_agent_id: str
 export interface AgentConversation { id: string; title: string; updated_at: string; archived: boolean }
 export interface GroupWhiteboardEntry {
   id: string;
-  source_message_id: string;
+  source_message_id?: string | null;
+  source_run_id?: string | null;
+  source_exchange_id?: string | null;
   source_hash: string;
   author_id: string | null;
   author_name: string;
@@ -122,7 +124,7 @@ export const agentsApi = {
   removeSkill: (workspaceId: string, skill: AgentSkill) => apiClient.request<void>(`${base}/skills/${encodeURIComponent(skill.id)}?${scope(workspaceId)}&expected_revision=${skill.revision}`, { method: 'DELETE' }, true),
   group: (workspaceId: string, conversationId: string) => apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/group?${scope(workspaceId)}`, {}, true),
   saveGroup: (workspaceId: string, conversationId: string, group: AgentGroup) => directoryMutation(apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/group?${scope(workspaceId)}`, { method: 'PUT', body: JSON.stringify({ ...group.config, expected_revision: group.revision }) }, true)),
-  pinAnswer: (workspaceId: string, conversationId: string, revision: number, messageId: string, quote?: string) => directoryMutation(apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/whiteboard?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ expected_revision: revision, source_message_id: messageId, ...(quote === undefined ? {} : { quote }) }) }, true)),
+  pinAnswer: (workspaceId: string, conversationId: string, revision: number, messageId: string, quote?: string, exchangeId?: string, sourceRunId?: string) => directoryMutation(apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/whiteboard?${scope(workspaceId)}`, { method: 'POST', body: JSON.stringify({ expected_revision: revision, ...(sourceRunId ? { source_run_id: sourceRunId } : { source_message_id: messageId }), ...(exchangeId ? { source_exchange_id: exchangeId } : {}), ...(quote === undefined ? {} : { quote }) }) }, true)),
   unpinAnswer: (workspaceId: string, conversationId: string, revision: number, entryId: string) => directoryMutation(apiClient.request<AgentGroup>(`${base}/conversations/${encodeURIComponent(conversationId)}/whiteboard/${encodeURIComponent(entryId)}?${scope(workspaceId)}&expected_revision=${revision}`, { method: 'DELETE' }, true)),
   catalog: (workspaceId: string) => apiClient.request<AgentCatalog>(`${base}/catalog?${scope(workspaceId)}`, {}, true),
   list: (workspaceId: string, offset = 0) => apiClient.request<AgentPage<AgentDefinition>>(`${base}?${scope(workspaceId)}&limit=50&offset=${offset}`, {}, true),

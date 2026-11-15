@@ -26,6 +26,8 @@ from .agent_runs import router as agent_runs_router
 from .learning_planner import router as learning_planner_router
 from .agents import router as agents_router
 from .preferences import router as preferences_router
+from .notebook_assistant import router as notebook_assistant_router
+from .web_research import router as web_research_router
 
 api_router = APIRouter()
 
@@ -55,4 +57,6 @@ api_router.include_router(agent_runs_router)
 api_router.include_router(learning_planner_router)
 api_router.include_router(agents_router)
 api_router.include_router(preferences_router)
+api_router.include_router(notebook_assistant_router)
+api_router.include_router(web_research_router)
 

@@ -339,6 +339,8 @@ class ExecutionContext(BaseModel):
     request_message_id: UUID | None = None
     chat_mode: Literal["hybrid"] = "hybrid"
     source_constraint: Literal["source_only"] | None = None
+    web_research_id: UUID | None = None
+    web_research_claim: str | None = None
     model_requested: str | None = None
     agent_snapshot: AgentExecutionSnapshot | None = None
     group_snapshot: GroupExecutionSnapshot | None = None
@@ -359,6 +361,8 @@ class ExecutionContext(BaseModel):
 
     @model_validator(mode="after")
     def validate_source_constraint(self):
+        if self.web_research_id and (self.source_constraint or self.has_image or self.request_source == "edit_reprocess"):
+            raise ValueError("Research consent cannot override source-only, image or Edit constraints")
         if self.source_constraint == "source_only":
             if self.workflow_variant != WorkflowVariant.P3 or self.has_image:
                 raise ValueError("source_only requires verified P3 execution without attached images")
@@ -399,6 +403,7 @@ class AgentEventEnvelope(BaseModel):
         "run_resumed",
         "step_started",
         "agent_message",
+        "agent_activity",
         "evidence_found",
         "learning_decision",
         "approval_required",
@@ -432,3 +437,5 @@ class WorkflowResult(BaseModel):
     error_code: str | None = None
     latency_ms: int = 0
     collaboration: list[dict[str, Any]] = Field(default_factory=list)
+    responding_agent_metrics: dict[str, Any] = Field(default_factory=dict)
+    source_policy: dict[str, Any] = Field(default_factory=dict)

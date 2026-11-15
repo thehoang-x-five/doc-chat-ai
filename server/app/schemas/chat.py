@@ -16,6 +16,8 @@ _CHAT_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
 
 
 def _validate_agent_dispatch(request) -> None:
+    if request.web_research_id and (request.source_constraint or request.has_image or request.image_data or request.image_generation_mode):
+        raise ValueError("Web research cannot override source-only or image requests")
     if (request.agent_id is None) != (request.agent_revision is None):
         raise ValueError("agent_id and agent_revision must be supplied together")
     if request.agent_id is not None:
@@ -154,6 +156,7 @@ class MessageCreate(BaseModel):
     )
     top_k: int = Field(5, ge=1, le=20)
     agent_id: UUID | None = None
+    web_research_id: UUID | None = None
     agent_revision: int | None = Field(None, ge=1, strict=True)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")
@@ -234,6 +237,7 @@ class ChatStreamRequest(BaseModel):
     )
     top_k: int = Field(5, ge=1, le=20)
     agent_id: UUID | None = None
+    web_research_id: UUID | None = None
     agent_revision: int | None = Field(None, ge=1, strict=True)
     model: Optional[str] = Field(None, description="Specific model to use (e.g., 'claude-sonnet-4-6')")
     has_image: bool = Field(False, description="Whether the request contains an image")

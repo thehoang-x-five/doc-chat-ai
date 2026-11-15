@@ -33,6 +33,7 @@ from app.services.agentic.token_usage import (
     prepare_generation_usage,
 )
 from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+from app.services.conversation.turn_runtime import TurnRuntime, TurnScope
 from app.services.learner.decision_engine import LearningDecisionEngine
 
 
@@ -597,6 +598,11 @@ Return this JSON shape:
         output_limit = self.budget.remaining_output_tokens(3200)
         self.budget.ensure_cost_capacity(estimate_generation_cost(input_tokens, output_limit))
         manager = get_ai_provider_manager()
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        executor = TurnRuntime(TurnScope(
+            user_id=context.user_id, workspace_id=context.workspace_id,
+            conversation_id=context.conversation_id,
+        ), manager=manager, validate=lambda: ensure_dispatch_valid(context))
         user_content: str | list[dict[str, Any]] = prompt
         if visual_parts:
             user_content = [
@@ -612,18 +618,15 @@ Return this JSON shape:
             ]
         try:
             prepare_generation_usage()
-            raw, provider, model_used = await asyncio.wait_for(
-                manager.generate_completion(
+            raw, provider, model_used = await executor.completion(
                     [
                         {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
                         {"role": "user", "content": user_content},
                     ],
                     model=context.model_requested,
-                    user_id=str(context.user_id),
                     temperature=0.0,
                     max_tokens=output_limit,
-                ),
-                timeout=self.budget.remaining_seconds(
+                timeout_seconds=self.budget.remaining_seconds(
                     float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
                 ),
             )
@@ -689,18 +692,15 @@ Return this JSON shape:
                         "Verification contract repair could not fit the remaining budget."
                     ), provider, model_used
                 prepare_generation_usage()
-                repaired_raw, provider, model_used = await asyncio.wait_for(
-                    manager.generate_completion(
+                repaired_raw, provider, model_used = await executor.completion(
                         [
                             {"role": "system", "content": CRITIC_SYSTEM_PROMPT},
                             {"role": "user", "content": repair_prompt},
                         ],
                         model=context.model_requested,
-                        user_id=str(context.user_id),
                         temperature=0.0,
                         max_tokens=repair_output_limit,
-                    ),
-                    timeout=self.budget.remaining_seconds(
+                    timeout_seconds=self.budget.remaining_seconds(
                         float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
                     ),
                 )

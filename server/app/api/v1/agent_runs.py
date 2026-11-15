@@ -75,7 +75,7 @@ async def stop_agent_run(
     from app.services.agentic.lifecycle import stop_independent_run
     from app.services.agentic.persistence import StateConflict
     try:
-        event = await stop_independent_run(db, run_id)
+        event = await stop_independent_run(db, run_id, user_id=current_user.id)
         return event.model_dump()
     except StateConflict as exc:
         await db.rollback()

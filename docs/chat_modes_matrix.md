@@ -1,5 +1,28 @@
 # Ma trận Chat thống nhất
 
+**Per-Agent completion15/11:** peer public response đã hoàn tất có footer và
+toolbar ngay, dùng run+exchange nguồn công khai; không đợi final tổng hợp.
+Edit staged vẫn đợi commit. [Receipt/source](agent-build-2026-11-13/PER_AGENT_COMPLETION_2026_11_15.md).
+**Nguồn15/11 đã duyệt triển khai:** xem [EvidencePolicy/web](agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md)
+và plan3.10. Chat RAG text/independent actor có gate chung, per-peer metadata
+và web pack cần xác nhận rõ. Provider mặc định tắt; không tự gửi history/memory
+ra search. Fixed P3 giữ contract riêng. Không dùng `% khớp` làm xác suất đúng, không suy đã có full web
+Research hoặc mọi memory/Study/ảnh parity từ runtime chung.
+
+**Cộng tác15/11:** thành viên nhóm nhận public branch context + public work
+ledger và nhiệm vụ riêng; trưởng nhóm lấy từ coordinator đã lưu. Summary phải
+có source lineage hợp lệ, không replay cho Edit. `agent_activity` là trạng thái
+thực, không phải source mode hoặc private reasoning. Hook Memori cá nhân chỉ
+áp dụng Chat thường; Agent/nhóm dùng explicit scoped tools/review. Response và
+core actions dùng chung, chưa suy ra mọi tool parity. [Chi tiết15/11](agent-build-2026-11-13/TEAM_CONTEXT_2026_11_15.md).
+
+**Lõi chung14/11:** `shared-turn:v1` phục vụ Chat standard/research, independent
+Agent delivery và Trợ lý Sổ tay, không phải mode nguồn mới. Context/history/tool
+grants và publication adapters vẫn tách theo user/workspace/conversation/actor
+hoặc page. Notebook có history/CAS/idempotency riêng; không tự kích hoạt RAG,
+private Memori, peer hoặc filesystem. [PUML tổng hợp](uml/06_chat_full_flow.puml)
+và [phạm vi đã nối/kiểm](agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md).
+
 Contract hiện hành ngày **02/11/2026**. Chat chỉ còn một luồng **Học liệu + AI**.
 Tên file được giữ để các liên kết cũ không hỏng. Bản trước thay đổi được lưu ở
 [snapshot lịch sử](reports/history/CHAT_MODES_MATRIX_BEFORE_UNIFICATION_2026_11_02.md).
@@ -19,6 +42,10 @@ dưới là lịch sử UI: `frontend/` đã bỏ, Learning hiện sở hữu St
 F5 metadata/cursor trace. Lỗi Stop giữ retry; client không tự chạy lại model khi
 reload. Đây không phải một source mode mới hay durable wait/resume. Fixed DAG
 vẫn dùng recovery riêng; interrupted dynamic actors không được replay thành DAG.
+
+Audit THINKPAD14/11: Stop kiểm lại authenticated owner, membership và owned
+non-deleted room sau root lock, giữ khóa tới ACK. Revoke/xóa/đổi chủ trước
+khóa trả404, không thay run/outbox; không suy quyền từ cache FE hoặc auth cũ.
 
 - Bỏ selector, trạng thái chọn mode và truyền cờ ở Chat chính, bubble và API client.
 - Bỏ hai cờ `rag_only` / `llm_only` khỏi schema, API, pipeline và finalizer.

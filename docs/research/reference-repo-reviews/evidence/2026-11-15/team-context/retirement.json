@@ -1,0 +1,130 @@
+{
+  "measured_at": "2026-11-14T18:57:00.273Z",
+  "scope": "Legacy runtime removal and tooling/configuration boundaries only; not whole-project, live provider or production acceptance.",
+  "checks": [
+    {
+      "name": "legacy_frontend_directory_removed_entirely",
+      "passed": true
+    },
+    {
+      "name": "environment_example_and_retirement_notice_live_in_fe",
+      "passed": true
+    },
+    {
+      "name": "fe_preserves_legacy_ignore_rules",
+      "passed": true
+    },
+    {
+      "name": "docker_excludes_fe_environment_file",
+      "passed": true
+    },
+    {
+      "name": "compose_uses_current_static_fe_context",
+      "passed": true
+    },
+    {
+      "name": "compose_no_legacy_source_mount",
+      "passed": true
+    },
+    {
+      "name": "current_contract_chat_flow_contract.py",
+      "passed": true
+    },
+    {
+      "name": "current_contract_test_audit_2026_09_14_contracts.py",
+      "passed": true
+    },
+    {
+      "name": "current_contract_test_unified_chat.py",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_admin_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_chat_sources_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_conversation_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_disabled_video_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_frontend_resilience.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_generated_learning_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_learning_chat_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_notification_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_quiz_review_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_remaining_page_states.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_route_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_settings_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_study_interactions.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_to125_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_guard_campaign_to170_browser.mjs",
+      "passed": true
+    },
+    {
+      "name": "historical_probe_inventory_is_explicit",
+      "passed": true
+    },
+    {
+      "name": "historical_browser_probe_refuses_before_work",
+      "passed": true
+    },
+    {
+      "name": "historical_closeout_refuses_without_legacy_tree",
+      "passed": true
+    },
+    {
+      "name": "current_campaign_gate_uses_fe",
+      "passed": true
+    },
+    {
+      "name": "ci_keeps_git_history_and_retirement_check",
+      "passed": true
+    },
+    {
+      "name": "quality_gate_quality_gate.ps1",
+      "passed": true
+    },
+    {
+      "name": "quality_gate_quality_gate.sh",
+      "passed": true
+    }
+  ]
+}

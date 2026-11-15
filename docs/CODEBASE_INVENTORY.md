@@ -5,6 +5,12 @@
 
 ## Documentation and maintenance artifacts
 
+### docs/uml/reference_repos/
+- Three reference-only Chat/Agent/group full-flow activity diagrams: DeepTutor,
+  xiajiao and OpenAgents Workspace; source-map README,42-file SHA-256 manifest
+  and verified SVG/PNG previews. These are upstream source reviews, not TheDocAI
+  runtime modules or evidence that the remaining UAG plan is implemented.
+
 ### AGENTS.md
 - Repository structure, dependency rules and mandatory coding-agent workflow.
 
@@ -149,7 +155,7 @@
 ### scripts/plot_submission_evidence.py
 - Plots saved component and local-smoke measurements with explicit sample scope; functions: `save`, `plot`.
 
-## Backend (Python) - 764 files
+## Backend (Python) - 801 files
 
 ### server/alembic/__init__.py
 - No top-level classes or functions.
@@ -291,6 +297,11 @@
 - **Purpose:**
   - Adds stable image/table assets, separate pgvector embeddings and per-version text/visual/table/temporal/graph capability state.
 
+### server/alembic/versions/add_notebook_assistant.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+- **Purpose:** additive notebook_assistant_v1 following reviewed_agent_memory_v1; upgrade/downgrade verification requires isolated storage, never downgrade serving history.
+
 ### server/alembic/versions/add_notifications.py
 - **Top-level functions:**
   - `upgrade`, `downgrade`
@@ -374,8 +385,7 @@
 
 ### server/app/api/v1/agent_runs.py
 - **Top-level functions:**
-  - `list_conversation_runs`, `stop_agent_run` (public root metadata and atomic Stop)
-  - `_stage_approved_study_job`, `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`, `get_agent_run_decisions`, `get_agent_run_recommendations`, `get_agent_run_approvals`, `resolve_agent_approval`
+  - `list_conversation_runs`, `stop_agent_run`, `_stage_approved_study_job`, `_authorized_run`, `get_agent_run`, `get_agent_run_steps`, `get_agent_run_events`, `get_agent_run_decisions`, `get_agent_run_recommendations`, `get_agent_run_approvals`, `resolve_agent_approval`
 
 ### server/app/api/v1/agents.py
 - **Top-level functions:**
@@ -445,6 +455,7 @@
 
 ### server/app/api/v1/feedback.py
 - **Classes:**
+  - `FeedbackTarget` (methods: validate_source)
   - `LikeFeedbackRequest`
   - `DislikeFeedbackRequest`
   - `ReportFeedbackRequest`
@@ -507,6 +518,12 @@
 - **Top-level functions:**
   - `_recent_retired_model_failure`, `_cloudcode_catalog_for_accounts`, `_has_provider_key`, `_provider_model_probe`, `_provider_model_ids`, `_model_info`, `list_all_models`, `list_available_models`, `list_models_by_provider`, `list_models_by_type`
 
+### server/app/api/v1/notebook_assistant.py
+- **Classes:**
+  - `_NotebookStream` (methods: __init__, __call__)
+- **Top-level functions:**
+  - `_session_id`, `_sse`, `_service`, `history`, `reset`, `send`
+
 ### server/app/api/v1/notifications.py
 - **Top-level functions:**
   - `sync_inbox`, `review_reminder`, `get_inbox`, `create_notification`, `mark_read`, `mark_all_read`
@@ -565,6 +582,12 @@
   - `TranscriptionResponse`
 - **Top-level functions:**
   - `_get_model`, `transcribe_audio`, `voice_status`
+
+### server/app/api/v1/web_research.py
+- **Classes:**
+  - `ResearchConsent` (methods: bounded_queries, explicit_boolean_consent, bounded_domains, paired_agent)
+- **Top-level functions:**
+  - `capabilities`, `research`, `revoke`
 
 ### server/app/api/v1/workspaces.py
 - **Top-level functions:**
@@ -707,6 +730,12 @@
   - `PatternMetricsAggregate`
   - `RoutingAdjustmentRecord`
   - `MetaPatternUsage`
+
+### server/app/db/notebook_assistant_models.py
+- **Classes:**
+  - `NotebookAssistantThread`
+  - `NotebookAssistantTurn`
+- **Purpose:** additive Notebook assistant threads/turns separate from Conversation/Message, with owner/workspace/page uniqueness, bounded completed text and retained reset idempotency tombstones.
 
 ### server/app/db/repos/__init__.py
 - No top-level classes or functions.
@@ -879,10 +908,10 @@
   - `AgentMemberUpdate`
   - `AgentMemberResponse`
   - `AgentMemberListResponse`
-  - `GroupWhiteboardEntry`
+  - `GroupWhiteboardEntry` (methods: validate_source)
   - `AgentMemoryCreate`
   - `AgentMemoryResolve`
-  - `GroupWhiteboardPin`
+  - `GroupWhiteboardPin` (methods: validate_source)
   - `AgentGroupConfig` (methods: valid_group)
   - `AgentGroupUpdate`
   - `AgentGroupCreate` (methods: distinct_members)
@@ -985,6 +1014,14 @@
   - `EventCreate`
   - `EventUpdate`
 
+### server/app/schemas/notebook_assistant.py
+- **Classes:**
+  - `NotebookAssistantSend` (methods: nonempty_question, clean_model)
+  - `NotebookAssistantMessage`
+  - `NotebookAssistantHistory`
+- **Top-level functions:**
+  - `validate_page_key`
+
 ### server/app/schemas/notifications.py
 - **Classes:**
   - `NotificationCreateRequest`
@@ -1060,8 +1097,8 @@
   - `PeerAction`
   - `ReadSkillAction`
   - `FinishAction`
-  - `AgentActor` (methods: __init__, checkpoint, load_history, messages, bound_skills, read_skill, generate, use_tool, run)
-  - `IndependentAgentExecution` (methods: __init__, documents, provenance, message, add_evidence, deliver, drive, stream)
+  - `AgentActor` (methods: __init__, checkpoint, public_metrics, load_history, messages, bound_skills, read_skill, generate, use_tool, repair_sources, run)
+  - `IndependentAgentExecution` (methods: __init__, activity, documents, provenance, message, add_evidence, deliver, drive, stream)
 - **Top-level functions:**
   - `parse_action`
 
@@ -1088,6 +1125,10 @@
 - **Top-level functions:**
   - `_uuid`, `_milliseconds`, `_first_value`, `_section_label`, `_columns`, `_source_type`, `_calibrated_retrieval_score`, `_result_to_evidence`, `register_retrieval_tools`
 
+### server/app/services/agentic/adapters/web_research.py
+- **Top-level functions:**
+  - `register_web_research_tool`
+
 ### server/app/services/agentic/agent_registry.py
 - **Classes:**
   - `AgentCapability`
@@ -1110,7 +1151,7 @@
 
 ### server/app/services/agentic/chat_context.py
 - **Top-level functions:**
-  - `blocked_history`, `before_message`, `history_anchor`, `public_chat_context`
+  - `blocked_history`, `before_message`, `history_anchor`, `public_chat_context`, `public_work_context`
 
 ### server/app/services/agentic/citation_markers.py
 - **Top-level functions:**
@@ -1181,13 +1222,18 @@
 
 ### server/app/services/agentic/group_whiteboard.py
 - **Top-level functions:**
-  - `source_answer`, `make_entry`, `validate_entries`
+  - `public_answer`, `source_answer`, `make_entry`, `validate_entries`
 
 ### server/app/services/agentic/groups.py
 - **Classes:**
   - `AgentGroupRepository` (methods: validate_member_instructions, directory, create_group, group, read, save_group, pin_answer, unpin_answer, _members, execution_snapshot)
 - **Top-level functions:**
   - `validate_documents`
+
+### server/app/services/agentic/lifecycle.py
+- **Top-level functions:**
+  - `check_run_active`, `stop_independent_run`
+- **Runtime contract:** refreshed root cancellation fence; atomic root/child/outbox Stop rechecks authenticated owner, membership and non-deleted owned room under locks retained through ACK. No durable wait/resume claim.
 
 ### server/app/services/agentic/memory_repository.py
 - **Classes:**
@@ -1200,15 +1246,13 @@
   - `WorkflowOutboxDispatcher` (methods: dispatch_once)
 
 ### server/app/services/agentic/persistence.py
-Includes `terminal_event` and monotonic fail/cancel; locked rows refresh ORM
-state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Classes:**
   - `StateConflict`
   - `LeaseConflict`
-  - `AgentRunRepository` (methods: __init__, _locked_run, _event_by_idempotency_key, _new_event, create_run, start_step, merge_checkpoint, claim_recovery_run, resume_run, heartbeat_recovery_lease, release_recovery_lease, fail_queued_recovery, latest_step, complete_step, record_tool_call, persist_evidence, record_verification, record_learning_decision, record_replan, record_approval_resolution, complete_run, _close_running_steps, fail_run, reconcile_stale_runs, cancel_run, checkpoint, acquire_step_lease, heartbeat_step_lease)
+  - `AgentRunRepository` (methods: __init__, _locked_run, _event_by_idempotency_key, _new_event, create_run, start_step, merge_checkpoint, claim_recovery_run, resume_run, heartbeat_recovery_lease, release_recovery_lease, fail_queued_recovery, latest_step, complete_step, record_tool_call, persist_evidence, record_verification, record_learning_decision, record_replan, record_approval_resolution, complete_run, _close_running_steps, fail_run, reconcile_stale_runs, terminal_event, cancel_run, checkpoint, acquire_step_lease, heartbeat_step_lease)
 - **Top-level functions:**
   - `_now`
-- **Runtime contract:** persists owner-scoped runs, versioned step attempts, evidence, decisions and outbox events; stale fixed P3 supports bounded recovery, while independent/actor runs fail visibly without DAG replay. Terminal fail/cancel preserves prior terminal events.
+- **Runtime contract:** persists owner-scoped runs, versioned step attempts, evidence, decisions and outbox events; stale fixed P3 supports bounded recovery, while independent/actor runs fail visibly without DAG replay. Terminal checkpoints and fail/cancel preserve terminal state/events.
 
 ### server/app/services/agentic/plan_validator.py
 - **Classes:**
@@ -1253,7 +1297,7 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### server/app/services/agentic/workflow_engine.py
 - **Classes:**
-  - `AgenticWorkflowExecution` (methods: __init__, _canonicalize_evidence, _remap_learning_decision, _analyze_attached_image, _contextual_question, _hash, _terminalize_run, _draft_system_prompt, _provenance, _evidence_context, _retrieved_visual_parts, _draft, _citation_indices, _deduplicate_adjacent_citation_markers, _substantive_segments, _normalized_tokens, _retain_primary_learning_evidence, _citation_contract_ok, _claim_citation_contract_ok, _clean_partial_item, _repair_verified_citations, _build_verified_partial_answer, _build_verified_table_partial, _verified_partial_contract_ok, _verified_answer_candidate, _verification_unavailable, _revision_preserves_structure, _answer_structure_complete, _normalize_request_text, _request_shape_requirements, _answer_matches_question_shape, _answer_satisfies_request_shape, _mixed_verification_needs_revision, _refusal, _start, _complete_step, stream)
+  - `AgenticWorkflowExecution` (methods: __init__, _turn_executor, _canonicalize_evidence, _remap_learning_decision, _analyze_attached_image, _contextual_question, _hash, _terminalize_run, _draft_system_prompt, _provenance, _evidence_context, _retrieved_visual_parts, _draft, _citation_indices, _deduplicate_adjacent_citation_markers, _substantive_segments, _normalized_tokens, _retain_primary_learning_evidence, _citation_contract_ok, _claim_citation_contract_ok, _clean_partial_item, _repair_verified_citations, _build_verified_partial_answer, _build_verified_table_partial, _verified_partial_contract_ok, _verified_answer_candidate, _verification_unavailable, _revision_preserves_structure, _answer_structure_complete, _normalize_request_text, _request_shape_requirements, _answer_matches_question_shape, _answer_satisfies_request_shape, _mixed_verification_needs_revision, _refusal, _start, _complete_step, stream)
 - **Top-level functions:**
   - `select_cited_evidence`
 - **Runtime contract:** executes P0/P1/P2/P3 with hard step/tool/token/time/estimated-cost budgets, sentence-level claim citation gates, bounded re-plan, user-scoped conversation context and structured trace only.
@@ -1382,12 +1426,12 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
   - `ProgressData`
   - `TokenData`
   - `MetadataData`
-  - `ChatPipeline` (methods: __init__, cancel, _commit_or_flush, _has_memory_signal, _should_run_tools, _bounded_provider_stream, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _sanitize_output_content, _with_output_safety, _normalize_citation_scores, _citation_query_overlap, _rerank_candidate_limit, _diversify_rerank_candidates, _requires_native_retrieval_order, _select_native_diverse_citations, _requires_adjacent_chunk_context, _structured_overview_citations, _preserve_adjacent_chunk_context, _expand_adjacent_chunk_citations, _merge_retrieval_citations, _relevant_citations, _format_stream_citations, _cited_sources, _scope_absence_claims, _rag_followup_prompt, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _current_user_uuid, _new_message, _is_blocked_history_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_agentic_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
+  - `ChatPipeline` (methods: __init__, cancel, _commit_or_flush, _has_memory_signal, _should_run_tools, _bounded_provider_stream, _turn_executor, _emit_saved_and_schedule_summary, _build_dedup_cache_query, _collect_output_safety_warnings, _sanitize_output_content, _with_output_safety, _normalize_citation_scores, _citation_query_overlap, _rerank_candidate_limit, _diversify_rerank_candidates, _requires_native_retrieval_order, _select_native_diverse_citations, _requires_adjacent_chunk_context, _structured_overview_citations, _preserve_adjacent_chunk_context, _expand_adjacent_chunk_citations, _merge_retrieval_citations, _relevant_citations, _format_stream_citations, _cited_sources, _scope_absence_claims, _rag_followup_prompt, _build_contextual_retrieval_query, _filter_persistable_citations, _normalize_metadata_value, _current_user_uuid, _new_message, _is_blocked_history_message, _short_hash, _hash_list, _build_request_metadata, _metadata_event, stream_response, _stream_agentic_response, _stream_with_context, _retrieve_hybrid_chunks, _run_mandatory_rag_orchestration)
 - **Top-level functions:**
   - `resolve_runtime_model`, `has_memory_signal`
 - **Runtime contract:** evidence-first orchestration selects RAG behavior without an
   intermediate LLM call; retrieval and reranking run once, then the final prompt is
-  streamed directly through `AIProviderManager`. Legacy `RAGService.query_stream()`
+  streamed through the shared `TurnRuntime` and existing `AIProviderManager`. Legacy `RAGService.query_stream()`
   is not re-entered from the normal Chat path. Unified Chat receives a
   source-aware Hybrid prompt that may supplement weak evidence
   with clearly labelled general AI knowledge.
@@ -1399,6 +1443,22 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### server/app/services/conversation/dedup_cache.py
 - **Classes:**
   - `DedupCache` (methods: __init__, _hash_query, _make_key, get, set, check_and_set_processing, clear_processing)
+
+### server/app/services/conversation/evidence_access.py
+- **Top-level functions:**
+  - `validate_document_evidence`
+
+### server/app/services/conversation/evidence_policy.py
+- **Classes:**
+  - `SourceIntent`
+  - `EvidenceDecision`
+  - `PublishedAnswer`
+- **Top-level functions:**
+  - `normalized_query`, `source_intent`, `limitation`, `publish_answer`, `source_references`, `citations_to_evidence`, `repair_queries`, `failed_retrieval`
+
+### server/app/services/conversation/evidence_review.py
+- **Top-level functions:**
+  - `review_answer`
 
 ### server/app/services/conversation/intent_cache.py
 - **Classes:**
@@ -1440,7 +1500,9 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Classes:**
   - `SummaryVersion`
   - `RollingSummaryContext` (methods: to_context_string)
-  - `RollingSummaryService` (methods: __init__, _estimate_tokens, _get_llm_provider, should_create_new_version, create_new_version, get_summary_context, _get_latest_summary, _rank_old_summaries, _semantic_scores, _cosine_similarity, _build_prompt, _lexical_similarity, _terms)
+  - `RollingSummaryService` (methods: __init__, _estimate_tokens, _get_llm_provider, should_create_new_version, create_new_version, get_verified_actor_summary, get_summary_context, _get_latest_summary, _rank_old_summaries, _semantic_scores, _cosine_similarity, _build_prompt, _lexical_similarity, _terms)
+- **Top-level functions:**
+  - `summary_lineage`
 
 ### server/app/services/conversation/semantic_router.py
 - **Classes:**
@@ -1448,6 +1510,25 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
   - `SemanticRouter` (methods: __init__, _initialize, _cosine_similarity, classify, get_greeting_response, get_chitchat_response)
 - **Top-level functions:**
   - `get_semantic_router`
+
+### server/app/services/conversation/turn_runtime.py
+- **Classes:**
+  - `TurnScope` (methods: __post_init__)
+  - `TurnRuntime` (methods: __init__, check, execute, _deadline, manager, invoke, completion, completion_stream, bounded_stream, safe_output)
+- **Top-level functions:**
+  - `matches_requested_model`, `bounded_turn_stream`, `select_turn_capability`
+- **Runtime contract:** shared per-delivery scope, capability hosting, strict model normalization, provider deadlines/cancellation and iterator cleanup for Chat, independent actors, research and Notebook. No global history or implicit tool grants; domain publication stays separate.
+
+### server/app/services/conversation/web_fetch.py
+- **Classes:**
+  - `PinnedResolver` (methods: __init__, resolve, close)
+  - `PageText` (methods: __init__, handle_starttag, handle_endtag, handle_data)
+- **Top-level functions:**
+  - `public_ip`, `public_url`, `fetch_page`, `search_public`
+
+### server/app/services/conversation/web_research.py
+- **Top-level functions:**
+  - `configured`, `scope_stamp`, `require_web_grants`, `room_access`, `snapshots`, `redis_required`, `create_pack`, `grant_lock`, `load_pack`, `revoke_pack`
 
 ### server/app/services/core/__init__.py
 - **Top-level functions:**
@@ -2360,6 +2441,15 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `__getattr__`, `__dir__`
 
+### server/app/services/study/notebook_assistant_service.py
+- **Classes:**
+  - `NotebookAssistantError` (methods: __init__)
+  - `SavedNotebookTurn` (methods: saved_event, metadata)
+  - `NotebookAssistantService` (methods: __init__, check_cancelled, authorize, _write_lock, _thread, _receipt, _check_revision, admit, _messages, _turns, history, reset, _guardrails, _require_safe, _prompt, send)
+- **Top-level functions:**
+  - `digest`, `request_hash`
+- **Runtime contract:** page-scoped private assistant history, session/membership/study-note ACL rechecks, transaction advisory lock, revision CAS and durable completed-turn idempotency; uses TurnRuntime, never hidden Chat conversations or auto Memori extraction.
+
 ### server/app/services/study/study_ai_scope.py
 - **Top-level functions:**
   - `study_user_ai_scope`
@@ -2481,6 +2571,44 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `get_file_extension`, `validate_file_type`, `validate_file_size`, `_sniff_mime_type`, `detect_mime_type`, `get_document_type`, `validate_file`, `validate_file_content`, `detect_sql_injection`, `detect_prompt_injection`, `detect_and_mask_pii`, `validate_text_input`
 
+### server/drafts/agent-build-2026-11-13/add_notebook_threads.py
+- **Top-level functions:**
+  - `upgrade`, `downgrade`
+
+### server/drafts/agent-build-2026-11-13/app/db/agent_memory_models.py
+- **Classes:**
+  - `AgentMemoryEntry`
+  - `AgentMemoryAudit`
+
+### server/drafts/agent-build-2026-11-13/app/db/notebook_models.py
+- **Classes:**
+  - `NotebookPageState`
+  - `NotebookThread`
+  - `NotebookProposal`
+
+### server/drafts/agent-build-2026-11-13/app/schemas/agent_memory.py
+- **Classes:**
+  - `MemoryWrite`
+  - `MemoryDecision`
+  - `MemoryConsolidation` (methods: matching_sources)
+
+### server/drafts/agent-build-2026-11-13/app/schemas/notebook.py
+- **Classes:**
+  - `StrictNotebookModel`
+  - `NotebookPageSave`
+  - `NotebookThreadCreate`
+  - `NotebookSuggestion` (methods: meaningful)
+
+### server/drafts/agent-build-2026-11-13/app/services/agentic/memory.py
+- **Classes:**
+  - `MemoryRepository` (methods: __init__, query, access, entry, audit, reap, list, add, validate_provenance, decide, consolidate, audits, recall)
+- **Top-level functions:**
+  - `now`, `memory_hash`, `payload`
+
+### server/drafts/agent-build-2026-11-13/scripts/archive_reference_sources.py
+- **Top-level functions:**
+  - `digest_file`, `digest`, `git`, `git_state`, `inventory`, `inside`, `archive_one`, `main`
+
 ### server/evaluation/__init__.py
 - No top-level classes or functions.
 
@@ -2506,6 +2634,13 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### server/evaluation/agent_group_provider_smoke.py
 - **Top-level functions:**
   - `run`, `main`
+
+### server/evaluation/agent_lifecycle_live_smoke.py
+- **Classes:**
+  - `LifecycleSmoke` (methods: agents, source_policy)
+- **Top-level functions:**
+  - `main`
+- **Probe scope:** serving HTTP/login/PostgreSQL with exact-ID synthetic root/child cleanup; no model generation.
 
 ### server/evaluation/agent_memory_live_smoke.py
 - **Classes:**
@@ -3698,6 +3833,12 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `_load_module`, `official_mmqa_scores`, `main`
 
+### server/evaluation/notebook_assistant_http_smoke.py
+- **Classes:**
+  - `NotebookSmoke` (methods: agents, source_policy)
+- **Top-level functions:**
+  - `main`
+
 ### server/evaluation/personal_settings_smoke.py
 - **Top-level functions:**
   - `main`
@@ -3723,6 +3864,10 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### server/evaluation/research_audit.py
 - **Top-level functions:**
   - `paired_bootstrap`, `retrieval_analysis`, `critic_analysis`, `write_blind_review`, `score_blind_review`, `write_ai_review`, `write_chat_review`, `main`
+
+### server/evaluation/response_actions_http_smoke.py
+- **Classes:**
+  - `ResponseActionsSmoke` (methods: agents, source_policy)
 
 ### server/evaluation/results/unified_chat_20261102/docs_followup_v1/verify_docs.py
 - **Top-level functions:**
@@ -3757,6 +3902,12 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `seed`
 
+### server/evaluation/source_policy_http_smoke.py
+- **Classes:**
+  - `SourcePolicySmoke` (methods: agents, source_policy)
+- **Top-level functions:**
+  - `main`
+
 ### server/evaluation/study_all_types_e2e.py
 - **Top-level functions:**
   - `source_fingerprint`, `run`, `parse_args`
@@ -3764,6 +3915,10 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### server/evaluation/study_media_export_e2e.py
 - **Top-level functions:**
   - `run`, `parse_args`
+
+### server/evaluation/team_activity_http_smoke.py
+- **Classes:**
+  - `TeamActivitySmoke` (methods: agents, request)
 
 ### server/evaluation/upload_chat_e2e.py
 - **Top-level functions:**
@@ -3793,6 +3948,11 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `_sync_database_url`, `enqueue_backfill`, `main`
 - **Purpose:** dry-run or enqueue idempotent workspace-scoped Graph RAG enrichment for existing latest document versions.
+
+### server/scripts/bootstrap_agent_test_database.py
+- **Top-level functions:**
+  - `bootstrap`
+- **Test helper only:** refuses non-`agent_review_*` databases; creates synthetic legacy-fixture scope, never serving data or provider calls.
 
 ### server/scripts/cloudcode/add_cloudcode_account.py
 - **Top-level functions:**
@@ -3867,6 +4027,10 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### server/tests/agentic/__init__.py
 - No top-level classes or functions.
 
+### server/tests/agentic/test_actor_lifecycle.py
+- **Top-level functions:**
+  - `test_peer_response_rechecks_revoked_membership_before_publication`, `test_stop_freezes_root_checkpoints_even_with_current_state_version`, `test_stop_between_child_admission_and_first_checkpoint_finds_child`, `test_interrupted_actor_root_is_never_queued_as_fixed_dag`, `test_stop_during_provider_fences_late_file_and_publication`, `test_stop_after_draft_before_finalizer_rejects_cached_session_result`, `test_stop_is_atomic_idempotent_and_cannot_overwrite_completed`, `test_control_api_owner_acl_cursor_and_no_private_snapshot`, `test_stop_run_erased_after_authorization_is_404`, `test_stop_rechecks_access_after_initial_authorization`, `test_stop_cannot_substitute_owner_after_run_authorization`, `test_stop_holds_membership_until_its_ack_commits`
+
 ### server/tests/agentic/test_agent_definitions.py
 - **Top-level functions:**
   - `agent_scope`, `body`, `create`, `test_crud_retry_revision_clone_soft_delete_and_history`, `test_owner_private_scopes_roles_and_revocation`, `test_membership_public_identity_cas_disabled_and_deleted`, `test_simultaneous_create_and_revision_update_are_serialized`, `test_catalog_model_scope_and_invalid_manual_selections`, `test_model_discovery_uses_authenticated_user_and_filters_image_models`, `test_saved_manual_model_survives_quota_loss_and_create_retry`, `test_database_revisions_immutable_and_tenant_foreign_keys`, `test_strict_configuration_schema`
@@ -3893,7 +4057,7 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### server/tests/agentic/test_chat_actor_context.py
 - **Top-level functions:**
-  - `message`, `test_actor_sees_public_chat_before_current_turn_but_peer_gets_only_task`, `test_private_actor_history_requires_surviving_published_parent`, `test_edit_missing_or_foreign_boundary_fails_before_provider`, `test_shared_context_helper_uses_same_edit_cutoff_as_actor`, `test_chat_and_actor_outputs_share_redaction_before_events_and_draft_storage`, `test_secret_only_response_is_redacted_without_needing_another_warning`
+  - `message`, `test_group_peer_sees_public_branch_and_addressed_task_not_private_trace`, `test_private_actor_history_requires_surviving_published_parent`, `test_edit_missing_or_foreign_boundary_fails_before_provider`, `test_shared_context_helper_uses_same_edit_cutoff_as_actor`, `test_chat_and_actor_outputs_share_redaction_before_events_and_draft_storage`, `test_secret_only_response_is_redacted_without_needing_another_warning`
 
 ### server/tests/agentic/test_chat_citation_metadata.py
 - **Top-level functions:**
@@ -3919,13 +4083,17 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `_evidence`, `test_evidence_merge_deduplicates_chunk_and_keeps_provenance`, `test_evidence_agent_selects_tools_from_goal_semantics`, `test_vietnamese_model_word_does_not_route_to_visual_retrieval`, `test_evidence_agent_distinguishes_table_output_from_source_table`, `test_evidence_agent_routes_explicit_spreadsheet_formats_to_table_channel`, `test_evidence_agent_uses_native_assets_only_for_explicit_multimodal_goal`, `test_time_budget_is_not_misrouted_as_audio_timestamp_search`, `test_semantic_tool_alias_executes_text_channels`, `test_evidence_agent_focuses_colon_led_concept_list_for_retrieval`, `test_evidence_agent_never_uses_prior_answer_list_as_current_retrieval_query`, `test_evidence_agent_keeps_normal_instruction_as_retrieval_query`, `test_coordinator_plan_exposes_the_goal_selected_evidence_strategy`, `test_critic_downgrades_supported_claim_without_evidence`, `test_critic_rejects_out_of_range_evidence_index`, `test_critic_normalizes_provider_scalar_collections_and_confidence_labels`, `test_critic_invalid_confidence_variants_fail_to_zero`, `test_critic_rejects_supported_claim_without_claim_text`, `test_claim_catalog_splits_contrasting_clauses_without_splitting_table_rows`, `test_claim_catalog_keeps_question_mark_inside_markdown_table_row`, `test_claim_catalog_keeps_short_cited_answers`, `test_short_cited_answers_still_require_claim_level_support`, `test_short_citation_without_text_or_valid_source_cannot_pass`, `test_compound_citation_markers_map_to_every_evidence_item`, `test_claim_catalog_classifies_plan_duration_and_profile_gap_safely`, `test_claim_catalog_treats_source_policy_and_future_personalization_as_limitations`, `test_claim_catalog_treats_runtime_source_gap_phrases_as_limitations`, `test_document_wide_absence_is_a_factual_claim_not_an_exempt_limitation`, `test_scoped_retrieval_gaps_remain_limitations`, `test_vietnamese_excerpt_gap_does_not_claim_global_document_absence`, `test_scoped_evidence_reference_does_not_exempt_a_negative_scientific_fact`, `test_refusing_to_assert_global_absence_is_itself_a_limitation`, `test_visual_identification_policy_is_a_recommendation_not_a_source_fact`, `test_claim_catalog_treats_runtime_partial_answer_gaps_as_limitations`, `test_claim_catalog_classifies_single_and_ranged_timed_activities_as_recommendations`, `test_claim_catalog_classifies_minute_first_schedule_as_recommendation`, `test_critic_does_not_refuse_grounded_table_with_provisional_plan`, `test_critic_accepts_when_typed_factual_contract_is_fully_supported`, `test_critic_treats_explicit_revised_answer_as_revision`, `test_critic_never_accepts_a_cited_limitation_as_a_factual_answer`, `test_mixed_table_row_keeps_its_facts_under_the_critic_gate`, `test_table_containing_only_cited_limitations_is_not_a_factual_answer`, `test_critic_keeps_bounded_recovery_for_limitation_only_draft`, `test_critic_extracts_json_after_provider_preamble_and_wrapper_object`, `test_critic_repairs_minor_json_syntax_but_typed_parser_remains_fail_closed`, `test_critic_retries_one_invalid_provider_contract_without_visual_payload`, `test_claim_gate_uses_stable_ids_instead_of_provider_paraphrase`, `test_citation_repair_preserves_semicolon_claim_boundaries_and_ids`, `test_critic_releases_supported_partial_answer_with_explicit_limits_and_advice`, `test_partial_answer_rebuilds_missing_inline_citations_and_drops_false_approval`, `test_verified_partial_release_does_not_rehash_normalized_markdown_table_claims`, `test_citation_repair_targets_each_repeated_claim_occurrence_once`, `test_markdown_table_header_is_not_treated_as_a_factual_claim`, `test_missing_source_definition_is_a_limitation_and_preserves_table_shape`, `test_citation_release_removes_unverified_extras_even_when_one_source_matches`, `test_table_partial_does_not_release_an_unverified_clause_in_a_supported_row`, `test_table_release_rejects_truncated_rows_even_when_critic_marks_supported`, `test_table_release_accepts_escaped_pipes_and_closed_rows`, `test_verified_table_partial_redacts_only_the_unsafe_row`, `test_verified_table_partial_keeps_limitations_and_requested_plan_duration`, `test_revision_guard_rejects_collapsed_table_and_accepts_preserved_structure`, `test_release_integrity_gate_rejects_truncated_answers`, `test_release_integrity_gate_accepts_balanced_cited_answer`, `test_revision_can_replace_an_incomplete_unrequested_table_with_complete_prose`, `test_request_shape_gate_rejects_short_multi_part_and_missing_table`, `test_request_shape_gate_allows_explicitly_limited_partial`, `test_request_shape_gate_accepts_vietnamese_confidence_synonym`, `test_request_shape_gate_requires_requested_plan_and_duration`, `test_cited_limitation_alone_does_not_satisfy_factual_release_contract`, `test_critic_turns_provider_output_overrun_into_controlled_refusal`, `test_critic_receives_the_same_labeled_visual_evidence`, `test_agent_context_cannot_be_supplied_by_tool_input`, `test_only_evidence_explicitly_cited_by_the_answer_is_published`, `test_adjacent_duplicate_citations_are_normalized_without_reordering_sources`, `test_retrieval_adapter_preserves_typed_multimodal_locators`
 
+### server/tests/agentic/test_evidence_policy.py
+- **Top-level functions:**
+  - `source`, `reviewed`, `test_private_missing_never_uses_background`, `test_general_missing_can_use_labelled_ai`, `test_latest_is_not_model_memory_or_indexed_url`, `test_outage_is_not_an_empty_corpus`, `test_citations_do_not_verify_themselves`, `test_exact_supported_claim_can_publish`, `test_refused_review_cannot_publish_an_accepted_label`, `test_partial_keeps_only_original_verified_text`, `test_conflict_is_explicit_not_majority_vote`, `test_strict_source_cannot_fall_back_to_background_or_web`, `test_invalid_markers_cannot_be_laundered_as_ai`, `test_verification_outage_does_not_publish_draft`, `test_repair_does_not_add_sources_or_outbound_queries`, `test_canonical_adapter_keeps_stable_hashes_and_owner_scope`, `test_greeting_does_not_need_research`, `test_exhausted_review_budget_publishes_limitation_not_unverified_draft`
+
 ### server/tests/agentic/test_group_context_whiteboard.py
 - **Top-level functions:**
-  - `path`, `saved_answer`, `pin`, `test_pin_roundtrip_server_provenance_and_cas`, `test_pin_rejects_nonpublic_or_forged_sources`, `test_whiteboard_owner_only_even_for_workspace_editor`, `test_source_change_blocks_admission_and_finalization_until_unpinned`, `test_assignment_is_recipient_local_not_private_configuration_or_tool_grant`, `test_assignments_and_whiteboard_cannot_be_forged_by_config_put`, `test_legacy_message_metadata_is_safe`, `test_existing_groups_without_new_json_fields_still_dispatch`, `test_whiteboard_total_context_limit_does_not_advance_revision`, `test_inactive_assignment_is_explicitly_removable`, `test_whiteboard_schema_caps_and_identity`
+  - `path`, `saved_answer`, `pin`, `test_peer_pin_uses_exact_public_exchange_author_and_revalidates`, `test_peer_pin_cannot_target_requests_files_or_private_history`, `test_pin_roundtrip_server_provenance_and_cas`, `test_pin_rejects_nonpublic_or_forged_sources`, `test_whiteboard_owner_only_even_for_workspace_editor`, `test_source_change_blocks_admission_and_finalization_until_unpinned`, `test_assignment_is_recipient_local_not_private_configuration_or_tool_grant`, `test_assignments_and_whiteboard_cannot_be_forged_by_config_put`, `test_legacy_message_metadata_is_safe`, `test_existing_groups_without_new_json_fields_still_dispatch`, `test_whiteboard_total_context_limit_does_not_advance_revision`, `test_inactive_assignment_is_explicitly_removable`, `test_whiteboard_schema_caps_and_identity`
 
 ### server/tests/agentic/test_independent_actors.py
 - **Top-level functions:**
-  - `actors`, `provider`, `run`, `test_actual_recipient_runs_own_session_and_publishes_once`, `test_agent_creates_real_scoped_markdown_and_http_lists_it`, `test_unauthorized_delivery_cannot_start_another_model`, `test_grants_are_per_actor_not_skills_or_peer_grants`, `test_file_paths_and_unsupported_formats_are_rejected`, `test_own_history_survives_and_never_replays_peer_tool_transcript`, `test_budget_is_shared_across_children_and_no_user_response_on_failure`, `test_cancel_closes_parent_and_live_child`, `test_only_typed_actions_are_executable`, `test_peer_provider_failure_is_local_not_an_impersonated_reply`, `test_member_revocation_during_model_call_closes_runs_without_publication`, `test_dynamic_search_and_publication_gate_use_canonical_evidence`, `test_each_actor_uses_its_configured_model_without_substitution`, `test_peer_cannot_cycle_back_to_an_ancestor`, `test_direct_group_target_is_published_as_recipient_not_group_leader`
+  - `actors`, `provider`, `run`, `test_actual_recipient_runs_own_session_and_publishes_once`, `test_peer_inherits_private_source_requirement_from_original_goal`, `test_peer_cannot_publish_a_document_archived_during_review`, `test_agent_creates_real_scoped_markdown_and_http_lists_it`, `test_unauthorized_delivery_cannot_start_another_model`, `test_grants_are_per_actor_not_skills_or_peer_grants`, `test_file_paths_and_unsupported_formats_are_rejected`, `test_own_history_survives_and_never_replays_peer_tool_transcript`, `test_budget_is_shared_across_children_and_no_user_response_on_failure`, `test_cancel_closes_parent_and_live_child`, `test_only_typed_actions_are_executable`, `test_peer_provider_failure_is_local_not_an_impersonated_reply`, `test_member_revocation_during_model_call_closes_runs_without_publication`, `test_dynamic_search_and_publication_gate_use_canonical_evidence`, `test_each_actor_uses_its_configured_model_without_substitution`, `test_peer_cannot_cycle_back_to_an_ancestor`, `test_direct_group_target_is_published_as_recipient_not_group_leader`
 
 ### server/tests/agentic/test_learning_decision.py
 - **Top-level functions:**
@@ -3937,6 +4105,10 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
   - `_DispatcherClock` (methods: now)
 - **Top-level functions:**
   - `_isolate_dispatcher_clock`, `_provenance`, `test_outbox_publishes_and_marks_event`, `test_outbox_dead_letters_after_bounded_failures`, `test_outbox_publishes_only_next_sequence_per_run`
+
+### server/tests/agentic/test_peer_feedback.py
+- **Top-level functions:**
+  - `test_peer_footer_feedback_and_pin_are_available_before_next_actor_finishes`, `test_live_peer_target_is_public_root_owned_and_exact`, `test_pin_append_does_not_relax_config_or_consumed_source_fences`, `test_live_peer_actions_do_not_escape_edit_or_surviving_branch`, `feedback_scope`, `test_feedback_records_server_peer_identity_not_forged_or_root`, `test_feedback_rejects_foreign_or_nonpublic_peer`
 
 ### server/tests/agentic/test_persistence.py
 - **Top-level functions:**
@@ -3950,6 +4122,10 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `endpoint`, `add`, `review`, `test_private_and_group_memory_are_independent_and_owner_only`, `test_manual_memory_retry_dedup_pagination_and_literal_search`, `test_agent_proposal_needs_review_before_recall_and_delete_erases_text`, `test_model_cannot_promote_private_or_invented_context_to_group`, `test_expired_rejected_and_deleted_memory_never_recalled`, `test_real_actor_uses_only_own_memory_tool_and_not_replays_deleted_recall`, `test_audit_rows_cannot_be_rewritten`, `test_memory_revoked_during_model_call_blocks_publication`, `test_viewer_owner_cannot_write_memory`
 
+### server/tests/agentic/test_team_context_activity.py
+- **Top-level functions:**
+  - `test_next_peer_builds_on_actual_completed_public_work`, `test_shared_ledger_never_copies_private_or_unknown_author_data`, `test_actor_uses_only_source_verified_summary`, `test_new_summary_does_not_inherit_unverified_legacy_context`, `test_personal_extraction_hook_is_only_for_ordinary_chat`
+
 ### server/tests/agentic/test_tool_registry_boundaries.py
 - **Top-level functions:**
   - `context`, `tools`, `execute`, `test_tool_input_schema_rejects_before_handler`, `test_tool_output_validation_and_success_only_cache`, `test_evidence_only_output_accepts_empty_schema_but_not_required_data`, `test_parallel_duplicate_calls_reuse_one_successful_handler`, `test_idempotency_cache_is_scoped_to_execution_context`, `test_retryable_tool_failure_is_not_cached`, `test_tool_timeout_cancels_handler_and_allows_bounded_retry`, `test_tool_exception_message_cannot_leak_input_secrets`, `test_tool_registration_rejects_unbounded_timeout`, `test_tool_registration_checks_schema_before_publication`
@@ -3957,6 +4133,10 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### server/tests/agentic/test_user_scenario_matrix.py
 - **Top-level functions:**
   - `test_user_scenario_matrix_covers_product_boundaries`, `test_user_prompt_equivalence_classes_follow_router_and_learning_policy`
+
+### server/tests/agentic/test_web_research.py
+- **Top-level functions:**
+  - `web_scope`, `test_only_public_https_urls`, `test_allowlist_matches_host_boundary_not_suffix_tricks`, `test_dns_is_pinned_and_rejects_private_answers`, `test_html_scripts_forms_and_frames_are_not_page_evidence`, `test_fetch_rejects_redirect_mime_compression_and_large_bodies`, `test_consent_is_explicit_boolean`, `test_disabled_provider_never_egresses`, `test_owner_scope_and_query_boundary`, `test_no_fetched_page_means_no_source_pack`, `test_expired_pack_cannot_be_reused`, `test_ordinary_chat_uses_approved_web_instead_of_fast_or_research_shortcuts`, `test_stale_snapshot_cannot_restore_revoked_group_permission`, `test_fetch_budget_and_dedup_are_shared_across_queries`, `test_grant_revocation_orders_with_publication_lock`, `test_group_requires_every_members_explicit_web_grant`, `test_group_reuses_public_pack_and_reviews_each_answer`
 
 ### server/tests/agentic/test_workflow_integration.py
 - **Classes:**
@@ -3981,6 +4161,24 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
   - `DeterministicTestAIManager` (methods: __init__, _get_available_providers, stream_chat_completion, generate_completion)
 - **Top-level functions:**
   - `deterministic_ai_manager`, `cleanup_async_singletons`, `db_session`, `redis_client`, `workspace_id`, `user_id`, `conversation_id`, `conversation_with_messages`
+
+### server/tests/notebook_assistant/conftest.py
+- **Classes:**
+  - `ProviderDouble` (methods: __init__, generate_completion)
+- **Top-level functions:**
+  - `isolated_import_storage`, `provider`, `no_provider_scope`, `guard`, `isolated_scope`
+
+### server/tests/notebook_assistant/test_contract.py
+- **Top-level functions:**
+  - `payload`, `test_page_keys`, `test_invalid_page_keys`, `test_request_limits_and_no_client_authority`, `unit_service`, `test_safe_completed_pair_and_runtime`, `test_server_pairs_and_untrusted_page_json`, `test_prompt_history_bounded_by_complete_pairs`, `test_manual_model_cannot_fallback`, `test_failure_never_persists_partial_turn`, `test_cancel_even_when_provider_swallows_cancel`, `test_cancel_flag_after_provider_prevents_publication`, `test_missing_guardrail_config_fails_closed`, `test_sse_safe_durable_events_and_sanitized_errors`, `test_transport_disconnect_cancels_late_provider_and_releases_slot`, `test_rate_denial_never_reserves_provider_or_leaks_slot`, `test_anonymous_routes_reject_without_any_database_or_model`
+
+### server/tests/notebook_assistant/test_migration.py
+- **Top-level functions:**
+  - `test_single_additive_migration_head`, `test_additive_upgrade_downgrade_in_separate_migration_database`
+
+### server/tests/notebook_assistant/test_postgres.py
+- **Top-level functions:**
+  - `data`, `service`, `assert_no_turn`, `test_history_saved_ids_replay_and_no_chat_or_memory_writes`, `test_changed_fingerprint_conflicts_without_new_model`, `test_bounded_history_retains_old_idempotency_receipt`, `test_reset_cas_tombstone_and_new_turn`, `test_stale_revision_and_reset_empty_are_monotonic`, `test_owner_workspace_page_and_saved_fact_isolation`, `test_duplicate_concurrent_send_and_reset_share_write_lock`, `test_revoke_between_provider_and_publication`, `test_publication_lock_rechecks_stale_admission`, `test_cancel_rolls_back_and_releases_advisory_lock`, `test_existing_receipt_requires_current_membership`, `test_history_snapshot_serializes_with_send_and_reset`
 
 ### server/tests/test_01_dedup.py
 - **Top-level functions:**
@@ -4134,7 +4332,7 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### server/tests/test_e2e_pipeline.py
 - **Top-level functions:**
-  - `_collect_until_terminal`, `test_e2e_greeting_flow`, `test_greeting_short_circuits_without_retrieval`, `test_e2e_document_query_flow`, `test_e2e_guardrails_block`, `test_guardrails_failure_is_fail_closed`, `test_e2e_requires_conversation`, `test_e2e_cancel_stream`, `test_e2e_conversation_auto_title`, `test_conversation_auto_title_fallback_is_not_retried`
+  - `_collect_until_terminal`, `test_e2e_greeting_flow`, `test_greeting_short_circuits_without_retrieval`, `test_ordinary_chat_applies_shared_source_policy_before_publication`, `test_e2e_document_query_flow`, `test_e2e_guardrails_block`, `test_guardrails_failure_is_fail_closed`, `test_e2e_requires_conversation`, `test_e2e_cancel_stream`, `test_e2e_conversation_auto_title`, `test_conversation_auto_title_fallback_is_not_retried`
 
 ### server/tests/test_email_transport.py
 - **Top-level functions:**
@@ -4322,6 +4520,10 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `test_non_commands_do_not_call_tools`, `test_polite_creation_requests_call_tools`, `test_multiple_tasks_preserve_mention_order`, `test_valid_negative_constraint_does_not_cancel_creation`, `test_natural_content_search_routes_to_context_tool`, `test_numbered_document_list_commands_route_to_list_tool`, `test_compound_document_count_and_list_request_routes_both_tools`, `test_every_document_tool_has_a_natural_chat_route`, `test_every_study_artifact_has_a_natural_chat_route`, `test_tool_language`, `test_partial_failure_reports_each_task_and_keeps_context`, `test_two_successful_study_tasks_return_one_combined_answer`, `test_metadata_failure_never_becomes_rag_noop`, `test_list_presentation_is_localized_and_reports_truncation`, `test_multiple_study_tools_render_as_one_natural_response`, `test_partial_study_batch_summarizes_success_and_failure_once`, `test_sse_metadata_serializes_database_decimals`, `test_tool_evidence_is_persisted_in_assistant_runtime_metadata`, `test_study_bound_prevents_partial_execution`, `test_tools_api_all_routes_authorize_and_execute`, `test_document_tools_search_vietnamese_without_accents_and_keep_real_citations`
 
+### server/tests/test_turn_runtime.py
+- **Top-level functions:**
+  - `scope`, `test_all_surfaces_use_same_provider_policy_with_separate_scopes`, `test_auto_normalizes_but_manual_model_cannot_silently_fallback`, `test_revocation_after_provider_prevents_return`, `test_pre_cancel_does_not_call_provider_and_post_cancel_does_not_return`, `test_completion_deadline_cancels_provider_coroutine`, `test_provider_suppressing_timeout_cannot_return_late_completion`, `test_provider_suppressing_timeout_cannot_emit_late_stream_item`, `test_stream_deadlines_and_scope_loss_close_iterator`, `test_common_host_closes_capability_and_does_not_share_state`, `test_routing_selects_capability_without_fixed_role_chain`, `test_scope_rejects_implicit_identity_and_does_not_grant_actor_tools`, `test_full_output_safety_handles_secrets_split_between_chunks`, `test_provider_aliases_are_canonical_not_silent_model_substitutions`, `test_completion_accepts_documented_cloudcode_display_alias`
+
 ### server/tests/test_unified_chat.py
 - **Top-level functions:**
   - `test_removed_flags_are_rejected_at_every_http_boundary`, `test_openapi_does_not_advertise_deleted_flows`, `test_edit_keeps_agent_and_image_validation`, `test_unified_schema_preserves_source_selection_and_model_options`, `test_recovery_cannot_reactivate_removed_policy`, `test_new_request_metadata_and_cache_are_unified_and_scoped`, `test_serving_source_contains_no_removed_mode_flags_or_selector`
@@ -4342,7 +4544,7 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 - **Top-level functions:**
   - `test_workspace_list_returns_loaded_member_count`, `test_workspace_detail_overrides_serialized_member_count_once`, `test_workspace_overview_returns_normalized_counts`, `test_workspace_overview_rejects_non_member`, `test_workspace_overview_executes_against_postgres`
 
-## Frontend (TypeScript/JavaScript) - 210 files
+## Frontend (TypeScript/JavaScript) - 224 files
 
 ### fe/src/App.tsx
 - **Exports:** `App`, `AppOutletContext`
@@ -4368,6 +4570,9 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/src/components/agents/AgentReplies.tsx
 - **Exports:** `AgentReplies`
 
+### fe/src/components/agents/AgentReplyMetadata.tsx
+- **Exports:** `AgentReplyMetadata`
+
 ### fe/src/components/agents/AgentResources.tsx
 - **Exports:** `AgentResources`
 
@@ -4383,6 +4588,9 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/src/components/agents/GroupAnswerPin.tsx
 - **Exports:** `GroupAnswerPin`
 
+### fe/src/components/agents/GroupThinking.tsx
+- **Exports:** `GroupThinking`
+
 ### fe/src/components/auth/ForgotPasswordForm.tsx
 - **Exports:** `ForgotPasswordForm`
 
@@ -4397,13 +4605,18 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### fe/src/components/chat/AgentTracePanel.tsx
 - **Exports:** `AgentTracePanel`
-- Drains cursor pages, deduplicates, polls only open/visible/nonterminal runs.
+
+### fe/src/components/chat/AnswerActions.tsx
+- **Exports:** `AnswerActions`
 
 ### fe/src/components/chat/CitationModal.tsx
 - **Exports:** `CitationModal`
 
 ### fe/src/components/chat/CollapsibleCitations.tsx
 - **Exports:** `CollapsibleCitations`
+
+### fe/src/components/chat/CompletedAnswerActions.tsx
+- **Exports:** `CompletedAnswerActions`
 
 ### fe/src/components/chat/FeedbackButtons.tsx
 - **Exports:** `FeedbackButtons`
@@ -4419,6 +4632,9 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### fe/src/components/chat/MessageContent.tsx
 - **Exports:** `MessageContent`
+
+### fe/src/components/chat/SourcePolicyNotice.tsx
+- **Exports:** `SourcePolicyNotice`
 
 ### fe/src/components/chat/SpeakerButton.tsx
 - **Exports:** `SpeakerButton`
@@ -4527,6 +4743,9 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### fe/src/components/settings/PersonalDisplay.tsx
 - **Exports:** `PersonalDisplay`
+
+### fe/src/components/settings/WebResearchStatus.tsx
+- **Exports:** `WebResearchStatus`
 
 ### fe/src/components/settings/WorkspaceSettings.tsx
 - **Exports:** `WorkspaceSettings`
@@ -4729,6 +4948,12 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/src/hooks/useVoiceRecorder.ts
 - **Exports:** `useVoiceRecorder`
 
+### fe/src/lib/agentActivity.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/agentActivity.ts
+- **Exports:** `ActiveAgent`, `activeGroupAgents`
+
 ### fe/src/lib/agentIdentity.test.ts
 - No explicit named export detected.
 
@@ -4744,9 +4969,14 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/src/lib/agentsApi.ts
 - **Exports:** `AGENT_DIRECTORY_CHANGED`, `AgentCatalog`, `AgentConfig`, `AgentConversation`, `AgentDefinition`, `AgentFile`, `AgentGroup`, `AgentGroupConfig`, `AgentGroupEntry`, `AgentIcon`, `AgentMember`, `AgentMemoryAudit`, `AgentMemoryEntry`, `AgentMemoryScope`, `AgentMemoryStatus`, `AgentPage`, `AgentRevision`, `AgentSkill`, `AgentWrite`, `GroupWhiteboardEntry`, `agentsApi`
 
+### fe/src/lib/answerActions.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/answerActions.ts
+- **Exports:** `agentReplyMetadata`, `answerActionsReady`, `peerAnswerActionsReady`
+
 ### fe/src/lib/api.ts
-- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentRun`, `AgentRunControl`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotificationListResponse`, `PersonalLearnerProfile`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
-- **Lifecycle methods:** `apiClient.listConversationAgentRuns`, `apiClient.stopAgentRun`.
+- **Exports:** `AIModel`, `AdminUser`, `AdminUserListResponse`, `AdminWorkspace`, `AgentEventEnvelope`, `AgentReplyMetrics`, `AgentRun`, `AgentRunControl`, `AgentStep`, `ApiRequestError`, `AppNotification`, `AuthTokens`, `Category`, `ChatQualityWarning`, `ChatRuntimeMetadata`, `ChatSavedDetails`, `ChatStreamOptions`, `Chunk`, `Citation`, `Conversation`, `ConversationPage`, `CreateStudyArtifactPayload`, `CreateStudyPracticePayload`, `CreateStudyTransformationRunPayload`, `Document`, `DocumentVersion`, `GenerateStudyArtifactPayload`, `HumanApproval`, `Job`, `LearningActionCandidate`, `LearningDecision`, `MemoriFact`, `MemoriRecallRequest`, `MemoriRecallResponse`, `MemoriStatsResponse`, `MemoriTriple`, `Message`, `NotebookAssistantStreamOptions`, `NotificationListResponse`, `PersonalLearnerProfile`, `ProviderHealth`, `RecentAccountActivityItem`, `SaveStudyOutputToNotebookPayload`, `SourcePolicy`, `StudyAIEditPayload`, `StudyAIEditResult`, `StudyArtifact`, `StudyArtifactExportStatus`, `StudyArtifactSummary`, `StudyArtifactVisual`, `StudyFlashcard`, `StudyFlashcardDeck`, `StudyQuizQuestion`, `StudyQuizSet`, `StudySourceChunk`, `StudyToolCall`, `StudyTransformationRun`, `StudyTransformationRunStatus`, `UsageStats`, `User`, `Workspace`, `WorkspaceImage`, `WorkspaceMember`, `WorkspaceOverview`, `addFacts`, `addTriples`, `apiClient`, `cleanupFacts`, `getKnowledgeGraph`, `getMemoryStats`, `recallFacts`
 
 ### fe/src/lib/auth.tsx
 - **Exports:** `AuthProvider`, `useAuth`, `useAuthStore`
@@ -4826,6 +5056,12 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/src/lib/noteAppearance.ts
 - **Exports:** `NOTE_COVERS`, `NOTE_ICONS`, `NoteAppearance`, `normalizeNoteAppearance`, `noteAppearanceKey`, `noteDisplay`, `readNoteAppearances`
 
+### fe/src/lib/notebookAssistant.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/notebookAssistant.ts
+- **Exports:** `NotebookAssistantHistory`, `NotebookAssistantMessage`, `NotebookAssistantRequest`, `NotebookAssistantSaved`, `isNotebookAssistantSaved`, `notebookAssistantNeedsConfirmation`, `notebookAssistantPageHash`, `notebookAssistantRequest`, `notebookAssistantScope`, `notebookAssistantTurnComplete`, `parseNotebookAssistantHistory`
+
 ### fe/src/lib/notebookChatDraft.test.ts
 - No explicit named export detected.
 
@@ -4879,6 +5115,12 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### fe/src/lib/sourceLibrary.ts
 - **Exports:** `isSourceReady`, `normalizeSourceSearch`, `selectSourceGroup`, `sourceBusy`, `sourceGroups`, `sourceProgress`, `sourceStatus`
+
+### fe/src/lib/sourcePolicy.test.ts
+- No explicit named export detected.
+
+### fe/src/lib/sourcePolicy.ts
+- **Exports:** `publicSourceUrl`, `sourcePolicyLabel`
 
 ### fe/src/lib/studyTaskCatalog.ts
 - **Exports:** `SummaryLevel`, `TransformationConfig`, `TransformationId`, `summaryLevels`, `summaryPrompt`, `transformations`
@@ -4976,7 +5218,7 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/src/vite-env.d.ts
 - No explicit named export detected.
 
-## Node evaluation probes - 44 files
+## Node evaluation probes - 47 files
 
 ### fe/scripts/agents-browser.mjs
 - Executable Node probe; no top-level function declaration detected.
@@ -5005,6 +5247,9 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/scripts/legacy-baseline.mjs
 - Executable Node probe; no top-level function declaration detected.
 
+### fe/scripts/notebook-assistant-browser.mjs
+- **Top-level functions:** `Harness`
+
 ### fe/scripts/reference-refresh-snapshot.mjs
 - Executable Node probe; no top-level function declaration detected.
 
@@ -5017,6 +5262,12 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 ### fe/scripts/source-library-browser.mjs
 - **Top-level functions:** `fingerprint`
 
+### fe/scripts/source-policy-browser.mjs
+- **Top-level functions:** `Harness`
+
+### fe/scripts/team-chat-browser.mjs
+- **Top-level functions:** `Harness`, `Layout`
+
 ### fe/scripts/verify-feature-parity.mjs
 - **Top-level functions:** `actions`, `withoutStaticClasses`, `withThinFocus`, `aiController`, `aiInteractions`, `withoutReviewInstanceId`, `rendererBehavior`
 
@@ -5025,26 +5276,6 @@ state. Dynamic actors are excluded from fixed-DAG recovery queueing.
 
 ### fe/scripts/workspace-browser.mjs
 - **Top-level functions:** `fingerprint`
-- `--agent-lifecycle-only` passed **23/23** on final source (14/11): F5 without resubmission, cursor/dedup including 1,206 terminal events, Stop outage/retry, selected-Agent early Stop without a root, server ACK before transport abort, fixed-P3 local Stop despite a stale cached independent root, mobile 320px and ACL. Real browser with explicit API/SSE doubles; no live model generation or whole-UAG acceptance. See [14-Nov verification](agent-build-2026-11-13/VERIFICATION_2026_11_14.md).
-
-### server/app/services/agentic/lifecycle.py
-- **Functions:** `check_run_active`, `stop_independent_run`.
-- **Constants:** `TERMINAL_STATUSES`, `INDEPENDENT_VERSIONS`.
-- Root cancellation fence across actor admission/model/tool/file/publication; atomic root/child/outbox Stop. No durable wait/resume claim.
-
-### server/scripts/bootstrap_agent_test_database.py
-- **Function:** `bootstrap`; CLI `python -m scripts.bootstrap_agent_test_database`.
-- Refuses non-`agent_review_*` DB; synthetic owner/workspace/membership for legacy fixtures, no provider call.
-
-### server/tests/agentic/test_actor_lifecycle.py
-- Nine real PostgreSQL tests cover Stop during provider/admission, cached finalizer, concurrent retry/terminal/checkpoint stability, peer revocation before publication, owner/revocation/cursor/privacy, run erasure404, and stale dynamic-run recovery exclusion. Model actions are doubles.
-
-### server/evaluation/agent_lifecycle_live_smoke.py
-- **Class:** `LifecycleSmoke` (methods: `agents`, `source_policy`), **function:** `main`.
-- Real serving HTTP/login/PostgreSQL, synthetic root/child/steps, Stop/retry/owner ACL/cursor and exact fixture cleanup; no model generation. Reuses `agent_build_live_smoke.Smoke` without changing auth or credentials.
-
-### server/drafts/agent-build-2026-11-13/
-- Seven previously untracked unfinished files preserved outside app registration/Alembic; see its README.
 
 ### server/evaluation/campaign_admin_browser.mjs
 - **Top-level functions:** `fingerprint`, `request`, `select`, `openDisable`

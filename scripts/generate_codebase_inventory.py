@@ -32,10 +32,22 @@ SECTION_NOTES: dict[str, list[str]] = {
     "server/app/services/conversation/chat_pipeline.py": [
         "- **Runtime contract:** evidence-first orchestration selects RAG behavior without an",
         "  intermediate LLM call; retrieval and reranking run once, then the final prompt is",
-        "  streamed directly through `AIProviderManager`. Legacy `RAGService.query_stream()`",
+        "  streamed through the shared `TurnRuntime` and existing `AIProviderManager`. Legacy `RAGService.query_stream()`",
         "  is not re-entered from the normal Chat path. Unified Chat receives a",
         "  source-aware Hybrid prompt that may supplement weak evidence",
         "  with clearly labelled general AI knowledge.",
+    ],
+    "server/app/services/conversation/turn_runtime.py": [
+        "- **Runtime contract:** shared per-delivery scope, capability hosting, strict model normalization, provider deadlines/cancellation and iterator cleanup for Chat, independent actors, research and Notebook. No global history or implicit tool grants; domain publication stays separate.",
+    ],
+    "server/app/services/study/notebook_assistant_service.py": [
+        "- **Runtime contract:** page-scoped private assistant history, session/membership/study-note ACL rechecks, transaction advisory lock, revision CAS and durable completed-turn idempotency; uses TurnRuntime, never hidden Chat conversations or auto Memori extraction.",
+    ],
+    "server/app/db/notebook_assistant_models.py": [
+        "- **Purpose:** additive Notebook assistant threads/turns separate from Conversation/Message, with owner/workspace/page uniqueness, bounded completed text and retained reset idempotency tombstones.",
+    ],
+    "server/alembic/versions/add_notebook_assistant.py": [
+        "- **Purpose:** additive notebook_assistant_v1 following reviewed_agent_memory_v1; upgrade/downgrade verification requires isolated storage, never downgrade serving history.",
     ],
     "server/app/services/agentic/workflow_engine.py": [
         "- **Runtime contract:** executes P0/P1/P2/P3 with hard step/tool/token/time/estimated-cost budgets, sentence-level claim citation gates, bounded re-plan, user-scoped conversation context and structured trace only.",
@@ -43,7 +55,19 @@ SECTION_NOTES: dict[str, list[str]] = {
         "- Hybrid multi-Agent requests may convert an attached image into request-scoped typed Evidence through a bounded vision tool; raw image data is not persisted in workflow trace/provenance.",
     ],
     "server/app/services/agentic/persistence.py": [
-        "- **Runtime contract:** persists owner-scoped runs, versioned step attempts, evidence, decisions and outbox events; stale P3 runs are queued for bounded recovery while legacy variants fail closed.",
+        "- **Runtime contract:** persists owner-scoped runs, versioned step attempts, evidence, decisions and outbox events; stale fixed P3 supports bounded recovery, while independent/actor runs fail visibly without DAG replay. Terminal checkpoints and fail/cancel preserve terminal state/events.",
+    ],
+    "server/app/services/agentic/lifecycle.py": [
+        "- **Runtime contract:** refreshed root cancellation fence; atomic root/child/outbox Stop rechecks authenticated owner, membership and non-deleted owned room under locks retained through ACK. No durable wait/resume claim.",
+    ],
+    "server/scripts/bootstrap_agent_test_database.py": [
+        "- **Test helper only:** refuses non-`agent_review_*` databases; creates synthetic legacy-fixture scope, never serving data or provider calls.",
+    ],
+    "server/evaluation/agent_lifecycle_live_smoke.py": [
+        "- **Probe scope:** serving HTTP/login/PostgreSQL with exact-ID synthetic root/child cleanup; no model generation.",
+    ],
+    "fe/scripts/workspace-browser.mjs": [
+        "- **Lifecycle probe:** `--agent-lifecycle-only` covers F5/cursor/ACK/retry/ACL/early and fixed-P3 Stop using explicit API/SSE doubles. Requires Vite, not static Nginx source imports; no live model acceptance.",
     ],
     "server/app/services/agentic/agent_registry.py": [
         "- **Purpose:** versioned capability registry used by the P3 Supervisor before execution.",
@@ -184,6 +208,12 @@ def build_inventory() -> str:
         "> Regenerate with `python scripts/generate_codebase_inventory.py`.",
         "",
         "## Documentation and maintenance artifacts",
+        "",
+        "### docs/uml/reference_repos/",
+        "- Three reference-only Chat/Agent/group full-flow activity diagrams: DeepTutor,",
+        "  xiajiao and OpenAgents Workspace; source-map README,42-file SHA-256 manifest",
+        "  and verified SVG/PNG previews. These are upstream source reviews, not TheDocAI",
+        "  runtime modules or evidence that the remaining UAG plan is implemented.",
         "",
         "### AGENTS.md",
         "- Repository structure, dependency rules and mandatory coding-agent workflow.",

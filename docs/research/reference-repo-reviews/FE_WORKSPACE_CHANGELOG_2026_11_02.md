@@ -1,5 +1,62 @@
 # Tổng hợp chỉnh sửa FE: Workspace, Sổ tay và Studio
 
+## Nguồn Có Xác Nhận15/11
+
+SourcePolicyNotice cho Chat và từng public Agent, nhãn nguồn/AI/thiếu/lỗi thay
+vì diễn giải match score thành độ đúng. Popover web có query trống, checkbox
+phải duyệt lại khi đổi query, authenticated POST/revoke và session/route fence.
+Không tự gửi Chat/memory/tài liệu ra search hoặc bật web khi provider thiếu.
+Settings API keys có trạng thái capability thật. Không đổi Auth/Login/cổng.
+Receipt cuối và rollout xem [báo cáo triển khai](../../agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md).
+Đã lên5173 với `20261115-source-policy-v1`: FE160 unit, typecheck/lint/build,
+browser source20/nhóm34, serving HTTP22/deployment14 đạt. Web provider trên máy
+chưa cấu hình; không gọi search/model thật hoặc tuyên bố toàn bộ Agent ngang Chat.
+
+## Hoàn Tất Riêng Từng Agent15/11
+
+Thay parent-save gate của lượt sửa trước: peer response/question đã publish
+hiện ngay footer model/token/time và đủ7 nút dù trưởng nhóm còn đang nghĩ.
+Số liệu đúng actor delivery, không dùng tổng root để gán cho một Agent; legacy
+thiếu metrics không dựng số. Run+exchange public outbox cho feedback/pin sớm;
+atomic Edit vẫn chờ publish. Pin append-only không hủy lượt đang làm, chỉ thêm
+context cho lượt sau. Xem [báo cáo](../../agent-build-2026-11-13/PER_AGENT_COMPLETION_2026_11_15.md).
+
+Đã lên5173 với package `20261115-per-agent-v2`. FE unit158; component34/nhóm34/
+Chat12 bằng doubles; API serving32 và deployment14 đạt. Backend regression636
+và targeted source cuối21 đạt, không phải chứng nhận live-model quality.
+Không đổi Login/Auth/cổng/dependency; helper kiểm thử đã dừng, artifact/hash
+portable nằm trong evidence15/11/per-agent-completion.
+
+Người dùng yêu cầu kế tiếp **plan trước** cho nguồn yếu/web và so parity:
+[thiết kế/đối chiếu](../../agent-build-2026-11-13/SOURCE_POLICY_RESEARCH_PLAN_2026_11_15.md),
+plan chính3.9. Chưa bật web hay đóng toàn bộ năng lực Agent từ việc sửa toolbar.
+
+## Sửa Response15/11 Theo Phản Hồi
+
+Thay thế giới hạn toolbar/assignment trong snapshot trước: bỏ Markdown hr và
+khối "Theo phân công", giữ ledger/điều phối backend. Trưởng nhóm và mọi thành
+viên dùng CompletedAnswerActions chung đủ copy/đọc/Sổ tay/like/dislike/report/pin.
+Ẩn toàn bộ toolbar khi pending, local streaming, lỗi/hủy hoặc chưa có nội dung
+đã lưu. Feedback dùng apiClient có auth/refresh. Pin và feedback peer truyền
+parent Message + source_exchange_id, server tự xác định đúng tác giả/nội dung.
+Chi tiết và receipt: [response actions](../../agent-build-2026-11-13/RESPONSE_ACTIONS_2026_11_15.md).
+
+## Cập Nhật15/11: Response Và Nhóm Làm Việc
+
+Chat/Agent/member dùng chung body không khung nổi, MessageContent và core
+AnswerActions (copy/speech/explicit notebook). Chỉ final persisted Message có
+feedback/pin contract, không lấy parent ID để giả feedback của peer. Reply có
+public assignment và badge trưởng nhóm theo coordinator đã lưu. Inline code nhẹ,
+heading nhỏ hơn; code block thật vẫn giữ syntax/scroll, tên liền100 ký tự không
+tràn mobile320. GroupThinking dùng activity root thật và cursor replay, không
+đếm waiting_peer, không giả concurrency; terminal/lỗi/đổi scope clear trạng thái.
+
+Plan3.8/PARITY-01..02, report `docs/agent-build-2026-11-13/TEAM_CONTEXT_2026_11_15.md`.
+FE155 unit/typecheck/lint/build; browser team19/Chat12/group34/lifecycle23/
+Notebook36 đạt với synthetic/API doubles. FE cuối đã lên5173, giữ rollback;
+không sửa Auth/Login/.env/cổng/dependency. Không suy live model quality hoặc mọi
+Chat/Agent tool parity từ các gate này.
+
 Ngày: 02/11/2026. Phạm vi triển khai: `fe/` chạy song song với `frontend/`.
 Tài liệu ghi các thay đổi từ lúc tạo FE mới đến lần chuyển Sổ tay/Studio,
 không phải chứng nhận toàn bộ backend hoặc kết quả nghiên cứu đã đạt.
@@ -2306,3 +2363,24 @@ Hồi quy backend cuối559/559 tại `reviewed-agent-memory-regressions-2026111
 - Docker FE image `64b9169e...` đã phục vụ5173, deployment14/14,13 dịch vụ
   healthy. Không restart API/workers cho FE build; helper/Vite/browser đã dừng.
   Durable wait/reply/resume và toàn bộ UAG vẫn còn mở; không sửa login/env/cổng.
+
+## 14/11 Notebook Assistant: Persisted History And Shared Stream Transport
+
+- NoteCompanion now uses the scoped notebook-assistant GET/stream/DELETE API,
+  latest20 completed pairs, revision CAS, idempotency keys and existing Chat SSE
+  transport. Manual model/language controls are compact; all16 Study actions stay.
+- Local Stop/unmount abort fetch; scope fences cover principal/session/workspace/
+  page. Interrupted turns retain input and reload history without resubmission.
+  Only saved+done completes a stream. Explicit insertion compares source text or
+  raw UTF-8 SHA-256 and confirms changed/unknown provenance; no auto-overwrite.
+- FE typecheck/lint and151/151 unit tests pass (8 new assistant helper tests).
+  Standalone `fe/scripts/notebook-assistant-browser.mjs` passes36/36 with explicit
+  API/SSE doubles on existing Vite5174: history/follow-up/CAS/retry/cancellation,
+  scope fences, keyboard/pointer model controls and1440/390/320 geometry.
+  Receipt: `fe/test-results/notebook-assistant-2026-11-14T11-39-21.422Z/result.json`;
+  pane and model-menu screenshots include1440 and320. Earlier failed receipts
+  remain unchanged. The old AI-edit browser fixture is unchanged, not a pass for
+  this contract; update it separately before whole-notebook acceptance.
+- Isolated component evidence only, not BlockNote/live auth/DB/provider quality.
+  No rebuild, serving deployment, server/port/env/dependency/auth changes or real
+  model calls were performed for this frontend slice.

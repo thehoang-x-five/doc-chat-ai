@@ -41,6 +41,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { WebResearchStatus } from '@/components/settings/WebResearchStatus';
 
 type ModelFilter = 'all' | 'text' | 'image' | 'thinking';
 type ApiKeyCategory = 'all' | 'text' | 'image';
@@ -188,7 +189,7 @@ const normalizeAccount = (account: RawCloudCodeAccount): CloudCodeAccount => ({
 });
 
 export default function AIConfig({ section = 'models' }: { section?: 'models' | 'accounts' | 'keys' }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const labels = t.aiConfig;
   const { pushToast } = useOutletContext<AppOutletContext>();
 
@@ -727,6 +728,7 @@ export default function AIConfig({ section = 'models' }: { section?: 'models' | 
       </header>
 
       <div className="settings-ai-content">
+        {section === 'keys' && <WebResearchStatus vi={language === 'vi'} />}
         <Panel
           active={section === 'models'}
           icon={<LayersIcon />}

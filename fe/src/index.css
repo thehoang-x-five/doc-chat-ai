@@ -330,6 +330,20 @@ pre code {
   color: inherit !important;
 }
 
+.chat-markdown .chat-inline-code {
+  border: 0;
+  border-radius: 3px;
+  background: hsl(var(--muted) / 0.35);
+  padding: 0.05em 0.25em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.chat-markdown .chat-inline-code::before,
+.chat-markdown .chat-inline-code::after {
+  content: none;
+}
+
 .chat-markdown table th,
 .chat-markdown table td {
   color: hsl(var(--foreground));

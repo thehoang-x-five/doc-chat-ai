@@ -144,12 +144,20 @@ class AgentMemberListResponse(BaseModel):
 
 class GroupWhiteboardEntry(StrictAgentModel):
     id: UUID
-    source_message_id: UUID
+    source_message_id: UUID | None = None
+    source_run_id: UUID | None = None
+    source_exchange_id: UUID | None = None
     source_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     author_id: UUID | None = None
     author_name: str = Field(min_length=1, max_length=100)
     quote: str = Field(min_length=1, max_length=4000)
     pinned_at: datetime
+
+    @model_validator(mode="after")
+    def validate_source(self):
+        if (self.source_message_id is None) == (self.source_run_id is None) or (self.source_run_id and not self.source_exchange_id):
+            raise ValueError("Choose one saved Message or public run exchange")
+        return self
 
 
 class AgentMemoryCreate(StrictAgentModel):
@@ -165,8 +173,16 @@ class AgentMemoryResolve(StrictAgentModel):
 
 class GroupWhiteboardPin(StrictAgentModel):
     expected_revision: int = Field(ge=1, strict=True)
-    source_message_id: UUID
+    source_message_id: UUID | None = None
+    source_run_id: UUID | None = None
+    source_exchange_id: UUID | None = None
     quote: str | None = Field(default=None, min_length=1, max_length=4000)
+
+    @model_validator(mode="after")
+    def validate_source(self):
+        if (self.source_message_id is None) == (self.source_run_id is None) or (self.source_run_id and not self.source_exchange_id):
+            raise ValueError("Choose one saved Message or public run exchange")
+        return self
 
 
 class AgentGroupConfig(StrictAgentModel):

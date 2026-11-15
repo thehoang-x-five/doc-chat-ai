@@ -1,0 +1,245 @@
+{
+    "reviewed_on":  "2026-11-14",
+    "timezone":  "Asia/Bangkok",
+    "generated_at_utc":  "2026-11-14T10:03:43.7668702Z",
+    "scope":  "Static source review of Chat/Agent/group execution paths; not a live upstream E2E or TheDocAI runtime acceptance.",
+    "repositories":  [
+                         {
+                             "repository":  "DeepTutor",
+                             "commit":  "60fb3bdfddb30b7740c7ce3bd9b28d908f2af6db",
+                             "worktree_changes":  [
+
+                                                  ],
+                             "files":  [
+                                           {
+                                               "path":  "deeptutor/api/routers/unified_ws.py",
+                                               "sha256":  "125cc75f33787f3ef527e0a18b772954c9050c8bcb2c0f7333e9228bfe463883",
+                                               "bytes":  14716
+                                           },
+                                           {
+                                               "path":  "deeptutor/api/contracts/turn_protocol.py",
+                                               "sha256":  "d0b1c914221dab20fd276c37ede9cb5918fe5437ff191400296e8ddb3d675e72",
+                                               "bytes":  8755
+                                           },
+                                           {
+                                               "path":  "deeptutor/core/turn_request.py",
+                                               "sha256":  "cea199864761f9569b1190d2526db8028951ba0f1a5d32c6ac1bef346a8896aa",
+                                               "bytes":  11872
+                                           },
+                                           {
+                                               "path":  "deeptutor/services/session/turns/request_preparer.py",
+                                               "sha256":  "0e72431014084cd72069c7439d8bd550150004002414232ca54dcaa3dda4eff8",
+                                               "bytes":  60337
+                                           },
+                                           {
+                                               "path":  "deeptutor/services/session/turns/executor.py",
+                                               "sha256":  "ba44a76abe210bfd4f48bd749d2c03ac49b942e73ba552e47613155bd8243bee",
+                                               "bytes":  77911
+                                           },
+                                           {
+                                               "path":  "deeptutor/services/session/turns/lifecycle.py",
+                                               "sha256":  "3423f15aac964461939f77bc9ab8d60296fe9ef2c6939ebd60ed0090238060c0",
+                                               "bytes":  35582
+                                           },
+                                           {
+                                               "path":  "deeptutor/runtime/turn_engine.py",
+                                               "sha256":  "99bb6c251545a810e1c61e9be136406aa431a45e081a9090aeb5c437e92b99f2",
+                                               "bytes":  1459
+                                           },
+                                           {
+                                               "path":  "deeptutor/runtime/orchestrator.py",
+                                               "sha256":  "9cbb29a3d2f7eab16247af884371955bca5955bcc578bdfe358c089498ac4c58",
+                                               "bytes":  11115
+                                           },
+                                           {
+                                               "path":  "deeptutor/agents/chat/capability.py",
+                                               "sha256":  "b11a5b2261f98d037b21953644427812bdfa90015d557263098b63d6719f5932",
+                                               "bytes":  670
+                                           },
+                                           {
+                                               "path":  "deeptutor/agents/chat/agentic_pipeline.py",
+                                               "sha256":  "23cd037bb6c23be9543e60aa82046c5d4db50bc249d45b0d40404905b6beb151",
+                                               "bytes":  1538
+                                           },
+                                           {
+                                               "path":  "deeptutor/agents/loop/pipeline.py",
+                                               "sha256":  "7ab8241707a746714622b2d823ee38bb133f6b3d6fbd0a3f76b5b32daac8f01c",
+                                               "bytes":  89136
+                                           },
+                                           {
+                                               "path":  "deeptutor/runtime/agentic/loop.py",
+                                               "sha256":  "ac481e6c782b4f92e39230a943a68fd963c37b8173a2eb711e04f85cd96d59ca",
+                                               "bytes":  19522
+                                           },
+                                           {
+                                               "path":  "deeptutor/services/partners/runtime.py",
+                                               "sha256":  "a34cc4d4b31ce5d7cc3551a54ecb5c1602ef6f897aa62d74e5c6a705c735bf5f",
+                                               "bytes":  53099
+                                           },
+                                           {
+                                               "path":  "deeptutor/services/partner_groups/manager.py",
+                                               "sha256":  "7be19c2561df1b57229019a444893e617dc9597955cc880d86d5e2f7239cd4f1",
+                                               "bytes":  62154
+                                           },
+                                           {
+                                               "path":  "deeptutor/services/partner_groups/modes.py",
+                                               "sha256":  "ec1e99095d3fee917a23b981cabde7b4e285ade6df961f5f5c34b23ccfb870d7",
+                                               "bytes":  7185
+                                           },
+                                           {
+                                               "path":  "deeptutor/api/routers/partner_groups.py",
+                                               "sha256":  "5648a3e67efdd1162e0334f91c868832439b83147599f311d312d6e65393cc22",
+                                               "bytes":  19560
+                                           },
+                                           {
+                                               "path":  "deeptutor/tools/partner_memory.py",
+                                               "sha256":  "883e8c9f117b97df0b060c22ee8b775a7428135bc64fdd3a727a116e107ceb97",
+                                               "bytes":  12931
+                                           }
+                                       ]
+                         },
+                         {
+                             "repository":  "xiajiao",
+                             "commit":  "b0b391ddda5e81d3229840cd0f122a7ac5ce159e",
+                             "worktree_changes":  [
+                                                      " M community-topics.json"
+                                                  ],
+                             "files":  [
+                                           {
+                                               "path":  "server/index.js",
+                                               "sha256":  "5058a4f6d80ded9ef4aff3062eb358cc821214ad7fbe04c2587933200cf4f972",
+                                               "bytes":  23537
+                                           },
+                                           {
+                                               "path":  "server/services/chat.js",
+                                               "sha256":  "4b5e5cd0c51f24e2be6e40820cd9db833fe73d02c6baca1e8e62e98b650504b6",
+                                               "bytes":  3338
+                                           },
+                                           {
+                                               "path":  "server/services/llm.js",
+                                               "sha256":  "1fe59c602919653656444cb609d77e382717a707f349379dd352ede51b11d595",
+                                               "bytes":  38333
+                                           },
+                                           {
+                                               "path":  "server/services/tool-engine.js",
+                                               "sha256":  "11cef15668550d8d511094b4d0e8fb80c198eefa8da17302726edbdc6596676c",
+                                               "bytes":  6674
+                                           },
+                                           {
+                                               "path":  "server/services/tool-registry.js",
+                                               "sha256":  "85005bf1a6dee186a0eac83c2b3c6d118fcf91ed0bf51437544026f2644d8f1e",
+                                               "bytes":  3622
+                                           },
+                                           {
+                                               "path":  "server/services/tools/call-agent.js",
+                                               "sha256":  "25b36631277a42fbad808b3cd224d843f42bbec2013a20d7cbb81b6189fb9fcb",
+                                               "bytes":  2420
+                                           },
+                                           {
+                                               "path":  "server/services/memory.js",
+                                               "sha256":  "5de6c1a575a6d8989fb0755a555de359a18b78d6f795acf6858d665cb84e0b94",
+                                               "bytes":  10190
+                                           },
+                                           {
+                                               "path":  "server/services/tools/memory-write.js",
+                                               "sha256":  "948db96fed59686f052f99225610c9dc64803e496f380633c56c1dc375ed1802",
+                                               "bytes":  1644
+                                           },
+                                           {
+                                               "path":  "server/services/storage.js",
+                                               "sha256":  "5010145c71005fe3f6a1a35defac4f70541ee8113f9e01ab28d3c3e2e485be8b",
+                                               "bytes":  25864
+                                           },
+                                           {
+                                               "path":  "server/services/gateway.js",
+                                               "sha256":  "b1fd404d526eec162d09a6ba06ee74ea810bcf7fa77397e11b2d54bc9d289297",
+                                               "bytes":  18508
+                                           },
+                                           {
+                                               "path":  "server/services/rag.js",
+                                               "sha256":  "486dc819cb24655b64674f26b5f410727d71a968db5be57b16850d476aba1c28",
+                                               "bytes":  31028
+                                           },
+                                           {
+                                               "path":  "server/services/workflow.js",
+                                               "sha256":  "d8b81512032cf0de1b799ed6d50e3bd58a3cbe2bcd0177c6410833c6d9f2b4cb",
+                                               "bytes":  13093
+                                           },
+                                           {
+                                               "path":  "server/services/collab-flow.js",
+                                               "sha256":  "75359d9b43d91245826cc3bbf44877c485f26e307a03aa9eece57e577a72e7b9",
+                                               "bytes":  7142
+                                           },
+                                           {
+                                               "path":  "server/services/mcp-manager.js",
+                                               "sha256":  "2a7379c84c75e7ed83831d2374c9f5cbe3b37d82c9f2a20597c74cfb25dffb1b",
+                                               "bytes":  7667
+                                           }
+                                       ]
+                         },
+                         {
+                             "repository":  "openagents",
+                             "commit":  "e1b90295a2bb7ff00c6ccb07d3b620626a33cf47",
+                             "worktree_changes":  [
+                                                      " M workspace/frontend/next.config.mjs"
+                                                  ],
+                             "files":  [
+                                           {
+                                               "path":  "workspace/backend/app/pipeline_factory.py",
+                                               "sha256":  "e4107d9bc49eecc0b37a36b350f6b79f51cf3dc5aa05eb0aa04b3c31af6cc033",
+                                               "bytes":  915
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/routers/events.py",
+                                               "sha256":  "f6d5985f8e46bcfea40cd0c0c83b747294a126be6aa4f450ccd6101e0d1b97ec",
+                                               "bytes":  76657
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/mods/workspace_mod.py",
+                                               "sha256":  "daa532fe8646e86e4aa9e8b4c5cb9916d9fe0dd027be4f5f31f53f98cae6fb30",
+                                               "bytes":  118374
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/mods/persistence.py",
+                                               "sha256":  "9e94efa2a1a32f06cc7ff9fe61ff15e564d975f9b1368ff7ee30de638b9de32f",
+                                               "bytes":  2480
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/services/message_delivery.py",
+                                               "sha256":  "0213febef42a37d094dca1e469cc6878185d1a9de4070fc0ef476ab62be8bf3d",
+                                               "bytes":  1717
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/services/completion_routing.py",
+                                               "sha256":  "74a57b13ef96478455a29eeb56f579ec1eb3b71485dfca1c9d43d290858d87a3",
+                                               "bytes":  14809
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/services/thread_agent_requests.py",
+                                               "sha256":  "832e5ba13feb1a0919b458c01c1d3850c0cbff43fb2d13910e7aa701d37df910",
+                                               "bytes":  6789
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/services/cloud_agent.py",
+                                               "sha256":  "90f1d0967bc091e141ad7c7358e52a88ac57bd9b0fa600485fd763b6a5ad8013",
+                                               "bytes":  43496
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/services/approvals.py",
+                                               "sha256":  "82d898e481f71ff63128ac46753e6dc1a277f4d6e95fdc9b15de6509dbd77d27",
+                                               "bytes":  30034
+                                           },
+                                           {
+                                               "path":  "workspace/backend/app/routers/approvals.py",
+                                               "sha256":  "708fafe2596a5f23b577401a6e1e144dfb0bb7e3be7612397f443a12a2c133d8",
+                                               "bytes":  16607
+                                           },
+                                           {
+                                               "path":  "packages/agent-connector/src/adapters/base.js",
+                                               "sha256":  "522a76c93c9f150f66c667fd585ce900aa0e5bde06a6dc23a485a380654002d5",
+                                               "bytes":  91880
+                                           }
+                                       ]
+                         }
+                     ]
+}

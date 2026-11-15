@@ -33,6 +33,45 @@ async def pin(scope, message_id, revision=1, **extra):
 
 
 @pytest.mark.asyncio
+async def test_peer_pin_uses_exact_public_exchange_author_and_revalidates(agent_scope, db_session):
+    scope = agent_scope
+    definitions, _ = await actors(scope, db_session)
+    exchange = {"id": str(uuid4()), "kind": "response", "content": "Peer-specific answer",
+        "author": {"id": definitions[1]["id"], "name": "Beta"}}
+    metadata = {"responding_agent": {"id": definitions[0]["id"], "name": "Alpha"}, "collaboration": [exchange]}
+    source = await saved_answer(scope, db_session, content="Lead-specific answer", metadata=metadata)
+    response = await pin(scope, source, source_exchange_id=exchange["id"])
+    assert response.status_code == 200, response.text
+    peer = response.json()["config"]["whiteboard"][0]
+    assert peer["source_exchange_id"] == exchange["id"]
+    assert peer["author_id"] == definitions[1]["id"] and peer["quote"] == exchange["content"]
+    root = await pin(scope, source, revision=2)
+    assert root.status_code == 200
+    assert len(root.json()["config"]["whiteboard"]) == 2
+    repo = AgentGroupRepository(db_session, scope.users[0], scope.workspaces[0])
+    await repo.execution_snapshot(scope.conversation)
+    await db_session.execute(update(Message).where(Message.id == source).values(
+        message_metadata={**metadata, "collaboration": [{**exchange, "content": "Changed peer answer"}]}))
+    await db_session.commit()
+    with pytest.raises(HTTPException) as error:
+        await repo.execution_snapshot(scope.conversation)
+    assert error.value.status_code == 409
+    await db_session.rollback()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["request", "file", "tool_result", "missing"])
+async def test_peer_pin_cannot_target_requests_files_or_private_history(agent_scope, db_session, kind):
+    scope = agent_scope
+    await actors(scope, db_session)
+    exchange_id = str(uuid4())
+    source = await saved_answer(scope, db_session, metadata={"collaboration": [{
+        "id": exchange_id, "kind": kind, "content": "Not a public answer", "author": {"name": "Beta"}}]})
+    response = await pin(scope, source, source_exchange_id=str(uuid4()) if kind == "missing" else exchange_id)
+    assert response.status_code == 404, response.text
+
+
+@pytest.mark.asyncio
 async def test_pin_roundtrip_server_provenance_and_cas(agent_scope, db_session):
     scope = agent_scope
     definitions, _ = await actors(scope, db_session)

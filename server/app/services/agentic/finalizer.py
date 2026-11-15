@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import re
 from typing import Any
 import unicodedata
@@ -173,6 +174,9 @@ class AgenticResultFinalizer:
         group = context.group_snapshot.model_dump(mode="json") if context.group_snapshot else None
         if persisted_context.get("group_snapshot") != group:
             raise ValueError("Publication group does not match its persisted run snapshot")
+        if (persisted_context.get("web_research_id") != (str(context.web_research_id) if context.web_research_id else None)
+                or persisted_context.get("web_research_claim") != context.web_research_claim):
+            raise ValueError("Publication web consent does not match its persisted run")
         if (snapshot or group) and (run.user_id != context.user_id or run.workspace_id != context.workspace_id
                          or run.conversation_id != conversation_id):
             raise ValueError("Publication Agent scope does not match its run")
@@ -228,7 +232,20 @@ class AgenticResultFinalizer:
             if not self._source_only_claim_contract_ok(result):
                 raise ValueError("source_only publication contains an unverified factual claim")
         if citations and (context.source_constraint or snapshot or group):
-            document_ids = {item.document_id for _, item in select_cited_evidence(result.answer, result.evidence)}
+            selected_evidence = [item for _, item in select_cited_evidence(result.answer, result.evidence)]
+            external = [item for item in selected_evidence if item.document_id is None]
+            if external:
+                if context.source_constraint or context.web_research_id is None:
+                    raise ValueError("External evidence has no current research consent")
+                from app.services.conversation.web_research import load_pack
+                current_sources = await load_pack(self.session, pack_id=context.web_research_id,
+                    owner=context.user_id, workspace=context.workspace_id, conversation=conversation_id,
+                    agent=context.agent_snapshot, group=context.group_snapshot, claim=context.web_research_claim, lock=True)
+                known = {(e.content_hash, e.locator.source_url) for e in current_sources}
+                if any(e.source_type != "web" or (e.content_hash, e.locator.source_url) not in known
+                       or hashlib.sha256(e.excerpt.encode()).hexdigest() != e.content_hash for e in external):
+                    raise ValueError("External evidence does not match its fetched snapshot")
+            document_ids = {item.document_id for item in selected_evidence if item.document_id is not None}
             if None in document_ids or (context.document_ids and not document_ids.issubset(context.document_ids)):
                 raise ValueError("source_only citations exceed the requested document scope")
             readable_documents = set((await self.session.execute(
@@ -291,7 +308,11 @@ class AgenticResultFinalizer:
                                       if item.agent_id == context.group_snapshot.config.coordinator_id).public_identity()
                                  if context.group_snapshot else None),
             "collaboration": result.collaboration,
+            "responding_agent_metrics": result.responding_agent_metrics,
+            "source_policy": result.source_policy,
             "group_revision": context.group_snapshot.revision if context.group_snapshot else None,
+            "group_coordinator": next((item.public_identity() for item in context.group_snapshot.members
+                if item.agent_id == context.group_snapshot.config.coordinator_id), None) if context.group_snapshot else None,
             "source_constraint": context.source_constraint,
             "source_constraint_route": "verified_p3" if context.source_constraint else None,
             "agent_run_id": str(result.run_id),

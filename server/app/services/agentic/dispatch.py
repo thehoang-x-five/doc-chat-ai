@@ -17,6 +17,12 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
         async with AsyncSessionLocal() as db:
             await ensure_dispatch_valid(context, db, lock=lock)
         return
+    if context.web_research_id:
+        from app.services.conversation.web_research import load_pack
+        await load_pack(session, pack_id=context.web_research_id, owner=context.user_id,
+            workspace=context.workspace_id, conversation=context.conversation_id,
+            agent=context.agent_snapshot,
+            group=context.group_snapshot, lock=lock)
     from app.services.agentic.lifecycle import check_run_active
     await check_run_active(context, session, lock=lock)
     if group is not None:
@@ -26,7 +32,14 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
         repository = AgentGroupRepository(session, context.user_id, context.workspace_id)
         await repository.access(write=lock)
         row = await repository.group(context.conversation_id, lock=lock)
-        if row is None or row.revision != group.revision or AgentGroupConfig.model_validate(row.config_json) != group.config:
+        current = AgentGroupConfig.model_validate(row.config_json) if row else None
+        # Newly pinned public work applies on the next turn, not to this actor's
+        # immutable prompt. Removing/changing an already consumed pin still fences it.
+        appended_pins = bool(row and row.revision > group.revision
+            and current.model_dump(exclude={"whiteboard"}) == group.config.model_dump(exclude={"whiteboard"})
+            and len(current.whiteboard) > len(group.config.whiteboard)
+            and all(entry in current.whiteboard for entry in group.config.whiteboard))
+        if row is None or ((row.revision != group.revision or current != group.config) and not appended_pins):
             raise HTTPException(409, "Group configuration changed during execution")
         from app.services.agentic.group_whiteboard import validate_entries
         await repository.validate_member_instructions(context.conversation_id, group.config)
@@ -39,7 +52,8 @@ async def ensure_dispatch_valid(context, session=None, *, lock=False):
             raise HTTPException(409, "Group membership changed during execution")
         for member in sorted(group.members, key=lambda item: str(item.agent_id)):
             member_context = context.model_copy(update={"group_snapshot": None, "agent_snapshot": member,
-                                                        "model_requested": member.config.model, "memory_read_revisions": {}})
+                                                        "model_requested": member.config.model, "memory_read_revisions": {},
+                                                        "web_research_id": None})
             await ensure_dispatch_valid(member_context, session, lock=lock)
         await validate_documents(session, context.workspace_id, group.config.document_ids, lock=lock)
         await check_skill_snapshot(session, context, group.config.skill_ids, group.skills, lock=lock)

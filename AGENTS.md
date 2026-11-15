@@ -5,6 +5,65 @@ independent-Agent intent, reading order, current in-flight work, verified receip
 and deployment gaps. Update its current-session and next-step sections after
 continuing; it is an orientation index, not a second implementation plan.
 
+15/11 shared-evidence:v1 gates standard RAG text Chat and every independent
+actor response before public publication. Preserve original goal source intent
+on delegation. Critic/catalog support is not accuracy or proof of completeness;
+never accept a Critic rewrite as new evidence. Missing private document facts
+cannot become model guesses; general uncited knowledge must be labelled. Tool
+outage is not an empty corpus. Revalidate cited documents/chunks at peer publish.
+Web requires explicit approved query plus current owner/workspace/room and every
+participating Agent's web_research:v1 grant. No default template web grant,
+auto-egress/history query, source-only/image/Edit bypass or snippet-as-evidence.
+One-turn Redis pack expires/revokes with a publication lock; fixed provider,
+pinned public DNS, HTTPS443/no redirects/decompression, MIME/body/time/page caps.
+No .env/key/auth/port changes. This MVP is not durable workspace web policy,
+pre-fetch cancel, full fixed-P3 migration, deep-research reports or parity.
+Read SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md for receipts/serving limits.
+
+15/11 per-Agent completion supersedes the parent-save UI gate: a completed public
+response/question carries actor-only metrics and can be feedback/pin targeted
+immediately via source_exchange_id + source_run_id, or a legacy saved parent
+Message ID. Read only the root public outbox, never private run checkpoints.
+Resolve author/text/hash on the server; reject requests/files/private
+or foreign items. Pin IDs include exchange identity, and admission/publication
+revalidates peer source content just like root pins. Append-only whiteboard pins
+apply next turn without cancelling an in-flight actor; consumed pin removal,
+config/resource changes and branch/Edit fences remain enforced. No new Message rows or DB
+migration. Feedback keeps its existing process-local collector, not durable
+user ratings. FE hides each unfinished answer's actions and removes visual handoff/hr,
+not the public collaboration ledger used for team context.
+
+15/11 team-context supersedes the old task-only peer note: group recipients
+receive bounded public branch history and attributed public work products, not
+another actor's private model/tool history. The saved coordinator stays the
+team lead when another member is addressed. Actor rolling summaries require
+matching public source lineage; skip legacy/stale/foreign/future/Edit summaries.
+New summary generation must not inherit an unverifiable previous summary.
+Root agent_activity events persist identity/run/session/state without prompts;
+count actual thinking/tool actors, never waiting peers or fabricated concurrency.
+Independent Chat must not enqueue personal Memori extraction from the generic
+post-save hook; existing explicitly granted reviewed memory tools remain.
+This is not full Chat/Agent tool parity, semantic Agent memory or durable wait.
+Read TEAM_CONTEXT_2026_11_15.md under docs/agent-build-2026-11-13 for receipts.
+
+14/11 shared-turn integration: conversation/turn_runtime.py owns per-delivery
+provider execution, deadlines/cancellation and immutable scope, not global
+history or grants. Chat standard/research, independent actor deliveries and
+Notebook assistant use this core with separate domain publication adapters.
+Notebook assistant history is isolated in notebook_assistant_threads/turns;
+never create hidden Chat conversations or extract page content into Memori.
+Saved pages require current study-fact ownership, sessions/membership are
+rechecked under publication locks. Reset uses revision and erases text while
+retaining idempotency tombstones. Shared execution does not imply tool parity
+or durable actor wait/resume. See docs/agent-build-2026-11-13/
+SHARED_TURN_RUNTIME_2026_11_14.md for source/test/deployment limits.
+
+Reference-only Chat/Agent/group activity flows live in docs/uml/reference_repos/.
+Read their source-map README and pinned source hashes; they describe upstream
+DeepTutor/xiajiao/OpenAgents, not implemented TheDocAI runtime or closed UAG work.
+Never copy their depicted grants/storage/lifecycle guarantees into product docs
+unless the matching integration actually exists and has separate verification.
+
 Latest14/11 audit: terminal checkpoints are frozen, including raw CAS. Public
 peer events revalidate actor/group/resources/memory under publication locks,
 not only the root status. FE routes only independent workflow IDs to Stop;
@@ -12,6 +71,14 @@ ordinary research Chat keeps local abort even with stale actor metadata. A
 selected Agent without a confirmed root reports unconfirmed Stop and retains
 retry/stream; this is not pre-admission cancellation or durable continuation.
 Current receipts and exact limits: docs/agent-build-2026-11-13/VERIFICATION_2026_11_14.md.
+
+THINKPAD14/11 pull audit at bbd6809 additionally rechecks Stop authorization
+after the refreshed root lock: authenticated run owner, workspace membership
+and non-deleted owned conversation. Hold root -> membership -> room -> children
+locks through the ACK commit; initial API authorization alone is not sufficient.
+Revocation before those locks returns404 without changing state/outbox, including
+cancelled retries. See docs/agent-build-2026-11-13/PULL_REVIEW_THINKPAD_2026_11_14.md;
+other-machine receipts do not certify local deployment or durable continuation.
 
 Latest13/11 Stop/reconnect: /agent-runs/{id}/stop atomically cancels independent
 root/children/outbox. Actor parent_run_id shares its root cancellation fence,
@@ -885,7 +952,8 @@ TheDocAI/
             ├── agents/               # Coordinator, Multimodal Evidence, Learning Decision and Critic agents
             ├── analytics/            # System metrics and dashboard data
             ├── auth/                 # API Key, JWT, admin workspace and avatar management logic
-            ├── conversation/         # Chat pipelines, Intent detectors, Semantic Routers
+            ├── conversation/         # Chat admission/capabilities, Intent detectors, Semantic Routers
+            │   └── turn_runtime.py   # Shared scoped execution for Chat/research/actors/Notebook, not shared private state
             ├── core/                 # Retrieval, Embeddings, Context Budget
             │   └── rag/              # RAG wrappers, factory, service and persisted Graph status validation
             ├── documents/            # File processing, shared media ASR policy and structure-aware chunking

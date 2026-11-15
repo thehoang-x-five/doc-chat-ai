@@ -913,10 +913,15 @@ async def test_failed_agent_result_stops_before_edit_finalization(
         lambda _session: SimpleNamespace(finalize=finalize),
     )
 
+    from app.db.models import Message, MessageRole
+    target = Message(conversation_id=conversation_id, created_by=user_id,
+                     role=MessageRole.USER, content="Original question")
+    db_session.add(target)
+    await db_session.commit()
     pipeline = ChatPipeline(db_session)
     pipeline._current_request_metadata = {
         "request_source": "edit_reprocess",
-        "edit_target_message_id": str(uuid4()),
+        "edit_target_message_id": str(target.id),
     }
     events = [
         event

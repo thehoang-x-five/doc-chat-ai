@@ -1,0 +1,209 @@
+{
+  "run_id": "8152e6194c8a4c148b7425de999399d0",
+  "started_at": "2026-11-14T19:51:56.969194+00:00",
+  "finished_at": "2026-11-14T19:52:05.962835+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "scope": "Real serving HTTP, real PostgreSQL, disposable synthetic accounts; no live model generation claim",
+  "pass": true,
+  "failure": null,
+  "checks": [
+    {
+      "check": "real_serving_openapi",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_source_and_agent_contract_loaded",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "synthetic_fixture_created",
+      "pass": true,
+      "observed": {
+        "users": 2,
+        "workspaces": 2
+      }
+    },
+    {
+      "check": "actual_login_0",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_0",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "actual_login_1",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_1",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "sessions_are_service_issued_and_bounded",
+      "pass": true,
+      "observed": {
+        "active_sessions": 2,
+        "ttl_minutes": 20
+      }
+    },
+    {
+      "check": "create_response-actions_conversation",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "serving_peer_pin",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_peer_pin_has_peer_not_lead_provenance",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "serving_stale_peer_pin_rejected",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "serving_request_not_pinnable",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "serving_foreign_peer_pin_rejected",
+      "pass": true,
+      "observed": {
+        "status": 403,
+        "expected": 403
+      }
+    },
+    {
+      "check": "serving_peer_like",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_peer_dislike",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_peer_report",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_foreign_peer_feedback_rejected",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "serving_assignment_feedback_rejected",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "serving_missing_exchange_rejected",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "serving_legacy_root_pin",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "root_and_peer_pins_remain_distinct",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "serving_unpin_0",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_unpin_1",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "no_provider_generation_requested",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "exact_synthetic_fixture_cleanup",
+      "pass": true,
+      "observed": {
+        "users_remaining": 0,
+        "workspaces_remaining": 0
+      }
+    }
+  ],
+  "synthetic_user_ids": [
+    "f1c3792b-219b-4eaf-b4c7-db8cfa9a31e8",
+    "26e26d94-7758-4fd4-a309-0336980095c0"
+  ],
+  "synthetic_workspace_ids": [
+    "af83db88-51f2-4a6b-b626-e0d2eec55b38",
+    "f7c991cf-2fe7-4fb5-9902-4b08b8bdd324"
+  ]
+}

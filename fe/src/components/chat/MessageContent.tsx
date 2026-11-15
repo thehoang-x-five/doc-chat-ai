@@ -129,11 +129,12 @@ export function MessageContent({ content, citations = [], paragraphCitations, on
   ), [citationMap, onCitationClick]);
 
   const components = useMemo(() => ({
+    hr: () => null,
     p: renderWithCitations('p', 'mb-2 last:mb-0 leading-relaxed'),
     li: renderWithCitations('li'),
-    h1: renderWithCitations('h1', 'text-xl font-bold mt-4 mb-2'),
-    h2: renderWithCitations('h2', 'text-lg font-bold mt-3 mb-2'),
-    h3: renderWithCitations('h3', 'text-base font-semibold mt-3 mb-1'),
+    h1: renderWithCitations('h1', 'text-base font-medium mt-4 mb-2'),
+    h2: renderWithCitations('h2', 'text-base font-medium mt-3 mb-2'),
+    h3: renderWithCitations('h3', 'text-sm font-medium mt-3 mb-1'),
     h4: renderWithCitations('h4', 'text-sm font-semibold mt-2 mb-1'),
     h5: renderWithCitations('h5', 'text-sm font-semibold mt-2 mb-1'),
     h6: renderWithCitations('h6', 'text-xs font-semibold mt-2 mb-1'),
@@ -185,7 +186,7 @@ export function MessageContent({ content, citations = [], paragraphCitations, on
           {rawCode.replace(/\n$/, '')}
         </SyntaxHighlighter>
       ) : (
-        <code className={`rounded border border-border/70 bg-muted/70 px-1.5 py-0.5 font-mono text-xs text-foreground ${className || ''}`} {...props}>
+        <code className={`chat-inline-code font-mono text-[0.9em] text-foreground ${className || ''}`} {...props}>
           {children}
         </code>
       );

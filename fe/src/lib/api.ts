@@ -2,6 +2,8 @@
 import { assertCurrentSession, isCurrentSession, sessionGeneration } from './sessionScope';
 import type { AgentIdentity } from './agentIdentity';
 import { AUTH_STORAGE_KEY, readStoredSession, writeStoredTokens, tokenSubject, isTerminalAuthError, TOKENS_REFRESHED_EVENT } from './authSessionStorage';
+import { isNotebookAssistantSaved, notebookAssistantRequest, notebookAssistantTurnComplete, parseNotebookAssistantHistory, type NotebookAssistantHistory, type NotebookAssistantRequest, type NotebookAssistantSaved } from './notebookAssistant';
+export type { NotebookAssistantMessage, NotebookAssistantHistory, NotebookAssistantRequest, NotebookAssistantSaved } from './notebookAssistant';
 
 // Backend API configuration
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -291,6 +293,7 @@ export interface StudyToolCall {
 }
 
 export interface ChatRuntimeMetadata {
+  source_policy?: SourcePolicy;
   model?: string;
   provider?: string;
   citations?: Citation[];
@@ -309,12 +312,36 @@ export interface ChatRuntimeMetadata {
   agent_variant?: 'p0' | 'p1' | 'p2' | 'p3';
   agent_run_id?: string;
   responding_agent?: AgentIdentity | null;
-  collaboration?: Array<{ id: string; author: AgentIdentity; kind: string; content: string; recipient_id: string | null; reply_to: string | null; sequence: number; actor_run_id?: string; actor_session_id?: string; artifact?: { artifact_id: string; filename: string; draft: boolean } }>;
+  collaboration?: Array<{ id: string; author: AgentIdentity; kind: string; content: string; recipient_id: string | null; reply_to: string | null; sequence: number; actor_run_id?: string; actor_session_id?: string; metrics?: AgentReplyMetrics; source_policy?: SourcePolicy; artifact?: { artifact_id: string; filename: string; draft: boolean } }>;
+  responding_agent_metrics?: AgentReplyMetrics;
   group_revision?: number | null;
+  group_coordinator?: AgentIdentity | null;
   agent_status?: string;
   agent_trace?: AgentEventEnvelope[];
   learning_decision?: LearningDecision;
   [key: string]: unknown;
+}
+
+export interface AgentReplyMetrics {
+  status?: 'completed';
+  model_used?: string | null;
+  provider?: string | null;
+  input_tokens?: number;
+  output_tokens?: number;
+  total_tokens?: number;
+  usage_source?: 'provider' | 'estimated';
+  latency_ms?: number;
+}
+
+export interface SourcePolicy {
+  version: string;
+  state: 'supported' | 'partial' | 'missing' | 'conflict' | 'unavailable' | 'error';
+  basis: 'sources' | 'background' | 'limitation';
+  next_action: 'answer' | 'retrieve' | 'ask_source' | 'offer_web' | 'retry';
+  source_only?: boolean;
+  supported_claims?: number;
+  assessed_claims?: number;
+  sources?: Array<{ id: string; title: string; origin: 'document' | 'web'; url?: string | null }>;
 }
 
 export interface LearningActionCandidate {
@@ -359,7 +386,7 @@ export interface AgentEventEnvelope {
   schema_version: string;
   run_id: string;
   sequence: number;
-  event_type: 'run_started' | 'resume_queued' | 'run_resumed' | 'step_started' | 'agent_message' | 'evidence_found' | 'learning_decision' | 'approval_required' | 'approval_resolved' | 'verification' | 'replanned' | 'completed' | 'failed';
+  event_type: 'run_started' | 'resume_queued' | 'run_resumed' | 'step_started' | 'agent_message' | 'agent_activity' | 'evidence_found' | 'learning_decision' | 'approval_required' | 'approval_resolved' | 'verification' | 'replanned' | 'completed' | 'failed';
   occurred_at: string;
   payload: Record<string, unknown>;
 }
@@ -430,6 +457,7 @@ export interface WorkspaceImage {
 }
 
 export interface ChatStreamOptions {
+  webResearchId?: string;
   agentId?: string;
   agentRevision?: number;
   idempotencyKey?: string;
@@ -453,11 +481,25 @@ export interface ChatStreamOptions {
   onDone?: (totalTimeMs: number) => void;
   onCitations?: (citations: Citation[]) => void;
   onSaved?: (messageId: string, conversationId?: string, conversationTitle?: string, userMessageId?: string) => void;
+  onSavedDetails?: (saved: ChatSavedDetails) => void;
   onQualityWarning?: (warning: ChatQualityWarning) => void;
   onReplaceResponse?: (newContent: string) => void;
   onAgentEvent?: (event: AgentEventEnvelope) => void;
   signal?: AbortSignal;
 }
+
+export interface ChatSavedDetails {
+  message_id: string;
+  user_message_id?: string;
+  conversation_id?: string;
+  conversation_title?: string;
+  revision?: number;
+  page_hash?: string;
+}
+
+export type NotebookAssistantStreamOptions = Pick<ChatStreamOptions, 'signal' | 'onProgress' | 'onToken' | 'onMetadata' | 'onError' | 'onDone' | 'onReplaceResponse'> & {
+  onSaved?: (saved: NotebookAssistantSaved) => void;
+};
 
 export interface Category {
   id: string;
@@ -2097,6 +2139,7 @@ class ApiClient {
         approval_mode: options.approvalMode || 'auto',
         idempotency_key: options.idempotencyKey,
         source_constraint: options.sourceConstraint,
+        web_research_id: options.webResearchId,
         agent_id: options.agentId,
         agent_revision: options.agentRevision,
       }),
@@ -2249,6 +2292,7 @@ class ApiClient {
                   })));
                   break;
                 case 'saved':
+                  options.onSavedDetails?.(data);
                   options.onSaved?.(
                     data.message_id || data.messageId,
                     data.conversation_id || data.conversationId,
@@ -2274,6 +2318,7 @@ class ApiClient {
                 case 'run_resumed':
                 case 'step_started':
                 case 'agent_message':
+                case 'agent_activity':
                 case 'evidence_found':
                 case 'learning_decision':
                 case 'approval_required':
@@ -2923,6 +2968,61 @@ class ApiClient {
       saved: Boolean(data.saved),
       alreadySaved: Boolean(data.already_saved ?? data.alreadySaved),
     };
+  }
+
+  async getNotebookAssistantHistory(pageKey: string, workspaceId: string, signal?: AbortSignal): Promise<NotebookAssistantHistory> {
+    const generation = sessionGeneration();
+    const query = new URLSearchParams({ workspace_id: workspaceId });
+    const response = await this.fetchWithAuthRetry(`${this.baseUrl}/api/v1/study/notebook-assistant/${encodeURIComponent(pageKey)}?${query}`, {
+      method: 'GET', cache: 'no-store', signal,
+    });
+    if (!response.ok) throw await this.parseError(response);
+    const data: unknown = await response.json();
+    assertCurrentSession(generation);
+    signal?.throwIfAborted();
+    return parseNotebookAssistantHistory(data, pageKey);
+  }
+
+  async resetNotebookAssistantHistory(pageKey: string, workspaceId: string, expectedRevision: number, signal?: AbortSignal): Promise<NotebookAssistantHistory> {
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) throw new Error('Invalid notebook assistant revision.');
+    const generation = sessionGeneration();
+    const query = new URLSearchParams({ workspace_id: workspaceId, expected_revision: String(expectedRevision) });
+    const response = await this.fetchWithAuthRetry(`${this.baseUrl}/api/v1/study/notebook-assistant/${encodeURIComponent(pageKey)}?${query}`, {
+      method: 'DELETE', cache: 'no-store', signal,
+    });
+    if (!response.ok) throw await this.parseError(response);
+    const data: unknown = await response.json();
+    assertCurrentSession(generation);
+    signal?.throwIfAborted();
+    return parseNotebookAssistantHistory(data, pageKey);
+  }
+
+  async streamNotebookAssistant(pageKey: string, payload: NotebookAssistantRequest, options: NotebookAssistantStreamOptions = {}): Promise<NotebookAssistantSaved> {
+    const generation = sessionGeneration();
+    const response = await this.fetchWithAuthRetry(`${this.baseUrl}/api/v1/study/notebook-assistant/${encodeURIComponent(pageKey)}/stream`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify(notebookAssistantRequest(payload)), signal: options.signal,
+    });
+    if (!response.ok) throw await this.parseError(response);
+    let saved: NotebookAssistantSaved | null = null;
+    let done = false;
+    let failed = false;
+    let content = '';
+    await this.consumeChatStream(response, {
+      ...options,
+      onToken: (token, index) => { content += token; options.onToken?.(token, index); },
+      onReplaceResponse: replacement => { content = replacement; options.onReplaceResponse?.(replacement); },
+      onSaved: undefined,
+      onSavedDetails: details => {
+        if (isNotebookAssistantSaved(details, payload.expectedRevision)) { saved = details; options.onSaved?.(details); }
+      },
+      onError: (message, code) => { failed = true; options.onError?.(message, code); },
+      onDone: time => { done = true; options.onDone?.(time); },
+    });
+    assertCurrentSession(generation);
+    options.signal?.throwIfAborted();
+    if (!notebookAssistantTurnComplete(content, saved, done, failed)) throw new Error('Notebook assistant stream interrupted or missing saved/done confirmation. Reload history before retrying.');
+    return saved!;
   }
 
   async aiEditStudyText(payload: StudyAIEditPayload): Promise<StudyAIEditResult> {

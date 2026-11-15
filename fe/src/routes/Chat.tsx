@@ -4,13 +4,16 @@ import { useQuery } from '@tanstack/react-query';
 import { ChatComposer } from '@/components/deeptutor/ChatComposer';
 import { ChatAgentPicker } from '@/components/agents/ChatAgentPicker';
 import { AgentGroupPanel } from '@/components/agents/AgentGroupPanel';
-import { GroupAnswerPin } from '@/components/agents/GroupAnswerPin';
 import { AgentAvatar } from '@/components/agents/AgentAvatar';
 import { AgentReplies } from '@/components/agents/AgentReplies';
+import { SourcePolicyNotice } from '@/components/chat/SourcePolicyNotice';
+import { AgentReplyMetadata } from '@/components/agents/AgentReplyMetadata';
+import { GroupThinking } from '@/components/agents/GroupThinking';
+import { activeGroupAgents } from '@/lib/agentActivity';
 import { AgentRuntimeMenu } from '@/components/agents/AgentRuntimeMenu';
 import { AgentTracePanel } from '@/components/chat/AgentTracePanel';
 import { readAgentTarget, writeAgentTarget } from '@/lib/agentTargetStorage';
-import { AGENT_DIRECTORY_CHANGED, agentsApi, type AgentDefinition } from '@/lib/agentsApi';
+import { AGENT_DIRECTORY_CHANGED, agentsApi, type AgentDefinition, type AgentGroup } from '@/lib/agentsApi';
 import { SourceExplorer } from '@/components/workspace/SourceExplorer';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -31,8 +34,8 @@ import { MemorySidebar } from '@/components/memori/MemorySidebar';
 import { NotebookSidebar, type NotebookDraftRequest } from '@/components/notebook/NotebookSidebar';
 import { NOTEBOOK_DRAFT_MAX_BYTES } from '@/lib/notebookChatDraft';
 import { ProgressiveSearchUI } from '@/components/search/ProgressiveSearchUI';
-import { FeedbackButtons } from '@/components/chat/FeedbackButtons';
-import { SpeakerButton } from '@/components/chat/SpeakerButton';
+import { CompletedAnswerActions } from '@/components/chat/CompletedAnswerActions';
+import { answerActionsReady, peerAnswerActionsReady } from '@/lib/answerActions';
 import { VoiceMicButton } from '@/components/chat/VoiceMicButton';
 import { CitationModal } from '@/components/chat/CitationModal';
 import { CollapsibleCitations } from '@/components/chat/CollapsibleCitations';
@@ -45,7 +48,7 @@ import { globalAbortControllers, useChatStore } from '@/stores/chatStore';
 import { useWorkspace } from '@/components/workspace/WorkspaceContext';
 import { sourceIds } from '@/lib/workspaceModel';
 import { isCurrentSession, sessionGeneration } from '@/lib/sessionScope';
-import { History, Settings2, Users, BookOpen, Brain, GraduationCap, NotebookPen, FilePenLine, Lightbulb, SquareRadical, Map as MapIcon, Search } from 'lucide-react';
+import { History, Settings2, Users, BookOpen, Brain, GraduationCap, NotebookPen, Lightbulb, SquareRadical, Map as MapIcon, Search } from 'lucide-react';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { Square, RotateCcw, Pencil, Check, X, Copy, MessageSquare, ChevronDown, Image as ImageIcon, Plus, FileText, Sparkles, ListChecks, ArrowUp } from 'lucide-react';
 import type { AppOutletContext } from '@/App';
@@ -1056,7 +1059,8 @@ export default function Chat() {
 
   const handleSend = async (
     overrideInput?: string,
-    overrideEditTarget?: { id: string; content: string } | null
+    overrideEditTarget?: { id: string; content: string } | null,
+    overrideResearchId?: string
   ) => {
     const requestGeneration = sessionGeneration();
     const currentInput = (overrideInput ?? input).trim();
@@ -1212,6 +1216,7 @@ export default function Chat() {
         status: 'pending',
         isLocalStreaming: true,
         createdAt: new Date(optimisticStartedAt + 1).toISOString(),
+        messageMetadata: { request_source: isRegenerating ? 'edit_reprocess' : 'new_message' },
       };
 
       queryClient.setQueryData(
@@ -1222,6 +1227,7 @@ export default function Chat() {
         const streamOptions: ChatStreamOptions & { workspaceId: string } = {
           workspaceId: selectedWorkspaceId!,
           idempotencyKey,
+          webResearchId: overrideResearchId,
           model: selectedModel === 'auto' ? (isImageGenMode ? 'auto-image' : undefined) : selectedModel,
           documentIds: selectedDocumentIds,
           agentId: targetAgent?.id,
@@ -1908,18 +1914,28 @@ export default function Chat() {
             </div>
           ) : (
             <div className="space-y-4">
-              {displayedMessages.map((msg) => {
+              {displayedMessages.map((msg, messageIndex) => {
                 const editDraft = msg.role === 'user' && editingMessage?.id === msg.id ? editingMessage : null;
                 const isEditingThisMessage = Boolean(editDraft);
+                const actionsReady = answerActionsReady(msg);
+                const peerRunId = msg.messageMetadata?.request_source === 'edit_reprocess' && !actionsReady ? undefined : msg.messageMetadata?.agent_run_id;
+                const actionProps = {
+                  ready: actionsReady, messageId: msg.id, conversationId: currentConversationId!,
+                  workspaceId: selectedWorkspaceId || undefined, vi: language === 'vi',
+                  group: hasAgentGroup ? currentGroup || undefined : undefined,
+                  active: location.pathname === '/chat',
+                  onGroupSaved: (saved: AgentGroup) => queryClient.setQueryData(groupQueryKey, saved),
+                  onNotebook: selectedWorkspaceId && user ? writeAnswerToNotebook : undefined,
+                };
 
                 return (
                   <div id={`message-${msg.id}`} key={msg.id} className={msg.role === 'user' ? 'flex group justify-end' : 'group space-y-4'}>
-                    {msg.role === 'assistant' && Boolean(msg.messageMetadata?.collaboration?.length) && <AgentReplies exchanges={msg.messageMetadata!.collaboration!} vi={language === 'vi'} />}
-                    <div className={`relative flex flex-col ${msg.role === 'user' ? 'items-end max-w-[85%]' : 'items-start max-w-full sm:max-w-[85%]'} ${msg.messageMetadata?.responding_agent ? 'pl-[38px]' : ''} min-w-0`}>
+                    {msg.role === 'assistant' && Boolean(msg.messageMetadata?.collaboration?.length) && <AgentReplies exchanges={msg.messageMetadata!.collaboration!} vi={language === 'vi'} coordinatorId={msg.messageMetadata?.group_coordinator?.id || currentGroup?.config.coordinator_id || undefined} renderActions={exchange => <CompletedAnswerActions {...actionProps} ready={peerAnswerActionsReady(exchange, peerRunId, actionsReady)} sourceRunId={peerRunId} exchangeId={exchange.id} content={exchange.content} />} />}
+                    <div className={`relative flex flex-col ${msg.role === 'user' ? 'items-end max-w-[85%]' : 'items-start max-w-full sm:max-w-[85%]'} ${msg.messageMetadata?.responding_agent ? 'pl-[42px]' : ''} min-w-0`}>
                       {msg.role === 'assistant' && msg.messageMetadata?.responding_agent && <div className="absolute left-0 top-0"><AgentAvatar agent={msg.messageMetadata.responding_agent} /></div>}
-                      <div className={`relative w-full rounded-2xl ${msg.messageMetadata?.responding_agent ? 'p-0' : 'px-3 py-3 sm:px-4'} break-words ${msg.role === 'user'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'border border-border/70 bg-muted/75 text-foreground shadow-sm'
+                      <div data-answer-body={msg.role === 'assistant' ? true : undefined} className={`relative w-full break-words ${msg.role === 'user'
+                        ? 'rounded-lg bg-primary px-3 py-3 text-primary-foreground sm:px-4'
+                        : 'text-foreground'
                         } min-w-0`} style={{ wordWrap: 'break-word', overflowWrap: 'break-word' }}>
                         {/* Display attached image for user messages */}
                         {msg.role === 'user' && (msg.attachedImage || (currentConversationId && sessionStorage.getItem(`msg_img_${currentConversationId}_${msg.content}`))) && (
@@ -1936,17 +1952,17 @@ export default function Chat() {
                           </div>
                         )}
 
-                        {msg.role === 'assistant' && msg.messageMetadata?.responding_agent && <div data-responding-agent={msg.messageMetadata.responding_agent.id} className="mb-2 flex min-h-7 items-center gap-2 text-xs text-muted-foreground"><span>{msg.messageMetadata.responding_agent.name}</span></div>}
+                        {msg.role === 'assistant' && msg.messageMetadata?.responding_agent && <div data-responding-agent={msg.messageMetadata.responding_agent.id} className="mb-2 flex min-h-7 flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className="min-w-0 [overflow-wrap:anywhere]">{msg.messageMetadata.responding_agent.name}</span>{msg.messageMetadata.responding_agent.id === (msg.messageMetadata.group_coordinator?.id || currentGroup?.config.coordinator_id) && <span className="text-[11px] text-primary">{language === 'vi' ? 'Trưởng nhóm' : 'Team lead'}</span>}</div>}
                         {/* Thinking indicator for streaming - shown INSTEAD of content when empty */}
                         {msg.role === 'assistant' && msg.content === '' && isStreaming ? (
-                          <div className="flex items-center gap-3 py-2">
+                          hasAgentGroup && activeGroupAgents(msg.messageMetadata?.agent_trace || [], msg.messageMetadata?.agent_run_id).length ? <GroupThinking events={msg.messageMetadata?.agent_trace || []} runId={msg.messageMetadata?.agent_run_id} vi={language === 'vi'} /> : <div className="flex items-center gap-3 py-2">
                             <div className="flex space-x-1">
                               <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
                               <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
                               <span className="h-2 w-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
                             </div>
                             <span className="text-sm text-muted-foreground">
-                              {streamProgress?.message || 'Đang suy nghĩ...'} ({elapsedTime}s)
+                              {streamProgress?.message || (hasAgentGroup ? (language === 'vi' ? 'Đang xử lý kết quả nhóm...' : 'Processing team results...') : (language === 'vi' ? 'Đang suy nghĩ...' : 'Thinking...'))} ({elapsedTime}s)
                             </span>
                           </div>
                         ) : isEditingThisMessage ? (
@@ -2050,11 +2066,23 @@ export default function Chat() {
                           />
                         )}
 
+                        {msg.role === 'assistant' && actionsReady && <SourcePolicyNotice policy={msg.messageMetadata?.source_policy}
+                          vi={language === 'vi'} active={location.pathname === '/chat'} canSearch={!isLoading && !imageAttachment && !isImageGenMode}
+                          research={selectedWorkspaceId && currentConversationId ? {
+                            workspaceId: selectedWorkspaceId, conversationId: currentConversationId,
+                            agentId: selectedAgent?.id, agentRevision: selectedAgent?.current_revision,
+                            onReady: id => {
+                              const question = displayedMessages.slice(0, messageIndex).reverse().find(message => message.role === 'user')?.content;
+                              if (question) void handleSend(question, null, id);
+                            },
+                          } : undefined} />}
+
                         {/* Token Usage Display - Hidden by default, can enable for debugging */}
                       </div>
 
                       {msg.role === 'assistant' && msg.status !== 'pending' && (() => {
                         if (msg.isLocalStreaming) return null;
+                        if (msg.messageMetadata?.responding_agent) return <AgentReplyMetadata metrics={msg.messageMetadata.responding_agent_metrics} vi={language === 'vi'} />;
                         const hasStableMetadata = Boolean(
                           msg.messageMetadata ||
                           msg.latencyMs ||
@@ -2124,25 +2152,8 @@ export default function Chat() {
 
                       {/* Feedback Buttons & Collapsible Citations - Below bubble */}
                       {msg.role === 'assistant' && (
-                        <div className="flex items-center gap-2 mt-1 px-1 opacity-100 transition-opacity">
-                          <FeedbackButtons
-                            messageId={msg.id}
-                            conversationId={currentConversationId!}
-                            content={msg.content}
-                            isStreaming={isStreaming && msg.status === 'pending'}
-                          />
-                          <SpeakerButton
-                            content={msg.content}
-                            disabled={isStreaming && msg.status === 'pending'}
-                          />
-                          <button type="button" data-answer-to-notebook={msg.id}
-                            className="workspace-icon-button"
-                            disabled={!selectedWorkspaceId || !user || !msg.content.trim() || msg.status === 'pending' || msg.status === 'error'}
-                            onClick={() => writeAnswerToNotebook(msg.content)}
-                            title={language === 'vi' ? 'Viết vào Sổ tay' : 'Write to notebook'}
-                            aria-label={language === 'vi' ? 'Viết vào Sổ tay' : 'Write to notebook'}><FilePenLine size={15} strokeWidth={1.6} /></button>
+                        <CompletedAnswerActions {...actionProps} content={msg.content}>
                           <ToolEvidencePopover toolCalls={msg.toolCalls || msg.messageMetadata?.tool_calls} compact />
-                          {hasAgentGroup && currentGroup && selectedWorkspaceId && currentConversationId && !msg.isLocalStreaming && !String(msg.id).startsWith('streaming-') && <GroupAnswerPin key={`${agentScope}:${currentConversationId}:${msg.id}`} workspaceId={selectedWorkspaceId} conversationId={currentConversationId} messageId={msg.id} content={msg.content} group={currentGroup} active={location.pathname === '/chat'} disabled={isLoading || msg.status === 'pending' || msg.status === 'error' || !msg.content.trim()} onSaved={saved => queryClient.setQueryData(groupQueryKey, saved)} />}
                           {(() => {
                             const normalized = normalizeCitations(msg.citations);
                             if (normalized.length === 0) return null;
@@ -2180,7 +2191,7 @@ export default function Chat() {
                               />
                             );
                           })()}
-                        </div>
+                        </CompletedAnswerActions>
                       )}
                     </div>
                   </div>
@@ -2194,6 +2205,7 @@ export default function Chat() {
         {/* Input Area */}
         <div className="chat-composer-shell">
           {unfinishedRun && !isStreaming && <div data-agent-run-control className="mb-2 rounded-lg border border-border px-3 py-2 text-xs">
+            {hasAgentGroup && unfinishedRun.status === 'running' && <GroupThinking key={`${agentScope}:${currentConversationId}:${unfinishedRun.id}`} events={[]} runId={unfinishedRun.id} poll vi={language === 'vi'} />}
             <div className="flex items-center gap-2"><span>{unfinishedRun.status === 'running'
               ? (language === 'vi' ? 'Agent đang xử lý trên server.' : 'Agent is running on the server.')
               : unfinishedRun.status === 'cancelled'

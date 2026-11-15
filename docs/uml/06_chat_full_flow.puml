@@ -1,7 +1,7 @@
 @startuml chat_full_flow
 !theme plain
 scale max 3800*3800
-title TheDocAI — Chat Flow (Chat thống nhất + Agent độc lập — 2026-11-12)
+title TheDocAI — Chat thường + Agent riêng + nhóm Agent + Trợ lý Sổ tay — shared-turn:v1 / shared-evidence:v1 (2026-11-15)
 skinparam linetype ortho
 skinparam backgroundColor #FFFFFF
 skinparam activityBackgroundColor #E3F2FD
@@ -10,15 +10,111 @@ skinparam partitionBorderColor #37474F
 skinparam noteBackgroundColor #FFF9C4
 skinparam noteBorderColor #FBC02D
 
-' 26/10 contract check: cache policy v12-unified-chat; Critic v9; P3 workflow v14.
+' 15/11: cache policy v13-shared-evidence; Critic v9; fixed P3 workflow v14.
 ' Every factual marker must belong to that claim's verified evidence.
 ' Partial tables redact unverifiable/insufficient rows; see 07_agent_full_flow.
 ' 12/11: independent-agents:v3 is addressed execution, not the fixed research DAG.
 ' Runtime evidence and remaining gates: integration review section 14.
 
-|#E3F2FD|Frontend (Chat.tsx)|
+|#D1F2EB|Bề mặt và lõi thực thi chung|
 start
+:Chọn bề mặt: Chat thường / Agent riêng / nhóm Agent / Sổ tay;
+note right
+  Một lõi thực thi, không phải một singleton giữ mọi history.
+  TurnScope bất biến: authenticated user, workspace, surface,
+  conversation hoặc page key, actor ID nếu là delivery Agent.
+  Surface/skill không cấp quyền. API và domain adapter sở hữu ACL.
+  Chat mặc định không cần tạo AgentDefinition hoặc nhóm giả.
+end note
+if (Trợ lý Sổ tay?) then (có)
+  |#E8DAEF|Notebook adapter — NoteCompanion / notebook_assistant.py|
+  :GET /study/notebook-assistant/{page_key}?workspace_id;
+  :Kiểm phiên đăng nhập còn hiệu lực, user, membership,
+  saved note thuộc user/workspace và memory_type=study;
+  :Tải tối đa 20 cặp hỏi/đáp đã lưu + thread revision;
+  note right
+    page_key = note-{fact ID} hoặc draft-{UUID}.
+    Draft chưa lưu là dữ liệu không tin cậy, không phải page ACL.
+    History riêng theo owner/workspace/page, không tạo Conversation,
+    Message Chat, summary Chat hoặc fact Memori mới.
+    Không tải history/page của Agent hoặc trang khác vào prompt.
+  end note
+  :POST .../{page_key}/stream với question, page_content,
+  selection, model, output_language, expected_revision, idempotency_key;
+  :Rate limit chung Chat + PostgreSQL try-advisory transaction lock theo trang;
+  if (Sai quyền, thread bận hoặc CAS/idempotency xung đột?) then (có)
+    :Trả HTTP hoặc SSE error rõ ràng, không gọi model;
+    stop
+  endif
+  if (Cùng request đã lưu?) then (có)
+    :Phát lại đúng kết quả đã lưu, không gọi model lần hai;
+  else (mới)
+    :Input guardrails fail-closed + lọc PII;
+    :Tạo prompt gồm history giới hạn và JSON page/selection không tin cậy;
+    |#D1F2EB|TurnRuntime — shared-turn:v1|
+    :completion() với TurnScope(surface=notebook);
+    :Kiểm scope trước/sau call, normalize Auto,
+    giữ model chọn thủ công, deadline và cancel;
+    |#E8DAEF|Notebook adapter — NoteCompanion / notebook_assistant.py|
+    :Kiểm toàn câu trả lời bằng output safety + output guardrails;
+    :Khóa/kiểm lại session, membership và quyền trang tới commit;
+    :Lưu nguyên tử cặp hỏi/đáp, page hash, model/provider,
+    revision và idempotency receipt; không lưu raw page thành memory;
+  endif
+  :SSE metadata/token/saved/done chỉ sau kết quả an toàn đã lưu;
+  :UI cho Chèn vào trang rõ ràng; nếu trang đã đổi thì xác nhận trước;
+  note right
+    Không tự thay thế/xóa nội dung hoặc tự bật tools/RAG/web/Agent.
+    Study cards vẫn dùng executor Study và 16 tác vụ hiện có.
+    Reset dùng DELETE + expected_revision, xóa text history;
+    receipt cũ không phát lại sau reset. Không tự retry model sau F5.
+    Disconnect/Stop hủy tác vụ đang chờ, kiểm cancel trước commit;
+    nếu commit đã xong thì tải history để hòa giải, không nói đã xóa kết quả.
+    Đây không phải durable Agent wait/reply/resume.
+  end note
+  stop
+else (Chat thường / Agent riêng / nhóm)
+  :API Chat chung, nhận Agent ID + revision hoặc snapshot nhóm từ DB;
+  :ChatPipeline giữ admission, input safety và publication adapter;
+  :TurnRuntime.execute() chạy capability bằng scope riêng;
+  note right
+    select_turn_capability():
+    - Có Agent/nhóm -> independent (delivery thật).
+    - Cần research/internal source constraint -> research (fixed P3).
+    - Ordinary text có approved web pack -> standard RAG dùng pack đó.
+    - Còn lại -> standard, chỉ chạy năng lực cần thiết.
+    Ba mode nguồn cũ không được khôi phục.
+    Các nhánh chuyên biệt bên dưới không phải pipeline sản phẩm riêng.
+  end note
+endif
+
+|#E3F2FD|Frontend (Chat.tsx)|
 :Người dùng nhập yêu cầu, chọn model và nguồn học liệu;
+if (Bấm tìm web từ câu trước đang thiếu nguồn mới?) then (có)
+  :GET authenticated /chat/research/capabilities;
+  if (Provider khả dụng và người dùng duyệt query công khai?) then (có)
+    :POST /chat/research với consent=true, query tự nhập,
+    workspace/room và Agent ID/revision nếu có;
+    :Kiểm owner/membership/room và mọi Agent có web_research:v1;
+    :Lease owner/workspace; tối đa2 search,4 fetched pages,25s;
+    :HTTPS443, DNS public/pinned, no redirects/proxy/cookies,
+    no decompression; text/HTML,512KiB,8s/page;
+    :Lưu Redis pack TTL600s: URL/title/text/hash/fetch time/scope stamp;
+    :Bắt đầu lượt text mới với web_research_id;
+    note right
+      Search snippets không phải evidence. Không tự gửi history,
+      memory hoặc tài liệu riêng ra Internet. Template không cấp web mặc định.
+      Query thay đổi thì phải xác nhận lại; provider mặc định tắt.
+      Pack bind lượt/question/model/document scope; không Edit/ảnh/source-only.
+      DELETE thu hồi dùng cùng advisory transaction lock với publication.
+      Đóng UI fence late reply, không hứa remote fetch cancellation.
+      Đây chưa phải durable web policy hay full deep-research report.
+    end note
+  else (không)
+    :Không search/fetch, giữ thông báo thiếu nguồn hoặc chưa cấu hình;
+    stop
+  endif
+endif
 note left
   Mobile assistant answers use the available width;
   user bubbles and desktop keep their existing 85% limit.
@@ -207,7 +303,7 @@ endif
 :Emit PROGRESS "Đang khởi tạo..." (5%);
 
 if (conversation_id?) then (yes)
-  :_stream_with_context();
+  :TurnRuntime.execute(_stream_with_context());
 else (no)
   :Emit ERROR "CONVERSATION_REQUIRED";
   stop
@@ -330,7 +426,7 @@ if (Addressed Agent or enabled group?) then (yes)
     :Bypass answer cache; keep common auth, locks,
     input guardrails and PII checks;
     :Create root AgentRun with shared step/tool/token/time/cost budget;
-    :Load bounded public Chat context for the addressed leader only;
+    :Load bounded public Chat context and source-verified rolling summary;
     :Cut history strictly before current USER / edit target;
     :Load only this actor's private session history whose parent
     has a surviving, published response in the current branch;
@@ -338,10 +434,15 @@ if (Addressed Agent or enabled group?) then (yes)
       Unpublished/failed parents, staged edit responses and
       deleted/superseded future branches cannot enter history.
       Blocked messages and obsolete citation markers are excluded.
-      Peers receive their addressed task, not the leader's history.
+      Group peers receive public branch context and attributed completed
+      team contributions, never the leader's private model/tool history.
+      Legacy/stale/future summaries and Edit summaries are not replayed.
+      Saved group coordinator remains the team lead when another member is addressed.
     end note
     :Start actual recipient's child AgentRun, inbox,
     model, grants, skill manifest and private history;
+    :Mỗi AgentActor gọi TurnRuntime.completion()
+    với model/actor ID/context riêng, không chia sẻ mutable history;
     while (Recipient chooses next typed action?) is (tool / skill / peer)
       :Recheck current owner/workspace/member/config,
       documents, skills, whiteboard and memory reads;
@@ -349,11 +450,15 @@ if (Addressed Agent or enabled group?) then (yes)
         :Load only bound SKILL.md body; never grant tools from Markdown;
       elseif (call_agent?) then (yes)
         :Validate recipient, cycles/depth and shared peer budget;
+        :Persist root agent_activity(waiting_peer);
         :Run that peer's own model/tool loop;
+        :Peer dùng shared EvidencePolicy + bounded Critic trên nguồn được phép;
+        :Giữ intent nguồn từ original goal, không chỉ task được giao;
+        :Kiểm cited documents/chunks và web consent trước public commit;
         :Emit attributed public work product with correlation IDs;
       else (tool)
         :Validate explicit grant + JSON schema + scope + deadline;
-        :Execute scoped retrieval / learner / Markdown file / memory tool;
+        :Execute scoped retrieval / learner / Markdown file / memory / approved web pack tool;
         note right
           memory_read/search: approved, unexpired Agent or group scope.
           memory_propose: exact original USER quote, pending owner review.
@@ -365,8 +470,31 @@ if (Addressed Agent or enabled group?) then (yes)
           Context/memory/whiteboard are not factual citations or mastery.
         end note
       endif
+      :Persist sequenced activity thinking/tool/completed/failed;
+      note right
+        FE counts distinct active Agents, not waiting peers.
+          Each completed peer response immediately shows its own
+          model/token/time metrics and shared action toolbar, even
+          while the coordinator continues. Public outbox run+exchange
+          IDs authorize feedback/pins before the final Message exists.
+          Append-only pins apply next turn; consumed pin removal or
+          source/config changes retain execution fencing. Edit waits
+          for atomic branch publication. No visible assignment block.
+        Stop/terminal clears activity; replay does not resubmit work.
+      end note
     endwhile (finish / ask human)
-    :Verify retained document citations; reject invalid/unverified sources;
+    :Shared EvidencePolicy: supported / partial / missing / conflict / error;
+    :Tối đa1 internal repair/actor,2/root qua search:v2 đã grant;
+    :Root ledger dedup query/tool/selected documents, không cache lỗi;
+    :Giữ đúng original supported claims; AI bổ sung có nhãn,
+    private facts thiếu thì hỏi nguồn, fresh chưa xác minh thì offer web;
+    note right
+      Catalog claim support không phải xác suất đúng hoặc bằng chứng đầy đủ.
+      Peer/memory/pin/skill không trở thành citation. Không nhận Critic rewrite
+      như bằng chứng mới. Mỗi peer qua gate trước outbox, không đợi lead.
+      Source-only không được lách bằng AI background hoặc web.
+      Tất cả members đọc cùng approved pack, không tự nhân search.
+    end note
     :Finalizer rechecks scope and memory under transaction locks;
     :Atomically publish one ASSISTANT Message + citations,
     terminal root run and outbox; edits stay staged until API branch CAS;
@@ -375,6 +503,9 @@ if (Addressed Agent or enabled group?) then (yes)
       wait asks a question and ends this turn; durable waiting/resume
       is NOT implemented. Interrupted dynamic runs fail visibly;
       Server Stop atomically cancels root/open children/outbox.
+      After refreshed root lock, recheck authenticated owner, membership
+      and non-deleted owned room; retain authorization locks through ACK.
+      Revocation before locks returns404 without state/outbox mutation.
       Root cancellation fence guards admission, model/tool, file and
       public publication; remote provider compute may still finish.
       F5 discovers the latest root and drains event cursor pages,
@@ -439,6 +570,8 @@ partition "Complexity Router + P0/P1/P2/P3 (ordinary Chat research runtime)" #DD
       including after retrieve_more;
     endif
     :Draft answer from numbered evidence;
+    :Draft/vision/Critic dùng chung TurnRuntime.completion(),
+    vẫn giữ Evidence, grant và budget của workflow;
     :Apply global max_output_tokens=5000;
     note right
       CloudCode must honor each caller maxOutputTokens.
@@ -1146,6 +1279,24 @@ partition "⑦e Result Validation" #EC407A {
   endif
 }
 
+partition "Shared EvidencePolicy — standard text RAG" #E0F2F1 {
+  :Adapt current authorized citations to typed Evidence;
+  :Bounded claim review; distinguish retrieval outage from empty results;
+  :Publish original supported claims only, or labelled AI background
+  for general questions; private/fresh missing facts remain limitations;
+  :Never use relevance/confidence percent as answer accuracy;
+  :Recheck cited documents/chunks under publication locks;
+  :If web pack is used, recheck current grants/scope/claim/expiry/revoke;
+  :Replace buffered draft with reviewed answer + typed source_policy;
+  note right
+    Chat giữ existing bounded retrieval fallback/evidence-first/rerank;
+    chưa hợp nhất toàn bộ adaptive retriever với actor registry.
+    Fixed P3 giữ verifier/publication adapter riêng phía trên.
+    Notebook/Study/image không tự nhận web từ common runtime.
+    Chưa có paired live-model parity acceptance.
+  end note
+}
+
 |#C8E6C9|Finalization|
 
 partition "Emit CITATIONS + METADATA" #E8F5E9 {
@@ -1205,7 +1356,7 @@ partition "? Background Post-Processing" #E0E0E0 {
     so the original input cannot leak through summary/title.
   end note
   fork
-    if (User turn has a durable memory signal?) then (yes)
+    if (Ordinary Chat user turn has a durable memory signal?) then (yes)
       :Queue extract_memori_facts_task on memori queue
       with trigger_message_id;
     else (no)
@@ -1288,9 +1439,12 @@ partition "Workflow Outbox Dispatch" #E8F5E9 {
 stop
 
 legend right
-  **TheDocAI Chat Pipeline — Current runtime map (2026-11-12)**
+  **TheDocAI Unified Chat Runtime — Current source map (2026-11-14)**
   Current source map, not a full-plan acceptance certificate.
-  Independent actors and the ordinary Chat research DAG remain distinct.
+  Shared TurnRuntime hosts capabilities; actor state and research DAG remain distinct.
+  Notebook has separate page-bound persistence, not a hidden Chat conversation.
+  Provider streaming: first item / idle / absolute deadline, iterator cleanup.
+  Entire-answer safety remains a publication gate, never per-chunk redaction only.
   |= Mode |= Endpoint |= Key Behavior |
   | 🔄 Hybrid | POST /api/v1/chat/stream | Docs + AI + memori + graph + internal tools; complex attached-image requests can produce bounded visual Evidence |
   | 🖼️ Image | POST /api/v1/chat/stream (with image_data) | Simple requests use existing vision flow; complex Hybrid agent flow stores hash/MIME + analysis, never raw base64; generation requires image_generation_mode |

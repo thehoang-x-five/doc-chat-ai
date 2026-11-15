@@ -1,0 +1,278 @@
+{
+  "generated_at": "2026-11-15T11:45:51.113Z",
+  "scope": "Portable copied verification artifacts plus scoped current implementation/design hashes. Not all dirty worktree changes originate in this task; proposal documents do not certify implemented research or live model parity.",
+  "artifacts": [
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/README.md",
+      "bytes": 1891,
+      "sha256": "04e9b3f0107c9002cd6d4938023c244d1d6ed234e2c332c78ac3df6a1cce5ccb"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/backend-final-v1.xml",
+      "bytes": 3226,
+      "sha256": "7790f539f773fd121c77dc094a97271345b4ff1b54bfee914d03c82bc8257e3f"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/backend-regression-v1-failed.xml",
+      "bytes": 252218,
+      "sha256": "756dd90766d2ffb16bee781f1da001c0e982cd162d524ebcc5c2b2cb55bd153c"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/backend-regression-v2.xml",
+      "bytes": 231518,
+      "sha256": "5d17bac420f6f7cb76232c81c9a04b4b77656283828c3477f660ab681c2f8ff5"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/backend-target-v1.xml",
+      "bytes": 8756,
+      "sha256": "78a65fda2937edaf7f7c1916048439dd97c9ba53a26e62e1b7bf436372489af5"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/backend-target-v2.xml",
+      "bytes": 7521,
+      "sha256": "c461597b5fd132affb59fb8d6d3c7293d4a1ccc0fc35d7014a219e6e5c9d4e65"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/component-browser.json",
+      "bytes": 4962,
+      "sha256": "2ea297fdac300d2dd66575fd92c96cb49d6301dcbf8d830ef0b58aac191853ed"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/dark-1440.png",
+      "bytes": 39695,
+      "sha256": "88fc7d094cc5d26dc31b33d259e39b9485dd489118a27dc87697c572e6ce8853"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/dark-320.png",
+      "bytes": 33817,
+      "sha256": "a5a6c0641a342fa896d3dca4ae17f9e122a4db8a5c8e9460d7a3a321ad1c47d8"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/dark-390.png",
+      "bytes": 34124,
+      "sha256": "e4bce0ab375c79af9d1d5a0656bbd05aa8eb58f5fef99fd82f9ede8ec30be884"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/deployment.json",
+      "bytes": 1602,
+      "sha256": "5bc964f08096c122ac2157a5613e8a29e0d2d80bbd073282ca440346c13979cb"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/fe-package.json",
+      "bytes": 639,
+      "sha256": "a22b6f194eaf13705bc8bf371399c0e71f1925854bd091d32bd9fd2a36a0f141"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/fe-unit.tap",
+      "bytes": 68502,
+      "sha256": "df26a3f88b36cdf4ae1bde2f4f63d7242d93daf87aafe6f554508a50f91fb9d8"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/group-browser.json",
+      "bytes": 55253,
+      "sha256": "cb132bc4447c311f10742930e45eccaafe40659af0ed90fe2e68752a877cd577"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/light-1440.png",
+      "bytes": 40813,
+      "sha256": "837f72e2b31bd106946f347f11735e0f150ddb08b0af34fa71a8a38d7061367c"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/light-320.png",
+      "bytes": 34431,
+      "sha256": "952376337721cc8acec9309f97f5d46eefa77c5828ec4d62f8050efa140e8df2"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/light-390.png",
+      "bytes": 34843,
+      "sha256": "16adedb55d2f368e3767e92eb5b07c36dcd06a234fd66c88735e3cedf09f6df7"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/ordinary-chat-browser.json",
+      "bytes": 52590,
+      "sha256": "4d27deb747116ccb8af2a526094ee88f5b2db890502c26641178bb5bbade5cfc"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/peer-done-lead-thinking.png",
+      "bytes": 27097,
+      "sha256": "f7370b34093f00bb900c5e18f6c221c73895fc1d3baedeeb95e6931888a5b14b"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/serving-http.json",
+      "bytes": 5232,
+      "sha256": "119214c76309fca94e60c27ba6a0bf25ec296f1d9e7683c966b1924732403412"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/thinking-no-actions.png",
+      "bytes": 9526,
+      "sha256": "76daac7d32e0559e7aa6b1ef69f3d714f0692244e4763fa2b450b7025987a8be"
+    },
+    {
+      "path": "docs/research/reference-repo-reviews/evidence/2026-11-15/per-agent-completion/verification.json",
+      "bytes": 3851,
+      "sha256": "2929d602b2149ae89b8df1b3bf50c13901a854d50548233c239abb3c789e3d74"
+    }
+  ],
+  "sources": [
+    {
+      "path": "server/app/services/agentic/actor_execution.py",
+      "bytes": 37252,
+      "sha256": "5767ffa1f4cea03672f56ad405c58b40bd6ccb78433686a25df5aeb95dbcd5ee"
+    },
+    {
+      "path": "server/app/services/agentic/contracts.py",
+      "bytes": 15595,
+      "sha256": "6cab92983aaa4d0387d2cd32cc8a5d525972fcd604a7660f4ea939c6cfa76e96"
+    },
+    {
+      "path": "server/app/services/agentic/finalizer.py",
+      "bytes": 19179,
+      "sha256": "c08816aeeb63af6a88021caacdb633aa854f7202bf4f7af05148cbed5f9d69d0"
+    },
+    {
+      "path": "server/app/services/agentic/group_whiteboard.py",
+      "bytes": 6365,
+      "sha256": "551bcf322b1dd417d6eb77721cd3ed85da921c8e074d40e7ba055b60075f099e"
+    },
+    {
+      "path": "server/app/services/agentic/dispatch.py",
+      "bytes": 7999,
+      "sha256": "d65cf6c873225df5dc92f64634e870166156e25931a272ae706a71605dd66bc6"
+    },
+    {
+      "path": "server/app/schemas/agents.py",
+      "bytes": 9572,
+      "sha256": "ee0bf69e82b2867bc5c021227225dfcd790b89fe1ad33a27cfe5d99acdc1b3a8"
+    },
+    {
+      "path": "server/app/api/v1/feedback.py",
+      "bytes": 12649,
+      "sha256": "10b021803a71182be6d2613e075ad512f67cacda5e7ae03d793dcf846f0675d5"
+    },
+    {
+      "path": "server/tests/agentic/test_peer_feedback.py",
+      "bytes": 10601,
+      "sha256": "fe81e8fb8ed9c2f1f5d1a96920942cb66ea9e720c006b2de1a255d0648dae16b"
+    },
+    {
+      "path": "server/tests/agentic/test_independent_actors.py",
+      "bytes": 23718,
+      "sha256": "324018d342eaf213fedb7b09a9f63c21fde55237a72a504520e306b9f9ca4a0a"
+    },
+    {
+      "path": "server/tests/agentic/test_group_context_whiteboard.py",
+      "bytes": 16172,
+      "sha256": "1d6adf79e69e1757abe52b33c324d6331dbb5d857c722cabe8a990b5a9a5133f"
+    },
+    {
+      "path": "server/evaluation/response_actions_http_smoke.py",
+      "bytes": 7361,
+      "sha256": "9b032a070827276f1a65f432d26f67f7958364e5a92e0dc9677ce5dd5dfbf92e"
+    },
+    {
+      "path": "fe/src/lib/api.ts",
+      "bytes": 148361,
+      "sha256": "8c7ebfeb167fbd3f9d614ef66d1fb77c3d7e6a3287b696499303607b98b1e88b"
+    },
+    {
+      "path": "fe/src/lib/agentsApi.ts",
+      "bytes": 11952,
+      "sha256": "9c09c25298fc4eabc38fa23076bbf4c46f48dc839354803eac143a69b7228eea"
+    },
+    {
+      "path": "fe/src/lib/answerActions.ts",
+      "bytes": 1405,
+      "sha256": "8b20ec64997817899cc3e7afdacf9887accb99e35c690454a69c940743aafda4"
+    },
+    {
+      "path": "fe/src/lib/answerActions.test.ts",
+      "bytes": 2051,
+      "sha256": "a8bf456b59bc9e5d84bc9475743e0b7b82f5a5c2024d74f45e654ce220596e0d"
+    },
+    {
+      "path": "fe/src/components/agents/AgentReplyMetadata.tsx",
+      "bytes": 416,
+      "sha256": "e32158c6af3b7e52fdf1394c28047dd17855c0f30996f64241a00893a97a8e23"
+    },
+    {
+      "path": "fe/src/components/agents/AgentReplies.tsx",
+      "bytes": 2287,
+      "sha256": "8c26c80e7614b736863c63e54a9b3245b656e67a429c41cc71f5bf7602f78842"
+    },
+    {
+      "path": "fe/src/components/agents/GroupAnswerPin.tsx",
+      "bytes": 4997,
+      "sha256": "a6066cd83e0e49119e9f9500f1905ccbb0ad09aee1a2dd67f49674b0cb33b63f"
+    },
+    {
+      "path": "fe/src/components/chat/AnswerActions.tsx",
+      "bytes": 1582,
+      "sha256": "f83ec4d05ba4bdfab385352fbf7633b89d11938ea17db76b94b6563dd34605c9"
+    },
+    {
+      "path": "fe/src/components/chat/CompletedAnswerActions.tsx",
+      "bytes": 1312,
+      "sha256": "e3ba2aee6757d75ade031be47c7afad2d9735e6beb68b672a09b2eb971334d95"
+    },
+    {
+      "path": "fe/src/components/chat/FeedbackButtons.tsx",
+      "bytes": 10699,
+      "sha256": "827dda02576d4f917f91abe5a3e101ae033e1b1307c55527852e8877a468b3d4"
+    },
+    {
+      "path": "fe/src/components/chat/MessageContent.tsx",
+      "bytes": 13592,
+      "sha256": "6291388ad8b17e81bf5def389743f26635c386383a9dbd77a3b29b11208babd7"
+    },
+    {
+      "path": "fe/src/routes/Chat.tsx",
+      "bytes": 133145,
+      "sha256": "bc2a14c415c72786db702fdd9d392dadf0445c363014b6db90f34718b1be544c"
+    },
+    {
+      "path": "fe/scripts/team-chat-browser.mjs",
+      "bytes": 18688,
+      "sha256": "045c64f0471a414f429932a26e0659cfa158b7493bdd544981c14c3dc2f6b9d9"
+    },
+    {
+      "path": "fe/scripts/deployment-smoke.mjs",
+      "bytes": 3499,
+      "sha256": "cf543c6359f2d4f5fa481a9045b65f8a77f8a9bd5222e2fce22bedfa82e46be7"
+    },
+    {
+      "path": "docs/agent-build-2026-11-13/PER_AGENT_COMPLETION_2026_11_15.md",
+      "bytes": 6796,
+      "sha256": "97b2119a7af25c25035d9c97928fc6af161dc7f87d32e7d0813f72c5c58a1a64"
+    },
+    {
+      "path": "docs/agent-build-2026-11-13/SOURCE_POLICY_RESEARCH_PLAN_2026_11_15.md",
+      "bytes": 14438,
+      "sha256": "00b5c980dcff6fa001c0824223aeee107f8e3b1d86059d374d580b4e57b0a334"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "bytes": 97906,
+      "sha256": "8bdda64f53532f044f495f28a4fcd488e77f37a649be302a984711cb9619e840"
+    },
+    {
+      "path": "docs/READ_FIRST_CURRENT_WORK.md",
+      "bytes": 31014,
+      "sha256": "457466f82e9a5cbd3cfc532b43c96e331696e9379adf5cf254823d3b7c23f417"
+    },
+    {
+      "path": "docs/uml/06_chat_full_flow.puml",
+      "bytes": 56522,
+      "sha256": "4171acfb73503cf5ae466e1d84ceb2dcb26a5642db8dfb04ba6a1ecd8dcdeed7"
+    },
+    {
+      "path": "docs/uml/chat_full_flow.svg",
+      "bytes": 592933,
+      "sha256": "3463021fd2e277a1ad7fcca5156ee363210680425515077e007bfaef0d9c4612"
+    },
+    {
+      "path": "docs/uml/chat_full_flow.png",
+      "bytes": 408059,
+      "sha256": "904a222df2ef7470e603265f921144abd10fd2ad2a8932b3b25e5c3aab5576d7"
+    }
+  ]
+}

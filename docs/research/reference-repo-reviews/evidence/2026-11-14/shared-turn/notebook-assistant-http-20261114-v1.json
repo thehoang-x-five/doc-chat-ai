@@ -1,0 +1,207 @@
+{
+  "run_id": "5ff1412bc99442ee94168270da324812",
+  "started_at": "2026-11-14T11:51:56.656993+00:00",
+  "finished_at": "2026-11-14T11:52:19.201551+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "scope": "Real serving HTTP, real PostgreSQL, disposable synthetic accounts; no live model generation claim",
+  "pass": true,
+  "failure": null,
+  "checks": [
+    {
+      "check": "real_serving_openapi",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_source_and_agent_contract_loaded",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "synthetic_fixture_created",
+      "pass": true,
+      "observed": {
+        "users": 2,
+        "workspaces": 2
+      }
+    },
+    {
+      "check": "actual_login_0",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_0",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "actual_login_1",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_1",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "sessions_are_service_issued_and_bounded",
+      "pass": true,
+      "observed": {
+        "active_sessions": 2,
+        "ttl_minutes": 20
+      }
+    },
+    {
+      "check": "initial_private_history",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "initial_revision_zero",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "outsider_cannot_read_history",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "reload_durable_history",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "saved_ids_revision_and_pair",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "real_replay_sse_http",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "replay_saved_once_without_error",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "replay_shared_runtime_and_original_id",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "changed_key_payload_conflict",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "client_history_authority_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "stale_reset_rejected",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "reset_current_history",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "reset_revision_and_empty_history",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "pre_reset_receipt_cannot_replay",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "other_workspace_history_isolated",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "other_workspace_stays_empty",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "reset_erases_text_without_chat_pollution",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "revoked_session_cannot_read",
+      "pass": true,
+      "observed": {
+        "status": 401,
+        "expected": 401
+      }
+    },
+    {
+      "check": "no_new_model_request_only_saved_synthetic_replay",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "exact_synthetic_fixture_cleanup",
+      "pass": true,
+      "observed": {
+        "users_remaining": 0,
+        "workspaces_remaining": 0
+      }
+    }
+  ],
+  "synthetic_user_ids": [
+    "b7feffe4-daa5-4062-a710-265c5bcc85f6",
+    "7f53958b-671b-42f3-bc21-3529cedf8453"
+  ],
+  "synthetic_workspace_ids": [
+    "32e93bb5-b9b8-4584-847d-000d04d08e09",
+    "7ae83ae7-e24c-4f8b-b93c-c13ea7df0324"
+  ]
+}

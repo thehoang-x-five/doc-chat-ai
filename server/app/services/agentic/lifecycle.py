@@ -7,7 +7,7 @@ after the Stop transaction commits. No provider cancellation is implied.
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.db.models import AgentRun
+from app.db.models import AgentRun, Conversation, WorkspaceUser
 from app.services.agentic.persistence import AgentRunRepository, StateConflict
 
 
@@ -35,10 +35,23 @@ async def check_run_active(context, session, *, lock=False):
         raise HTTPException(409, "AGENT_RUN_STOPPED" if run.status == "cancelled" else "AGENT_RUN_NOT_ACTIVE")
 
 
-async def stop_independent_run(session, run_id):
+async def stop_independent_run(session, run_id, *, user_id=None):
     """Idempotently cancel a root and its open recipients in one transaction."""
     repository = AgentRunRepository(session)
     root = await repository._locked_run(run_id)
+    # Authorization before waiting for the root lock can already be stale.
+    # Match publication's root -> membership -> room lock order and retain
+    # these locks through cancellation/outbox commit, including idempotent ACKs.
+    owner_id = root.user_id if user_id is None else user_id
+    if root.user_id != owner_id:
+        raise HTTPException(404, "Agent run not found")
+    member = await session.scalar(select(WorkspaceUser.user_id).where(
+        WorkspaceUser.workspace_id == root.workspace_id, WorkspaceUser.user_id == owner_id).with_for_update())
+    room = await session.scalar(select(Conversation.id).where(
+        Conversation.id == root.conversation_id, Conversation.workspace_id == root.workspace_id,
+        Conversation.created_by == owner_id, Conversation.deleted_at.is_(None)).with_for_update())
+    if member is None or room is None:
+        raise HTTPException(404, "Agent run not found")
     if root.workflow_version not in INDEPENDENT_VERSIONS:
         raise HTTPException(409, "Stop is available for independent Agent runs only")
     if root.status in TERMINAL_STATUSES:

@@ -1,14 +1,119 @@
 # TheDocAI API Reference
 
+## Nguồn Và Web Có Xác Nhận (15/11/2026)
+
+Chat RAG text và independent Agent/nhóm có metadata `source_policy`:
+`version=shared-evidence:v1`, `state`, `basis`, `intent`, `supported_claims`,
+`assessed_claims`, `gaps`, `next_action`, `source_only`, `sources` và
+`support_scope=catalogued_claims_only`. `score_semantics=not_accuracy_probability`;
+không diễn giải số claim hoặc retrieval score thành xác suất câu trả lời đúng.
+Public peer mang policy riêng trước khi hiện; fixed P3 giữ contract riêng.
+
+Authenticated endpoints:
+
+- `GET /chat/research/capabilities`: `available`, provider hoặc null,
+  `consent_required=true`, `max_queries=2`, `max_pages=4`, `expires_in=600`.
+- `POST /chat/research`: UUID `workspace_id`, `conversation_id`, `consent: true`
+  đúng boolean, `queries`1..2 chuỗi3..200 ký tự; optional `domains` tối đa8,
+  cặp `agent_id`/`agent_revision`. Không nhận raw history, memory hoặc API key.
+  Trả201 `{id, expires_in, source_count, failed_fetches}`. 503 khi chưa cấu
+  hình/storage không sẵn;403/404 sai quyền,409 bận/thay scope,502 không đọc được nguồn.
+- `DELETE /chat/research/{id}?workspace_id=...&conversation_id=...`:204 sau
+  thu hồi; publication dùng cùng lock. Không xóa lịch sử câu đã publish.
+- Chat Send nhận optional `web_research_id` UUID. Chỉ lượt text mới, không
+  source-only/image/Edit. Hết hạn/thu hồi/đổi grant hoặc dùng pack cho lượt
+  khác bị từ chối. Không tự tìm web khi thiếu nguồn hay tự resume sau F5.
+
+Server cần `WEB_RESEARCH_ENABLED` + `WEB_RESEARCH_API_KEY` (Brave Search),
+optional `WEB_RESEARCH_ALLOWED_DOMAINS`. Mặc định tắt. Agent cần tool grant
+`web_research:v1` rõ ràng, không thêm mặc định vào template. Khóa không trả
+về FE; Settings chỉ đọc capability. Consent hiện theo pack10phút, không phải
+workspace web policy lưu bền. Đóng UI không hứa hủy HTTP đang chạy phía provider.
+Chi tiết giới hạn tại [báo cáo](agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md).
+
+## Thao Tác Câu Trả Lời (15/11/2026)
+
+**Bổ sung per-Agent:** peer đã hoàn tất không cần đợi final Message: gửi
+`source_run_id` + `source_exchange_id` thay cho Message ID. Hai kiểu nguồn là
+loại trừ nhau; nguồn run yêu cầu exchange. Server đọc đúng `agent_message`
+response/question từ public root outbox, kiểm owner/room/workspace/branch,
+không đọc private checkpoint. Run đã publish thì kiểm lại qua final Message;
+staged Edit chưa publish và source branch đã xóa bị chặn. Metadata response có
+`metrics` riêng; final có `responding_agent_metrics`. Aggregate usage/billing
+của root vẫn giữ, không lấy làm footer riêng cho trưởng nhóm.
+
+Whiteboard entry mới có `source_run_id` tùy chọn. Pin append-only trong lúc
+nhóm chạy không sửa prompt/snapshot đang dùng; chỉ áp dụng cho lượt tiếp theo.
+Xóa/sửa pin đã dùng, thay config/resources/members và source bị đổi vẫn fence
+lượt đang chạy. Không thay grants hoặc sửa DB schema.
+
+`POST /feedback/{like|dislike|report}` và POST whiteboard của nhóm nhận thêm
+`source_exchange_id` UUID tùy chọn, cùng `message_id` (feedback) hoặc
+`source_message_id` (pin). Không có trường này vẫn trỏ câu final như trước.
+Server chỉ chấp nhận public `response|question` trong `collaboration` của đúng
+Message/room được phép; không chấp nhận request, file, tool/private history.
+Feedback yêu cầu chủ hội thoại và workspace membership; author/hash được server
+ghi đè từ nguồn, trace của peer dùng exchange ID. Collector feedback hiện vẫn
+ở bộ nhớ process như trước, không phải lịch sử đánh giá bền vững.
+
+Whiteboard lưu `source_exchange_id` cùng provenance hiện có; định danh pin bao
+gồm exchange, kiểm CAS/quote/caps và revalidation tại admission/publication
+giữ nguyên. Không tạo Message giả cho thành viên, không cần migration.
+
+## Cộng Tác Nhóm (15/11/2026)
+
+SSE và `/agent-runs/{id}/events?after_sequence=N` bổ sung event `agent_activity`
+trong cùng envelope/root sequence/outbox. Payload gồm `actor_run_id`,
+`actor_session_id`, `author` công khai, `coordinator_id`, `group` và `state`:
+`thinking|tool|waiting_peer|waiting_human|completed|failed`. Không chứa private
+history/memory/prompt. FE chỉ đếm distinct author ở thinking/tool của root đang
+chạy; terminal root xóa activity, replay không khởi động model. Quyền events
+và Stop không đổi. Metadata final bổ sung `group_coordinator` là identity đã lưu.
+
+Group recipients nhận bounded public history, public work ledger và nhiệm vụ
+riêng; không nhận private actor history của trưởng nhóm. Actor chỉ dùng rolling
+summary có source lineage khớp, bỏ legacy/stale/foreign/future/Edit. Hook nền
+không trích Memori cá nhân từ lượt independent Agent/nhóm; explicit memory tool
+grants/review giữ nguyên. Đây chưa phải toàn bộ Chat/Agent capability parity.
+
+## Lõi Chung Và Trợ Lý Sổ Tay (14/11/2026)
+
+Chat Send/Edit giữ endpoint và SSE cũ. Provider execution dùng `shared-turn:v1`,
+metadata bổ sung `turn_runtime` theo surface/capability. Standard/research/actor
+không chia sẻ private history hoặc được cấp thêm tool từ thay đổi này.
+Default stream provider có first item90s, idle45s và absolute180s.
+
+Notebook assistant riêng, xác thực user/session/membership và quyền study note:
+
+| Method | Endpoint | Contract |
+|---|---|---|
+| GET | `/api/v1/study/notebook-assistant/{page_key}` | `workspace_id`; trả `{page_key,revision,messages}` mới nhất20 cặp |
+| POST | `/api/v1/study/notebook-assistant/{page_key}/stream` | `{workspace_id,question,page_content,selection,model?,output_language,expected_revision,idempotency_key}`; SSE progress/metadata/token/saved/done/error |
+| DELETE | `/api/v1/study/notebook-assistant/{page_key}` | `workspace_id,expected_revision`; reset text và tăng revision |
+
+Page key `note-{positive study fact ID}` hoặc `draft-{canonical UUID}`. Question
+1–900 ký tự, page tối đa60.000, selection20.000, ngôn ngữ `vi|en`; không nhận
+history/system prompt/quyền từ client. Saved event gồm `message_id,user_message_id,
+revision,page_hash`. Chỉ phát nội dung sau safety và commit. Busy/CAS/idempotency
+conflict409, access401/403/404, validation422; lỗi phát sinh trong SSE có `code/status`
+và không có saved/done giả. Manual model lỗi không tự fallback Auto.
+
+Không ghi vào Chat Conversations/Messages hoặc Memori. Retry cùng key và payload
+phát kết quả cũ; key khác payload/reset trả409. Hủy fetch không cam kết provider
+ngừng compute hoặc xóa kết quả đã commit. [Chi tiết/giới hạn](agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md).
+
 ## Quản lý Agent cá nhân (09/11/2026)
 
 ### Chat Context Và Personal Memori (12–13/11)
 
 Đường Agent trực tiếp/nhóm dùng `independent-agents:v3`, không phải fixed
 research DAG của Chat thường. Giữ Send/Edit/SSE hiện có, không thêm mode nguồn.
-Leader nhận tối đa sáu public Message đúng user/room trước current USER hoặc
+Snapshot12–13/11: leader nhận tối đa sáu public Message đúng user/room trước current USER hoặc
 target Edit; không lấy staged/blocked hoặc nhánh tương lai. Private actor history
 chỉ dùng run có parent đã công bố và response còn tồn tại trong nhánh hiện hành.
+15/11 thay public context bằng tối đa16 Message/12.000 ký tự và summary đã kiểm
+nguồn tối đa6.000 ký tự; nhóm chia sẻ public work ledger tối đa8.000 ký tự,
+không chia sẻ private history. Các hard token/cost/time budgets vẫn được giữ.
 
 `personal_memori_search:v1` là tool read-only của capability `AssistantAgent`,
 **mặc định không được cấp**, kể cả template mới. Input chỉ `{query,limit?}`:
@@ -373,6 +478,14 @@ gồm `event_id`, `schema_version`, `run_id`, `sequence`, `occurred_at`,
 research run trả 409. Run không tồn tại, sai owner hoặc mất quyền workspace/room
 trả 404. Cancelled retry trả lại cùng terminal event; completed/refused/failed
 trả 409 và giữ kết quả đã công bố.
+
+Audit THINKPAD14/11: kiểm quyền ban đầu không đủ để Stop. Sau khi khóa và
+refresh root, server kiểm lại đúng authenticated run owner, membership và
+conversation cùng workspace, đúng chủ, chưa xóa mềm; giữ khóa theo thứ tự
+root → membership → room → children tới commit ACK. Thu hồi quyền/xóa room/
+đổi chủ trước khóa trả404 và không sửa run hoặc outbox, kể cả cancelled retry.
+Nếu Stop đã giữ khóa, thay đổi quyền phải chờ ACK commit; không có ACK của
+một transaction dùng quyền đã bị thu hồi trước đó.
 
 **Stop/reconnect13/11:** actor dùng `parent_run_id` để kiểm tra root trước
 model/tool/peer; admission, Markdown writes và publication giữ root lock tới

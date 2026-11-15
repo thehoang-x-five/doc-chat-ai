@@ -1,5 +1,26 @@
 # TheDocAI ERD - Current Runtime
 
+## Trợ Lý Sổ Tay (14/11/2026)
+
+Source head mới `notebook_assistant_v1`, parent `reviewed_agent_memory_v1`, thêm
+`notebook_assistant_threads` (owner/workspace/page key unique, revision/reset_revision)
+và `notebook_assistant_turns` (thread FK cascade, revision và idempotency unique,
+cặp question/answer có giới hạn hoặc cùng NULL sau reset, hash/model/provider).
+Đây là history riêng theo trang, không phải Conversation/Message hoặc memory fact.
+Page ACL được kiểm server từ study fact; page_key dạng draft không có FK tới note.
+Reset giữ receipt metadata để chặn replay nhưng xóa question/answer. Trạng thái
+migration thực tế/deployment xem [receipt của đợt hợp nhất](agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md).
+
+```mermaid
+erDiagram
+  users ||--o{ notebook_assistant_threads : owns
+  workspaces ||--o{ notebook_assistant_threads : scopes
+  notebook_assistant_threads ||--o{ notebook_assistant_turns : records
+```
+
+Các hình/plate báo cáo cũ bên dưới là snapshot trước migration mới, không tự
+cập nhật thành ERD hiện hành bởi thay đổi Markdown này.
+
 ## Bộ nhớ Agent/Nhóm có duyệt (12/11/2026)
 
 Head `reviewed_agent_memory_v1` nối sau `agent_appearance_v1`, thêm

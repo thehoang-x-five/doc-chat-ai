@@ -1,0 +1,400 @@
+@startuml deeptutor_chat_agent_full_flow
+!theme plain
+scale max 3800*3800
+title DeepTutor - Full Flow Chat / Partner / Partner Group - source review 14/11/2026
+skinparam linetype ortho
+skinparam backgroundColor #FFFFFF
+skinparam activityBackgroundColor #E3F2FD
+skinparam activityBorderColor #1565C0
+skinparam partitionBorderColor #455A64
+skinparam noteBackgroundColor #FFF9C4
+skinparam noteBorderColor #F9A825
+skinparam defaultFontName SansSerif
+
+' Snapshot: 60fb3bdfddb30b7740c7ce3bd9b28d908f2af6db.
+' CALL DT-* refers to a subflow in this file, not an extra API or execution.
+' Source map, checked paths, provenance and limits: README.md.
+legend top left
+  |= Phạm vi |= Quy ước |
+  | Source local | Web Chat + Partner trực tiếp/kênh + Partner Group |
+  | CALL DT-* | Tiểu luồng cùng nhãn bên dưới; không chạy hai lần |
+  | Tùy chọn | Phụ thuộc module/tool/coordinator và cấu hình được bật |
+  | Không suy ra | Không phải runtime TheDocAI hay chứng nhận mọi integration |
+endlegend
+
+partition "DT-00 - Các cửa vào" {
+  start
+  :Người dùng gửi nội dung, attachment, model/persona và nguồn;
+  if (Bề mặt gửi?) then (Web Chat)
+    :WebSocket unified_ws; typed turn protocol;
+    :CALL DT-WEB;
+  elseif (Partner trực tiếp hoặc IM?) then (Partner)
+    :Partner manager/channel adapter tạo InboundMessage;
+    :CALL DT-PARTNER;
+  elseif (Partner Group?) then (Group)
+    :REST/group WebSocket; group_id + session_key + mentions;
+    :CALL DT-GROUP;
+  else (Control)
+    :CALL DT-CONTROL;
+  endif
+  stop
+}
+
+partition "DT-WEB - Admission và vòng đời Web Chat" {
+  start
+  :unified_ws nhận start_turn/message; xác thực connection và scope;
+  :Parse StartTurnCommand / TurnRequest; phân biệt field thiếu với null;
+  if (Payload/protocol không hợp lệ?) then (có)
+    :Gửi error; không lập turn;
+    stop
+  endif
+  :TurnRequestPreparer.start_turn;
+  :Từ chối shutdown/managed update hoặc workspace archived;
+  :Kiểm session thuộc workspace; ensure_session nếu tạo mới;
+  :Áp reply_language_override của conversation trước account default;
+  :Đóng băng content-workspace binding và instructions;
+  if (Request cố chuyển binding cũ?) then (có)
+    :Từ chối; reload hoặc dùng organization endpoint;
+    stop
+  endif
+  :Resolve capability/workspace mode; chuyển legacy Watching khi hợp lệ;
+  :Resolve persona, model selection và quyền model của account;
+  :Chuẩn bị nguồn/book/notebook/reading references và linked tasks;
+  :Kiểm parent/branch/replacement khi regenerate/nối tiếp;
+  note right
+    Source: services/session/turns/request_preparer.py.
+    Không suy auth/store của DeepTutor thành contract của TheDocAI.
+  end note
+  if (Có coordinator?) then (có)
+    :Acquire ownership lease + fencing token theo session;
+    if (Không lấy được lease?) then (bận)
+      :Không mở execution thứ hai;
+      stop
+    endif
+  else (local)
+    :Local runtime ownership; không suy bảo đảm multi-worker;
+  endif
+  :Reserve client_submission_id nếu store hỗ trợ;
+  if (Submission đã tồn tại?) then (trùng)
+    :Trả turn đã gắn; không gửi lại prompt vì reconnect;
+    stop
+  endif
+  :Create durable turn với owner/fencing nếu có;
+  :Giữ runtime lock; kiểm lại managed-update gate sau await;
+  if (Gate đổi hoặc create-turn lỗi?) then (có)
+    :Release lease; không launch task mồ côi;
+    stop
+  endif
+  :Lập _TurnExecution, inbox và user-reply queue;
+  :Schedule TurnExecutor._run_turn và coordination task;
+  :unified_ws subscribe_turn(turn_id, after_seq);
+  note right
+    Subscription chỉ là consumer events.
+    Durable record không tự phục hồi Python coroutine đã mất.
+  end note
+  :Executor activate LLM selection trong scope;
+  :Load public/model history theo branch và provider route;
+  :Resolve attachment records, source manifest/index;
+  :Chuẩn bị context theo capability/reading/mastery nếu chọn;
+  :Assemble UnifiedContext + runtime hooks + reply waiter;
+  :CALL DT-ENGINE;
+  if (Engine kết thúc bình thường?) then (có)
+    :Gom visible answer, events, sources, usage, generated attachments;
+    :Lưu assistant/model history, artifacts và metadata;
+    :Terminal transition theo ownership/fencing;
+  elseif (Cancel/lease lost/shutdown?) then (có)
+    :Giữ partial output/file đã sinh nếu lưu được;
+    :Ghi cancelled hoặc failed theo nguyên nhân;
+  else (lỗi)
+    :Ghi error + failed terminal; giữ partial work theo executor;
+  endif
+  :Flush persisted events; đóng subscribers;
+  :Dọn flush/coordinator tasks; release ownership/lease;
+  :Client đọc terminal, không suy thành công chỉ từ socket đóng;
+  stop
+}
+
+partition "DT-PARTNER - Danh tính, phiên và tài nguyên riêng" {
+  start
+  :Manager resolve config/quyền can_use_partner; start instance nếu cần;
+  :PartnerRunner.process_message nhận actor/channel/chat_id/session_key;
+  :Chọn PartnerSessionStore theo actor/channel scope;
+  :Giữ lock theo session_key + personal actor;
+  if (Command được cho phép và khớp?) then (có)
+    :PartnerCommandHandler.dispatch; trả command result;
+    stop
+  endif
+  :_build_context từ PartnerTurnOptions + session store;
+  :Đọc Soul; thay product identity bằng tên/mô tả Partner;
+  :Đọc đúng conversation/model history của phiên;
+  :Media -> attachment records + source manifest/index;
+  if (Partner có content-workspace binding?) then (có)
+    :Tạo runtime content context theo workspace;
+  else (private)
+    :Dùng partner_content_context riêng;
+  endif
+  :Nạp skill manifest và KB names trong đúng scope;
+  :Resolve built-in/optional tools, MCP filter và exec gate;
+  :Activate model selection riêng;
+  :build_partner_turn_context cho memory theo actor/relationship;
+  note right
+    Partner suppress product read_memory/write_memory.
+    Memory tools dùng Partner/relationship scope;
+    assigned user có L3 cá nhân read-only theo turn context.
+    Chung engine không có nghĩa chung private memory.
+  end note
+  if (Từ nhóm?) then (có)
+    :Ghép public transcript/shared memory/member roster như dữ liệu;
+    :Policy chỉ trả lời dưới danh tính mình, không giả lời peer;
+    :Không chia private reasoning/history; gắn allow_invoke_other;
+  endif
+  :UnifiedContext với capability chat;
+  :CALL DT-ENGINE qua get_turn_engine().execute(context);
+  :Forward on_event; capture trace trừ session/done khi bật;
+  :Thu generated attachments với opaque URL để tải sau F5;
+  if (IM live streaming/progress bật?) then (có)
+    :Progress/thinking notice và stream segments;
+    :Không chuyển reasoning tokens riêng ra kênh;
+    :Đóng segments; đánh _streamed nếu đã giao final live;
+  endif
+  if (options.persist?) then (có)
+    :Append user với actor/channel/scope/attachments;
+    :Append assistant nếu có final; kèm model_turn/events/files;
+  endif
+  :Trả final text + delivery metadata về caller;
+  note right
+    Partner context không gắn wait_for_user_reply như Web.
+    ask_user trên IM trả câu hỏi và kết thúc lượt;
+    không giả định pause-in-place giống Web.
+  end note
+  stop
+}
+
+partition "DT-ENGINE - TurnEngine dùng chung; không phải bốn role cố định" {
+  start
+  :TurnEngine.execute -> interactive_memory_scope -> ChatOrchestrator;
+  :Kiểm module knowledge và lựa chọn KB pipeline nếu có;
+  if (KB/module selection không hợp lệ?) then (có)
+    :StreamBus error + done failed; close bus;
+    stop
+  endif
+  if (context.runtime.answer_by?) then (có)
+    :HandoffCapability gọi Partner/connected agent được chọn;
+    note right
+      Handoff là ai trả lời, không phải một mode học mới.
+      Destination đi qua runtime/adapter của người nhận.
+    end note
+  else (capability)
+    :Tra active_capability, mặc định chat, trong registry;
+  endif
+  if (Capability không tồn tại?) then (có)
+    :Unknown capability error + done failed;
+    stop
+  endif
+  :Emit session; đăng StreamBus theo turn_id; gắn TurnUsage;
+  :Chạy capability.run(context, bus);
+  if (Capability chat?) then (có)
+    :ChatCapability -> AgenticChatPipeline -> AgenticLoopPipeline;
+  else (khác)
+    :Binding/policy của capability sở hữu orchestration tương ứng;
+    note right
+      Reading/mastery/research/solve/notes có protocol hoặc
+      pipeline riêng. Đây là full flow miền Chat/Agent,
+      không thay sơ đồ ingest/book/video toàn sản phẩm.
+    end note
+  endif
+  :Resolve scoped tools + DeferredToolLoader;
+  :Ghép tools bật theo user/capability; Partner có filter/suppression;
+  :Build system prompt: identity/persona/source/notebook/skill manifests;
+  :Ghép history, attachments, seed/context; bounded effective_max_rounds;
+  repeat
+    :Guard context window; before_iteration hook;
+    :run_labeled_step với messages/labels/native tool schemas;
+    :Provider stream text/tool-call deltas; thu usage;
+    :Chuẩn hóa fragments, label, text và provider-required reasoning;
+    if (Protocol hoặc terminal validation sai?) then (có)
+      :Retry notice; append repair feedback;
+    elseif (Terminal/final hợp lệ?) then (có)
+      :Emit final nếu chưa stream; completed;
+      break
+    elseif (Tool round?) then (có)
+      :Append assistant tool-call message, giữ reasoning cần cho provider;
+      :dispatch_tools trong scoped lookup;
+      note right
+        RAG, skills, notebook/file/memory/exec/MCP chỉ có khi
+        tool/module và quyền tương ứng cho phép.
+        Manifest không tự cấp quyền hoặc nạp mọi schema.
+      end note
+      if (Tool pause / ask_user?) then (có)
+        :Emit câu hỏi/structured questions;
+        if (Có live reply waiter?) then (Web)
+          :waiting_input; chờ submit_user_reply;
+          :Thay reply đúng tool-message slot rồi tiếp tục;
+        else (Partner)
+          :Trả câu hỏi làm kết quả lượt; không resume cùng coroutine;
+          break
+        endif
+      elseif (Tool terminate?) then (có)
+        :Emit terminator payload;
+        break
+      else (thường)
+        :Append tool messages, sources, transient model messages;
+      endif
+    elseif (Intermediate label?) then (có)
+      :Stream/nối narration theo protocol;
+      :on_intermediate và append feedback nếu có;
+    else (sai)
+      :Repair/failure theo host; không bịa tool success;
+    endif
+  repeat while (Còn vòng và chưa kết thúc?) is (có) not (không)
+  if (Budget hết nhưng chưa xong?) then (có)
+    :Exhaustion/settlement policy; giữ incomplete/failure nếu cần;
+  endif
+  :Gom final/sources/usage; orchestrator báo incomplete/exception;
+  :DONE terminal metadata; close bus; reset usage context;
+  :Trả adapter sở hữu persistence/delivery;
+  stop
+}
+
+partition "DT-GROUP - Public transcript và các Partner độc lập" {
+  start
+  :Manager nhận group_id/session_key/content/mentions;
+  :_require group; trim nội dung; normalize session key;
+  :Snapshot member configs; resolve_mentions ra targets;
+  note right
+    Không mention hoặc @all -> toàn bộ members.
+    Mention chỉ còn target hợp lệ theo aliases của snapshot.
+    Nếu mọi mention đều không resolve, fallback toàn nhóm
+    và giữ unknown_mentions để không làm mất user message.
+  end note
+  :Tạo user GroupMessage với author/turn/event IDs;
+  :Đọc previous transcript rồi append user; emit user_message;
+  :Public context = roster + public transcript + shared group memory;
+  :Responder _run_partner_reply gọi CALL DT-PARTNER cho từng target;
+  :Session Partner dùng group-group_id-session_key;
+  note right
+    Mỗi target vẫn có model/Soul/private store riêng.
+    Chỉ public work product đưa vào transcript nhóm.
+  end note
+  if (discussion_mode?) then (panel_parallel)
+    fork
+      :Mỗi target emit partner_started;
+      :Chạy trên cùng public snapshot;
+    fork again
+      :Target khác chạy đồng thời bằng asyncio.gather;
+    end fork
+    :Thu/emit partner_message;
+  elseif (sequential?) then (có)
+    :Sắp targets theo member order;
+    repeat
+      :Member nhận public context + replies đã xong trong vòng;
+      :Instruction bổ sung/sửa/tiến tiếp, không lặp nguyên ý;
+      :Emit reply; thêm vào context cho member sau;
+    repeat while (Còn member?) is (có) not (hết)
+  else (debate)
+    :Vòng openings chạy song song, mỗi target nêu lập trường;
+    if (Có ít nhất hai target?) then (có)
+      :Render openings thành public context;
+      :Vòng clash song song; phản biện/nhượng bộ có nội dung;
+      :allow_invoke_other=False, kind=debate_rebuttal;
+    else (một)
+      :Bỏ clash; không buộc Agent tranh luận với chính mình;
+    endif
+  endif
+  :mode_emit append reply đã tạo vào transcript trước khi forward;
+  :Lưu group.updated_at; emit done với GroupTurnResult;
+  if (Member đề xuất invocation?) then (có)
+    :Persist pending PartnerInvocation + thẻ proposal;
+    :CALL DT-APPROVAL khi user duyệt;
+  endif
+  stop
+}
+
+partition "DT-MEMORY - Partner tools khác memory của product Chat" {
+  start
+  :Tool composition force-mount partner_read / partner_memorize / partner_search;
+  :Product read_memory/write_memory bị suppress trong Partner turn;
+  if (partner_read?) then (đọc)
+    :Đọc shared L3 trong shared_memory path override, read-only;
+    :Đọc own L3 trong relationship/Partner path override;
+    :Ghép hai lớp có nhãn, không biến shared layer thành quyền ghi;
+  elseif (partner_memorize?) then (ghi)
+    :Chỉ lưu ghi chú trong own preferences document;
+    :Không sửa memory của authenticated human/shared owner;
+  else (partner_search)
+    :Keyword search trong conversation history của Partner;
+    :Trả bounded snippets; không coi đây là semantic search mọi peer;
+  endif
+  :Trả ToolResult vào đúng turn context;
+  note right
+    Source tools/partner_memory.py và partners/interaction.py.
+    Memory L1/L2/L3/consolidation/snapshot là subsystem rộng hơn;
+    không suy mọi turn nhóm tự chạy consolidation hay học mastery.
+  end note
+  stop
+}
+
+partition "DT-APPROVAL - Gọi Partner khác, duyệt từng hop" {
+  start
+  :User chọn invocation đúng group/session;
+  if (Reject?) then (có)
+    :Transition pending -> rejected; emit invocation_updated;
+    stop
+  endif
+  :_require_invocation; transition pending/approved -> approved;
+  note right
+    approved được nhận lại để phục hồi approval sau restart.
+    Không đồng nghĩa serialize toàn bộ live stack/coroutine.
+  end note
+  :Tìm question_event_id; chỉ append invocation_question nếu thiếu;
+  :Kiểm target còn khả dụng và can_use_partner;
+  :Start instance nếu cần; CALL DT-PARTNER cho target thật;
+  :Forward trace gắn partner_id/invocation_id;
+  if (Target thành công?) then (có)
+    :Append attributed reply; invocation completed;
+  else (lỗi)
+    :Lưu error/status và emit lỗi;
+  endif
+  :Follow-up chỉ là proposal; mỗi hop mới cần approval riêng;
+  stop
+}
+
+partition "DT-CONTROL - Reconnect / Stop / Reply / Group operations" {
+  start
+  if (subscribe_turn / resume_from?) then (có)
+    :Đọc persisted events sau after_seq;
+    :Đăng live subscriber dưới lock, ghép live backlog;
+    :Dedup theo seq; phát tới terminal;
+    :Synthesize terminal từ store nếu cần để UI không kẹt;
+  elseif (cancel_turn?) then (có)
+    :cancel_turn_and_wait(command_id);
+    :Remote owner nhận coordinator command; local owner cancel task;
+    :Flush terminal, release ownership; ACK theo cancel-and-wait;
+  elseif (submit_user_reply?) then (có)
+    :Kiểm waiting turn; enqueue text/answers đúng reply queue;
+    :Hoặc gửi command tới lease owner; accepted/rejected rõ;
+    :Tiếp từ live pause nếu waiter còn;
+  elseif (user_input mid-turn?) then (có)
+    :Inbox put/withdraw theo command_id;
+    :Không còn inbox thì caller giữ nội dung cho lượt kế tiếp;
+  elseif (regenerate?) then (có)
+    :Kiểm session/branch/active turn; regenerate_last_turn + overrides;
+    :Subscribe turn mới;
+  elseif (Group retry/summary/pin?) then (có)
+    :Validate round/member/source event;
+    :Retry Partner cụ thể; summary round hợp lệ;
+    :Whiteboard pin/unpin public transcript qua group memory store;
+  else (Group Stop/reconnect)
+    :Tìm live operation theo user/group/session/invocation;
+    :Cancel selected/latest task; message round ghi round_stopped;
+    :Reconnect đọc transcript/invocations bền + live frames còn RAM;
+  endif
+  note right
+    lifecycle.py, unified_ws.py, partner_groups/manager.py.
+    Reply/inbox queues và live group tasks có trạng thái process.
+    Lease/replay/approval bền không tự bảo đảm mọi pause qua restart.
+    Khi renew lease lỗi, không tiếp tục thực thi như vẫn còn quyền.
+  end note
+  stop
+}
+@enduml

@@ -1,0 +1,34 @@
+{
+  "scope": "Real SourcePolicyNotice with API doubles. No live web/model/auth/DB quality acceptance.",
+  "checks": [
+    {
+      "name": "disabled_provider_is_visible_and_search_disabled",
+      "passed": true
+    },
+    {
+      "name": "no_private_query_is_prefilled",
+      "passed": true
+    },
+    {
+      "name": "consent_is_not_prechecked",
+      "passed": true
+    },
+    {
+      "name": "opening_does_not_search",
+      "passed": true
+    },
+    {
+      "name": "query_alone_does_not_enable_search",
+      "passed": true
+    },
+    {
+      "name": "only_exact_approved_query_and_scope_are_sent",
+      "passed": false
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "consent.png"
+  ],
+  "error": "AssertionError [ERR_ASSERTION]: only_exact_approved_query_and_scope_are_sent\n    at check (file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/source-policy-browser.mjs:18:97)\n    at file:///C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai/fe/scripts/source-policy-browser.mjs:77:3"
+}

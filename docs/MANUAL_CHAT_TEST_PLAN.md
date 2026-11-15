@@ -1,5 +1,22 @@
 # Checklist test Chat thủ công
 
+## Lõi Chung Và Sổ Tay (14/11)
+
+- Chat thường vẫn greeting/RAG/image/Study; không bắt chạy research/nhóm cho mọi câu.
+- Model thủ công không đổi ngầm; Auto chuẩn hóa; deadline/cancel đóng provider iterator.
+- Direct/group giữ model/session/history/grants riêng, peer call có tác giả thật;
+  không mất các chốt Send/Edit, citations, atomic finalizer hoặc Stop ACK.
+- Mở Sổ tay, hỏi hai lượt có follow-up; đóng/mở lại tải history trang, không xuất hiện
+  trong Chat hoặc tự ghi Memori. Đổi user/workspace/page không lộ history cũ.
+- Gửi trùng cùng key không gọi model hai lần; payload khác cùng key hoặc revision
+  cũ báo409. Reset xóa text; receipt cũ không phát lại sau reset.
+- Revoke session/membership/xóa trang lúc đang sinh chặn publication. Stop hủy fetch,
+  tải history để hòa giải, không báo xóa được đáp án đã commit hoặc hủy compute từ xa.
+- Chỉ chèn sau click; sửa trang trước khi chèn hiện xác nhận. Model/ngôn ngữ và
+  16 Study action cards vẫn hoạt động ở desktop/mobile, header52px không chồng nút.
+- Phân biệt test provider doubles với E2E model thật; kết quả đợt này nằm trong
+  [bản tổng hợp runtime](agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md).
+
 ## Independent Agent Stop/reconnect (13/11)
 
 - Dừng khi model đang trả lời hoặc vừa nhận peer task: server ack chỉ sau root,
@@ -21,6 +38,10 @@
   abort local ngay cả khi cache còn root independent cũ running. Selected Agent
   trước root không tự báo thành công; báo chưa xác nhận để thử lại. Trace terminal
   có1.206 events phải tải hết sau F5.
+- Race kiểm quyền14/11 trên THINKPAD: sau auth ban đầu nhưng trước root lock,
+  thu hồi membership, xóa mềm room, đổi room owner hoặc run owner: Stop trả404,
+  status/state version/event sequence/outbox không đổi. Nếu Stop đã khóa quyền,
+  thay đổi membership chờ tới ACK commit; retry sau thu hồi phải trả404.
 
 ## Full Flow Agent Và Memori Cá Nhân (12–13/11)
 

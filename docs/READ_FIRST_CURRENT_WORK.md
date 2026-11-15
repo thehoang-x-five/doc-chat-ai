@@ -1,10 +1,78 @@
 # Đọc trước khi tiếp nhận TheDocAI
 
-**Cập nhật: 14/11/2026, Asia/Saigon.** Đây là bản định hướng và bàn giao công
+**Cập nhật: 15/11/2026, Asia/Bangkok.** Đây là bản định hướng và bàn giao công
 việc đang làm, không phải một plan thứ hai hoặc chứng nhận hoàn thành sản phẩm.
 Người tiếp nhận, kể cả AI coding agent, đọc tài liệu này trước khi sửa source.
 Nếu source/receipt mới hơn khác mô tả bên dưới, kiểm tra và cập nhật bàn giao;
 không ghi đè công việc hiện có chỉ để khớp tài liệu.
+
+**Yêu cầu mới15/11:** mỗi Agent xong là hiện footer model/token/time và toolbar
+riêng ngay, không đợi trưởng nhóm. Public outbox run+exchange là nguồn cho thao
+tác sớm; Edit vẫn đợi commit nhánh. Đọc
+[per-Agent completion](agent-build-2026-11-13/PER_AGENT_COMPLETION_2026_11_15.md).
+Người dùng đã duyệt thực thi nguồn yếu theo [plan chính revision3.10](IMPLEMENTATION_PLAN.md) và
+[đối chiếu/thiết kế nguồn](agent-build-2026-11-13/SOURCE_POLICY_RESEARCH_PLAN_2026_11_15.md).
+Đọc [triển khai EvidencePolicy/web](agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md).
+Đã lên5173 với package `20261115-source-policy-v1`: regression749 và targeted
+source cuối146 đạt; FE160 unit, typecheck/lint/build, browser source20/nhóm34,
+serving HTTP22 và deployment14 đạt. PUML06/SVG/PNG đã đồng bộ, portable evidence
+có manifest hash. Helper review đã dừng, synthetic serving accounts đã dọn.
+Web provider chưa cấu hình và UI báo đúng; không gọi search/model thật hoặc
+đổi `.env`, Auth/Login/cổng. Không tích PARITY-03..06/BUILD-53/70..74 toàn bộ:
+fixed P3 còn contract riêng; memory/Study/ảnh parity, full adaptive recovery/
+deep-research report, durable web policy/cancel và live paired benchmark còn mở.
+
+**Đã chốt rollout15/11:** per-Agent completion đang phục vụ5173, package
+`20261115-per-agent-v2`. Backend regression636 đạt, source cuối targeted21 đạt;
+FE158 unit, component browser34/nhóm34/Chat12 bằng doubles, serving HTTP32 và
+deployment14 đạt. API thật xác nhận pin/feedback peer trước khi lead xong;
+fixture synthetic đã dọn, helper test đã dừng. PUML06/SVG/PNG và evidence có hash
+đã cập nhật. Không có live-model quality acceptance mới; Agent/nhóm vẫn chưa
+ngang toàn bộ Chat. Trạng thái này là mốc trước triển khai EvidencePolicy;
+đọc báo cáo source mới ở trên, không tự bật web hoặc nhận toàn bộ Agent đã hoàn tất.
+
+**Sửa response15/11:** bỏ gạch ngang Markdown và khối phân công khỏi câu trả lời;
+mọi Agent dùng cùng thanh nút. Snapshot này chờ parent save, đã được thay bằng
+per-Agent completion ở trên. Ghim/đánh giá thành viên
+có `source_exchange_id` và tác giả do server kiểm tra, không gán vào trưởng nhóm.
+Đọc [response actions](agent-build-2026-11-13/RESPONSE_ACTIONS_2026_11_15.md)
+cho kiểm thử/rollout của thay đổi này. Không thay runtime điều phối hoặc đóng
+các hạng mục PARITY còn mở bên dưới.
+
+**Tiếp nối15/11:** plan revision3.8 thêm PARITY-01..06 cho năng lực Chat/Agent.
+Đã nối ngữ cảnh công khai và work ledger cho thành viên nhóm, vai trò trưởng
+nhóm, rolling summary có source lineage và activity thật được replay. FE dùng
+chung response/actions, sửa inline code và hiện số Agent đang xử lý. Hook nền
+không tự trích Memori cá nhân từ Agent/nhóm. Đọc
+[tổng hợp15/11](agent-build-2026-11-13/TEAM_CONTEXT_2026_11_15.md) cho source,
+receipt, rollout và giới hạn. Đây là lát cắt đầu; chưa có toàn bộ Chat/Study/
+ảnh/Research parity, semantic/graph memory Agent hoặc durable wait/resume.
+Kiểm cuối15/11: backend705, FE155 unit, browser team19/Chat12/nhóm34/lifecycle23/
+Notebook36, serving activity31/lifecycle25 và deployment14 đạt đúng phạm vi
+doubles/synthetic ghi trong report. Source cuối đã phục vụ5173, helper test đã
+dừng. Việc kế tiếp là PARITY-03 (capability/context/tool dùng chung), không
+quay lại sửa Login/cổng hoặc gọi lát cắt này là hoàn tất toàn bộ Agent.
+
+**Phiên hợp nhất lõi14/11 mới nhất:** người dùng yêu cầu thực thi kiến trúc chung
+cho Chat thường, Agent riêng, nhóm và Sổ tay, kèm một PUML tổng hợp. Source mới
+dùng `TurnRuntime` theo delivery; giữ domain ACL/history/publication riêng.
+Sổ tay có API/lịch sử theo trang, không dùng hidden Chat hoặc tự ghi Memori.
+Đọc [tổng hợp thay đổi và kiểm chứng](agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md)
+và [PUML06 chung](uml/06_chat_full_flow.puml) trước các snapshot lịch sử bên dưới.
+Chưa suy toàn UAG hoặc serving đã đạt từ việc thêm module; xem trạng thái kiểm
+và rollout trong bản tổng hợp mới, không dùng receipt pull cũ thay thế.
+Lượt cuối THINKPAD: backend693/693, Notebook66+1 skip migration riêng/2 migration
+checks đạt, FE151 unit, browser Notebook36/Chat12/nhóm34 đạt bằng doubles;
+serving HTTP28 và deployment14 đạt. Migration serving `notebook_assistant_v1`,
+FE mới đã lên5173; không gọi model mới hoặc commit/push. Durable actor wait/resume
+và mọi tool parity chưa được đóng. Receipt/ảnh portable có SHA-256 nằm trong
+bản tổng hợp, không phụ thuộc output bị ignore.
+
+**Yêu cầu tài liệu mới14/11:** đã tạo [ba PUML full flow tham khảo](uml/reference_repos/README.md)
+cho DeepTutor, xiajiao và OpenAgents Workspace, với source map/hash42 file và
+SVG/PNG đã kiểm. Đây chỉ là mô tả source upstream, không triển khai tiếp
+durable wait/resume hoặc đổi runtime TheDocAI. Trạng thái source/test/rollout
+của lần pull trước vẫn ở mục5; UAG chưa hoàn tất vẫn ở mục6.
 
 ## 1. Người dùng đang xây gì
 
@@ -88,7 +156,32 @@ Chi tiết nằm ở review mục 13, không cộng các tổng test thành acce
 
 ## 5. Phiên hiện tại đang làm gì
 
-**Phiên Stop/reconnect14/11 là trạng thái hiện hành:** chủ repo yêu cầu tiếp tục
+**Tiếp nhận THINKPAD14/11 là trạng thái hiện hành:** người dùng báo bạn vừa push
+và yêu cầu pull rồi làm tiếp. Checkout
+`C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai`, HEAD/origin `bbd6809`;
+`git pull --ff-only` xác nhận đã đồng bộ, working tree ban đầu sạch.
+Đã tái hiện/sửa race Stop dùng quyền cũ sau auth: kiểm lại authenticated owner,
+membership và owned room dưới root lock, giữ khóa tới ACK. Stop14/14 và
+backend651/651 đạt; FE143 unit/typecheck/lint/parity/retirement/build đạt.
+FE mới đã phục vụ5173; browser lifecycle23/23, serving HTTP Stop25/25 và
+deployment14/14 tại máy này. Không sửa Login/.env/cổng, không commit/push.
+
+Chi tiết source/receipt, hai lượt harness lỗi được giữ và rollout tại
+[pull review THINKPAD14/11](agent-build-2026-11-13/PULL_REVIEW_THINKPAD_2026_11_14.md).
+E2E model thật mới nhãn `20261114-v1` đạt33/33 với ba lượt mới, hai child
+session riêng, file/download/history/F5 và opt-in personal Memori. Session
+test đã revoked, fact synthetic đã xóa; giữ workspace demo
+`7fcf3d9b-a3d4-4ebf-91af-e0db6447c3de`. Helper đã dừng, không còn test/browser/
+model call của phiên đang chạy; Vite có sẵn không bị dừng. Receipt/ảnh portable
+được liên kết trong pull review, không phụ thuộc thư mục test-results bị ignore.
+Receipt THINKPAD13/11 tìm thấy33/33 là baseline trước Stop mới, không gán cho
+commit mới. Không coi33 checks là benchmark quality hoặc durable resume.
+Gate docs toàn repo vẫn đỏ:52 link lịch sử và PDF gốc thiếu,0 contract errors;
+không có link mới hỏng của pull review. Không thay hash/receipt cũ để làm xanh.
+
+### Bàn giao lịch sử trên máy thuyv trước commit bbd6809
+
+**Phiên Stop/reconnect14/11 trên máy thuyv:** chủ repo yêu cầu tiếp tục
 và ghi Markdown cho người khác. Fetch lại xác nhận origin vẫn `2cb4aad`; phần
 Stop/reconnect mới còn trong working tree, chưa commit/push. Đã sửa phân biệt
 Stop Chat thường/independent, retry khi chưa có root, terminal trace hơn1.000
@@ -205,18 +298,21 @@ process hiện hành trên máy `thuyv`. Không gán receipt v2 của runtime c�
 
 ## 6. Tiếp theo cần làm
 
-Lát cắt Stop/reconnect14/11 đã hoàn tất source, các gate cuối, rollout FE5173 và
-cleanup theo [báo cáo14/11](agent-build-2026-11-13/VERIFICATION_2026_11_14.md).
-Không có test/E2E đang chạy phải chờ; thay đổi chưa commit/push. Không đóng UAG
-tổng vì riêng Stop/reconnect đạt.
+Trên THINKPAD14/11, pull review và race Stop đã sửa/triển khai, các gate trong
+[review máy này](agent-build-2026-11-13/PULL_REVIEW_THINKPAD_2026_11_14.md) đã đạt.
+E2E model thật nhãn `20261114-v1` đã chốt33/33 và cleanup; không còn phiên test
+phải chờ. Tiếp theo là UAG-01 durable wait/reply/approval/resume/supersede bên
+dưới. Không dùng trạng thái container/process máy `thuyv` trong báo cáo lịch sử
+để suy trạng thái máy THINKPAD. Source sửa chưa commit/push.
 
 Sau lát cắt Stop/reconnect, tiếp tục UAG-01 durable wait/reply/approval/resume
 và supersede theo đúng canonical plan revision3.6. Cần serialized actor stack,
 CAS/idempotency/expiry, cùng budget và đúng recipient; không replay root hoặc
 child từ đầu như fixed DAG. Hoàn tất browser/provider v3 mới với receipt riêng;
 không coi kiểm Stop bằng doubles là quality/continuation acceptance.
-Trạng thái checks, container và backup của lần tiếp nhận này ở báo cáo14/11
-liên kết tại mục5; giữ các receipt lỗi và phần chưa xong trong đó.
+Trạng thái checks/container của lần tiếp nhận THINKPAD ở pull review tại mục5;
+báo cáo `VERIFICATION_2026_11_14.md` vẫn ghi đúng lần làm trên máy `thuyv`.
+Giữ cả receipt lỗi và phần chưa xong, không gộp tổng kiểm giữa hai máy.
 
 Ưu tiên gần, sau tài liệu này:
 
@@ -227,15 +323,15 @@ liên kết tại mục5; giữ các receipt lỗi và phần chưa xong trong �
    rõ Stop trước admission, expiry/supersede, current branch/resource revocation
    và shared budget. Test PostgreSQL/race/restart trước live model acceptance.
 3. Giữ docs audit đã cập nhật: review tích hợp, API/tool contract, ma trận Chat,
-   manual tests, inventory và report14/11. Source BE/FE hiện đã được phục vụ;
+   manual tests, inventory và pull review THINKPAD. Source BE/FE mới đã phục vụ;
    không restart lại chỉ để làm mới status.
    Mọi restart API/worker tiếp theo cần jobs/runs, broker unacked và worker
    active/reserved/scheduled đều rỗng. Không cài pytest/dependency vào serving
    services; dùng helper test cách ly. Lát cắt này không thêm migration.
-4. Live v3 model acceptance vẫn mở; script cũ yêu cầu approved workspace
-   `huhuhu`, hiện máy này không có. Không tự dùng tài khoản/workspace thật khác
-   để ép probe chạy. Khi có test scope phù hợp, chạy bounded E2E riêng cho
-   child runs/session/file/history/Memori và ghi receipt, cleanup, chi phí.
+4. Script live yêu cầu approved workspace `huhuhu`: THINKPAD có scope này,
+   khác máy `thuyv`. Chỉ chạy bounded fixture bằng scope đã duyệt; không dùng
+   tài khoản/workspace thật khác để ép probe chạy. Receipt model mới không
+   chứng minh Stop khi đang compute hoặc durable continuation nếu không thử.
 5. Ghi receipt mới không ghi đè receipt cũ; cập nhật mục5–6 với kết quả và điểm
    dừng thật, gồm helper/browser/process còn chạy. Không tuyên bố hoàn tất100%
    hoặc gọi doubles là live model-quality/continuation acceptance.
@@ -265,6 +361,9 @@ Memori vào actor**. Không nhầm limitation này với việc cả project ch�
 
 ## 8. Source tham khảo và bảo toàn
 
+- Phiên hiện hành ở THINKPAD: project và ba repo tham khảo dưới
+  `C:/Users/THINKPAD/Documents/GitHub/`. Không fetch/pull/xóa repo tham khảo
+  trong lần người dùng yêu cầu pull code dự án này.
 - Repo trên máy `thuyv` nằm dưới `C:/Users/thuyv/OneDrive/Tài liệu/GitHub/`:
   giữ nguyên `DeepTutor`, `openagents` và `xiajiao`. Không dùng đường dẫn máy
   THINKPAD làm đường dẫn thao tác trên máy này.

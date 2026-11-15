@@ -1,5 +1,27 @@
 # PlantUML Runtime Flows
 
+## Một Flow Chat Chung
+
+15/11 Flow06 bổ sung shared EvidencePolicy ở Chat RAG text và từng independent
+peer, bounded internal repair/root dedup, consented web pack và publication
+revocation gates. Fixed P3 vẫn có verifier contract riêng; Notebook/ảnh/Study
+không tự nhận quyền web. [Source/test/rollout và giới hạn](../agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md).
+
+[06_chat_full_flow.puml](06_chat_full_flow.puml) nay gom Chat thường, direct Agent,
+nhóm Agent và Trợ lý Sổ tay trong một bản đồ: shared `TurnRuntime`, capability
+selection, scoped history/tools và publication riêng. Các nhánh chi tiết Chat cũ
+được giữ, không thay bằng sơ đồ mục tiêu. [Tổng hợp14/11](../agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md)
+ghi kiểm chứng/rollout và những phần chưa triển khai. Flow07 là chi tiết research
+DAG, không phải một sản phẩm Chat/nhóm thứ hai.
+
+## Flow Ba Repo Tham Khảo
+
+Bổ sung14/11/2026: [ba full flow Chat/Agent/nhóm](reference_repos/README.md)
+của DeepTutor, xiajiao và OpenAgents Workspace, mỗi repo một file PUML chi tiết,
+kèm SVG/PNG, source map và SHA-256 của42 file tham chiếu. Đây là source review
+các repo ngoài tại commit được pin, **không phải** chức năng đã nhập vào TheDocAI
+hoặc ba flow thay thế Flow06/07. CALL labels dẫn tới tiểu luồng trong cùng file.
+
 ## Bộ hình cho báo cáo
 
 [Mở thư viện PNG/SVG](report/index.html), [PDF A4](report/report_figures.pdf),

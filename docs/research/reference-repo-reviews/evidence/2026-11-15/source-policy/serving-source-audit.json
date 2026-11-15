@@ -1,0 +1,37 @@
+{
+  "measured_at": "2026-11-15T13:08:19.538Z",
+  "passed": true,
+  "scope": "Current FE fingerprint/index versus serving candidate; backend app Python predates restart; health/helper state only, not live AI quality.",
+  "source_sha256": "c3c6185fc802392663820e5f08cbbdef01c87260e3dc1d866a8891e31767a9cf",
+  "bundle_sha256": "caa987fef209fee1c8c284eeec9d88182206d1244fcc4ac2cd903e2faf0b33b2",
+  "health": [
+    {
+      "name": "thedocai-frontend",
+      "image_id": "sha256:4c8cc673e6a8ea305e5af383166d9f315804b4f4b5e725d8f07bbc163949a9c5",
+      "status": "running",
+      "health": "healthy",
+      "started_at": "2026-11-15T13:05:54.893003846Z"
+    },
+    {
+      "name": "thedocai-backend",
+      "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198",
+      "status": "running",
+      "health": "healthy",
+      "started_at": "2026-11-15T13:04:21.297054927Z"
+    },
+    {
+      "name": "thedocai-celery-agentic",
+      "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198",
+      "status": "running",
+      "health": "healthy",
+      "started_at": "2026-11-15T13:04:24.921018814Z"
+    },
+    {
+      "name": "thedocai-agent-review-20261110",
+      "image_id": "sha256:0194aef6c117ccb4fbbb7baa515b7bf030d212a8f4b06132dfe8596e906dd198",
+      "status": "exited",
+      "health": "unhealthy",
+      "started_at": "2026-11-15T12:12:44.965861265Z"
+    }
+  ]
+}

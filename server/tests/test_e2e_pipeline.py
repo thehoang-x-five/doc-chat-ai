@@ -95,6 +95,37 @@ async def test_greeting_short_circuits_without_retrieval(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("question,basis,next_action", [
+    ("According to my invoice, what is the total?", "limitation", "ask_source"),
+    ("Explain Python loops", "background", "answer"),
+    ("What is the latest fixture version?", "limitation", "offer_web"),
+])
+async def test_ordinary_chat_applies_shared_source_policy_before_publication(
+    db_session, conversation_id, workspace_id, user_id, monkeypatch, deterministic_ai_manager,
+    question, basis, next_action,
+):
+    from unittest.mock import AsyncMock
+    from sqlalchemy import select
+    from app.db.models import Message, MessageRole
+    deterministic_ai_manager.response = "The fixture answer is 999 dollars."
+    monkeypatch.setattr("app.services.infrastructure.ai_providers.manager.get_ai_provider_manager", lambda: deterministic_ai_manager)
+    pipeline = ChatPipeline(db_session)
+    monkeypatch.setattr(pipeline, "_retrieve_hybrid_chunks", AsyncMock(return_value=[]))
+    events = await _collect_until_terminal(pipeline.stream_response(query=question, workspace_id=workspace_id,
+        conversation_id=conversation_id, request_user_id=user_id, execution_mode="rag", evaluation_mode=True))
+    assert not [event for event in events if event.type == StreamEventType.ERROR], events
+    metadata = next(event.data for event in events if event.type == StreamEventType.METADATA)
+    assert metadata["source_policy"]["basis"] == basis
+    assert metadata["source_policy"]["next_action"] == next_action
+    saved = list(await db_session.scalars(select(Message).where(Message.conversation_id == conversation_id,
+        Message.role == MessageRole.ASSISTANT)))
+    answer = saved[-1].content
+    public = "".join(event.data.get("content", "") for event in events if event.type == StreamEventType.TOKEN)
+    assert ("999" in answer) == (basis == "background")
+    assert ("999" in public) == (basis == "background")
+
+
+@pytest.mark.asyncio
 async def test_e2e_document_query_flow(
     db_session,
     conversation_id,

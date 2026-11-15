@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.services.agentic.contracts import Evidence, EvidenceLocator, ExecutionContext, ToolResult
 from app.services.agentic.tool_registry import ToolDefinition, ToolRegistry
 from app.services.search.hybrid_retriever_service import HybridRetriever
+from app.services.conversation.evidence_policy import failed_retrieval
 
 
 TOOL_NAME = "search_multimodal_evidence"
@@ -249,6 +250,7 @@ def register_retrieval_tools(registry: ToolRegistry, session: AsyncSession) -> N
                 "query": query,
                 "channels": sorted(channels),
                 "diagnostics": dict(getattr(retriever, "diagnostics", {}) or {}),
+                "retrieval_state": "error" if not evidence and failed_retrieval(getattr(retriever, "diagnostics", {}) or {}) else "ok",
             },
             evidence=evidence,
         )

@@ -3,18 +3,20 @@ import { useOutletContext } from 'react-router-dom';
 import { AlertTriangle, Check, Copy, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import type { AppOutletContext } from '@/App';
+import { apiClient } from '@/lib/api';
 
 interface FeedbackButtonsProps {
   messageId: string;
+  exchangeId?: string;
+  sourceRunId?: string;
   conversationId: string;
   content: string;
   onFeedback?: (type: 'like' | 'dislike' | 'report' | 'copy') => void;
   isStreaming?: boolean;
+  hideCopy?: boolean;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-
-export function FeedbackButtons({ messageId, conversationId, content, onFeedback, isStreaming }: FeedbackButtonsProps) {
+export function FeedbackButtons({ messageId, exchangeId, sourceRunId, conversationId, content, onFeedback, isStreaming, hideCopy = false }: FeedbackButtonsProps) {
   const { t } = useI18n();
   const { pushToast } = useOutletContext<AppOutletContext>();
   const [feedback, setFeedback] = useState<'like' | 'dislike' | null>(null);
@@ -23,6 +25,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
   const [selectedIssue, setSelectedIssue] = useState('hallucination');
   const [description, setDescription] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const ISSUE_OPTIONS = [
     { value: 'hallucination', label: t.chat.issueHallucination },
@@ -33,55 +36,47 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
   ];
 
   const submitFeedback = async (type: 'like' | 'dislike') => {
-    if (feedback === type || isStreaming) return;
-    setFeedback(type);
-    onFeedback?.(type);
-
+    if (feedback === type || isStreaming || busy) return;
+    setBusy(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/feedback/${type}`, {
+      await apiClient.request(`/api/v1/feedback/${type}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message_id: messageId,
+          ...(sourceRunId ? { source_run_id: sourceRunId } : { message_id: messageId }),
           conversation_id: conversationId,
+          ...(exchangeId ? { source_exchange_id: exchangeId } : {}),
           issue_type: type === 'dislike' ? selectedIssue : undefined,
         }),
-      });
-      if (!response.ok) {
-        console.warn('Feedback request failed:', response.status, await response.text().catch(() => ''));
-      }
+      }, true);
+      setFeedback(type);
+      onFeedback?.(type);
     } catch (error) {
       console.error('Feedback error:', error);
-    }
+      pushToast({ type: 'error', message: t.chat.feedbackReportFailed || 'Failed to submit feedback' });
+    } finally { setBusy(false); }
   };
 
   const submitReport = async () => {
-    if (isStreaming) return;
+    if (isStreaming || busy) return;
+    setBusy(true);
     const reportDescription = description.trim() || ISSUE_OPTIONS.find((item) => item.value === selectedIssue)?.label || t.chat.feedbackNoDesc;
-    setShowReportModal(false);
-    setIsDropdownOpen(false);
-    setDescription('');
-    onFeedback?.('report');
-
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/feedback/report`, {
+      await apiClient.request('/api/v1/feedback/report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message_id: messageId,
+          ...(sourceRunId ? { source_run_id: sourceRunId } : { message_id: messageId }),
           conversation_id: conversationId,
+          ...(exchangeId ? { source_exchange_id: exchangeId } : {}),
           issue_type: selectedIssue,
           description: reportDescription,
         }),
-      });
-      if (!response.ok) {
-        console.warn('Report request failed:', response.status, await response.text().catch(() => ''));
-        pushToast({
-          type: 'error',
-          message: t.chat.feedbackReportFailed || 'Failed to submit report',
-        });
-        return;
-      }
+      }, true);
+      setShowReportModal(false);
+      setIsDropdownOpen(false);
+      setDescription('');
+      onFeedback?.('report');
       pushToast({
         type: 'success',
         message: t.chat.feedbackReportSuccess || 'Report submitted',
@@ -92,7 +87,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
         type: 'error',
         message: t.chat.feedbackReportFailed || 'Failed to submit report',
       });
-    }
+    } finally { setBusy(false); }
   };
 
   const copyContent = async () => {
@@ -110,7 +105,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
     <div className="flex items-center gap-1">
       <button
         type="button"
-        disabled={isStreaming}
+        disabled={isStreaming || busy}
         onClick={() => submitFeedback('like')}
         className={`rounded-lg p-1.5 transition ${isStreaming ? 'opacity-40 cursor-not-allowed' : ''} ${feedback === 'like' ? 'bg-green-500/15 text-green-600' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
         title={t.chat.feedbackLike}
@@ -119,7 +114,7 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
       </button>
       <button
         type="button"
-        disabled={isStreaming}
+        disabled={isStreaming || busy}
         onClick={() => submitFeedback('dislike')}
         className={`rounded-lg p-1.5 transition ${isStreaming ? 'opacity-40 cursor-not-allowed' : ''} ${feedback === 'dislike' ? 'bg-red-500/15 text-red-600' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
         title={t.chat.feedbackDislike}
@@ -128,21 +123,21 @@ export function FeedbackButtons({ messageId, conversationId, content, onFeedback
       </button>
       <button
         type="button"
-        disabled={isStreaming}
+        disabled={isStreaming || busy}
         onClick={() => setShowReportModal(true)}
         className={`rounded-lg p-1.5 transition ${isStreaming ? 'opacity-40 cursor-not-allowed text-muted-foreground' : 'text-muted-foreground hover:bg-muted hover:text-yellow-600'}`}
         title={t.chat.feedbackReport}
       >
         <AlertTriangle className="h-3.5 w-3.5" />
       </button>
-      <button
+      {!hideCopy && <button
         type="button"
         onClick={copyContent}
         className={`rounded-lg p-1.5 transition ${copied ? 'bg-green-500/15 text-green-600' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
         title={t.chat.feedbackCopy}
       >
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      </button>
+      </button>}
 
       {showReportModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">

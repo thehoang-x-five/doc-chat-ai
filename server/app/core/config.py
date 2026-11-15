@@ -113,6 +113,12 @@ class Settings(BaseSettings):
         le=120.0,
         description="Maximum silence between subsequent chat provider stream items",
     )
+    CHAT_LLM_STREAM_TIMEOUT_SECONDS: float = Field(
+        default=180.0,
+        ge=30.0,
+        le=600.0,
+        description="Absolute deadline for one Chat provider stream, even when tokens keep arriving",
+    )
     CHAT_LLM_COMPLETION_TIMEOUT_SECONDS: float = Field(
         default=120.0,
         ge=10.0,
@@ -211,6 +217,10 @@ class Settings(BaseSettings):
         ge=0.0,
         description="Conservative provider-neutral output-token cost used for agent budgets",
     )
+    WEB_RESEARCH_ENABLED: bool = False
+    WEB_RESEARCH_API_KEY: str = Field(default="", repr=False)
+    WEB_RESEARCH_ALLOWED_DOMAINS: str = ""
+
     HYBRID_GRAPH_SEARCH_TIMEOUT_SECONDS: float = Field(
         default=12.0,
         ge=1.0,

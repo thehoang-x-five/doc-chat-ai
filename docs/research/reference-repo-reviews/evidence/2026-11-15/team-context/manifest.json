@@ -1,0 +1,206 @@
+﻿{
+    "date":  "2026-11-15",
+    "timezone":  "Asia/Bangkok",
+    "base_commit":  "bbd6809",
+    "scope":  "Team context/activity/response integration. Provider/browser doubles and synthetic serving HTTP; no new model-generation acceptance or whole-UAG claim.",
+    "artifacts":  [
+                      {
+                          "file":  "backend-regression.xml",
+                          "source":  "server/evaluation/results/team-context-regression-20261115-v4.xml",
+                          "bytes":  241415,
+                          "sha256":  "3956f7474bc38f1e7f82de4920df772357abee6f57669ff84aba087e457da3c8"
+                      },
+                      {
+                          "file":  "fe-unit.tap",
+                          "source":  "server/evaluation/results/team-fe-unit-20261115-v1.tap",
+                          "bytes":  33357,
+                          "sha256":  "5ed91f03fd98add81d43456972a78b21a191e9445b2faedfc472810a1205b778"
+                      },
+                      {
+                          "file":  "activity-http.json",
+                          "source":  "server/evaluation/results/team-activity-http-20261115-v1.json",
+                          "bytes":  4804,
+                          "sha256":  "729af2be8a33b6689c47aa721f30da4c767255e1fcbb13bb2c56663a8f2020ff"
+                      },
+                      {
+                          "file":  "lifecycle-http.json",
+                          "source":  "server/evaluation/results/team-lifecycle-http-20261115-v1.json",
+                          "bytes":  4013,
+                          "sha256":  "c4bdf99420aecb1762e861af62127b014403ac4bdcd4a4df92d5005586f6c7aa"
+                      },
+                      {
+                          "file":  "team-browser.json",
+                          "source":  "fe/test-results/team-chat-2026-11-14T19-06-25.460Z/result.json",
+                          "bytes":  1849,
+                          "sha256":  "d9ada36035850e7e29ebcbdf18a367aa7983ec6047cb9d3457ae700c32aec961"
+                      },
+                      {
+                          "file":  "chat-browser.json",
+                          "source":  "fe/test-results/workspace-2026-11-14T18-51-03.380Z/result.json",
+                          "bytes":  51696,
+                          "sha256":  "0aa0b109e126faa5a8426b142d20ba64f8432d1a792c923dff8fcbc9815434dd"
+                      },
+                      {
+                          "file":  "group-browser.json",
+                          "source":  "fe/test-results/workspace-2026-11-14T18-49-05.750Z/result.json",
+                          "bytes":  54359,
+                          "sha256":  "e29189fc36f1abf1db0adb9377114128bb4ef150f6f5da9c0ae44f11cab84507"
+                      },
+                      {
+                          "file":  "lifecycle-browser.json",
+                          "source":  "fe/test-results/workspace-2026-11-14T18-54-53.191Z/result.json",
+                          "bytes":  53843,
+                          "sha256":  "a607af5a1b1f4a964ef0b4ddb2b664fb267e7cf9f08c3f964536e99c4624b6f6"
+                      },
+                      {
+                          "file":  "notebook-browser.json",
+                          "source":  "fe/test-results/notebook-assistant-2026-11-14T19-00-30.578Z/result.json",
+                          "bytes":  3425,
+                          "sha256":  "3c5c4982b9b99033233466cf1c852b6593ecf372587866035137477d829df6b3"
+                      },
+                      {
+                          "file":  "deployment.json",
+                          "source":  "fe/test-results/deployment-2026-11-14T19-09-08.726Z.json",
+                          "bytes":  1602,
+                          "sha256":  "1105ad7db2bda243067fe36d5872f2448e8d3504a8507a67eb3f6b779bdae4c1"
+                      },
+                      {
+                          "file":  "package.json",
+                          "source":  "server/evaluation/results/local-fe-package-20261115-team-v2.json",
+                          "bytes":  634,
+                          "sha256":  "98d96ad31293965803ae36f4f9b3139ff786e73cb13b7bb1ebbd0e2f23ec3daa"
+                      },
+                      {
+                          "file":  "retirement.json",
+                          "source":  "fe/test-results/retirement-2026-11-14T18-57-00.604Z.json",
+                          "bytes":  3242,
+                          "sha256":  "870986f4998f4c47e752d66d798a467b663f4cfd418dbbae95ad8291aba61c75"
+                      },
+                      {
+                          "file":  "dark-1440.png",
+                          "source":  "fe/test-results/team-chat-2026-11-14T19-06-25.460Z/dark-1440.png",
+                          "bytes":  36536,
+                          "sha256":  "e6e4ac316a7be617bcc4762161d5a7c9d4d7a27ee638586a02445f77517dd25a"
+                      },
+                      {
+                          "file":  "dark-390.png",
+                          "source":  "fe/test-results/team-chat-2026-11-14T19-06-25.460Z/dark-390.png",
+                          "bytes":  30834,
+                          "sha256":  "07b449de52d82c5e6c7071b2c4490a722d905abd2dac531f64c87e7199a871ac"
+                      },
+                      {
+                          "file":  "dark-320.png",
+                          "source":  "fe/test-results/team-chat-2026-11-14T19-06-25.460Z/dark-320.png",
+                          "bytes":  30207,
+                          "sha256":  "e1bb9d113e47a3f7542224e4e93f68f483164dae612b6c77658ad97891c5af26"
+                      },
+                      {
+                          "file":  "light-1440.png",
+                          "source":  "fe/test-results/team-chat-2026-11-14T19-06-25.460Z/light-1440.png",
+                          "bytes":  37135,
+                          "sha256":  "e386f2854a943871f70a70ea7c85f1ca116f73420cff8b815f5f6527b735850a"
+                      },
+                      {
+                          "file":  "light-390.png",
+                          "source":  "fe/test-results/team-chat-2026-11-14T19-06-25.460Z/light-390.png",
+                          "bytes":  31019,
+                          "sha256":  "608f30fb33a7104cc1ebb44dc26a6370ce58daaaff086634c0ac09bb497559c3"
+                      },
+                      {
+                          "file":  "light-320.png",
+                          "source":  "fe/test-results/team-chat-2026-11-14T19-06-25.460Z/light-320.png",
+                          "bytes":  30392,
+                          "sha256":  "396d1fa284eb242e91744ddbd249c2d12e752ad439206f61d1a97485c5e3e7c6"
+                      }
+                  ],
+    "source_files":  [
+                         {
+                             "path":  "server/app/services/agentic/actor_execution.py",
+                             "sha256":  "8041ce2a6ce110038d40de3b962033961c62b7f8adb59e5e3251076e7ebd34b1"
+                         },
+                         {
+                             "path":  "server/app/services/agentic/chat_context.py",
+                             "sha256":  "0a3fd562c1e4acb1f9ea421c1754fb12599d5ed8a0fb0409eb89b1b9a0c8bf78"
+                         },
+                         {
+                             "path":  "server/app/services/agentic/contracts.py",
+                             "sha256":  "9f638c91143a9e4ced2ede475a1585c2168a1baa42032cf94545f557a4d21cfb"
+                         },
+                         {
+                             "path":  "server/app/services/agentic/finalizer.py",
+                             "sha256":  "9b75b7dce7361be39e267d79554af1e4639432063e3158661c1172fb0807095b"
+                         },
+                         {
+                             "path":  "server/app/services/conversation/chat_pipeline.py",
+                             "sha256":  "047ba630ca63187cbb23e186ee411fc1e35f9d0cf6ed7bf744da9f62a1cda01c"
+                         },
+                         {
+                             "path":  "server/app/services/conversation/rolling_summary_service.py",
+                             "sha256":  "90508cef74b747c5db592ab2731c1d8f2a940582edc8b1c0c48fb74c8838cfea"
+                         },
+                         {
+                             "path":  "server/tests/agentic/test_team_context_activity.py",
+                             "sha256":  "687bd5c5d3a6d7655990fe2e0c28458ab70f2a085066dceb254bf29c98a81152"
+                         },
+                         {
+                             "path":  "server/tests/agentic/test_chat_actor_context.py",
+                             "sha256":  "8fd4c2e4b7cf74d844848dcd6a76ce0aa489fe8832a99cf386c8f142957104f5"
+                         },
+                         {
+                             "path":  "server/tests/agentic/test_independent_actors.py",
+                             "sha256":  "324018d342eaf213fedb7b09a9f63c21fde55237a72a504520e306b9f9ca4a0a"
+                         },
+                         {
+                             "path":  "server/evaluation/team_activity_http_smoke.py",
+                             "sha256":  "73589228e73f92e0991da017cb91d1bc60ce10db3fdd2a8a540a214ad758d720"
+                         },
+                         {
+                             "path":  "fe/src/routes/Chat.tsx",
+                             "sha256":  "1a3fb30407edb574954e143805e410cb9faabb9194f19e6b402dc7fd44f04ec5"
+                         },
+                         {
+                             "path":  "fe/src/lib/api.ts",
+                             "sha256":  "51f7b8db5e422ea969e7b332f873648b582ba68ac1e58b3b37e08066d7d9fe5c"
+                         },
+                         {
+                             "path":  "fe/src/lib/agentActivity.ts",
+                             "sha256":  "84e588c60ee749e53b76b57a998f098911ebfa5a5ade8498f4082405b5e7105d"
+                         },
+                         {
+                             "path":  "fe/src/lib/agentActivity.test.ts",
+                             "sha256":  "90cf9913c630d6f0c4e75db8d83d24623225e51c69cdd73439ea3b15a111787e"
+                         },
+                         {
+                             "path":  "fe/src/components/agents/AgentReplies.tsx",
+                             "sha256":  "18364b26b92e25bfe237980455b0d61bfbb825a062a388804ee910d5d450a534"
+                         },
+                         {
+                             "path":  "fe/src/components/agents/GroupThinking.tsx",
+                             "sha256":  "3926a83bbb4d2af7b8deccf7f5f61a1f9ce64cd4f07af3883ae139bc2f4eabdf"
+                         },
+                         {
+                             "path":  "fe/src/components/chat/AnswerActions.tsx",
+                             "sha256":  "f6b0a80a5b77ffd476152c6e959851c80eecdcf3355980e667c6069c54635a32"
+                         },
+                         {
+                             "path":  "fe/src/components/chat/MessageContent.tsx",
+                             "sha256":  "6361e523ab0748d1e59aa4436ba23fd81159b8928c22907690ed4a1267011ce9"
+                         },
+                         {
+                             "path":  "fe/src/components/chat/FeedbackButtons.tsx",
+                             "sha256":  "6a34e470c4479e44664e8e94a1caf3cc30e5b943746cf46f29ee876b5d407916"
+                         },
+                         {
+                             "path":  "fe/src/index.css",
+                             "sha256":  "872ef13689b061ceec74ddecb22401bc4508e315905b7d494188823c024b441e"
+                         },
+                         {
+                             "path":  "fe/scripts/team-chat-browser.mjs",
+                             "sha256":  "ca374c4c8a6454dc3708ea1d3cf03a4765a2a44780a8b7e2cacff848bffa0a09"
+                         },
+                         {
+                             "path":  "docs/uml/06_chat_full_flow.puml",
+                             "sha256":  "79c09828069440633c58b31efb7d53d2517304b8223199a1ee0bd663a5e0acd1"
+                         }
+                     ]
+}

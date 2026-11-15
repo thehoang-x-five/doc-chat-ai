@@ -275,12 +275,123 @@ async def test_stop_run_erased_after_authorization_is_404(agent_scope, db_sessio
     await run(db_session, context)
     original = lifecycle.stop_independent_run
 
-    async def erased_before_lock(session, run_id):
+    async def erased_before_lock(session, run_id, **kwargs):
         async with AsyncSessionLocal() as eraser:
             await eraser.execute(delete(AgentRun).where(AgentRun.id == run_id))
             await eraser.commit()
-        return await original(session, run_id)
+        return await original(session, run_id, **kwargs)
 
     monkeypatch.setattr(lifecycle, "stop_independent_run", erased_before_lock)
     response = await scope.client.post(f"/agent-runs/{context.run_id}/stop")
     assert response.status_code == 404, response.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change", ["workspace_revoked", "room_deleted", "room_owner_changed"])
+async def test_stop_rechecks_access_after_initial_authorization(agent_scope, db_session, monkeypatch, change):
+    from datetime import datetime, timezone
+    from sqlalchemy import delete
+    from app.db.models import Conversation
+    from app.services.agentic import lifecycle
+    scope = agent_scope
+    scope.client._transport.app.include_router(router)
+    _, context = await actors(scope, db_session)
+    provider(monkeypatch, [{"action": "finish", "content": "Prepared but not published."}])
+    await run(db_session, context)
+    root = await db_session.get(AgentRun, context.run_id, populate_existing=True)
+    before = (root.status, root.state_version, root.event_sequence, copy.deepcopy(root.state_json))
+    await db_session.rollback()
+    original = lifecycle.stop_independent_run
+
+    async def revoke_before_lock(session, run_id, **kwargs):
+        async with AsyncSessionLocal() as control:
+            if change == "workspace_revoked":
+                await control.execute(delete(WorkspaceUser).where(WorkspaceUser.user_id == scope.users[0],
+                    WorkspaceUser.workspace_id == scope.workspaces[0]))
+            else:
+                await control.execute(update(Conversation).where(Conversation.id == scope.conversation).values(
+                    **({"deleted_at": datetime.now(timezone.utc)} if change == "room_deleted" else {"created_by": scope.users[1]})))
+            await control.commit()
+        return await original(session, run_id, **kwargs)
+
+    monkeypatch.setattr(lifecycle, "stop_independent_run", revoke_before_lock)
+    response = await scope.client.post(f"/agent-runs/{context.run_id}/stop")
+    assert response.status_code == 404, response.text
+    root = await db_session.get(AgentRun, context.run_id, populate_existing=True)
+    assert (root.status, root.state_version, root.event_sequence, root.state_json) == before
+    assert not await db_session.scalar(select(WorkflowOutbox.event_id).where(
+        WorkflowOutbox.run_id == context.run_id, WorkflowOutbox.event_type == "failed"))
+
+
+@pytest.mark.asyncio
+async def test_stop_cannot_substitute_owner_after_run_authorization(agent_scope, db_session, monkeypatch):
+    from app.services.agentic import lifecycle
+    scope = agent_scope
+    scope.client._transport.app.include_router(router)
+    _, context = await actors(scope, db_session)
+    provider(monkeypatch, [{"action": "finish", "content": "Prepared."}])
+    await run(db_session, context)
+    original = lifecycle.stop_independent_run
+
+    async def change_owner_before_lock(session, run_id, **kwargs):
+        assert kwargs["user_id"] == scope.users[0]
+        async with AsyncSessionLocal() as control:
+            await control.execute(update(AgentRun).where(AgentRun.id == run_id).values(user_id=scope.users[1]))
+            await control.commit()
+        return await original(session, run_id, **kwargs)
+
+    monkeypatch.setattr(lifecycle, "stop_independent_run", change_owner_before_lock)
+    denied = await scope.client.post(f"/agent-runs/{context.run_id}/stop")
+    assert denied.status_code == 404
+    root = await db_session.get(AgentRun, context.run_id, populate_existing=True)
+    assert root.status == "running"
+
+
+@pytest.mark.asyncio
+async def test_stop_holds_membership_until_its_ack_commits(agent_scope, db_session, monkeypatch):
+    from sqlalchemy import delete
+    _, context = await actors(agent_scope, db_session)
+    provider(monkeypatch, [{"action": "finish", "content": "Prepared."}])
+    await run(db_session, context)
+    entered, release, revoking = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    original = AgentRunRepository.cancel_run
+
+    async def delayed(repo, run_id, *args, **kwargs):
+        if run_id == context.run_id:
+            entered.set()
+            await release.wait()
+        return await original(repo, run_id, *args, **kwargs)
+
+    monkeypatch.setattr(AgentRunRepository, "cancel_run", delayed)
+
+    async def stop():
+        async with AsyncSessionLocal() as control:
+            return await stop_independent_run(control, context.run_id, user_id=context.user_id)
+
+    async def revoke():
+        async with AsyncSessionLocal() as control:
+            revoking.set()
+            await control.execute(delete(WorkspaceUser).where(WorkspaceUser.workspace_id == context.workspace_id,
+                WorkspaceUser.user_id == context.user_id))
+            await control.commit()
+
+    stopping = asyncio.create_task(stop())
+    revocation = None
+    try:
+        await asyncio.wait_for(entered.wait(), 10)
+        revocation = asyncio.create_task(revoke())
+        await asyncio.wait_for(revoking.wait(), 10)
+        done, _ = await asyncio.wait({revocation}, timeout=0.15)
+        assert not done, "Membership mutation escaped the Stop transaction locks"
+        release.set()
+        ack = await asyncio.wait_for(stopping, 10)
+        await asyncio.wait_for(revocation, 10)
+        assert ack.payload["status"] == "cancelled"
+        async with AsyncSessionLocal() as control:
+            with pytest.raises(HTTPException):
+                await stop_independent_run(control, context.run_id, user_id=context.user_id)
+    finally:
+        release.set()
+        await stopping
+        if revocation:
+            await revocation

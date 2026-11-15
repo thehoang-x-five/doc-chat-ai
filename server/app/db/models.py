@@ -2508,3 +2508,7 @@ class MetaPatternUsage(Base):
         Index("idx_meta_pattern_usage_created", "created_at"),
     )
 
+
+# Register additive notebook tables with the canonical Alembic metadata.
+from app.db.notebook_assistant_models import NotebookAssistantThread, NotebookAssistantTurn  # noqa: E402, F401
+

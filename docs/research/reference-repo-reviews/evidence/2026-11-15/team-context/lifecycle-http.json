@@ -1,0 +1,192 @@
+{
+  "run_id": "fcd78866f3954e09bbec555a0a595af9",
+  "started_at": "2026-11-14T19:03:14.398121+00:00",
+  "finished_at": "2026-11-14T19:03:22.197578+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "scope": "Real serving HTTP, real PostgreSQL, disposable synthetic accounts; no live model generation claim",
+  "pass": true,
+  "failure": null,
+  "checks": [
+    {
+      "check": "real_serving_openapi",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_source_and_agent_contract_loaded",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "synthetic_fixture_created",
+      "pass": true,
+      "observed": {
+        "users": 2,
+        "workspaces": 2
+      }
+    },
+    {
+      "check": "actual_login_0",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_0",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "actual_login_1",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_1",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "sessions_are_service_issued_and_bounded",
+      "pass": true,
+      "observed": {
+        "active_sessions": 2,
+        "ttl_minutes": 20
+      }
+    },
+    {
+      "check": "create_lifecycle_conversation",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "owner_discovers_root",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "list_has_root_only_and_no_private_snapshot",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "editor_cannot_discover_private_root",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "editor_cannot_stop_owner_run",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "cannot_stop_child_as_root",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "expected": 409
+      }
+    },
+    {
+      "check": "concurrent_stop_a",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "concurrent_stop_b",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "stop_retry_returns_same_ack",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "resume_cursor_after_ack",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "cursor_returns_no_duplicate_terminal",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "root_children_steps_cancelled_with_one_terminal",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "late_failure_preserves_cancel_ack",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "revoked_owner_cannot_stop",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "revoked_owner_cannot_load_controls",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "no_provider_generation_requested",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "exact_synthetic_fixture_cleanup",
+      "pass": true,
+      "observed": {
+        "users_remaining": 0,
+        "workspaces_remaining": 0
+      }
+    }
+  ],
+  "synthetic_user_ids": [
+    "b62aa976-098c-4dc0-aa80-9da6a072be06",
+    "bbae7b2f-7612-41e2-8ac7-27981e8aa0da"
+  ],
+  "synthetic_workspace_ids": [
+    "4d9e420d-0fb8-48ff-8695-df60e1b8a8ce",
+    "0e794bbb-8b1e-4ffb-b4a1-0173e1312c0a"
+  ]
+}

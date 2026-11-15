@@ -4,14 +4,51 @@
 [Thiết kế tích hợp](research/reference-repo-reviews/INTEGRATED_UPGRADE_ARCHITECTURE_2026_11_02.md) ·
 [Checklist 644 mục cũ](reports/acceptance/FINAL_PROJECT_VERIFICATION_PLAN_2026_10_24.md).
 
-**Cập nhật:** 14/11/2026. **Revision:** 3.6 — Stop có server ack và reconnect cursor cho independent actors.
+**Cập nhật:** 15/11/2026. **Revision:** 3.10 — triển khai EvidencePolicy và web có xác nhận, giữ các gate parity còn mở.
 **Bổ sung 04/11/2026:** backlog Trợ lý Sổ tay dùng chung runtime Chat/Agent tại
 [giai đoạn 6A](#giai-đoạn-6a--trợ-lý-sổ-tay-dùng-chung-runtime-chatagent).
-Đây là phần làm sau; chưa triển khai hoặc nghiệm thu bởi lượt bổ sung plan.
+Ghi chú04/11 chỉ lập kế hoạch; cập nhật14/11 có source theo phạm vi bên dưới,
+không tự nghiệm thu mọi NOTE/UAG chỉ từ refactor.
 **Trạng thái:** TARGET / NOT IMPLEMENTED đối với mọi ô chưa tích bên dưới.
 Ghi chú chỉ-lập-kế-hoạch ngày 02/11 là lịch sử; các lát cắt triển khai tiếp được ghi theo ngày bên dưới.
 
 ## Lộ Trình Hợp Nhất 11/11
+
+### Chính Sách Nguồn15/11
+
+**Người dùng đã duyệt triển khai.** Source đã có EvidencePolicy cho Chat RAG
+text và mỗi independent actor/peer, web pack có xác nhận và capability UI.
+Đọc [báo cáo triển khai](agent-build-2026-11-13/SOURCE_POLICY_IMPLEMENTATION_2026_11_15.md)
+cho receipt/rollout và giới hạn; không đồng nhất source với serving hay đóng toàn plan.
+Agent/nhóm chưa ngang mọi năng lực Chat: chung runtime không đồng nghĩa đã có
+toàn bộ memory/graph, ảnh, Study và adaptive source recovery. Đối chiếu code,
+ma trận năng lực, căn cứ nghiên cứu và acceptance chi tiết ở
+[phụ lục nguồn yếu](agent-build-2026-11-13/SOURCE_POLICY_RESEARCH_PLAN_2026_11_15.md).
+
+Theo dõi S1..S6 trong phụ lục, ánh xạ vào các ID hiện có, không thêm một plan cạnh tranh:
+
+- [ ] **BUILD-53/S1..S2:** phân biệt relevance/coverage/claim support/conflict/
+  freshness/error; repair trong selected corpus có budget. `% khớp` không phải
+  xác suất đúng; không dùng một ngưỡng70% chung để quyết định cho model đoán.
+- [ ] **BUILD-73/PARITY-03/S3:** EvidencePolicy + compose/publication gate chung
+  cho Chat/direct/mọi peer. Background được gắn nhãn và không bịa citation;
+  dữ kiện riêng thiếu thì hỏi đúng nguồn, explicit source-only không bị lách.
+- [ ] **BUILD-71..72/S4:** grant/consent có revision/expiry, search/fetch và source
+  snapshots, SSRF/injection/egress/Stop gates. Không có provider thì disabled;
+  thiếu nguồn không đồng nghĩa được tự gửi tài liệu/chat riêng ra Internet.
+- [ ] **BUILD-70/74/S5:** nhóm dùng coordinator + root research budget/ledger,
+  dedup truy vấn và nguồn theo mục; chỉ mở outline/Research khi tác vụ cần.
+- [ ] **PARITY-06/S6:** paired Chat/direct/group cùng model/nguồn/quyền;
+  tests correctness/security riêng với live-model quality, có cost/latency và
+  no-fabricated-citation/no-unauthorized-egress gates.
+
+S1 contract và S3 gate đã nối ở standard text Chat/independent actors; fixed
+P3 giữ contract riêng. S2 có bounded actor repair/root dedup và fallback Chat
+cũ, chưa hợp nhất hoàn toàn. S4 có one-turn consent/fetch/expiry/revoke, chưa
+có durable workspace policy/cancel ticket trước fetch. S5 chưa là full report
+workflow. S6 đã kiểm correctness bằng doubles (regression749/targeted146,
+browser20/nhóm34); serving HTTP22/deployment14 đạt ở5173, chưa có paired live benchmark.
+Giữ BUILD-53/70..74 và PARITY-03..06 mở đến khi source/test/receipt đạt.
 
 Tiếp nhận công việc qua [bàn giao phiên hiện hành](READ_FIRST_CURRENT_WORK.md),
 không tạo plan rời. Tiếp nối12–13/11 đã nối public Chat context/ranh giới Edit
@@ -30,6 +67,14 @@ biến nhiều Agent thành một model đóng nhiều vai. FE chỉ ở `fe/`, 
 
 ### Ranh Giới Dùng Chung
 
+Lượt14/11 mới: `TurnRuntime` dùng chung execution/deadline/cancel/provider cho
+Chat standard/research, direct/group actor và Notebook assistant; mỗi delivery
+vẫn có scope/model/history/grants riêng. Sổ tay thêm API/history theo trang,
+CAS/idempotency và publication adapter riêng, không tạo Chat ẩn hoặc tự ghi
+Memori. PUML06 gom bốn bề mặt. [Tổng hợp source/test/rollout](agent-build-2026-11-13/SHARED_TURN_RUNTIME_2026_11_14.md)
+phân biệt phần mới với lịch sử bên dưới. Durable wait/resume, note block proposals
+và tất cả tool parity không được suy ra từ executor chung.
+
 Tiếp nhận trên máy `thuyv` tại HEAD `2cb4aad`: đã nối Stop root/children/outbox
 nguyên tử, cancellation fence tại admission/model/tool/file/publication, metadata
 khôi phục sau F5 và trace cursor nhiều trang. Chi tiết/receipt tại
@@ -42,9 +87,16 @@ publication, phân biệt fixed-P3 Stop và retry trước khi có root. Trace t
 tiếp tục sau1.000 events. [Receipt14/11](agent-build-2026-11-13/VERIFICATION_2026_11_14.md)
 phân biệt source cuối, test doubles, serving HTTP và live-provider gate còn mở.
 
+Tiếp nhận THINKPAD14/11 tại `bbd6809` (pull ff-only: đã đồng bộ): tái hiện và
+sửa race Stop dùng quyền cũ sau auth ban đầu. Kiểm lại authenticated owner,
+membership và room dưới khóa tới ACK; không đổi schema/API envelope. Backend
+651/651 và Stop14/14 trên PostgreSQL cách ly, không gọi model trong suite.
+[Review THINKPAD](agent-build-2026-11-13/PULL_REVIEW_THINKPAD_2026_11_14.md)
+ghi receipt/deployment riêng, không dùng số kiểm máy khác hoặc đóng UAG-01.
+
 - Cùng executor/tool contract cho các actor và các bề mặt Chat/Sổ tay/Học tập;
   mỗi actor vẫn có ID, session/history, config revision, model/grants riêng.
-  Chat thường hiện chưa dùng đủ actor loop; thống nhất phải chuyển từng contract
+  Chat thường có executor chung nhưng không buộc actor JSON action loop; chuyển từng contract
   với parity/recovery test, không xóa workflow đang phục vụ trước khi thay được.
 - Persona là phong cách; skill là hướng dẫn versioned; tool là executor có quyền;
   capability là hành vi theo ngữ cảnh. Chọn skill không tự cấp shell/web/MCP.
@@ -58,6 +110,58 @@ phân biệt source cuối, test doubles, serving HTTP và live-provider gate c�
   LLM có thể đề xuất hành động, không quyết định quyền. Đổi scope/revoke/Stop
   chặn tool/publication; mất mạng không tự retry thao tác có tác dụng phụ.
 
+### Tiếp Nối Product 15/11: Chat Và Agent Cùng Nền Năng Lực
+
+Yêu cầu mới: Agent phải dùng được các năng lực/context thông minh của Chat,
+không chỉ chung provider wrapper. Nhóm làm việc có trưởng nhóm, giao việc thật,
+thành viên đọc được ngữ cảnh công khai liên quan và nối tiếp kết quả đồng đội;
+UI đếm người thực sự đang xử lý, không giả lập typing hoặc lộ private reasoning.
+Tham khảo DeepTutor local `60fb3bd`: Partner gọi cùng TurnEngine/chat loop,
+tool composition theo context; split memory và shared whiteboard giữ scope riêng.
+Không sao chép default forced tools, global admin scope hoặc fail-open permissions.
+
+Thứ tự triển khai và gate (chưa tích trước khi có source/test/receipt):
+
+- [x] **PARITY-01 — Context và nhóm:** context builder dùng lại history/summary
+  đã kiểm nguồn/ranh giới Edit; public work ledger có author/recipient/reply-to,
+  trưởng nhóm và phân công. Không replay private tool results hoặc lấy tóm tắt
+  chứa phần sau Edit làm context. Phong cách trao đổi ngắn, nối việc, không chào
+  lại/giả lời đồng đội; không ép gọi đủ thành viên để tạo hoạt động.
+- [x] **PARITY-02 — Activity thật:** actor activity có run/session/identity và
+  trạng thái thinking/tool/waiting-peer/completed/failed; root event sequence
+  persisted/replay được. FE tính số Agent distinct đang xử lý, không tính người
+  đang chờ peer; kết thúc/Stop/lỗi/scope change xóa activity. Browser kiểm duplicate,
+  out-of-order/reconnect, tên dài và mobile320; không hứa chạy song song khi chưa có.
+- [ ] **PARITY-03 — Dịch vụ năng lực:** chuyển RAG/source/citation, ảnh, bounded
+  Research, Study và artifact sang adapter dùng chung theo từng contract. Agent
+  không tự hạ năng lực chỉ vì preset/role; quyền hiện có vẫn được giữ và không
+  tự bật tool mới trên cấu hình đã lưu. Kiểm cùng input/model/nguồn/quyền, các
+  lỗi thiếu nguồn/unsupported model/budget/cancel và kết quả lưu thật, không
+  thay Quiz/media bằng Markdown hoặc đổi author thành trợ lý mặc định.
+- [ ] **PARITY-04 — Memory theo scope:** dùng chung recall/ranking/graph services
+  cho các kho có scope, summary có source lineage và invalidation, review/expiry/
+  delete/undo. Cá nhân/Agent/nhóm không đọc lẫn tự động. Bỏ hook tự quyết định
+  trích Memori cá nhân từ lượt independent Agent/nhóm; proposal phải xác định
+  scope và được duyệt. Kiểm grant/revoke/Edit/PII và không dùng memory làm evidence.
+- [ ] **PARITY-05 — Nhóm và artifacts:** cây ngữ cảnh là read model có ACL,
+  nguồn/file đầu ra/version/ghi nhớ/pin/task/assignee/handoff; chia sẻ là binding,
+  không raw filesystem. Mỗi file có tác giả và phạm vi; không tự index bản nháp.
+- [ ] **PARITY-06 — Lifecycle và nghiệm thu:** durable ask/approval/reply/resume,
+  root/child Stop, idempotency/restart và publication cùng source/model/budget
+  gates. Chạy API/DB/FE/browser và live model riêng; không coi provider doubles
+  là bằng chứng chất lượng hội thoại hoặc hoàn tất toàn UAG.
+
+Các mục này làm rõ UAG-01..04/06, không thay các BUILD ID hoặc tạo plan song song.
+Giữ Chat đang phục vụ cho đến khi adapter thay thế có regression tương đương;
+không gom mọi nhánh vào một hàm lớn và không phục hồi ba mode nguồn cũ.
+
+**Lát cắt15/11 đã có source:** PARITY-01 có public history/work ledger, vai
+trưởng nhóm và verified summary; PARITY-02 có persisted activity, counter và
+replay; PARITY-04 đã tách hook personal extraction. Response/action/inline-code
+đã đồng bộ. PARITY-01/02 đã kiểm source/DB/API/browser; PARITY-03..06 và các ô
+UAG tổng giữ mở, đặc biệt tool parity và live-model quality. Chi tiết
+source/test/deploy tại [báo cáo15/11](agent-build-2026-11-13/TEAM_CONTEXT_2026_11_15.md).
+
 ### Các Gói Nghiệm Thu
 
 Mỗi gói chỉ được chốt khi có FE + API/executor + fault/ACL tests + receipt.
@@ -66,10 +170,10 @@ Các số kiểm của lát cắt cũ không thay thế kiểm của gói mới.
 | Gói | Kết quả cần có | Source chính / BUILD tương ứng | Trạng thái khi cập nhật |
 |---|---|---|---|
 | UAG-00 Nền và nguồn gốc | Manifest repo/commit/license/file mapping; không phụ thuộc runtime vào repo tham khảo; lưu thay đổi local trước retirement | Cả ba repo; BUILD-00..03/81/84 | Đã lưu manifest/license và archive hai repo, giải nén kiểm byte + Git; retirement/acceptance tổng còn mở |
-| UAG-01 Runtime và vòng đời | Executor context dùng chung từng phần, submission idempotency, Stop ack, durable waiting/reply, reconnect cursor và supersede; không replay dynamic actor thành fixed DAG | DeepTutor app/service + TurnLifecycle; OpenAgents completion/message delivery/outbox; BUILD-14/21/23/24/30..34 | Actor riêng, Stop ack/fence và reconnect cursor đã nối; thống nhất toàn bộ/wait/reply/continuation/supersede còn mở |
+| UAG-01 Runtime và vòng đời | Executor context dùng chung từng phần, submission idempotency, Stop ack, durable waiting/reply, reconnect cursor và supersede; không replay dynamic actor thành fixed DAG | DeepTutor app/service + TurnLifecycle; OpenAgents completion/message delivery/outbox; BUILD-14/21/23/24/30..34 | Actor riêng, Stop ack/fence, reconnect cursor và shared-turn core Chat/research/actor/Notebook đã nối source; durable wait/reply/continuation/supersede và mọi tool parity còn mở |
 | UAG-02 Nhóm có ngữ cảnh | Hướng dẫn theo thành viên trong nhóm, whiteboard ghim public answer có tác giả/source hash, task/assignee/deadline/need-input, tổng quan và cây ngữ cảnh có ACL | DeepTutor group modes/memory; OpenAgents thread_collaboration/tasks; BUILD-20/25/40/41/45 | Instructions + whiteboard đã nối FE/API/actor và kiểm; task/explorer/modes còn mở |
 | UAG-03 Memory và context | Agent đọc/ghi/tìm memory, duyệt provenance, dedup không ghi đè mù, retention/delete; trace→summary→profile có audit/undo; nén history giữ exact recall và source boundaries | DeepTutor partner_memory/memory/context_builder; xiajiao memory tools; BUILD-40/41/81 | Đã kiểm memory_read/search/propose, review/expiry/delete/audit FE/API/tool; consolidation/summary/profile/undo còn mở |
-| UAG-04 Dito và artifacts | note_read/note_suggest, proposal block có CAS/accept/reject; thread neo selection; dùng Study executor và artifact refs/version; TXT/JSON/CSV rồi export Office/PDF thật | DeepTutor notes/proposals/file_tools; OpenAgents artifacts; NOTE-01..07/BUILD-42..45 | UI + Study cards đã có; shared Chat runtime/block proposals còn mở |
+| UAG-04 Dito và artifacts | note_read/note_suggest, proposal block có CAS/accept/reject; thread neo selection; dùng Study executor và artifact refs/version; TXT/JSON/CSV rồi export Office/PDF thật | DeepTutor notes/proposals/file_tools; OpenAgents artifacts; NOTE-01..07/BUILD-42..45 | UI + Study cards, shared executor, page history/CAS/idempotency và explicit insertion đã nối source14/11; block-anchor replacement/multiple threads/Office export còn mở |
 | UAG-05 Học cá nhân | Objective/session, giải thích→hint→luyện assisted→independent assessment→observation→ôn tập; profile phân biệt tự khai/engagement/bằng chứng; không dựng lại page Books/Reading đã bỏ | DeepTutor mastery/policy/assessment/scheduler; BUILD-60..65/LEARN-BE | UI planner/practice có; hành trình backend còn mở |
 | UAG-06 Research | Clarification→outline approval→bounded subtopics→internal/external evidence→report; thiếu tài liệu không tự mở web; domain/egress consent/source snapshot/cancel | DeepTutor research pipeline/primitives; BUILD-50..56/70..74 | Internal bounded search có; full/web Research còn mở |
 | UAG-07 Mở rộng có quyền | Persona Markdown; deferred schema loading; ZIP skill resources được kiểm bytes/path/symlink/bomb/hash/license; HTTP/MCP có secret/SSRF/approval; lịch chạy owner/timezone/idempotency/cancel | DeepTutor persona/deferred_tools/cron; OpenAgents skill installer; xiajiao HTTP/MCP/scheduler | Chưa hoàn tất; không bật exec/script từ skill |

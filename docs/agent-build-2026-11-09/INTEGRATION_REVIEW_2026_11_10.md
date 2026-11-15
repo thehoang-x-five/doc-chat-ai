@@ -925,3 +925,22 @@ BE,143/143 FE unit,23/23 lifecycle +12/12 Chat +34/34 group browser doubles,
 `64b9169e...`;13 dịch vụ healthy, fixture đã cleanup, helper/Vite/browser dừng.
 Đọc [receipt14/11](../agent-build-2026-11-13/VERIFICATION_2026_11_14.md) để phân
 biệt test doubles/HTTP/model gate và xem các phần còn mở. Chưa commit/push.
+
+## 16. Pull Review Và Stop Authorization Trên THINKPAD (14/11)
+
+Người dùng yêu cầu pull bản push mới rồi tiếp tục. `git pull --ff-only` xác
+nhận HEAD/origin `bbd6809`, tree ban đầu sạch. Đã tái hiện Stop trả200 sau
+membership revoke/room deletion/room ownership change xảy ra sau initial auth.
+Sửa kiểm lại authenticated run owner, membership và owned non-deleted room
+sau refreshed root lock; giữ authorization locks tới ACK commit, kể cả retry.
+
+Stop14/14 và backend651/651 trên DB cách ly đạt; FE143 unit, typecheck, lint,
+parity, retirement31/31, production package đạt. Browser lifecycle23/23 dùng
+API/SSE doubles; serving HTTP25/25 không gọi model; deployment14/14. API/worker
+Agentic reload sau idle gate; FE mới5173, giữ rollback. Hai lượt harness sai
+origin/HTTP trước readiness giữ nguyên, không tính PASS.
+
+[Review THINKPAD](../agent-build-2026-11-13/PULL_REVIEW_THINKPAD_2026_11_14.md)
+ghi đường dẫn receipt, image, trạng thái E2E model mới và giới hạn. Receipt
+THINKPAD13/11 v3 tìm thấy33/33, session revoked/fact removed; đó là baseline
+trước Stop, không gán nó cho `bbd6809`. Durable wait/reply/resume vẫn mở.

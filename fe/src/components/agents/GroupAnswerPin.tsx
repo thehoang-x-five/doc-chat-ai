@@ -5,8 +5,8 @@ import { agentsApi, type AgentGroup } from '@/lib/agentsApi';
 import { isCurrentSession, sessionGeneration } from '@/lib/sessionScope';
 import { useI18n } from '@/lib/i18n';
 
-export function GroupAnswerPin({ workspaceId, conversationId, messageId, content, group, disabled, active, onSaved }: {
-  workspaceId: string; conversationId: string; messageId: string; content: string; group: AgentGroup;
+export function GroupAnswerPin({ workspaceId, conversationId, messageId, exchangeId, sourceRunId, content, group, disabled, active, onSaved }: {
+  workspaceId: string; conversationId: string; messageId: string; exchangeId?: string; sourceRunId?: string; content: string; group: AgentGroup;
   disabled: boolean; active: boolean; onSaved: (saved: AgentGroup) => void;
 }) {
   const { language } = useI18n();
@@ -25,7 +25,7 @@ export function GroupAnswerPin({ workspaceId, conversationId, messageId, content
   }, [active]);
   function captureSelection() {
     const selected = window.getSelection();
-    const element = document.getElementById(`message-${messageId}`);
+    const element = document.getElementById(exchangeId ? `agent-answer-${exchangeId}` : `message-${messageId}`);
     selection.current = selected && element?.contains(selected.anchorNode) && element.contains(selected.focusNode) ? selected.toString().trim() : '';
   }
   function changeOpen(value: boolean) {
@@ -45,13 +45,13 @@ export function GroupAnswerPin({ workspaceId, conversationId, messageId, content
     const session = sessionGeneration();
     setBusy(true); setError('');
     try {
-      const saved = await agentsApi.pinAnswer(workspaceId, conversationId, revision.current, messageId, quote.trim());
+      const saved = await agentsApi.pinAnswer(workspaceId, conversationId, revision.current, messageId, quote.trim(), exchangeId, sourceRunId);
       if (ticket === generation.current && isCurrentSession(session)) { onSaved(saved); setOpen(false); }
     } catch (cause) {
       if (ticket === generation.current && isCurrentSession(session)) setError(cause instanceof Error ? cause.message : String(cause));
     } finally { if (ticket === generation.current && isCurrentSession(session)) setBusy(false); }
   }
-  const pinned = group.config.whiteboard?.some(entry => entry.source_message_id === messageId);
+  const pinned = group.config.whiteboard?.some(entry => (sourceRunId ? entry.source_run_id === sourceRunId : entry.source_message_id === messageId) && (entry.source_exchange_id || undefined) === exchangeId);
   return <Popover modal={false} open={active && open} onOpenChange={changeOpen}>
     <PopoverTrigger asChild><button type="button" data-answer-pin={messageId} className={`workspace-icon-button ${pinned ? 'text-primary' : ''}`} disabled={disabled || busy} onPointerDown={captureSelection} title={vi ? 'Ghim vào bộ nhớ nhóm' : 'Pin to group memory'} aria-label={vi ? 'Ghim vào bộ nhớ nhóm' : 'Pin to group memory'}><Pin size={14} strokeWidth={1.6} /></button></PopoverTrigger>
     <PopoverContent side="top" align="start" collisionPadding={12} className="w-[min(360px,calc(100vw-24px))] space-y-3 p-3" data-answer-pin-popover>

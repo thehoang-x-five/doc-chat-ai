@@ -75,6 +75,7 @@ from app.services.agents.critic_agent import CriticVerificationAgent
 from app.services.agents.evidence_agent import MultimodalEvidenceAgent
 from app.services.agents.learning_decision_agent import LearningDecisionAgent
 from app.services.infrastructure.ai_providers.manager import get_ai_provider_manager
+from app.services.conversation.turn_runtime import TurnRuntime, TurnScope, matches_requested_model
 from app.services.learner.decision_engine import LearningDecisionEngine
 from app.services.learner.policy import LearningDecisionPolicy
 
@@ -132,6 +133,13 @@ class AgenticWorkflowExecution:
         self._model: str | None = None
         self._models_used: dict[str, str] = {}
         self._step_leases: dict[object, object] = {}
+
+    def _turn_executor(self, manager=None) -> TurnRuntime:
+        from app.services.agentic.dispatch import ensure_dispatch_valid
+        return TurnRuntime(TurnScope(
+            user_id=self.context.user_id, workspace_id=self.context.workspace_id,
+            conversation_id=self.context.conversation_id,
+        ), manager=manager, validate=lambda: ensure_dispatch_valid(self.context, self.session))
 
     def _canonicalize_evidence(
         self,
@@ -215,8 +223,7 @@ class AgenticWorkflowExecution:
         started = time.perf_counter()
         prepare_generation_usage()
         try:
-            content, provider, model_used = await asyncio.wait_for(
-                get_ai_provider_manager().generate_completion(
+            content, provider, model_used = await self._turn_executor(get_ai_provider_manager()).completion(
                     [
                         {
                             "role": "user",
@@ -227,11 +234,9 @@ class AgenticWorkflowExecution:
                         }
                     ],
                     model=self.context.model_requested,
-                    user_id=str(self.context.user_id),
                     temperature=0.0,
                     max_tokens=output_limit,
-                ),
-                timeout=self._tracker.remaining_seconds(),
+                timeout_seconds=self._tracker.remaining_seconds(),
             )
         except BudgetExceeded:
             raise
@@ -528,18 +533,15 @@ class AgenticWorkflowExecution:
         prepare_generation_usage()
         from app.services.agentic.dispatch import ensure_dispatch_valid
         await ensure_dispatch_valid(self.context, self.session)
-        raw, provider, model_used = await asyncio.wait_for(
-            manager.generate_completion(
+        raw, provider, model_used = await self._turn_executor(manager).completion(
                 [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_content},
                 ],
                 model=self.context.model_requested,
-                user_id=str(self.context.user_id),
                 temperature=self.context.agent_snapshot.config.temperature if self.context.agent_snapshot else 0.1,
                 max_tokens=output_limit,
-            ),
-            timeout=tracker.remaining_seconds(
+            timeout_seconds=tracker.remaining_seconds(
                 float(settings.CHAT_LLM_COMPLETION_TIMEOUT_SECONDS)
             ),
         )
@@ -556,7 +558,7 @@ class AgenticWorkflowExecution:
         tracker.consume_cost(
             estimate_generation_cost(actual_input_tokens, output_tokens)
         )
-        if self.context.agent_snapshot and self.context.model_requested and model_used != self.context.model_requested:
+        if self.context.agent_snapshot and not matches_requested_model(self.context.model_requested, model_used, provider):
             raise RuntimeError("Direct Agent provider returned a different model than requested")
         self._provider = provider
         self._model = model_used

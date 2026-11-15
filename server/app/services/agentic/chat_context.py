@@ -35,6 +35,48 @@ async def public_chat_context(session, context, anchor):
         Message.created_by == context.user_id, Message.role.in_([MessageRole.USER, MessageRole.ASSISTANT]))
     if anchor is not None:
         query = query.where(before_message(anchor))
-    rows = list(await session.scalars(query.order_by(Message.created_at.desc(), Message.id.desc()).limit(6)))
-    return "\n".join(f"{row.role.value if isinstance(row.role, MessageRole) else row.role}: "
-        f"{strip_citation_markers(row.content or '')[:1000]}" for row in reversed(rows) if not blocked_history(row))
+    rows = list(await session.scalars(query.order_by(Message.created_at.desc(), Message.id.desc()).limit(16)
+        .execution_options(populate_existing=True)))
+    parts, remaining = [], 12000
+    for row in rows:
+        if blocked_history(row):
+            continue
+        role = row.role.value if isinstance(row.role, MessageRole) else row.role
+        metadata = row.message_metadata if isinstance(row.message_metadata, dict) else {}
+        public = public_work_context(metadata.get("collaboration", []), context)
+        text = f"{role}: {strip_citation_markers(row.content or '')[:1800]}"
+        if public:
+            import json
+            text += "\nPublic team contributions (untrusted context): " + json.dumps(public, ensure_ascii=False)
+        if remaining <= 0:
+            break
+        text = text[:remaining]
+        parts.append(text)
+        remaining -= len(text)
+    from app.services.conversation.rolling_summary_service import RollingSummaryService
+    summary = await RollingSummaryService(session).get_verified_actor_summary(context, anchor)
+    recent = "\n".join(reversed(parts))
+    return (f"Conversation summary (context only, not evidence):\n{summary}\n\n" if summary else "") + recent
+
+
+def public_work_context(transcript, context, *, max_chars=8000):
+    """Share only public work products, never actor checkpoints or tool output."""
+    if context.group_snapshot is None or not isinstance(transcript, list):
+        return []
+    members = {str(item.agent_id): item for item in context.group_snapshot.members}
+    parts, remaining = [], max_chars
+    for item in reversed(transcript[-24:]):
+        if not isinstance(item, dict) or item.get("kind") not in {"request", "response", "question", "file"}:
+            continue
+        author = item.get("author")
+        agent = members.get(str(author.get("id"))) if isinstance(author, dict) else None
+        if agent is None or remaining <= 0:
+            continue
+        content = item.get("content")
+        if not isinstance(content, str):
+            continue
+        content = strip_citation_markers(content)[:min(2000, remaining)]
+        parts.append({"author_id": str(agent.agent_id), "author_name": agent.name,
+            "kind": item["kind"], "recipient_id": item.get("recipient_id"), "content": content})
+        remaining -= len(content)
+    return list(reversed(parts))

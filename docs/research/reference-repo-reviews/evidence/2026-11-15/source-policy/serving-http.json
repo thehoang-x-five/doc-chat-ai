@@ -1,0 +1,180 @@
+{
+  "run_id": "896e4b20a2ea492fba687b3ab2c13ba5",
+  "started_at": "2026-11-15T13:06:01.694630+00:00",
+  "finished_at": "2026-11-15T13:06:09.055097+00:00",
+  "base_url": "http://127.0.0.1:8000",
+  "scope": "Real serving HTTP, real PostgreSQL, disposable synthetic accounts; no live model generation claim",
+  "pass": true,
+  "failure": null,
+  "checks": [
+    {
+      "check": "real_serving_openapi",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "serving_source_and_agent_contract_loaded",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "synthetic_fixture_created",
+      "pass": true,
+      "observed": {
+        "users": 2,
+        "workspaces": 2
+      }
+    },
+    {
+      "check": "actual_login_0",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_0",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "actual_login_1",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "authenticated_identity_1",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "sessions_are_service_issued_and_bounded",
+      "pass": true,
+      "observed": {
+        "active_sessions": 2,
+        "ttl_minutes": 20
+      }
+    },
+    {
+      "check": "create_source-policy_conversation",
+      "pass": true,
+      "observed": {
+        "status": 201,
+        "expected": 201
+      }
+    },
+    {
+      "check": "authenticated_capabilities",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "expected": 200
+      }
+    },
+    {
+      "check": "bounded_capability_contract",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "invalid_consent_False",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "invalid_consent_1",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "invalid_consent_true",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "empty_query_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "hidden_history_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "unpaired_agent_rejected",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "expected": 422
+      }
+    },
+    {
+      "check": "disabled_provider_fails_closed",
+      "pass": true,
+      "observed": {
+        "status": 503,
+        "expected": 503
+      }
+    },
+    {
+      "check": "no_real_search_or_model_requested",
+      "pass": true,
+      "observed": {}
+    },
+    {
+      "check": "foreign_revoke_rejected",
+      "pass": true,
+      "observed": {
+        "status": 404,
+        "expected": 404
+      }
+    },
+    {
+      "check": "anonymous_capabilities_rejected",
+      "pass": true,
+      "observed": {
+        "status": 401,
+        "expected": 401
+      }
+    },
+    {
+      "check": "exact_synthetic_fixture_cleanup",
+      "pass": true,
+      "observed": {
+        "users_remaining": 0,
+        "workspaces_remaining": 0
+      }
+    }
+  ],
+  "synthetic_user_ids": [
+    "334cdc48-e448-4767-b561-2a9671bc1001",
+    "68cb61ef-4b1d-4687-89a7-533428464bdc"
+  ],
+  "synthetic_workspace_ids": [
+    "ad590613-8637-4242-966d-4b7493dbe8b8",
+    "7c967e5b-8858-4a85-af0b-7be8245ccbb8"
+  ]
+}

@@ -9,6 +9,8 @@ This is the doc-chat-ai adaptation of the ChatBotRAG rolling summary flow:
   back to lexical matching.
 """
 import asyncio
+import hashlib
+import json
 import logging
 import math
 import re
@@ -23,6 +25,18 @@ logger = logging.getLogger(__name__)
 
 ROLLING_INTERVAL = 2
 MIN_MESSAGES_FOR_SUMMARY = 2
+
+
+def summary_lineage(messages) -> str:
+    """Fingerprint public inputs so a later edit cannot revive stale context."""
+    values = []
+    for row in messages:
+        metadata = row.message_metadata if isinstance(row.message_metadata, dict) else {}
+        public = {key: metadata.get(key) for key in ("collaboration", "responding_agent", "edit_staged", "input_blocked", "status")}
+        quality = metadata.get("quality") if isinstance(metadata.get("quality"), dict) else {}
+        public["quality_input_blocked"] = quality.get("input_blocked")
+        values.append([str(row.id), str(row.created_by), str(row.role), row.content, public])
+    return hashlib.sha256(json.dumps(values, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
 
 
 @dataclass
@@ -97,19 +111,22 @@ class RollingSummaryService:
         messages_result = await self.session.execute(
             select(Message)
             .where(Message.conversation_id == conversation_id)
-            .order_by(Message.created_at.asc())
+            .order_by(Message.created_at.asc(), Message.id.asc())
         )
         messages = list(messages_result.scalars().all())
         if len(messages) < MIN_MESSAGES_FOR_SUMMARY:
             return None
+        lineage = summary_lineage(messages)
 
         latest = await self._get_latest_summary(conversation_id)
-        new_messages = messages[(latest.messages_summarized if latest else 0):]
-        if not new_messages and latest:
+        previous_valid = bool(latest and 0 < latest.messages_summarized <= len(messages)
+            and (latest.meta_json or {}).get("source_lineage") == summary_lineage(messages[:latest.messages_summarized]))
+        new_messages = messages[(latest.messages_summarized if previous_valid else 0):]
+        if not new_messages and previous_valid:
             return latest.summary_text
 
         prompt = self._build_prompt(
-            previous_summary=latest.summary_text if latest else None,
+            previous_summary=latest.summary_text if previous_valid else None,
             new_messages=new_messages or messages[-ROLLING_INTERVAL:],
         )
 
@@ -146,6 +163,7 @@ class RollingSummaryService:
                 "new_message_count": len(new_messages),
                 "interval": ROLLING_INTERVAL,
                 "retrieval": "latest_plus_semantic_old_versions",
+                "source_lineage": lineage,
             },
         )
         self.session.add(summary)
@@ -157,6 +175,30 @@ class RollingSummaryService:
             len(messages),
         )
         return summary_text
+
+    async def get_verified_actor_summary(self, context, anchor) -> str:
+        """Legacy summaries without a source fingerprint are not actor context."""
+        if context.request_source == "edit_reprocess":
+            return ""
+        from app.db.models import Message
+        from app.services.agentic.chat_context import before_message, blocked_history
+        from app.services.agentic.citation_markers import strip_citation_markers
+
+        latest = await self._get_latest_summary(context.conversation_id)
+        if latest is None or not (latest.meta_json or {}).get("source_lineage"):
+            return ""
+        count = latest.messages_summarized
+        if not 1 <= count <= 2000:
+            return ""
+        query = select(Message).where(Message.conversation_id == context.conversation_id)
+        if anchor is not None:
+            query = query.where(before_message(anchor))
+        rows = list(await self.session.scalars(query.order_by(Message.created_at, Message.id).limit(count)
+            .execution_options(populate_existing=True)))
+        if (len(rows) != count or any(row.created_by != context.user_id or blocked_history(row) for row in rows)
+                or summary_lineage(rows) != latest.meta_json["source_lineage"]):
+            return ""
+        return strip_citation_markers(latest.summary_text)[:6000]
 
     async def get_summary_context(
         self,
@@ -200,6 +242,7 @@ class RollingSummaryService:
             .where(ConversationSummary.is_latest.is_(True))
             .order_by(desc(ConversationSummary.version), desc(ConversationSummary.created_at))
             .limit(1)
+            .execution_options(populate_existing=True)
         )
         latest = result.scalar_one_or_none()
         if latest:

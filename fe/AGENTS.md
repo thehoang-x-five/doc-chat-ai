@@ -1,5 +1,53 @@
 # TheDocAI Learning Workspace
 
+15/11 source policy: SourcePolicyNotice renders typed state/basis, never a
+fabricated percentage. Open consent does GET only; POST sends the exact manual
+query, not history/page/memory. Checkbox starts unchecked and resets on query
+edit/success. Capability false disables search truthfully. Session/scope/route
+fences ignore late replies; a new pack starts one new Chat turn, not resume.
+Revoke clears UI only after authenticated server success. Settings WebResearchStatus
+is read-only capability, never an API-key editor. Keep fe/5173/Login unchanged.
+
+15/11 response follow-up: direct/lead/member answers share MessageContent and
+CompletedAnswerActions. Suppress Markdown hr (not literal code), omit assignment
+handoff blocks, and keep the saved coordinator's lead badge. Hide all action
+rows on unfinished answers, not on the entire group. A public response/question
+committed to the root outbox immediately gets its own model/tokens/time and
+toolbar while the next actor is thinking. Root/ordinary replies still wait for
+save; staged Edit waits for atomic branch publication. All group authors get the same
+copy/speech/notebook/like/dislike/report/pin controls. Peer feedback and pins
+must carry source_exchange_id plus source_run_id (or legacy saved Message ID);
+the server resolves public response/question content and author, never client provenance.
+Feedback uses authenticated apiClient, not a bare localhost fetch. Never bind
+a peer's rating/pin or metrics to the leader/group aggregate. Existing root-only
+pins remain valid. Missing historical metrics stay unknown, never reconstructed
+from the whole group's token/time totals. Model estimates are marked as estimates.
+GroupThinking consumes root agent_activity sequences, counts distinct active
+thinking/tool identities, excludes waiting_peer and clears on root terminal.
+Dedup/order replay, fence by root/principal/workspace/room, and poll only while
+visible after return; failed reads clear stale activity and 403/404 stops poll.
+No client-generated typing events or fake parallel workers. team-chat-browser
+is synthetic component/API evidence, not live dialogue-quality acceptance.
+
+Latest14/11 Notebook assistant supersedes the old AI-edit companion below:
+NoteCompanion uses /study/notebook-assistant/{page_key}, not /study/ai-edit.
+GET loads server history (latest20 completed pairs); POST /stream sends exact
+page_content/selection, question<=900, optional manual model, output_language,
+expected_revision and a fresh idempotency_key. DELETE resets with revision CAS.
+Reuse fetchWithAuthRetry/consumeChatStream; preserve existing Chat callbacks.
+Require saved receipt plus done before accepting a streamed answer as complete.
+Interrupted/error/Stop turns retain input and reload history, never auto-resubmit.
+Stop cancels local waiting/fetch, not a claimed provider remote kill. Abort on
+unmount and fence principal/session/workspace/page; no private browser history.
+Insertion is explicit only. Compare exact source snapshot or SHA-256 of raw
+UTF-8 page_content; changed/unknown provenance asks confirmation, and recheck
+the page before confirming. Never auto-overwrite. Keep all16 NoteStudyTasks.
+Model/language controls are compact popovers, 52px/14px pane header, bounded
+Select menus at320. scripts/notebook-assistant-browser.mjs reuses Vite5174 with
+explicit API/SSE doubles; its isolated component harness is not BlockNote/live
+auth/DB/provider acceptance. Old --notebook-only AI-edit fixtures are unchanged
+and do not verify this contract. Source checks do not imply serving deployment.
+
 Latest14/11 audit: map only independent-agents:v2/v3 run_started IDs to server
 Stop. Ordinary fixed P3 Stop must remain local, including stale actor cache.
 Before a selected Agent's root is confirmed, report retry without abort/success.

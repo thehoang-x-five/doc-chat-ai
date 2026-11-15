@@ -24,7 +24,7 @@ async def message(db, scope, content, offset=0, *, role=MessageRole.USER, user=N
 
 
 @pytest.mark.asyncio
-async def test_actor_sees_public_chat_before_current_turn_but_peer_gets_only_task(agent_scope, db_session, monkeypatch):
+async def test_group_peer_sees_public_branch_and_addressed_task_not_private_trace(agent_scope, db_session, monkeypatch):
     scope = agent_scope
     definitions, context = await actors(scope, db_session)
     await message(db_session, scope, "PUBLIC PREVIOUS TOPIC [91]", -5)
@@ -43,7 +43,9 @@ async def test_actor_sees_public_chat_before_current_turn_but_peer_gets_only_tas
     peer = json.loads(mock.generate_completion.await_args_list[1].args[0][1]["content"])
     assert "PUBLIC PREVIOUS TOPIC" in leader["conversation_context"]
     assert all(text not in leader["conversation_context"] for text in ["[91]", "FOREIGN", "BLOCKED", "UNPUBLISHED", "FUTURE", "Current request"])
-    assert peer["conversation_context"] == "" and peer["task"] == "Prepare one exercise"
+    assert "PUBLIC PREVIOUS TOPIC" in peer["conversation_context"] and peer["task"] == "Prepare one exercise"
+    assert all(text not in json.dumps(peer) for text in ["MEMORY-Alpha", "ONLY-Alpha", "FOREIGN USER PRIVATE", "FUTURE BRANCH"])
+    assert peer["team"]["role"] == "member" and peer["team"]["coordinator"]["id"] == definitions[0]["id"]
 
 
 @pytest.mark.asyncio
@@ -117,7 +119,8 @@ async def test_chat_and_actor_outputs_share_redaction_before_events_and_draft_st
         {"action": "finish", "content": unsafe}, {"action": "finish", "content": unsafe}])
     execution, events = await run(db_session, context)
     assert execution.result.status == "completed", execution.result
-    assert execution.result.answer == safe and "1.000.000.000" in safe
+    assert execution.result.answer == "**Additional AI knowledge**\n\n" + safe and "1.000.000.000" in safe
+    assert execution.result.source_policy["basis"] == "background"
     public = json.dumps([event.model_dump(mode="json") for event in events])
     assert all(value not in public for value in [secret, "example@example.test", "0901234567"])
     artifact = await db_session.scalar(select(StudyArtifact).where(StudyArtifact.workspace_id == agent_scope.workspaces[0]))

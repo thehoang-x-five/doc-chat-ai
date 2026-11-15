@@ -79,6 +79,53 @@ async def test_actual_recipient_runs_own_session_and_publishes_once(agent_scope,
 
 
 @pytest.mark.asyncio
+async def test_peer_inherits_private_source_requirement_from_original_goal(agent_scope, db_session, monkeypatch):
+    definitions, context = await actors(agent_scope, db_session)
+    mock = provider(monkeypatch, [
+        {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Give the total"},
+        {"action": "finish", "content": "The total is 999 dollars."},
+        {"action": "finish", "content": "The total is 999 dollars."}])
+    execution, events = await run(db_session, context, "According to my invoice, what is the total?")
+    assert execution.result.status == "refused" and "999" not in execution.result.answer
+    peer = next(event.payload for event in events if event.event_type == "agent_message" and event.payload["kind"] == "response")
+    assert peer["source_policy"]["intent"]["source_specific"] is True
+    assert peer["source_policy"]["basis"] == "limitation" and "999" not in peer["content"]
+    assert "source_specific" in json.dumps(mock.generate_completion.await_args_list[1].args[0])
+
+
+@pytest.mark.asyncio
+async def test_peer_cannot_publish_a_document_archived_during_review(agent_scope, db_session, monkeypatch):
+    from app.db.models import Document
+    from app.services.agentic.contracts import Evidence, ToolResult, VerificationResult
+    from app.services.agents.critic_agent import CriticVerificationAgent
+    from tests.test_source_constraint import _register_result
+    definitions, context = await actors(agent_scope, db_session, ["search_multimodal_evidence:v2"])
+    document = Document(workspace_id=context.workspace_id, created_by=context.user_id,
+        title="Invoice", source="text", doc_type="text", status="READY")
+    db_session.add(document)
+    await db_session.commit()
+    context.document_ids = [document.id]
+    evidence = Evidence(document_id=document.id, excerpt="The total is 50 dollars.", content_hash="fixture",
+        access_scope=f"workspace:{context.workspace_id}", tool_name="fixture", tool_version="v1")
+    monkeypatch.setattr("app.services.agentic.actor_execution.register_retrieval_tools",
+        _register_result(ToolResult(success=True, evidence=[evidence]), []))
+    provider(monkeypatch, [
+        {"action": "call_agent", "agent_id": definitions[1]["id"], "task": "Find the total"},
+        {"action": "tool", "tool": "search_multimodal_evidence:v2", "arguments": {"query": "total"}},
+        {"action": "finish", "content": "The total is 50 dollars [1]."}])
+    async def verify(_self, **kwargs):
+        await db_session.execute(update(Document).where(Document.id == document.id).values(status="ARCHIVED"))
+        await db_session.commit()
+        return VerificationResult(action="accept", claims=[{
+            "claim_id": claim.id, "status": "supported", "confidence": .8, "evidence_ids": claim.evidence_ids}
+            for claim in CriticVerificationAgent.draft_claims(kwargs["draft"], kwargs["evidence"])]), "fixture", "fixture-text"
+    monkeypatch.setattr(CriticVerificationAgent, "verify", verify)
+    execution, events = await run(db_session, context, "According to the invoice, what is the total?")
+    assert execution.result.status == "failed"
+    assert not [event for event in events if event.event_type == "agent_message" and event.payload["kind"] == "response"]
+
+
+@pytest.mark.asyncio
 async def test_agent_creates_real_scoped_markdown_and_http_lists_it(agent_scope, db_session, monkeypatch):
     scope = agent_scope
     definitions, context = await actors(scope, db_session, ["create_text_file:v1"])
@@ -167,7 +214,11 @@ async def test_own_history_survives_and_never_replays_peer_tool_transcript(agent
     execution, _ = await run(db_session, context)
     assert execution.result.status == "completed"
     assert "ALPHA-SESSION-MEMORY" in json.dumps(mock.generate_completion.await_args_list[0].args[0])
-    assert "ALPHA-SESSION-MEMORY" not in json.dumps(mock.generate_completion.await_args_list[1].args[0])
+    peer_prompt = mock.generate_completion.await_args_list[1].args[0]
+    # The published final answer is shared; Alpha's private model history is not.
+    assert "ALPHA-SESSION-MEMORY" in json.loads(peer_prompt[1]["content"])["conversation_context"]
+    assert "ALPHA-SESSION-MEMORY" not in json.dumps(peer_prompt[2:])
+    assert "Remember my morning plan" not in json.dumps(peer_prompt)
 
 
 @pytest.mark.asyncio
@@ -251,13 +302,26 @@ async def test_member_revocation_during_model_call_closes_runs_without_publicati
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("supported", [True, False])
-async def test_dynamic_search_and_publication_gate_use_canonical_evidence(agent_scope, db_session, monkeypatch, supported):
+@pytest.mark.parametrize("alias_model", [False, True])
+async def test_dynamic_search_and_publication_gate_use_canonical_evidence(agent_scope, db_session, monkeypatch, supported, alias_model):
     from app.db.models import Document, AgentEvidence
     from app.services.agentic.contracts import Evidence, ToolResult, VerificationResult
     from app.services.agents.critic_agent import CriticVerificationAgent
     from tests.test_source_constraint import _register_result
     scope = agent_scope
     definitions, context = await actors(scope, db_session, ["search_multimodal_evidence:v2"])
+    if alias_model:
+        async def catalog(*args):
+            return [{"id": value, "name": value, "available": True}
+                    for value in ("fixture-text", "gemini-3.1-pro")]
+        monkeypatch.setattr("app.services.agentic.definitions.model_catalog", catalog)
+        saved = definitions[1]
+        changed = await scope.client.put(f"/agents/{saved['id']}", params=scope.query, json={
+            **{key: saved[key] for key in ("name", "description", "icon", "status")},
+            "expected_revision": saved["current_revision"], "config": {**saved["config"], "model": "gemini-3.1-pro"},
+        })
+        assert changed.status_code == 200, changed.text
+        context.group_snapshot = await AgentGroupRepository(db_session, scope.users[0], scope.workspaces[0]).execution_snapshot(scope.conversation)
     beta = next(a for a in context.group_snapshot.members if str(a.agent_id) == definitions[1]["id"])
     context = context.model_copy(update={"agent_snapshot": beta})
     document = Document(workspace_id=scope.workspaces[0], created_by=scope.users[0], title="Alpha", source="text", doc_type="text", status="READY")
@@ -269,20 +333,27 @@ async def test_dynamic_search_and_publication_gate_use_canonical_evidence(agent_
         access_scope=f"workspace:{scope.workspaces[0]}", tool_name="search_semantic_evidence", tool_version="v2")
     observed = []
     monkeypatch.setattr("app.services.agentic.actor_execution.register_retrieval_tools", _register_result(ToolResult(success=True, evidence=[evidence]), observed))
-    provider(monkeypatch, [
+    outputs = [
         {"action": "tool", "tool": "search_multimodal_evidence:v2", "arguments": {"query": "Alpha"}},
-        {"action": "finish", "content": "Alpha is a concept [1]."}])
+        {"action": "finish", "content": "Alpha is a concept [1]."}]
+    result_provider, result_model = ("cloudcode", "gemini-pro-agent") if alias_model else ("fixture", "fixture-text")
+    mock = SimpleNamespace(generate_completion=AsyncMock(side_effect=[
+        (json.dumps(output), result_provider, result_model) for output in outputs]))
+    monkeypatch.setattr("app.services.agentic.actor_execution.get_ai_provider_manager", lambda: mock)
     async def verify(_self, **kwargs):
         expected = CriticVerificationAgent.draft_claims(kwargs["draft"], kwargs["evidence"])
         return VerificationResult(action="accept" if supported else "refuse", claims=[{
             "claim_id": expected[0].id, "status": "supported" if supported else "contradicted", "confidence": .9,
-            "evidence_ids": [kwargs["evidence"][0].id]}]), "fixture", "fixture-text"
+            "evidence_ids": [kwargs["evidence"][0].id]}]), result_provider, result_model
     monkeypatch.setattr(CriticVerificationAgent, "verify", verify)
     execution, _ = await run(db_session, context)
     if not execution.evidence:
         children = list(await db_session.scalars(select(AgentRun).where(AgentRun.id.in_([UUID(v) for v in execution.child_runs]))))
         pytest.fail(str([r.state_json.get("history") for r in children]))
-    assert execution.result.status == ("completed" if supported else "failed"), execution.result
+    assert execution.result.status == ("completed" if supported else "refused"), execution.result
+    if not supported:
+        assert "Alpha is a concept" not in execution.result.answer
+        assert execution.result.source_policy["state"] == "conflict"
     rows = list(await db_session.scalars(select(AgentEvidence).join(AgentRun).where(AgentRun.conversation_id == scope.conversation)))
     assert len(rows) == 2 and len({r.id for r in rows}) == 2
     assert observed and execution.evidence[0].document_id == document.id

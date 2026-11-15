@@ -12,7 +12,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,17 +28,26 @@ router = APIRouter(prefix="/feedback", tags=["feedback"])
 # Request/Response Models
 # =============================================================================
 
-class LikeFeedbackRequest(BaseModel):
-    """Request to like a response."""
-    message_id: UUID
+class FeedbackTarget(BaseModel):
+    message_id: UUID | None = None
+    source_run_id: UUID | None = None
     conversation_id: UUID
+    source_exchange_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def validate_source(self):
+        if (self.message_id is None) == (self.source_run_id is None) or (self.source_run_id and not self.source_exchange_id):
+            raise ValueError("Choose one saved Message or public run exchange")
+        return self
+
+
+class LikeFeedbackRequest(FeedbackTarget):
+    """Request to like a response."""
     metadata: Optional[dict] = None
 
 
-class DislikeFeedbackRequest(BaseModel):
+class DislikeFeedbackRequest(FeedbackTarget):
     """Request to dislike a response."""
-    message_id: UUID
-    conversation_id: UUID
     reason: Optional[str] = None
     issue_type: Optional[str] = Field(
         None,
@@ -47,10 +56,8 @@ class DislikeFeedbackRequest(BaseModel):
     metadata: Optional[dict] = None
 
 
-class ReportFeedbackRequest(BaseModel):
+class ReportFeedbackRequest(FeedbackTarget):
     """Request to report a problematic response."""
-    message_id: UUID
-    conversation_id: UUID
     issue_type: str = Field(
         ...,
         description="Type of issue being reported"
@@ -106,11 +113,25 @@ def _get_feedback_collector():
 async def _ensure_feedback_target(
     db: AsyncSession,
     user_id: UUID,
-    message_id: UUID,
+    message_id: UUID | None,
     conversation_id: UUID,
-) -> None:
+    source_exchange_id: UUID | None = None,
+    source_run_id: UUID | None = None,
+) -> dict:
+    if source_run_id is not None:
+        room = await db.scalar(select(Conversation.id).join(WorkspaceUser,
+            (WorkspaceUser.workspace_id == Conversation.workspace_id) & (WorkspaceUser.user_id == user_id)).where(
+                Conversation.id == conversation_id, Conversation.created_by == user_id, Conversation.deleted_at.is_(None)))
+        if room is None:
+            raise HTTPException(404, "Message not found")
+        from app.services.agentic.group_whiteboard import source_answer
+        _, author_id, author_name, fingerprint = await source_answer(db, conversation_id, None,
+            run_id=source_run_id, exchange_id=source_exchange_id)
+        return {"source_message_id": None, "source_run_id": str(source_run_id),
+            "source_exchange_id": str(source_exchange_id), "author_id": str(author_id) if author_id else None,
+            "author_name": author_name, "source_hash": fingerprint}
     target = await db.scalar(
-        select(Message.id)
+        select(Message)
         .join(Conversation, Conversation.id == Message.conversation_id)
         .join(
             WorkspaceUser,
@@ -120,11 +141,19 @@ async def _ensure_feedback_target(
         .where(
             Message.id == message_id,
             Message.conversation_id == conversation_id,
+            Message.role == "assistant",
+            Conversation.created_by == user_id,
             Conversation.deleted_at.is_(None),
         )
     )
     if target is None:
         raise HTTPException(status_code=404, detail="Message not found")
+    from app.services.agentic.group_whiteboard import public_answer
+    _, author_id, author_name, fingerprint = public_answer(target, source_exchange_id)
+    return {"source_message_id": str(message_id), "source_run_id": None,
+        "source_exchange_id": str(source_exchange_id) if source_exchange_id else None,
+        "author_id": str(author_id) if author_id else None,
+        "author_name": author_name, "source_hash": fingerprint}
 
 
 # =============================================================================
@@ -142,8 +171,8 @@ async def like_response(
     
     Records positive feedback for a RAG response to track quality.
     """
-    await _ensure_feedback_target(
-        db, current_user.id, request.message_id, request.conversation_id
+    target = await _ensure_feedback_target(
+        db, current_user.id, request.message_id, request.conversation_id, request.source_exchange_id, request.source_run_id
     )
     collector = _get_feedback_collector()
     if not collector:
@@ -154,11 +183,11 @@ async def like_response(
     
     try:
         feedback_id = await collector.like(
-            trace_id=str(request.message_id),
+            trace_id=str(request.source_exchange_id or request.message_id),
             query=str(request.conversation_id),
             response="",
             pattern_used="unknown",
-            metadata=request.metadata or {},
+            metadata={**(request.metadata or {}), **target},
         )
         
         logger.info(f"✅ Like recorded for message {request.message_id}")
@@ -185,8 +214,8 @@ async def dislike_response(
     
     Records negative feedback with issue categorization.
     """
-    await _ensure_feedback_target(
-        db, current_user.id, request.message_id, request.conversation_id
+    target = await _ensure_feedback_target(
+        db, current_user.id, request.message_id, request.conversation_id, request.source_exchange_id, request.source_run_id
     )
     collector = _get_feedback_collector()
     if not collector:
@@ -196,14 +225,14 @@ async def dislike_response(
         )
     
     try:
-        metadata = request.metadata or {}
+        metadata = {**(request.metadata or {}), **target}
         if request.reason:
             metadata["reason"] = request.reason
         if request.issue_type:
             metadata["issue_type"] = request.issue_type
         
         feedback_id = await collector.dislike(
-            trace_id=str(request.message_id),
+            trace_id=str(request.source_exchange_id or request.message_id),
             query=str(request.conversation_id),
             response="",
             pattern_used="unknown",
@@ -235,8 +264,8 @@ async def report_response(
     
     Records detailed report for review and improvement.
     """
-    await _ensure_feedback_target(
-        db, current_user.id, request.message_id, request.conversation_id
+    target = await _ensure_feedback_target(
+        db, current_user.id, request.message_id, request.conversation_id, request.source_exchange_id, request.source_run_id
     )
     collector = _get_feedback_collector()
     if not collector:
@@ -254,13 +283,13 @@ async def report_response(
         except ValueError:
             issue = IssueType.OTHER
         
-        metadata = request.metadata or {}
+        metadata = {**(request.metadata or {}), **target}
         metadata["description"] = request.description
         if request.expected_response:
             metadata["expected_response"] = request.expected_response
         
         feedback_id = await collector.report(
-            trace_id=str(request.message_id),
+            trace_id=str(request.source_exchange_id or request.message_id),
             query=str(request.conversation_id),
             response="",
             pattern_used="unknown",
