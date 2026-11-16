@@ -156,6 +156,15 @@ Chi tiết nằm ở review mục 13, không cộng các tổng test thành acce
 
 ## 5. Phiên hiện tại đang làm gì
 
+**Phiên tài liệu CV15/11 trên máy thuyv:** đã cập nhật hai bản AI Engineer và
+Software Engineer trong `docs/research/reference/`, mô tả Agent độc lập/nhóm
+đúng implementation mới và đổi trạng thái TheDocAI thành `Completed` theo yêu
+cầu chủ CV. Theo yêu cầu tiếp theo, cả hai PDF cùng tên cũng đã được thay bằng
+bản xuất Word tương ứng. Đã kiểm2 trang mỗi bản; backup và receipt ở
+[nhật ký CV](agent-build-2026-11-13/CV_AGENT_UPDATE_2026_11_15.md).
+Phiên này không sửa source hoặc deployment; các mốc kỹ thuật bên dưới giữ
+nguyên nguồn gốc. Không có Word/render/test của phiên CV đang chạy cần chờ.
+
 **Tiếp nhận THINKPAD14/11 là trạng thái hiện hành:** người dùng báo bạn vừa push
 và yêu cầu pull rồi làm tiếp. Checkout
 `C:/Users/THINKPAD/Documents/GitHub/doc-chat-ai`, HEAD/origin `bbd6809`;
@@ -297,6 +306,10 @@ hoặc bằng chứng process đó còn chạy; không kết luận PASS và kh�
 process hiện hành trên máy `thuyv`. Không gán receipt v2 của runtime cũ cho v3.
 
 ## 6. Tiếp theo cần làm
+
+**CV đã chốt15/11:** hai DOCX và hai PDF gốc đã được cập nhật và kiểm bố cục, không còn
+việc sửa CV đang treo. Người tiếp tục kỹ thuật đọc các mục dưới đây; không
+cần chạy lại FE/BE hoặc rollout vì thay đổi tài liệu CV.
 
 Trên THINKPAD14/11, pull review và race Stop đã sửa/triển khai, các gate trong
 [review máy này](agent-build-2026-11-13/PULL_REVIEW_THINKPAD_2026_11_14.md) đã đạt.

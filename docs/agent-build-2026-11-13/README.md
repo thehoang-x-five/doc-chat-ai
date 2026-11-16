@@ -1,5 +1,9 @@
 # Tiếp nhận commit và tiếp tục vòng đời Agent — 13/11/2026
 
+**Tài liệu CV15/11:** [Cập nhật Agent/nhóm trong hai CV](CV_AGENT_UPDATE_2026_11_15.md),
+trạng thái `Completed` theo yêu cầu chủ CV; đã thay cả DOCX/PDF gốc,
+Word/PDF2 trang mỗi bản đã kiểm.
+
 **Tiếp nối mới15/11:** [Hoàn tất riêng từng Agent](PER_AGENT_COMPLETION_2026_11_15.md)
 thay parent-save gate: toolbar/footer riêng ngay khi peer xong, bằng public outbox.
 Nguồn yếu/web đã được duyệt triển khai:
